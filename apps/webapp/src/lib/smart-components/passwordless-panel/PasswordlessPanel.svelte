@@ -131,7 +131,16 @@
 			flow.code = '';
 		}}>{$t(flow.recovery ? 'auth.useAuthenticator' : 'auth.useRecoveryCode')}</Button>{/if}
 		{#if flow.state === 'primary_required' && !flow.retryRequest}
-			<TestOtpPanel primary={flow.primary} busy={flow.busy} now={flow.now + flow.clockOffset} />
+			<TestOtpPanel
+				primary={flow.primary}
+				busy={flow.busy}
+				now={flow.now + flow.clockOffset}
+				onCode={code => (flow.code = code)}
+				onClear={(code) => {
+					if (flow.code === code)
+						flow.code = '';
+				}}
+			/>
 			<p class="text-sm text-muted-foreground">{$t(`auth.delivery.${flow.primary?.channel ?? 'email'}`)}</p>
 			<p class="text-sm">{$t('auth.latestCode')}</p>
 			{#if flow.primary?.delivery === 'failed' || flow.primary?.delivery === 'uncertain'}<p role="status" class="text-sm">{$t(`auth.delivery.${flow.primary.delivery}`)}</p>{/if}

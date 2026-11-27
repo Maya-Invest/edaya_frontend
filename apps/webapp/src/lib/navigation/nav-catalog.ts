@@ -165,6 +165,15 @@ export const CONFIG_NAV_DEFS: NavItemDefinition[] = [
 		permissions: ['SCHOOL_LIFECYCLE_MANAGE'],
 	},
 	{
+		key: 'familyFeedbackTemplates',
+		labelKey: 'config.familyFeedbackTemplates',
+		href: '/configuration/family-feedback-templates',
+		permissions: [
+			FAMILY_FEEDBACK_CAMPAIGN_READ_PERMISSION,
+			FAMILY_FEEDBACK_CAMPAIGN_MANAGE_PERMISSION,
+		],
+	},
+	{
 		key: 'other',
 		labelKey: 'config.other',
 		href: '/configuration/other',

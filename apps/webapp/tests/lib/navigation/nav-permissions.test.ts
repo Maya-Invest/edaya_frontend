@@ -185,3 +185,10 @@ describe('independent assessment and mark capabilities', () => {
 		expect(canAccessPath('/classes/6a/evaluations', [])).toBe(false);
 	});
 });
+
+it('exposes family feedback templates in configuration for feedback campaign roles only', () => {
+	const feedbackGrants = mockGrants(['FAMILY_FEEDBACK_CAMPAIGN_MANAGE']);
+	expect(filterNavItems(CONFIG_NAV_DEFS, feedbackGrants).map(item => item.key)).toEqual(['familyFeedbackTemplates']);
+	expect(canAccessPath('/configuration/family-feedback-templates', feedbackGrants)).toBe(true);
+	expect(canAccessPath('/configuration/family-feedback-templates', coordinatorGrants)).toBe(false);
+});

@@ -33,7 +33,10 @@ const announcementListFiltersCodec = defineUrlFilterCodec({
 const familyFeedbackListFiltersCodec = defineUrlFilterCodec({
 	q: { type: 'search', default: '' },
 	status: { type: 'string', default: 'all' },
-	view: { type: 'enum', default: 'campaigns', values: ['campaigns', 'templates'] as const },
+});
+
+const familyFeedbackTemplatesListFiltersCodec = defineUrlFilterCodec({
+	q: { type: 'search', default: '' },
 });
 
 const studentListFiltersCodec = defineUrlFilterCodec({
@@ -136,6 +139,7 @@ export type PlanningListFilters = ReturnType<typeof planningListFiltersCodec.rea
 export type ClassStudentListFilters = ReturnType<typeof classStudentListFiltersCodec.read>;
 export type AnnouncementListFilters = ReturnType<typeof announcementListFiltersCodec.read>;
 export type FamilyFeedbackListFilters = ReturnType<typeof familyFeedbackListFiltersCodec.read>;
+export type FamilyFeedbackTemplatesListFilters = ReturnType<typeof familyFeedbackTemplatesListFiltersCodec.read>;
 export type StudentListFilters = ReturnType<typeof studentListFiltersCodec.read>;
 export type GuardianListFilters = ReturnType<typeof guardianListFiltersCodec.read>;
 export type StaffListFilters = ReturnType<typeof staffListFiltersCodec.read>;
@@ -209,6 +213,17 @@ export function readFamilyFeedbackListFilters(url: URL): FamilyFeedbackListFilte
 
 export function writeFamilyFeedbackListFilters(url: URL, filters: FamilyFeedbackListFilters): string {
 	return familyFeedbackListFiltersCodec.write(url, filters);
+}
+
+export function readFamilyFeedbackTemplatesListFilters(url: URL): FamilyFeedbackTemplatesListFilters {
+	return familyFeedbackTemplatesListFiltersCodec.read(url);
+}
+
+export function writeFamilyFeedbackTemplatesListFilters(
+	url: URL,
+	filters: FamilyFeedbackTemplatesListFilters,
+): string {
+	return familyFeedbackTemplatesListFiltersCodec.write(url, filters);
 }
 
 export function readStudentListFilters(url: URL): StudentListFilters {

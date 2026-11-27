@@ -8,7 +8,6 @@ export class TestOtpPanelState {
 	otp = $state('');
 	loading = $state(false);
 	failed = $state(false);
-	copied = $state(false);
 	visible = $state(true);
 	private generation = 0;
 	private currentChallenge: string | undefined;
@@ -17,6 +16,8 @@ export class TestOtpPanelState {
 		private readonly primary: () => PrimaryStatus | null,
 		private readonly busy: () => boolean,
 		private readonly now: () => number,
+		private readonly onCode?: (otp: string) => void,
+		private readonly onClear?: (otp: string) => void,
 	) {}
 
 	get pending() {
@@ -24,19 +25,27 @@ export class TestOtpPanelState {
 		return primary?.lifecycle === 'pending' && primary.expiresAt > this.now();
 	}
 
-	clear = () => {
+	get entered() {
+		return this.otp.length > 0;
+	}
+
+	clear = (clearInput = false) => {
+		const previous = this.otp;
 		this.generation++;
 		this.otp = '';
 		this.loading = false;
 		this.failed = false;
-		this.copied = false;
+		if (clearInput && previous)
+			this.onClear?.(previous);
 	};
 
 	synchronize() {
 		const challenge = this.primary()?.challenge;
-		const usable = this.pending && !this.busy() && this.visible;
-		if (challenge !== this.currentChallenge || !usable)
-this.clear();
+		const invalidated = challenge !== this.currentChallenge || !this.pending || !this.visible;
+		if (invalidated)
+			this.clear(true);
+		else if (this.busy())
+			this.clear(false);
 		this.currentChallenge = challenge;
 	}
 
@@ -45,49 +54,41 @@ this.clear();
 		let alive = true;
 		void testOtpAvailable().then((value) => {
 			if (alive)
-this.available = value;
+				this.available = value;
 		});
 		const hide = () => {
 			this.visible = document.visibilityState === 'visible';
-			this.clear();
+			this.clear(true);
 		};
+		const clearOnLeave = () => this.clear(true);
 		document.addEventListener('visibilitychange', hide);
-		window.addEventListener('pagehide', this.clear);
+		window.addEventListener('pagehide', clearOnLeave);
 		return () => {
 			alive = false;
-			this.clear();
+			this.clear(true);
 			document.removeEventListener('visibilitychange', hide);
-			window.removeEventListener('pagehide', this.clear);
+			window.removeEventListener('pagehide', clearOnLeave);
 		};
 	}
 
-	async reveal() {
+	async enter() {
 		const primary = this.primary();
 		if (!primary || !this.pending || this.busy() || !this.visible || this.loading)
-return;
+			return;
 		const challenge = primary.challenge;
 		const version = ++this.generation;
 		this.loading = true;
 		this.failed = false;
 		const { data } = await authRequest<{ challenge: string; otp: string; channel: string; expiresAt: number }>('testing/otp', { challenge });
 		if (version !== this.generation || challenge !== this.primary()?.challenge || !this.pending || this.busy() || !this.visible)
-return;
+			return;
 		this.loading = false;
-		if (data?.challenge === challenge && data.expiresAt > this.now())
-this.otp = data.otp;
-		else this.failed = true;
-	}
-
-	async copy() {
-		const version = this.generation;
-		try {
-			await navigator.clipboard.writeText(this.otp);
-			if (version === this.generation)
-this.copied = true;
+		if (data?.challenge === challenge && data.expiresAt > this.now()) {
+			this.otp = data.otp;
+			this.onCode?.(data.otp);
 		}
-		catch {
-			if (version === this.generation)
-this.failed = true;
+		else {
+			this.failed = true;
 		}
 	}
 }

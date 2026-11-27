@@ -142,7 +142,7 @@ export const ROUTE_MODAL_CATALOG = [
 	{
 		routeFamily: 'school-family-feedback-list',
 		pathnamePattern: /^\/school\/family-feedback\/?$/,
-		modalNames: ['create', 'create-template', 'edit-template', 'archive-template'],
+		modalNames: ['create'],
 	},
 	{
 		routeFamily: 'school-family-feedback-detail',
@@ -287,6 +287,11 @@ export const ROUTE_MODAL_CATALOG = [
 		routeFamily: 'configuration-notifications-detail',
 		pathnamePattern: /^\/configuration\/notifications\/[^/]+\/?$/,
 		modalNames: ['edit', 'reset-key', 'reset-all'],
+	},
+	{
+		routeFamily: 'configuration-family-feedback-templates',
+		pathnamePattern: /^\/configuration\/family-feedback-templates\/?$/,
+		modalNames: ['create', 'edit', 'archive'],
 	},
 	{
 		routeFamily: 'configuration-discipline',

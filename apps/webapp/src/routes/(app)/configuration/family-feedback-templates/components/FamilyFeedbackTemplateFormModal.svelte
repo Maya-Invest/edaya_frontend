@@ -9,7 +9,7 @@
 	import { t } from '$lib/i18n';
 	import { ChevronDown, ChevronUp, Plus, Trash2 } from '$lib/icons';
 	import { get } from 'svelte/store';
-	import { getFamilyFeedbackPageState } from '../family-feedback-page.svelte';
+	import { getFamilyFeedbackTemplatesPageState } from '../family-feedback-templates-page.svelte';
 
 	const MIN_QUESTIONS = 1;
 	const MAX_QUESTIONS = 20;
@@ -28,7 +28,7 @@
 		open?: boolean;
 	} = $props();
 
-	const familyFeedbackPage = getFamilyFeedbackPageState();
+	const templatesPage = getFamilyFeedbackTemplatesPageState();
 
 	let busy = $state(false);
 	let title = $state('');
@@ -119,7 +119,7 @@
 		}));
 		try {
 			if (template) {
-				const ok = await familyFeedbackPage.updateTemplate({
+				const ok = await templatesPage.updateTemplate({
 					id: template.id,
 					title: title.trim(),
 					description: description.trim() || null,
@@ -133,7 +133,7 @@
 				}
 			}
 			else {
-				const createdId = await familyFeedbackPage.createTemplate({
+				const createdId = await templatesPage.createTemplate({
 					title: title.trim(),
 					description: description.trim() || undefined,
 					questions: payloadQuestions,
@@ -207,7 +207,7 @@
 
 			<ol class="space-y-2.5" data-testid="template-questions-list">
 				{#each questions as question, index (question.id)}
-					<li class="rounded-collection border border-border bg-card p-3 space-y-2" data-question-index={index}>
+					<li class="space-y-2 rounded-collection border border-border bg-card p-3" data-question-index={index}>
 						<div class="flex items-center justify-between gap-2">
 							<span class="text-xs font-medium text-muted-foreground">
 								{$t('familyFeedback.template.questionLabel', { n: index + 1 })}

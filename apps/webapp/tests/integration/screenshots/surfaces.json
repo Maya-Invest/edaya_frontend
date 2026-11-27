@@ -72,6 +72,14 @@
     "identity": "owner"
   },
   {
+    "id": "view.configuration.family-feedback-templates",
+    "feature": "configuration",
+    "path": "/configuration/family-feedback-templates",
+    "title": "/configuration/family-feedback-templates",
+    "kind": "page",
+    "identity": "owner"
+  },
+  {
     "id": "view.configuration.other.discipline",
     "feature": "configuration",
     "path": "/configuration/other/discipline",
@@ -1117,6 +1125,14 @@
     "feature": "configuration",
     "path": "/configuration/notifications?modal=reset-all",
     "title": "reset-all · /configuration/notifications",
+    "kind": "modal",
+    "identity": "owner"
+  },
+  {
+    "id": "view.configuration.family-feedback-templates.modal.create",
+    "feature": "configuration",
+    "path": "/configuration/family-feedback-templates?modal=create",
+    "title": "create · /configuration/family-feedback-templates",
     "kind": "modal",
     "identity": "owner"
   },

@@ -61,7 +61,7 @@ const routeCases = [
 		'/school/announcements/announcement-1',
 		['create', 'edit', 'add-target', 'publish', 'delete'],
 	],
-	['school-family-feedback-list', '/school/family-feedback', ['create', 'create-template', 'edit-template', 'archive-template']],
+	['school-family-feedback-list', '/school/family-feedback', ['create']],
 	[
 		'school-family-feedback-detail',
 		'/school/family-feedback/campaign-1/setup',
@@ -167,6 +167,7 @@ const routeCases = [
 		'/configuration/notifications/report_card.published',
 		['edit', 'reset-key', 'reset-all'],
 	],
+	['configuration-family-feedback-templates', '/configuration/family-feedback-templates', ['create', 'edit', 'archive']],
 	['configuration-discipline', '/configuration/other/discipline', ['create', 'edit', 'delete']],
 	['configuration-subject-categories', '/configuration/other/subject-categories', ['create', 'edit', 'delete']],
 	['configuration-permission-profiles', '/configuration/permission-profiles', ['create', 'edit', 'delete']],

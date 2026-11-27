@@ -341,8 +341,8 @@ try {
 	assert(await page.getByTestId('form-modal-submit').isEnabled());
 	assert(optionQueries.length >= 1);
 
-	// Templates tab: list + create template modal.
-	await page.goto(`${origin}/school/family-feedback?view=templates`);
+	// Dedicated configuration page for templates: list + create template modal.
+	await page.goto(`${origin}/configuration/family-feedback-templates`);
 	await page.locator('[data-template-id="tpl-1"]').waitFor();
 	await page.getByTestId('collection-menu').click();
 	await page.getByRole('menuitem', { name: 'New template' }).click();
@@ -356,6 +356,22 @@ try {
 	await rows.first().waitFor();
 	assert.equal(await rows.count(), 30);
 	await page.getByText('61 campaigns', { exact: true }).waitFor();
+
+	// Open drawer from list, close via X button, verify list remains interactive, reopen & close via Escape.
+	await page.locator('button[data-campaign-id="campaign"]').click();
+	await page.getByRole('heading', { name: 'Term 1 Feedback', exact: true }).waitFor();
+	await page.getByRole('button', { name: 'Close', exact: true }).click();
+	await page.waitForURL(url => url.pathname === '/school/family-feedback');
+	await page.waitForTimeout(350);
+	const bodyStyleAfterClose = await page.evaluate(() => document.body.getAttribute('style') ?? '');
+	assert(!bodyStyleAfterClose.includes('pointer-events: none'), `Body stayed locked after closing drawer: ${bodyStyleAfterClose}`);
+	await page.locator('button[data-campaign-id="campaign"]').click({ timeout: 3000 });
+	await page.getByRole('heading', { name: 'Term 1 Feedback', exact: true }).waitFor();
+	await page.keyboard.press('Escape');
+	await page.waitForURL(url => url.pathname === '/school/family-feedback');
+	await page.waitForTimeout(350);
+	const bodyStyleAfterEscape = await page.evaluate(() => document.body.getAttribute('style') ?? '');
+	assert(!bodyStyleAfterEscape.includes('pointer-events: none'), `Body stayed locked after Escape close: ${bodyStyleAfterEscape}`);
 	await page.getByTestId('collection-menu').click();
 	const exported = page.waitForEvent('download');
 	await page.getByRole('menuitem', { name: 'Export', exact: true }).click();

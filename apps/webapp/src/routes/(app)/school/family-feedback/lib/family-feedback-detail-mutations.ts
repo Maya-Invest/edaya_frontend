@@ -1,17 +1,14 @@
-import type { FamilyFeedbackAudiencePreview, FamilyFeedbackQuestion } from '$lib/api/family-feedback-types';
+import type { FamilyFeedbackAudiencePreview } from '$lib/api/family-feedback-types';
 import type { FamilyFeedbackPageState } from '../family-feedback-page.svelte';
 import type { FamilyFeedbackAction } from './family-feedback-actions';
 import { academicContext } from '$lib/academic/context.svelte';
 import {
-	archiveFamilyFeedbackTemplate,
 	createFamilyFeedbackCampaign,
-	createFamilyFeedbackTemplate,
 	getFamilyFeedbackCampaign,
 	previewFamilyFeedbackAudience,
 	runFamilyFeedbackCampaignCommand,
 	saveFamilyFeedbackThemeDraft,
 	updateFamilyFeedbackCampaign,
-	updateFamilyFeedbackTemplate,
 } from '$lib/api/family-feedback-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { authSession } from '$lib/auth/session.svelte';
@@ -31,89 +28,6 @@ function yearId(): string | undefined {
 
 function currentScopeKey(): string {
 	return `${authSession.authUserId}:${authSession.userId}:${authSession.schoolId}:${academicContext.yearId}`;
-}
-
-export async function createFamilyFeedbackTemplateOnPage(
-	state: FamilyFeedbackPageState,
-	input: {
-		title: string;
-		description?: string;
-		questions: FamilyFeedbackQuestion[];
-		allowComment: boolean;
-		isDefault: boolean;
-		successMessage?: string;
-	},
-): Promise<string | null> {
-	const capturedScope = state.optionScope;
-	const result = await runFamilyFeedbackRouteMutation({
-		request: () => createFamilyFeedbackTemplate(client(), {
-			title: input.title,
-			description: input.description,
-			questions: input.questions,
-			allowComment: input.allowComment,
-			isDefault: input.isDefault,
-		}),
-		successMessage: input.successMessage,
-		onSuccess: (template) => {
-			if (capturedScope !== state.optionScope)
-				return;
-			state.upsertTemplate(template);
-			state.clearOptions();
-		},
-	});
-	return result?.id ?? null;
-}
-
-export async function updateFamilyFeedbackTemplateOnPage(
-	state: FamilyFeedbackPageState,
-	input: {
-		id: string;
-		title: string;
-		description: string | null;
-		questions: FamilyFeedbackQuestion[];
-		allowComment: boolean;
-		isDefault: boolean;
-		successMessage?: string;
-	},
-): Promise<boolean> {
-	const capturedScope = state.optionScope;
-	const result = await runFamilyFeedbackRouteMutation({
-		request: () => updateFamilyFeedbackTemplate(client(), {
-			id: input.id,
-			title: input.title,
-			description: input.description,
-			questions: input.questions,
-			allowComment: input.allowComment,
-			isDefault: input.isDefault,
-		}),
-		successMessage: input.successMessage,
-		onSuccess: (template) => {
-			if (capturedScope !== state.optionScope)
-				return;
-			state.upsertTemplate(template);
-			state.clearOptions();
-		},
-	});
-	return Boolean(result);
-}
-
-export async function archiveFamilyFeedbackTemplateOnPage(
-	state: FamilyFeedbackPageState,
-	id: string,
-	successMessage?: string,
-): Promise<boolean> {
-	const capturedScope = state.optionScope;
-	const result = await runFamilyFeedbackRouteMutation({
-		request: () => archiveFamilyFeedbackTemplate(client(), id),
-		successMessage,
-		onSuccess: (template) => {
-			if (capturedScope !== state.optionScope)
-				return;
-			state.upsertTemplate(template);
-			state.clearOptions();
-		},
-	});
-	return Boolean(result);
 }
 
 export async function createFamilyFeedbackCampaignOnPage(

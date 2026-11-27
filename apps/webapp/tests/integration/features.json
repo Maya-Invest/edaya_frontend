@@ -2864,5 +2864,26 @@
     "module": "Shell",
     "endpoint": "http://localhost:5173/invite",
     "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.family-feedback-templates.direct",
+    "feature": "web.configuration.family.feedback.templates",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/family-feedback-templates",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.family-feedback-templates.modal.create",
+    "feature": "web.configuration.family.feedback.templates",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/family-feedback-templates?modal=create",
+    "action": "Modal deep-link ?modal=create"
+  },
+  {
+    "id": "web.configuration.family-feedback-templates.sidebar",
+    "feature": "web.configuration.family.feedback.templates",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/family-feedback-templates",
+    "action": "Sidebar — lien config.familyFeedbackTemplates accessible"
   }
 ]

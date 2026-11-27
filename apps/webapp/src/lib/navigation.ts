@@ -110,6 +110,7 @@ const CONFIG_ICONS: Record<string, LucideIcon> = {
 	other: List,
 	reportCards: FileSpreadsheet,
 	notificationTemplates: Mail,
+	familyFeedbackTemplates: HeartHandshake,
 	permissionProfiles: Shield,
 	tools: Upload,
 };
@@ -142,6 +143,7 @@ const CONFIG_ROUTES: Record<string, RouteId> = {
 	structure: '/(app)/configuration/structure',
 	gradeScales: '/(app)/configuration/grade-scales',
 	notificationTemplates: '/(app)/configuration/notifications',
+	familyFeedbackTemplates: '/(app)/configuration/family-feedback-templates',
 	other: '/(app)/configuration/other',
 	permissionProfiles: '/(app)/configuration/permission-profiles',
 	tools: '/(app)/configuration/tools',

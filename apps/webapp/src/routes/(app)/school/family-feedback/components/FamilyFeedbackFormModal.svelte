@@ -226,9 +226,18 @@
 				</div>
 
 				<div class="space-y-1.5" data-feedback-picker="templates">
-					<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-						{$t('familyFeedback.templateLabel')}
-					</Label>
+					<div class="flex items-center justify-between gap-2">
+						<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+							{$t('familyFeedback.templateLabel')}
+						</Label>
+						<a
+							href="/configuration/family-feedback-templates"
+							class="text-xs font-medium text-primary underline-offset-4 hover:underline"
+							onclick={() => (open = false)}
+						>
+							{$t('familyFeedback.manageTemplates')}
+						</a>
+					</div>
 					{#if templateOptions.length === 0}
 						<p class="text-sm text-muted-foreground" role="status">{$t('familyFeedback.noTemplatesAvailable')}</p>
 					{:else}
