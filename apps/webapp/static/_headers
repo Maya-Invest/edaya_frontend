@@ -11,3 +11,7 @@
 /.well-known/assetlinks.json
   Content-Type: application/json
   Cache-Control: public, max-age=300
+
+/invite/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store

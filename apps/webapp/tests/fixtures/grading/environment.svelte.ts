@@ -13,7 +13,6 @@ if (query.has('class-roster')) {
  server.missingStudentIds = server.students.slice(1).map(row => row.id);
 }
 if (query.get('taskPanel') === 'correction' || query.has('submitted')) { server.assessment.marksStatus = 'submitted'; server.allowedActions.requestCorrection = controls.allowed; }
-if (query.has('mention')) server.gradingPolicy!.mode = 'mention-first';
 function snapshot() { return { url: new URL(location.href), state: history.state ?? {}, params: { classId: 'class', id: 'assessment' } }; }
 export const page = writable(snapshot());
 window.addEventListener('popstate', () => page.set(snapshot()));
@@ -27,7 +26,7 @@ export const getBrowserSchoolClient = () => ({
 			if (controls.failStudent === input.studentId) { controls.failStudent = null; throw new Error('Fixture write failure'); }
 			if (input.expectedRevision !== server.assessment.marksRevision) throw new Error('Revision conflict');
 			const previous = server.results.find(row => row.studentId === input.studentId);
-			const result: components['schemas']['AssessmentResult'] = { ...previous, ...input, revision: (previous?.revision ?? 0) + 1, originalEntry: input.mentionId ? { kind: 'mention', intervalId: input.mentionId, code: 'A', label: 'Pass', points: 4, policyRevision: 2 } : input.score != null ? { kind: 'numeric', value: input.score, maximum: 20 } : undefined };
+			const result: components['schemas']['AssessmentResult'] = { ...previous, ...input, revision: (previous?.revision ?? 0) + 1, originalEntry: input.score != null ? { kind: 'numeric', value: input.score, maximum: 20 } : undefined };
 			server.results = [...server.results.filter(row => row.id !== result.id), result]; server.assessment.marksRevision++;
 			return result;
 		},

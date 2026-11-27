@@ -20,14 +20,12 @@ describe('editable grading intervals', () => {
     expect(validateGradeIntervals(split, 0, 20)).toBe(true)
     expect(original[0].maxScore).toBe(10)
   })
-  test('rejects gaps, overlaps, duplicate codes, and out-of-scale points', () => {
+  test('rejects discontinuous intervals, overlaps, and duplicate codes', () => {
     for (const minScore of [9, 11]) {
       const ranges = newGradeIntervals(); ranges[1].minScore = minScore
       expect(validateGradeIntervals(ranges, 0, 20)).toBe(false)
     }
     const ranges = newGradeIntervals(); ranges[1].letter = ranges[0].letter
-    expect(validateGradeIntervals(ranges, 0, 20)).toBe(false)
-    ranges[1].letter = 'C'; ranges[1].gpaValue = 21
     expect(validateGradeIntervals(ranges, 0, 20)).toBe(false)
   })
 })

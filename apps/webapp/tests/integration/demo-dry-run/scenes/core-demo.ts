@@ -2,11 +2,9 @@ import type { DemoContext } from '../support/types';
 import { selectAcademicPeriod } from '../support/academic-period';
 import { signIn } from '../support/auth';
 import {
-	ACTIVITY_ID,
 	APP_SHELL_SELECTOR,
 	CLASS_6A,
 	CLASS_6B,
-	DEMO_ACTIVITY_NAME,
 	FAMILY_FEEDBACK_CAMPAIGN,
 	SEEDED_TIMETABLE_WEEK,
 	STUDENT_NAME,
@@ -156,19 +154,6 @@ export async function runCoreDemoScenes(ctx: DemoContext): Promise<void> {
 	await assertClassAttendanceNav(ctx, CLASS_6B, 'D7', '7.1 Attendance nav on 6ème 2');
 	await visit(ctx, `${base}/classes/${CLASS_6B}/attendance`, 'D7', '7.2 Daily attendance page', { selector: 'main' });
 
-	await visit(ctx, `${base}/school/activities`, 'D8', '8.1 Activities list', { selector: 'main' });
-	const hasSeededActivity = await page
-		.locator(`a[href*="${ACTIVITY_ID}"]`)
-		.first()
-		.isVisible({ timeout: 15_000 })
-		.catch(() => false)
-		|| await page.getByText(DEMO_ACTIVITY_NAME).first().isVisible({ timeout: 5_000 }).catch(() => false);
-	reporter.log(
-		'D8',
-		'8.1 Activities list',
-		hasSeededActivity ? 'pass' : 'fail',
-		hasSeededActivity ? undefined : 'Seeded activity row not visible — verify demo-ci activities seed',
-	);
 	await visit(ctx, `${base}/school/announcements`, 'D8', '8.3 Announcements', { selector: 'main' });
 	await visit(ctx, `${base}/school/events`, 'D8', '8.4 Incidents/events', { selector: 'main' });
 	await visit(ctx, `${base}/school/family-feedback`, 'D8', '8.5 Family feedback list', { selector: 'main' });

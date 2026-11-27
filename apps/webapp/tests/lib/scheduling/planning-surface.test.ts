@@ -191,7 +191,7 @@ describe('planning URL surface codec', () => {
 		})).toBe(true);
 		expect(canAccessPlanningModal('session-logbook', {
 			classId: '6a',
-			event: { ...event, kind: 'activity' },
+			event: { ...event, kind: 'assessment' },
 			hasPermission: updateOnly,
 			logbookExists: true,
 			validatePermissions: true,
@@ -234,12 +234,12 @@ describe('planning URL surface codec', () => {
 		})).toEqual({ modal: null, target: null, step: null });
 		expect(resolvePlanningSurface(url, {
 			...base,
-			events: [{ id: 's-1', kind: 'activity' }],
+			events: [{ id: 's-1', kind: 'lesson' }],
 			hasPermission: permissionCheck(mockGrants([])),
 		})).toEqual({ modal: null, target: null, step: null });
 		expect(resolvePlanningSurface(url, {
 			...base,
-			events: [{ id: 's-1', kind: 'activity' }],
+			events: [{ id: 's-1', kind: 'lesson' }],
 			hasPermission: authorized,
 		})).toEqual({ modal: 'cancel', target: null, step: null });
 	});

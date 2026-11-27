@@ -130,11 +130,6 @@
     "reason": "Redirect has no independent view; capture its destination."
   },
   {
-    "surface": "/school/activities/:id?",
-    "kind": "redirect",
-    "reason": "Redirect has no independent view; capture its destination."
-  },
-  {
     "surface": "/school/staff/:id?",
     "kind": "redirect",
     "reason": "Redirect has no independent view; capture its destination."

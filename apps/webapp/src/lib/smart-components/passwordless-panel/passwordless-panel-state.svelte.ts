@@ -74,7 +74,7 @@ export class PasswordlessPanelState {
     }
   }
 
-  async submit(input: { email: string; invitationToken?: string; locale: 'fr' | 'en'; recoveryEligible: boolean; enroll: boolean; link: boolean; onComplete: () => Promise<unknown> }) {
+  async submit(input: { email: string; locale: 'fr' | 'en'; recoveryEligible: boolean; enroll: boolean; link: boolean; onComplete: () => Promise<unknown> }) {
     if (this.state === 'registration_required') {
       const offer = this.registration;
       if (!offer?.eligible || !this.termsReady)
@@ -97,6 +97,12 @@ export class PasswordlessPanelState {
         this.error = get(t)(error ?? 'auth.invalidContact');
         return;
       }
+      const methods = this.eligiblePhoneMethods(identifier.value);
+      if ((identifier.kind === 'email' && !this.emailAvailable) || (identifier.kind === 'phone' && this.phoneMethods.length && !methods.length)) {
+        this.error = get(t)('notificationTemplates.methodUnavailable');
+        return;
+      }
+      const selected = methods.includes(this.phoneMethod) ? this.phoneMethod : methods[0];
       if (!input.link) {
         this.setIdentity(input.email);
         if (!this.termsReady) {
@@ -108,7 +114,7 @@ export class PasswordlessPanelState {
       const termsAcceptance = !input.link && this.terms?.enforced && document
         ? { version: document.version, locale: document.locale, accepted: true as const }
         : undefined;
-      await this.begin({ ...identifier, ...(input.invitationToken && identifier.kind === 'email' && !input.link ? { invitationToken: input.invitationToken } : {}), locale: input.locale, recoveryEligible: input.recoveryEligible, ...(termsAcceptance ? { termsAcceptance } : {}) }, input.link, input.onComplete);
+      await this.begin({ ...identifier, ...(identifier.kind === 'phone' && selected ? { channel: selected } : {}), locale: input.locale, recoveryEligible: input.recoveryEligible, ...(termsAcceptance ? { termsAcceptance } : {}) }, input.link, input.onComplete);
       return;
     }
     await this.run(() => {
@@ -141,6 +147,15 @@ export class PasswordlessPanelState {
   error = $state('');
   reauthenticationRequired = $state(false);
   phoneAvailable = $state(false);
+  emailAvailable = $state(true);
+  private methodPrefixes = $state<Record<string, string[]>>({});
+  eligiblePhoneMethods(value: string) {
+    const normalized = value.trim().replace(/[ ().-]/g, '');
+    return this.phoneMethods.filter(method => !this.methodPrefixes[method] || this.methodPrefixes[method]?.some(prefix => normalized.startsWith(prefix)));
+  }
+
+  phoneMethods = $state<('whatsapp' | 'sms')[]>([]);
+  phoneMethod = $state<'whatsapp' | 'sms'>('whatsapp');
   primary = $state<PrimaryStatus | null>(null);
   now = $state(Date.now());
   clockOffset = $state(0);
@@ -157,13 +172,23 @@ export class PasswordlessPanelState {
   }
 
   get canSms() {
-    return this.canResend && this.primary?.actions.sms === true;
+    return this.canSwitch('sms');
+  }
+
+  canSwitch(method: 'sms' | 'whatsapp') {
+    return !this.busy && this.secondsRemaining === 0 && (this.primary?.alternatives?.includes(method) ?? (method === 'sms' && !!this.primary?.actions.sms));
   }
 
   async loadMethods() {
     try {
       const { data } = await authClient.methods();
-      this.phoneAvailable = data?.methods.some(method => method.kind === 'phone' && method.available === true) ?? false;
+      const phone = data?.methods.find(method => method.kind === 'phone' && method.available === true);
+      this.emailAvailable = data?.methods.find(method => method.kind === 'email')?.available !== false;
+      this.methodPrefixes = phone?.methodPrefixes ?? {};
+      this.phoneAvailable = !!phone;
+      this.phoneMethods = (phone?.channels ?? []).filter(method => method === 'sms' || method === 'whatsapp');
+      const preferred = phone?.defaultChannel;
+      this.phoneMethod = this.phoneMethods.find(method => method === preferred) ?? this.phoneMethods[0] ?? 'whatsapp';
     }
     catch {
       this.phoneAvailable = false;
@@ -217,8 +242,8 @@ export class PasswordlessPanelState {
     await this.run(() => this.sendRequest(JSON.stringify([link, input]), requestId => link ? authClient.linkIdentifier({ ...input, requestId }) : authClient.startOtp({ ...input, requestId })), onComplete);
   }
 
-  async resend(action: 'resend' | 'sms', onComplete: () => Promise<unknown>) {
-    if (action === 'sms' ? !this.canSms : !this.canResend)
+  async resend(action: 'resend' | 'sms' | 'whatsapp', onComplete: () => Promise<unknown>) {
+    if (action === 'resend' ? !this.canResend : !this.canSwitch(action))
       return;
     const challenge = this.challenge;
     await this.run(() => this.sendRequest(`${challenge}:${action}`, requestId => authClient.resendOtp(challenge, action, requestId)), onComplete);

@@ -1,3 +1,4 @@
+import { recipientInvitationCode } from './invitation-mailbox';
 import { chooseOption, selectControl } from './custom-select';
 import {
 	clickCreateButton,
@@ -12,7 +13,7 @@ import { apiFetch } from '../setup/journey-api';
 import { firstIdFromLinks } from '../../../scripts/qa-matrix-support';
 import type { MatrixEntities } from '../../../scripts/qa-matrix-support';
 import {
-	acceptInvitationTokenWithRetry,
+	acceptInvitationCodeWithRetry,
 	activateTeacherSecondaryAccount,
 	createSecondaryEmail,
 	createSecondaryPassword,
@@ -22,7 +23,6 @@ import {
 	gotoApp,
 	idFromUrl,
 	logStep,
-	waitForInvitationToken,
 	type UiJourney,
 } from '../setup/journey-context';
 import {
@@ -71,7 +71,7 @@ async function inviteEducatorStaff(
 	return invited[0]!.id;
 }
 
-async function resendStaffInvitation(journey: UiJourney, staffId: string): Promise<string | null> {
+async function resendStaffInvitation(journey: UiJourney, staffId: string, email: string): Promise<string | null> {
 	const { page } = journey.ctx;
 	await gotoApp(journey, `/school/staff/${staffId}/profile`);
 	await waitForPageQuery(page);
@@ -79,12 +79,12 @@ async function resendStaffInvitation(journey: UiJourney, staffId: string): Promi
 	if (!(await inviteBtn.isVisible({ timeout: 8_000 }).catch(() => false))) {
 		return null;
 	}
-	const resultPromise = waitForInvitationToken(page, 25_000);
+	const since = Date.now();
 	await inviteBtn.click();
-	return resultPromise;
+	return recipientInvitationCode(email, since);
 }
 
-async function resendTeacherInvitation(journey: UiJourney, teacherId: string): Promise<string | null> {
+async function resendTeacherInvitation(journey: UiJourney, teacherId: string, email: string): Promise<string | null> {
 	const { page } = journey.ctx;
 	await gotoApp(journey, `/school/teachers/${teacherId}/profile`);
 	await waitForPageQuery(page);
@@ -92,9 +92,9 @@ async function resendTeacherInvitation(journey: UiJourney, teacherId: string): P
 	if (!(await inviteBtn.isVisible({ timeout: 8_000 }).catch(() => false))) {
 		return null;
 	}
-	const resultPromise = waitForInvitationToken(page, 25_000);
+	const since = Date.now();
 	await inviteBtn.click();
-	return resultPromise;
+	return recipientInvitationCode(email, since);
 }
 
 async function createTeacherWithInvite(
@@ -106,7 +106,7 @@ async function createTeacherWithInvite(
 	if (apiCreated?.teacherId) {
 		let token = apiCreated.token || null;
 		if (!token) {
-			token = await resendTeacherInvitation(journey, apiCreated.teacherId);
+			token = await resendTeacherInvitation(journey, apiCreated.teacherId, email);
 		}
 		return { teacherId: apiCreated.teacherId, token };
 	}
@@ -118,14 +118,14 @@ async function createTeacherWithInvite(
 		return { teacherId: null, token: null };
 	}
 
-	const resultPromise = waitForInvitationToken(page, 45_000);
+	const since = Date.now();
 	await fillPersonCreateDialogWithInvite(page, {
 		email,
 		firstName: 'E2E',
 		lastName: `Teacher-${Date.now()}`,
 	});
 	await waitForDialogClosed(page);
-	let token = await resultPromise;
+	let token: string | null = await recipientInvitationCode(email, since);
 
 	await gotoApp(journey, '/school/teachers');
 	await waitForPageQuery(page);
@@ -141,7 +141,7 @@ async function createTeacherWithInvite(
 	}
 
 	if (teacherId && !token) {
-		token = await resendTeacherInvitation(journey, teacherId);
+		token = await resendTeacherInvitation(journey, teacherId, email);
 	}
 
 	return { teacherId, token };
@@ -192,7 +192,7 @@ async function activateSecondaryAccount(
 	if (!invitationToken) {
 		return { ok: false, detail: 'no invitation token' };
 	}
-	return acceptInvitationTokenWithRetry(apiUrl, appOrigin, email, password, name, invitationToken, {
+	return acceptInvitationCodeWithRetry(apiUrl, appOrigin, email, password, name, invitationToken, {
 		refreshToken,
 	});
 }
@@ -219,10 +219,10 @@ export async function provisionSecondaryAccounts(
 		teacherId = created.teacherId;
 		let teacherToken = created.token;
 		if (!teacherToken) {
-			teacherToken = await resendTeacherInvitation(journey, teacherId);
+			teacherToken = await resendTeacherInvitation(journey, teacherId, teacherEmail);
 		}
 		if (!teacherToken) {
-			teacherToken = await resendInvitationTokenViaApi(page, base, teacherId);
+			teacherToken = await resendInvitationTokenViaApi(page, base, teacherId, teacherEmail);
 		}
 		const teacherActivation = await activateTeacherSecondaryAccount(
 			apiUrl,
@@ -262,9 +262,9 @@ export async function provisionSecondaryAccounts(
 		}
 		educatorStaffId = createdStaffId;
 		entities.staffId = educatorStaffId;
-		let educatorToken = await resendStaffInvitation(journey, educatorStaffId);
+		let educatorToken = await resendStaffInvitation(journey, educatorStaffId, educatorEmail);
 		if (!educatorToken) {
-			educatorToken = await resendInvitationTokenViaApi(page, base, educatorStaffId);
+			educatorToken = await resendInvitationTokenViaApi(page, base, educatorStaffId, educatorEmail);
 		}
 		const educatorActivation = await activateSecondaryAccount(
 			journey,
@@ -274,7 +274,7 @@ export async function provisionSecondaryAccounts(
 			educatorPassword,
 			'E2E Educator',
 			educatorToken,
-			() => resendStaffInvitation(journey, educatorStaffId),
+			() => resendStaffInvitation(journey, educatorStaffId, educatorEmail),
 		);
 		if (!educatorActivation.ok) {
 			throw new Error(

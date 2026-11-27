@@ -246,10 +246,6 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
   'web.scenario.0045': fixtureName('students','studentId','lastName','[role="dialog"].ui-drawer'),
   'web.scenario.0046': fixtureName('staff-members','staffId','lastName'),
   'web.scenario.0051': fixtureName('teachers','teacherId','lastName'),
-  'web.scenario.0064': async ctx => {
-    const activity = await entity(ctx,'activities',ctx.entities.activityId);
-    await exerciseFilter(ctx,activity.category,ctx.page.locator('main').getByText(activity.name,{exact:true}));
-  },
   'web.scenario.0069': async ctx => {
     const announcement = await entity(ctx,'announcements',ctx.entities.announcementId);
     await exerciseFilter(ctx,announcement.status,ctx.page.locator('main').getByText(announcement.title,{exact:true}));
@@ -264,13 +260,12 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     const response = await apiFetch(ctx.page,ctx.base,'/core/queries/get-family-feedback-campaign',{method:'POST',data:{id:ctx.entities.familyFeedbackCampaignId}});
     assert(response.ok());
     const campaign = await response.json() as Data;
-    const period = await entity(ctx,'academic-periods',campaign.academicPeriodId);
-    const moderator = await entity(ctx,'staff-members',campaign.moderatorStaffId);
-    const assignment = await entity(ctx,'teacher-assignments',campaign.teacherAssignmentId);
-    const teacher = await entity(ctx,'teachers',assignment.teacherId);
-    await shown(ctx,period.name ?? period.label,'[role="dialog"].ui-drawer');
-    await shown(ctx,moderator.lastName,'[role="dialog"].ui-drawer');
-    await shown(ctx,teacher.lastName,'[role="dialog"].ui-drawer');
+    await shown(ctx,campaign.title,'[role="dialog"].ui-drawer');
+    await shown(ctx,campaign.templateTitle,'[role="dialog"].ui-drawer');
+    if (campaign.academicPeriodId) {
+      const period = await entity(ctx,'academic-periods',campaign.academicPeriodId);
+      await shown(ctx,period.name ?? period.label,'[role="dialog"].ui-drawer');
+    }
   },
   'web.scenario.0090': async ctx => {
     const student = await entity(ctx,'students',ctx.entities.studentId);
@@ -285,12 +280,6 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     const student = await entity(ctx,'students',report.studentId);
     await exerciseFilter(ctx,report.status,ctx.page.locator('main tr').filter({hasText:student.lastName}),'status');
   },
-  'web.scenario.0066': fixtureName('activities','activityId','name','[role="dialog"].ui-drawer'),
-  'web.scenario.0067': async ctx => {
-    const enrollment = (await list(ctx,'activity-enrollments',{activityId:ctx.entities.activityId}))[0]!;
-    await shown(ctx,(await entity(ctx,'students',enrollment.studentId)).lastName,'[role="dialog"].ui-drawer');
-  },
-  'web.scenario.0068': fixtureName('class-groups','classId','name','[role="dialog"].ui-drawer'),
   'web.scenario.0081': async ctx => {
     const [response] = await Promise.all([
       ctx.page.waitForResponse(response=>response.url().endsWith('/queries/preview-family-feedback-audience')),
@@ -298,9 +287,9 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     ]);
     assert(response.ok());
     const audience = await response.json();
-    assert(audience.eligibleCount > 0, 'Required eligible feedback audience missing');
-    await shown(ctx,`${audience.eligibleCount} élèves éligibles`,'[role="dialog"].ui-drawer');
-    await shown(ctx,`${audience.completedCount} réponses`,'[role="dialog"].ui-drawer');
+    assert(audience.eligibleStudentCount > 0, 'Required eligible feedback audience missing');
+    await shown(ctx,`${audience.eligibleStudentCount} élèves éligibles`,'[role="dialog"].ui-drawer');
+    await shown(ctx,`${audience.completedSlotCount} réponses`,'[role="dialog"].ui-drawer');
   },
   'web.scenario.0082': async ctx => {
     const [response] = await Promise.all([
@@ -314,7 +303,8 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     else await shown(ctx,'Aucun commentaire.','[role="dialog"].ui-drawer');
     const campaign = await apiFetch(ctx.page,ctx.base,'/core/queries/get-family-feedback-campaign',{method:'POST',data:{id:ctx.entities.familyFeedbackCampaignId}});
     assert(campaign.ok());
-    assert.equal((await campaign.json() as Data).themeDraft,'QA theme','The theme entered in the UI must remain persisted');
+    const detail = await campaign.json() as Data;
+    assert(Array.isArray(detail.targets) && detail.targets.some((target: Data) => target.themeDraft === 'QA theme'), 'The theme entered in the UI must remain persisted');
   },
   'web.scenario.0089': fixtureName('students','studentId','lastName'),
   'web.scenario.0092': studentProfile,

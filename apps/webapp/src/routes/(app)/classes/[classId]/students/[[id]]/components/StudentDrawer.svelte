@@ -87,8 +87,9 @@
 			? profileTab.notesFor(student.id).find(note => note.id === modals.target)
 			: undefined,
 	);
+	const healthScope = $derived({ classId: $page.params.classId ?? student?.classId, studentId: student?.id });
 	const canUpdateHealth = $derived(
-		hasPermission('STUDENT_HEALTH_UPDATE', { classId: $page.params.classId }),
+		hasPermission('STUDENT_HEALTH_UPDATE', healthScope) && hasPermission('STUDENT_HEALTH_READ', healthScope),
 	);
 	const pendingPhoto = $derived(student ? profileTab.host.pendingPhotoFor(student.id) : undefined);
 	let photoReviewBusy = $state(false);

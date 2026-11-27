@@ -7,7 +7,6 @@ export const ENTITY_VERSION_KEYS = [
   'teachers',
   'teacherUnavailabilities',
   'incidents',
-  'activities',
   'announcements',
   'familyFeedback',
   'schoolYearEvents',
@@ -36,7 +35,6 @@ export class EntityVersions {
   teachers = $state(0);
   teacherUnavailabilities = $state(0);
   incidents = $state(0);
-  activities = $state(0);
   announcements = $state(0);
   familyFeedback = $state(0);
   schoolYearEvents = $state(0);

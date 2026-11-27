@@ -21,13 +21,11 @@
 	let busy = $state(false);
 	let bloodType = $state('');
 	let allergiesText = $state('');
-	let medicationsText = $state('');
-	let conditionsText = $state('');
+	let emergencyProtocols = $state('');
 	function resetForm() {
 		bloodType = health?.bloodType === '—' ? '' : (health?.bloodType ?? '');
 		allergiesText = health?.allergiesText ?? health?.allergies?.join(', ') ?? '';
-		medicationsText = health?.medicationsText ?? health?.medications?.join(', ') ?? '';
-		conditionsText = health?.medicalConditionsText ?? health?.chronicConditions?.join(', ') ?? '';
+		emergencyProtocols = health?.emergencyProtocols ?? '';
 	}
 	onMount(resetForm);
 	async function submit() {
@@ -41,11 +39,7 @@
 				studentId: s.id,
 				bloodType: bloodType.trim() || null,
 				allergies: allergiesText.trim() || null,
-				medications: medicationsText.trim() || null,
-				medicalConditions: conditionsText.trim() || null,
-				clinicalNotes: health?.notes || null,
-				lastVisit: health?.lastVisit || null,
-				emergencyProtocols: health?.emergencyProtocols || null,
+				emergencyProtocols: emergencyProtocols.trim() || null,
 				successMessage: get(t)('student.healthSaved'),
 			});
 			if (!saved || captured !== profileTab.identity(s.id)) {
@@ -81,12 +75,8 @@
 			<Textarea id={`${uid}-allergiesText`} bind:value={allergiesText} rows={3} />
 		</div>
 		<div class="space-y-1.5">
-			<Label for={`${uid}-medicationsText`}>{$t('student.medications')}</Label>
-			<Textarea id={`${uid}-medicationsText`} bind:value={medicationsText} rows={3} />
-		</div>
-		<div class="space-y-1.5">
-			<Label for={`${uid}-conditionsText`}>{$t('student.conditions')}</Label>
-			<Textarea id={`${uid}-conditionsText`} bind:value={conditionsText} rows={3} />
+			<Label for={`${uid}-emergencyProtocols`}>{$t('profile.health.emergencyProtocols')}</Label>
+			<Textarea id={`${uid}-emergencyProtocols`} bind:value={emergencyProtocols} rows={4} />
 		</div>
 	</div>
 </FormModal>

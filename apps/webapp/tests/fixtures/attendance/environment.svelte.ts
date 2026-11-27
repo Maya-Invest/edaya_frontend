@@ -24,7 +24,7 @@ const sessionEntity = { get: async () => ({ id: 'session', classGroupId: 'a', cl
 const client = {
 	queries: { getClassSubjectRoster: async () => ({ students: rows.map(row => ({ id: row.id })) }) },
 	entities: {
-		lessonSessions: sessionEntity, activitySessions: sessionEntity, assessments: sessionEntity,
+		lessonSessions: sessionEntity, assessments: sessionEntity,
 		enrollments: { list: async () => { if (controls.failRoster) throw new Error('Roster unavailable'); return controls.empty ? [] : rows.map(row => ({ id: row.id, studentId: row.id, classGroupId: 'a', status: 'active' })); } },
 		students: { list: async () => rows },
 		attendances: { list: async () => occurrences(), get: async (id: string) => occurrences().find(row => row.id === id) },

@@ -8,7 +8,7 @@ test('custom class cleanup removes only class curriculum links and preserves sha
 		delete: async ({ id }: { id: string }) => { deleted.push(`${name}:${id}`); },
 		batchDelete: async () => { throw new Error('Unexpected batch deletion'); },
 	});
-	const entities = Object.fromEntries(['enrollments', 'teacherAssignments', 'staffAssignments', 'resourceAssignments', 'schedules', 'lessonSessions', 'activitySessions', 'assessments', 'attendances', 'subjectMatters'].map(name => [name, resource(name)]));
+	const entities = Object.fromEntries(['enrollments', 'teacherAssignments', 'staffAssignments', 'resourceAssignments', 'schedules', 'lessonSessions', 'assessments', 'attendances', 'subjectMatters'].map(name => [name, resource(name)]));
 	entities.classSubjects = resource('classSubjects', [{ id: 'custom' }]);
 	entities.classSubjectMatters = resource('classSubjectMatters', [{ id: 'link', subjectMatterId: 'shared-matter' }]);
 	const client = { entities } as unknown as Parameters<typeof cleanupClassGroupDependencies>[0];

@@ -53,12 +53,6 @@ export const SCHOOL_NAV_DEFS: NavItemDefinition[] = [
 		permissions: ['TIMETABLE_READ'],
 	},
 	{
-		key: 'activities',
-		labelKey: 'school.activities',
-		href: '/school/activities',
-		permissions: ['ACTIVITY_READ'],
-	},
-	{
 		key: 'announcements',
 		labelKey: 'school.announcements',
 		href: '/school/announcements',

@@ -4,16 +4,15 @@ import { continuesGradeContext, gradeCorrectable, gradeDraft, gradeEditable, gra
 
 test('numeric entry is strict, preserves zero, comma decimals and absent/exempt meanings', () => {
 	const review = marksReview();
-	for (const text of ['', '3oops', '0x10', 'Infinity', '-1', '21']) expect(gradeValues({ score: text, mentionId: '', designation: 'scored' }, review)).toBeNull();
-	for (const [text, score] of [['0', 0], ['12,5', 12.5], ['.5', .5]] as const) expect(gradeValues({ score: text, mentionId: '', designation: 'scored' }, review)?.score).toBe(score);
-	expect(gradeValues({ score: 'bad', mentionId: '', designation: 'exempt' }, review)).toEqual({ designation: 'exempt', score: null, mentionId: null });
+	for (const text of ['', '3oops', '0x10', 'Infinity', '-1', '21']) expect(gradeValues({ score: text, designation: 'scored' }, review)).toBeNull();
+	for (const [text, score] of [['0', 0], ['12,5', 12.5], ['.5', .5]] as const) expect(gradeValues({ score: text, designation: 'scored' }, review)?.score).toBe(score);
+	expect(gradeValues({ score: 'bad', designation: 'exempt' }, review)).toEqual({ designation: 'exempt', score: null });
 });
-test('only captured policy mentions are accepted; unavailable/updating policies cannot write', () => {
-	const review = marksReview(); review.gradingPolicy!.mode = 'mention-first';
-	expect(gradeValues({ score: '', mentionId: 'other', designation: 'scored' }, review)).toBeNull();
-	expect(gradeValues({ score: '', mentionId: 'pass', designation: 'scored' }, review)?.mentionId).toBe('pass');
+test('unavailable or updating grading policies cannot write', () => {
+	const review = marksReview();
+	expect(gradeValues({ score: '14', designation: 'scored' }, review)?.score).toBe(14);
 	review.gradingPolicy!.status = 'updating';
-	expect(gradeValues({ score: '', mentionId: 'pass', designation: 'scored' }, review)).toBeNull();
+	expect(gradeValues({ score: '14', designation: 'scored' }, review)).toBeNull();
 });
 test('roster, submitted marks and published results bound entry eligibility', () => {
 	const review = marksReview();
@@ -32,7 +31,7 @@ test('task addresses preserve collection context and remove legacy mutation targ
 test('partial entry advances server revisions and retries only unsaved rows', async () => {
 	const review = marksReview();
 	const baseline = Object.fromEntries(review.students.map(row => [row.id, gradeDraft(review.results.find(result => result.studentId === row.id))]));
-	const drafts = Object.fromEntries(review.students.map(row => [row.id, { score: '15', mentionId: '', designation: 'scored' as const }]));
+	const drafts = Object.fromEntries(review.students.map(row => [row.id, { score: '15', designation: 'scored' as const }]));
 	const revisions: number[] = [];
 	const progress = await saveGradeDraft({ review, drafts, baseline, canContinue: () => true,
 		save: async (snapshot, studentId) => {
@@ -50,7 +49,7 @@ test('partial entry advances server revisions and retries only unsaved rows', as
 	expect(retried).toEqual(['s2']);
 });
 test('confirmed write with failed refresh stays saved and stops subsequent writes', async () => {
-	const review = marksReview(); const drafts = { s1: { score: '15', mentionId: '', designation: 'scored' as const }, s2: { score: '16', mentionId: '', designation: 'scored' as const } };
+	const review = marksReview(); const drafts = { s1: { score: '15', designation: 'scored' as const }, s2: { score: '16', designation: 'scored' as const } };
 	const acknowledged: string[] = [];
 	const result = await saveGradeDraft({ review, drafts, baseline: {}, canContinue: () => true, save: async () => ({ saved: true, result: review.results[0]!, review: null }), onSaved: id => { acknowledged.push(id); } });
 	expect(result.verification?.review.assessment.marksRevision).toBe(3); expect(acknowledged).toEqual(['s1']); expect(result.refreshFailed).toBe(true); expect(result.remaining).toEqual(['s2']);
@@ -64,7 +63,7 @@ test('concurrent policy, roster, other result or publication changes stop revisi
 });
 test('leaving or losing authority stops unsent records', async () => {
 	const review = marksReview(); let active = true; const calls: string[] = [];
-	const draft = { score: '15', mentionId: '', designation: 'scored' as const };
+	const draft = { score: '15', designation: 'scored' as const };
 	const outcome = await saveGradeDraft({ review, drafts: { s1: draft, s2: draft }, baseline: {}, canContinue: () => active,
 		save: async (snapshot, id) => { calls.push(id); active = false; const next = structuredClone(snapshot); next.assessment.marksRevision++; return { saved: true, result: snapshot.results[0]!, review: next }; }, onSaved: () => {},
 	});

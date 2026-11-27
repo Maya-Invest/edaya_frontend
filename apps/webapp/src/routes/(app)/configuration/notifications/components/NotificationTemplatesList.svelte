@@ -97,6 +97,7 @@
 		{#snippet primary()}
 			<PermissionGate permission="SCHOOL_LIFECYCLE_MANAGE">
 				{#snippet children({ disabled })}
+					<Button size="sm" variant="outline" disabled={disabled || !document} onclick={() => modals.open('phone-policy')}>{$t('notificationTemplates.phonePolicy')}</Button>
 					<Button
 						size="sm"
 						variant="outline"

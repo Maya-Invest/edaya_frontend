@@ -21,8 +21,8 @@ export class AttendanceReviewState {
             return false;
         this.busy = true;
         try {
-            const { studentId, attendanceId, lessonSessionId, activitySessionId, assessmentId } = this.record;
-            const row = await runMutation(() => getBrowserSchoolClient().commands.reviewAttendanceJustification({ studentId, attendanceId: attendanceId ?? undefined, lessonSessionId: lessonSessionId ?? undefined, activitySessionId: activitySessionId ?? undefined, assessmentId: assessmentId ?? undefined, decision, reason: reason.trim(), notes: notes.trim() || null }), { versionKeys: ['attendance', 'students', 'planning'] });
+            const { studentId, attendanceId, lessonSessionId, assessmentId } = this.record;
+            const row = await runMutation(() => getBrowserSchoolClient().commands.reviewAttendanceJustification({ studentId, attendanceId: attendanceId ?? undefined, lessonSessionId: lessonSessionId ?? undefined, assessmentId: assessmentId ?? undefined, decision, reason: reason.trim(), notes: notes.trim() || null }), { versionKeys: ['attendance', 'students', 'planning'] });
             if (!row)
                 return false;
             this.record = row;

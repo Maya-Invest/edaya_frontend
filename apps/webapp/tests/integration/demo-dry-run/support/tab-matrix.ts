@@ -1,6 +1,5 @@
 import { DRAWER_TAB_PATTERNS } from '../../../../scripts/qa-route-catalog';
 import {
-	ACTIVITY_ID,
 	CATALOG_SUBJECT_ID,
 	CLASS_6A,
 	CLASS_SUBJECT_ID,
@@ -14,7 +13,6 @@ import {
 	classTeachingPath,
 	configClassGroupPath,
 	configSubjectPath,
-	schoolActivityPath,
 	schoolStaffPath,
 	schoolStudentPath,
 	schoolTeacherPath,
@@ -56,12 +54,6 @@ export const DRAWER_TAB_ROUTE_CASES: readonly DrawerTabRouteCase[] = [
 		tabs: tabsFor('school teachers'),
 		pathForTab: tab => schoolTeacherPath(TEACHER_ID, tab),
 		drawerPathPrefix: `/school/teachers/${TEACHER_ID}`,
-	},
-	{
-		name: 'school activities',
-		tabs: tabsFor('school activities'),
-		pathForTab: tab => schoolActivityPath(ACTIVITY_ID, tab),
-		drawerPathPrefix: `/school/activities/${ACTIVITY_ID}`,
 	},
 	{
 		name: 'configuration classes',

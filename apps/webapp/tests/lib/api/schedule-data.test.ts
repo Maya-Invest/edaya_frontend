@@ -2,43 +2,49 @@ import { describe, expect, test } from 'bun:test';
 import { mapTimetableSchedules } from '$lib/api/schedule-data';
 
 describe('mapTimetableSchedules', () => {
-	test('maps activity schedules with activity name as subject label', () => {
+	test('maps lesson schedules with subject name as subject label', () => {
 		const schedules = mapTimetableSchedules(
 			'cg-1',
 			[{
-				id: 'sched-act',
+				id: 'sched-math',
 				schoolId: 'school-1',
 				classGroupId: 'cg-1',
-				scheduleKind: 'activity',
-				activityId: 'act-football',
-				title: 'Sport du mercredi',
+				scheduleKind: 'lesson',
+				classSubjectId: 'cs-math',
+				title: 'Algèbre',
 				isRecurring: true,
 				dayOfWeek: 'wednesday',
 				startTime: '15:00',
 				endTime: '16:00',
-				classSubjectId: null,
 				specificDate: null,
 			}],
-			[],
-			[],
 			[{
-				id: 'act-football',
+				id: 'cs-math',
+				classGroupId: 'cg-1',
+				subjectId: 'subj-math',
+				completedPercentage: 0,
+				chapterCount: 0,
+				completedChapterCount: 0,
+				ongoingChapterCount: 0,
+				participationRevision: 0,
+				isOffered: true,
+			}],
+			[{
+				id: 'subj-math',
 				schoolId: 'school-1',
-				name: 'Football',
-				category: 'Sport',
-				coach: 'Coach Dupont',
-				schedule: 'Wed 15:00',
-				participants: 12,
-				capacity: 20,
-				description: 'Training',
-				startDate: null,
-				endDate: null,
+				gradeLevelId: 'grade-6',
+				academicYearId: 'year-1',
+				name: 'Mathématiques',
+				categoryId: 'cat-science',
+				color: 'mint',
+				isOptional: false,
+				reportOrder: 0,
 			}],
 		);
 
 		expect(schedules).toHaveLength(1);
-		expect(schedules[0]?.scheduleKind).toBe('activity');
-		expect(schedules[0]?.activityId).toBe('act-football');
-		expect(schedules[0]?.subject).toBe('Football');
+		expect(schedules[0]?.scheduleKind).toBe('lesson');
+		expect(schedules[0]?.classSubjectId).toBe('cs-math');
+		expect(schedules[0]?.subject).toBe('Mathématiques');
 	});
 });

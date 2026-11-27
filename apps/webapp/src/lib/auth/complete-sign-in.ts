@@ -1,5 +1,5 @@
-import { bootstrapSessionAfterInvite } from '$lib/auth/accept-pending-invite';
 import { markAuthGatePassed } from '$lib/auth/auth-gate';
+import { bootstrapSession } from '$lib/auth/bootstrap';
 import { resetAppShellBootstrap } from '$lib/auth/bootstrap-app';
 import { leaveStaffWebappForSessionKind } from '$lib/auth/leave-staff-webapp';
 import { resolvePostAuthPath } from '$lib/auth/resolve-post-auth';
@@ -9,9 +9,9 @@ import { appGoto } from '$lib/navigation/app-navigation';
 import { toast } from '$lib/toast.svelte';
 import { get } from 'svelte/store';
 
-export async function completeAuthSignIn(successMessage?: string, navigation?: { replaceState: boolean }): Promise<boolean> {
+export async function completeAuthSignIn(successMessage?: string, navigation?: { replaceState: boolean }, preferredStaffSchoolId?: string): Promise<boolean> {
 	resetAppShellBootstrap();
-	const { session, pendingOnboarding } = await bootstrapSessionAfterInvite();
+	const { session, pendingOnboarding } = await bootstrapSession({ preferredStaffSchoolId });
 
 	if (pendingOnboarding) {
 		if (successMessage) {

@@ -110,7 +110,7 @@
 			<div class="relative">
 				<ListSearchField
 					bind:value={pickerState.search}
-					placeholder={placeholder ?? $t('activities.searchClass')}
+					placeholder={placeholder ?? $t('pickers.searchClass')}
 
 					{disabled}
 				/>
@@ -145,7 +145,7 @@
 								<span class="min-w-0 flex-1">
 									<span class="block truncate font-medium">{classGroup.name}</span>
 									<span class="block truncate text-xs text-muted-foreground">
-										{classGroup.level} · {classGroup.studentCount} {$t('activities.studentsShort')}
+										{classGroup.level} · {classGroup.studentCount} {$t('pickers.studentsShort')}
 									</span>
 								</span>
 								{#if activeItem}

@@ -1,19 +1,29 @@
 import type { getBrowserSchoolClient } from '$lib/api/school-client';
 import type {
 	FamilyFeedbackAggregate,
-	FeedbackOptionsPage,
-	FeedbackPicker,
-	FamilyFeedbackAssignmentLabel,
 	FamilyFeedbackAudiencePreview,
 	FamilyFeedbackCampaign,
+	FamilyFeedbackCampaignDetail,
+	FamilyFeedbackCampaignStatus,
 	FamilyFeedbackComment,
-	FamilyFeedbackQuestionAggregate,
+	FamilyFeedbackQuestion,
+	FamilyFeedbackTarget,
+	FamilyFeedbackTemplate,
+	StaffFeedbackOptions,
+	StaffFeedbackTeacherTarget,
 } from './family-feedback-types';
 import { academicContext } from '$lib/academic/context.svelte';
 import { familyFeedbackCommand, familyFeedbackQuery, familyFeedbackRequestId } from '$lib/api/family-feedback-client';
-import { mapFamilyFeedbackCampaign } from '$lib/api/family-feedback-types';
+import {
+	mapFamilyFeedbackCampaign,
+	mapFamilyFeedbackCampaignDetail,
+	mapFamilyFeedbackTarget,
+	mapFamilyFeedbackTemplate,
+	mapStaffFeedbackTeacherTarget,
+} from '$lib/api/family-feedback-types';
 
 type SchoolClient = ReturnType<typeof getBrowserSchoolClient>;
+
 function asRecordList(value: unknown): Record<string, unknown>[] {
 	if (Array.isArray(value)) {
 		return value.filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object');
@@ -24,117 +34,243 @@ function asRecordList(value: unknown): Record<string, unknown>[] {
 	return [];
 }
 
-export async function listFamilyFeedbackCampaigns(client: SchoolClient): Promise<FamilyFeedbackCampaign[]> {
+export async function listFamilyFeedbackTemplates(
+	client: SchoolClient,
+	input: { includeArchived?: boolean } = {},
+	signal?: AbortSignal,
+): Promise<FamilyFeedbackTemplate[]> {
+	const result = await familyFeedbackQuery<unknown>(
+		client,
+		'listFamilyFeedbackTemplates',
+		'list-family-feedback-templates',
+		input,
+		signal,
+	);
+	return asRecordList(result).map(mapFamilyFeedbackTemplate).filter(template => template.id.length > 0);
+}
+
+export async function getFamilyFeedbackTemplate(
+	client: SchoolClient,
+	id: string,
+	signal?: AbortSignal,
+): Promise<FamilyFeedbackTemplate> {
+	const result = await familyFeedbackQuery<Record<string, unknown>>(
+		client,
+		'getFamilyFeedbackTemplate',
+		'get-family-feedback-template',
+		{ id },
+		signal,
+	);
+	return mapFamilyFeedbackTemplate(result);
+}
+
+export async function createFamilyFeedbackTemplate(
+	client: SchoolClient,
+	input: {
+		id?: string;
+		title: string;
+		description?: string;
+		questions: FamilyFeedbackQuestion[];
+		allowComment?: boolean;
+		isDefault?: boolean;
+	},
+): Promise<FamilyFeedbackTemplate> {
+	const result = await familyFeedbackCommand<Record<string, unknown>>(
+		client,
+		'createFamilyFeedbackTemplate',
+		'create-family-feedback-template',
+		{
+			requestId: familyFeedbackRequestId(),
+			id: input.id ?? crypto.randomUUID(),
+			title: input.title,
+			description: input.description,
+			questions: input.questions,
+			allowComment: input.allowComment,
+			isDefault: input.isDefault,
+		},
+	);
+	return mapFamilyFeedbackTemplate(result);
+}
+
+export async function updateFamilyFeedbackTemplate(
+	client: SchoolClient,
+	input: {
+		id: string;
+		title?: string;
+		description?: string | null;
+		questions?: FamilyFeedbackQuestion[];
+		allowComment?: boolean;
+		isDefault?: boolean;
+	},
+): Promise<FamilyFeedbackTemplate> {
+	const result = await familyFeedbackCommand<Record<string, unknown>>(
+		client,
+		'updateFamilyFeedbackTemplate',
+		'update-family-feedback-template',
+		{
+			requestId: familyFeedbackRequestId(),
+			...input,
+		},
+	);
+	return mapFamilyFeedbackTemplate(result);
+}
+
+export async function archiveFamilyFeedbackTemplate(
+	client: SchoolClient,
+	id: string,
+): Promise<FamilyFeedbackTemplate> {
+	const result = await familyFeedbackCommand<Record<string, unknown>>(
+		client,
+		'archiveFamilyFeedbackTemplate',
+		'archive-family-feedback-template',
+		{
+			requestId: familyFeedbackRequestId(),
+			id,
+		},
+	);
+	return mapFamilyFeedbackTemplate(result);
+}
+
+export async function listFamilyFeedbackCampaigns(
+	client: SchoolClient,
+	input: { academicYearId?: string; status?: FamilyFeedbackCampaignStatus; teacherId?: string } = {},
+	signal?: AbortSignal,
+): Promise<FamilyFeedbackCampaign[]> {
 	const result = await familyFeedbackQuery<unknown>(
 		client,
 		'listFamilyFeedbackCampaigns',
 		'list-family-feedback-campaigns',
-		{},
+		input,
+		signal,
 	);
 	return asRecordList(result).map(mapFamilyFeedbackCampaign).filter(campaign => campaign.id.length > 0);
+}
+
+export async function getFamilyFeedbackCampaign(
+	client: SchoolClient,
+	id: string,
+	signal?: AbortSignal,
+): Promise<FamilyFeedbackCampaignDetail | null> {
+	const result = await familyFeedbackQuery<Record<string, unknown> | null>(
+		client,
+		'getFamilyFeedbackCampaign',
+		'get-family-feedback-campaign',
+		{ id },
+		signal,
+	);
+	if (!result || typeof result !== 'object' || !result.id) {
+		return null;
+	}
+	return mapFamilyFeedbackCampaignDetail(result);
+}
+
+export async function loadStaffFeedbackCampaigns(
+	client: SchoolClient,
+	campaignId?: string,
+	signal?: AbortSignal,
+): Promise<FamilyFeedbackCampaign[]> {
+	const academicYearId = academicContext.yearId || academicContext.years[0]?.id;
+	const { items } = await client.queries.getStaffFeedbackCampaigns({ academicYearId, campaignId }, { signal });
+	return items.map(row => mapFamilyFeedbackCampaign(row as unknown as Record<string, unknown>));
+}
+
+export async function loadFeedbackOptions(
+	client: SchoolClient,
+	input: { academicYearId: string; q?: string },
+	signal?: AbortSignal,
+): Promise<StaffFeedbackOptions> {
+	const page = await client.queries.getStaffFeedbackOptions(input, { signal });
+	return {
+		templates: page.templates ?? [],
+		classGroups: page.classGroups ?? [],
+	};
+}
+
+export async function loadStaffFeedbackTeacherTargets(
+	client: SchoolClient,
+	input: { teacherId: string; academicYearId?: string },
+	signal?: AbortSignal,
+): Promise<StaffFeedbackTeacherTarget[]> {
+	const { items } = await client.queries.getStaffFeedbackTeacherTargets(input, { signal });
+	return items.map(row => mapStaffFeedbackTeacherTarget(row as unknown as Record<string, unknown>));
 }
 
 export async function previewFamilyFeedbackAudience(
 	client: SchoolClient,
 	input: {
-		id?: string;
-		academicYearId: string;
-		academicPeriodId: string;
-		teacherAssignmentId: string;
+		campaignId?: string;
+		academicYearId?: string;
+		academicPeriodId?: string;
+		templateId?: string;
+		classGroupIds?: string[];
 	},
+	signal?: AbortSignal,
 ): Promise<FamilyFeedbackAudiencePreview> {
-	const result = await familyFeedbackQuery<FamilyFeedbackAudiencePreview>(
+	const result = await familyFeedbackQuery<Partial<FamilyFeedbackAudiencePreview>>(
 		client,
 		'previewFamilyFeedbackAudience',
 		'preview-family-feedback-audience',
 		input,
+		signal,
 	);
 	return {
 		campaignId: result.campaignId ?? '',
-		eligibleCount: result.eligibleCount ?? 0,
-		completedCount: result.completedCount ?? 0,
+		classCount: result.classCount ?? 0,
+		targetCount: result.targetCount ?? 0,
+		eligibleStudentCount: result.eligibleStudentCount ?? 0,
+		eligibleSlotCount: result.eligibleSlotCount ?? 0,
+		completedSlotCount: result.completedSlotCount ?? 0,
+		warnings: result.warnings ?? [],
 		blockers: result.blockers ?? [],
 	};
 }
 
 export async function listFamilyFeedbackComments(
 	client: SchoolClient,
-	campaignId: string,
+	input: { campaignId: string; targetId: string },
+	signal?: AbortSignal,
 ): Promise<FamilyFeedbackComment[]> {
 	const result = await familyFeedbackQuery<{ comments?: FamilyFeedbackComment[] }>(
 		client,
 		'listFamilyFeedbackComments',
 		'list-family-feedback-comments',
-		{ id: campaignId },
+		input,
+		signal,
 	);
 	return result.comments ?? [];
 }
 
 export async function getFamilyFeedbackAggregateReview(
 	client: SchoolClient,
-	campaignId: string,
+	input: { campaignId: string; targetId?: string },
+	signal?: AbortSignal,
 ): Promise<FamilyFeedbackAggregate> {
 	const result = await familyFeedbackQuery<FamilyFeedbackAggregate>(
 		client,
 		'getFamilyFeedbackAggregateReview',
 		'get-family-feedback-aggregate-review',
-		{ id: campaignId },
+		input,
+		signal,
 	);
 	return {
 		campaignId: result.campaignId,
 		status: result.status,
-		eligibleSlotCount: result.eligibleSlotCount,
-		completedSlotCount: result.completedSlotCount,
-		responseRate: result.responseRate,
-		overallSuppressed: result.overallSuppressed,
-		questions: (result.questions ?? []) as FamilyFeedbackQuestionAggregate[],
-		themes: result.themes,
-	};
-}
-
-export function feedbackClassNames() {
-	return new Map(academicContext.classes.map(group => [group.id, group.name]));
-}
-
-export function feedbackAssignmentTitle(id: string, label: FamilyFeedbackAssignmentLabel | undefined, classes: ReadonlyMap<string, string>) {
-	if (!label)
-		return id;
-	const className = label.classGroupId ? classes.get(label.classGroupId) : undefined;
-	return [label.teacherName, label.subjectName, className].filter(Boolean).join(' · ') || id;
-}
-
-export async function loadStaffFeedbackCampaigns(client: SchoolClient, campaignId?: string, signal?: AbortSignal): Promise<FamilyFeedbackCampaign[]> {
-	const academicYearId = academicContext.yearId || academicContext.years[0]?.id;
-	const { items } = await client.queries.getStaffFeedbackCampaigns({ academicYearId, campaignId }, { signal });
-	return items.map(row => ({ ...mapFamilyFeedbackCampaign(row), assignment: row.assignment, moderatorName: row.moderatorName }));
-}
-
-export async function loadFeedbackOptions(
-	client: SchoolClient,
-	input: { academicYearId: string; picker: FeedbackPicker | 'both'; q?: string; after?: string },
-	signal: AbortSignal,
-): Promise<FeedbackOptionsPage> {
-	const page = await client.queries.getStaffFeedbackOptions(input, { signal });
-	const classes = feedbackClassNames();
-	return {
-		...page,
-		assignments: page.assignments.map(({ id, teacherName, subjectName, classGroupId }) => {
-			const display = { teacherName: teacherName ?? undefined, subjectName: subjectName ?? undefined, classGroupId };
-			return { id, label: feedbackAssignmentTitle(id, display, classes), display };
-		}),
-		moderators: page.moderators.map(({ id, name }) => ({ id, label: name })),
+		allowComment: Boolean(result.allowComment),
+		targets: result.targets ?? [],
 	};
 }
 
 export async function createFamilyFeedbackCampaign(
 	client: SchoolClient,
 	input: {
+		id?: string;
+		title: string;
 		academicYearId: string;
-		academicPeriodId: string;
-		teacherAssignmentId: string;
-		opensAt?: string;
-		closesAt?: string;
-		moderatorStaffId?: string;
+		academicPeriodId?: string;
+		templateId: string;
+		classGroupIds: string[];
+		opensAt?: string | null;
+		closesAt?: string | null;
 	},
 ): Promise<FamilyFeedbackCampaign> {
 	const result = await familyFeedbackCommand<Record<string, unknown>>(
@@ -143,11 +279,63 @@ export async function createFamilyFeedbackCampaign(
 		'create-family-feedback-campaign',
 		{
 			requestId: familyFeedbackRequestId(),
-			id: crypto.randomUUID(),
+			id: input.id ?? crypto.randomUUID(),
+			title: input.title,
+			academicYearId: input.academicYearId,
+			academicPeriodId: input.academicPeriodId,
+			templateId: input.templateId,
+			classGroupIds: input.classGroupIds,
+			opensAt: input.opensAt,
+			closesAt: input.closesAt,
+		},
+	);
+	return mapFamilyFeedbackCampaign(result);
+}
+
+export async function updateFamilyFeedbackCampaign(
+	client: SchoolClient,
+	input: {
+		id: string;
+		title?: string;
+		academicPeriodId?: string | null;
+		templateId?: string;
+		classGroupIds?: string[];
+		opensAt?: string | null;
+		closesAt?: string | null;
+	},
+): Promise<FamilyFeedbackCampaign> {
+	const result = await familyFeedbackCommand<Record<string, unknown>>(
+		client,
+		'updateFamilyFeedbackCampaign',
+		'update-family-feedback-campaign',
+		{
+			requestId: familyFeedbackRequestId(),
 			...input,
 		},
 	);
 	return mapFamilyFeedbackCampaign(result);
+}
+
+export async function saveFamilyFeedbackThemeDraft(
+	client: SchoolClient,
+	input: {
+		campaignId: string;
+		targetId: string;
+		themeDraft: string;
+	},
+): Promise<FamilyFeedbackTarget> {
+	const result = await familyFeedbackCommand<Record<string, unknown>>(
+		client,
+		'saveFamilyFeedbackThemeDraft',
+		'save-family-feedback-theme-draft',
+		{
+			requestId: familyFeedbackRequestId(),
+			campaignId: input.campaignId,
+			targetId: input.targetId,
+			themeDraft: input.themeDraft,
+		},
+	);
+	return mapFamilyFeedbackTarget(result);
 }
 
 export async function runFamilyFeedbackCampaignCommand(

@@ -100,11 +100,11 @@ describe('buildSessionDetail', () => {
 
 it('occurrence reads distinguish missing records from denied and failed requests', async () => {
 	const { ApiError } = await import('@maya-invest/edaya-api-client');
-	for (const kind of ['lesson', 'activity', 'assessment'] as const) {
+	for (const kind of ['lesson', 'assessment'] as const) {
 		for (const code of [403, 404, 503]) {
 			const error = new ApiError(code, {});
 			const entity = { get: async () => { throw error; } };
-			const client = { entities: { lessonSessions: entity, activitySessions: entity, assessments: entity } } as unknown as Parameters<typeof loadPlanningOccurrenceDetail>[0];
+			const client = { entities: { lessonSessions: entity, assessments: entity } } as unknown as Parameters<typeof loadPlanningOccurrenceDetail>[0];
 			const result = loadPlanningOccurrenceDetail(client, { id: 'missing', kind });
 			if (code === 404)
 				expect(await result).toBeNull();

@@ -50,10 +50,10 @@
 		const student = grading.review?.students.find(row => row.id === studentId);
 		return student ? `${student.firstName} ${student.lastName}` : studentId;
 	}
-	function display(value: { mentionId?: string | null; score?: number | null; designation?: string; notes?: string | null }) {
+	function display(value: { score?: number | null; designation?: string; notes?: string | null }) {
 		const label = value.designation === 'absent' || value.designation === 'exempt'
 			? $t(`marks.${value.designation}`)
-			: value.mentionId ? `${value.mentionId} · ${$t('reportCards.contextUnavailable')}` : value.score?.toString() ?? $t('value.notProvided');
+			: value.score?.toString() ?? $t('value.notProvided');
 		return `${label}${value.notes ? ` · ${value.notes}` : ''}`;
 	}
 	async function approveImmediately(correctionId: string) {

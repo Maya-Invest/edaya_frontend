@@ -35,7 +35,6 @@ describe('nav-permissions — professeur (phase 3.2)', () => {
 			'students',
 			'guardians',
 			'calendar',
-			'activities',
 			'announcements',
 			'events',
 		]);
@@ -76,7 +75,6 @@ describe('nav-permissions — prof principal (phase 3.3)', () => {
 			'staff',
 			'teachers',
 			'calendar',
-			'activities',
 			'announcements',
 			'events',
 		]);

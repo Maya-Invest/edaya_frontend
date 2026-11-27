@@ -64,7 +64,6 @@ export async function cleanupClassGroupDependencies(
 		resourceAssignments,
 		schedules,
 		lessonSessions,
-		activitySessions,
 		assessments,
 		classSubjectMatters,
 		attendances,
@@ -79,7 +78,6 @@ export async function cleanupClassGroupDependencies(
 		listOrEmpty(() => client.entities.resourceAssignments.list(classGroupScope(classGroupId))),
 		listOrEmpty(() => client.entities.schedules.list(classGroupScope(classGroupId))),
 		listOrEmpty(() => client.entities.lessonSessions.list(classGroupScope(classGroupId))),
-		listOrEmpty(() => client.entities.activitySessions.list(classGroupScope(classGroupId))),
 		listOrEmpty(() => client.entities.assessments.list(classGroupScope(classGroupId))),
 		classSubjectIds.length > 0
 			? listOrEmpty(() => client.entities.classSubjectMatters.list(
@@ -114,12 +112,6 @@ export async function cleanupClassGroupDependencies(
 		id => client.entities.lessonSessions.delete({ id }),
 		client.entities.lessonSessions.batchDelete.bind(client.entities.lessonSessions),
 		lessonSessions.map(entry => entry.id),
-	);
-
-	await deleteEntityIds(
-		id => client.entities.activitySessions.delete({ id }),
-		client.entities.activitySessions.batchDelete.bind(client.entities.activitySessions),
-		activitySessions.map(entry => entry.id),
 	);
 
 	await deleteEntityIds(

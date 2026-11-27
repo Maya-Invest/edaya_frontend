@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { ActivityOption } from '$lib/api/activities-data';
 	import type { PlanningEvent, SchoolYearEvent, Student, Subject } from '$lib/types/school';
 	import { page } from '$app/stores';
 	import { academicContext } from '$lib/academic/context.svelte';
@@ -35,7 +34,6 @@
 		classId,
 		events: routeEvents,
 		subjects,
-		activities,
 		schoolYearEvents = [],
 		focusDate,
 		expandCalendar = false,
@@ -47,7 +45,6 @@
 		events: PlanningEvent[];
 		students: Student[];
 		subjects: Subject[];
-		activities: ActivityOption[];
 		schoolYearEvents?: SchoolYearEvent[];
 		focusDate?: string;
 		expandCalendar?: boolean;
@@ -120,7 +117,6 @@
 								{classId}
 								{weekStart}
 								{subjects}
-								{activities}
 								bind:open={newSessionOpen.open}
 								step={planning.newSessionStep}
 								onOpen={() => planning.openNewSession()}
@@ -236,7 +232,6 @@
 		{classId}
 		{weekStart}
 		{subjects}
-		{activities}
 		defaultScheduleKind="lesson"
 		bind:open={scheduleCreateOpen.open}
 		onSaved={onRefresh}

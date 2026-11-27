@@ -8,6 +8,7 @@ export interface MutationOptions<T> {
 	onSuccess?: (result: T) => void | Promise<void>;
 	versionKeys?: EntityVersionKey[];
 	errorMessage?: string;
+	onRequestError?: (message: string) => void;
 	successMessage?: string;
 }
 
@@ -98,7 +99,8 @@ export async function executeMutation<T>(options: MutationOptions<T>, feedback: 
 			options.rollback?.();
 		}
 		finally {
-			feedback.error(mutationErrorMessage(error, options.errorMessage, feedback.translate));
+			const report = options.onRequestError ?? feedback.error;
+			report(mutationErrorMessage(error, options.errorMessage, feedback.translate));
 		}
 		return null;
 	}

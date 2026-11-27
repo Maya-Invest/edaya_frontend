@@ -89,7 +89,6 @@ export function createStaffAssignmentPayload(input: {
 		classGroupId: input.classGroupId ?? null,
 		classSubjectId: input.classSubjectId ?? null,
 		lessonSessionId: null,
-		activitySessionId: null,
 		assessmentId: null,
 	};
 }

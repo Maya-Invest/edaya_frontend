@@ -156,11 +156,9 @@ return false;
 		if (this.pending.has(pendingKey))
 return false;
 		this.pending.add(pendingKey);
-		const anchor = input.kind === 'activity'
-			? { activitySessionId: input.sessionId }
-			: input.kind === 'assessment'
-				? { assessmentId: input.sessionId }
-				: { lessonSessionId: input.sessionId };
+		const anchor = input.kind === 'assessment'
+			? { assessmentId: input.sessionId }
+			: { lessonSessionId: input.sessionId };
 
 		let result;
 		try {

@@ -1,6 +1,5 @@
 import type { PlanningEvent, TimetableSchedule } from '$lib/types/school';
 import { classGroupScope } from '$lib/api/entity-list-filters';
-import { ensureClassActivityEnrollment } from '$lib/api/mutations/class-activity-enrollment.mutations';
 import { runMutation } from '$lib/api/mutations/run-mutation';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { authSession } from '$lib/auth/session.svelte';
@@ -15,7 +14,6 @@ export async function createScheduleMutation(input: {
 	scheduleKind?: TimetableSchedule['scheduleKind'];
 	title: string;
 	classSubjectId?: string;
-	activityId?: string;
 	day: PlanningEvent['day'];
 	startTime: string;
 	endTime: string;
@@ -38,8 +36,7 @@ export async function createScheduleMutation(input: {
 		dayOfWeek: input.isRecurring === false ? null : PLANNING_DAY_TO_SCHEDULE[input.day],
 		startTime: input.startTime,
 		endTime: input.endTime,
-		classSubjectId: scheduleKind === 'lesson' ? (input.classSubjectId ?? null) : null,
-		activityId: scheduleKind === 'activity' ? (input.activityId ?? null) : null,
+		classSubjectId: input.classSubjectId ?? null,
 		specificDate: input.isRecurring === false ? input.specificDate ?? null : null,
 		createdAt: new Date().toISOString(),
 	}), {
@@ -49,13 +46,6 @@ export async function createScheduleMutation(input: {
 
 	if (!result) {
 		return null;
-	}
-
-	if (scheduleKind === 'activity' && input.activityId) {
-		await ensureClassActivityEnrollment({
-			activityId: input.activityId,
-			classGroupId: input.classGroupId,
-		});
 	}
 
 	await client.commands.materializeSchedule({ scheduleId: id });
@@ -69,7 +59,6 @@ export async function updateScheduleMutation(input: {
 	scheduleKind: TimetableSchedule['scheduleKind'];
 	title: string;
 	classSubjectId?: string | null;
-	activityId?: string | null;
 	day: PlanningEvent['day'];
 	startTime: string;
 	endTime: string;
@@ -98,8 +87,7 @@ export async function updateScheduleMutation(input: {
 			dayOfWeek: isRecurring ? PLANNING_DAY_TO_SCHEDULE[input.day] : null,
 			startTime: input.startTime,
 			endTime: input.endTime,
-			classSubjectId: input.scheduleKind === 'lesson' ? (input.classSubjectId ?? null) : null,
-			activityId: input.scheduleKind === 'activity' ? (input.activityId ?? null) : null,
+			classSubjectId: input.classSubjectId ?? null,
 		},
 		materialize: true,
 	}), {

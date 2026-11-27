@@ -62,14 +62,8 @@ export function mapHealthProfiles(profilesRaw: StudentHealthProfileRaw[]): Recor
 			studentId: profile.studentId,
 			bloodType: profile.bloodType ?? '—',
 			allergies: splitHealthList(profile.allergies),
-			medications: splitHealthList(profile.medications),
-			chronicConditions: splitHealthList(profile.medicalConditions),
-			medicalConditionsText: profile.medicalConditions ?? '',
 			allergiesText: profile.allergies ?? '',
-			medicationsText: profile.medications ?? '',
-			lastVisit: typeof profile.lastVisit === 'string' ? profile.lastVisit : profile.lastVisit instanceof Date ? profile.lastVisit.toISOString() : '',
 			emergencyProtocols: profile.emergencyProtocols ?? '',
-			notes: profile.clinicalNotes ?? '',
 		};
 	}
 

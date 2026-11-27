@@ -27,7 +27,7 @@
 	const notificationsPage = new NotificationsPageState();
 	setNotificationsPageState(notificationsPage);
 	const modals = createUrlSyncedModals({
-		allowed: ['edit', 'reset-all', 'reset-key'],
+		allowed: ['edit', 'reset-all', 'reset-key', 'phone-policy'],
 		getUrl: () => $page.url,
 	});
 	setNotificationModals(modals);

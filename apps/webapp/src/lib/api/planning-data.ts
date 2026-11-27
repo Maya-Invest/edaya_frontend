@@ -16,7 +16,6 @@ import {
 	fetchClassSubjectInstructorSources,
 
 	instructorName,
-	instructorNameFromStaffAssignment,
 } from '$lib/api/teacher-display';
 import { formatDateInput } from '$lib/date/format';
 
@@ -24,11 +23,8 @@ type SchoolClient = ReturnType<typeof getBrowserSchoolClient>;
 
 type TimetableEventRaw = components['schemas']['TimetableEvent'];
 type LessonSessionRaw = components['schemas']['LessonSession'];
-type ActivitySessionRaw = components['schemas']['ActivitySession'];
-type ActivityRaw = components['schemas']['Activity'];
 type ClassSubjectRaw = components['schemas']['ClassSubject'];
 type SubjectRaw = components['schemas']['Subject'];
-type StaffMemberRaw = components['schemas']['StaffMember'];
 type StaffAssignmentRaw = components['schemas']['StaffAssignment'];
 type ResourceRaw = components['schemas']['Resource'];
 type ResourceAssignmentRaw = components['schemas']['ResourceAssignment'];
@@ -46,13 +42,11 @@ const TIMETABLE_DAY_OFFSET: Record<PlanningEvent['day'], number> = {
 	Sun: 6,
 };
 
-const TIMETABLE_EVENT_KINDS = new Set<TimetableEventRaw['kind']>(['lesson', 'activity', 'assessment']);
+const TIMETABLE_EVENT_KINDS = new Set<TimetableEventRaw['kind']>(['lesson', 'assessment']);
 
 export interface PlanningSources extends ClassSubjectInstructorSources {
 	timetableEventsRaw: TimetableEventRaw[];
 	lessonSessionsById: Map<string, LessonSessionRaw>;
-	activitySessionsById: Map<string, ActivitySessionRaw>;
-	activitiesById: Map<string, ActivityRaw>;
 	classSubjectsRaw: ClassSubjectRaw[];
 	subjectsRaw: SubjectRaw[];
 	resourcesRaw: ResourceRaw[];
@@ -111,13 +105,6 @@ function lessonSessionIdForEvent(event: TimetableEventRaw): string | undefined {
 	return event.lessonSessionId ?? event.id;
 }
 
-function activitySessionIdForEvent(event: TimetableEventRaw): string | undefined {
-	if (event.kind !== 'activity') {
-		return undefined;
-	}
-	return event.activitySessionId ?? event.id;
-}
-
 function assessmentIdForEvent(event: TimetableEventRaw): string | undefined {
 	if (event.kind !== 'assessment') {
 		return undefined;
@@ -127,17 +114,8 @@ function assessmentIdForEvent(event: TimetableEventRaw): string | undefined {
 
 function planningEventId(event: TimetableEventRaw): string {
 	return lessonSessionIdForEvent(event)
-		?? activitySessionIdForEvent(event)
 		?? assessmentIdForEvent(event)
 		?? event.id;
-}
-
-function staffName(
-	staffAssignments: StaffAssignmentRaw[],
-	staffById: Map<string, StaffMemberRaw>,
-	match: (assignment: StaffAssignmentRaw) => boolean,
-): string {
-	return instructorNameFromStaffAssignment(staffAssignments, staffById, match);
 }
 
 function planningInstructorName(
@@ -179,11 +157,6 @@ export async function fetchClassPlanningSources(
 			.map(lessonSessionIdForEvent)
 			.filter((id): id is string => Boolean(id)),
 	);
-	const activitySessionIds = uniqueIds(
-		timetableEventsRaw
-			.map(activitySessionIdForEvent)
-			.filter((id): id is string => Boolean(id)),
-	);
 	const assessmentIds = uniqueIds(
 		timetableEventsRaw
 			.map(assessmentIdForEvent)
@@ -192,13 +165,11 @@ export async function fetchClassPlanningSources(
 
 	const [
 		lessonSessionsRaw,
-		activitySessionsRaw,
 		classSubjectsRaw,
 		classGroupStaffAssignmentsRaw,
 		classGroupResourceAssignmentsRaw,
 	] = await Promise.all([
 		listAllEntityPagesByIds(query => client.entities.lessonSessions.list(query), lessonSessionIds),
-		listAllEntityPagesByIds(query => client.entities.activitySessions.list(query), activitySessionIds),
 		listAllEntityPages(query => client.entities.classSubjects.list(query), {
 			baseQuery: classGroupScope(classGroupId),
 		}),
@@ -213,29 +184,16 @@ export async function fetchClassPlanningSources(
 	const lessonSessionsById = new Map(
 		lessonSessionsRaw.map(session => [session.id, session]),
 	);
-	const activitySessionsById = new Map(
-		activitySessionsRaw.map(session => [session.id, session]),
-	);
-	const activityIds = uniqueIds([
-		...timetableEventsRaw
-			.map(event => event.activityId)
-			.filter((id): id is string => Boolean(id)),
-		...activitySessionsRaw.map(session => session.activityId),
-	]);
 	const classSubjectIds = uniqueIds(classSubjectsRaw.map(classSubject => classSubject.id));
 	const subjectIds = uniqueIds(classSubjectsRaw.map(classSubject => classSubject.subjectId));
 
 	const [
-		activitiesRaw,
 		sessionStaffAssignmentsRaw,
 		classSubjectStaffAssignmentsRaw,
-		activityStaffAssignmentsRaw,
 		assessmentStaffAssignmentsRaw,
 		sessionResourceAssignmentsRaw,
-		activityResourceAssignmentsRaw,
 		assessmentResourceAssignmentsRaw,
 	] = await Promise.all([
-		listAllEntityPagesByIds(query => client.entities.activities.list(query), activityIds),
 		listAllEntityPagesForIdFilters(
 			query => client.entities.staffAssignments.list(query),
 			[{ field: 'lessonSessionId', ids: lessonSessionIds }],
@@ -246,19 +204,11 @@ export async function fetchClassPlanningSources(
 		),
 		listAllEntityPagesForIdFilters(
 			query => client.entities.staffAssignments.list(query),
-			[{ field: 'activitySessionId', ids: activitySessionIds }],
-		),
-		listAllEntityPagesForIdFilters(
-			query => client.entities.staffAssignments.list(query),
 			[{ field: 'assessmentId', ids: assessmentIds }],
 		),
 		listAllEntityPagesForIdFilters(
 			query => client.entities.resourceAssignments.list(query),
 			[{ field: 'lessonSessionId', ids: lessonSessionIds }],
-		),
-		listAllEntityPagesForIdFilters(
-			query => client.entities.resourceAssignments.list(query),
-			[{ field: 'activitySessionId', ids: activitySessionIds }],
 		),
 		listAllEntityPagesForIdFilters(
 			query => client.entities.resourceAssignments.list(query),
@@ -270,13 +220,11 @@ export async function fetchClassPlanningSources(
 		...classGroupStaffAssignmentsRaw,
 		...sessionStaffAssignmentsRaw,
 		...classSubjectStaffAssignmentsRaw,
-		...activityStaffAssignmentsRaw,
 		...assessmentStaffAssignmentsRaw,
 	]);
 	const resourceAssignmentsRaw = dedupeById([
 		...classGroupResourceAssignmentsRaw,
 		...sessionResourceAssignmentsRaw,
-		...activityResourceAssignmentsRaw,
 		...assessmentResourceAssignmentsRaw,
 	]);
 
@@ -297,8 +245,6 @@ export async function fetchClassPlanningSources(
 	return {
 		timetableEventsRaw,
 		lessonSessionsById,
-		activitySessionsById,
-		activitiesById: new Map(activitiesRaw.map(activity => [activity.id, activity])),
 		classSubjectsRaw,
 		subjectsRaw,
 		staffMembersRaw,
@@ -345,50 +291,6 @@ function mapLessonPlanningEvent(
 		}),
 		status: event.status ?? lessonSession?.status,
 		timetableGenerated: lessonSession?.timetableGenerated ?? false,
-	};
-}
-
-function mapActivityPlanningEvent(
-	event: TimetableEventRaw,
-	classGroupId: string,
-	sources: PlanningSources,
-): PlanningEvent | null {
-	const activitySessionId = activitySessionIdForEvent(event) ?? event.id;
-	const activitySession = sources.activitySessionsById.get(activitySessionId);
-	const activityId = event.activityId ?? activitySession?.activityId;
-	const activity = activityId ? sources.activitiesById.get(activityId) : undefined;
-	const staffById = new Map(sources.staffMembersRaw.map(member => [member.id, member]));
-	const resourceById = new Map(sources.resourcesRaw.map(resource => [resource.id, resource]));
-
-	return {
-		id: activitySessionId,
-		classId: classGroupId,
-		scheduleId: activitySession?.scheduleId ?? undefined,
-		kind: 'activity',
-		title: event.title,
-		subject: activity?.name ?? event.title,
-		day: dayLabel(event.startsAt),
-		start: formatTime(event.startsAt),
-		end: formatTime(event.endsAt),
-		startsAt: String(event.startsAt),
-		endsAt: String(event.endsAt),
-		room: roomName(
-			sources.resourceAssignmentsRaw,
-			resourceById,
-			entry => entry.activitySessionId === activitySessionId,
-		),
-		teacher: staffName(
-			sources.staffAssignmentsRaw,
-			staffById,
-			entry => entry.activitySessionId === activitySessionId,
-		) === 'Non assigné' && activity?.coach
-			? activity.coach
-			: staffName(
-					sources.staffAssignmentsRaw,
-					staffById,
-					entry => entry.activitySessionId === activitySessionId,
-				),
-		status: event.status ?? activitySession?.status,
 	};
 }
 
@@ -440,8 +342,6 @@ export function mapPlanningEvents(
 			switch (event.kind) {
 				case 'lesson':
 					return mapLessonPlanningEvent(event, classGroupId, sources);
-				case 'activity':
-					return mapActivityPlanningEvent(event, classGroupId, sources);
 				case 'assessment':
 					return mapAssessmentPlanningEvent(event, classGroupId, sources);
 				default:

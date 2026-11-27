@@ -151,7 +151,6 @@ Every visible string, accessible name, validation message and state must have FR
 | Chapter / Chapters | Chapitre / Chapitres | Subject curriculum section |
 | Academic discipline / Academic disciplines | Discipline académique / Disciplines académiques | Reference catalog, not sanctions |
 | Placement status / Placement statuses | Statut de scolarisation / Statuts de scolarisation | Annual student declaration |
-| Activity / Activities | Activité / Activités | School activity |
 | Assessment / Assessments | Évaluation / Évaluations | Assessment definition |
 | Mark / Marks | Note / Notes | Recorded grading value |
 | Family feedback | Retour des familles | Campaign feedback, never assessments |
@@ -176,7 +175,7 @@ Every visible string, accessible name, validation message and state must have FR
 | Conversation | Conversation | Immutable message thread |
 | Account / Profile | Compte / Profil | Account container / identity section |
 | Notifications / Security | Notifications / Sécurité | Personal settings / verified identity and authentication sections |
-| Activity log | Journal d’activité | Read-only recorded business history, distinct from school activities and technical logs |
+| Activity log | Journal d’activité | Read-only recorded business history, distinct from technical logs |
 | Correction / Corrections | Correction / Corrections | Reviewed proposed change |
 | Academic year / Term | Année scolaire / Période | Workspace year / academic period |
 
@@ -225,7 +224,7 @@ Confirmations must name the record and actual consequence, then use the action v
 
 ## 6. Brand and specialized presentation
 
-All student drawer tabs follow the shared section-title, body, metadata and fact-grid geometry: 24px between sections, 16px internal gaps, and two fact columns only from 480px of available content width. Student read-only facts use smaller, muted labels above primary-text values. The Health section and its edit form arrange blood type, allergies, medications and chronic conditions in reading order with two equal columns from 480px of available content width and one below. Long medical text wraps in full. The drawer has one vertical body scroller; the identity/tab region is pinned only when it occupies no more than half that region and leaves at least 240px for body content. Otherwise identity/actions scroll with the body while Close remains fixed. Proposed portraits use the existing preview size and the 70px published portrait appears in the identity header beside two identifier columns with wrapping values.
+All student drawer tabs follow the shared section-title, body, metadata and fact-grid geometry: 24px between sections, 16px internal gaps, and two fact columns only from 480px of available content width. Student read-only facts use smaller, muted labels above primary-text values. The Emergency information section and its edit form arrange blood type, allergies, and emergency instructions in reading order with two equal columns from 480px of available content width and one below. Long emergency instructions wrap in full. The drawer has one vertical body scroller; the identity/tab region is pinned only when it occupies no more than half that region and leaves at least 240px for body content. Otherwise identity/actions scroll with the body while Close remains fixed. Proposed portraits use the existing preview size and the 70px published portrait appears in the identity header beside two identifier columns with wrapping values.
 
 Official outlined EDAYA artwork is authoritative. Use vertical artwork for spacious authentication, horizontal in headers/sidebar, symbol only in compact contexts already identified as EDAYA. Minimum widths are 88/128/32px respectively; favicon sizes may use 16/24/32px. Preserve clear space and aspect ratio; no reconstructed wordmarks, recoloring, stretching, shadow or text overlay. White artwork requires a dark or royal-blue surface.
 

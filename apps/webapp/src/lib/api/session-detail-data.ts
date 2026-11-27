@@ -15,12 +15,11 @@ import {
 	progressForLessonSessions,
 	recordsForFieldIds,
 } from '$lib/api/entity-list-filters';
-import { fetchClassPeopleSources, mapStudents } from '$lib/api/people-data';
+import { mapStudents } from '$lib/api/people-data';
 import { ApiError } from '@maya-invest/edaya-api-client';
 
 type SchoolClient = ReturnType<typeof getBrowserSchoolClient>;
 type LessonSessionRaw = components['schemas']['LessonSession'];
-type ActivitySessionRaw = components['schemas']['ActivitySession'];
 type AssessmentRaw = components['schemas']['Assessment'];
 type ClassSubjectProgressRaw = components['schemas']['ClassSubjectProgress'];
 type ClassSubjectMatterRaw = components['schemas']['ClassSubjectMatter'];
@@ -210,37 +209,6 @@ export function buildOccurrenceAttendanceDetail(input: {
 	};
 }
 
-async function loadActivitySessionDetail(
-	client: SchoolClient,
-	activitySessionId: string,
-): Promise<SessionDetail | null> {
-	let session: ActivitySessionRaw;
-	try {
-		session = await client.entities.activitySessions.get(activitySessionId);
-	}
-	catch (error) {
-		if (error instanceof ApiError && error.status === 404)
-			return null;
-		throw error;
-	}
-
-	const classStudents = mapStudents(await fetchClassPeopleSources(client, session.classGroupId));
-	const attendanceRaw = await client.entities.attendance.list(
-		recordsForFieldIds('activitySessionId', [activitySessionId]),
-	);
-
-	return buildOccurrenceAttendanceDetail({
-		occurrenceId: session.id,
-		classGroupId: session.classGroupId,
-		classSubjectId: '',
-		startsAt: session.startsAt,
-		students: classStudents,
-		attendanceRaw: attendanceRaw ?? [],
-		notes: session.notes,
-		displayLabel: session.displayLabel,
-	});
-}
-
 async function loadAssessmentOccurrenceDetail(
 	client: SchoolClient,
 	assessmentId: string,
@@ -282,8 +250,6 @@ export async function loadPlanningOccurrenceDetail(
 	options: { attendanceOnly?: boolean } = {},
 ): Promise<SessionDetail | null> {
 	switch (event.kind) {
-		case 'activity':
-			return loadActivitySessionDetail(client, event.id);
 		case 'assessment':
 			return loadAssessmentOccurrenceDetail(client, event.id);
 		case 'lesson':

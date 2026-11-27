@@ -32,7 +32,7 @@ function owner() {
 beforeEach(() => { allowed = true; kind = 'lesson'; fails = false; wait = undefined; requests.length = 0; academic.yearId = 'year'; academic.classes[0]!.attendanceMode = 'session'; });
 test('record writes require an exact authorized occurrence, kind and roster member', async () => {
 	const state = owner();
-	for (const input of [{ sessionId: 'other', studentId: 's1' }, { sessionId: 'session', studentId: 'other' }, { sessionId: 'session', studentId: 's1', kind: 'activity' as const }])
+	for (const input of [{ sessionId: 'other', studentId: 's1' }, { sessionId: 'session', studentId: 'other' }, { sessionId: 'session', studentId: 's1', kind: 'assessment' as const }])
 		expect(await state.recordStudentAttendance({ ...input, status: 'present' })).toBe(false);
 	allowed = false;
 	expect(await state.recordStudentAttendance({ sessionId: 'session', studentId: 's1', status: 'present' })).toBe(false);
@@ -55,10 +55,10 @@ test('lesson batch retains atomic payload and returned IDs; non-lessons cannot u
 	expect(await state.recordBulkAttendance({ sessionId: 'session', attendanceByStudent: { s1: 'present', s2: 'late' } })).toBe(true);
 	expect(requests).toHaveLength(1);
 	expect(state.attendanceFor('session').map(row => row.attendanceId)).toEqual(['server-s1', 'server-s2']);
-	kind = 'activity';
+	kind = 'assessment';
 	expect(await state.recordBulkAttendance({ sessionId: 'session', attendanceByStudent: { s1: 'present' } })).toBe(false);
-	expect(await state.recordStudentAttendance({ sessionId: 'session', kind: 'activity', studentId: 's1', status: 'absent' })).toBe(true);
-	expect(requests[1]).toMatchObject({ activitySessionId: 'session', id: 'server-s1' });
+	expect(await state.recordStudentAttendance({ sessionId: 'session', kind: 'assessment', studentId: 's1', status: 'absent' })).toBe(true);
+	expect(requests[1]).toMatchObject({ assessmentId: 'session', id: 'server-s1' });
 });
 test('pending writes exclude conflicting duplicate/batch writes and late failure cannot overwrite a fresh read', async () => {
 	const state = owner();

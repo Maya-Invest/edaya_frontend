@@ -1,3 +1,4 @@
+import { recipientInvitationCode } from '../support/invitation-mailbox';
 import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
 /**
@@ -1002,6 +1003,7 @@ export async function resendInvitationTokenViaApi(
 	page: Page,
 	appOrigin: string,
 	targetId: string,
+	email: string,
 	apiUrl = process.env.API_URL ?? DEFAULT_API_URL,
 ): Promise<string | null> {
 	const invitations = await listPendingInvitationsForTarget(page, appOrigin, targetId, apiUrl);
@@ -1010,6 +1012,7 @@ export async function resendInvitationTokenViaApi(
 		return null;
 	}
 
+	const since = Date.now();
 	const resendResponse = await apiFetch(page, appOrigin, '/core/commands/resend-account-invitation', {
 		method: 'POST',
 		data: { invitationId },
@@ -1017,13 +1020,7 @@ export async function resendInvitationTokenViaApi(
 	if (!resendResponse.ok()) {
 		return null;
 	}
-	try {
-		const body = await resendResponse.json() as { token?: string };
-		return typeof body.token === 'string' ? body.token : null;
-	}
-	catch {
-		return null;
-	}
+	return recipientInvitationCode(email, since);
 }
 
 export async function createTeacherWithInvitationViaApi(
@@ -1063,20 +1060,8 @@ export async function createTeacherWithInvitationViaApi(
 			contactValue: email,
 		},
 	}, apiUrl);
-	let token = '';
-	if (inviteResponse.ok()) {
-		try {
-			const body = await inviteResponse.json() as { token?: string };
-			token = typeof body.token === 'string' ? body.token : '';
-		}
-		catch {
-			token = '';
-		}
-	}
-	if (!token) {
-		token = await resendInvitationTokenViaApi(page, appOrigin, teacherId, apiUrl) ?? '';
-	}
-	return { teacherId, token };
+	if (!inviteResponse.ok()) return null;
+	return { teacherId, token: await recipientInvitationCode(email) };
 }
 
 interface TeacherAssignmentListItem {
@@ -1481,8 +1466,44 @@ export async function ensureFamilyFeedbackCampaignViaApi(
 
 	const academicPeriodId = await resolvePeriodIdForYear(page, appOrigin, academicYearId, apiUrl)
 		?? await resolveFirstPeriodId(page, appOrigin, apiUrl);
-	if (!academicPeriodId) {
-		console.log('family-feedback campaign skipped: no academicPeriodId');
+
+	let templateId: string | null = null;
+	const templateListResponse = await apiFetch(page, appOrigin, '/core/queries/list-family-feedback-templates', {
+		method: 'POST',
+		data: {},
+		academicYearId,
+	}, apiUrl);
+	if (templateListResponse.ok()) {
+		const templates = asRecordList(await readApiBody(templateListResponse));
+		const active = templates.find(entry => !entry.archivedAt && typeof entry.id === 'string');
+		if (active && typeof active.id === 'string') {
+			templateId = active.id;
+		}
+	}
+	if (!templateId) {
+		const newTemplateId = `ff-tpl-e2e-${Date.now().toString(36)}`;
+		const createTplResponse = await apiFetch(page, appOrigin, '/core/commands/create-family-feedback-template', {
+			method: 'POST',
+			data: {
+				requestId: crypto.randomUUID(),
+				id: newTemplateId,
+				title: 'QA Feedback Template',
+				allowComment: true,
+				isDefault: true,
+				questions: [
+					{ id: 'clarity', label: 'Clarity of teaching', order: 1 },
+					{ id: 'support', label: 'Student support', order: 2 },
+				],
+			},
+			academicYearId,
+		}, apiUrl);
+		if (createTplResponse.ok()) {
+			const tplBody = unwrapEntityBody(await readApiBody(createTplResponse));
+			templateId = typeof tplBody?.id === 'string' && tplBody.id.length > 0 ? tplBody.id : newTemplateId;
+		}
+	}
+	if (!templateId) {
+		console.log('family-feedback campaign skipped: no templateId');
 		return null;
 	}
 
@@ -1494,9 +1515,11 @@ export async function ensureFamilyFeedbackCampaignViaApi(
 		data: {
 			requestId: crypto.randomUUID(),
 			id: campaignId,
+			title: `QA Family Feedback ${Date.now().toString(36)}`,
 			academicYearId,
-			academicPeriodId,
-			teacherAssignmentId,
+			academicPeriodId: academicPeriodId ?? undefined,
+			templateId,
+			classGroupIds: [classGroupId],
 			opensAt: opensAt.toISOString(),
 			closesAt: closesAt.toISOString(),
 		},

@@ -11,10 +11,9 @@
 	{#if !result}<span>{$t('value.notProvided')}</span>
 	{:else if result.designation === 'absent' || result.designation === 'exempt'}<span>{$t(`marks.${result.designation}`)}</span>
 	{:else if mode === 'original' && result.originalEntry}
-		{#if result.originalEntry.kind === 'numeric'}<span>{number(result.originalEntry.value)} / {number(result.originalEntry.maximum)}</span>
-		{:else}<span>{result.originalEntry.code}{result.originalEntry.label ? ` · ${result.originalEntry.label}` : ''}</span>{/if}
+		<span>{number(result.originalEntry.value)} / {number(result.originalEntry.maximum)}</span>
 	{:else if mode === 'captured' && result.calculation}
-		<span>{number(result.calculation.reportedValue, result.calculation.decimalPlaces)} / {number(result.calculation.maximum)} · {$t(`gradeInspection.${result.calculation.units}`)}</span>
+		<span>{number(result.calculation.reportedValue, result.calculation.decimalPlaces)} / {number(result.calculation.maximum)}</span>
 		<p>{result.calculation.mention.code}{result.calculation.mention.label ? ` · ${result.calculation.mention.label}` : ''}</p>
 	{:else}
 		{#if mode === 'original' && result.score != null}<span>{number(result.score)}</span>{/if}

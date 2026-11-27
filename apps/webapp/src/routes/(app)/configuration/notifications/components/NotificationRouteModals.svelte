@@ -9,6 +9,7 @@
 	import { getNotificationModals } from '../notifications-modals.svelte';
 	import { getNotificationsPageState } from '../notifications-page.svelte';
 	import NotificationTemplateEditModal from './NotificationTemplateEditModal.svelte';
+	import SchoolPhonePolicyModal from './SchoolPhonePolicyModal.svelte';
 
 	const notificationsPage = getNotificationsPageState();
 	const document = $derived(notificationsPage.document);
@@ -20,6 +21,7 @@
 		modals.hydrate();
 	});
 
+	const policyOpen = bindUrlModal(modals, 'phone-policy');
 	const editOpen = bindUrlModal(modals, 'edit');
 	const resetAllOpen = bindUrlModal(modals, 'reset-all');
 	const resetKeyOpen = bindUrlModal(modals, 'reset-key');
@@ -83,6 +85,10 @@
 		}
 	}
 </script>
+
+{#if policyOpen.open && document}
+	{#key document.schoolId}<SchoolPhonePolicyModal bind:open={policyOpen.open} document={document} />{/key}
+{/if}
 
 <NotificationTemplateEditModal
 	bind:open={editOpen.open}

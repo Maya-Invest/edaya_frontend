@@ -31,8 +31,8 @@ it('summarizes missing values and missing grading independently for one notice',
 });
 
 it('separates numeric marks from captured appreciation and formats section cohorts', () => {
- expect(formatReportMark({ ...grading, mode: 'numeric-first', decimalPlaces: 3 }, 99)).toBe('0.000 / 20');
- expect(formatReportMark({ ...grading, mode: 'mention-first' }, 99)).toBe('0.00 / 20 · D');
+ expect(formatReportMark({ ...grading, decimalPlaces: 3 }, 99)).toBe('0.000 / 20');
+ expect(formatReportMark(grading, 99)).toBe('0.00 / 20');
  expect(formatSectionRank({ rank: 3, participantCount: 18 })).toBe('3 / 18');
  expect(formatSectionRank({ rank: 3 })).toBe('3 / —');
  expect(formatSectionRank({ participantCount: 18 })).toBe('—');

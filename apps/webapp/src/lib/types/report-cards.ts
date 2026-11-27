@@ -6,8 +6,6 @@ export interface GradeScaleRange {
 	interpretation?: string | null;
 	minScore: number;
 	maxScore: number;
-
-	gpaValue?: number | null;
 }
 
 export interface GradeScale {
@@ -71,7 +69,6 @@ export interface ReportCardResult {
 	publicationHistory?: components['schemas']['ReportCardResult']['publicationHistory'];
 	passThreshold?: number | null;
 	grading?: components['schemas']['ReportCardResult']['grading'];
-	aggregateLabel?: string;
 	gradingPolicyRevision?: number;
 	revisedDraft?: ReportCardResult;
 	aggregation?: { source: 'assessments' | 'report_cards'; sourcePeriodIds: string[]; periodWeightsByPeriodId?: Record<string, number> } | null;
@@ -140,7 +137,7 @@ export function reportCardAvailability(result: ReportCardResult): { missingValue
 
 /** Numeric drawer scores keep their appreciation on a separate line. */
 export function formatReportMark(grading: ReportCardResult['grading'], value: number | undefined): string {
-	if (grading?.mode === 'numeric-first')
+	if (grading)
 		return `${grading.reportedValue.toFixed(grading.decimalPlaces)} / ${grading.maximum}`;
 	return formatPersistedGrade(grading, value);
 }

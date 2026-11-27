@@ -3,7 +3,7 @@ import { ApiError, createAuthClient } from '@maya-invest/edaya-api-client';
 import { accessTokens } from './bearer-fetch';
 import { authTransport } from './transport';
 
-export interface AccountIdentifier { id: string; kind: 'email' | 'phone'; value: string; recoveryEligible: boolean }
+export interface AccountIdentifier { id: string; kind: 'email' | 'phone'; value: string; messagingPrimary?: boolean; recoveryEligible: boolean }
 export interface AccountUser { id: string; accountId: string; email: string | null; phone: string | null; name: string; emailVerified: boolean }
 export interface AuthSnapshot { user: AccountUser; account: { id: string; identifiers: AccountIdentifier[] }; session: { id: string; expiresAt: string; createdAt: string } }
 export type PrimaryStatus = components['schemas']['AuthPrimaryStatus'];
@@ -42,7 +42,7 @@ export const authClient = {
 	},
 	methods: () => result(() => generated.methods()),
 	statusOtp: (challenge: string) => result(() => generated.statusOtp({ challenge })),
-	resendOtp: (challenge: string, action: 'resend' | 'sms', requestId: string) => result(() => generated.resendOtp({ challenge, action, requestId })),
+	resendOtp: (challenge: string, action: 'resend' | 'sms' | 'whatsapp', requestId: string) => result(() => generated.resendOtp({ challenge, action, requestId })),
 	startOtp: (input: OtpStart) => result(() => generated.startOtp(input)),
 	completeRegistration: (input: components['schemas']['AuthRegistrationInput']) => result(() => generated.completeRegistration(input)),
 	verifyOtp: (challenge: string, code: string) => result(() => generated.verifyOtp({ challenge, code })),
@@ -51,5 +51,6 @@ export const authClient = {
 	enroll: (challenge?: string) => result(() => generated.enroll(challenge ? { challenge } : {})),
 	confirmEnrollment: (challenge: string, code: string) => result(() => generated.confirmEnrollment({ challenge, code })),
 	linkIdentifier: (input: OtpStart & { recoveryEligible: boolean }) => result(() => generated.linkIdentifier(input)),
+	selectMessagingPrimary: (identifierId: string) => result(() => generated.selectMessagingPrimary({ identifierId })),
 	unlinkIdentifier: (identifierId: string) => result(() => generated.unlinkIdentifier({ identifierId })),
 };

@@ -13,7 +13,6 @@ const DASHBOARD_VERSION_FAMILIES = [
 	'subjectEnrollments',
 	'attendance',
 	'incidents',
-	'activities',
 	'schoolYearEvents',
 	'billing',
 	'fees',

@@ -8,7 +8,6 @@ import {
 	configSubjectPath,
 	drawerTabFromPathname,
 	financeBillingPath,
-	schoolActivityPath,
 	schoolGuardianPath,
 	schoolStaffPath,
 	schoolStudentPath,
@@ -20,7 +19,6 @@ describe('drawer path helpers', () => {
 		expect(schoolStudentPath('ci-s1')).toBe('/school/students/ci-s1/profile');
 		expect(schoolTeacherPath('ci-t1')).toBe('/school/teachers/ci-t1/profile');
 		expect(schoolStaffPath('ci-st3')).toBe('/school/staff/ci-st3/profile');
-		expect(schoolActivityPath('ci-act-robot')).toBe('/school/activities/ci-act-robot/profile');
 		expect(schoolGuardianPath('ci-g1')).toBe('/school/guardians/ci-g1');
 		expect(financeBillingPath('ci-b1')).toBe('/finance/billing/ci-b1');
 		expect(configClassGroupPath('ci-6a')).toBe('/configuration/structure/classes/ci-6a/profile');
@@ -53,7 +51,6 @@ describe('drawer path helpers', () => {
 		expect(drawerTabFromPathname('/school/teachers/ci-t1/family-feedback')).toBe('family-feedback');
 		expect(drawerTabFromPathname('/school/teachers/ci-t1/documents')).toBe('documents');
 		expect(drawerTabFromPathname('/school/staff/ci-st3/permissions')).toBe('permissions');
-		expect(drawerTabFromPathname('/school/activities/ci-act-robot/students')).toBe('students');
 		expect(drawerTabFromPathname('/configuration/structure/classes/ci-6a/profile')).toBe('profile');
 		expect(drawerTabFromPathname('/configuration/structure/classes/ci-6a/assignments')).toBe('assignments');
 		expect(drawerTabFromPathname('/configuration/structure/subjects/ci-cs-6a-math/logbook')).toBe('logbook');

@@ -5,7 +5,10 @@ describe('shouldBootstrapAuthOnly', () => {
 	it('skips school bootstrap on public auth routes', () => {
 		expect(shouldBootstrapAuthOnly('/login')).toBe(true);
 		expect(shouldBootstrapAuthOnly('/login/demo')).toBe(true);
-		expect(shouldBootstrapAuthOnly('/invite/token-123')).toBe(true);
+		expect(shouldBootstrapAuthOnly('/invite')).toBe(true);
+		expect(shouldBootstrapAuthOnly('/invite/staff/token-123')).toBe(true);
+		expect(shouldBootstrapAuthOnly('/invite/guardian/token-123')).toBe(true);
+		expect(shouldBootstrapAuthOnly('/invite/teacher/token-123')).toBe(true);
 	});
 
 	it('loads school bootstrap on app and onboarding routes', () => {

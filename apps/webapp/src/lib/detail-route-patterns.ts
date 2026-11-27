@@ -5,7 +5,7 @@ import { withAcademicScopeSegment } from '$lib/queries/page-query-runtime';
 const DETAIL_PATH_PATTERNS = [
 	/^\/configuration\/permission-profiles\/[^/]+$/,
 	/^\/account\/inbox\/[^/]+$/,
-	/^\/school\/(students|guardians|staff|teachers|activities|announcements|events|calendar)\/[^/]+$/,
+	/^\/school\/(students|guardians|staff|teachers|announcements|events|calendar)\/[^/]+$/,
 	/^\/classes\/[^/]+\/(students|subjects|timetable|teaching|evaluations|report-cards)\/[^/]+$/,
 	/^\/finance\/(billing|fees)\/[^/]+$/,
 	/^\/configuration\/structure\/subjects\/level\/[^/]+$/,
@@ -19,7 +19,6 @@ const DETAIL_PATH_PATTERNS = [
 const SCHOOL_STUDENTS_DRAWER_PATH = /^\/school\/students\/[^/]+(?:\/[^/]+)?$/;
 const SCHOOL_STAFF_DRAWER_PATH = /^\/school\/staff\/[^/]+(?:\/[^/]+)?$/;
 const SCHOOL_TEACHERS_DRAWER_PATH = /^\/school\/teachers\/[^/]+(?:\/[^/]+)?$/;
-const SCHOOL_ACTIVITIES_DRAWER_PATH = /^\/school\/activities\/[^/]+(?:\/[^/]+)?$/;
 const SCHOOL_FAMILY_FEEDBACK_DRAWER_PATH = /^\/school\/family-feedback\/[^/]+(?:\/[^/]+)?$/;
 const CLASS_STUDENTS_DRAWER_PATH = /^\/classes\/[^/]+\/students\/[^/]+(?:\/[^/]+)?$/;
 const CLASS_TIMETABLE_DRAWER_PATH = /^\/classes\/[^/]+\/timetable\/[^/]+(?:\/[^/]+)?$/;
@@ -38,7 +37,6 @@ export function isLikelyDetailPath(pathname: string): boolean {
 		|| SCHOOL_STUDENTS_DRAWER_PATH.test(pathname)
 		|| SCHOOL_STAFF_DRAWER_PATH.test(pathname)
 		|| SCHOOL_TEACHERS_DRAWER_PATH.test(pathname)
-		|| SCHOOL_ACTIVITIES_DRAWER_PATH.test(pathname)
 		|| SCHOOL_FAMILY_FEEDBACK_DRAWER_PATH.test(pathname)
 		|| CLASS_STUDENTS_DRAWER_PATH.test(pathname)
 		|| CLASS_TIMETABLE_DRAWER_PATH.test(pathname)
@@ -62,9 +60,6 @@ function normalizeListPathname(pathname: string): string {
 	}
 	if (SCHOOL_TEACHERS_DRAWER_PATH.test(pathname)) {
 		return '/school/teachers';
-	}
-	if (SCHOOL_ACTIVITIES_DRAWER_PATH.test(pathname)) {
-		return '/school/activities';
 	}
 	if (SCHOOL_FAMILY_FEEDBACK_DRAWER_PATH.test(pathname)) {
 		return '/school/family-feedback';

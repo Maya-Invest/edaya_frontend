@@ -1,8 +1,8 @@
-import type { FamilyFeedbackCampaign } from '$lib/api/family-feedback-types';
+import type { StaffFeedbackTeacherTarget } from '$lib/api/family-feedback-types';
 import type { PageQueryRequest } from '../../../lib/teacher-page-status';
 import type { TeachersPageState } from '../../../teachers-page.svelte';
 import { academicContext } from '$lib/academic/context.svelte';
-import { listFamilyFeedbackCampaigns } from '$lib/api/family-feedback-data';
+import { loadStaffFeedbackTeacherTargets } from '$lib/api/family-feedback-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { getContext, setContext } from 'svelte';
 import { resolveTeacherPageLoad } from '../../../lib/teacher-page-status';
@@ -12,20 +12,20 @@ const TEACHER_FAMILY_FEEDBACK_TAB_KEY = Symbol('teacher-family-feedback-tab');
 
 export interface TeacherFamilyFeedbackTabSlice {
 	teacherId: string;
-	campaigns: FamilyFeedbackCampaign[];
+	targets: StaffFeedbackTeacherTarget[];
 }
 
 export class TeacherFamilyFeedbackTabState {
 	slice = $state<TeacherFamilyFeedbackTabSlice | null>(null);
 
-	constructor(private readonly getPage: () => TeachersPageState) {}
+	constructor(private readonly _getPage: () => TeachersPageState) {}
 
 	clear() {
 		this.slice = null;
 	}
 
-	campaignsFor(teacherId: string): FamilyFeedbackCampaign[] {
-		return this.slice?.teacherId === teacherId ? this.slice.campaigns : [];
+	targetsFor(teacherId: string): StaffFeedbackTeacherTarget[] {
+		return this.slice?.teacherId === teacherId ? this.slice.targets : [];
 	}
 
 	query() {
@@ -36,18 +36,18 @@ export class TeacherFamilyFeedbackTabState {
 				if (!teacherId) {
 					return {};
 				}
-				const yearId = academicContext.yearId;
-				const campaigns = await listFamilyFeedbackCampaigns(getBrowserSchoolClient());
+				const academicYearId = academicContext.yearId || undefined;
+				const targets = await loadStaffFeedbackTeacherTargets(
+					getBrowserSchoolClient(),
+					{ teacherId, academicYearId },
+					signal,
+				);
 				signal.throwIfAborted();
-				const matching = campaigns.filter(campaign =>
-					campaign.teacherId === teacherId && (!yearId || campaign.academicYearId === yearId));
-				await this.getPage().ensureClassSubjectsCached(matching.flatMap(row => row.classSubjectId ? [row.classSubjectId] : []), signal);
-				signal.throwIfAborted();
-				this.slice = { teacherId, campaigns: matching };
+				this.slice = { teacherId, targets };
 				return {};
 			},
 			hasItems: () => true,
-			errorMessage: 'Unable to load family feedback campaigns.',
+			errorMessage: 'Unable to load family feedback targets.',
 		}, request);
 	}
 }

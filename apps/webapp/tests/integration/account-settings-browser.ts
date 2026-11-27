@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { verifyPhoneInvitation } from './support/phone-invitation';
 import { chromium } from 'playwright';
 import { ensurePlaywrightChromium } from '../../scripts/playwright-browsers';
 
@@ -176,6 +177,7 @@ try {
   failSecurity = false;
   await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
   await page.getByTestId('account-identifier').first().waitFor();
+  await verifyPhoneInvitation(browser, origin, apiOrigin);
   assert.deepEqual(errors, []);
   console.log('PASS: account tabs, manual keyboard activation, dirty guards, save failure/retry/discard, default contact, security summary/action isolation/recovery protection, direct entry, retry and FR/EN mobile/desktop 200% reflow');
 } catch (error) {

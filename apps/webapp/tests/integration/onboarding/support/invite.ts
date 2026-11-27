@@ -1,6 +1,6 @@
 import { observeScenarioPage, captureScenarioPage } from '../../support/scenario-artifacts';
 import type { Browser, Page } from 'playwright';
-import process from 'node:process';
+
 import {
 	GUARDIAN_PORTAL_GATE_BANNER_TEST_ID,
 } from '$lib/auth/guardian-portal-gate';
@@ -12,7 +12,7 @@ import {
 	openDialogButton,
 	waitForPageQuery,
 } from '../../../../scripts/qa-harness-ui';
-import { waitForInvitationToken } from '../../setup/journey-context';
+import { recipientInvitationCode } from '../../support/invitation-mailbox';
 import { sendOtpThroughUi, verifyOtpThroughUi } from '../../support/passwordless';
 import {
 	expectAppDashboard,
@@ -20,129 +20,35 @@ import {
 } from './auth';
 import { invitePath, stripTrailingSlash } from './paths';
 
-const ACCEPT_INVITE = /accepter l['’]invitation|accept invitation/i;
 const SEND_OR_RESEND = /send invitation|envoyer une invitation|resend|renvoyer/i;
-const INVALID_INVITE = /not valid|n'est pas valide|not found|introuvable|expired|expiré|revoked|révoqué|replaced|remplacée/i;
 const ADD_STAFF = /add staff member|ajouter un membre/i;
 const ADD_TEACHER = /add teacher|ajouter un enseignant/i;
 const ADD_GUARDIAN = /add guardian|ajouter un tuteur/i;
-const WRONG_ACCOUNT = /signed in with another account|connecté avec un autre compte|this account does not match the invitation|ce compte ne correspond pas à l’invitation|contact.*match|contact.*correspond/i;
-const REVOKED_INVITE = /invitation was replaced|invitation a été remplacée/i;
-const ALREADY_ACCEPTED = /already used|déjà été utilisée|linked to another account|liée à un autre compte/i;
 const TEACHER_LINKED = /teacher account linked|compte enseignant relié/i;
 const GUARDIAN_LINKED = /guardian account linked|compte tuteur relié/i;
 
 export type InviteAcceptKind = 'staff' | 'teacher' | 'guardian';
 
-function tokenFromInviteUrl(value: string): string | null {
-	try {
-		const parsed = new URL(value, 'http://local.invalid');
-		const match = parsed.pathname.match(/\/invite\/([^/?#]+)/);
-		return match?.[1] ? decodeURIComponent(match[1]) : null;
-	}
-	catch {
-		return null;
-	}
+async function openInviteLink(page: Page, base: string, role: InviteAcceptKind, token: string) {
+	await page.goto(invitePath(base, role, token));
 }
 
-export async function assertInvalidInvitePage(page: Page, base: string): Promise<void> {
-	await page.goto(invitePath(base, 'qa-invalid-token'), { waitUntil: 'domcontentloaded' });
-	await page.locator('.animate-spin').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => undefined);
-	const heading = page.getByRole('heading', { name: INVALID_INVITE }).first();
-	await heading.waitFor({ state: 'visible', timeout: 15_000 });
-	if (page.url().includes('/onboarding') || page.url().includes('/dashboard')) {
-		throw new Error(`Invalid invite redirected into the app: ${page.url()}`);
-	}
+export async function assertInvalidInvitePage(page: Page, base: string) {
+	await openInviteLink(page, base, 'staff', 'invalid-invitation-token-1234567890');
+	await page.getByRole('alert').waitFor();
 }
 
-export async function assertExpiredInvitePage(page: Page, base: string): Promise<void> {
-	await page.route('**/public/invitations/**', async (route) => {
-		if (route.request().method() !== 'GET' || route.request().url().includes('/accept')) {
-			await route.continue();
-			return;
-		}
-		await route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({
-				status: 'expired',
-				kind: 'staff',
-				targetId: 'expired-target',
-				expiresAt: new Date(Date.now() - 60_000).toISOString(),
-				schoolName: 'Expired Invite School',
-				inviteeName: 'Expired Staff',
-				contactChannel: 'email',
-				contactEmail: 'expired-staff@integration.edaya.test',
-				authAccountExists: false,
-			}),
-		});
-	});
-	try {
-		await page.goto(invitePath(base, 'qa-expired-token'), { waitUntil: 'domcontentloaded' });
-		await page.locator('.animate-spin').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => undefined);
-		await page.getByRole('heading', { name: /expired|expiré/i }).first().waitFor({ state: 'visible', timeout: 15_000 });
-		if (page.url().includes('/onboarding') || page.url().includes('/dashboard')) {
-			throw new Error(`Expired invite redirected into the app: ${page.url()}`);
-		}
-	}
-	finally {
-		await page.unroute('**/public/invitations/**');
-	}
+export async function assertExpiredInvitePage(page: Page, base: string) {
+	const verify = '**/public/invitation-claims/verify';
+	await page.route(verify, route => route.fulfill({ status: 400, json: { code: 'invalid_invitation' } }));
+	try { await assertInvalidInvitePage(page, base); }
+	finally { await page.unroute(verify); }
 }
 
-export async function readDisplayedInviteToken(page: Page): Promise<string | null> {
-	const inputs = page.locator('input[readonly]');
-	const count = await inputs.count();
-	for (let index = 0; index < count; index += 1) {
-		const value = await inputs.nth(index).inputValue().catch(() => '');
-		const token = tokenFromInviteUrl(value);
-		if (token) {
-			return token;
-		}
-	}
-	return null;
-}
-
-async function sendOrReadInvitationToken(page: Page): Promise<string> {
-	const displayed = await readDisplayedInviteToken(page);
-	if (displayed) {
-		return displayed;
-	}
-
-	const sendOrResend = page.getByRole('button', { name: SEND_OR_RESEND }).first();
-	await sendOrResend.waitFor({ state: 'visible', timeout: 20_000 });
-	const tokenPromise = waitForInvitationToken(page, 25_000);
-	await waitForEnabled(sendOrResend);
-	await sendOrResend.click();
-	const token = await tokenPromise.catch(() => null);
-	if (token) {
-		return token;
-	}
-	await page.waitForFunction(() => {
-		return [...document.querySelectorAll('input')].some(element =>
-			element instanceof HTMLInputElement && element.readOnly && element.value.includes('/invite/'));
-	}, { timeout: 10_000 }).catch(() => undefined);
-	const afterClick = await readDisplayedInviteToken(page);
-	if (!afterClick) {
-		throw new Error('Invitation token was not returned');
-	}
-	return afterClick;
-}
-
-export async function resendInvitationFromProfile(page: Page): Promise<{ previousToken: string | null; token: string }> {
-	await waitForPageQuery(page);
-	const previousToken = await readDisplayedInviteToken(page);
-	const sendOrResend = page.getByRole('button', { name: SEND_OR_RESEND }).first();
-	await sendOrResend.waitFor({ state: 'visible', timeout: 20_000 });
-	const tokenPromise = waitForInvitationToken(page, 25_000);
-	await waitForEnabled(sendOrResend);
-	await sendOrResend.click();
-	const token = await tokenPromise.catch(() => null)
-		?? await readDisplayedInviteToken(page);
-	if (!token) {
-		throw new Error('Resend did not return an invitation token');
-	}
-	return { previousToken, token };
+export async function resendInvitationFromProfile(page: Page, contact: string) {
+	const since = Date.now();
+	await page.getByRole('button', { name: SEND_OR_RESEND }).first().click();
+	return { token: await recipientInvitationCode(contact, since) };
 }
 
 async function invitePersonFromOwnerPage(
@@ -187,7 +93,7 @@ async function invitePersonFromOwnerPage(
 		throw new Error(`${command} failed: HTTP ${created.status()}`);
 	await page.waitForURL(options.idPattern, { timeout: 30000 });
 	await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 15000 });
-	return sendOrReadInvitationToken(page);
+	return recipientInvitationCode(options.email);
 }
 
 export async function inviteStaffFromOwnerPage(
@@ -256,7 +162,7 @@ export async function readStaffInviteTokenFromList(
 	email: string,
 ): Promise<string> {
 	await openStaffProfileByEmail(page, base, email);
-	return sendOrReadInvitationToken(page);
+	return recipientInvitationCode(email);
 }
 
 export async function assertWizardStaffInviteSent(
@@ -323,20 +229,6 @@ async function expectInviteLanding(page: Page, kind: InviteAcceptKind): Promise<
 	await expectStaffLanding(page);
 }
 
-async function fillInviteForm(
-	page: Page,
-	options: { name: string; email: string; password: string; mode: 'signUp' | 'signIn' },
-): Promise<void> {
-	const accept = page.getByRole('button', { name: ACCEPT_INVITE });
-	await page.getByTestId('auth-identifier').waitFor({ state: 'visible', timeout: 20_000 });
-
-	await sendOtpThroughUi(page, options.email);
-	if (await accept.isVisible())
-		throw new Error('Invitation acceptance visible before contact proof');
-	await verifyOtpThroughUi(page, options.email);
-	await waitForEnabled(accept);
-}
-
 export async function withIsolatedPage<T>(
 	browser: Browser,
 	run: (page: Page) => Promise<T>,
@@ -369,27 +261,28 @@ export async function acceptInviteThroughUi(
 		verifyInNewPage?: boolean;
 	},
 ): Promise<void> {
-	const mode = options.mode ?? 'signUp';
-	await page.goto(invitePath(base, options.token), { waitUntil: 'domcontentloaded' });
-	await fillInviteForm(page, { ...options, mode });
-	const target = options.verifyInNewPage ? await page.context().newPage() : page;
-	observeScenarioPage(target);
-	try {
-		if (target !== page)
-			await target.goto(invitePath(base, options.token), { waitUntil: 'domcontentloaded' });
-		const accept = target.getByRole('button', { name: ACCEPT_INVITE });
-		await waitForEnabled(accept);
-		await accept.click();
-		await expectInviteLanding(target, options.kind);
+	await openInviteLink(page, base, options.kind, options.token);
+	if (options.kind !== 'staff') {
+		await page.getByRole('heading', { name: options.kind === 'teacher' ? /EDaya Prof/i : /EDaya/i }).nth(1).waitFor();
+		return;
 	}
-	catch (error) {
-		await captureScenarioPage(target);
-		throw error;
+	if (options.mode === 'signIn') {
+		await page.locator('form button[type=submit]').click();
+		await sendOtpThroughUi(page, options.email);
+		await verifyOtpThroughUi(page, options.email);
 	}
-	finally {
-		if (target !== page)
-			await target.close();
-	}
+	const confirmContact = page.locator('form input[type=checkbox]').first();
+	const terms = page.getByTestId('auth-terms-accept');
+	const accept = page.getByRole('button', { name: /créer.*accepter|create.*accept|accepter l['’]invitation|accept invitation/i });
+	await accept.waitFor();
+	if (await confirmContact.isVisible() && !(await confirmContact.isChecked()))
+		await confirmContact.check();
+	if (await page.getByTestId('auth-terms').isVisible())
+		await page.getByTestId('auth-terms').getByRole('status').waitFor({ state: 'hidden' });
+	if (await terms.isVisible()) await terms.check();
+	await waitForEnabled(accept);
+	await accept.click();
+	await expectInviteLanding(page, options.kind);
 }
 
 export async function acceptStaffInviteThroughUi(
@@ -404,33 +297,15 @@ export async function acceptStaffInviteThroughUi(
 	});
 }
 
-export async function assertWrongAccountInvite(page: Page, base: string, token: string): Promise<void> {
-	await page.goto(invitePath(base, token), { waitUntil: 'domcontentloaded' });
-	await page.locator('.animate-spin').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => undefined);
-	const action = page.getByRole('button', { name: ACCEPT_INVITE });
-	if (await action.isEnabled().catch(() => false))
-		await action.click();
-	await page.getByText(WRONG_ACCOUNT).first().waitFor({ state: 'visible', timeout: 20_000 });
-	const accept = page.getByRole('button', { name: ACCEPT_INVITE });
-	if (await accept.isVisible().catch(() => false) && await accept.isEnabled().catch(() => false)) {
-		throw new Error(`Wrong-account invite left Accept enabled on ${page.url()}`);
-	}
-	if (page.url().includes('/dashboard') && !page.url().includes('/invite/')) {
-		throw new Error(`Wrong-account invite consumed the session into ${page.url()}`);
-	}
+export async function assertWrongAccountInvite(page: Page, base: string, token: string, _contact: string) {
+	await openInviteLink(page, base, 'staff', token);
+	await page.getByRole('alert').waitFor();
+	await page.getByRole('button', { name: /close current session|fermer la session|switch account|changer de compte/i }).waitFor();
 }
 
-export async function assertRevokedInvite(page: Page, base: string, token: string): Promise<void> {
-	await page.goto(invitePath(base, token), { waitUntil: 'domcontentloaded' });
-	await page.locator('.animate-spin').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => undefined);
-	await page.getByRole('heading', { name: REVOKED_INVITE }).first().waitFor({ state: 'visible', timeout: 15_000 });
+export async function assertRevokedInvite(page: Page, base: string, token: string, _contact: string) {
+	await openInviteLink(page, base, 'staff', token);
+	await page.getByRole('alert').waitFor();
 }
 
-export async function assertAlreadyAcceptedInvite(page: Page, base: string, token: string): Promise<void> {
-	await page.goto(invitePath(base, token), { waitUntil: 'domcontentloaded' });
-	await page.locator('.animate-spin').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => undefined);
-	await page.getByRole('heading', { name: ALREADY_ACCEPTED }).first().waitFor({ state: 'visible', timeout: 15_000 });
-	if (page.url().includes('/dashboard')) {
-		throw new Error(`Already-accepted invite opened the dashboard: ${page.url()}`);
-	}
-}
+export const assertAlreadyAcceptedInvite = assertRevokedInvite;

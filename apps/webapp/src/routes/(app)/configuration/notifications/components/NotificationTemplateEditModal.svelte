@@ -263,7 +263,6 @@
 
 			const result = await notificationsPage.updateTemplates({
 				templates: patch,
-				invitationSmsEnabled: invitation ? false : undefined,
 				expectedUpdatedAt: openingRevision,
 				successMessage: get(t)('notificationTemplates.toastSaved'),
 			});

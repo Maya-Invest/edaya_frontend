@@ -1,17 +1,16 @@
 import type { FamilyFeedbackCampaign, FamilyFeedbackCampaignStatus } from '$lib/api/family-feedback-types';
 
-export type FamilyFeedbackAction = 'edit' | 'assign-moderator' | 'schedule' | 'open' | 'close' | 'cancel' | 'theme' | 'publish' | 'archive';
+export type FamilyFeedbackAction = 'edit' | 'schedule' | 'open' | 'close' | 'cancel' | 'theme' | 'publish' | 'archive';
 
 const statuses: Record<FamilyFeedbackAction, readonly FamilyFeedbackCampaignStatus[]> = {
-	'edit': ['draft', 'scheduled'],
-	'assign-moderator': ['draft', 'scheduled', 'open', 'closed', 'cancelled'],
-	'schedule': ['draft'],
-	'open': ['draft', 'scheduled'],
-	'close': ['open'],
-	'cancel': ['draft', 'scheduled', 'open'],
-	'theme': ['closed'],
-	'publish': ['closed'],
-	'archive': ['published', 'cancelled'],
+	edit: ['draft', 'scheduled'],
+	schedule: ['draft'],
+	open: ['draft', 'scheduled'],
+	close: ['open'],
+	cancel: ['draft', 'scheduled', 'open'],
+	theme: ['closed'],
+	publish: ['closed'],
+	archive: ['published', 'cancelled'],
 };
 
 export function familyFeedbackActionAvailable(campaign: FamilyFeedbackCampaign, action: FamilyFeedbackAction): boolean {
@@ -24,10 +23,12 @@ export function familyFeedbackActionBlocker(campaign: FamilyFeedbackCampaign, ac
 		return 'familyFeedback.error.lifecycle';
 	if ((action === 'theme' || action === 'publish') && campaign.answersPurgedAt)
 		return 'familyFeedback.error.purged';
+	if (action === 'theme' && !campaign.allowComment)
+		return 'familyFeedback.error.commentsDisabled';
 	if (action !== 'open' && action !== 'schedule')
 		return undefined;
-	if (!campaign.moderatorStaffId)
-		return 'familyFeedback.error.moderatorRequired';
+	if ((campaign.classGroupIds?.length ?? 0) === 0 && (campaign.classCount ?? 0) === 0)
+		return 'familyFeedback.error.classesRequired';
 	if (action === 'schedule' && (!campaign.opensAt || !campaign.closesAt))
 		return 'familyFeedback.error.scheduleRequired';
 	const opensAt = campaign.opensAt ? Date.parse(campaign.opensAt) : undefined;

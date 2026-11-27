@@ -23,7 +23,6 @@ type AssessmentRaw = components['schemas']['Assessment'];
 type AssessmentResultRaw = components['schemas']['AssessmentResult'];
 type AttendanceRaw = components['schemas']['Attendance'];
 type LessonSessionRaw = components['schemas']['LessonSession'];
-type ActivitySessionRaw = components['schemas']['ActivitySession'];
 type ClassSubjectRaw = components['schemas']['ClassSubject'];
 type SubjectRaw = components['schemas']['Subject'];
 type AttendanceOccurrenceRaw = components['schemas']['AttendanceOccurrence'];
@@ -179,7 +178,6 @@ export function mapStudentAttendanceHistory(
 	recordsRaw: AttendanceRaw[],
 	occurrencesById: ReadonlyMap<string, AttendanceOccurrenceRaw>,
 	lessonSessionsById: ReadonlyMap<string, LessonSessionRaw>,
-	activitySessionsById: ReadonlyMap<string, ActivitySessionRaw>,
 	assessmentsById: ReadonlyMap<string, AssessmentRaw>,
 ): StudentAttendanceHistoryItem[] {
 	return recordsRaw
@@ -198,12 +196,6 @@ export function mapStudentAttendanceHistory(
 			else if (record.lessonSessionId) {
 				const session = lessonSessionsById.get(record.lessonSessionId);
 				label = session?.displayLabel ?? 'Cours';
-				date = formatDate(session?.startsAt ?? record.date);
-				time = formatTime(session?.startsAt);
-			}
-			else if (record.activitySessionId) {
-				const session = activitySessionsById.get(record.activitySessionId);
-				label = session?.displayLabel ?? 'Activité';
 				date = formatDate(session?.startsAt ?? record.date);
 				time = formatTime(session?.startsAt);
 			}
@@ -244,17 +236,13 @@ export async function loadStudentAttendanceHistory(
 	const lessonSessionIds = uniqueIds(
 		recordsRaw.map(record => record.lessonSessionId).filter((id): id is string => Boolean(id)),
 	);
-	const activitySessionIds = uniqueIds(
-		recordsRaw.map(record => record.activitySessionId).filter((id): id is string => Boolean(id)),
-	);
 	const assessmentIds = uniqueIds(
 		recordsRaw.map(record => record.assessmentId).filter((id): id is string => Boolean(id)),
 	);
 
-	const [occurrencesRaw, lessonSessionsRaw, activitySessionsRaw, assessmentsRaw] = await Promise.all([
+	const [occurrencesRaw, lessonSessionsRaw, assessmentsRaw] = await Promise.all([
 		listAllEntityPagesByIds(query => client.entities.attendances.list(query), occurrenceIds),
 		listAllEntityPagesByIds(query => client.entities.lessonSessions.list(query), lessonSessionIds),
-		listAllEntityPagesByIds(query => client.entities.activitySessions.list(query), activitySessionIds),
 		listAllEntityPagesByIds(query => client.entities.assessments.list(query), assessmentIds),
 	]);
 
@@ -262,7 +250,6 @@ export async function loadStudentAttendanceHistory(
 		recordsRaw,
 		new Map((occurrencesRaw ?? []).map(entry => [entry.id, entry])),
 		new Map((lessonSessionsRaw ?? []).map(entry => [entry.id, entry])),
-		new Map((activitySessionsRaw ?? []).map(entry => [entry.id, entry])),
 		new Map((assessmentsRaw ?? []).map(entry => [entry.id, entry])),
 	);
 }

@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
-import { fillActivityCreateDialog, fillEvaluationCreateDialog, fillFeeCreateDialog, navigateSpaPage, openDialogButton, openUrlModal, waitForPageQuery } from '../../../scripts/qa-harness-ui';
+import { fillEvaluationCreateDialog, fillFeeCreateDialog, navigateSpaPage, openDialogButton, openUrlModal, waitForPageQuery } from '../../../scripts/qa-harness-ui';
 import { apiFetch } from '../setup/journey-api';
 import { uiCommand, waitForMutationDialog } from './ui-command';
 
@@ -8,27 +8,6 @@ async function readEntity(page: Page, base: string, collection: string, id: stri
 	const response = await apiFetch(page, base, `/core/entities/${collection}/${id}`);
 	assert(response.ok(), `${collection} readback HTTP ${response.status()}`);
 	return await response.json() as Record<string, unknown>;
-}
-
-export async function exerciseActivityCreateEdit(page: Page, base: string) {
-	const name = `Integration activity ${crypto.randomUUID()}`;
-	assert(await openUrlModal(page, '/school/activities', 'create', { base }));
-	await fillActivityCreateDialog(page, { name });
-	const created = await uiCommand(page, '/commands/configure-activity', () => page.getByTestId('form-modal-submit').click());
-	const { id } = created.request().postDataJSON() as { id: string };
-	assert(id);
-	await waitForMutationDialog(page);
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	assert.equal((await readEntity(page, base, 'activities', id)).name, name);
-	assert(await openUrlModal(page, `/school/activities/${id}/profile`, 'edit', { base }));
-	const editedName = `${name} edited`;
-	await page.getByRole('dialog').locator('input').first().fill(editedName);
-	await uiCommand(page, '/commands/configure-activity', () => page.getByTestId('form-modal-submit').click());
-	await waitForMutationDialog(page);
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	assert.equal((await readEntity(page, base, 'activities', id)).name, editedName);
-	await page.locator('[role="dialog"].ui-drawer').getByText(editedName, { exact: true }).first().waitFor();
-	return 'Created and edited an isolated activity in the UI; persisted name and visible detail verified after reload';
 }
 
 export async function exerciseFeeEditArchive(page: Page, base: string) {

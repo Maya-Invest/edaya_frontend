@@ -90,14 +90,7 @@ const CONFIG_CLASS_GROUP_TAB_ROUTES: Record<ConfigClassGroupTabSegment, RouteId>
 	assignments: '/(app)/configuration/structure/classes/[[id]]/(tabs)/assignments',
 };
 
-type SchoolActivityTabSegment = 'profile' | 'students' | 'classes';
 type SchoolFamilyFeedbackTabSegment = 'setup' | 'audience' | 'moderation' | 'results';
-
-const ACTIVITY_TAB_ROUTES: Record<SchoolActivityTabSegment, RouteId> = {
-	profile: '/(app)/school/activities/[[id]]/(tabs)/profile',
-	students: '/(app)/school/activities/[[id]]/(tabs)/students',
-	classes: '/(app)/school/activities/[[id]]/(tabs)/classes',
-};
 
 const FAMILY_FEEDBACK_TAB_ROUTES: Record<SchoolFamilyFeedbackTabSegment, RouteId> = {
 	setup: '/(app)/school/family-feedback/[[id]]/(tabs)/setup',
@@ -114,9 +107,6 @@ export const detailHref = {
 	schoolTeacher: (id: string): ResolvedPathname => appPath('/(app)/school/teachers/[[id]]/(tabs)/profile', { id }),
 	schoolTeacherTab: (id: string, tab: SchoolTeacherTabSegment = 'profile'): ResolvedPathname =>
 		appPath(TEACHER_TAB_ROUTES[tab], { id }),
-	schoolActivity: (id: string): ResolvedPathname => appPath('/(app)/school/activities/[[id]]/(tabs)/profile', { id }),
-	schoolActivityTab: (id: string, tab: SchoolActivityTabSegment = 'profile'): ResolvedPathname =>
-		appPath(ACTIVITY_TAB_ROUTES[tab], { id }),
 	schoolAnnouncement: (id: string): ResolvedPathname => appPath('/(app)/school/announcements/[[id]]', { id }),
 	schoolFamilyFeedback: (id: string): ResolvedPathname =>
 		appPath(FAMILY_FEEDBACK_TAB_ROUTES.setup, { id }),

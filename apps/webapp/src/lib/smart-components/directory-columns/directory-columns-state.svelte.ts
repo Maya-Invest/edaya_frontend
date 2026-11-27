@@ -21,7 +21,7 @@ interface DirectoryRow {
     classId?: string;
 }
 type Values = Record<string, Record<string, unknown>>;
-const HEALTH_FIELDS = ['bloodType', 'allergies', 'medicalConditions', 'medications', 'clinicalNotes', 'emergencyProtocols', 'lastVisit'] as const;
+const HEALTH_FIELDS = ['bloodType', 'allergies', 'emergencyProtocols'] as const;
 const RESTRICTED = Symbol('restricted');
 export class DirectoryColumnsState {
     keys = $state<string[]>([]);
@@ -62,19 +62,22 @@ export class DirectoryColumnsState {
         return `${this.scope()}:${entityVersions.students}:${entityVersions.guardians}:${entityVersions.teachers}:${entityVersions.staff}:${entityVersions.subjects}:${entityVersions.teacherUnavailabilities}:${entityVersions.enrollments}:${this.kind}:${rows.map(row => `${row.id}:${row.classId ?? ''}`).join(',')}:${this.keys.join(',')}`;
     }
 
-    async load(rows: readonly DirectoryRow[], signal?: AbortSignal) {
+    async load(rows: readonly DirectoryRow[], signal?: AbortSignal, overrideKeys?: readonly string[]) {
         const identity = this.identity(rows);
+        const activeKeys = overrideKeys ?? this.keys;
         const schoolId = authSession.schoolId;
         const academicYearId = academicContext.yearId;
         const ids = rows.map(row => row.id);
         const client = getBrowserSchoolClient();
         const values: Values = Object.fromEntries(ids.map(id => [id, {}]));
         if (!schoolId || !ids.length) {
-            this.values = values;
-            this.loadedScope = this.scope();
+            if (!overrideKeys) {
+                this.values = values;
+                this.loadedScope = this.scope();
+            }
             return values;
         }
-        const has = (...keys: string[]) => keys.some(key => this.keys.includes(key));
+        const has = (...keys: string[]) => keys.some(key => activeKeys.includes(key));
         const requests: Promise<void>[] = [];
         if (this.kind === 'student' && academicYearId && has('placementStatusLabel', 'isRepeating')) {
             requests.push((async () => {
@@ -109,7 +112,7 @@ export class DirectoryColumnsState {
                 }
             })());
         }
-        if (this.kind === 'student' && this.keys.some(key => key.startsWith('health.'))) {
+        if (this.kind === 'student' && activeKeys.some(key => key.startsWith('health.'))) {
             requests.push((async () => {
                 const allowed = rows.filter(row => hasPermission('STUDENT_HEALTH_READ', { classId: row.classId, studentId: row.id })).map(row => row.id);
                 for (const row of rows) {
@@ -164,7 +167,7 @@ export class DirectoryColumnsState {
         }
         await Promise.all(requests);
         signal?.throwIfAborted();
-        if (identity === this.identity(rows)) {
+        if (!overrideKeys && identity === this.identity(rows)) {
             this.values = values;
             this.loadedScope = this.scope();
         }
@@ -179,7 +182,7 @@ export class DirectoryColumnsState {
     value(row: DirectoryRow, key: string, extra: Values = this.loadedScope === this.scope() ? this.values : {}): string {
         const data = Object.fromEntries(Object.entries(row));
         let value: unknown = extra[row.id]?.[key] ?? data[key];
-        if (['birthdate', 'enrollmentDate', 'health.lastVisit'].includes(key))
+        if (['birthdate', 'enrollmentDate'].includes(key))
             value = formatDateInput(value);
         if (key === 'academicYear')
             value = academicContext.year?.label;
@@ -217,8 +220,8 @@ export class DirectoryColumnsState {
 
     async exportCsv<T extends DirectoryRow>(filename: string, rows: readonly T[], columns: readonly ListEntityTableColumn[], value?: (row: T, key: string) => string | number | undefined) {
         const scope = this.scope();
-        const selected = columns.filter(column => column.key !== 'actions' && resolveTableColumnKeys(columns, this.keys.length ? this.keys : null).includes(column.key));
-        const extra = await this.load(rows);
+        const selected = columns.filter(column => column.key !== 'actions' && !column.key.startsWith('health.') && resolveTableColumnKeys(columns, this.keys.length ? this.keys : null).includes(column.key));
+        const extra = await this.load(rows, undefined, selected.map(column => column.key));
         if (scope !== this.scope())
             return;
         downloadCsv(filename, [selected.map(column => column.label), ...rows.map(row => selected.map(column => value?.(row, column.key) ?? this.value(row, column.key, extra)))]);

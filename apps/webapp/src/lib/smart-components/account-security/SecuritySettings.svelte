@@ -71,8 +71,10 @@
 			<ul class="divide-y divide-border">
 				{#each state.identifiers as identifier (identifier.id)}
 					<li data-testid="account-identifier" class="flex items-start justify-between gap-4 py-4">
-						<div class="min-w-0"><p class="text-xs text-muted-foreground">{$t(identifier.kind === 'phone' ? 'auth.phoneLabel' : 'account.notifications.loginEmail')}</p><p class="mt-1 break-all text-sm">{identifier.value}</p>{#if identifier.recoveryEligible}<p class="mt-1 text-xs text-muted-foreground">{$t('account.settings.recoveryAllowed')}</p>{/if}</div>
-						<RowActionMenu label={$t('account.settings.methodActions', { value: identifier.value })}><Button variant="destructive" presentation="menu-item" class="h-auto w-full whitespace-normal" disabled={state.busy || !state.canUnlink(identifier.id)} onclick={() => selectRemoval(identifier.id)}>{$t('account.settings.removeMethod')}</Button>{#if !state.canUnlink(identifier.id)}<p class="p-2 text-xs text-muted-foreground">{$t('account.settings.keepRecovery')}</p>{/if}</RowActionMenu>
+						<div class="min-w-0"><p class="text-xs text-muted-foreground">{$t(identifier.kind === 'phone' ? 'auth.phoneLabel' : 'account.notifications.loginEmail')}</p><p class="mt-1 break-all text-sm">{identifier.value}</p>{#if identifier.messagingPrimary}<p class="mt-1 text-xs text-muted-foreground">{$t('account.settings.messagingPrimary')}</p>{/if}{#if identifier.recoveryEligible}<p class="mt-1 text-xs text-muted-foreground">{$t('account.settings.recoveryAllowed')}</p>{/if}</div>
+						<RowActionMenu label={$t('account.settings.methodActions', { value: identifier.value })}>{#if !identifier.messagingPrimary && state.identifiers.filter(row => row.kind === identifier.kind).length > 1}
+							<Button variant="outline" presentation="menu-item" disabled={state.busy} onclick={() => state.selectPrimary(identifier.id)}>{$t('account.settings.makePrimary')}</Button>
+						{/if}<Button variant="destructive" presentation="menu-item" class="h-auto w-full whitespace-normal" disabled={state.busy || !state.canUnlink(identifier.id)} onclick={() => selectRemoval(identifier.id)}>{$t('account.settings.removeMethod')}</Button>{#if !state.canUnlink(identifier.id)}<p class="p-2 text-xs text-muted-foreground">{$t('account.settings.keepRecovery')}</p>{/if}</RowActionMenu>
 					</li>
 				{/each}
 			</ul>

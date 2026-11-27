@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { ActivityOption } from '$lib/api/activities-data';
 	import type { PlanningEvent, Subject } from '$lib/types/school';
 
 	import type { NewSessionStep } from '../planning-surface';
@@ -18,16 +17,15 @@
 
 	const actionState = getPlanningTimetableState();
 
-	type SessionKind = 'lesson' | 'activity' | 'assessment';
+	type SessionKind = 'lesson' | 'assessment';
 
 	const DAYS: PlanningEvent['day'][] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-	const SESSION_KINDS: SessionKind[] = ['lesson', 'activity', 'assessment'];
+	const SESSION_KINDS: SessionKind[] = ['lesson', 'assessment'];
 
 	let {
 		classId,
 		weekStart,
 		subjects,
-		activities,
 		open = $bindable(false),
 		step,
 		onOpen,
@@ -39,7 +37,6 @@
 		classId: string;
 		weekStart: Date;
 		subjects: Subject[];
-		activities: ActivityOption[];
 		open?: boolean;
 		step: NewSessionStep;
 		onOpen?: () => void;
@@ -53,7 +50,6 @@
 	let sessionKind = $state<SessionKind>('lesson');
 	let sessionTitle = $state('');
 	let classSubjectId = $state('');
-	let activityId = $state('');
 	let maxScore = $state('20');
 	let coefficient = $state('1');
 	let day = $state<PlanningEvent['day']>('Mon');
@@ -65,20 +61,11 @@
 		const subject = classSubjects.find(entry => entry.id === classSubjectId);
 		return subject ? catalogSubjectName(subject.name, $lang, subject.shortName) : '';
 	});
-	const selectedActivityName = $derived(
-		activities.find(activity => activity.id === activityId)?.name ?? '',
-	);
 	const kindLabel = $derived($t(`planning.wizard.kind.${sessionKind}`));
 
-	const canAdvanceStep2 = $derived.by(() => {
-		if (sessionKind === 'lesson') {
-			return sessionTitle.trim().length > 0 && classSubjectId.length > 0;
-		}
-		if (sessionKind === 'activity') {
-			return activityId.length > 0;
-		}
-		return sessionTitle.trim().length > 0 && classSubjectId.length > 0;
-	});
+	const canAdvanceStep2 = $derived(
+		sessionTitle.trim().length > 0 && classSubjectId.length > 0,
+	);
 
 	const canSubmit = $derived(
 		canAdvanceStep2 && start.length > 0 && end.length > 0 && start < end,
@@ -104,7 +91,6 @@
 		sessionKind = 'lesson';
 		sessionTitle = '';
 		classSubjectId = classSubjects[0]?.id ?? '';
-		activityId = activities[0]?.id ?? '';
 		maxScore = '20';
 		coefficient = '1';
 		day = 'Mon';
@@ -168,22 +154,6 @@
 					start,
 					end,
 					successMessage: get(t)('planning.createSuccess', { title: sessionTitle.trim() }),
-				});
-			}
-			else if (sessionKind === 'activity') {
-				const activity = activities.find(entry => entry.id === activityId);
-				createdId = await actionState.performCreateSchedule({
-					classGroupId: classId,
-					scheduleKind: 'activity',
-					title: activity?.name ?? $t('planning.wizard.activityFallback'),
-					activityId,
-					day,
-					startTime: start,
-					endTime: end,
-					weekStart,
-					successMessage: get(t)('planning.schedule.createSuccess', {
-						title: activity?.name ?? $t('planning.wizard.activityFallback'),
-					}),
 				});
 			}
 			else {
@@ -315,28 +285,6 @@
 					</Select.Root>
 				</div>
 			{/if}
-		{:else if sessionKind === 'activity'}
-			<div class="space-y-1.5">
-				<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-					{$t('planning.schedule.activityProgram')}
-				</Label>
-				{#if activities.length === 0}
-					<p class="text-xs text-muted-foreground">{$t('planning.schedule.noActivities')}</p>
-				{:else}
-					<Select.Root type="single" value={activityId} onValueChange={v => v && (activityId = v)}>
-						<Select.Trigger>
-							<Select.Value placeholder={$t('planning.schedule.activityProgram')}>
-								{selectedActivityName}
-							</Select.Value>
-						</Select.Trigger>
-						<Select.Content class="z-[100]">
-							{#each activities as activity (activity.id)}
-								<Select.Item value={activity.id} label={activity.name}>{activity.name}</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
-				{/if}
-			</div>
 		{:else}
 			<div class="space-y-1.5">
 				<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

@@ -71,8 +71,15 @@ export class NotificationsPageState {
 		await this.refreshSlice();
 	}
 
+	async readPhoneMethods() {
+		if (!this.schoolId || this.schoolId !== authSession.schoolId || !hasAnyPermission(['SCHOOL_LIFECYCLE_MANAGE']))
+			throw new Error('School unavailable');
+		return getBrowserSchoolClient().queries.getSchoolMessagingMethods({});
+	}
+
 	async updateTemplates(input: {
 		templates?: Record<string, unknown>;
+		phonePolicy?: SchoolNotificationTemplatesRow['phonePolicy'];
 		invitationSmsEnabled?: boolean;
 		expectedUpdatedAt?: string | null;
 		successMessage?: string;
@@ -90,6 +97,7 @@ export class NotificationsPageState {
 			request: () => client.commands.updateSchoolNotificationTemplates({
 				schoolId,
 				templates: input.templates,
+				phonePolicy: input.phonePolicy,
 				invitationSmsEnabled: input.invitationSmsEnabled,
 				expectedUpdatedAt: input.expectedUpdatedAt ?? null,
 			}),

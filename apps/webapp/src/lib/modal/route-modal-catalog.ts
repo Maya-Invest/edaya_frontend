@@ -130,25 +130,6 @@ export const ROUTE_MODAL_CATALOG = [
 		modalNames: ['form', 'delete-assignment'],
 	},
 	{
-		routeFamily: 'school-activities-list',
-		pathnamePattern: /^\/school\/activities\/?$/,
-		modalNames: ['create'],
-	},
-	{
-		routeFamily: 'school-activities-detail',
-		pathnamePattern:
-			/^\/school\/activities\/[^/]+(?:\/(?:profile|classes|students))?\/?$/,
-		modalNames: [
-			'create',
-			'edit',
-			'delete',
-			'link-classes',
-			'unlink-class',
-			'add-students',
-			'remove-enrollment',
-		],
-	},
-	{
 		routeFamily: 'school-announcements-list',
 		pathnamePattern: /^\/school\/announcements\/?$/,
 		modalNames: ['create'],
@@ -161,7 +142,7 @@ export const ROUTE_MODAL_CATALOG = [
 	{
 		routeFamily: 'school-family-feedback-list',
 		pathnamePattern: /^\/school\/family-feedback\/?$/,
-		modalNames: ['create'],
+		modalNames: ['create', 'create-template', 'edit-template', 'archive-template'],
 	},
 	{
 		routeFamily: 'school-family-feedback-detail',
@@ -169,7 +150,6 @@ export const ROUTE_MODAL_CATALOG = [
 		modalNames: [
 			'create',
 			'edit',
-			'assign-moderator',
 			'schedule',
 			'open',
 			'close',

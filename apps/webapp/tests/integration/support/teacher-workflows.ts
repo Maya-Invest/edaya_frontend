@@ -53,9 +53,10 @@ export async function exerciseTeacherRead(page: Page, base: string, action: stri
   assert(entities.familyFeedbackCampaignId, 'Required feedback campaign fixture missing');
   const response = await apiFetch(page, base, '/core/queries/get-family-feedback-campaign', { method: 'POST', data: { id: entities.familyFeedbackCampaignId } });
   assert(response.ok());
-  const campaign = await response.json() as { teacherId: string };
-  assert(campaign.teacherId, 'Feedback fixture must identify its teacher');
-  await navigateSpaPage(page, `${base}/school/teachers/${campaign.teacherId}/family-feedback`);
+  const campaign = await response.json() as { targets?: Array<{ teacherId: string }> };
+  const teacherId = campaign.targets?.[0]?.teacherId ?? entities.teacherId;
+  assert(teacherId, 'Feedback fixture must identify its teacher');
+  await navigateSpaPage(page, `${base}/school/teachers/${teacherId}/family-feedback`);
   await waitForPageQuery(page);
   const link = page.locator(`a[href*="/school/family-feedback/${entities.familyFeedbackCampaignId}"]`);
   await link.waitFor({ state: 'visible' });

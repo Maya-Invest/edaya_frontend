@@ -18,7 +18,7 @@ describe('student 360 data loading', () => {
 				studentId,
 				bloodType: 'A+',
 				allergies: 'Pollen',
-				medicalConditions: 'Asthme',
+				emergencyProtocols: 'Call parents immediately',
 				createdAt: '2026-02-14',
 				updatedAt: '2026-02-14',
 			}]),
@@ -39,6 +39,8 @@ describe('student 360 data loading', () => {
 		expect(healthRecord).toMatchObject({
 			studentId,
 			bloodType: 'A+',
+			allergies: ['Pollen'],
+			emergencyProtocols: 'Call parents immediately',
 		});
 		expect(pedagogicalNotes).toHaveLength(1);
 		expect(pedagogicalNotes[0]?.studentId).toBe(studentId);

@@ -51,3 +51,34 @@ export function isPublicSchoolRegistrationEnabled(): boolean {
 	}
 	return dev || PUBLIC_APP_ENV === 'staging';
 }
+
+export interface MobileAppStoreUrls {
+	ios?: string;
+	android?: string;
+}
+
+function optionalStoreUrl(value: string | undefined): string | undefined {
+	const trimmed = value?.trim();
+	if (!trimmed)
+		return undefined;
+	try {
+		const parsed = new URL(trimmed);
+		return parsed.protocol === 'https:' ? parsed.toString() : undefined;
+	}
+	catch {
+		return undefined;
+	}
+}
+
+export function mobileAppStoreUrls(kind: 'guardian' | 'teacher'): MobileAppStoreUrls {
+	if (kind === 'teacher') {
+		return {
+			ios: optionalStoreUrl(optionalPublicEnv.PUBLIC_TEACHER_IOS_STORE_URL),
+			android: optionalStoreUrl(optionalPublicEnv.PUBLIC_TEACHER_ANDROID_STORE_URL),
+		};
+	}
+	return {
+		ios: optionalStoreUrl(optionalPublicEnv.PUBLIC_GUARDIAN_IOS_STORE_URL),
+		android: optionalStoreUrl(optionalPublicEnv.PUBLIC_GUARDIAN_ANDROID_STORE_URL),
+	};
+}

@@ -223,7 +223,7 @@
 							{/each}
 							{#if level.grading}
 								<details class="rounded-md border border-border p-3">
-									<summary class="cursor-pointer text-sm font-medium">{level.grading.policy.aggregateLabel} · {level.grading.scale.name}</summary>
+									<summary class="cursor-pointer text-sm font-medium">{$t('reportCards.overall')} · {level.grading.scale.name}</summary>
 									<p class="py-2 text-xs">{$t('onboarding.dataset.passing', { score: level.grading.policy.passThreshold })}</p>
 									<table class="ui-entry-table w-full text-sm"><tbody>
 										{#each level.grading.scale.ranges as range, i (range.code)}

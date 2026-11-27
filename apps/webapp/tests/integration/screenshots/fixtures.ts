@@ -4,7 +4,7 @@ import { SEED_SCHOOL_ID } from '@edaya/web-fixtures';
 import { emptyEntities, type MatrixEntities } from '../../../scripts/qa-matrix-support';
 import { apiFetch } from '../setup/journey-api';
 import { signInAccount } from '../support/api-provision';
-import { CLASS_6A, CLASS_6B, STUDENT_ID, TEACHER_ID, STAFF_ID, GUARDIAN_ID, ACTIVITY_ID,
+import { CLASS_6A, CLASS_6B, STUDENT_ID, TEACHER_ID, STAFF_ID, GUARDIAN_ID,
   CATALOG_SUBJECT_ID, CLASS_SUBJECT_ID, EVALUATION_ID, SEEDED_TIMETABLE_WEEK } from '../demo-dry-run/support/constants';
 
 export function assertLocalEndpoint(value: string): void {
@@ -30,7 +30,7 @@ export async function resolveScreenshotFixtures(page: Page, base: string, apiUrl
     'Required demo-ci school/class/student missing. Start the test API and run bun repo seed against it.');
   const entities: MatrixEntities = { ...emptyEntities(), classId: CLASS_6A, secondClassId: CLASS_6B, studentId: STUDENT_ID,
     classStudentId: STUDENT_ID, staffId: STAFF_ID, teacherId: TEACHER_ID, guardianId: GUARDIAN_ID,
-    activityId: ACTIVITY_ID, configurationSubjectId: CATALOG_SUBJECT_ID, subjectId: CATALOG_SUBJECT_ID,
+    configurationSubjectId: CATALOG_SUBJECT_ID, subjectId: CATALOG_SUBJECT_ID,
     teachingId: CLASS_SUBJECT_ID, evaluationId: EVALUATION_ID, configClassId: CLASS_6A,
     timetableWeek: SEEDED_TIMETABLE_WEEK, eventId: 'ci-i1', gradeScaleId: 'ci-gs-20', reportModuleId: 'ci-rcd-6',
     announcementId: 'ci-ann-draft-fete', notificationTemplateKey: 'report_card.published',

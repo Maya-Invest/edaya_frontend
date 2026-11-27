@@ -550,7 +550,6 @@ return false;
 		studentId: string;
 		assessmentId: string;
 		score: number | null;
-		mentionId?: string | null;
 		designation?: 'scored' | 'absent' | 'exempt';
 		successMessage?: string;
 		snapshot?: MarksReview;
@@ -561,7 +560,7 @@ return false;
 			|| review.assessment.marksRevision !== input.expectedRevision || review.gradingPolicy?.revision !== input.expectedGradingRevision) {
 			return false;
 		}
-		const result = await this.saveGrade(review, input.studentId, { score: String(input.score ?? ''), mentionId: input.mentionId ?? '', designation: input.designation ?? 'scored' }, { scope: input.scope ?? this.scope, requestId: input.requestId, successMessage: input.successMessage });
+		const result = await this.saveGrade(review, input.studentId, { score: String(input.score ?? ''), designation: input.designation ?? 'scored' }, { scope: input.scope ?? this.scope, requestId: input.requestId, successMessage: input.successMessage });
 		return result.saved;
 	}
 }

@@ -387,27 +387,6 @@ export async function waitForCommandResult(
 	}
 }
 
-/** Wait for send- or resend-account-invitation and return the invitation token. */
-export async function waitForInvitationToken(page: Page, timeout = 45_000): Promise<string | null> {
-	const response = await page.waitForResponse(
-		res => res.request().method() === 'POST'
-			&& (res.url().includes('/core/commands/send-account-invitation')
-				|| res.url().includes('/core/commands/resend-account-invitation'))
-			&& res.ok(),
-		{ timeout },
-	).catch(() => null);
-	if (!response) {
-		return null;
-	}
-	try {
-		const body = await response.json() as { token?: string };
-		return typeof body.token === 'string' ? body.token : null;
-	}
-	catch {
-		return null;
-	}
-}
-
 export async function publishAnnouncement(
   journey: UiJourney,
   announcementId: string,
