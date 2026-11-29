@@ -136,6 +136,14 @@
     "identity": "owner"
   },
   {
+    "id": "view.configuration.notification-log.record",
+    "feature": "configuration",
+    "path": "/configuration/notification-log/[id]",
+    "title": "/configuration/notification-log/[id]",
+    "kind": "page",
+    "identity": "owner"
+  },
+  {
     "id": "view.configuration.notifications.record",
     "feature": "configuration",
     "path": "/configuration/notifications/[id]",

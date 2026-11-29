@@ -15,3 +15,7 @@
 /invite/*
   Referrer-Policy: no-referrer
   Cache-Control: no-store
+
+/account_linking/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store

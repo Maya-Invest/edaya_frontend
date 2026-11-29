@@ -195,6 +195,7 @@ export const COORDINATOR_NAV_PERMISSIONS: readonly PermissionCode[] = [
 	'WORKSPACE_ACCESS',
 	'ACCESS_CONTROL_READ',
 	'STAFF_READ',
+	'NOTIFICATION_LOG_READ',
 ];
 
 /** Dev seed `role-educator` permissions — used in unit tests for profile 3.4. */

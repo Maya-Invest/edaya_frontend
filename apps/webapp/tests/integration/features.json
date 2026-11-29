@@ -2885,5 +2885,26 @@
     "module": "Configuration",
     "endpoint": "http://localhost:5173/configuration/family-feedback-templates",
     "action": "Sidebar — lien config.familyFeedbackTemplates accessible"
+  },
+  {
+    "id": "web.configuration.notification-log.navigation",
+    "feature": "web.configuration.notification.log",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/notification-log",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.notification-log.record",
+    "feature": "web.configuration.notification.log.id",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/notification-log/[id]",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.notification-log.sidebar",
+    "feature": "web.configuration.notification.log",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/notification-log",
+    "action": "Sidebar — lien config.notificationLog accessible"
   }
 ]

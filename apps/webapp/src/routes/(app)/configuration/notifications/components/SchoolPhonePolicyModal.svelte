@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { SchoolNotificationTemplatesRow } from '$lib/api/notification-templates-data';
+	import type { SchoolNotificationSettings } from '$lib/api/notification-templates-data';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
@@ -8,14 +8,14 @@
 	import { onMount, untrack } from 'svelte';
 	import { getNotificationsPageState } from '../notifications-page.svelte';
 
-	let { open = $bindable(false), document }: { open?: boolean; document: SchoolNotificationTemplatesRow } = $props();
+	let { open = $bindable(false), settings }: { open?: boolean; settings: SchoolNotificationSettings } = $props();
 	const pageState = getNotificationsPageState();
-	type Policy = NonNullable<SchoolNotificationTemplatesRow['phonePolicy']>;
+	type Policy = NonNullable<SchoolNotificationSettings['phonePolicy']>;
 	type Purpose = keyof Policy;
 	type Method = 'sms' | 'whatsapp';
 	const purposes = ['business', 'invitation'] as const;
 	const methods = ['sms', 'whatsapp'] as const;
-	const initial = untrack(() => document);
+	const initial = untrack(() => settings);
 	const legacySms = { allowed: ['sms' as const], default: 'sms' as const };
 	const original: Policy = initial.phonePolicy ?? {
 		business: legacySms,
@@ -26,6 +26,11 @@
 	let failed = $state(false);
 	let busy = $state(false);
 	const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(original));
+	/** Health from the adapters that send; a configured but unhealthy method is flagged, not hidden. */
+	function unhealthyReason(purpose: Purpose, method: Method): string | undefined {
+		const row = pageState.availability?.adapters.find(entry => entry.purpose === purpose && entry.channel === method);
+		return row?.configured && !row.healthy ? row.reason : undefined;
+	}
 
 	async function load() {
 		failed = false;
@@ -49,7 +54,7 @@
 			return;
 		busy = true;
 		try {
-			const result = await pageState.updateTemplates({ phonePolicy: $state.snapshot(draft), expectedUpdatedAt: typeof initial.updatedAt === 'string' ? initial.updatedAt : null });
+			const result = await pageState.updateSettings({ phonePolicy: $state.snapshot(draft), expectedUpdatedAt: initial.updatedAt ?? null });
 			if (result)
 				open = false;
 		}
@@ -71,7 +76,8 @@
 					<label class="flex min-h-11 items-center gap-2 text-sm">
 						<Checkbox checked={draft[purpose].allowed.includes(method)} disabled={!available[purpose].includes(method) && !draft[purpose].allowed.includes(method)} onCheckedChange={checked => toggle(purpose, method, checked)} />
 						{method === 'sms' ? 'SMS' : 'WhatsApp'}
-						{#if !available[purpose].includes(method)}<span class="text-muted-foreground">{$t('notificationTemplates.methodUnavailable')}</span>{/if}
+						{#if !available[purpose].includes(method)}<span class="text-muted-foreground">{$t('notificationTemplates.methodUnavailable')}</span>
+						{:else if unhealthyReason(purpose, method)}<span class="text-destructive">{$t(`notificationTemplates.availabilityReason.${unhealthyReason(purpose, method)}`)}</span>{/if}
 					</label>
 				{/each}
 				{#if draft[purpose].allowed.length > 1}

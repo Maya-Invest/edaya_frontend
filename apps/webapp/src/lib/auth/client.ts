@@ -10,6 +10,7 @@ export type PrimaryStatus = components['schemas']['AuthPrimaryStatus'];
 export type AuthTerms = components['schemas']['AuthTerms'];
 export type OtpStart = components['schemas']['AuthStart'];
 export type AuthOutcome = components['schemas']['AuthRegistrationOffer'] | PrimaryStatus | (AuthSnapshot & { state: 'complete'; recoveryCodes?: string[] }) | { state: 'linked'; account: AuthSnapshot['account'] } | { state: 'totp_required' | 'enrollment_required'; challenge: string; secret?: string; uri?: string };
+export type NotificationLanguage = 'fr' | 'en' | null;
 export interface AuthFailure { code?: string; message: string; status?: number; nextResendAt?: number; serverNow?: number }
 const generated = createAuthClient(authTransport);
 async function result<T>(operation: () => Promise<T>): Promise<{ data: T | null; error: AuthFailure | null }> {
@@ -34,6 +35,9 @@ export function authRequest<T>(path: string, body: object = {}, method = 'POST')
 export const authClient = {
 	terms: (locale: 'fr' | 'en') => result(() => authTransport.request<AuthTerms>('GET', `/auth/edaya/terms?locale=${locale}`)),
 	security: () => result(() => generated.security({})),
+	/** Account notification language; `null` follows each school's default. */
+	notificationLanguage: () => result(() => generated.notificationLanguage({}) as Promise<{ locale: NotificationLanguage }>),
+	selectNotificationLanguage: (locale: NotificationLanguage) => result(() => generated.selectNotificationLanguage({ locale }) as Promise<{ locale: NotificationLanguage }>),
 	disableTotp: () => result(() => generated.disableTotp({})),
 	getSession: () => result(() => generated.getSession({})),
 	signOut: () => {

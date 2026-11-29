@@ -8,6 +8,9 @@
         "components": [
           {
             "/": "/invite/guardian/*"
+          },
+          {
+            "/": "/account_linking/guardian/*"
           }
         ]
       },
@@ -18,6 +21,9 @@
         "components": [
           {
             "/": "/invite/teacher/*"
+          },
+          {
+            "/": "/account_linking/teacher/*"
           }
         ]
       }

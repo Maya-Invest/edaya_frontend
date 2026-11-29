@@ -46,6 +46,8 @@ try {
       else response = { ...snapshot, state: 'complete' };
     }
     if (path.endsWith('/methods')) response = { email: true, phone: false };
+    if (path.endsWith('/notification-language')) response = { locale: null };
+    if (path.endsWith('/notification-language/select')) response = { locale: input.locale ?? null };
     if (path.endsWith('/authorization/profiles')) response = { profiles: [{ kind: 'staff', actorId: 'secretary', schoolId: 'school', schoolName: 'Oak School' }] };
     if (path.endsWith('/authorization/effective-grants')) response = { kind: 'staff', actorId: 'secretary', schoolId: 'school', grants };
     if (path.endsWith('/staff-members/secretary')) response = staff;
@@ -98,6 +100,14 @@ try {
   await dialog.getByTestId('notification-save-actions').getByRole('button', { name: 'Save changes', exact: true }).click();
   await dialog.getByTestId('notification-save-actions').waitFor({ state: 'hidden' });
   assert.equal(staff.notificationEmail, null, 'Default delivery is stored as an absent override');
+  const language = dialog.getByTestId('notification-language-section');
+  await language.getByRole('heading', { name: 'Notification language', exact: true }).waitFor();
+  await language.getByRole('radio', { name: 'English', exact: true }).check();
+  await language.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="notification-language-section"] button[disabled]') !== null);
+  const languageWrites = requests.filter(row => row.path.endsWith('/auth/edaya/notification-language/select'));
+  assert.deepEqual(languageWrites.map(row => row.body), [{ locale: 'en' }], 'The account language saves through its own section');
+  assert.equal(await dialog.getByTestId('notification-save-actions').count(), 0, 'Saving the language leaves the contact form clean');
   await dialog.getByRole('tab', { name: 'Security', exact: true }).click();
   await dialog.getByTestId('account-identifier').first().waitFor();
   assert.equal(await dialog.getByTestId('auth-panel').count(), 0, 'Security loads a summary before any authentication flow');

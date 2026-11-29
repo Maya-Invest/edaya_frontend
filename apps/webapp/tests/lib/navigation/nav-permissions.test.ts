@@ -89,6 +89,7 @@ describe('nav-permissions — prof principal (phase 3.3)', () => {
 			'gradeScales',
 			'structure',
 			'notificationTemplates',
+			'notificationLog',
 			'other',
 			'permissionProfiles',
 		]);
@@ -191,4 +192,16 @@ it('exposes family feedback templates in configuration for feedback campaign rol
 	expect(filterNavItems(CONFIG_NAV_DEFS, feedbackGrants).map(item => item.key)).toEqual(['familyFeedbackTemplates']);
 	expect(canAccessPath('/configuration/family-feedback-templates', feedbackGrants)).toBe(true);
 	expect(canAccessPath('/configuration/family-feedback-templates', coordinatorGrants)).toBe(false);
+});
+
+it('gates the notification log on its own read permission', () => {
+	const logGrants = mockGrants(['NOTIFICATION_LOG_READ']);
+	expect(filterNavItems(CONFIG_NAV_DEFS, logGrants).map(item => item.key)).toEqual(['notificationLog']);
+	expect(canAccessPath('/configuration/notification-log', logGrants)).toBe(true);
+	expect(canAccessPath('/configuration/notification-log/delivery-1', logGrants)).toBe(true);
+
+	const settingsOnly = mockGrants(['SCHOOL_LIFECYCLE_MANAGE']);
+	expect(filterNavItems(CONFIG_NAV_DEFS, settingsOnly).map(item => item.key)).not.toContain('notificationLog');
+	expect(canAccessPath('/configuration/notification-log', settingsOnly)).toBe(false);
+	expect(canAccessPath('/configuration/notification-log/delivery-1', settingsOnly)).toBe(false);
 });

@@ -16,7 +16,7 @@
 	import { releaseRoutePageQueryOnDestroy } from '$lib/queries/route-page-query-lifecycle.svelte';
 	import NotificationRouteModals from './components/NotificationRouteModals.svelte';
 	import NotificationTemplatesList from './components/NotificationTemplatesList.svelte';
-	import { setNotificationModals } from './notifications-modals.svelte';
+	import { NOTIFICATION_MODALS, setNotificationModals } from './notifications-modals.svelte';
 	import {
 		NotificationsPageState,
 		setNotificationsPageState,
@@ -27,7 +27,7 @@
 	const notificationsPage = new NotificationsPageState();
 	setNotificationsPageState(notificationsPage);
 	const modals = createUrlSyncedModals({
-		allowed: ['edit', 'reset-all', 'reset-key', 'phone-policy'],
+		allowed: [...NOTIFICATION_MODALS],
 		getUrl: () => $page.url,
 	});
 	setNotificationModals(modals);

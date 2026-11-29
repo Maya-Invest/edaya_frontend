@@ -408,7 +408,8 @@ export async function ensureAcademicYearPublishedViaApi(
 	return true;
 }
 
-export async function ensureNotificationTemplatesViaApi(
+/** Puts the report-card event and the school language back into a known state before the journey edits them. */
+export async function ensureNotificationSettingsViaApi(
 	page: Page,
 	appOrigin: string,
 	options: {
@@ -420,16 +421,16 @@ export async function ensureNotificationTemplatesViaApi(
 	const schoolId = options.schoolId
 		?? await resolveSchoolId(page, appOrigin, apiUrl, { classGroupId: options.classGroupId });
 	if (!schoolId) {
-		integrationDebug('ensureNotificationTemplatesViaApi: no schoolId');
+		integrationDebug('ensureNotificationSettingsViaApi: no schoolId');
 		return false;
 	}
-	const response = await apiFetch(page, appOrigin, '/core/commands/reset-school-notification-templates', {
+	const response = await apiFetch(page, appOrigin, '/core/commands/update-school-notification-configuration', {
 		method: 'POST',
-		data: { schoolId },
+		data: { schoolId, defaultLocale: 'fr', events: { 'report_card.published': { email: true, push: true, phone: false } } },
 	}, apiUrl);
 	if (!response.ok()) {
 		integrationDebug(
-			'reset-school-notification-templates failed',
+			'update-school-notification-configuration failed',
 			response.status(),
 			await response.text().catch(() => ''),
 		);

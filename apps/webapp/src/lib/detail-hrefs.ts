@@ -160,6 +160,8 @@ export const detailHref = {
 		appPath(STAFF_TAB_ROUTES[tab], { id }),
 	configNotificationTemplate: (id: string): ResolvedPathname =>
 		appPath('/(app)/configuration/notifications/[[id]]', { id }),
+	configNotificationDelivery: (id: string): ResolvedPathname =>
+		appPath('/(app)/configuration/notification-log/[[id]]', { id }),
 	configGradeLevel: (id: string): string => `${appPath('/(app)/configuration/structure/subjects/[[id]]')}?gradeLevel=${encodeURIComponent(id)}`,
 	configClassGroup: (id: string): ResolvedPathname => appPath(CONFIG_CLASS_GROUP_TAB_ROUTES.profile, { id }),
 	configClassGroupTab: (

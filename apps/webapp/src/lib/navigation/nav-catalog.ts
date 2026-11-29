@@ -165,6 +165,12 @@ export const CONFIG_NAV_DEFS: NavItemDefinition[] = [
 		permissions: ['SCHOOL_LIFECYCLE_MANAGE'],
 	},
 	{
+		key: 'notificationLog',
+		labelKey: 'config.notificationLog',
+		href: '/configuration/notification-log',
+		permissions: ['NOTIFICATION_LOG_READ'],
+	},
+	{
 		key: 'familyFeedbackTemplates',
 		labelKey: 'config.familyFeedbackTemplates',
 		href: '/configuration/family-feedback-templates',

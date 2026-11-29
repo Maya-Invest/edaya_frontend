@@ -162,6 +162,8 @@ export const ROUTE_DESCRIPTIONS: Record<string, string> = {
 	'/configuration/grade-scales': 'Barèmes de notes',
 	'/configuration/notifications': 'Templates notifications',
 	'/configuration/notifications/[id]': 'Template notification — détail',
+	'/configuration/notification-log': 'Journal des notifications',
+	'/configuration/notification-log/[id]': 'Journal des notifications — envoi',
 	'/configuration/family-feedback-templates': 'Modèles de retour familles',
 	'/configuration/other/discipline': 'Actions disciplinaires',
 	'/configuration/other/subject-categories': 'Catégories de matières',

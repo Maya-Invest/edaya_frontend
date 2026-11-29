@@ -354,6 +354,9 @@ export function resolveEndpoint(endpoint: string, base: string, entities: Matrix
 	if (path.includes('/configuration/structure/subjects/') && !path.includes('/level/')) {
 		map['[id]'] = entities.configurationSubjectId ?? entities.subjectId;
 	}
+	if (path.includes('/configuration/notification-log/')) {
+		map['[id]'] = entities.deliveryId;
+	}
 	if (path.includes('/configuration/notifications/')) {
 		map['[id]'] = entities.notificationTemplateKey;
 	}

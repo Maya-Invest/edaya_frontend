@@ -13,6 +13,7 @@ const DETAIL_PATH_PATTERNS = [
 	/^\/configuration\/structure\/classes\/[^/]+$/,
 	/^\/configuration\/structure\/details\/report-cards\/[^/]+$/,
 	/^\/configuration\/notifications\/[^/]+$/,
+	/^\/configuration\/notification-log\/[^/]+$/,
 ] as const;
 
 /** School students drawer tabs use nested paths (`/:id/:tab`) beyond the single-segment detail pattern. */

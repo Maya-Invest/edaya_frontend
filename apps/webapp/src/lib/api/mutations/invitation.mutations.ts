@@ -6,8 +6,6 @@ import {
 } from '$lib/api/invitation-cache';
 import { runMutation } from '$lib/api/mutations/run-mutation';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
-import { lang } from '$lib/i18n';
-import { get } from 'svelte/store';
 
 type InvitationKind = components['schemas']['SendAccountInvitationCommand']['kind'];
 
@@ -33,7 +31,6 @@ export async function sendAccountInvitationMutation(input: {
 		() => client.commands.sendAccountInvitation({
 			kind: input.kind,
 			targetId: input.targetId,
-			locale: get(lang),
 			contactChannel: input.contactChannel ?? 'email',
 			phoneMethod: input.phoneMethod,
 			contactValue: input.contactValue,
@@ -63,7 +60,7 @@ export async function resendAccountInvitationMutation(input: {
 }): Promise<InvitationDeliveryResult | null> {
 	const client = getBrowserSchoolClient();
 	const result = await runMutation(
-		() => client.commands.resendAccountInvitation({ locale: get(lang), invitationId: input.invitationId, contactChannel: input.contactChannel, phoneMethod: input.phoneMethod, contactValue: input.contactValue }),
+		() => client.commands.resendAccountInvitation({ invitationId: input.invitationId, contactChannel: input.contactChannel, phoneMethod: input.phoneMethod, contactValue: input.contactValue }),
 		{ successMessage: input.successMessage, versionKeys: invitationVersionKeys(input.kind) },
 	);
 

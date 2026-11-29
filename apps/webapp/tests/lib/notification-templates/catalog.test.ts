@@ -1,12 +1,12 @@
 import { en } from '$lib/i18n/dictionaries/en';
 import { fr } from '$lib/i18n/dictionaries/fr';
 import {
-	copyTypesForTemplateKey,
+	enabledChannelsForTemplateKey,
+	gatedChannelsForTemplateKey,
 	isNotificationTemplateKey,
 	listChannelsForTemplateKey,
 	NOTIFICATION_TEMPLATE_KEYS,
 	NOTIFICATION_TEMPLATE_VARIABLES,
-	previewChannelsForTemplateKey,
 	templateKeyFromPathname,
 } from '$lib/notification-templates/catalog';
 import { describe, expect, it } from 'bun:test';
@@ -65,6 +65,8 @@ const BACKEND_VARIABLES: Record<string, readonly string[]> = {
 		'dateRange',
 		'scopeLabel',
 	],
+	'student_photo.approved': ['schoolName', 'studentName'],
+	'student_photo.rejected': ['schoolName', 'studentName', 'rejectionReason'],
 	'family_feedback.opened': [
 		'schoolName',
 		'campaignTitle',
@@ -87,7 +89,7 @@ const BACKEND_VARIABLES: Record<string, readonly string[]> = {
 		'campaignTitle',
 		'purgeAtLabel',
 	],
-	'account_invitation': ['schoolName', 'inviteeName', 'invitationCode', 'expiresAt', 'actorKind'],
+	'account_invitation': ['schoolName', 'inviteeName', 'inviteUrl', 'expiresAt', 'actorKind'],
 };
 
 describe('notification template catalog', () => {
@@ -108,10 +110,19 @@ describe('notification template catalog', () => {
 		}
 	});
 
-	it('keeps invitation copy and preview on email until phone auth ships', () => {
-		expect(copyTypesForTemplateKey('account_invitation')).toEqual(['rich_message']);
-		expect(previewChannelsForTemplateKey('account_invitation')).toEqual(['email']);
-		expect(listChannelsForTemplateKey('account_invitation')).toEqual(['email']);
+	it('names every event in both locales', () => {
+		for (const key of NOTIFICATION_TEMPLATE_KEYS) {
+			expect((en as Record<string, string>)[`notificationTemplates.keys.${key}`]?.trim().length).toBeGreaterThan(0);
+			expect((fr as Record<string, string>)[`notificationTemplates.keys.${key}`]?.trim().length).toBeGreaterThan(0);
+		}
+	});
+
+	it('switches channels per event; invitations follow the phone policy', () => {
+		expect(gatedChannelsForTemplateKey('account_invitation')).toEqual([]);
+		expect(gatedChannelsForTemplateKey('attendance.recorded')).toEqual(['email', 'push', 'sms']);
+		expect(listChannelsForTemplateKey('account_invitation')).toEqual(['email', 'sms']);
+		const settings = { invitationSmsEnabled: false, phonePolicy: { business: { allowed: ['sms'], default: 'sms' }, invitation: { allowed: [], default: null } } } as never;
+		expect(enabledChannelsForTemplateKey(settings, 'account_invitation')).toEqual(['email']);
 	});
 
 	it('reads a dotted template key from a detail pathname', () => {

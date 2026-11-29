@@ -8,6 +8,7 @@
 	import { releaseRoutePageQueryOnDestroy } from '$lib/queries/route-page-query-lifecycle.svelte';
 	import { onDestroy } from 'svelte';
 	import GuardianNotificationSettingsView from './components/GuardianNotificationSettingsView.svelte';
+	import NotificationLanguageSection from './components/NotificationLanguageSection.svelte';
 	import StaffNotificationSettingsView from './components/StaffNotificationSettingsView.svelte';
 	import {
 		NotificationSettingsPageState,
@@ -27,6 +28,7 @@
 </script>
 
 <AccountSettingsSection title={embedded ? undefined : $t('account.settings.tab.notifications')} description={embedded ? undefined : $t('account.settings.description.notifications')}>
+	<NotificationLanguageSection />
 	<PageQuery {query} cache={false} cacheKey={() => notificationSettingsPage.identity()} loadingTitle={$t('account.notifications.title')}>
 		{#snippet children(pageData)}
 			<DataState

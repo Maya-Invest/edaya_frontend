@@ -4,6 +4,7 @@ import type { LucideIcon } from '$lib/icons';
 import type { NavItemDefinition } from '$lib/navigation/nav-catalog';
 import { academicContext } from '$lib/academic/context.svelte';
 import {
+	Activity,
 	AlertTriangle,
 	BadgeDollarSign,
 	BookOpen,
@@ -110,6 +111,7 @@ const CONFIG_ICONS: Record<string, LucideIcon> = {
 	other: List,
 	reportCards: FileSpreadsheet,
 	notificationTemplates: Mail,
+	notificationLog: Activity,
 	familyFeedbackTemplates: HeartHandshake,
 	permissionProfiles: Shield,
 	tools: Upload,
@@ -143,6 +145,7 @@ const CONFIG_ROUTES: Record<string, RouteId> = {
 	structure: '/(app)/configuration/structure',
 	gradeScales: '/(app)/configuration/grade-scales',
 	notificationTemplates: '/(app)/configuration/notifications',
+	notificationLog: '/(app)/configuration/notification-log/[[id]]',
 	familyFeedbackTemplates: '/(app)/configuration/family-feedback-templates',
 	other: '/(app)/configuration/other',
 	permissionProfiles: '/(app)/configuration/permission-profiles',

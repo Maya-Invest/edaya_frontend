@@ -12,13 +12,17 @@ it('exposes the role-scoped invitation link route and mobile app associations', 
 	expect(aasa.applinks.details).toEqual([
 		{
 			appIDs: ['SQFU4GGCX2.ca.maya-invest.edaya.guardian'],
-			components: [{ '/': '/invite/guardian/*' }],
+			components: [{ '/': '/invite/guardian/*' }, { '/': '/account_linking/guardian/*' }],
 		},
 		{
 			appIDs: ['SQFU4GGCX2.ca.maya-invest.edaya.teacher'],
-			components: [{ '/': '/invite/teacher/*' }],
+			components: [{ '/': '/invite/teacher/*' }, { '/': '/account_linking/teacher/*' }],
 		},
 	]);
+
+	// WhatsApp invitation buttons use /account_linking/{role}/{token}; hosting and the app route both forward to /invite.
+	expect(readFileSync(resolve(app, 'static/_redirects'), 'utf8')).toContain('/account_linking/* /invite/:splat 302');
+	expect(existsSync(resolve(app, 'src/routes/account_linking/[role]/[token]/+page.ts'))).toBe(true);
 
 	const assetlinks = JSON.parse(readFileSync(resolve(app, 'static/.well-known/assetlinks.json'), 'utf8'));
 	expect(assetlinks.map((entry: { target: { package_name: string } }) => entry.target.package_name)).toEqual([

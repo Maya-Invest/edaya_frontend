@@ -81,6 +81,11 @@ describe('isLikelyDetailPath', () => {
 		expect(isLikelyDetailPath('/configuration/notifications/report_card.published')).toBe(true);
 		expect(isLikelyDetailPath('/configuration/notifications')).toBe(false);
 	});
+
+	it('recognizes notification log delivery drawer paths', () => {
+		expect(isLikelyDetailPath('/configuration/notification-log/delivery-1')).toBe(true);
+		expect(isLikelyDetailPath('/configuration/notification-log')).toBe(false);
+	});
 });
 
 describe('listRouteCacheKey', () => {
@@ -154,6 +159,10 @@ describe('listRouteCacheKey', () => {
 		expect(listRouteCacheKey(new URL('http://local/configuration/notifications/report_card.published'))).toBe(
 			'/configuration/notifications',
 		);
+	});
+
+	it('maps notification log drawer paths to the log route', () => {
+		expect(listRouteCacheKey(new URL('http://local/configuration/notification-log/delivery-1'))).toBe('/configuration/notification-log');
 	});
 });
 

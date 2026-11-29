@@ -275,6 +275,7 @@ Entry and correction forms use numeric score inputs. Original entries remain vis
 | Other configurations | `/configuration/other` | — |
 | Grade scales | `/configuration/grade-scales` | — |
 | Notification templates | `/configuration/notifications` | `/configuration/notifications/{key}` |
+| Notification log | `/configuration/notification-log` | `/configuration/notification-log/{deliveryId}` |
 | Disciplinary catalog | `/configuration/other/discipline` | — |
 | Subject categories | `/configuration/other/subject-categories` | — |
 | Permission profiles | `/configuration/permission-profiles` | `/configuration/permission-profiles/{id}` |
@@ -317,7 +318,7 @@ Human labels must not invent alternate route slugs. The record URL resolves the 
 | Timetable occurrences | Details → `details`; Attendance → `attendance`; Logbook → `logbook` for lessons only |
 | Billing | Overview → record URL; Payments → `payments`; History → `history` |
 
-Guardians, Subjects, Fees, daily attendance, report results, Incidents, Announcements, My inbox, permission profiles, notification templates, Conversations, Corrections and activity-log events use ordered sections. Subject configuration child URLs for progression/logbook must resolve to the subject's ordered information/chapters surface; class progress and logbook capabilities remain at Class teaching. Compatibility aliases must preserve valid scope and guard dirty work, without exposing a competing composition.
+Guardians, Subjects, Fees, daily attendance, report results, Incidents, Announcements, My inbox, permission profiles, notification templates, notification deliveries, Conversations, Corrections and activity-log events use ordered sections. Subject configuration child URLs for progression/logbook must resolve to the subject's ordered information/chapters surface; class progress and logbook capabilities remain at Class teaching. Compatibility aliases must preserve valid scope and guard dirty work, without exposing a competing composition.
 
 ### 6.2 Compatibility route families
 
@@ -769,18 +770,20 @@ Configuration edits invalidate draft calculations. Generation/regeneration is ex
 - New scales have no intervals and are marked Incomplete; both server validation and pickers prevent their use. The first interval covers the whole scale; its minimum is anchored. Adding thresholds splits effective coverage. Only unused, non-default scales can lose their last interval.
 - Users with `GRADE_SCALE_CONFIGURE` can edit every school grade scale, including the default. Editing preserves its default status. Delete is disabled with an explanation for the default scale; direct modal submission is forbidden.
 
-### 7.25 Configuration — Notification templates
+### 7.25 Configuration — Notifications
 
-**Collection:** List only grouped by notification type. Row facts: template label, enabled channel summary and configured/default state. Search label; channel and configuration-state facets.
+EDaya owns notification wording in French and English. Schools choose their default notification language, which channels each event uses, and how phone messages are sent. There is no copy editor and no reset.
 
-**Inspection purpose/order:** sections without tabs: Channel settings (each channel's enabled/disabled flags and triggering context); Message previews (in-app/push title/body, rendered email subject/body, SMS text in that order, explicit disabled/missing states); Available variables (token name, human meaning and preview example when supplied). Preview must not send a notification or invent unresolved substitutions. HTML preview must retain safe rendering and an accessible text reading path.
+**Collection:** List only grouped by notification type. Row facts: event label, supported channels and the channels switched on. Search label; channel facet (matches channels switched on). Header shows the school default language and a Delivery channels panel: for business messages and invitations, each email, push, SMS and WhatsApp adapter as working, not working (with the localized reason and recent rejections) or not set up, and the WhatsApp template variants with their Meta status. The panel is absent when the environment reports no availability.
 
-**Actions:** Collection Reset all templates then Export CSV; Record Edit; overflow Reset this template. X-TEMPLATE-RESET-REVIEW permits the neutral first collection entry Reset all templates to open consequence review; only the final confirmation executes the destructive reset. Export CSV retains the existing authorized template-export scope and must not introduce new fields or delivery data. Record Reset uses a consequence confirmation; copy changes use the bounded type-aware editor, TipTap for rich message body, plaintext for in-app/push/SMS. `SCHOOL_LIFECYCLE_MANAGE` applies; no delivery action is introduced. Template/key deep links reconstruct inspection and modal target; return preserves group/search/filters.
+**Inspection purpose/order:** sections without tabs: Channel settings (on/off per channel and the trigger; invitations explain that phone delivery follows the phone settings); Message previews (rendered by the backend through the adapter that sends the channel: inbox, email, push, SMS, WhatsApp, or email/SMS/WhatsApp for invitations, with a FR/EN switch that starts on the school default and never saves; email HTML is sanitized with an accessible text path; SMS shows segments and encoding; WhatsApp shows template, language, status and the values sent; unavailable previews show the localized reason); Information included (variable names and meaning, filled in by EDaya). Previews never send or save.
+
+**Actions:** Collection Default notification language, Phone delivery, then Export CSV; Record Edit (not for invitations). Edit opens a channel modal with email, push and phone switches. Default notification language opens a Français/English modal. All saves call `updateSchoolNotificationConfiguration` with the `updatedAt` read when the modal opened; a stale save shows the conflict message and keeps the previous settings. Export CSV contains category, name, key, channels and the email, push and phone switch state. `SCHOOL_LIFECYCLE_MANAGE` applies. Event deep links reconstruct inspection and modal target; return preserves group/search/filters.
 
 **Domain rules**
 
-- **Entity:** school notification templates · **Section drawer**
-- **Modal:** edit copy by type (TipTap for `rich_message.body`; plaintext for in-app/push/SMS)
+- **Entity:** school notification settings (`getSchoolNotificationConfiguration`) · **Section drawer**
+- **Modals:** `edit` (channel switches), `phone-policy`, `school-language`
 
 ### 7.26 Configuration — Disciplinary catalog
 
@@ -984,6 +987,18 @@ Versioned drafts preserve supported school, invitation and class inputs and leve
 **Actions and authorization:** record mutation actions are absent. Related-record navigation requires the target's own read authority; audit access alone must not reveal sensitive health, financial, family-feedback or authentication content. Deleted targets retain their recorded historical identity without a broken active link; inaccessible targets must not expose unauthorized detail. Related navigation replaces the drawer and provides Back to the event; Close returns to the log with filters, sorting, loaded position and focus preserved. Direct event links resolve under the selected school and close to the canonical Activity log page.
 
 **States and public information contract:** initial loading, refreshing, loading more, no recorded events, no matches, denied access, unavailable audit service, failed reads and deleted/inaccessible detail must remain distinct. Absence of returned events must not claim that no actions occurred outside the recorded history. The public projection must provide stable event identity, occurrence time, safe actor/action/target labels, outcome and authorized optional context/reason/recorded changes/related references, with school scope and access filtering applied before matching, counts and detail lookup. It must support bounded loading and direct event resolution; no specific backend endpoint or raw storage schema is established here. Audit browsing is an explicit read-capability requirement, not an authorization to add business mutations or expose the command journal.
+
+### 7.39 Configuration — Notification log
+
+**Capability and scope:** Notification log / Journal des notifications is a read-only, school-scoped history of notification deliveries at `/configuration/notification-log`. It requires `NOTIFICATION_LOG_READ`, independent of `SCHOOL_LIFECYCLE_MANAGE`; the configuration navigation entry is hidden without it, and direct access is denied rather than shown as an empty log. Reads use `listNotificationDeliveries` and `getNotificationDeliveryInspection` only. Contacts are masked by the server and must not be unmasked or joined to other records.
+
+**Collection:** Table only with ordered columns Notification (event label, inspection target), Time, Recipient (kind) and Channels (one outcome badge per channel). One Filter contains event, channel, outcome (confirmation level), recipient kind and a From/To day range resolved to the first/last instant of each day in the viewer's timezone, which the panel names; search matches the source key. Every facet is URL state; reset keeps the source-key search. The server orders and pages the matching deliveries; batches load on scroll by offset in owner state, a failed batch keeps loaded rows and retries the same offset, and any filter change starts a new query generation. The header counts loaded deliveries only; no total is implied. No row menu, bulk selection, export, resend or retry action exists.
+
+**Confirmation levels:** each channel states how far the message provably got: Read by the recipient, Delivery confirmed by provider, Accepted by provider, no delivery receipt (`accepted_only`), Outcome uncertain, Failed, Not sent, Waiting to send. Only providers that send receipts (WhatsApp today) can reach Delivered or Read; email, SMS and push stop at `accepted_only`, which must never read as delivered. Failure and skip codes map to FR/EN explanations; an unknown code reads as an unrecognised failure, with the raw code available beside it.
+
+**Inspection purpose/order:** row activation opens `/configuration/notification-log/{deliveryId}` in the read-only section drawer, resolved by its own inspection read independent of loaded batches and filters. Identity shows the delivery title, event, recipient kind, creation time and per-channel badges. A Summary only notice follows when attempt detail has aged out (`detail = summary_only`). Sent content shows the resolved language and the rendered email subject/text, push title/text, SMS text and WhatsApp values; when no snapshot was recorded it says so. Channels follow in order: masked destination, method, skip reason, failure, the confirmation badge, then each attempt with its time, status, method, provider message ID, failure and provider receipts (status and time). Delivery ID, source key, event key and sending-job status sit in a collapsed Technical details disclosure.
+
+**States and continuity:** list loading, load-more failure, no recorded deliveries, no matches, denied and failed reads stay distinct; the drawer distinguishes loading, failed (with Retry), denied and not found, and never substitutes another delivery. Close returns to the log with its filters. Inspection never sends, retries or mutates a delivery.
 
 ## 8. Surface completeness
 
