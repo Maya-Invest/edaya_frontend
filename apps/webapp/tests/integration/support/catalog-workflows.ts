@@ -89,14 +89,14 @@ export async function exerciseEvaluationEditDelete(page: Page, base: string, cla
 	assert(await openUrlModal(page, detail, 'edit', { base }));
 	const editedName = `${name} edited`;
 	await page.getByRole('dialog').locator('input:not([type="number"]):not([type="date"]):not([type="time"])').first().fill(editedName);
-	await uiCommand(page, '/entities/assessments/save', () => page.getByTestId('form-modal-submit').click());
+	await uiCommand(page, '/commands/update-assessment', () => page.getByTestId('form-modal-submit').click());
 	await waitForMutationDialog(page);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForPageQuery(page);
 	assert.equal((await readEntity(page, base, 'assessments', id)).title, editedName);
 	await page.getByText(editedName, { exact: true }).first().waitFor();
 	assert(await openUrlModal(page, detail, 'delete', { base }));
-	await uiCommand(page, '/entities/assessments/delete', () => page.getByRole('dialog').getByRole('button', { name: /^(supprimer|delete)$/i }).click());
+	await uiCommand(page, '/commands/remove-assessment', () => page.getByRole('dialog').getByRole('button', { name: /^(supprimer|delete)$/i }).click());
 	await waitForMutationDialog(page);
 	await navigateSpaPage(page, `${base}${list}`);
 	await page.reload({ waitUntil: 'domcontentloaded' });

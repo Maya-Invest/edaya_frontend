@@ -300,12 +300,12 @@ export function attendanceForStudents(studentIds: readonly string[]): EntityQuer
 	return recordsForFieldIds('studentId', studentIds);
 }
 
-export function attendancesForClass(classGroupId: string): EntityQuery {
-	return { classGroupId };
+export function dailyAttendanceSheetsForClass(classGroupId: string): EntityQuery {
+	return { classGroupId, kind: 'daily' };
 }
 
-export function attendanceRecordsForOccurrences(occurrenceIds: readonly string[]): EntityQuery {
-	return recordsForFieldIds('attendanceId', occurrenceIds);
+export function attendanceRecordsForSheets(sheetIds: readonly string[]): EntityQuery {
+	return recordsForFieldIds('sheetId', sheetIds);
 }
 
 export function assessmentResultsForStudents(studentIds: readonly string[]): EntityQuery {
@@ -343,13 +343,6 @@ export function assignmentsForAssessments(assessmentIds: readonly string[]): Ent
 
 export function lessonSessionsForClasses(classGroupIds: readonly string[]): EntityQuery {
 	return recordsForFieldIds('classGroupId', classGroupIds);
-}
-
-export function attendanceForLessonSessions(lessonSessionIds: readonly string[]): EntityQuery {
-	return {
-		...recordsForFieldIds('lessonSessionId', lessonSessionIds),
-		status: 'absent',
-	};
 }
 
 export function progressForLessonSessions(lessonSessionIds: readonly string[]): EntityQuery {

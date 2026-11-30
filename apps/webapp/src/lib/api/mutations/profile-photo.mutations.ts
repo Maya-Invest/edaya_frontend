@@ -50,9 +50,8 @@ async function uploadAndPublishSelfPhoto(input: {
 			});
 		}
 		else if (input.ownerKind === 'teacher') {
-			const existing = await client.entities.teachers.get(input.ownerId);
-			await client.entities.teachers.save({
-				...existing,
+			await client.commands.updateTeacherProfile({
+				teacherId: input.ownerId,
 				photoUrl: uploaded.photoUrl,
 			});
 		}

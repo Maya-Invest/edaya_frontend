@@ -21,7 +21,6 @@ import { runEvaluationRouteMutation } from './lib/evaluation-route-mutation';
 import { loadEvaluationsSlice, queryEvaluationsListPage } from './lib/evaluations-queries';
 import { gradeCorrectable, gradeEditable, gradeValues } from './lib/grading-task';
 
-type ApiAssessment = components['schemas']['Assessment'];
 const EVALUATIONS_VERSION_FAMILIES = ['evaluations', 'students'] as const satisfies readonly EntityVersionKey[];
 const EVALUATIONS_PAGE_STATE_KEY = Symbol('evaluations-page-state');
 export type { EvaluationsPageSlice };
@@ -322,21 +321,20 @@ export class EvaluationsPageState {
 				if (!timing) {
 					throw new Error('ASSESSMENT_TIMING_REQUIRED');
 				}
-				const payload: ApiAssessment = {
-					...existing,
+				// The command keeps omitted fields, so cleared values are sent as null.
+				return client.commands.updateAssessment({
+					assessmentId: input.assessmentId,
 					classSubjectId: input.classSubjectId,
 					title: input.title.trim(),
-					...(description ? { description } : { description: undefined }),
-					kind: existing.kind,
+					description: description ?? null,
 					maxScore: input.maxScore ?? existing.maxScore,
 					coefficient: input.coefficient ?? existing.coefficient,
 					attachments: input.attachments ?? existing.attachments,
-					dueAt: timing.dueAt,
-					startsAt: timing.startsAt,
-					endsAt: timing.endsAt,
-					lessonSessionId: timing.lessonSessionId,
-				};
-				return client.entities.assessments.save(payload);
+					dueAt: timing.dueAt ?? null,
+					startsAt: timing.startsAt ?? null,
+					endsAt: timing.endsAt ?? null,
+					lessonSessionId: timing.lessonSessionId ?? null,
+				});
 			},
 			successMessage: input.successMessage,
 			versionKeys: ['evaluations'],
@@ -378,7 +376,7 @@ export class EvaluationsPageState {
 		const previous = this.slice?.evaluations.find(evaluation => evaluation.id === input.assessmentId);
 		const previousResults = this.grading?.slice?.assessmentResults.filter(result => result.assessmentId === input.assessmentId) ?? [];
 		const result = await runEvaluationRouteMutation({
-			request: () => client.entities.assessments.delete({ id: input.assessmentId }),
+			request: () => client.commands.removeAssessment({ assessmentId: input.assessmentId }),
 			successMessage: input.successMessage,
 			versionKeys: ['evaluations'],
 			apply: () => {

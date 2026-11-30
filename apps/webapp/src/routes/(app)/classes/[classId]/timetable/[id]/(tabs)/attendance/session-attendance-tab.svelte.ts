@@ -3,11 +3,11 @@ import type { SessionAttendanceRow, SessionAttendanceStatus } from '$lib/types/s
 import type { PageQueryRequest } from '../../../lib/timetable-page-status';
 import type { TimetablePageState } from '../../../timetable-page.svelte';
 import { academicContext } from '$lib/academic/context.svelte';
+import { recordAttendanceMarks } from '$lib/api/attendance-call';
 import { findPlanningEventById } from '$lib/api/planning-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { loadPlanningOccurrenceDetail } from '$lib/api/session-detail-data';
 import { authSession } from '$lib/auth/session.svelte';
-import { nowIso } from '$lib/date/format';
 import { hasPermission } from '$lib/permissions';
 import { queryClient } from '$lib/queries/client';
 import { ApiError } from '@maya-invest/edaya-api-client';
@@ -49,7 +49,8 @@ export class SessionAttendanceTabState {
 	canRecord(sessionId: string, kind: PlanningEventKind = 'lesson') {
 		const page = this.getPage();
 		const session = page.selectedSession(page.classId, sessionId);
-		return !!session && session.classId === page.classId && session.kind === kind
+		// Attendance is taken per lesson; assessments no longer have a call of their own.
+		return !!session && session.classId === page.classId && session.kind === kind && kind === 'lesson'
 			&& academicContext.classes.find(row => row.id === page.classId)?.attendanceMode === 'session'
 			&& hasPermission('ATTENDANCE_RECORD', { classId: page.classId });
 	}
@@ -151,29 +152,19 @@ return false;
 		const epoch = this.readEpoch;
 		const client = getBrowserSchoolClient();
 		const previous = this.attendanceFor(input.sessionId).find(row => row.studentId === input.studentId);
-		const id = previous?.attendanceId ?? `${input.studentId}-${input.sessionId}`;
 		const pendingKey = `${scope}|${input.sessionId}|${input.studentId}`;
 		if (this.pending.has(pendingKey))
 return false;
 		this.pending.add(pendingKey);
-		const anchor = input.kind === 'assessment'
-			? { assessmentId: input.sessionId }
-			: { lessonSessionId: input.sessionId };
 
 		let result;
 		try {
  result = await runTimetableRouteMutation({
-			request: () => client.commands.recordAttendance({
-				id,
-				studentId: input.studentId,
-				...anchor,
-				status: input.status,
-				createdAt: nowIso(),
-			}),
+			request: () => recordAttendanceMarks(client, { kind: 'lesson', lessonSessionId: input.sessionId }, { [input.studentId]: input.status }),
 			successMessage: input.successMessage,
 			apply: () => {
 				this.patchAttendance(input.sessionId, input.studentId, {
-					attendanceId: id,
+					attendanceId: previous?.attendanceId,
 					status: input.status,
 				});
 			},
@@ -209,17 +200,8 @@ return false;
 		let result;
 		try {
  result = await runTimetableRouteMutation({
-			request: () => client.commands.recordLessonSessionAttendance({
-				lessonSessionId: input.sessionId,
-				attendanceByStudent: input.attendanceByStudent,
-				createdAt: nowIso(),
-			}),
+			request: () => recordAttendanceMarks(client, { kind: 'lesson', lessonSessionId: input.sessionId }, input.attendanceByStudent),
 			successMessage: input.successMessage,
-			onSuccess: (rows) => {
-				if (scope !== this.scope || epoch !== this.readEpoch)
-return;
-				for (const row of rows) this.patchAttendance(input.sessionId, row.studentId, { attendanceId: row.id, status: row.status as SessionAttendanceStatus });
-			},
 			apply: () => {
 				for (const [studentId, status] of Object.entries(input.attendanceByStudent)) {
 					this.patchAttendance(input.sessionId, studentId, { status });

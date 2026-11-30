@@ -40,14 +40,14 @@ async function main() {
 		await page.screenshot({ path: resolve(artifacts, 'desktop.png') });
 		await page.getByTestId('form-modal-submit').click();
 		await page.getByRole('dialog').waitFor({ state: 'hidden' });
-		await page.waitForURL('**/attendance/a%3A2026-01-01');
+		await page.waitForURL('**/attendance/daily%3Aa%3A2026-01-01');
 		const requests = JSON.parse(await page.getByTestId('requests').innerText());
 		assert.deepEqual(requests[0].attendanceByStudent, { s1: 'absent', s2: 'present', s3: 'present' });
 		assert.equal(requests[0].classGroupId, 'a');
 		assert.equal(requests[0].date, '2026-01-01');
 		await page.reload();
 		await page.getByTestId('ready').waitFor({ state: 'attached' });
-		assert.equal(await page.locator('[data-attendance-id="a:2026-01-01"]').count(), 1);
+		assert.equal(await page.locator('[data-attendance-id="daily:a:2026-01-01"]').count(), 1);
 		await page.goto(`${base}?modal=create-roll-call`);
 		await page.getByRole('dialog').waitFor();
 		await page.getByLabel('Date', { exact: true }).fill('2026-01-01');
@@ -68,14 +68,14 @@ async function main() {
 		assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('attendance-fixture') ?? '[]').length), 1);
 		await page.getByTestId('form-modal-submit').click();
 		await page.getByRole('dialog').waitFor({ state: 'hidden' });
-		await page.waitForURL('**/attendance/a%3A2026-01-02');
+		await page.waitForURL('**/attendance/daily%3Aa%3A2026-01-02');
 		const retried = JSON.parse(await page.getByTestId('requests').innerText());
 		assert.equal(retried.length, 2);
 		for (const key of ['classGroupId', 'date', 'attendanceByStudent'])
 			assert.deepEqual(retried[0][key], retried[1][key]);
 		await page.reload();
 		await page.getByTestId('ready').waitFor({ state: 'attached' });
-		assert.equal(await page.locator('[data-attendance-id="a:2026-01-02"]').count(), 1);
+		assert.equal(await page.locator('[data-attendance-id="daily:a:2026-01-02"]').count(), 1);
 		const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('attendance-fixture') ?? '[]'));
 		assert.equal(persisted.length, 2);
 		assert.deepEqual(persisted[1].attendanceByStudent, { s1: 'present', s2: 'present', s3: 'present' });

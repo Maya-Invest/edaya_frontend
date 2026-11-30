@@ -316,7 +316,8 @@ export async function runPeopleChapter(journey: UiJourney): Promise<void> {
 					parentRoute: '/school/students/[id]/attendance',
 					modal: 'add-absence',
 					pathname: `/school/students/${studentId}/attendance`,
-					command: 'record-daily-attendance',
+					// The absence joins the class's daily call: a draft, or the submitted call once every pupil is marked.
+					command: 'save-attendance-draft|submit-attendance',
 					fill: async (current) => {
 						// Daily records are anchored at midnight; the new enrollment starts now.
 						const date = new Date();
@@ -553,7 +554,7 @@ export async function runPeopleChapter(journey: UiJourney): Promise<void> {
 			parentRoute: '/school/teachers/[id]/profile',
 			modal: 'edit-profile',
 			pathname: `/school/teachers/${teacherId}/profile`,
-			command: 'teachers',
+			command: 'update-teacher-profile',
 			openLabel: /modifier le profil|edit profile/i,
 			fill: async (current) => {
 				await fillLabeledInput(current, /^nom$|^last name$/i, teacherLastName);

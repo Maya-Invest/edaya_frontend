@@ -202,7 +202,7 @@ export async function runSchoolChapter(journey: UiJourney): Promise<void> {
 					parentRoute: '/school/announcements/[id]',
 					modal: 'edit',
 					pathname: `/school/announcements/${announcementId}`,
-					command: 'announcements',
+					command: 'update-announcement',
 					openLabel: /modifier|edit announcement|^edit$/i,
 					fill: async (current) => {
 						await current.getByRole('dialog').locator('input').first().fill(editedAnnouncement);
@@ -322,7 +322,7 @@ export async function runSchoolChapter(journey: UiJourney): Promise<void> {
 					parentRoute: '/school/events/[id]',
 					modal: 'edit',
 					pathname: `/school/events/${eventId}`,
-					command: 'incidents',
+					command: 'update-incident',
 					openLabel: /modifier|edit incident|^edit$/i,
 					fill: async (current) => {
 						await fillLabeledInput(current, /title|titre/i, editedIncident);

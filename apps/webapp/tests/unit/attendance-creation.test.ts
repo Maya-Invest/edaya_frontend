@@ -25,7 +25,7 @@ let waitForRoster: Promise<SessionAttendanceRow[]> | undefined;
 let waitForWrite: Promise<void> | undefined;
 const date = '2026-01-01';
 const marks = { s1: 'absent' as const, s2: 'late' as const };
-const day = { id: `a:${date}`, classId: 'a', date, label: 'attendanceDay.dailyRollCall', totalStudents: 2, recordedCount: 2 };
+const day = { id: `daily:a:${date}`, classId: 'a', date, label: 'attendanceDay.dailyRollCall', totalStudents: 2, recordedCount: 2 };
 mock.module('$lib/academic/context.svelte', () => ({ academicContext: academic }));
 mock.module('$lib/auth/session.svelte', () => ({ authSession: { userId: 'staff' } }));
 mock.module('$lib/permissions', () => ({ hasPermission: () => allowed }));
@@ -39,15 +39,21 @@ mock.module('../../src/routes/(app)/classes/[classId]/attendance/lib/attendance-
 	queryAttendanceListPage: () => {},
 	loadAttendanceSlice: async () => { if (failRefresh) throw new Error('Unavailable'); return { classId: 'a', attendanceDays: persisted }; },
 }));
-mock.module('$lib/api/school-client', () => ({ getBrowserSchoolClient: () => ({ commands: {
-	recordClassDailyAttendance: async (input: typeof requests[number]) => {
-		requests.push(input);
+mock.module('$lib/api/school-client', () => ({ getBrowserSchoolClient: () => ({}) }));
+// The page submits a new daily call through the shared attendance helper.
+mock.module('$lib/api/attendance-call', () => ({
+	lessonAttendanceSheetId: (lessonSessionId: string) => `lesson:${lessonSessionId}`,
+	lessonSessionIdOfSheet: (sheetId: string) => sheetId.startsWith('lesson:') ? sheetId.slice(7) : undefined,
+	dailyAttendanceSheetId: (classGroupId: string, date: string) => `daily:${classGroupId}:${date}`,
+	justificationAnchor: (sheetId: string) => sheetId.startsWith('lesson:') ? { lessonSessionId: sheetId.slice(7) } : { attendanceId: sheetId },
+	recordAttendanceMarks: async (_client: unknown, occurrence: { classGroupId: string; date: string }, marks: Record<string, string>, options: { newCallOnly?: boolean }) => {
+		expect(options).toEqual({ newCallOnly: true });
+		requests.push({ classGroupId: occurrence.classGroupId, date: occurrence.date, attendanceByStudent: marks });
 		if (waitForWrite) await waitForWrite;
 		if (failWrite) throw new Error('Write failed');
 		persisted = [day];
-		return Object.entries(input.attendanceByStudent).map(([studentId, status]) => ({ studentId, status, attendanceId: day.id }));
 	},
-} }) }));
+}));
 mock.module('$lib/entity-versions.svelte', () => ({ entityVersions: { bump: (key: string) => versions.push(key) } }));
 mock.module('$lib/navigation/route-version-snapshot', () => ({ RouteVersionSnapshot: class { markLoaded() {} isStale() { return false; } } }));
 mock.module('$lib/i18n', () => ({ t: { subscribe: (fn: (value: (key: string) => string) => void) => { fn(key => key); return () => {}; } } }));

@@ -5,6 +5,7 @@ import { academicContext } from '$lib/academic/context.svelte';
 import { sendAccountInvitationMutation } from '$lib/api/mutations/invitation.mutations';
 import { updateTeacherProfilePhotoMutation } from '$lib/api/mutations/profile-photo.mutations';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
+import { assignTeacherCommand } from '$lib/api/teacher-assignment-command';
 import { mapTeacher } from '$lib/api/teachers-data';
 import { authSession } from '$lib/auth/session.svelte';
 import { humanCreationInput, teacherIdentityPayload } from '$lib/people-profile-fields';
@@ -147,8 +148,8 @@ export async function updateTeacherProfileOnPage(
 	};
 
 	const result = await runTeacherRouteMutation({
-		request: () => client.entities.teachers.save({
-			...existing,
+		request: () => client.commands.updateTeacherProfile({
+			teacherId: input.teacherId,
 			...patch,
 		}),
 		apply: () => {
@@ -176,17 +177,10 @@ export async function updateTeacherStatusOnPage(
 ): Promise<boolean> {
 	const client = getBrowserSchoolClient();
 	const previous = state.findTeacher(input.teacherId);
-	let existing: components['schemas']['Teacher'];
-	try {
-		existing = await client.entities.teachers.get(input.teacherId);
-	}
-	catch {
-		return false;
-	}
 
 	const result = await runTeacherRouteMutation({
-		request: () => client.entities.teachers.save({
-			...existing,
+		request: () => client.commands.updateTeacherStatus({
+			teacherId: input.teacherId,
 			isActive: input.isActive,
 		}),
 		apply: () => {
@@ -231,7 +225,7 @@ export async function deleteTeacherOnPage(
 	const previous = state.findTeacher(teacherId);
 
 	const result = await runTeacherRouteMutation({
-		request: () => client.entities.teachers.delete({ id: teacherId }),
+		request: () => client.commands.removeTeacher({ teacherId }),
 		apply: () => {
 			state.removeTeacher(teacherId);
 		},
@@ -284,7 +278,7 @@ export async function saveTeacherAssignmentOnPage(
 	const client = getBrowserSchoolClient();
 
 	const result = await runTeacherRouteMutation({
-		request: () => client.entities.teacherAssignments.save(input.assignment),
+		request: () => client.commands.assignTeacher(assignTeacherCommand(input.assignment)),
 		successMessage: input.successMessage,
 		versionKeys: ['teachers'],
 	});
@@ -303,7 +297,7 @@ export async function deleteTeacherAssignmentOnPage(
 	const client = getBrowserSchoolClient();
 
 	const result = await runTeacherRouteMutation({
-		request: () => client.entities.teacherAssignments.delete({ id: input.id }),
+		request: () => client.commands.removeTeacherAssignment({ teacherAssignmentId: input.id }),
 		successMessage: input.successMessage,
 		versionKeys: ['teachers'],
 	});

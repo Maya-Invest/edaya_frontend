@@ -80,15 +80,6 @@ export async function updateAnnouncementOnPage(
 		return false;
 	}
 
-	let existing;
-	try {
-		existing = await client.entities.announcements.get(input.announcementId);
-	}
-	catch {
-		toast.error(get(t)('dataState.errorDescription'));
-		return false;
-	}
-
 	const patch = {
 		title: input.title.trim(),
 		content: input.content.trim(),
@@ -97,9 +88,11 @@ export async function updateAnnouncementOnPage(
 	};
 
 	const result = await runAnnouncementRouteMutation({
-		request: () => client.entities.announcements.save({
-			...existing,
+		// An empty expiry clears it; the command keeps fields that are left out.
+		request: () => client.commands.updateAnnouncement({
+			announcementId: input.announcementId,
 			...patch,
+			expiresAt: patch.expiresAt ?? null,
 		}),
 		successMessage: input.successMessage,
 		apply: () => {
@@ -174,7 +167,7 @@ export async function removeAnnouncementTargetOnPage(
 	}
 
 	const result = await runAnnouncementRouteMutation({
-		request: () => client.entities.announcementTargets.delete({ id: input.targetId }),
+		request: () => client.commands.removeAnnouncementTarget({ announcementTargetId: input.targetId }),
 		successMessage: input.successMessage,
 		apply: () => {
 			state.removeAnnouncementTarget(input.announcementId, input.targetId);
@@ -235,7 +228,7 @@ export async function deleteAnnouncementOnPage(
 	}
 
 	const result = await runAnnouncementRouteMutation({
-		request: () => client.entities.announcements.delete({ id: announcementId }),
+		request: () => client.commands.removeAnnouncement({ announcementId }),
 		successMessage: opts?.successMessage,
 		apply: () => {
 			state.removeAnnouncement(announcementId);

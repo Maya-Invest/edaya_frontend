@@ -34,7 +34,7 @@ export async function exerciseAssignmentCrud(page: Page, base: string, scenarioI
   }
   await chooseOption(kind, 'homeroom');
   await chooseOption(classroomSelect, classId);
-  const created = await uiCommand(page, '/entities/teacher-assignments/save', () => page.getByTestId('form-modal-submit').click());
+  const created = await uiCommand(page, '/commands/assign-teacher', () => page.getByTestId('form-modal-submit').click());
   const id = (created.request().postDataJSON() as { id: string }).id;
   assert(id);
   await waitForMutationDialog(page);
@@ -56,12 +56,12 @@ export async function exerciseAssignmentCrud(page: Page, base: string, scenarioI
     const subject = selectControl(dialog, { name: /subject offering|matière dans la classe/i });
     await selectOptions(subject).and(subject.page().locator('option:not([value=""])')).first().waitFor({ state: 'attached' });
     await chooseOption(subject, { index: 1 });
-    await uiCommand(page, '/entities/teacher-assignments/save', () => page.getByTestId('form-modal-submit').click());
+    await uiCommand(page, '/commands/assign-teacher', () => page.getByTestId('form-modal-submit').click());
     await waitForMutationDialog(page);
     await persisted('subject');
     assert(await openUrlModal(page, path, 'delete-assignment', { base, target: id }));
   }
-  await uiCommand(page, '/entities/teacher-assignments/delete', () => hub
+  await uiCommand(page, '/commands/remove-teacher-assignment', () => hub
     ? page.locator('main li').filter({ has: page.locator(`a[href*="/school/teachers/${teacherId}"]`) }).getByRole('button').click()
     : page.getByRole('dialog').getByRole('button', { name: /^(supprimer|delete)$/i }).click());
   if (!hub) await waitForMutationDialog(page);

@@ -319,12 +319,15 @@ function commandPublicName(fragment: string): string {
 	return fragment.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`).replace(/^-/, '');
 }
 
+/** `a|b` accepts either command, for flows whose final command depends on state (a draft call or a submitted one). */
 function matchesCommandResponse(url: string, commandFragment: string): boolean {
-	const publicName = commandPublicName(commandFragment);
-	return url.includes(`/core/commands/${publicName}`)
-		|| url.includes(`/core/commands/${commandFragment}`)
-		|| url.includes(`/core/entities/${commandFragment}`)
-		|| url.includes(`/core/entities/${publicName}`);
+	return commandFragment.split('|').some((fragment) => {
+		const publicName = commandPublicName(fragment);
+		return url.includes(`/core/commands/${publicName}`)
+			|| url.includes(`/core/commands/${fragment}`)
+			|| url.includes(`/core/entities/${fragment}`)
+			|| url.includes(`/core/entities/${publicName}`);
+	});
 }
 
 async function waitForCommandResponse(
@@ -411,7 +414,7 @@ export async function publishAnnouncement(
   await addTarget();
   const before = await targets();
   await page.getByRole('button', { name: REMOVE_ANNOUNCEMENT_TARGET_CONTROL }).first().click();
-  await uiCommand(page, '/entities/announcement-targets/delete', () => page.getByTestId('confirm-modal').getByRole('button', { name: REMOVE_ANNOUNCEMENT_TARGET_CONTROL }).click());
+  await uiCommand(page, '/commands/remove-announcement-target', () => page.getByTestId('confirm-modal').getByRole('button', { name: REMOVE_ANNOUNCEMENT_TARGET_CONTROL }).click());
   await waitForMutationDialog(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForPageQuery(page);
@@ -463,7 +466,7 @@ export async function recordAttendanceForFixtureDay(
   // Keep separate days for complete, partial and unmarked filter fixtures.
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + 3);
-  const dayId = `${classId}:${date.toISOString().slice(0, 10)}`;
+  const dayId = `daily:${classId}:${date.toISOString().slice(0, 10)}`;
   assert(await recordDailyAttendanceViaApi(page, base, classId, null, undefined, {
     date: date.toISOString().slice(0, 10), attendanceByStudent: {},
   }), 'Unrecorded attendance occurrence fixture failed');
@@ -471,25 +474,24 @@ export async function recordAttendanceForFixtureDay(
   await gotoApp(journey, path);
   await waitForPageQuery(page);
   const markAll = page.locator('[role="dialog"].ui-drawer').getByRole('button', { name: /mark all present|tout marquer présent|marquer tous présents|tous présents/i });
-  const bulk = await uiCommand(page, '/commands/record-class-daily-attendance', () => markAll.click());
-  const bulkRecords = await bulk.json() as Array<{attendanceId:string;studentId:string;status:string}>;
-  const attendanceId = bulkRecords[0]?.attendanceId;
-  assert(attendanceId, 'Daily attendance occurrence missing');
+  // Marking everyone present completes and submits the day's call.
+  await uiCommand(page, '/commands/submit-attendance', () => markAll.click());
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForPageQuery(page);
   const readRecords = async () => {
-    const response = await apiFetch(page, base, '/core/entities/attendance/list', { method: 'POST', data: { attendanceId } });
+    const response = await apiFetch(page, base, '/core/entities/attendance/list', { method: 'POST', data: { sheetId: dayId } });
     assert(response.ok());
-    return await response.json() as Array<{ studentId: string; status: string; date: string }>;
+    return await response.json() as Array<{ studentId: string; status: string }>;
   };
   const recorded = await readRecords();
-  assert(recorded.length >= 2 && bulkRecords.length > 0, 'Required enrolled attendance roster missing');
-  for (const row of bulkRecords) assert.equal(recorded.find(saved => saved.studentId === row.studentId)?.status, 'present', 'Bulk-marked students must persist as present');
+  assert(recorded.length >= 2, 'Required enrolled attendance roster missing');
+  for (const row of recorded) assert.equal(row.status, 'present', 'Bulk-marked students must persist as present');
   const nextStatus = recorded.find(row => row.studentId === studentId)?.status === 'absent' ? 'late' : 'absent';
   assert(await openUrlModal(page, path, 'record-attendance', { base, target: studentId }));
   await page.getByRole('dialog').getByTestId('attendance-status-select').click();
   await page.getByTestId(`attendance-status-${nextStatus}`).click();
-  await uiCommand(page, '/commands/record-daily-attendance', () => page.getByTestId('form-modal-submit').click());
+  // After submission, changing one pupil is a staff correction.
+  await uiCommand(page, '/commands/correct-attendance-mark', () => page.getByTestId('form-modal-submit').click());
   await waitForMutationDialog(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForPageQuery(page);

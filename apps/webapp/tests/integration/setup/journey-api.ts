@@ -225,13 +225,19 @@ export async function recordDailyAttendanceViaApi(
 	const date = options?.date ?? new Date().toISOString().slice(0, 10);
 	const attendanceByStudent = options?.attendanceByStudent
 		?? (studentId ? { [studentId]: 'present' as const } : {});
-	const response = await apiFetch(page, appOrigin, '/core/commands/record-class-daily-attendance', {
+	// The shared call: a draft until every pupil on the roster has a mark, then submitted.
+	const occurrence = { kind: 'daily', classGroupId, date };
+	const callResponse = await apiFetch(page, appOrigin, '/core/queries/get-attendance-call', { method: 'POST', data: { occurrence } }, apiUrl);
+	if (!callResponse.ok())
+		return false;
+	const call = await callResponse.json() as { version: number; submitted: boolean; students: Array<{ id: string }> };
+	if (call.submitted)
+		return false;
+	const entries = Object.entries(attendanceByStudent).map(([id, status]) => ({ studentId: id, status }));
+	const complete = call.students.length > 0 && call.students.every(student => student.id in attendanceByStudent);
+	const response = await apiFetch(page, appOrigin, complete ? '/core/commands/submit-attendance' : '/core/commands/save-attendance-draft', {
 		method: 'POST',
-		data: {
-			classGroupId,
-			date,
-			attendanceByStudent,
-		},
+		data: { requestId: crypto.randomUUID(), expectedVersion: call.version, occurrence, entries },
 	}, apiUrl);
 	return response.ok();
 }
@@ -617,54 +623,6 @@ async function ensureStaffAssignedToClassSubject(
 	}, apiUrl);
 }
 
-async function createLessonSessionDirect(
-	page: Page,
-	appOrigin: string,
-	options: {
-		schoolId: string;
-		classGroupId: string;
-		classSubjectId: string;
-		scheduleDate: string;
-		title: string;
-	},
-	apiUrl: string,
-): Promise<string | null> {
-	const sessionId = `ls-e2e-${Date.now().toString(36)}:${options.scheduleDate}`;
-	const response = await apiFetch(page, appOrigin, '/core/entities/lesson-sessions/save', {
-		method: 'POST',
-		data: {
-			id: sessionId,
-			schoolId: options.schoolId,
-			classGroupId: options.classGroupId,
-			classSubjectId: options.classSubjectId,
-			status: 'pending',
-			isException: false,
-			startsAt: `${options.scheduleDate}T08:00:00.000Z`,
-			endsAt: `${options.scheduleDate}T09:00:00.000Z`,
-			displayLabel: options.title,
-			timetableTeacherIds: [],
-		},
-	}, apiUrl);
-	if (!response.ok()) {
-		const errorBody = await response.text().catch(() => '');
-		integrationDebug('lesson-sessions/save failed', response.status(), errorBody);
-		if (response.status() === 409) {
-			const existing = await pickLessonSessionForClass(
-				page,
-				appOrigin,
-				options.classGroupId,
-				options.scheduleDate,
-				apiUrl,
-			);
-			if (existing) {
-				return existing;
-			}
-		}
-		return null;
-	}
-	return (await lessonSessionExists(page, appOrigin, sessionId, apiUrl)) ? sessionId : null;
-}
-
 function parseLessonSessionIdsFromMaterialize(body: unknown, scheduleDate: string): string[] {
 	const ids: string[] = [];
 	if (Array.isArray(body)) {
@@ -741,17 +699,7 @@ export async function ensureTimetableSession(
 		return startsAt ? { sessionId: existingSession, scheduleDate: startsAt.slice(0, 10) } : null;
 	}
 
-	const directId = await createLessonSessionDirect(page, appOrigin, {
-		schoolId,
-		classGroupId: options.classGroupId,
-		classSubjectId,
-		scheduleDate,
-		title,
-	}, apiUrl);
-	if (directId) {
-		return { sessionId: directId, scheduleDate };
-	}
-
+	// Lessons are command-only: create a one-off schedule and materialize it.
 	const schedulePayload = {
 		id: scheduleId,
 		schoolId,
@@ -818,17 +766,6 @@ export async function ensureTimetableSession(
 	);
 	if (fromList) {
 		return { sessionId: fromList, scheduleDate };
-	}
-
-	const retryDirectId = await createLessonSessionDirect(page, appOrigin, {
-		schoolId,
-		classGroupId: options.classGroupId,
-		classSubjectId,
-		scheduleDate,
-		title,
-	}, apiUrl);
-	if (retryDirectId) {
-		return { sessionId: retryDirectId, scheduleDate };
 	}
 
 	console.warn('[journey-api] ensureTimetableSession: no verified lesson session', {
@@ -1036,9 +973,10 @@ export async function createTeacherWithInvitationViaApi(
 	}
 
 	const teacherId = `tch-e2e-${Date.now().toString(36)}`;
-	const saveResponse = await apiFetch(page, appOrigin, '/core/entities/teachers/save', {
+	const saveResponse = await apiFetch(page, appOrigin, '/core/commands/register-teacher', {
 		method: 'POST',
 		data: {
+			requestId: teacherId,
 			id: teacherId,
 			schoolId,
 			firstName: 'E2E',
@@ -1245,9 +1183,10 @@ async function createTeacherForFamilyFeedback(
 		return null;
 	}
 	const createdId = `tch-ff-${Date.now().toString(36)}`;
-	const saveResponse = await apiFetch(page, appOrigin, '/core/entities/teachers/save', {
+	const saveResponse = await apiFetch(page, appOrigin, '/core/commands/register-teacher', {
 		method: 'POST',
 		data: {
+			requestId: createdId,
 			id: createdId,
 			schoolId,
 			firstName: 'E2E',
@@ -1369,7 +1308,7 @@ async function ensureSubjectTeacherAssignmentViaApi(
 	}
 
 	const assignmentId = `ta-ff-${Date.now().toString(36)}`;
-	const saveResponse = await apiFetch(page, appOrigin, '/core/entities/teacher-assignments/save', {
+	const saveResponse = await apiFetch(page, appOrigin, '/core/commands/assign-teacher', {
 		method: 'POST',
 		data: {
 			id: assignmentId,
@@ -1846,9 +1785,10 @@ export async function approveAssessmentCorrectionViaIndependentStaff(
 		return false;
 	}
 
-	const saved = await apiFetch(page, appOrigin, '/core/entities/staff-members/save', {
+	const saved = await apiFetch(page, appOrigin, '/core/commands/register-staff-member', {
 		method: 'POST',
 		data: {
+			requestId: staffId,
 			id: staffId,
 			schoolId,
 			firstName: 'E2E',

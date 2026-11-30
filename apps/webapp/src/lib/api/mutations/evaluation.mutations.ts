@@ -1,4 +1,3 @@
-import type { components } from '$lib/api/schema';
 import type { Evaluation } from '$lib/types/school';
 import { kindCompleteAssessmentTiming, optionalAssessmentInstant } from '$lib/academic/assessment-timing';
 import { academicContext } from '$lib/academic/context.svelte';
@@ -7,8 +6,6 @@ import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { t } from '$lib/i18n';
 import { toast } from '$lib/toast.svelte';
 import { get } from 'svelte/store';
-
-type ApiAssessment = components['schemas']['Assessment'];
 
 function normalizedDescription(description?: string): string | undefined {
 	const trimmed = description?.trim();
@@ -109,20 +106,19 @@ export async function updateAssessmentMutation(input: {
 		if (!timing) {
 			throw new Error('ASSESSMENT_TIMING_REQUIRED');
 		}
-		const payload: ApiAssessment = {
-			...existing,
+		// The command keeps omitted fields, so cleared values are sent as null.
+		return client.commands.updateAssessment({
+			assessmentId: input.assessmentId,
 			title: input.title.trim(),
-			...(description ? { description } : { description: undefined }),
-			kind: existing.kind,
+			description: description ?? null,
 			maxScore: input.maxScore ?? existing.maxScore,
 			coefficient: input.coefficient ?? existing.coefficient,
 			attachments: input.attachments ?? existing.attachments,
-			dueAt: timing.dueAt,
-			startsAt: timing.startsAt,
-			endsAt: timing.endsAt,
-			lessonSessionId: timing.lessonSessionId,
-		};
-		return client.entities.assessments.save(payload);
+			dueAt: timing.dueAt ?? null,
+			startsAt: timing.startsAt ?? null,
+			endsAt: timing.endsAt ?? null,
+			lessonSessionId: timing.lessonSessionId ?? null,
+		});
 	}, {
 		successMessage: input.successMessage,
 		versionKeys: ['evaluations'],

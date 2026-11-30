@@ -46,7 +46,7 @@ export async function saveStaffAssignmentMutation(input: {
 				createdAt: assignment.createdAt,
 			});
 		}
-		return client.entities.staffAssignments.save(assignment);
+		return client.commands.assignStaff(assignment);
 	}, {
 		successMessage: input.successMessage,
 		versionKeys: ['staff'],
@@ -62,7 +62,7 @@ export async function deleteStaffAssignmentMutation(input: {
 	const client = getBrowserSchoolClient();
 
 	const result = await runMutation(
-		() => client.entities.staffAssignments.delete({ id: input.id }),
+		() => client.commands.removeStaffAssignment({ staffAssignmentId: input.id }),
 		{
 			successMessage: input.successMessage,
 			versionKeys: ['staff'],

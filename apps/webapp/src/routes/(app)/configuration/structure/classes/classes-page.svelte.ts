@@ -277,7 +277,7 @@ export class ClassesPageState {
     const previous = this.staffAssignments.find(row => row.id === input.assignment.id);
 
     const result = await runClassesRouteMutation({
-      request: () => client.entities.staffAssignments.save(input.assignment),
+      request: () => client.commands.assignStaff(input.assignment),
       successMessage: input.successMessage,
       apply: () => this.upsertStaffAssignment(input.assignment),
       rollback: () => {
@@ -303,7 +303,7 @@ export class ClassesPageState {
     }
 
     const result = await runClassesRouteMutation({
-      request: () => client.entities.staffAssignments.delete({ id: input.id }),
+      request: () => client.commands.removeStaffAssignment({ staffAssignmentId: input.id }),
       successMessage: input.successMessage,
       apply: () => this.removeStaffAssignment(input.id),
       rollback: () => this.upsertStaffAssignment(previous),

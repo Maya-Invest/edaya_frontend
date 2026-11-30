@@ -39,7 +39,7 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 			parentRoute: '/configuration/structure/classes/[id]/assignments',
 			modal: 'form',
 			pathname: `/configuration/structure/classes/${entities.configClassId}/assignments`,
-			command: 'staff-assignments/save',
+			command: 'assign-staff',
 			fill: async (current) => {
 				await searchAndSelectPerson(current, 'E2E-Staff');
 				await fillLabeledInput(current, /responsabilité|responsibility/i, responsibility);
@@ -119,7 +119,7 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 			parentRoute: '/school/teachers/[id]/assignments',
 			modal: 'form',
 			pathname: `/school/teachers/${entities.teacherId}/assignments`,
-			command: 'teacher-assignments',
+			command: 'assign-teacher',
 			fill: async (current) => {
 				await chooseOption(selectControl(current.getByRole('dialog'), { name: /^(class|classe)$/i }), classId);
 				const subjectSelect = selectControl(current.getByRole('dialog'), { name: /subject offering|matière dans la classe/i });
@@ -160,7 +160,7 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 		await gotoApp(journey, '/configuration/tools/teacher-assignments');
 		await runModalMutation(journey, {
             parentRoute: '/configuration/tools/teacher-assignments', modal: 'create',
-            pathname: '/configuration/tools/teacher-assignments', command: 'teacher-assignments',
+            pathname: '/configuration/tools/teacher-assignments', command: 'assign-teacher',
             fill: async current => {
                 const dialog = current.getByRole('dialog');
                 await current.getByRole('dialog').locator(`option[value="${hubTeacherId}"]`).waitFor({ state: 'attached', timeout: 15000 });

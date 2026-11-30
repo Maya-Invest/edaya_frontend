@@ -360,11 +360,11 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
       await drawer.getByRole('button', { name: /^(faire l’appel|take attendance)$/i }).click();
       const task = ctx.page.getByTestId('form-modal');
       await task.getByRole('button', { name: /tout marquer présent|mark all present|tous présents/i }).click();
-      await uiCommand(ctx.page, '/commands/record-lesson-session-attendance', () => task.getByRole('button', { name: /^(enregistrer|save)$/i }).click());
+      await uiCommand(ctx.page, '/commands/submit-attendance', () => task.getByRole('button', { name: /^(enregistrer|save)$/i }).click());
       await task.getByRole('button', { name: /^(fermer|close)$/i }).last().click();
       await task.waitFor({ state: 'hidden' });
       await ctx.page.reload({ waitUntil: 'domcontentloaded' });
-      const rows = await list(ctx, 'attendance', { lessonSessionId: ctx.entities.sessionId });
+      const rows = await list(ctx, 'attendance', { sheetId: `lesson:${ctx.entities.sessionId}` });
       assert(rows.length >= 2 && rows.every(row => row.status === 'present'), 'Every enrolled student must have persisted present attendance');
       await shown(ctx, (await entity(ctx, 'students', ctx.entities.studentId)).lastName, '[role="dialog"].ui-drawer');
     } finally { await configure(classroom.attendanceMode); }

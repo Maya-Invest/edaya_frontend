@@ -2,9 +2,9 @@ import type { PageQueryRequest } from '$lib/queries/page-status';
 import type { AttendanceDay } from '$lib/types/school';
 import type { SessionAttendanceRow, SessionAttendanceStatus } from '$lib/types/session-detail';
 import type { AttendancePageState } from '../attendance-page.svelte';
+import { recordAttendanceMarks } from '$lib/api/attendance-call';
 import { loadAttendanceDayDetail } from '$lib/api/attendance-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
-import { nowIso } from '$lib/date/format';
 import { t } from '$lib/i18n';
 import { queryClient } from '$lib/queries/client';
 import { resolvePageLoad } from '$lib/queries/page-status';
@@ -107,24 +107,16 @@ export class AttendanceDayDetailState {
 		successMessage?: string;
 	}): Promise<boolean> {
 		const client = getBrowserSchoolClient();
-		const id = input.attendanceId ?? `att-${input.studentId}-${input.day.date}`;
 		const previous = this.attendanceFor(input.day.id).find(row => row.studentId === input.studentId);
 		const hadStatus = previous?.status !== undefined;
 
 		const result = await runAttendanceRouteMutation({
-			request: () => client.commands.recordDailyAttendance({
-				id,
-				studentId: input.studentId,
-				classGroupId: input.day.classId,
-				date: input.day.date,
-				status: input.status,
-				createdAt: nowIso(),
-			}),
+			request: () => recordAttendanceMarks(client, { kind: 'daily', classGroupId: input.day.classId, date: input.day.date }, { [input.studentId]: input.status }),
 			successMessage: input.successMessage,
 			versionKeys: ['attendance'],
 			apply: () => {
 				this.patchAttendance(input.day.id, input.studentId, {
-					attendanceId: id,
+					attendanceId: previous?.attendanceId,
 					status: input.status,
 				});
 				if (!hadStatus) {
@@ -154,18 +146,13 @@ export class AttendanceDayDetailState {
 		const previous = this.attendanceFor(input.day.id);
 
 		const result = await runAttendanceRouteMutation({
-			request: () => client.commands.recordClassDailyAttendance({
-				classGroupId: input.day.classId,
-				date: input.day.date,
-				attendanceByStudent: input.attendanceByStudent,
-				createdAt: nowIso(),
-			}),
+			request: () => recordAttendanceMarks(client, { kind: 'daily', classGroupId: input.day.classId, date: input.day.date }, input.attendanceByStudent),
 			successMessage: input.successMessage ?? get(t)('attendanceDay.bulkSuccess'),
 			versionKeys: ['attendance'],
 			apply: () => {
 				for (const [studentId, status] of Object.entries(input.attendanceByStudent)) {
 					this.patchAttendance(input.day.id, studentId, {
-						attendanceId: `att-${studentId}-${input.day.date}`,
+						attendanceId: previous.find(row => row.studentId === studentId)?.attendanceId,
 						status,
 					});
 				}

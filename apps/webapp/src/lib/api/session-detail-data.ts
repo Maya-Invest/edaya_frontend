@@ -9,6 +9,7 @@ import type {
 	SessionSubjectMatterOption,
 	SessionSubjectMatterStatus,
 } from '$lib/types/session-detail';
+import { lessonAttendanceSheetId } from '$lib/api/attendance-call';
 import {
 	entitiesByIds,
 	listAllEntityPages,
@@ -25,6 +26,8 @@ type ClassSubjectProgressRaw = components['schemas']['ClassSubjectProgress'];
 type ClassSubjectMatterRaw = components['schemas']['ClassSubjectMatter'];
 type SubjectMatterRaw = components['schemas']['SubjectMatter'];
 type AttendanceRaw = components['schemas']['Attendance'];
+/** An official record, or a draft entry of a call not yet submitted (no record id yet). */
+type AttendanceMark = Pick<AttendanceRaw, 'studentId' | 'status'> & { id?: string };
 
 function formatDate(value: unknown): string {
 	if (!value) {
@@ -87,7 +90,7 @@ function mapLogbook(
 export function buildSessionDetail(input: {
 	session: LessonSessionRaw;
 	students: Student[];
-	attendanceRaw: AttendanceRaw[];
+	attendanceRaw: readonly AttendanceMark[];
 	classSubjectMattersRaw?: ClassSubjectMatterRaw[];
 	subjectMattersRaw?: SubjectMatterRaw[];
 	progressRaw?: ClassSubjectProgressRaw[];
@@ -148,8 +151,10 @@ export async function loadSessionDetail(
 	const roster = await client.queries.getClassSubjectRoster({ classSubjectId: session.classSubjectId, at: String(session.startsAt) });
 	const classStudents = mapStudents({ studentsRaw: await listAllEntityPages(query => client.entities.students.list(query), { baseQuery: entitiesByIds(roster.students.map(row => row.id)) }), enrollmentsRaw: [], guardiansRaw: [], linksRaw: [] });
 	const classSubjectId = session.classSubjectId;
-	const [attendanceRaw, classSubjectMattersRaw, progressRaw] = await Promise.all([
-		client.entities.attendance.list(recordsForFieldIds('lessonSessionId', [lessonSessionId])),
+	const sheetId = lessonAttendanceSheetId(lessonSessionId);
+	const [sheets, records, classSubjectMattersRaw, progressRaw] = await Promise.all([
+		client.entities.attendanceSheets.list({ id: sheetId, $limit: 1 }),
+		client.entities.attendance.list(recordsForFieldIds('sheetId', [sheetId])),
 		options.attendanceOnly ? [] : listAllEntityPages(query => client.entities.classSubjectMatters.list(query), { baseQuery: recordsForFieldIds('classSubjectId', [classSubjectId]) }),
 		options.attendanceOnly ? [] : listAllEntityPages(query => client.entities.classSubjectProgress.list(query), { baseQuery: progressForLessonSessions([lessonSessionId]) }),
 	]);
@@ -158,10 +163,12 @@ export async function loadSessionDetail(
 		? await listAllEntityPages(query => client.entities.subjectMatters.list(query), { baseQuery: entitiesByIds(subjectMatterIds) })
 		: [];
 
+	// A call still in draft has no records yet; show its draft marks.
+	const draft = sheets?.[0]?.status === 'draft' ? sheets[0].draftEntries : undefined;
 	return buildSessionDetail({
 		session,
 		students: classStudents,
-		attendanceRaw: attendanceRaw ?? [],
+		attendanceRaw: draft ?? records ?? [],
 		classSubjectMattersRaw: classSubjectMattersRaw ?? [],
 		subjectMattersRaw: subjectMattersRaw ?? [],
 		progressRaw: progressRaw ?? [],
@@ -174,7 +181,7 @@ export function buildOccurrenceAttendanceDetail(input: {
 	classSubjectId: string;
 	startsAt: unknown;
 	students: Student[];
-	attendanceRaw: AttendanceRaw[];
+	attendanceRaw: readonly AttendanceMark[];
 	notes?: string | null;
 	displayLabel?: string;
 }): SessionDetail {
@@ -228,17 +235,14 @@ async function loadAssessmentOccurrenceDetail(
 		throw new Error('Assessment date is required');
 	const roster = await client.queries.getClassSubjectRoster({ classSubjectId: assessment.classSubjectId, at: String(at) });
 	const classStudents = mapStudents({ studentsRaw: await listAllEntityPages(query => client.entities.students.list(query), { baseQuery: entitiesByIds(roster.students.map(row => row.id)) }), enrollmentsRaw: [], guardiansRaw: [], linksRaw: [] });
-	const attendanceRaw = await client.entities.attendance.list(
-		recordsForFieldIds('assessmentId', [assessmentId]),
-	);
-
+	// Assessments no longer carry their own attendance; the lesson or daily call does.
 	return buildOccurrenceAttendanceDetail({
 		occurrenceId: assessment.id,
 		classGroupId: assessment.classGroupId,
 		classSubjectId: assessment.classSubjectId,
 		startsAt: assessment.startsAt ?? assessment.dueAt,
 		students: classStudents,
-		attendanceRaw: attendanceRaw ?? [],
+		attendanceRaw: [],
 		notes: assessment.description,
 		displayLabel: assessment.title,
 	});

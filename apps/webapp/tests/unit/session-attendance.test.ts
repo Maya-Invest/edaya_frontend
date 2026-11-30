@@ -18,10 +18,15 @@ mock.module('$lib/permissions', () => ({ hasPermission: () => allowed }));
 mock.module('$lib/entity-versions.svelte', () => ({ entityVersions: { bump: () => {} } }));
 mock.module('$lib/toast.svelte', () => ({ toast: { success: () => {}, error: () => {} } }));
 mock.module('$lib/i18n', () => ({ t: { subscribe: (fn: (value: (key: string) => string) => void) => { fn(key => key); return () => {}; } } }));
-mock.module('$lib/api/school-client', () => ({ getBrowserSchoolClient: () => ({ commands: {
-	recordAttendance: async (input: Record<string, unknown>) => { requests.push(input); await wait; if (fails) throw new Error('failed'); return input; },
-	recordLessonSessionAttendance: async (input: Record<string, unknown>) => { requests.push(input); await wait; if (fails) throw new Error('failed'); return Object.entries(input.attendanceByStudent as Record<string, string>).map(([studentId, status]) => ({ studentId, status, id: `server-${studentId}` })); },
-} }) }));
+mock.module('$lib/api/school-client', () => ({ getBrowserSchoolClient: () => ({}) }));
+// Lesson marks go through the shared attendance call helper.
+mock.module('$lib/api/attendance-call', () => ({
+	lessonAttendanceSheetId: (lessonSessionId: string) => `lesson:${lessonSessionId}`,
+	lessonSessionIdOfSheet: (sheetId: string) => sheetId.startsWith('lesson:') ? sheetId.slice(7) : undefined,
+	dailyAttendanceSheetId: (classGroupId: string, date: string) => `daily:${classGroupId}:${date}`,
+	justificationAnchor: (sheetId: string) => sheetId.startsWith('lesson:') ? { lessonSessionId: sheetId.slice(7) } : { attendanceId: sheetId },
+	recordAttendanceMarks: async (_client: unknown, occurrence: Record<string, unknown>, marks: Record<string, string>) => { requests.push({ occurrence, marks }); await wait; if (fails) throw new Error('failed'); },
+}));
 const { SessionAttendanceTabState } = await import('../../src/routes/(app)/classes/[classId]/timetable/[id]/(tabs)/attendance/session-attendance-tab.svelte');
 const roster = ['s1', 's2'].map(studentId => ({ studentId, studentName: studentId, studentInitials: studentId }));
 function owner() {
@@ -39,7 +44,7 @@ test('record writes require an exact authorized occurrence, kind and roster memb
 	expect(await state.recordBulkAttendance({ sessionId: 'session', attendanceByStudent: { s1: 'present' } })).toBe(false);
 	expect(requests).toHaveLength(0);
 });
-test('failed new records restore unrecorded status and retry the same record identity', async () => {
+test('failed writes restore unrecorded status and retry the same mark', async () => {
 	const state = owner();
 	fails = true;
 	const input = { sessionId: 'session', studentId: 's1', status: 'absent' as const, attendanceId: 'untrusted-other-target' };
@@ -48,17 +53,18 @@ test('failed new records restore unrecorded status and retry the same record ide
 	expect(state.attendanceFor('session')[0]?.attendanceId).toBeUndefined();
 	fails = false;
 	expect(await state.recordStudentAttendance(input)).toBe(true);
-	expect(requests.map(row => row.id)).toEqual(['s1-session', 's1-session']);
+	const mark = { occurrence: { kind: 'lesson', lessonSessionId: 'session' }, marks: { s1: 'absent' } };
+	expect(requests).toEqual([mark, mark]);
 });
-test('lesson batch retains atomic payload and returned IDs; non-lessons cannot use it', async () => {
+test('a lesson batch sends one call with every mark; assessments have no attendance of their own', async () => {
 	const state = owner();
 	expect(await state.recordBulkAttendance({ sessionId: 'session', attendanceByStudent: { s1: 'present', s2: 'late' } })).toBe(true);
-	expect(requests).toHaveLength(1);
-	expect(state.attendanceFor('session').map(row => row.attendanceId)).toEqual(['server-s1', 'server-s2']);
+	expect(requests).toEqual([{ occurrence: { kind: 'lesson', lessonSessionId: 'session' }, marks: { s1: 'present', s2: 'late' } }]);
+	expect(state.attendanceFor('session').map(row => row.status)).toEqual(['present', 'late']);
 	kind = 'assessment';
 	expect(await state.recordBulkAttendance({ sessionId: 'session', attendanceByStudent: { s1: 'present' } })).toBe(false);
-	expect(await state.recordStudentAttendance({ sessionId: 'session', kind: 'assessment', studentId: 's1', status: 'absent' })).toBe(true);
-	expect(requests[1]).toMatchObject({ assessmentId: 'session', id: 'server-s1' });
+	expect(await state.recordStudentAttendance({ sessionId: 'session', kind: 'assessment', studentId: 's1', status: 'absent' })).toBe(false);
+	expect(requests).toHaveLength(1);
 });
 test('pending writes exclude conflicting duplicate/batch writes and late failure cannot overwrite a fresh read', async () => {
 	const state = owner();

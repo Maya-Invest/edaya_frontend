@@ -63,10 +63,7 @@ export async function cleanupClassGroupDependencies(
 		staffAssignments,
 		resourceAssignments,
 		schedules,
-		lessonSessions,
-		assessments,
 		classSubjectMatters,
-		attendances,
 	] = await Promise.all([
 		listOrEmpty(() => client.entities.teacherAssignments.list(classGroupScope(classGroupId))),
 		classSubjectIds.length > 0
@@ -77,19 +74,18 @@ export async function cleanupClassGroupDependencies(
 		listOrEmpty(() => client.entities.staffAssignments.list(classGroupScope(classGroupId))),
 		listOrEmpty(() => client.entities.resourceAssignments.list(classGroupScope(classGroupId))),
 		listOrEmpty(() => client.entities.schedules.list(classGroupScope(classGroupId))),
-		listOrEmpty(() => client.entities.lessonSessions.list(classGroupScope(classGroupId))),
-		listOrEmpty(() => client.entities.assessments.list(classGroupScope(classGroupId))),
 		classSubjectIds.length > 0
 			? listOrEmpty(() => client.entities.classSubjectMatters.list(
 					recordsForFieldIds('classSubjectId', classSubjectIds),
 				))
 			: Promise.resolve([]),
-		listOrEmpty(() => client.entities.attendances.list(classGroupScope(classGroupId))),
 	]);
+	// Lessons, assessments and attendance hang off class subjects, which the server refuses to delete,
+	// so they never need clearing here; the server reports anything that still blocks the class.
 
 	await deleteEntityIds(
-		id => client.entities.teacherAssignments.delete({ id }),
-		client.entities.teacherAssignments.batchDelete.bind(client.entities.teacherAssignments),
+		id => client.commands.removeTeacherAssignment({ teacherAssignmentId: id }),
+		undefined,
 		[
 			...teacherAssignmentsByClass.map(entry => entry.id),
 			...teacherAssignmentsBySubject.map(entry => entry.id),
@@ -97,8 +93,8 @@ export async function cleanupClassGroupDependencies(
 	);
 
 	await deleteEntityIds(
-		id => client.entities.staffAssignments.delete({ id }),
-		client.entities.staffAssignments.batchDelete.bind(client.entities.staffAssignments),
+		id => client.commands.removeStaffAssignment({ staffAssignmentId: id }),
+		undefined,
 		staffAssignments.map(entry => entry.id),
 	);
 
@@ -109,27 +105,9 @@ export async function cleanupClassGroupDependencies(
 	);
 
 	await deleteEntityIds(
-		id => client.entities.lessonSessions.delete({ id }),
-		client.entities.lessonSessions.batchDelete.bind(client.entities.lessonSessions),
-		lessonSessions.map(entry => entry.id),
-	);
-
-	await deleteEntityIds(
 		id => client.entities.schedules.delete({ id }),
 		client.entities.schedules.batchDelete.bind(client.entities.schedules),
 		schedules.map(entry => entry.id),
-	);
-
-	await deleteEntityIds(
-		id => client.entities.assessments.delete({ id }),
-		client.entities.assessments.batchDelete.bind(client.entities.assessments),
-		assessments.map(entry => entry.id),
-	);
-
-	await deleteEntityIds(
-		id => client.entities.attendances.delete({ id }),
-		client.entities.attendances.batchDelete.bind(client.entities.attendances),
-		attendances.map(entry => entry.id),
 	);
 
 	await deleteEntityIds(

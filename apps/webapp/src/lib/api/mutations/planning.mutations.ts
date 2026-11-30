@@ -2,7 +2,6 @@ import type { components } from '$lib/api/schema';
 import type { ScheduleDayOfWeek } from '$lib/scheduling/planning-calendar';
 import type { PlanningEvent } from '$lib/types/school';
 import type { MutationOptions } from './execute-mutation';
-import { buildLessonSessionSavePayload } from '$lib/api/lesson-session-save-payload';
 import { runMutation } from '$lib/api/mutations/run-mutation';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { authSession } from '$lib/auth/session.svelte';
@@ -170,12 +169,11 @@ export async function updateSessionMutation(input: {
 			startsAt,
 			endsAt,
 		});
-		await client.entities.lessonSessions.save(
-			buildLessonSessionSavePayload(existing, {
-				displayLabel: input.title,
-				classSubjectId: input.classSubjectId,
-			}),
-		);
+		await client.commands.updateLessonSession({
+			lessonSessionId: input.sessionId,
+			displayLabel: input.title.trim(),
+			...(input.classSubjectId ? { classSubjectId: input.classSubjectId } : {}),
+		});
 	}, {
 		successMessage: input.successMessage,
 		versionKeys: ['planning'],

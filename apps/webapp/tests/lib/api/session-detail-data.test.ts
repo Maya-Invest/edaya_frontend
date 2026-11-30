@@ -54,10 +54,7 @@ describe('buildSessionDetail', () => {
 			attendanceRaw: [{
 				id: 'att-1',
 				studentId: 'stu-1',
-				lessonSessionId: 'ls-att-today-6a',
 				status: 'present',
-				date: '2026-05-22',
-				justificationStatus: 'none',
 			}],
 			classSubjectMattersRaw,
 			subjectMattersRaw,

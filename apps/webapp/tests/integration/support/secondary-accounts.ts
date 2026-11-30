@@ -165,7 +165,7 @@ async function assignTeacherToClass(
 	const dialog = page.getByTestId('form-modal');
 	await chooseOption(selectControl(dialog, { name: /^(classe|class)$/i }), classId);
 	await chooseOption(selectControl(dialog, { name: /^(matière dans la classe|subject offering)$/i }), { index: 1 });
-	const response = await uiCommand(page, '/entities/teacher-assignments/save', () => submitDialog(page));
+	const response = await uiCommand(page, '/commands/assign-teacher', () => submitDialog(page));
 	const assignment = response.request().postDataJSON() as { id: string };
 	await waitForDialogClosed(page);
 	const saved = await apiFetch(page, journey.ctx.base, `/core/entities/teacher-assignments/${assignment.id}`);
