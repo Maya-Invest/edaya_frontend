@@ -479,7 +479,7 @@ export async function recordAttendanceForFixtureDay(
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForPageQuery(page);
   const readRecords = async () => {
-    const response = await apiFetch(page, base, '/core/entities/attendance/list', { method: 'POST', data: { sheetId: dayId } });
+    const response = await apiFetch(page, base, '/core/entities/attendance-records/list', { method: 'POST', data: { sheetId: dayId } });
     assert(response.ok());
     return await response.json() as Array<{ studentId: string; status: string }>;
   };

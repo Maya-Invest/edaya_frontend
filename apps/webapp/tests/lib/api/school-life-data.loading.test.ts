@@ -84,7 +84,7 @@ describe('school-life data loading', () => {
 		expect(entityListRequests(requests, 'lesson-sessions')[0]?.body).toEqual(paged({
 			classGroupId: { $in: [classGroupId] },
 		}));
-		expect(entityListRequests(requests, 'attendance')[0]?.body).toEqual(paged({
+		expect(entityListRequests(requests, 'attendance-records')[0]?.body).toEqual(paged({
 			sheetId: { $in: ['lesson:ls-1'] },
 			status: 'absent',
 		}));

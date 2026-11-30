@@ -79,7 +79,7 @@ describe('people data loading', () => {
 		expect(entityListRequests(requests, 'guardian-links')[0]?.body).toEqual(paged({
 			studentId: { $in: ['student-1'] },
 		}));
-		expect(entityListRequests(requests, 'attendance')[0]?.body).toEqual(paged({
+		expect(entityListRequests(requests, 'attendance-records')[0]?.body).toEqual(paged({
 			studentId: { $in: ['student-1'] },
 		}));
 		expect(entityListRequests(requests, 'assessments')[0]?.body).toEqual(paged({
@@ -128,7 +128,7 @@ describe('people data loading', () => {
 			$offset: 0,
 		});
 		expect(entityListRequests(requests, 'guardians')).toHaveLength(0);
-		expect(entityListRequests(requests, 'attendance')[0]?.body).toEqual(paged({
+		expect(entityListRequests(requests, 'attendance-records')[0]?.body).toEqual(paged({
 			studentId: { $in: ['student-1'] },
 		}));
 		expect(entityListRequests(requests, 'assessment-results')[0]?.body).toEqual(paged({
@@ -238,7 +238,7 @@ describe('people data loading', () => {
 		expect(entityListRequests(requests, 'enrollments')[0]?.body).toEqual(paged({
 			studentId: { $in: ['student-1'] },
 		}));
-		expect(entityListRequests(requests, 'attendance')).toHaveLength(0);
+		expect(entityListRequests(requests, 'attendance-records')).toHaveLength(0);
 		expect(entityListRequests(requests, 'assessments')).toHaveLength(0);
 	});
 
