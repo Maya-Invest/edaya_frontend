@@ -60,7 +60,7 @@ export async function verifyPhoneInvitation(browser: Browser, origin: string, ap
 
 			// Staff role link renders contact confirmation + terms + privileged TOTP enrollment.
 			await page.goto(`${origin}/invite/staff/${staffToken}`);
-			await page.getByText('a•••@example.test').waitFor();
+			await page.getByText('a•••@example.test', { exact: true }).waitFor();
 			assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
 			const overflow = await page.evaluate(() => Array.from(document.querySelectorAll('main *')).filter(element => element.getBoundingClientRect().right > innerWidth + 1).map(element => element.tagName));
 			assert.deepEqual(overflow, []);

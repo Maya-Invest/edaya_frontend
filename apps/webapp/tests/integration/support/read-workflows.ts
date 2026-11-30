@@ -78,7 +78,7 @@ const documents: ReadScenario = async ctx => {
   await ctx.page.locator(`[data-issuance-id="${issuance.id}"]`).waitFor({state:'visible'});
 };
 const attendance: ReadScenario = async ctx => {
-  const rows = await list(ctx, 'attendance', {studentId:ctx.entities.studentId});
+  const rows = await list(ctx, 'attendance-records', {studentId:ctx.entities.studentId});
   assert(rows.some(row => ['absent','present','late','excused'].includes(row.status)), 'Required attendance record missing');
   await ctx.page.locator('[role="dialog"].ui-drawer').getByText(/présent|absent|retard|justifié|present|late|excused/i).first().waitFor();
 };
@@ -310,7 +310,8 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
   'web.scenario.0092': studentProfile,
   'web.scenario.0093': grades,
   'web.scenario.0094': attendance,
-  'web.scenario.0095': async ctx => { const incidents = await list(ctx,'incidents',{studentId:ctx.entities.studentId}); await shown(ctx,incidents[0]!.title,'[role="dialog"].ui-drawer'); },
+  // Incidents name their students through involvements.
+  'web.scenario.0095': async ctx => { const involvements = await list(ctx,'student-incident-involvements',{studentId:ctx.entities.studentId}); const incidents = await list(ctx,'incidents',{id:{$in:involvements.map(row => row.incidentId)}}); await shown(ctx,incidents[0]!.title,'[role="dialog"].ui-drawer'); },
   'web.scenario.0096': finance,
   'web.scenario.0097': async ctx => {
     const reports = await list(ctx,'results',{studentId:ctx.entities.studentId});
@@ -364,7 +365,7 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
       await task.getByRole('button', { name: /^(fermer|close)$/i }).last().click();
       await task.waitFor({ state: 'hidden' });
       await ctx.page.reload({ waitUntil: 'domcontentloaded' });
-      const rows = await list(ctx, 'attendance', { sheetId: `lesson:${ctx.entities.sessionId}` });
+      const rows = await list(ctx, 'attendance-records', { sheetId: `lesson:${ctx.entities.sessionId}` });
       assert(rows.length >= 2 && rows.every(row => row.status === 'present'), 'Every enrolled student must have persisted present attendance');
       await shown(ctx, (await entity(ctx, 'students', ctx.entities.studentId)).lastName, '[role="dialog"].ui-drawer');
     } finally { await configure(classroom.attendanceMode); }
@@ -413,7 +414,7 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     assert(ctx.entities.dayId,'Required recorded attendance day missing');
     const row = ctx.page.locator(`[data-attendance-id="${decodeURIComponent(ctx.entities.dayId!)}"]`);
     await row.waitFor();
-    const records = await list(ctx,'attendance',{studentId:ctx.entities.studentId});
+    const records = await list(ctx, 'attendance-records',{studentId:ctx.entities.studentId});
     assert(records.some(row=>row.attendanceId),'Required daily attendance record missing');
     await row.click();
     await ctx.page.waitForURL(url=>decodeURIComponent(url.pathname).endsWith(`/attendance/${decodeURIComponent(ctx.entities.dayId!)}`));

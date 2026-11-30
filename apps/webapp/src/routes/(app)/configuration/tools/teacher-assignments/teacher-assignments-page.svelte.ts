@@ -29,7 +29,7 @@ const TEACHER_ASSIGNMENTS_PAGE_STATE_KEY = Symbol('teacher-assignments-page-stat
 export class TeacherAssignmentsPageState {
 	async loadClassSubjectChoices(schoolId: string, classGroupId: string) {
 		const client = getBrowserSchoolClient();
-		const classSubjects = await client.entities.classSubjects.list({ schoolId, classGroupId });
+		const classSubjects = await client.entities.classSubjects.list({ classGroupId });
 		const ids = [...new SvelteSet(classSubjects.map(entry => entry.subjectId))];
 		const subjects = ids.length ? await client.entities.subjects.list(entitiesByIds(ids)) : [];
 		return { classSubjects, subjects };

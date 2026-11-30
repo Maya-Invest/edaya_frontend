@@ -19,7 +19,7 @@ export async function resolveScreenshotFixtures(page: Page, base: string, apiUrl
   assertLocalEndpoint(apiUrl);
   const list = async (entity: string, data: Record<string, unknown> = {}) => {
     const response = await apiFetch(page, base, `/core/entities/${entity}/list`, {
-      method: 'POST', data: { schoolId: SEED_SCHOOL_ID, ...data }, schoolId: SEED_SCHOOL_ID,
+      method: 'POST', data, schoolId: SEED_SCHOOL_ID,
     }, apiUrl);
     if (!response.ok()) throw new Error(`Fixture read ${entity}: HTTP ${response.status()}`);
     const body: unknown = await response.json();
@@ -79,7 +79,7 @@ export async function resolveScreenshotFixtures(page: Page, base: string, apiUrl
 export async function resolveScreenshotAcademicScope(page: Page, base: string, apiUrl: string) {
   const read = async (entity: string) => {
     const response = await apiFetch(page, base, `/core/entities/${entity}/list`, {
-      method: 'POST', data: { schoolId: SEED_SCHOOL_ID }, schoolId: SEED_SCHOOL_ID,
+      method: 'POST', data: {}, schoolId: SEED_SCHOOL_ID,
     }, apiUrl);
     assert(response.ok(), `Academic fixture ${entity}: HTTP ${response.status()}`);
     return await response.json() as Array<{ id: string; academicYearId?: string; status?: string; startDate: string }>;
