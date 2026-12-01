@@ -1,11 +1,9 @@
-import type { components } from '$lib/api/schema';
 import type { Incident } from '$lib/types/school';
 import type { EventsPageState } from '../events-page.svelte';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { runEventRouteMutation } from './event-route-mutation';
 
 type IncidentKind = 'positive' | 'minor_infraction' | 'major_infraction' | 'emergency';
-type ApiIncident = components['schemas']['Incident'];
 
 export type IncidentInvolvementRole = 'subject' | 'witness' | 'victim';
 
@@ -156,19 +154,14 @@ export async function updateIncidentOnPage(
 	};
 
 	const result = await runEventRouteMutation({
-		request: async () => {
-			const existing = await client.entities.incidents.get(input.incidentId);
-			const payload: ApiIncident = {
-				...existing,
-				title: input.title.trim(),
-				description: input.description.trim(),
-				kind: input.kind,
-				date: input.date ?? existing.date,
-				...(input.lessonSessionId !== undefined ? { lessonSessionId: input.lessonSessionId } : {}),
-				updatedAt: new Date().toISOString(),
-			};
-			return client.entities.incidents.save(payload);
-		},
+		request: () => client.commands.updateIncident({
+			incidentId: input.incidentId,
+			title: input.title.trim(),
+			description: input.description.trim(),
+			kind: input.kind,
+			...(input.date !== undefined ? { date: input.date } : {}),
+			...(input.lessonSessionId !== undefined ? { lessonSessionId: input.lessonSessionId } : {}),
+		}),
 		successMessage: input.successMessage,
 		apply: () => {
 			state.patchIncident(input.incidentId, patch);
@@ -247,7 +240,7 @@ export async function deleteIncidentOnPage(
 	}
 
 	const result = await runEventRouteMutation({
-		request: () => client.entities.incidents.delete({ id: incidentId }),
+		request: () => client.commands.removeIncident({ incidentId }),
 		successMessage: opts?.successMessage,
 		apply: () => {
 			state.removeIncident(incidentId);

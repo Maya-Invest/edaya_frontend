@@ -160,7 +160,7 @@ export async function deleteGuardianOnPage(
 	const previous = state.findGuardian(guardianId);
 
 	const result = await runGuardianRouteMutation({
-		request: () => client.entities.guardians.delete({ id: guardianId }),
+		request: () => client.commands.removeGuardian({ guardianId }),
 		apply: () => {
 			state.removeGuardian(guardianId);
 		},

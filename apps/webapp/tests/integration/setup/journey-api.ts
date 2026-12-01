@@ -1,3 +1,4 @@
+import { recipientInvitationCode } from '../support/invitation-mailbox';
 import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
 /**
@@ -224,13 +225,19 @@ export async function recordDailyAttendanceViaApi(
 	const date = options?.date ?? new Date().toISOString().slice(0, 10);
 	const attendanceByStudent = options?.attendanceByStudent
 		?? (studentId ? { [studentId]: 'present' as const } : {});
-	const response = await apiFetch(page, appOrigin, '/core/commands/record-class-daily-attendance', {
+	// The shared call: a draft until every pupil on the roster has a mark, then submitted.
+	const occurrence = { kind: 'daily', classGroupId, date };
+	const callResponse = await apiFetch(page, appOrigin, '/core/queries/get-attendance-call', { method: 'POST', data: { occurrence } }, apiUrl);
+	if (!callResponse.ok())
+		return false;
+	const call = await callResponse.json() as { version: number; submitted: boolean; students: Array<{ id: string }> };
+	if (call.submitted)
+		return false;
+	const entries = Object.entries(attendanceByStudent).map(([id, status]) => ({ studentId: id, status }));
+	const complete = call.students.length > 0 && call.students.every(student => student.id in attendanceByStudent);
+	const response = await apiFetch(page, appOrigin, complete ? '/core/commands/submit-attendance' : '/core/commands/save-attendance-draft', {
 		method: 'POST',
-		data: {
-			classGroupId,
-			date,
-			attendanceByStudent,
-		},
+		data: { requestId: crypto.randomUUID(), expectedVersion: call.version, occurrence, entries },
 	}, apiUrl);
 	return response.ok();
 }
@@ -407,7 +414,8 @@ export async function ensureAcademicYearPublishedViaApi(
 	return true;
 }
 
-export async function ensureNotificationTemplatesViaApi(
+/** Puts the report-card event and the school language back into a known state before the journey edits them. */
+export async function ensureNotificationSettingsViaApi(
 	page: Page,
 	appOrigin: string,
 	options: {
@@ -419,16 +427,16 @@ export async function ensureNotificationTemplatesViaApi(
 	const schoolId = options.schoolId
 		?? await resolveSchoolId(page, appOrigin, apiUrl, { classGroupId: options.classGroupId });
 	if (!schoolId) {
-		integrationDebug('ensureNotificationTemplatesViaApi: no schoolId');
+		integrationDebug('ensureNotificationSettingsViaApi: no schoolId');
 		return false;
 	}
-	const response = await apiFetch(page, appOrigin, '/core/commands/reset-school-notification-templates', {
+	const response = await apiFetch(page, appOrigin, '/core/commands/update-school-notification-configuration', {
 		method: 'POST',
-		data: { schoolId },
+		data: { schoolId, defaultLocale: 'fr', events: { 'report_card.published': { email: true, push: true, phone: false } } },
 	}, apiUrl);
 	if (!response.ok()) {
 		integrationDebug(
-			'reset-school-notification-templates failed',
+			'update-school-notification-configuration failed',
 			response.status(),
 			await response.text().catch(() => ''),
 		);
@@ -615,54 +623,6 @@ async function ensureStaffAssignedToClassSubject(
 	}, apiUrl);
 }
 
-async function createLessonSessionDirect(
-	page: Page,
-	appOrigin: string,
-	options: {
-		schoolId: string;
-		classGroupId: string;
-		classSubjectId: string;
-		scheduleDate: string;
-		title: string;
-	},
-	apiUrl: string,
-): Promise<string | null> {
-	const sessionId = `ls-e2e-${Date.now().toString(36)}:${options.scheduleDate}`;
-	const response = await apiFetch(page, appOrigin, '/core/entities/lesson-sessions/save', {
-		method: 'POST',
-		data: {
-			id: sessionId,
-			schoolId: options.schoolId,
-			classGroupId: options.classGroupId,
-			classSubjectId: options.classSubjectId,
-			status: 'pending',
-			isException: false,
-			startsAt: `${options.scheduleDate}T08:00:00.000Z`,
-			endsAt: `${options.scheduleDate}T09:00:00.000Z`,
-			displayLabel: options.title,
-			timetableTeacherIds: [],
-		},
-	}, apiUrl);
-	if (!response.ok()) {
-		const errorBody = await response.text().catch(() => '');
-		integrationDebug('lesson-sessions/save failed', response.status(), errorBody);
-		if (response.status() === 409) {
-			const existing = await pickLessonSessionForClass(
-				page,
-				appOrigin,
-				options.classGroupId,
-				options.scheduleDate,
-				apiUrl,
-			);
-			if (existing) {
-				return existing;
-			}
-		}
-		return null;
-	}
-	return (await lessonSessionExists(page, appOrigin, sessionId, apiUrl)) ? sessionId : null;
-}
-
 function parseLessonSessionIdsFromMaterialize(body: unknown, scheduleDate: string): string[] {
 	const ids: string[] = [];
 	if (Array.isArray(body)) {
@@ -739,17 +699,7 @@ export async function ensureTimetableSession(
 		return startsAt ? { sessionId: existingSession, scheduleDate: startsAt.slice(0, 10) } : null;
 	}
 
-	const directId = await createLessonSessionDirect(page, appOrigin, {
-		schoolId,
-		classGroupId: options.classGroupId,
-		classSubjectId,
-		scheduleDate,
-		title,
-	}, apiUrl);
-	if (directId) {
-		return { sessionId: directId, scheduleDate };
-	}
-
+	// Lessons are command-only: create a one-off schedule and materialize it.
 	const schedulePayload = {
 		id: scheduleId,
 		schoolId,
@@ -816,17 +766,6 @@ export async function ensureTimetableSession(
 	);
 	if (fromList) {
 		return { sessionId: fromList, scheduleDate };
-	}
-
-	const retryDirectId = await createLessonSessionDirect(page, appOrigin, {
-		schoolId,
-		classGroupId: options.classGroupId,
-		classSubjectId,
-		scheduleDate,
-		title,
-	}, apiUrl);
-	if (retryDirectId) {
-		return { sessionId: retryDirectId, scheduleDate };
 	}
 
 	console.warn('[journey-api] ensureTimetableSession: no verified lesson session', {
@@ -1002,6 +941,7 @@ export async function resendInvitationTokenViaApi(
 	page: Page,
 	appOrigin: string,
 	targetId: string,
+	email: string,
 	apiUrl = process.env.API_URL ?? DEFAULT_API_URL,
 ): Promise<string | null> {
 	const invitations = await listPendingInvitationsForTarget(page, appOrigin, targetId, apiUrl);
@@ -1010,6 +950,7 @@ export async function resendInvitationTokenViaApi(
 		return null;
 	}
 
+	const since = Date.now();
 	const resendResponse = await apiFetch(page, appOrigin, '/core/commands/resend-account-invitation', {
 		method: 'POST',
 		data: { invitationId },
@@ -1017,13 +958,7 @@ export async function resendInvitationTokenViaApi(
 	if (!resendResponse.ok()) {
 		return null;
 	}
-	try {
-		const body = await resendResponse.json() as { token?: string };
-		return typeof body.token === 'string' ? body.token : null;
-	}
-	catch {
-		return null;
-	}
+	return recipientInvitationCode(email, since);
 }
 
 export async function createTeacherWithInvitationViaApi(
@@ -1038,9 +973,10 @@ export async function createTeacherWithInvitationViaApi(
 	}
 
 	const teacherId = `tch-e2e-${Date.now().toString(36)}`;
-	const saveResponse = await apiFetch(page, appOrigin, '/core/entities/teachers/save', {
+	const saveResponse = await apiFetch(page, appOrigin, '/core/commands/register-teacher', {
 		method: 'POST',
 		data: {
+			requestId: teacherId,
 			id: teacherId,
 			schoolId,
 			firstName: 'E2E',
@@ -1063,20 +999,8 @@ export async function createTeacherWithInvitationViaApi(
 			contactValue: email,
 		},
 	}, apiUrl);
-	let token = '';
-	if (inviteResponse.ok()) {
-		try {
-			const body = await inviteResponse.json() as { token?: string };
-			token = typeof body.token === 'string' ? body.token : '';
-		}
-		catch {
-			token = '';
-		}
-	}
-	if (!token) {
-		token = await resendInvitationTokenViaApi(page, appOrigin, teacherId, apiUrl) ?? '';
-	}
-	return { teacherId, token };
+	if (!inviteResponse.ok()) return null;
+	return { teacherId, token: await recipientInvitationCode(email) };
 }
 
 interface TeacherAssignmentListItem {
@@ -1259,9 +1183,10 @@ async function createTeacherForFamilyFeedback(
 		return null;
 	}
 	const createdId = `tch-ff-${Date.now().toString(36)}`;
-	const saveResponse = await apiFetch(page, appOrigin, '/core/entities/teachers/save', {
+	const saveResponse = await apiFetch(page, appOrigin, '/core/commands/register-teacher', {
 		method: 'POST',
 		data: {
+			requestId: createdId,
 			id: createdId,
 			schoolId,
 			firstName: 'E2E',
@@ -1383,7 +1308,7 @@ async function ensureSubjectTeacherAssignmentViaApi(
 	}
 
 	const assignmentId = `ta-ff-${Date.now().toString(36)}`;
-	const saveResponse = await apiFetch(page, appOrigin, '/core/entities/teacher-assignments/save', {
+	const saveResponse = await apiFetch(page, appOrigin, '/core/commands/assign-teacher', {
 		method: 'POST',
 		data: {
 			id: assignmentId,
@@ -1410,6 +1335,46 @@ async function ensureSubjectTeacherAssignmentViaApi(
  * Provisioned QA [id] family-feedback rows N/A until a campaign exists.
  * Creates an active subject TeacherAssignment when needed, then a draft campaign.
  */
+/** An active questionnaire template; campaigns cannot be created without one. */
+async function ensureFamilyFeedbackTemplateId(page: Page, appOrigin: string, academicYearId: string, apiUrl: string): Promise<string | null> {
+	let templateId: string | null = null;
+	const templateListResponse = await apiFetch(page, appOrigin, '/core/queries/list-family-feedback-templates', {
+		method: 'POST',
+		data: {},
+		academicYearId,
+	}, apiUrl);
+	if (templateListResponse.ok()) {
+		const templates = asRecordList(await readApiBody(templateListResponse));
+		const active = templates.find(entry => !entry.archivedAt && typeof entry.id === 'string');
+		if (active && typeof active.id === 'string') {
+			templateId = active.id;
+		}
+	}
+	if (!templateId) {
+		const newTemplateId = `ff-tpl-e2e-${Date.now().toString(36)}`;
+		const createTplResponse = await apiFetch(page, appOrigin, '/core/commands/create-family-feedback-template', {
+			method: 'POST',
+			data: {
+				requestId: crypto.randomUUID(),
+				id: newTemplateId,
+				title: 'QA Feedback Template',
+				allowComment: true,
+				isDefault: true,
+				questions: [
+					{ id: 'clarity', label: 'Clarity of teaching', order: 1 },
+					{ id: 'support', label: 'Student support', order: 2 },
+				],
+			},
+			academicYearId,
+		}, apiUrl);
+		if (createTplResponse.ok()) {
+			const tplBody = unwrapEntityBody(await readApiBody(createTplResponse));
+			templateId = typeof tplBody?.id === 'string' && tplBody.id.length > 0 ? tplBody.id : newTemplateId;
+		}
+	}
+	return templateId;
+}
+
 export async function ensureFamilyFeedbackCampaignViaApi(
 	page: Page,
 	appOrigin: string,
@@ -1476,13 +1441,17 @@ export async function ensureFamilyFeedbackCampaignViaApi(
 		return null;
 	}
 	if (options.assignmentOnly) {
+		// The campaign form needs an active template even when the campaign is created in the UI.
+		await ensureFamilyFeedbackTemplateId(page, appOrigin, academicYearId, apiUrl);
 		return teacherAssignmentId;
 	}
 
 	const academicPeriodId = await resolvePeriodIdForYear(page, appOrigin, academicYearId, apiUrl)
 		?? await resolveFirstPeriodId(page, appOrigin, apiUrl);
-	if (!academicPeriodId) {
-		console.log('family-feedback campaign skipped: no academicPeriodId');
+
+	const templateId = await ensureFamilyFeedbackTemplateId(page, appOrigin, academicYearId, apiUrl);
+	if (!templateId) {
+		console.log('family-feedback campaign skipped: no templateId');
 		return null;
 	}
 
@@ -1494,9 +1463,11 @@ export async function ensureFamilyFeedbackCampaignViaApi(
 		data: {
 			requestId: crypto.randomUUID(),
 			id: campaignId,
+			title: `QA Family Feedback ${Date.now().toString(36)}`,
 			academicYearId,
-			academicPeriodId,
-			teacherAssignmentId,
+			academicPeriodId: academicPeriodId ?? undefined,
+			templateId,
+			classGroupIds: [classGroupId],
 			opensAt: opensAt.toISOString(),
 			closesAt: closesAt.toISOString(),
 		},
@@ -1822,9 +1793,10 @@ export async function approveAssessmentCorrectionViaIndependentStaff(
 		return false;
 	}
 
-	const saved = await apiFetch(page, appOrigin, '/core/entities/staff-members/save', {
+	const saved = await apiFetch(page, appOrigin, '/core/commands/register-staff-member', {
 		method: 'POST',
 		data: {
+			requestId: staffId,
 			id: staffId,
 			schoolId,
 			firstName: 'E2E',

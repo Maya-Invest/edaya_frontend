@@ -1,21 +1,16 @@
 <script lang="ts">
 	import type { Teacher } from '$lib/types/school';
-	import { academicContext } from '$lib/academic/context.svelte';
 	import DrawerEmptyState from '$lib/components/school/shared/DrawerEmptyState.svelte';
 	import { detailHref } from '$lib/detail-hrefs';
+	import { FAMILY_FEEDBACK_STATUS_TONE } from '$lib/family-feedback/status';
 	import { lang, t } from '$lib/i18n';
 	import { HeartHandshake } from '$lib/icons';
-	import { getTeachersPageState } from '../../../../teachers-page.svelte';
+	import { cn } from '$lib/utils';
 	import { getTeacherFamilyFeedbackTabState } from '../teacher-family-feedback-tab.svelte';
 
 	const { teacher }: { teacher: Teacher } = $props();
-	const teachersPage = getTeachersPageState();
 	const feedbackTab = getTeacherFamilyFeedbackTabState();
-	const campaigns = $derived(feedbackTab.campaignsFor(teacher.id));
-
-	function classLabel(classGroupId: string): string {
-		return academicContext.classes.find(entry => entry.id === classGroupId)?.name ?? classGroupId;
-	}
+	const targets = $derived(feedbackTab.targetsFor(teacher.id));
 
 	function formatDate(value: string | undefined): string {
 		if (!value) {
@@ -26,7 +21,7 @@
 </script>
 
 <div class="space-y-3">
-	{#if campaigns.length === 0}
+	{#if targets.length === 0}
 		<DrawerEmptyState label={$t('teacher.familyFeedbackEmpty')}>
 			{#snippet icon()}
 				<HeartHandshake class="h-5 w-5 text-muted-foreground" />
@@ -34,24 +29,31 @@
 		</DrawerEmptyState>
 	{:else}
 		<ul class="divide-y divide-border/60 overflow-hidden rounded-collection border border-border bg-card">
-			{#each campaigns as campaign (campaign.id)}
+			{#each targets as target (target.targetId)}
 				<li>
 					<a
-						href={detailHref.schoolFamilyFeedback(campaign.id)}
+						href={detailHref.schoolFamilyFeedback(target.campaignId)}
 						class="flex items-start justify-between gap-3 px-4 py-3 hover:bg-secondary/40"
 					>
 						<div class="min-w-0">
-							<p class="truncate text-sm font-medium">
-								{classLabel(campaign.classGroupId)}
-								· {teachersPage.subjectLabel(campaign.classSubjectId) || campaign.classSubjectId}
+							<p class="truncate text-sm font-medium text-foreground">
+								{target.campaignTitle}
 							</p>
-							<p class="mt-1 text-xs text-muted-foreground">
-								{formatDate(campaign.opensAt ?? campaign.openedAt)}
-								– {formatDate(campaign.closesAt ?? campaign.closedAt)}
+							<p class="mt-0.5 truncate text-xs text-muted-foreground">
+								{target.className} · {target.subjectName}
+							</p>
+							<p class="mt-1 font-sans tabular-nums text-xs text-muted-foreground">
+								{formatDate(target.opensAt)} – {formatDate(target.closesAt)}
+								· {target.completedSlotCount} / {target.eligibleSlotCount}
 							</p>
 						</div>
-						<span class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
-							{$t(`familyFeedback.status.${campaign.status}`)}
+						<span
+							class={cn(
+								'shrink-0 rounded px-2 py-0.5 text-xs font-medium uppercase tracking-wider',
+								FAMILY_FEEDBACK_STATUS_TONE[target.campaignStatus],
+							)}
+						>
+							{$t(`familyFeedback.status.${target.campaignStatus}`)}
 						</span>
 					</a>
 				</li>

@@ -11,7 +11,6 @@
 	import { registerVersionInvalidation } from '$lib/navigation/invalidate-on-navigate';
 	import { replaceRouteSurface } from '$lib/navigation/route-surface-navigation';
 	import { hasPermission } from '$lib/permissions';
-	import AccountLinkingSection from '$lib/smart-components/account-linking/AccountLinkingSection.svelte';
 	import { studentGenderLabelKey } from '$lib/students/format-student-gender';
 	import { getStudentProfileTabState } from '../student-profile-tab.svelte';
 	import StudentGuardiansSection from './StudentGuardiansSection.svelte';
@@ -57,14 +56,12 @@
 				<div class="ui-student-facts">
 					<DrawerField label={$t('student.bloodType')}><p>{!health?.bloodType || health.bloodType === '—' ? $t('profile.notProvided') : health.bloodType}</p></DrawerField>
 					<DrawerField label={$t('student.allergies')}><p>{health?.allergiesText || health?.allergies.join(', ') || $t('profile.notProvided')}</p></DrawerField>
-					<DrawerField label={$t('student.medications')}><p>{health?.medicationsText || health?.medications.join(', ') || $t('profile.notProvided')}</p></DrawerField>
-					<DrawerField label={$t('student.conditions')}><p>{health?.medicalConditionsText || health?.chronicConditions.join(', ') || $t('profile.notProvided')}</p></DrawerField>
+					<div class="ui-student-full-fact"><DrawerField label={$t('profile.health.emergencyProtocols')}><p class="whitespace-pre-wrap">{health?.emergencyProtocols || $t('profile.notProvided')}</p></DrawerField></div>
 				</div>
 				{#if healthOpen?.open && editHealth}<StudentHealthEditModal {s} bind:open={healthOpen.open} />{/if}
 			</StudentProfileSectionQuery>
 		</section>{/if}
 		{#if hasPermission('PARENT_READ', scope)}<section aria-label={$t('people.guardians')} data-profile-section="guardians"><StudentGuardiansSection {s} /></section>{/if}
-		<section aria-labelledby="student-account-heading" data-profile-section="account"><h3 id="student-account-heading">{$t('student.profile.account')}</h3><AccountLinkingSection flat kind="student" targetId={s.id} subjectId={s.subjectId} contactEmail={s.email} displayName={s.name} /></section>
 		<section aria-labelledby="student-notes-heading" data-profile-section="notes"><StudentNotesSection {s} /></section>
 	</div>
 {/if}

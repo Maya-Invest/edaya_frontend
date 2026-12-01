@@ -1,6 +1,5 @@
 import {
 	openUrlModal,
-	pickDialogComboboxOption,
 	waitForDialogClosed,
 } from '../../../../scripts/qa-harness-ui';
 import { waitForDrawerAside } from '../../demo-dry-run/support/drawer';
@@ -13,10 +12,10 @@ import {
 import {
 	coverActions,
 	coverMutationActions,
+	gotoApp,
 	logStep,
 	runModalMutation,
 	visitCovered,
-	gotoApp,
 	type UiJourney,
 } from '../journey-context';
 
@@ -40,15 +39,19 @@ async function fillFamilyFeedbackDates(page: import('playwright').Page): Promise
 }
 
 async function fillFamilyFeedbackCreateDialog(page: import('playwright').Page): Promise<void> {
-	const picked = await pickDialogComboboxOption(page);
-	console.log(`family-feedback create assignment picked: ${picked}`);
+	const dialog = page.getByRole('dialog');
+	await dialog.locator('#ff-campaign-title').fill(`QA Family Feedback ${Date.now().toString(36)}`);
+	const selectAll = dialog.getByRole('button', { name: /tout sélectionner|select all classes/i });
+	if (await selectAll.isVisible().catch(() => false) && await selectAll.isEnabled().catch(() => false)) {
+		await selectAll.click();
+	}
+	else {
+		const firstCheckbox = dialog.locator('[data-feedback-picker="classes"] button[role="checkbox"]').first();
+		if (await firstCheckbox.isVisible().catch(() => false)) {
+			await firstCheckbox.click();
+		}
+	}
 	await fillFamilyFeedbackDates(page);
-}
-
-async function pickCurrentStaffCombobox(page: import('playwright').Page): Promise<void> {
-	const title = await page.getByTestId('user-menu').getAttribute('title').catch(() => null);
-	const name = title?.split(' · ')[0]?.trim();
-	await pickDialogComboboxOption(page, name || undefined);
 }
 
 export async function runFamilyFeedbackChapter(journey: UiJourney): Promise<void> {
@@ -127,14 +130,6 @@ export async function runFamilyFeedbackChapter(journey: UiJourney): Promise<void
 		openLabel: /modifier|edit campaign|^edit$/i,
 		fill: fillFamilyFeedbackDates,
 	});
-	const moderator = await runModalMutation(journey, {
-		parentRoute: '/school/family-feedback/[id]/setup',
-		modal: 'assign-moderator',
-		pathname: setupPath,
-		command: 'assign-family-feedback-moderator',
-		openLabel: /désigner un modérateur|assign moderator|modérateur/i,
-		fill: pickCurrentStaffCombobox,
-	});
 	const scheduled = await runModalMutation(journey, {
 		parentRoute: '/school/family-feedback/[id]/setup',
 		modal: 'schedule',
@@ -165,10 +160,10 @@ export async function runFamilyFeedbackChapter(journey: UiJourney): Promise<void
 	coverMutationActions(
 		journey,
 		'http://localhost:5173/school/family-feedback/[id]/setup',
-		['Éditer calendrier', 'Désigner modérateur', 'Planifier / ouvrir / clôturer'],
+		['Éditer calendrier', 'Planifier / ouvrir / clôturer'],
 		{
 			exercised: true,
-			postcondition: edited.postcondition && moderator.postcondition && scheduled.postcondition
+			postcondition: edited.postcondition && scheduled.postcondition
 				&& opened.postcondition && closed.postcondition,
 		},
 	);
@@ -203,14 +198,15 @@ export async function runFamilyFeedbackChapter(journey: UiJourney): Promise<void
 		modal: 'theme',
 		pathname: `/school/family-feedback/${campaignId}/moderation`,
 		command: 'save-family-feedback-theme-draft',
-		openLabel: /thèmes|^theme$|themes/i,
+		openLabel: /modifier les thèmes|edit theme draft|thèmes|^theme$|themes/i,
 		fill: async (current) => {
 			await current.getByRole('dialog').locator('textarea').first().fill('QA theme');
 		},
 		verifyPersisted: async (current) => {
 			await current.reload({ waitUntil: 'domcontentloaded' });
 			const response = await apiFetch(current, journey.ctx.base, '/core/queries/get-family-feedback-campaign', { method: 'POST', data: { id: campaignId } });
-			if (!response.ok() || (await response.json() as { themeDraft: string }).themeDraft !== 'QA theme')
+			const detail = await response.json() as { targets?: Array<{ themeDraft?: string }> };
+			if (!response.ok() || !detail.targets?.some(target => target.themeDraft === 'QA theme'))
 				throw new Error('Feedback theme draft did not persist');
 		},
 		listPath: `/school/family-feedback/${campaignId}/moderation`,

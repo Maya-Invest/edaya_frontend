@@ -4,25 +4,26 @@ import {
 	cachePendingInvitation,
 	clearPendingInvitation,
 } from '$lib/api/invitation-cache';
-import { buildInviteUrl } from '$lib/api/invitation-url';
 import { runMutation } from '$lib/api/mutations/run-mutation';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 
 type InvitationKind = components['schemas']['SendAccountInvitationCommand']['kind'];
 
 function invitationVersionKeys(kind: InvitationKind): EntityVersionKey[] {
-	return [kind === 'teacher' ? 'teachers' : kind === 'guardian' ? 'guardians' : kind === 'student' ? 'students' : 'staff'];
+	return [kind === 'teacher' ? 'teachers' : kind === 'guardian' ? 'guardians' : 'staff'];
 }
 
 export interface InvitationDeliveryResult {
 	invitationId: string;
-	inviteUrl: string;
+	maskedDestination: string;
 }
 
 export async function sendAccountInvitationMutation(input: {
 	kind: InvitationKind;
 	targetId: string;
-	contactValue?: string;
+	contactChannel?: 'email' | 'phone';
+	phoneMethod?: 'sms' | 'whatsapp';
+	contactValue: string;
 	successMessage?: string;
 }): Promise<InvitationDeliveryResult | null> {
 	const client = getBrowserSchoolClient();
@@ -30,20 +31,21 @@ export async function sendAccountInvitationMutation(input: {
 		() => client.commands.sendAccountInvitation({
 			kind: input.kind,
 			targetId: input.targetId,
-			contactChannel: 'email',
-			...(input.contactValue ? { contactValue: input.contactValue } : {}),
+			contactChannel: input.contactChannel ?? 'email',
+			phoneMethod: input.phoneMethod,
+			contactValue: input.contactValue,
 		}),
 		{ successMessage: input.successMessage, versionKeys: invitationVersionKeys(input.kind) },
 	);
 
-	if (!result?.invitation?.id || !result?.token) {
+	if (!result?.invitation?.id) {
 		return null;
 	}
 
 	cachePendingInvitation(input.kind, input.targetId, result.invitation.id);
 	return {
 		invitationId: result.invitation.id,
-		inviteUrl: buildInviteUrl(result.token),
+		maskedDestination: result.invitation.contactValue,
 	};
 }
 
@@ -51,22 +53,25 @@ export async function resendAccountInvitationMutation(input: {
 	kind: InvitationKind;
 	targetId: string;
 	invitationId: string;
+	contactChannel?: 'email' | 'phone';
+	phoneMethod?: 'sms' | 'whatsapp';
+	contactValue?: string;
 	successMessage?: string;
 }): Promise<InvitationDeliveryResult | null> {
 	const client = getBrowserSchoolClient();
 	const result = await runMutation(
-		() => client.commands.resendAccountInvitation({ invitationId: input.invitationId }),
+		() => client.commands.resendAccountInvitation({ invitationId: input.invitationId, contactChannel: input.contactChannel, phoneMethod: input.phoneMethod, contactValue: input.contactValue }),
 		{ successMessage: input.successMessage, versionKeys: invitationVersionKeys(input.kind) },
 	);
 
-	if (!result?.invitation?.id || !result?.token) {
+	if (!result?.invitation?.id) {
 		return null;
 	}
 
 	cachePendingInvitation(input.kind, input.targetId, result.invitation.id);
 	return {
 		invitationId: result.invitation.id,
-		inviteUrl: buildInviteUrl(result.token),
+		maskedDestination: result.invitation.contactValue,
 	};
 }
 
@@ -75,11 +80,12 @@ export async function revokeAccountInvitationMutation(input: {
 	targetId: string;
 	invitationId: string;
 	successMessage?: string;
+	onRequestError?: (message: string) => void;
 }): Promise<boolean> {
 	const client = getBrowserSchoolClient();
 	const result = await runMutation(
 		() => client.commands.revokeAccountInvitation({ invitationId: input.invitationId }),
-		{ successMessage: input.successMessage, versionKeys: invitationVersionKeys(input.kind) },
+		{ onRequestError: input.onRequestError, successMessage: input.successMessage, versionKeys: invitationVersionKeys(input.kind) },
 	);
 
 	if (result !== null) {

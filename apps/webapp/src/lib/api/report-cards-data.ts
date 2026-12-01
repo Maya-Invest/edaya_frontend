@@ -204,7 +204,6 @@ export function mapReportCardResults(
 			gradeScaleId: result.grading?.scaleId ?? '',
 			status: mapResultStatus(result.status),
 			grading: result.grading,
-			aggregateLabel: result.aggregateLabel,
 			gradingPolicyRevision: result.gradingPolicyRevision,
 			revisedDraft: 'revisedDraft' in result && result.revisedDraft ? mapReportCardResults([result.revisedDraft], sources)[0] : undefined,
 			overallAverage: result.overallAverage ?? undefined,

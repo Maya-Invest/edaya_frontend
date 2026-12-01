@@ -18,7 +18,7 @@ export function activeSessionDetailTab(pathname: string, classId: string, sessio
 }
 
 export function sessionDetailTabsForKind(kind: string): readonly SessionDetailTabKey[] {
-	return kind === 'lesson' || kind === 'activity'
+	return kind === 'lesson'
 		? ['details', 'attendance', 'logbook']
 		: ['details', 'attendance'];
 }

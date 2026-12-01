@@ -117,6 +117,6 @@ it('counts subjects per configured level and preserves module membership and exa
  expect(summary.subjectCount).toBe(4);
  expect(summary.levels[0]!.modules.map(module => module.subjects.map(subject => subject.code))).toEqual([['FR'], ['MATH']]);
  expect(summary.levels[0]!.grading?.scale.ranges.map(range => range.label)).toEqual(['Très-faible', 'Faible', 'Très-insuffisant', 'Insuffisant', 'Passable', 'Assez-Bien', 'Bien', 'Très-Bien', 'Excellent']);
- expect(summary.levels[0]!.grading?.policy).toMatchObject({mode: 'numeric-first', passThreshold: 10, aggregateLabel: 'Moyenne générale'});
+ expect(summary.levels[0]!.grading?.policy).toMatchObject({gradeScaleCode: 'NUMERIC_20', passThreshold: 10});
  expect(summary.levels[0]!.subjects[1]).toMatchObject({isOptional: true, disciplineName: 'Mathématiques', categoryName: 'Scientifique'});
 });

@@ -31,8 +31,7 @@ export async function sendOtpThroughUi(page: Page, email: string): Promise<void>
 }
 
 export async function verifyOtpThroughUi(page: Page, _email: string): Promise<void> {
-  await page.locator('[data-testid="auth-code"]:visible').fill('');
-  await page.locator('[data-testid="auth-code"]:visible').fill(await revealTestCode(page));
+  await revealTestCode(page);
   const verifying = page.waitForResponse(response => response.url().endsWith('/auth/edaya/otp/verify'));
   await page.locator('[data-testid="auth-submit"]:visible').click();
   if ((await (await verifying).json()).state === 'registration_required') {
@@ -56,13 +55,20 @@ export async function passwordlessApiLogin(page: Page, origin: string, email: st
 
 export async function revealTestCode(page: Page, purpose = 'login'): Promise<string> {
   const target = page.locator(`[data-testid="auth-panel"][data-purpose="${purpose}"]:visible`);
-  await target.getByTestId('auth-test-reveal').click();
-  await target.getByTestId('auth-test-code').waitFor();
-  const code = await target.getByTestId('auth-test-code').innerText();
-  if (!/^\d{6}$/.test(code)) throw new Error('Test code missing');
-  if (await target.getByTestId('auth-code').inputValue()) throw new Error('Revealing must leave verification input empty');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await target.getByTestId('auth-test-copy').click();
-  if (await page.evaluate(() => navigator.clipboard.readText()) !== code) throw new Error('Copy failed');
-  return code;
+  let autoVerified = false;
+  const watchVerify = (request: import('playwright').Request) => {
+    if (request.url().endsWith('/auth/edaya/otp/verify')) autoVerified = true;
+  };
+  page.on('request', watchVerify);
+  try {
+    await target.getByTestId('auth-test-reveal').click();
+    await target.getByTestId('auth-test-entered').waitFor();
+    const code = await target.getByTestId('auth-code').inputValue();
+    if (!/^\d{6}$/.test(code)) throw new Error('Test code was not entered into verification input');
+    await page.waitForTimeout(100);
+    if (autoVerified) throw new Error('Entering test code must not verify automatically');
+    return code;
+  } finally {
+    page.off('request', watchVerify);
+  }
 }

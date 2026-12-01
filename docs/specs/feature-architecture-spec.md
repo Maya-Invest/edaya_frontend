@@ -49,8 +49,7 @@ These requirements must remain true for every assigned UI surface.
 | **Timed assessments** | No exam menu. Quiz/project/other require a visible date and start/end (school timezone) or `lessonSessionId`. They appear on the evaluations list; a separate **Add to timetable** action is outside the supported assessment flow. |
 | **Homework** | `Assessment` with `kind = homework` on evaluations screen — **no** `/homework` nav. Kind is frozen on edit (no homework↔quiz conversion). |
 | **Daily attendance** | **List of days** + drawer (same pattern as timetable session). Edits **permission-gated**, not mode-locked UI. |
-| **Timetable ↔ Schedule** | **From timetable:** New session wizard (Lesson · Activity · Assessment) → creates `Schedule` + materialized occurrence. **From Lessons / Activities:** optional schedule fields within the create/edit form. Assessments require occurrence times; a separate Add to timetable action is outside this assessment flow. |
-| **Activity on class timetable** | `ActivityEnrollment` (school roster) + **`ClassActivityEnrollment`** (activity ↔ class link for timetable). |
+| **Timetable ↔ Schedule** | **From timetable:** New session wizard (Lesson · Assessment) → creates `Schedule` + materialized occurrence. **From Lessons:** optional schedule fields within the create/edit form. Assessments require occurrence times; a separate Add to timetable action is outside this assessment flow. |
 | **Student Grades tab** | Read-only **links** to class assessment drawer (`/evaluations/{id}`). |
 | **Subject** | Owned by the selected grade and academic year; create/edit in the Subjects tab, including before any class exists. |
 | **Subject workload** | Configuration → Subjects → existing Edit subject form includes weekly periods and session span bounds. Values belong to the subject for the selected academic year and mirror to its classes. Class progression and Chapters tabs contain no workload editor. |
@@ -71,7 +70,7 @@ These requirements must remain true for every assigned UI surface.
 **API commands (existing):**
 
 - Daily: `record-daily-attendance`, `record-class-daily-attendance` (require `attendanceMode = daily`)
-- Session: lesson/activity/assessment attendance commands (session anchors)
+- Session: lesson/assessment attendance commands (session anchors)
 
 ### 5.2 Discipline
 
@@ -139,7 +138,6 @@ Permissions menu: Apply profile first, Add permission second. Default scopes has
 | `grade_level` | Repeatable grade selections | `gradeLevelId` |
 | `subject` | Grade → Subject / All subjects → All classes / Selected classes | `gradeLevelId`, optional `subjectId`, optional `classGroupId`; repeat entries for multiple classes |
 | `student` | Repeatable StudentPicker | `studentId` |
-| `activity` | Activity and/or class selection | `activityId` and/or `classGroupId` |
 | `platform` | Not assignable in school UI | — |
 
 Subject scope uses the grade-owned Subject identity. No class restriction includes matching classes created later in the grant’s academic year. `scopePolicy.subjectClassRequired` in the permission catalog requires a selected class and disables the global All subjects wildcard; a profile uses this constraint when all its Subject-capable permissions require a class. Mixed profiles can also select unrestricted Subject scopes for compatible permissions; the preview reports the class-required permissions that remain unresolved. Defaults remain permission-independent and the existing preview reports permissions that cannot resolve. Changing the grade preserves restricted mode and requires selecting a compatible class again; changing the subject preserves the class. `ClassSubject` remains the teaching record, never a permission scope.
@@ -196,7 +194,7 @@ The following table defines the scope for readable non-human reference lookup, n
 | Entity group | Required lookup scope |
 | --- | --- |
 | School | Explicit authorized school selection or internal school ID; never a cross-school name lookup |
-| Grade levels; academic disciplines; placement statuses; subject categories; grade scales; activities; disciplinary-action catalog; resources; permission profiles; service accounts | School + entity type |
+| Grade levels; academic disciplines; placement statuses; subject categories; grade scales; disciplinary-action catalog; resources; permission profiles; service accounts | School + entity type |
 | Academic years | School |
 | Classes; academic periods; fee/catalog services | School + academic year + entity type; a supplied grade further narrows class lookup |
 | Subjects; report modules | School + academic year + grade level + entity type |
@@ -232,13 +230,13 @@ Onboarding reviews the pinned dataset's discipline short names and full names to
 
 ### 5.5 Grading policies and captured results
 
-Grade scales retain stable interval identifiers, codes, labels, minimum thresholds and optional assigned points. Passing is an optional report-card model setting for the overall average only; it is never interval or scale metadata. Ordinary metadata edits preserve intervals. Each interval has its own form; upper bounds are derived on the server from the next minimum. Matching uses the greatest minimum at or below the rounded result, includes the final maximum, and rejects out-of-range values. Unique codes/thresholds and a first threshold equal to the scale minimum are required. Catalog saves use revisions and never recalculate marks; explicitly applying a scale to a grade level retains the confirmation/background-update flow. Continuous scale bounds must be representable at the selected precision so rounding cannot leave the scale. Seeded and onboarded scales use continuous intervals with stable IDs and derived upper bounds; there is no conversion step in the configuration page. Historical readers retain captured interval conventions.
+Grade scales retain stable interval identifiers, codes, labels, and minimum thresholds for continuous appreciation bands. Passing is an optional report-card model setting for the overall average only; it is never interval or scale metadata. Ordinary metadata edits preserve intervals. Each interval has its own form; upper bounds are derived on the server from the next minimum. Matching uses the greatest minimum at or below the rounded result, includes the maximum bound, and rejects out-of-range values. Unique codes/thresholds and a first threshold equal to the scale minimum are required. Catalog saves use revisions and never recalculate marks; explicitly applying a scale to a grade level retains the confirmation/background-update flow. Continuous scale bounds must be representable at the selected precision so rounding cannot leave the scale. Seeded and onboarded scales use continuous intervals with stable IDs and derived upper bounds; there is no conversion step in the configuration page. Historical readers retain captured interval conventions.
 
-Levels and Classes → Details owns the unified URL-addressed level form, including grading settings for the current academic year. Each policy selects one scale, mandatory numeric-first or mention-first entry, and an aggregate label. Report models inherit that scale; they do not offer an independent conflicting selector. The configuration form collects explicit numeric equivalents for previous mention revisions when switching to numeric-first.
+Levels and Classes → Details owns the unified URL-addressed level form, including grading settings for the current academic year. Each policy selects one numeric grade scale. Report models inherit that scale; they do not offer an independent conflicting selector.
 
 Calculation changes use exactly one confirmation before saving. Level Details displays Updating, Completed, or Failed with Retry. No impact dashboard or affected-record preview is provided. Drafts keep their opening revision and year so changes elsewhere cannot silently rebase an edit. Presentation labels do not recalculate marks.
 
-Entry and correction forms use numeric fields or configured mention choices according to the policy. Original entries remain visible independently of derived values. Report displays use captured units, precision, and matched mentions rather than the mutable scale catalogue. Persisted result values remain visible when captured grading context is missing and must not be reconstructed from the current scale or model. Missing report scores and unavailable rankings display an em dash, never fabricated zeros. Report details and collections use one localized notice explaining missing values, except the student Report card tab, which omits this generic notice. All surfaces retain the notice for scores displayed without captured grading context; warnings must not be appended to individual scores. Published results remain visible while a revised draft is reviewed, and the publish command sends that draft's exact policy revision and version. Bulk publication must not implicitly approve grading revisions.
+Entry and correction forms use numeric score inputs. Original entries remain visible independently of derived values. Report displays use captured precision and matched appreciation mentions rather than the mutable scale catalogue, with a standard localized overall average label. Persisted result values remain visible when captured grading context is missing and must not be reconstructed from the current scale or model. Missing report scores and unavailable rankings display an em dash, never fabricated zeros. Report details and collections use one localized notice explaining missing values, except the student Report card tab, which omits this generic notice. All surfaces retain the notice for scores displayed without captured grading context; warnings must not be appended to individual scores. Published results remain visible while a revised draft is reviewed, and the publish command sends that draft's exact policy revision and version. Bulk publication must not implicitly approve grading revisions.
 
 ## 6. Route index
 
@@ -250,7 +248,6 @@ Entry and correction forms use numeric fields or configured mention choices acco
 | Staff | `/school/staff` | `/school/staff/{id}` |
 | Teachers | `/school/teachers` | `/school/teachers/{id}` |
 | School calendar | `/school/calendar` | X-CALENDAR event actions; no inspection drawer |
-| Activities | `/school/activities` | `/school/activities/{id}` |
 | Announcements | `/school/announcements` | `/school/announcements/{id}` |
 | Family feedback | `/school/family-feedback` | `/school/family-feedback/{id}` |
 | Incidents | `/school/events` | `/school/events/{id}` |
@@ -278,6 +275,7 @@ Entry and correction forms use numeric fields or configured mention choices acco
 | Other configurations | `/configuration/other` | — |
 | Grade scales | `/configuration/grade-scales` | — |
 | Notification templates | `/configuration/notifications` | `/configuration/notifications/{key}` |
+| Notification log | `/configuration/notification-log` | `/configuration/notification-log/{deliveryId}` |
 | Disciplinary catalog | `/configuration/other/discipline` | — |
 | Subject categories | `/configuration/other/subject-categories` | — |
 | Permission profiles | `/configuration/permission-profiles` | `/configuration/permission-profiles/{id}` |
@@ -295,7 +293,7 @@ Entry and correction forms use numeric fields or configured mention choices acco
 | Account Notifications section | `/account/notifications`; `?modal=account-profile&modalTab=notifications` | Personal settings within X-ACCOUNT |
 | Account Profile section | `?modal=account-profile&modalTab=profile` | X-ACCOUNT; captured invoking route |
 | Login / demo | `/login`, `/login/demo` | X-ACCOUNT; bounded auth steps |
-| Invitation | `/invite/{token}` | X-ACCOUNT; verified acceptance flow |
+| Invitation | `/invite` | X-ACCOUNT; verified acceptance flow |
 | Onboarding | `/onboarding` | X-ACCOUNT; provisioning steps |
 | Entry routes | `/`, `/school`, `/classes`, `/configuration` | Authorized canonical landing/selection, no extra feature |
 | Design evidence | `/__design` | Development-only component specimen, no production navigation |
@@ -320,7 +318,7 @@ Human labels must not invent alternate route slugs. The record URL resolves the 
 | Timetable occurrences | Details → `details`; Attendance → `attendance`; Logbook → `logbook` for lessons only |
 | Billing | Overview → record URL; Payments → `payments`; History → `history` |
 
-Guardians, Subjects, Fees, daily attendance, report results, Incidents, Announcements, My inbox, permission profiles, notification templates, Conversations, Corrections and activity-log events use ordered sections. Subject configuration child URLs for progression/logbook must resolve to the subject's ordered information/chapters surface; class progress and logbook capabilities remain at Class teaching. Compatibility aliases must preserve valid scope and guard dirty work, without exposing a competing composition.
+Guardians, Subjects, Fees, daily attendance, report results, Incidents, Announcements, My inbox, permission profiles, notification templates, notification deliveries, Conversations, Corrections and activity-log events use ordered sections. Subject configuration child URLs for progression/logbook must resolve to the subject's ordered information/chapters surface; class progress and logbook capabilities remain at Class teaching. Compatibility aliases must preserve valid scope and guard dirty work, without exposing a competing composition.
 
 ### 6.2 Compatibility route families
 
@@ -348,7 +346,7 @@ Each feature must apply its complete content/surface contract plus §3 defaults 
 
 ### 7.1 Dashboard
 
-**Composition:** X-DASHBOARD; no entity drawer or collection-view alternate. Order: active school/year/term context; KPI summaries (student count, today’s attendance rate, overdue fee count, unpublished report count, open/high-severity incidents); action queue; upcoming school/session events; domain summaries; class-risk Table. Domain summaries must expose authorized attendance/absences/pending justifications, grading completion/published reports/incomplete classes, overdue amounts/students with balances/recent payments, and open/severe incidents/active activities/unresolved discipline. Class-risk rows must show class, attendance, incidents, grading completion, overdue fees, coordinator and domain-provided risk level. Upcoming events must name kind/title, date/time and destination. Each KPI must name measure, unit, scope and update/loading state; each queue row must identify record, reason for attention and destination. No unauthorized totals or fabricated zero.
+**Composition:** X-DASHBOARD; no entity drawer or collection-view alternate. Order: active school/year/term context; KPI summaries (student count, today’s attendance rate, overdue fee count, unpublished report count, open/high-severity incidents); action queue; upcoming school/session events; domain summaries; class-risk Table. Domain summaries must expose authorized attendance/absences/pending justifications, grading completion/published reports/incomplete classes, overdue amounts/students with balances/recent payments, and open/severe incidents/unresolved discipline. Class-risk rows must show class, attendance, incidents, grading completion, overdue fees, coordinator and domain-provided risk level. Upcoming events must name kind/title, date/time and destination. Each KPI must name measure, unit, scope and update/loading state; each queue row must identify record, reason for attention and destination. No unauthorized totals or fabricated zero.
 
 **Actions and editing:** summary/queue activation is navigation to its canonical feature, preserving context. Queue actions belong to that queue's menu and use that feature's permission/lifecycle; the dashboard must not add a competing mutation workflow. Missing year, unavailable metric and no pending work are separate states. A selected year without an academic period must still load authorized year-level summaries and class-risk rows. Period-dependent grading and report-card metrics display an em dash and generate no period-dependent action items. One localized notice explains the unavailable metrics and directs users to School calendar to configure periods. Missing workspace permission and validation failures must display denied/error states rather than empty success. Return is `/dashboard`.
 
@@ -358,13 +356,13 @@ Each feature must apply its complete content/surface contract plus §3 defaults 
 
 ### 7.2 School — Students
 
-**Collection:** both, Table default. Ordered row facts: published portrait/name, school and global identifiers, current class, enrollment/active status. Search name/identifier; facets class, enrollment status and pending portrait review. Optional columns include identity/contact, annual declarations, guardian relationships and authorized health fields. No health information appears merely because the directory is readable.
+**Collection:** both, Table default. Ordered row facts: published portrait/name, school and global identifiers, current class, enrollment/active status. Search name/identifier; facets class, enrollment status and pending portrait review. Optional columns include identity/contact, annual declarations, guardian relationships and authorized emergency-information fields (`bloodType`, `allergies`, `emergencyProtocols`). No emergency information appears merely because the directory is readable, and emergency-information columns are always excluded from bulk CSV export.
 
 **Inspection purpose:** student context across independent school domains. Header: published portrait, canonical name, identifiers, current class/year and status. Tabs and ordered content must be:
 
 | Tab | Required ordered content and related rows |
 | --- | --- |
-| Profile | Ordered sections: Portrait review when a proposal is pending, Personal details (original supplied name, birth details, gender, nationality and supplied contact/address), Health (authorized blood type, allergies, medications and chronic conditions, with full text and a localized missing-value label for every absent field); Guardians (linked identity, student-specific relationship badge, labeled contact details and occupation; no expandable rights summary); Account access; Pedagogical notes. Name, identifiers, class/year and status belong to the header, without average/attendance summaries. |
+| Profile | Ordered sections: Portrait review when a proposal is pending, Personal details (original supplied name, birth details, gender, nationality and supplied contact/address), Emergency information (authorized blood type, allergies, and emergency instructions, with full text and a localized missing-value label for every absent field; strictly gated by `STUDENT_HEALTH_READ`, editable only with both `STUDENT_HEALTH_READ` and `STUDENT_HEALTH_UPDATE`); Guardians (linked identity, student-specific relationship badge, labeled contact details and occupation; no expandable rights summary); Pedagogical notes. Student registration and profile management do not issue school invitations. Guardians manage student access to Spark. Name, identifiers, class/year and status belong to the header, without average/attendance summaries. |
 | Enrollment | School-year declarations and school-entry date, then optional subjects |
 | Attendance | Mode-agnostic date/session anchor, class/subject, status, lateness/reason and review state; daily and session records remain distinguishable |
 | Grades | Selected period, class/subject assessment identity, kind/date, original value, captured derived score/mention and submission state; links to assessment inspection, no embedded entry form |
@@ -425,9 +423,9 @@ Human-staff phone is optional in create/edit, detail and configurable directory 
 | Profile | Canonical/original identity, identifier, phone/email and supplied address, active status; account association; selected-year disciplines and nullable hours with explicit period |
 | Assignments | Homeroom group then Teaching group, each with explicit empty state; rows class, subject for teaching, validity and active state; timetable link |
 | Availability | Date/time interval, applicable recurrence where stored, reason and availability status in school timezone |
-| Timetable | Selected year/date and Today controls, chronological day groups of class, subject/activity/assessment, start/end and occurrence state (X-TEACHER-AGENDA) |
+| Timetable | Selected year/date and Today controls, chronological day groups of class, subject/assessment, start/end and occurrence state (X-TEACHER-AGENDA) |
 | Assessments | Period, assigned class/subject, assessment title/kind/date and authorized result state; link to assessment |
-| Family feedback | Campaign identity, class/subject context, status, dates and authorized published summary; link to campaign |
+| Family feedback | Campaign title, class/subject context, status, dates, progress and authorized published summary; link to campaign |
 | Documents | Year, document type/identity, issued time, status and output; explicit failure/unavailable state |
 
 **Actions:** Collection Add teacher; Record Edit profile, overflow Delete. Assignments menu Add assignment and Row Edit/Delete; Availability menu Add unavailability and Row Edit/Delete; annual-profile section Edit/Remove; account section invite/link and issue or refresh a linked active teacher’s quick-login code by verified email or SMS. The sender chooses the expiry and sees delivery metadata. Local development may explicitly reveal the active code when the loopback API advertises capture; Documents menu Generate and Row Download/Retry/Void. Forms remain bounded; profile is wide. Read/manage staff/teacher capabilities, active assignment validity and the independent `TIMETABLE_READ`, mark, campaign and document gates apply. Availability reads require the canonical `STAFF_READ` or `ACCESS_CONTROL_READ` authority; writes require `ACCESS_CONTROL_MANAGE`. `SCHOOL_CONFIGURE` alone must not permit availability editing. No active-state toggle appears in read-only Profile. Teacher timetable rows replace inspection with occurrence details and retain teacher/date Back context.
@@ -451,15 +449,6 @@ Human-staff phone is optional in create/edit, detail and configurable directory 
 **Composition:** X-CALENDAR only; no List/Table alternate and no inspection drawer for `CalendarEvent`. Header has title, title search and one event-type Filter, plus collection menu. Date navigation and timezone precede the grid. An event shows title, type, date/start/end or all-day state and supplied description; overflowed text has a full-text disclosure. Empty dates remain navigable.
 
 **Actions:** Collection Add event; contextual event menu Edit, Duplicate, Delete. Each opens a bounded URL form/confirmation and returns to the same date/range/event focus. Read requires timetable-read authority; writes require `SCHOOL_CONFIGURE` under the canonical school/year/resource checks. Invalid ranges/overlap rules remain server-owned. Keyboard users must reach events and Add event without drag gestures; no invisible navigation chevron.
-
-
-### 7.6 School — Activities
-
-**Collection:** both, Table default. Row order: name, category, coach, active/date range, enrolled/capacity; search name/coach; facets category and activity state.
-
-**Inspection purpose and order:** three tabs: Activity information (description, category, coach, capacity, start/end dates, schedule summary and state); Participation (student identity/class, enrollment state and stored enrollment dates); Scheduling (linked classes, class-activity association and actual schedule/session context, recurrence/start/end in school timezone). Participation and timetable class links are distinct relationships; missing capacity is not zero.
-
-**Actions:** Collection Add activity; Record Edit activity; supported Delete in overflow. Participation menu Enroll students, Row Update/Withdraw; Scheduling menu Link class/Schedule and Row Edit/Unlink for supported associations. Bounded activity/relationship/schedule forms; no new batch operation. `ACTIVITY_READ` and canonical activity-management/enrollment/timetable grants independently gate each command; active state/capacity and existing enrollment limits are enforced by the server. Linked students/occurrences replace the drawer with Back.
 
 
 ### 7.7 School — Announcements
@@ -487,17 +476,17 @@ Human-staff phone is optional in create/edit, detail and configurable directory 
 
 ### 7.8.1 School — Family feedback
 
-**Collection:** List only. Row order: campaign/assignment label, teacher/class/subject context, status, opening/closing dates; search assignment label; status facet; newest campaign first.
+**Collection:** Campaigns list on `/school/family-feedback`. Columns: campaign title, template title, class count, progress (`completedSlotCount / eligibleSlotCount`), status and closing date; search campaign/template title; status facet; CSV export; newest campaign first. School-defined rating templates live on the dedicated configuration page `/configuration/family-feedback-templates` (title, question count and prompts, comments enabled/disabled badge, default badge, archived toggle, search, and Create/Edit/Archive modals).
 
-**Inspection purpose:** four independently authorized tabs. Setup: assignment identity, teacher/class/subject, schedule, moderator and prerequisites. Audience: preview scope, eligible/ineligible recipient counts with reasons and captured audience state. Moderation: authorized comment text, anonymity-safe context, moderation state and reasons. Results: response counts, aggregate measures, themes and publication/archive state; anonymity/suppression rules remain authoritative and no raw participant inference is permitted.
+**Inspection purpose:** up to four independently authorized tabs (`Moderation` is shown only when `allowComment` is enabled on the campaign and the caller holds `FAMILY_FEEDBACK_MODERATE`). Setup: campaign title, questionnaire template snapshot/questions list, comments on/off badge, associated classes, optional period, dates and confidentiality notice. Audience: live/snapshotted summary metrics (classes, targets, eligible students/slots, completed slots), unassigned class-subject warnings, launch blockers and per-target table (`Class · Subject · Teacher`, progress). Moderation: per-target selector (marking self-targets as restricted), audited private comments (`list-family-feedback-comments`) and per-target moderated theme draft editor (`save-family-feedback-theme-draft`). Results: per-target aggregate cards (`Class · Subject · Teacher`), response rate, suppression badge (`N < 10`), dynamic question distributions from `question.questionLabel` and approved/draft themes; anonymity/suppression rules remain authoritative and no raw participant inference is permitted.
 
-**Actions:** Collection New campaign. Record visible actions in priority order are Schedule then Open; state-blocked actions retain their explanation. Overflow contains Assign moderator, Close, Cancel, Publish and Archive. Results section owns Edit theme draft; moderation rows own their authorized moderation decisions. All dates/reasons/theme changes use bounded forms; lifecycle transitions use confirmation or X-REVIEW-DECISION without changing semantics. `FAMILY_FEEDBACK_CAMPAIGN_MANAGE` manages campaigns, `FAMILY_FEEDBACK_MODERATE` controls comments within moderator scope; `FAMILY_FEEDBACK_PUBLISH` remains separate. Missing moderator/date disables opening/scheduling; close only while open, themes only closed with retained answers, reassignment before publication, archive published/cancelled only. Results not released to a caller must not appear as empty feedback.
+**Actions:** Collection New campaign (Campaigns view: title, template select, multi-class checklist with Select all classes, optional academic period, dates and live audience preview) and New template (Templates view: 1–20 ordered rating questions, optional description, allowComment and isDefault toggles). Record visible actions in priority order are Schedule then Open (draft/scheduled) and Publish (closed); state-blocked actions retain their explanation. Overflow contains Edit (draft/scheduled), Close (open), Cancel (draft/scheduled/open), Archive (published/cancelled) and Edit theme draft (closed with comments enabled and retained answers). `FAMILY_FEEDBACK_CAMPAIGN_MANAGE` manages templates and campaigns, `FAMILY_FEEDBACK_MODERATE` controls per-target comment review and theme drafts (excluding targets taught by the caller), and `FAMILY_FEEDBACK_PUBLISH` remains separate. Missing classes or invalid/missing schedule dates disable opening/scheduling; close only while open, themes only closed with retained answers and comments enabled, archive published/cancelled only. Results not released to a caller must not appear as empty feedback.
 
 **Domain rules**
 
-- **Entity:** family-feedback campaign (command/query only; not a generic Core entity) · **Inspection drawer**
-- **Drawer tabs:** Setup · Audience · Moderation · Results
-- **API:** campaign commands plus `preview-family-feedback-audience`, `list-family-feedback-comments` (moderator), `get-family-feedback-aggregate-review`
+- **Entities:** school-defined family-feedback template + multi-class family-feedback campaign with per-target moderation and results (command/query only; not generic Core entities) · **Inspection drawer**
+- **Drawer tabs:** Setup · Audience · Moderation (when `allowComment` and `FAMILY_FEEDBACK_MODERATE`) · Results
+- **API:** template commands/queries (`list-family-feedback-templates`, `get-family-feedback-template`, `create/update/archive-family-feedback-template`), campaign commands/queries (`get-family-feedback-campaign`, `preview-family-feedback-audience`, `list-family-feedback-comments`, `save-family-feedback-theme-draft`, `get-family-feedback-aggregate-review`) and staff REST endpoints (`getStaffFeedbackOptions`, `getStaffFeedbackHistory`, `getStaffFeedbackHistoryExport`, `getStaffFeedbackTeacherTargets`)
 - **Copy:** “Family feedback” / “Retour des familles” — never mix with Assessments / Évaluations
 
 ### 7.9 Classes — Students (roster)
@@ -508,22 +497,22 @@ Human-staff phone is optional in create/edit, detail and configurable directory 
 
 ### 7.10 Classes — Timetable
 
-**Composition:** X-CALENDAR week grid, no collection alternate. Header names class/year; date/week and school timezone precede the grid; type/status facets share Filter. Occurrences identify kind, subject/activity/title, time and lifecycle status.
+**Composition:** X-CALENDAR week grid, no collection alternate. Header names class/year; date/week and school timezone precede the grid; type/status facets share Filter. Occurrences identify kind, subject/title, time and lifecycle status.
 
-**Inspection purpose/order:** Details (kind/title, class, subject/activity, date/start/end/timezone, teacher, schedule/recurrence link and status); Attendance (scope, roster/review state, student, recorded status, lateness/reason and submission/correction information); lesson-only Logbook (lesson/chapter, completed content, objectives, homework, family summary, progress and validation/correction state). Non-lesson occurrences must not have an empty Logbook tab. Daily-mode class Attendance shows relevant history plus the day-board destination; it must not offer session recording.
+**Inspection purpose/order:** Details (kind/title, class, subject, date/start/end/timezone, teacher, schedule/recurrence link and status); Attendance (scope, roster/review state, student, recorded status, lateness/reason and submission/correction information); lesson-only Logbook (lesson/chapter, completed content, objectives, homework, family summary, progress and validation/correction state). Non-lesson occurrences must not have an empty Logbook tab. Daily-mode class Attendance shows relevant history plus the day-board destination; it must not offer session recording.
 
 **Actions:** Collection New session; Record Edit and Take attendance (session mode); overflow supported Cancel/Delete. Logbook section owns Edit/Submit/Validate/Request correction as allowed by lifecycle; Attendance section owns submission/review actions. `TIMETABLE_MANAGE` controls schedule changes; attendance/logbook recording/validation remain separate. New session is a bounded stepped form; whole-roster attendance is a workspace, single record a form; logbook editing a bounded form. Scope/date and grid position survive return. No room/resource booking.
 
 **Domain rules**
 
-- **Entities:** `LessonSession` · `ActivitySession` · timed `Assessment`
+- **Entities:** `LessonSession` · timed `Assessment`
 - **Layout:** Week grid · URL-backed occurrence drawer
 - **Collection action:** **New session**, a bounded stepped modal:
-  1. Pick type: **Lesson** · **Activity** · **Assessment**
-  2. Pick context: class subject (lesson) · activity (+ optional `ClassActivityEnrollment`) · assessment template
+  1. Pick type: **Lesson** · **Assessment**
+  2. Pick context: class subject (lesson) · assessment template
   3. Schedule fields: date/time, recurrence → `createSchedule` + `materializeSchedule` when recurring
   4. Validate → occurrence appears on grid
-- **Alternate create:** Lessons / Activities screens may offer scheduling fields inside create/edit forms. Assessments require occurrence times or a lesson link; a separate Add to timetable action is outside this assessment flow.
+- **Alternate create:** Lessons screens may offer scheduling fields inside create/edit forms. Assessments require occurrence times or a lesson link; a separate Add to timetable action is outside this assessment flow.
 - **Drawer tabs:** Details · Attendance (`AttendanceRecord`) · Logbook (lessons only)
 - **Header:** Edit · Take attendance *(session-mode classes; daily mode uses `/attendance` day board)*
 
@@ -781,18 +770,20 @@ Configuration edits invalidate draft calculations. Generation/regeneration is ex
 - New scales have no intervals and are marked Incomplete; both server validation and pickers prevent their use. The first interval covers the whole scale; its minimum is anchored. Adding thresholds splits effective coverage. Only unused, non-default scales can lose their last interval.
 - Users with `GRADE_SCALE_CONFIGURE` can edit every school grade scale, including the default. Editing preserves its default status. Delete is disabled with an explanation for the default scale; direct modal submission is forbidden.
 
-### 7.25 Configuration — Notification templates
+### 7.25 Configuration — Notifications
 
-**Collection:** List only grouped by notification type. Row facts: template label, enabled channel summary and configured/default state. Search label; channel and configuration-state facets.
+EDaya owns notification wording in French and English. Schools choose their default notification language, which channels each event uses, and how phone messages are sent. There is no copy editor and no reset.
 
-**Inspection purpose/order:** sections without tabs: Channel settings (each channel's enabled/disabled flags and triggering context); Message previews (in-app/push title/body, rendered email subject/body, SMS text in that order, explicit disabled/missing states); Available variables (token name, human meaning and preview example when supplied). Preview must not send a notification or invent unresolved substitutions. HTML preview must retain safe rendering and an accessible text reading path.
+**Collection:** List only grouped by notification type. Row facts: event label, supported channels and the channels switched on. Search label; channel facet (matches channels switched on). Header shows the school default language and a Delivery channels panel: for business messages and invitations, each email, push, SMS and WhatsApp adapter as working, not working (with the localized reason and recent rejections) or not set up, and the WhatsApp template variants with their Meta status. The panel is absent when the environment reports no availability.
 
-**Actions:** Collection Reset all templates then Export CSV; Record Edit; overflow Reset this template. X-TEMPLATE-RESET-REVIEW permits the neutral first collection entry Reset all templates to open consequence review; only the final confirmation executes the destructive reset. Export CSV retains the existing authorized template-export scope and must not introduce new fields or delivery data. Record Reset uses a consequence confirmation; copy changes use the bounded type-aware editor, TipTap for rich message body, plaintext for in-app/push/SMS. `SCHOOL_LIFECYCLE_MANAGE` applies; no delivery action is introduced. Template/key deep links reconstruct inspection and modal target; return preserves group/search/filters.
+**Inspection purpose/order:** sections without tabs: Channel settings (on/off per channel and the trigger; invitations explain that phone delivery follows the phone settings); Message previews (rendered by the backend through the adapter that sends the channel: inbox, email, push, SMS, WhatsApp, or email/SMS/WhatsApp for invitations, with a FR/EN switch that starts on the school default and never saves; email HTML is sanitized with an accessible text path; SMS shows segments and encoding; WhatsApp shows template, language, status and the values sent; unavailable previews show the localized reason); Information included (variable names and meaning, filled in by EDaya). Previews never send or save.
+
+**Actions:** Collection Default notification language, Phone delivery, then Export CSV; Record Edit (not for invitations). Edit opens a channel modal with email, push and phone switches. Default notification language opens a Français/English modal. All saves call `updateSchoolNotificationConfiguration` with the `updatedAt` read when the modal opened; a stale save shows the conflict message and keeps the previous settings. Export CSV contains category, name, key, channels and the email, push and phone switch state. `SCHOOL_LIFECYCLE_MANAGE` applies. Event deep links reconstruct inspection and modal target; return preserves group/search/filters.
 
 **Domain rules**
 
-- **Entity:** school notification templates · **Section drawer**
-- **Modal:** edit copy by type (TipTap for `rich_message.body`; plaintext for in-app/push/SMS)
+- **Entity:** school notification settings (`getSchoolNotificationConfiguration`) · **Section drawer**
+- **Modals:** `edit` (channel switches), `phone-policy`, `school-language`
 
 ### 7.26 Configuration — Disciplinary catalog
 
@@ -971,7 +962,7 @@ Account authentication is independent of school actors. `/account/security` supp
 
 **Composition:** X-ACCOUNT. Login collects the contact, sends a challenge, and verifies the OTP. Before successful email verification the form must not disclose whether an Account exists. For a verified email with an Account, the form follows the existing authentication and authenticator/recovery steps. For a verified email without an Account, the form explains that no Account exists for this email and offers Use another email. It offers Create account as the primary action only when the server reports eligibility; otherwise it gives invitation guidance. Only an explicit Create account submission may create an email Account. It reuses the verified email without a second OTP while the registration proof is valid. The identity service enforces the live published terms by default in staging and production. When enforcement is enabled, each fresh sign-in or account creation requires explicit unchecked acceptance before sending the challenge. The Read terms link opens a popup without expanding the login form. Its scrollable document ends with a persistent Accept action that closes the popup and checks the acceptance box; dismissing it preserves the prior checkbox value. Reading remains optional, and the checkbox can also be toggled directly. Account/version acceptance is saved only after completed authentication. Existing sessions do not require reacceptance. The public account-registration setting controls the public signup entry; the school-registration setting controls public school registration independently. A valid invitation matching the verified email may permit account creation when public account registration is disabled. Account creation neither accepts an invitation nor grants a school role. Invitation acceptance remains a separate explicit action. Only one active form is visible; masked recipient, cooldown/resend and change-contact are explicit. `/login/demo` is development-only fixture selection, then the same explicit authentication flow; no automatic sign-in.
 
-Invitation `/invite/{token}` shows invitation identity, intended actor/school, lifecycle and required verification before explicit Accept. Preview/opening is not verified contact. Invalid, expired, already used and wrong-account states have distinct recovery copy without leaking token data. Authenticated completion uses a validated internal return destination; external return URLs are forbidden.
+Invitation `/invite` accepts the addressed email or phone and a single code. After verification show the school, role and masked contact. An explicitly labeled Create account and accept invitation action authorizes invited registration for staff, teachers and guardians and acceptance under the published terms and role MFA policy. Existing accounts sign in normally and explicitly accept. Sign-in, enrollment and recovery stay within the invitation flow. Refreshing the workspace after committed acceptance is independently retryable. Staff send, reissue and revoke using delivery status, masked address and expiry. Proof is accessible only in the recipient’s delivery.
 
 Onboarding has four steps: School → Structure → Staff → Review. School collects the full name, editable short-name suggestion, calendar type and real, bounded, non-overlapping period dates with unique names. A horizontal radio group selects Trimester or Semester; new drafts default to three prefilled trimesters, and switching type populates all three trimesters or both semesters with editable names and dates. The selected type fixes the period count; individual period add/remove actions are absent. Country selects its default versioned dataset; show a dataset selector only when multiple choices exist. Unsupported countries have no choices. Structure selects dataset template identities and level-specific class counts, capacities and numerical/alphabetical naming (defaults 0/30/numerical). Disciplines, categories, subjects, optional flags, chapters, report modules and grading are dataset-owned and read-only. Review groups curriculum by level and module, counts subjects per configured level, and opens a read-only subject/chapter drawer; grading retains exact dataset labels, threshold and aggregate label. Staff accepts an optional supplied identifier for each invited human; blank leaves the identifier unset. The owner receives a manual optional staff identifier under the same rule. Review shows the school short name, owner and invitee identifiers, and all provisioned entities’ short names with their scope and supplied/generated origin. Catalog short names come from the pinned dataset; class short names combine the level short name with ` 1`, ` 2`, … for numerical naming or ` A`, ` B`, …, ` Z`, ` AA`, … for alphabetical naming. Shorten the level stem only as needed to keep the suffix within 32 grapheme clusters and show the resulting suggestion in Review. Duplicate names/short names are allowed; invalid display values or conflicting dataset keys block provisioning. Dataset keys map to stable internal IDs within the provisioning attempt, so repeated display text never merges distinct entities. No non-human identifier field or slug is requested.
 
@@ -997,9 +988,21 @@ Versioned drafts preserve supported school, invitation and class inputs and leve
 
 **States and public information contract:** initial loading, refreshing, loading more, no recorded events, no matches, denied access, unavailable audit service, failed reads and deleted/inaccessible detail must remain distinct. Absence of returned events must not claim that no actions occurred outside the recorded history. The public projection must provide stable event identity, occurrence time, safe actor/action/target labels, outcome and authorized optional context/reason/recorded changes/related references, with school scope and access filtering applied before matching, counts and detail lookup. It must support bounded loading and direct event resolution; no specific backend endpoint or raw storage schema is established here. Audit browsing is an explicit read-capability requirement, not an authorization to add business mutations or expose the command journal.
 
+### 7.39 Configuration — Notification log
+
+**Capability and scope:** Notification log / Journal des notifications is a read-only, school-scoped history of notification deliveries at `/configuration/notification-log`. It requires `NOTIFICATION_LOG_READ`, independent of `SCHOOL_LIFECYCLE_MANAGE`; the configuration navigation entry is hidden without it, and direct access is denied rather than shown as an empty log. Reads use `listNotificationDeliveries` and `getNotificationDeliveryInspection` only. Contacts are masked by the server and must not be unmasked or joined to other records.
+
+**Collection:** Table only with ordered columns Notification (event label, inspection target), Time, Recipient (kind) and Channels (one outcome badge per channel). One Filter contains event, channel, outcome (confirmation level), recipient kind and a From/To day range resolved to the first/last instant of each day in the viewer's timezone, which the panel names; search matches the source key. Every facet is URL state; reset keeps the source-key search. The server orders and pages the matching deliveries; batches load on scroll by offset in owner state, a failed batch keeps loaded rows and retries the same offset, and any filter change starts a new query generation. The header counts loaded deliveries only; no total is implied. No row menu, bulk selection, export, resend or retry action exists.
+
+**Confirmation levels:** each channel states how far the message provably got: Read by the recipient, Delivery confirmed by provider, Accepted by provider, no delivery receipt (`accepted_only`), Outcome uncertain, Failed, Not sent, Waiting to send. Only providers that send receipts (WhatsApp today) can reach Delivered or Read; email, SMS and push stop at `accepted_only`, which must never read as delivered. Failure and skip codes map to FR/EN explanations; an unknown code reads as an unrecognised failure, with the raw code available beside it.
+
+**Inspection purpose/order:** row activation opens `/configuration/notification-log/{deliveryId}` in the read-only section drawer, resolved by its own inspection read independent of loaded batches and filters. Identity shows the delivery title, event, recipient kind, creation time and per-channel badges. A Summary only notice follows when attempt detail has aged out (`detail = summary_only`). Sent content shows the resolved language and the rendered email subject/text, push title/text, SMS text and WhatsApp values; when no snapshot was recorded it says so. Channels follow in order: masked destination, method, skip reason, failure, the confirmation badge, then each attempt with its time, status, method, provider message ID, failure and provider receipts (status and time). Delivery ID, source key, event key and sending-job status sit in a collapsed Technical details disclosure.
+
+**States and continuity:** list loading, load-more failure, no recorded deliveries, no matches, denied and failed reads stay distinct; the drawer distinguishes loading, failed (with Retry), denied and not found, and never substitutes another delivery. Close returns to the log with its filters. Inspection never sends, retries or mutates a delivery.
+
 ## 8. Surface completeness
 
-§6 is the route-family inventory and §7 assigns every family's content and actions. Child inspection tabs inherit the owning feature contract; compatibility redirects must preserve valid scope and target without creating another UI. Sub-entities such as student involvement, permission sources, teacher assignments and class activity links use their scoped related collection or form; they must not gain an undeclared navigation entry.
+§6 is the route-family inventory and §7 assigns every family's content and actions. Child inspection tabs inherit the owning feature contract; compatibility redirects must preserve valid scope and target without creating another UI. Sub-entities such as student involvement, permission sources and teacher assignments use their scoped related collection or form; they must not gain an undeclared navigation entry.
 
 Payments, disciplinary actions, subject categories, academic disciplines and placement statuses must remain collection-only. Their information is readable in the collection and their edits use row menus. Every other drawer is justified by the additional content specified in its contract. All unmentioned collection alternates are forbidden. Specialized layouts may deviate only within their assigned X- exception.
 
@@ -1012,7 +1015,6 @@ Payments, disciplinary actions, subject categories, academic disciplines and pla
 | Daily attendance bulk | `record-class-daily-attendance` |
 | Staff permissions | `configurePermissionProfile` · `applyStaffPermissionProfile` · `reorderStaffPermissionProfiles` · `removeStaffPermissionProfile` · custom `assignStaffPermission` + permission catalog APIs |
 | Timetable materialize | `createSchedule` · `materializeSchedule` |
-| Class activity link | `classActivityEnrollments` entity CRUD |
 | Activity-log browsing | Dedicated authorized public audit read projection; never raw command receipts or replay operations |
 
 Incident content editing, cancellation and deletion use `DISCIPLINE_MANAGE`; resolution uses `DISCIPLINE_VALIDATE`. The resolve command also checks the permissions needed to add or change participants and apply sanctions. Each action must evaluate its own required permission; access explanations must use human capability labels.

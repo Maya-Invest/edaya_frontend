@@ -150,7 +150,7 @@ export class DisciplinePageState {
 		const previous = this.actions.find(entry => entry.id === input.actionId);
 
 		const result = await runDisciplineRouteMutation({
-			request: () => client.entities.disciplinaryActions.delete({ id: input.actionId }),
+			request: () => client.commands.removeDisciplinaryAction({ disciplinaryActionId: input.actionId }),
 			successMessage: input.successMessage,
 			apply: () => this.removeAction(input.actionId),
 			rollback: () => {

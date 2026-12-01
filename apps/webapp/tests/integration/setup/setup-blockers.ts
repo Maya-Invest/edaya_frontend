@@ -20,9 +20,6 @@ export function isStudentBlockedScenario(endpoint: string, action: string): bool
 	if (endpoint.includes('/classes/') && endpoint.includes('/students')) {
 		return true;
 	}
-	if (endpoint.includes('/school/activities/') && endpoint.includes('/students')) {
-		return true;
-	}
 	return false;
 }
 

@@ -5,14 +5,12 @@ import { apiFetch } from './journey-api';
 /** Explicit persisted prerequisites for behavior reads; never credits a UI scenario. */
 export async function createRequiredReadFixtures(journey: UiJourney): Promise<void> {
 	const { page, base } = journey.ctx;
-	const { activityId, classId, studentId, teachingId, subjectId } = journey.entities;
-	assert(activityId && classId && studentId && teachingId && subjectId, 'Required activity/curriculum fixture dependencies missing');
+	const { classId, studentId, teachingId, subjectId } = journey.entities;
+	assert(classId && studentId && teachingId && subjectId, 'Required curriculum fixture dependencies missing');
 	const post = async (path: string, data: Record<string, unknown>) => {
 		const response = await apiFetch(page, base, `/core/${path}`, { method: 'POST', data });
 		assert(response.ok(), `Required ${path} fixture HTTP ${response.status()}`);
 	};
-	await post('entities/class-activity-enrollments/save', { id: crypto.randomUUID(), activityId, classGroupId: classId, createdAt: new Date().toISOString() });
-	await post('commands/enroll-student-in-activity', { id: crypto.randomUUID(), activityId, studentId, status: 'approved' });
 	const subjectsResponse = await apiFetch(page, base, '/core/entities/class-subjects/list', { method: 'POST', data: { classGroupId: classId } });
 	assert(subjectsResponse.ok(), 'Required class-subject query failed');
 	const subjects = await subjectsResponse.json() as Array<{ id: string; subjectId: string }>;

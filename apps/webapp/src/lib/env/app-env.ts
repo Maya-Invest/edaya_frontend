@@ -51,3 +51,47 @@ export function isPublicSchoolRegistrationEnabled(): boolean {
 	}
 	return dev || PUBLIC_APP_ENV === 'staging';
 }
+
+export interface MobileAppStoreUrls {
+	ios?: string;
+	android?: string;
+}
+
+function optionalStoreUrl(value: string | undefined): string | undefined {
+	const trimmed = value?.trim();
+	if (!trimmed)
+		return undefined;
+	try {
+		const parsed = new URL(trimmed);
+		return parsed.protocol === 'https:' ? parsed.toString() : undefined;
+	}
+	catch {
+		return undefined;
+	}
+}
+
+/** Published store listings; the same apps serve staging and production. PUBLIC_*_STORE_URL overrides them. */
+export const MOBILE_APP_STORE_URLS = {
+	guardian: {
+		ios: 'https://apps.apple.com/ca/app/edaya/id6834685070?l=fr-CA',
+		android: 'https://play.google.com/store/apps/details?id=ca.mayainvest.edaya.guardian',
+	},
+	teacher: {
+		ios: 'https://apps.apple.com/ca/app/edaya-prof/id6834696139?l=fr-CA',
+		android: 'https://play.google.com/store/apps/details?id=ca.mayainvest.edaya.teacher',
+	},
+} as const satisfies Record<'guardian' | 'teacher', Required<MobileAppStoreUrls>>;
+
+export function mobileAppStoreUrls(kind: 'guardian' | 'teacher'): MobileAppStoreUrls {
+	const defaults = MOBILE_APP_STORE_URLS[kind];
+	if (kind === 'teacher') {
+		return {
+			ios: optionalStoreUrl(optionalPublicEnv.PUBLIC_TEACHER_IOS_STORE_URL) ?? defaults.ios,
+			android: optionalStoreUrl(optionalPublicEnv.PUBLIC_TEACHER_ANDROID_STORE_URL) ?? defaults.android,
+		};
+	}
+	return {
+		ios: optionalStoreUrl(optionalPublicEnv.PUBLIC_GUARDIAN_IOS_STORE_URL) ?? defaults.ios,
+		android: optionalStoreUrl(optionalPublicEnv.PUBLIC_GUARDIAN_ANDROID_STORE_URL) ?? defaults.android,
+	};
+}

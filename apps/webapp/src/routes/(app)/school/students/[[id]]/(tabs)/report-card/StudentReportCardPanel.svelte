@@ -168,7 +168,7 @@
 	{:else}
 		<div class="ui-student-tab-section">
 			<div class="report-summary" data-testid="report-summary">
-				<div class="report-metric"><p class="text-xs text-muted-foreground">{latest.aggregateLabel ?? $t('reportCards.overallResult')}</p><p class="font-display text-2xl font-semibold">{formatReportMark(latest.grading, latest.overallAverage)}</p>{#if latest.grading?.mode === 'numeric-first'}<p class="text-sm">{latest.grading.mention.label}</p>{/if}</div>
+				<div class="report-metric"><p class="text-xs text-muted-foreground">{$t('reportCards.overallResult')}</p><p class="font-display text-2xl font-semibold">{formatReportMark(latest.grading, latest.overallAverage)}</p>{#if latest.grading}<p class="text-sm">{latest.grading.mention.label}</p>{/if}</div>
 				<div class="report-metric"><p class="text-xs text-muted-foreground">{$t('reportCards.summaryRank')}</p><p class="font-display text-2xl font-semibold">{formatReportRank(latest)}</p></div>
 				<div class="report-metric" data-testid="report-status"><p class="text-xs text-muted-foreground">{$t('reportCards.status')}</p><p class="font-display text-lg font-semibold">{$t(latest.status === 'published' ? 'reportCards.statusPublished' : latest.status === 'generated' ? 'reportCards.statusGenerated' : 'reportCards.statusDraft')}</p><p class="text-xs text-muted-foreground">{statusDate ? formatLocaleDate(statusDate, $lang, { year: 'numeric', month: 'short', day: 'numeric' }) : $t('reportCards.dateMissing')}</p></div>
 			</div>
@@ -201,7 +201,7 @@
 								</div>
 								<div class="min-w-0 max-w-full text-right">
 									<p class="font-sans tabular-nums font-medium">{formatReportMark(mark.grading, mark.average)}</p>
-									{#if mark.grading?.mode === 'numeric-first'}<p class="break-words text-xs text-muted-foreground">{mark.grading.mention.label}</p>{/if}
+									{#if mark.grading}<p class="break-words text-xs text-muted-foreground">{mark.grading.mention.label}</p>{/if}
 								</div>
 								{#if canComment && mark.sectionId}<RowActionMenu label={`${$t('list.rowActions')} · ${mark.subjectName}`}><RowActionMenuItem onclick={() => modals.open('report-comments', { target: mark.sectionId })}>{$t(mark.comment ? 'reportCards.editSubjectComment' : 'reportCards.addSubjectComment')}</RowActionMenuItem></RowActionMenu>{/if}
 							</div>

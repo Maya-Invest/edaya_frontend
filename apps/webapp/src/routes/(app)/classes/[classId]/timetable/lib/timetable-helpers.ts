@@ -1,4 +1,3 @@
-import type { ActivityOption } from '$lib/api/activities-data';
 import type {
 	PlanningEvent,
 	SchoolYearEvent,
@@ -13,7 +12,6 @@ export interface TimetablePageSlice {
 	schedules: TimetableSchedule[];
 	students: Student[];
 	subjects: Subject[];
-	activities: ActivityOption[];
 	schoolYearEvents: SchoolYearEvent[];
 }
 
@@ -24,7 +22,6 @@ export function emptyTimetableSlice(classId: string): TimetablePageSlice {
 		schedules: [],
 		students: [],
 		subjects: [],
-		activities: [],
 		schoolYearEvents: [],
 	};
 }

@@ -1,7 +1,6 @@
 import type { SessionKind } from '$lib/auth/account-actor';
 import type { SessionSnapshot } from '$lib/auth/types';
 import type { ServerOnboardingAccountStatus } from '$lib/onboarding/types';
-import { pendingInvitePath } from '$lib/auth/pending-invite-token';
 import { appPath } from '$lib/navigation/app-navigation';
 import { onboardingStepUrl } from '$lib/onboarding/navigation';
 import { onboardingResumePath } from '$lib/onboarding/resume-onboarding';
@@ -37,7 +36,7 @@ export function resolvePostAuthPath(options: {
 	onboardingStatusUnknown?: boolean;
 }): string {
 	if (options.pendingOnboarding) {
-		return pendingInvitePath() ?? ONBOARDING_PATH;
+		return ONBOARDING_PATH;
 	}
 
 	if (!options.session) {

@@ -44,11 +44,6 @@ export async function runListShellScenes(ctx: DemoContext): Promise<void> {
 	});
 	await assertFilterSelectShell(ctx, 'DC7', 'Evaluations FilterSelect + More menu');
 
-	await visit(ctx, `${base}/school/activities`, 'DC8', 'Activities filter select', {
-		pathPrefix: '/school/activities',
-	});
-	await assertFilterSelectShell(ctx, 'DC8', 'Activities FilterSelect + More menu');
-
 	await visit(ctx, `${base}/configuration/structure/details`, 'DC9', 'Report card models workspace', {
 		pathPrefix: '/configuration/structure/details',
 	});

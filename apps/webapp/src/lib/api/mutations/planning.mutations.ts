@@ -2,7 +2,6 @@ import type { components } from '$lib/api/schema';
 import type { ScheduleDayOfWeek } from '$lib/scheduling/planning-calendar';
 import type { PlanningEvent } from '$lib/types/school';
 import type { MutationOptions } from './execute-mutation';
-import { buildLessonSessionSavePayload } from '$lib/api/lesson-session-save-payload';
 import { runMutation } from '$lib/api/mutations/run-mutation';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { authSession } from '$lib/auth/session.svelte';
@@ -47,11 +46,10 @@ async function resolveMaterializedLessonSession(
 	client: ReturnType<typeof getBrowserSchoolClient>,
 	scheduleId: string,
 	specificDate: string,
-	materialized: Array<components['schemas']['LessonSession'] | components['schemas']['ActivitySession']>,
+	materialized: Array<components['schemas']['LessonSession']>,
 ): Promise<components['schemas']['LessonSession'] | null> {
 	const fromBatch = materialized.find(
-		(entry): entry is components['schemas']['LessonSession'] =>
-			'classSubjectId' in entry && entry.scheduleId === scheduleId,
+		entry => entry.scheduleId === scheduleId,
 	);
 	if (fromBatch) {
 		return fromBatch;
@@ -107,7 +105,6 @@ export async function createSessionMutation(input: {
 					startTime: input.start,
 					endTime: input.end,
 					classSubjectId: input.classSubjectId ?? null,
-					activityId: null,
 					dayOfWeek: null,
 					createdAt: new Date().toISOString(),
 				});
@@ -172,12 +169,11 @@ export async function updateSessionMutation(input: {
 			startsAt,
 			endsAt,
 		});
-		await client.entities.lessonSessions.save(
-			buildLessonSessionSavePayload(existing, {
-				displayLabel: input.title,
-				classSubjectId: input.classSubjectId,
-			}),
-		);
+		await client.commands.updateLessonSession({
+			lessonSessionId: input.sessionId,
+			displayLabel: input.title.trim(),
+			...(input.classSubjectId ? { classSubjectId: input.classSubjectId } : {}),
+		});
 	}, {
 		successMessage: input.successMessage,
 		versionKeys: ['planning'],
@@ -197,18 +193,11 @@ export async function reschedulePlanningSlotMutation(input: {
 	errorMessage?: string;
 }): Promise<boolean> {
 	const client = getBrowserSchoolClient();
-	const isActivity = input.kind === 'activity';
 
 	let sessionStartsAt: string;
 	try {
-		if (isActivity) {
-			const session = await client.entities.activitySessions.get(input.sessionId);
-			sessionStartsAt = String(session.startsAt);
-		}
-		else {
-			const session = await client.entities.lessonSessions.get(input.sessionId);
-			sessionStartsAt = String(session.startsAt);
-		}
+		const session = await client.entities.lessonSessions.get(input.sessionId);
+		sessionStartsAt = String(session.startsAt);
 	}
 	catch {
 		toast.error(get(t)('dataState.errorDescription'));
@@ -237,19 +226,11 @@ export async function reschedulePlanningSlotMutation(input: {
 			}
 		}
 
-		await client.commands.rescheduleOccurrence(
-			isActivity
-				? {
-						activitySessionId: input.sessionId,
-						startsAt: instants.startsAt.toISOString(),
-						endsAt: instants.endsAt.toISOString(),
-					}
-				: {
-						lessonSessionId: input.sessionId,
-						startsAt: instants.startsAt.toISOString(),
-						endsAt: instants.endsAt.toISOString(),
-					},
-		);
+		await client.commands.rescheduleOccurrence({
+			lessonSessionId: input.sessionId,
+			startsAt: instants.startsAt.toISOString(),
+			endsAt: instants.endsAt.toISOString(),
+		});
 	}, {
 		successMessage: input.successMessage,
 		errorMessage: input.errorMessage,
@@ -263,16 +244,12 @@ export async function cancelPlanningEventMutation(
 	event: Pick<PlanningEvent, 'id' | 'kind' | 'title'>,
 	opts?: Pick<MutationOptions<void>, 'successMessage' | 'apply' | 'rollback' | 'onSuccess'>,
 ): Promise<boolean> {
-	if (event.kind !== 'lesson' && event.kind !== 'activity') {
+	if (event.kind !== 'lesson') {
 		return false;
 	}
 
 	const client = getBrowserSchoolClient();
 	const result = await runMutation(async () => {
-		if (event.kind === 'activity') {
-			await client.commands.cancelActivitySession({ activitySessionId: event.id });
-			return;
-		}
 		await client.commands.cancelLessonSession({ lessonSessionId: event.id });
 	}, {
 		...opts,

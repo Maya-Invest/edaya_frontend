@@ -101,7 +101,7 @@
 		kind="staff"
 		targetId={s.id}
 		subjectId={s.subjectId}
-		contactEmail={s.email}
+		contactEmail={s.email} contactPhone={s.phone ?? undefined}
 		displayName={s.name}
 	/>
 </div>

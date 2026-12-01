@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { FamilyFeedbackCampaign } from '$lib/api/family-feedback-types';
+	import type { FamilyFeedbackCampaignDetail } from '$lib/api/family-feedback-types';
 	import type { PageLoadState } from '$lib/page/load-state';
 	import type { Snippet } from 'svelte';
 	import { kindLabelKey, kindStyle } from '$lib/components/school/shared/drawer-constants';
@@ -17,13 +17,12 @@
 		onClose,
 		children,
 	}: {
-		campaign?: FamilyFeedbackCampaign;
+		campaign?: FamilyFeedbackCampaignDetail;
 		status: PageLoadState;
 		onRetry: () => void;
 		onClose: () => void;
 		children: Snippet | undefined;
 	} = $props();
-
 </script>
 
 <DrawerFrame {onClose} label={$t(kindLabelKey.familyFeedback)}>

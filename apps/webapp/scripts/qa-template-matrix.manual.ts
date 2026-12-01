@@ -44,8 +44,8 @@ export const QA_TEMPLATE_MATRIX_MANUAL: QaTemplateRow[] = [
 		'Affichage comptes démo (dev)',
 		'Connexion via picker démo',
 	]),
-	...rows('Auth', `${B}/invite/[token]`, [
-		'Token invalide / expiré / révoqué',
+	...rows('Auth', `${B}/invite`, [
+		'Code invalide / expiré / révoqué',
 		'Acceptation invitation (signup ou login)',
 	]),
 
@@ -165,13 +165,6 @@ export const QA_TEMPLATE_MATRIX_MANUAL: QaTemplateRow[] = [
 		'Filtres type',
 		'Créer / éditer événement',
 	]),
-	...rows('École', `${B}/school/activities`, [
-		'Liste — filtres catégorie',
-		'Créer / éditer activité',
-	]),
-	...rows('École', `${B}/school/activities/[id]/profile`, ['Onglet profil']),
-	...rows('École', `${B}/school/activities/[id]/students`, ['Onglet participants']),
-	...rows('École', `${B}/school/activities/[id]/classes`, ['Onglet classes liées']),
 
 	...rows('École', `${B}/school/announcements`, [
 		'Liste — filtre statut',
@@ -191,7 +184,6 @@ export const QA_TEMPLATE_MATRIX_MANUAL: QaTemplateRow[] = [
 	...rows('École', `${B}/school/family-feedback/[id]/setup`, [
 		'Paramétrage',
 		'Éditer calendrier',
-		'Désigner modérateur',
 		'Planifier / ouvrir / clôturer',
 	]),
 	...rows('École', `${B}/school/family-feedback/[id]/audience`, ['Audience']),

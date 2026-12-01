@@ -12,7 +12,7 @@
 	let { resultId, open = $bindable(false) }: { resultId: string; open?: boolean } = $props();
 	const owner = getEvaluationsPageState();
 	let snapshot = $state<MarksReview | null>(null);
-	let draft = $state<GradeDraft>({ score: '', mentionId: '', designation: 'scored' });
+	let draft = $state<GradeDraft>({ score: '', designation: 'scored' });
 	let notes = $state('');
 	let reason = $state('');
 	let baseline = $state('');

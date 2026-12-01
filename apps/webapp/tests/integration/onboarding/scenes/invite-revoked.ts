@@ -12,13 +12,14 @@ export async function runInviteRevoked(
 	browser: Browser,
 	base: string,
 ): Promise<void> {
-	const originalToken = await inviteStaffFromOwnerPage(ownerPage, base, uniqueOnboardingEmail());
-	const { token } = await resendInvitationFromProfile(ownerPage);
+	const email = uniqueOnboardingEmail();
+	const originalToken = await inviteStaffFromOwnerPage(ownerPage, base, email);
+	const { token } = await resendInvitationFromProfile(ownerPage, email);
 	if (!token || token === originalToken) {
 		throw new Error('Resend did not replace the previous invitation token');
 	}
 
 	await withIsolatedPage(browser, async (page) => {
-		await assertRevokedInvite(page, base, originalToken);
+		await assertRevokedInvite(page, base, originalToken, email);
 	});
 }

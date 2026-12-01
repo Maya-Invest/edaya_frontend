@@ -237,7 +237,7 @@ export async function deleteStaffOnPage(
 	const previous = state.findStaff(staffId);
 
 	const result = await runStaffRouteMutation({
-		request: () => client.entities.staffMembers.delete({ id: staffId }),
+		request: () => client.commands.removeStaffMember({ staffId }),
 		apply: () => {
 			state.removeStaff(staffId);
 		},

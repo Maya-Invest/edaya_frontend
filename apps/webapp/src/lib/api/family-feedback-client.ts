@@ -21,8 +21,14 @@ function commandFn(client: SchoolClient, method: string): ((payload: unknown) =>
 	return typeof fn === 'function' ? fn : undefined;
 }
 
-function queryFn(client: SchoolClient, method: string): ((payload: unknown) => Promise<unknown>) | undefined {
-	const queries = client.queries as Record<string, ((payload: unknown) => Promise<unknown>) | undefined>;
+function queryFn(
+	client: SchoolClient,
+	method: string,
+): ((payload: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>) | undefined {
+	const queries = client.queries as Record<
+		string,
+		((payload: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>) | undefined
+	>;
 	const fn = queries[method];
 	return typeof fn === 'function' ? fn : undefined;
 }
@@ -49,15 +55,16 @@ export async function familyFeedbackQuery<T>(
 	method: string,
 	publicName: string,
 	payload: unknown,
+	signal?: AbortSignal,
 ): Promise<T> {
 	const bound = queryFn(client, method);
 	if (bound) {
-		return bound(payload) as Promise<T>;
+		return (signal ? bound(payload, { signal }) : bound(payload)) as Promise<T>;
 	}
 	return clientTransport(client).request<T>(
 		'POST',
 		resolveClientRoutePath(`queries/${publicName}`),
-		{ body: payload },
+		{ body: payload, signal },
 	);
 }
 

@@ -1,6 +1,7 @@
+import { recipientInvitationCode } from '../support/invitation-mailbox';
 import assert from 'node:assert/strict';
 import { resolveApiUrl } from '../support/integration-hosts';
-import { acceptInvitationToken, ensureSecondaryAuthAccount } from '../support/api-provision';
+import { acceptInvitationCodeWithRetry, ensureSecondaryAuthAccount } from '../support/api-provision';
 import { apiFetch, resolveSchoolId } from './journey-api';
 import type { UiJourney } from './journey-context';
 
@@ -14,11 +15,11 @@ export async function createConversationFixture(journey: UiJourney): Promise<voi
 		method: 'POST', data: { kind: 'guardian', targetId: guardianId, contactChannel: 'email', contactValue: email },
 	});
 	assert(invitation.ok(), `Guardian fixture invitation HTTP ${invitation.status()}`);
-	const { token } = await invitation.json() as { token: string };
-	assert(token, 'Messaging fixture invitation missing');
+	const code = await recipientInvitationCode(email);
+	const accepted = await acceptInvitationCodeWithRetry(resolveApiUrl(), base, email, '', '', code);
+	assert(accepted.ok, 'Messaging fixture invitation could not be accepted');
 	const account = await ensureSecondaryAuthAccount(resolveApiUrl(), base, email, '', 'Integration Parent');
 	assert('client' in account, 'Messaging fixture account could not sign in');
-	assert(await acceptInvitationToken(account.client, token), 'Messaging fixture invitation could not be accepted');
 	const schoolId = await resolveSchoolId(page, base);
 	assert(schoolId, 'Messaging fixture requires a school');
 	const response = await account.client.jsonRequest<{ id: string }>('/core/commands/start-conversation', {

@@ -146,7 +146,7 @@
 		kind="guardian"
 		targetId={guardian.id}
 		subjectId={guardian.subjectId}
-		contactEmail={guardian.email}
+		contactEmail={guardian.email} contactPhone={guardian.phone}
 		displayName={guardian.name}
 	/>
 

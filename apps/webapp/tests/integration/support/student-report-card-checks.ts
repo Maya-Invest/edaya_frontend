@@ -11,14 +11,14 @@ export async function checkStudentReportCards(page: Page, origin: string, output
   { id: 'annual1', name: 'Annual 2026–2027', startDate: '2026-09-01', endDate: '2027-06-30' },
   { id: 'annual2', name: 'Annual alternative', startDate: '2026-09-01', endDate: '2027-06-30' },
  ].map(period => ({ ...period, schoolId: 'school', academicYearId: 'year', type: 'other', isPublished: true }));
- const grading = { policyRevision: 1, scaleId: 'scale', scaleRevision: 1, mode: 'numeric-first', maximum: 20, decimalPlaces: 2, roundingMode: 'nearest', units: 'numeric', value: 14.75, reportedValue: 14.75, mention: { id: 'good', code: 'B', label: 'Good progress and strong understanding of the subject' }, provenance: 'numeric-normalization' };
+ const grading = { policyRevision: 1, scaleId: 'scale', scaleRevision: 1, maximum: 20, decimalPlaces: 2, roundingMode: 'nearest', value: 14.75, reportedValue: 14.75, mention: { id: 'good', code: 'B', label: 'Good progress and strong understanding of the subject' } };
  const makeReport = (periodId: string, annual = false): any => ({
   id: `result-${periodId}`, studentId: 'child', academicYearId: 'year', periodId, classGroupId: 'class', gradeLevelId: 'level', reportConfigurationRevision: 1, gradingPolicyRevision: 1, version: 2,
   sourceMarks: [], sourceAssessments: [], pendingAssessmentIds: [], pendingCorrectionIds: [], calculationStale: false,
   status: annual ? 'published' : 'draft', generatedAt: '2026-10-01T10:00:00Z', publishedAt: annual ? '2026-10-03T10:00:00Z' : null,
   overallAverage: annual ? 16.25 : 14.75, grading: { ...grading, reportedValue: annual ? 16.25 : 14.75 }, rank: 3, classSize: 28,
   sectionResults: [{ sectionId: 'science', name: 'Sciences expérimentales', sectionKind: 'module', rank: 3, participantCount: 28, weight: 5, weightingMode: 'subject_coefficients', average: 14.75, grading,
-   subResults: [{ sectionId: 'math', classSubjectId: 'math-class', subjectId: 'math', name: 'Mathematics', sectionKind: 'subject', rank: 2, participantCount: 18, comment: 'Keep practising', average: 14.75, coefficient: 3, weight: 3, grading }, { sectionId: 'physics', classSubjectId: 'physics-class', subjectId: 'physics', name: 'Physics', sectionKind: 'subject', grading: { ...grading, mode: 'mention-first', reportedValue: 12 }, average: 12, coefficient: 2, weight: 2, comment: 'Untouched feedback', subResults: [] }] }],
+   subResults: [{ sectionId: 'math', classSubjectId: 'math-class', subjectId: 'math', name: 'Mathematics', sectionKind: 'subject', rank: 2, participantCount: 18, comment: 'Keep practising', average: 14.75, coefficient: 3, weight: 3, grading }, { sectionId: 'physics', classSubjectId: 'physics-class', subjectId: 'physics', name: 'Physics', sectionKind: 'subject', grading: { ...grading, reportedValue: 12 }, average: 12, coefficient: 2, weight: 2, comment: 'Untouched feedback', subResults: [] }] }],
   teacherComment: 'Recorded comment', attendanceSummary: { presentCount: 10, absenceCount: 0, lateCount: 0, excusedAbsenceCount: 0, total: 10, attendanceRate: 100 }, assessmentResultCount: 10,
   ...(annual ? { aggregation: { source: 'report_cards', sourcePeriodIds: ['term2'], periodWeightsByPeriodId: { term2: 1 }, sourceReportVersions: [{ periodId: 'term2', resultId: 'result-term2', version: 2, sourceVersion: 'captured' }] } } : {}),
  });

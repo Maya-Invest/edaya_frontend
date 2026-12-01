@@ -13,7 +13,6 @@ test('assignment eligibility and scope selectors use the canonical metadata', ()
 	expect(catalogEntriesForStaffAssignmentTarget(catalog, 'class_group').map(entry => entry.permission)).toEqual(['GRADE_MANAGE', 'STUDENT_READ']);
 	expect(catalogEntriesForStaffAssignmentTarget(catalog, 'class_subject').map(entry => entry.permission)).toEqual(['GRADE_MANAGE']);
 	expect(catalogEntriesForStaffAssignmentTarget(catalog, 'assessment').map(entry => entry.permission)).toEqual(['GRADE_MANAGE']);
-	expect(catalogEntriesForStaffAssignmentTarget(catalog, 'activity_session')).toEqual([]);
 	expect(permissionSelectionGrains(catalog[0]!)).toEqual([]);
 	expect(permissionSelectionGrains(catalog[1]!)).toEqual(['grade_level', 'class_group', 'subject']);
 });

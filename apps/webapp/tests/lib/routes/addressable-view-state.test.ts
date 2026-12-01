@@ -15,13 +15,6 @@ import {
 	writeExpandedStudentSubject,
 } from '../../../src/routes/(app)/school/students/[[id]]/(tabs)/grades/student-subject-url';
 import {
-	canonicalInvitationAuthUrlState,
-	invitationTokenFromRoute,
-	isInvitationRoute,
-	readInvitationAuthUrlState,
-	writeInvitationAuthUrlState,
-} from '../../../src/routes/invite/[token]/invitation-auth-url';
-import {
 	canonicalLoginUrlState,
 	isEmailVerifiedRedirect,
 	isInvalidVerificationRedirect,
@@ -56,9 +49,9 @@ describe('addressable non-modal view URL state', () => {
 	});
 
 	it('uses the stored card density fallback only when the URL value is absent', () => {
-		expect(readListCardColumns(url('/school/activities'), 2)).toBe(2);
-		expect(readListCardColumns(url('/school/activities?cardColumns=3'), 2)).toBe(3);
-		expect(readListCardColumns(url('/school/activities?cardColumns=99'), 4)).toBe(3);
+		expect(readListCardColumns(url('/school/events'), 2)).toBe(2);
+		expect(readListCardColumns(url('/school/events?cardColumns=3'), 2)).toBe(3);
+		expect(readListCardColumns(url('/school/events?cardColumns=99'), 4)).toBe(3);
 	});
 
 	it('detects login routes so afterNavigate cannot rewrite onboarding', () => {
@@ -143,44 +136,6 @@ describe('addressable non-modal view URL state', () => {
 		);
 		expect(href).toBe('/login?portal=teacher&panel=signin&method=email-otp&stage=form');
 		expect(href).not.toContain('error=');
-	});
-
-	it('detects invitation routes so afterNavigate cannot rewrite the dashboard', () => {
-		expect(isInvitationRoute('/invite/token-123')).toBe(true);
-		expect(isInvitationRoute('/invite')).toBe(true);
-		expect(isInvitationRoute('/login')).toBe(false);
-		expect(isInvitationRoute('/dashboard')).toBe(false);
-	});
-
-	it('routes invitation auth mode and safe stage only', () => {
-		expect(invitationTokenFromRoute('  abc-token  ')).toBe('abc-token');
-		expect(invitationTokenFromRoute(undefined)).toBe('');
-		const href = writeInvitationAuthUrlState(
-			url('/invite/token?email=ada%40school.test&password=secret'),
-			{ mode: 'signUp', stage: 'verification' },
-		);
-		expect(href).toBe('/invite/token?auth=signUp&stage=verification');
-		expect(readInvitationAuthUrlState(url(href))).toEqual({
-			mode: 'signUp',
-			stage: 'verification',
-		});
-		expect(readInvitationAuthUrlState(url('/invite/token?auth=signIn&stage=verification'))).toEqual({
-			mode: 'signIn',
-			stage: 'form',
-		});
-	});
-
-	it('resets invitation verification when identity cannot be restored', () => {
-		const verificationState = { mode: 'signUp', stage: 'verification' } as const;
-
-		expect(canonicalInvitationAuthUrlState(
-			verificationState,
-			{ hasEmailIdentity: false },
-		)).toEqual({ mode: 'signUp', stage: 'form' });
-		expect(canonicalInvitationAuthUrlState(
-			verificationState,
-			{ hasEmailIdentity: true },
-		)).toBe(verificationState);
 	});
 
 	it('canonicalizes expanded academic years and supports an explicit collapsed state', () => {

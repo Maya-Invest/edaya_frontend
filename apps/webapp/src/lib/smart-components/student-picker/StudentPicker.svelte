@@ -213,7 +213,7 @@
 					<ListSearchField
 						bind:value={query}
 						maxlength={remotePanel ? 200 : undefined}
-						placeholder={placeholder ?? $t('activities.searchStudent')}
+						placeholder={placeholder ?? $t('pickers.searchStudent')}
 
 						{disabled}
 					/>
@@ -226,7 +226,7 @@
 					</div>
 				{:else if requiresLinkedClasses}
 					<p class="px-4 py-8 text-center text-sm text-muted-foreground">
-						{$t('activities.studentPickerNoLinkedClasses')}
+						{$t('pickers.studentPickerNoLinkedClasses')}
 					</p>
 				{:else if items.length === 0}
 					<p class="px-4 py-8 text-center text-sm text-muted-foreground">

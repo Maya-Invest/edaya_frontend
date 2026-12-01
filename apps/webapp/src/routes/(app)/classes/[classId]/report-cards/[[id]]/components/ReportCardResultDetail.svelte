@@ -79,7 +79,7 @@
 
 	<div class="grid grid-cols-3 gap-3">
 		<div class="rounded-collection border border-border bg-secondary/30 p-3 text-center">
-			<p class="font-sans tabular-nums text-[10px] uppercase text-muted-foreground">{live.aggregateLabel ?? $t('reportCards.overall')}</p>
+			<p class="font-sans tabular-nums text-[10px] uppercase text-muted-foreground">{$t('reportCards.overall')}</p>
 			<p class="font-display text-2xl font-semibold">
 				{formatPersistedGrade(live.grading, live.overallAverage)}
 				{#if live.grading}<span class="block text-sm">{live.grading.mention.code} · {live.grading.mention.label}</span>{/if}

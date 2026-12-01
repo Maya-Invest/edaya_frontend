@@ -274,87 +274,31 @@ export interface AcceptInvitationTokenOptions {
 	refreshToken?: () => Promise<string | null>;
 }
 
-async function acceptInvitationTokenDetailed(
-	client: ProvisionHttpClient,
-	token: string,
+export async function acceptInvitationCodeWithRetry(
+	apiUrl: string, origin: string, email: string, password: string, _name: string,
+	code: string, options: AcceptInvitationTokenOptions = {},
 ): Promise<AcceptInvitationResult> {
-	const { response, body } = await client.jsonRequest<Record<string, unknown>>(
-		'/public/invitations/' + encodeURIComponent(token) + '/accept',
-		{
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({}),
-		},
-	);
-	if (!response.ok) {
-		const detail = body ? JSON.stringify(body) : await response.text();
-		return { ok: false, detail: `accept ${response.status}: ${detail}` };
+	let client = new ProvisionHttpClient(apiUrl, origin, apiUrl);
+	const post = <T>(path: string, input: unknown) => client.jsonRequest<T>(path, {
+		method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
+	});
+	// The invitation link token identifies the claim; the contact is not sent.
+	const verify = (value: string) => post<{ claim: string; action: string }>('/public/invitation-claims/verify', { token: value });
+	let review = await verify(code);
+	if (!review.response.ok && options.refreshToken) {
+		const replacement = await options.refreshToken();
+		if (replacement) review = await verify(replacement);
 	}
-	await client.jsonRequest<OnboardingAccountStatusResponse>(
-		'/core/onboarding/complete-wizard',
-		{
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({}),
-		},
-	).catch(() => null);
-	return { ok: true };
-}
-
-export async function acceptInvitationToken(
-	client: ProvisionHttpClient,
-	token: string,
-): Promise<boolean> {
-	return (await acceptInvitationTokenDetailed(client, token)).ok;
-}
-
-export async function acceptInvitationTokenWithRetry(
-	apiUrl: string,
-	appOrigin: string,
-	email: string,
-	password: string,
-	name: string,
-	token: string,
-	options: AcceptInvitationTokenOptions = {},
-): Promise<AcceptInvitationResult> {
-	try {
-		await signUpAccount(apiUrl, appOrigin, email, password, name);
+	if (!review.body?.claim) return { ok: false, detail: 'Invitation verification failed' };
+	let termsAcceptance;
+	if (review.body.action === 'sign_in') client = await signInAccount(apiUrl, origin, email, password);
+	else if (review.body.action === 'register') {
+		const terms = await client.jsonRequest<{ enforced: boolean; document?: { version: string; locale: string } }>('/auth/edaya/terms?locale=en');
+		if (terms.body?.enforced && terms.body.document)
+			termsAcceptance = { version: terms.body.document.version, locale: terms.body.document.locale, accepted: true };
 	}
-	catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		if (!/already exists|USER_ALREADY_EXISTS/i.test(message)) {
-			return { ok: false, detail: `sign-up: ${message}` };
-		}
-	}
-
-	let client: ProvisionHttpClient;
-	try {
-		client = await signInAccount(apiUrl, appOrigin, email, password);
-	}
-	catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		return { ok: false, detail: `sign-in: ${message}` };
-	}
-
-	let currentToken = token;
-	for (let attempt = 0; attempt < 2; attempt++) {
-		const result = await acceptInvitationTokenDetailed(client, currentToken);
-		if (result.ok) {
-			return result;
-		}
-
-		if (attempt === 0 && options.refreshToken) {
-			const freshToken = await options.refreshToken();
-			if (freshToken && freshToken !== currentToken) {
-				currentToken = freshToken;
-				continue;
-			}
-		}
-
-		return result;
-	}
-
-	return { ok: false, detail: 'accept failed after token refresh' };
+	const completed = await post<{ state: string }>('/public/invitation-claims/complete', { claim: review.body.claim, requestId: crypto.randomUUID(), termsAcceptance });
+	return { ok: completed.body?.state === 'accepted', detail: completed.response.ok ? undefined : `Invitation completion HTTP ${completed.response.status}` };
 }
 
 export async function ensureSecondaryAuthAccount(
@@ -401,7 +345,7 @@ export async function activateTeacherSecondaryAccount(
 		return { ok: false, detail: 'no invitation token' };
 	}
 
-	return acceptInvitationTokenWithRetry(apiUrl, appOrigin, email, password, name, token);
+	return acceptInvitationCodeWithRetry(apiUrl, appOrigin, email, password, name, token);
 }
 
 async function authenticateAccount(client: ProvisionHttpClient, email: string): Promise<string> {

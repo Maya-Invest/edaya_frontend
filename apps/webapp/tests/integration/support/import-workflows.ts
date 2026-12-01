@@ -30,8 +30,9 @@ export async function exerciseImport(page: Page, base: string, type: keyof typeo
     const rows: Row[] = [];
     const pageSize = 100;
     for (let offset = 0; ; offset += pageSize) {
+      // The school comes from the request scope; not every entity has a schoolId field.
       const data = await request(`/core/entities/${entity}/list`, {
-        schoolId, ...filters, $limit: pageSize, $offset: offset,
+        ...filters, $limit: pageSize, $offset: offset,
         $orderBy: [{ field: 'id', direction: 'asc' }],
       });
       const pageRows: Row[] = Array.isArray(data) ? data : (data as { items: Row[] }).items;

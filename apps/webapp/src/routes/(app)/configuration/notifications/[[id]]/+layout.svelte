@@ -34,7 +34,7 @@
 	<NotificationTemplateDrawer
 		{templateKey}
 		loading={!templateKey}
-		unavailable={!notificationsPage.document}
+		unavailable={!notificationsPage.settings}
 		onClose={closeDetail}
 	>
 		{@render children()}

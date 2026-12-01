@@ -7,7 +7,6 @@
 		permission,
 		classId,
 		subject,
-		activityId,
 		studentId,
 		gradeLevelId,
 		subjectId,
@@ -17,7 +16,6 @@
 		permission: PermissionCode;
 		classId?: string;
 		subject?: string;
-		activityId?: string;
 		studentId?: string;
 		gradeLevelId?: string;
 		subjectId?: string;
@@ -27,7 +25,7 @@
 		children?: Snippet<[{ disabled: boolean; title?: string }]>;
 	} = $props();
 
-	const allowed = $derived(hasPermission(permission, { classId, subject, activityId, studentId, gradeLevelId, subjectId, assessmentId }));
+	const allowed = $derived(hasPermission(permission, { classId, subject, studentId, gradeLevelId, subjectId, assessmentId }));
 </script>
 
 {#if allowed}

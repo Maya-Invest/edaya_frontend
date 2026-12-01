@@ -11,11 +11,7 @@ export async function upsertStudentHealthProfileMutation(input: {
 	id?: string;
 	studentId: string;
 	allergies?: string | null;
-	medicalConditions?: string | null;
-	medications?: string | null;
-	clinicalNotes?: string | null;
 	bloodType?: string | null;
-	lastVisit?: string | null;
 	emergencyProtocols?: string | null;
 	successMessage?: string;
 }): Promise<HealthProfile | null> {

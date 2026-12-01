@@ -3,14 +3,15 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
+	import SelectField from '$lib/components/ui/SelectField.svelte';
 	import { lang, t } from '$lib/i18n';
 	import { getDirtyWork } from '$lib/interaction/dirty-work.svelte';
 	import TestOtpPanel from '$testOtpPanel';
 	import { onMount, onDestroy, tick, untrack } from 'svelte';
 	import { PasswordlessPanelState, completePasswordlessSignIn } from './passwordless-panel-state.svelte';
 
-	let { email = $bindable(''), active = true, invitationToken, recoveryEligible = $bindable(false), apiConnected = true, onComplete = completePasswordlessSignIn, enroll = false, link = false, guard = false, onReauthenticationRequired }:
-		{ email?: string; active?: boolean; invitationToken?: string; recoveryEligible?: boolean; apiConnected?: boolean; onComplete?: () => Promise<unknown>; enroll?: boolean; link?: boolean; guard?: boolean; onReauthenticationRequired?: () => void } = $props();
+	let { email = $bindable(''), active = true, recoveryEligible = $bindable(false), apiConnected = true, onComplete = completePasswordlessSignIn, enroll = false, link = false, guard = false, onReauthenticationRequired }:
+		{ email?: string; active?: boolean; recoveryEligible?: boolean; apiConnected?: boolean; onComplete?: () => Promise<unknown>; enroll?: boolean; link?: boolean; guard?: boolean; onReauthenticationRequired?: () => void } = $props();
 	const phoneInput = $derived(/^[+\d(]/.test(email.trim()) && !email.includes('@'));
 	let container: HTMLDivElement;
 	const flow = new PasswordlessPanelState();
@@ -74,7 +75,7 @@
 		await onComplete();
 	}
 	function submit() {
-		void flow.submit({ email, invitationToken, locale: $lang, recoveryEligible, enroll, link, onComplete: completed });
+		void flow.submit({ email, locale: $lang, recoveryEligible, enroll, link, onComplete: completed });
 	}
 </script>
 
@@ -91,9 +92,15 @@
 			submit();
 		}} aria-busy={flow.busy}>
 			{#if flow.state === 'form' && !enroll}
-				<Label for={`${uid}-identifier`}>{$t(flow.phoneAvailable ? 'auth.contactLabel' : 'auth.emailLabel')}</Label>
-				<Input data-testid="auth-identifier" id={`${uid}-identifier`} type="text" inputmode="email" bind:value={email} autocomplete="username" autocapitalize="none" spellcheck={false} required disabled={flow.busy || !!flow.retryRequest} />
+				<Label for={`${uid}-identifier`}>{$t(flow.phoneAvailable ? flow.emailAvailable ? 'auth.contactLabel' : 'auth.phoneLabel' : 'auth.emailLabel')}</Label>
+				<Input data-testid="auth-identifier" id={`${uid}-identifier`} type="text" inputmode={flow.phoneAvailable && !flow.emailAvailable ? 'tel' : 'email'} bind:value={email} autocomplete="username" autocapitalize="none" spellcheck={false} required disabled={flow.busy || !!flow.retryRequest} />
 				{#if flow.phoneAvailable && phoneInput}<p class="text-xs text-muted-foreground">{$t('auth.phoneCountryHint')}</p>{/if}
+				{#if phoneInput && flow.eligiblePhoneMethods(email).length > 1}
+					<Label for={`${uid}-phone-method`}>{$t('auth.deliveryMethod')}</Label>
+					<SelectField id={`${uid}-phone-method`} bind:value={flow.phoneMethod} disabled={flow.busy || !!flow.retryRequest}>
+						{#each flow.eligiblePhoneMethods(email) as method (method)}<option value={method}>{method === 'sms' ? 'SMS' : 'WhatsApp'}</option>{/each}
+					</SelectField>
+				{/if}
 				{#if link}<label class="flex gap-2 text-sm"><input type="checkbox" bind:checked={recoveryEligible} />{$t('auth.recoveryEligible')}</label>{/if}
 			{:else if flow.state === 'registration_required'}
 				<p data-step-focus tabindex="-1">{$t('auth.noEmailAccount')}</p>
@@ -124,7 +131,16 @@
 			flow.code = '';
 		}}>{$t(flow.recovery ? 'auth.useAuthenticator' : 'auth.useRecoveryCode')}</Button>{/if}
 		{#if flow.state === 'primary_required' && !flow.retryRequest}
-			<TestOtpPanel primary={flow.primary} busy={flow.busy} now={flow.now + flow.clockOffset} />
+			<TestOtpPanel
+				primary={flow.primary}
+				busy={flow.busy}
+				now={flow.now + flow.clockOffset}
+				onCode={code => (flow.code = code)}
+				onClear={(code) => {
+					if (flow.code === code)
+						flow.code = '';
+				}}
+			/>
 			<p class="text-sm text-muted-foreground">{$t(`auth.delivery.${flow.primary?.channel ?? 'email'}`)}</p>
 			<p class="text-sm">{$t('auth.latestCode')}</p>
 			{#if flow.primary?.delivery === 'failed' || flow.primary?.delivery === 'uncertain'}<p role="status" class="text-sm">{$t(`auth.delivery.${flow.primary.delivery}`)}</p>{/if}
@@ -133,6 +149,7 @@
 			<div class="flex flex-wrap gap-2">
 				<Button data-testid="auth-resend" variant="link" disabled={!flow.canResend} onclick={() => void flow.resend('resend', completed)}>{$t('auth.resendCode')}</Button>
 				{#if flow.primary?.actions.sms}<Button data-testid="auth-sms" variant="link" disabled={!flow.canSms} onclick={() => void flow.resend('sms', completed)}>{$t('auth.sendBySms')}</Button>{/if}
+				{#if flow.primary?.alternatives?.includes('whatsapp')}<Button data-testid="auth-whatsapp" variant="link" disabled={!flow.canSwitch('whatsapp')} onclick={() => void flow.resend('whatsapp', completed)}>{$t('auth.sendByWhatsapp')}</Button>{/if}
 				<Button data-testid="auth-change-contact" variant="link" disabled={flow.busy} onclick={() => flow.reset()}>{$t('auth.changeContact')}</Button>
 			</div>
 		{/if}

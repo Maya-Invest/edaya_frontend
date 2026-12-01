@@ -130,25 +130,6 @@ export const ROUTE_MODAL_CATALOG = [
 		modalNames: ['form', 'delete-assignment'],
 	},
 	{
-		routeFamily: 'school-activities-list',
-		pathnamePattern: /^\/school\/activities\/?$/,
-		modalNames: ['create'],
-	},
-	{
-		routeFamily: 'school-activities-detail',
-		pathnamePattern:
-			/^\/school\/activities\/[^/]+(?:\/(?:profile|classes|students))?\/?$/,
-		modalNames: [
-			'create',
-			'edit',
-			'delete',
-			'link-classes',
-			'unlink-class',
-			'add-students',
-			'remove-enrollment',
-		],
-	},
-	{
 		routeFamily: 'school-announcements-list',
 		pathnamePattern: /^\/school\/announcements\/?$/,
 		modalNames: ['create'],
@@ -169,7 +150,6 @@ export const ROUTE_MODAL_CATALOG = [
 		modalNames: [
 			'create',
 			'edit',
-			'assign-moderator',
 			'schedule',
 			'open',
 			'close',
@@ -301,12 +281,17 @@ export const ROUTE_MODAL_CATALOG = [
 	{
 		routeFamily: 'configuration-notifications-list',
 		pathnamePattern: /^\/configuration\/notifications\/?$/,
-		modalNames: ['reset-all'],
+		modalNames: ['phone-policy', 'school-language'],
 	},
 	{
 		routeFamily: 'configuration-notifications-detail',
 		pathnamePattern: /^\/configuration\/notifications\/[^/]+\/?$/,
-		modalNames: ['edit', 'reset-key', 'reset-all'],
+		modalNames: ['edit', 'phone-policy', 'school-language'],
+	},
+	{
+		routeFamily: 'configuration-family-feedback-templates',
+		pathnamePattern: /^\/configuration\/family-feedback-templates\/?$/,
+		modalNames: ['create', 'edit', 'archive'],
 	},
 	{
 		routeFamily: 'configuration-discipline',

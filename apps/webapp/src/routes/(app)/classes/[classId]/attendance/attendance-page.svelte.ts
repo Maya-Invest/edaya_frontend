@@ -4,6 +4,7 @@ import type { AttendanceDay } from '$lib/types/school';
 import type { SessionAttendanceRow, SessionAttendanceStatus } from '$lib/types/session-detail';
 import type { AttendancePageSlice } from './lib/attendance-helpers';
 import { academicContext } from '$lib/academic/context.svelte';
+import { dailyAttendanceSheetId, recordAttendanceMarks } from '$lib/api/attendance-call';
 import { findAttendanceDayForDate, loadAttendanceRoster } from '$lib/api/attendance-data';
 import { requestDocumentIssuanceMutation } from '$lib/api/mutations/documents.mutations';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
@@ -174,7 +175,7 @@ export class AttendancePageState {
 				return null;
 			}
 			const day: AttendanceDay = {
-				id: `${classId}:${date}`,
+				id: dailyAttendanceSheetId(classId, date),
 				classId,
 				date,
 				label: get(t)('attendanceDay.dailyRollCall'),
@@ -183,12 +184,7 @@ export class AttendancePageState {
 			};
 			const previous = this.slice;
 			const result = await runAttendanceRouteMutation({
-				request: () => client.commands.recordClassDailyAttendance({
-					classGroupId: classId,
-					date,
-					attendanceByStudent,
-					createdAt: nowIso(),
-				}),
+				request: () => recordAttendanceMarks(client, { kind: 'daily', classGroupId: classId, date }, attendanceByStudent, { newCallOnly: true }),
 				apply: () => {
 					this.slice = { classId, attendanceDays: [day, ...this.daysFor(classId)].sort((a, b) => b.date.localeCompare(a.date)) };
 				},

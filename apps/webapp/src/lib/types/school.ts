@@ -38,7 +38,7 @@ export interface Student {
 	initials: string;
 	photoUrl?: string | null;
 	photoAttachmentId?: string | null;
-	/** Empty when the student has no linked account / invitation email. */
+	/** Optional student contact email. */
 	email: string;
 	birthdate: string;
 	identifier?: string | null;
@@ -100,7 +100,7 @@ export interface CatalogChapter {
 	estimatedHours?: number | null;
 }
 
-export type PlanningEventKind = 'lesson' | 'homework-due' | 'assessment' | 'activity';
+export type PlanningEventKind = 'lesson' | 'homework-due' | 'assessment';
 
 export type PlanningOccurrenceStatus = 'pending' | 'completed' | 'cancelled';
 
@@ -131,14 +131,13 @@ export type TimetableScheduleDay
 		| 'saturday'
 		| 'sunday';
 
-export type TimetableScheduleKind = 'lesson' | 'activity';
+export type TimetableScheduleKind = 'lesson';
 
 export interface TimetableSchedule {
 	id: string;
 	classId: string;
 	scheduleKind: TimetableScheduleKind;
 	classSubjectId?: string;
-	activityId?: string;
 	title: string;
 	isRecurring: boolean;
 	dayOfWeek?: TimetableScheduleDay;
@@ -150,7 +149,6 @@ export interface TimetableSchedule {
 }
 
 export interface AssessmentResultRow {
-	mentionId?: string | null;
 	calculation?: components['schemas']['AssessmentResult']['calculation'];
 	designation?: 'scored' | 'absent' | 'exempt' | null;
 	id: string;
@@ -275,21 +273,13 @@ export interface Teacher {
 	subjectId?: string | null;
 }
 
-export type ChronicCondition = string;
-
 export interface HealthRecord {
-	medicalConditionsText?: string;
 	allergiesText?: string;
-	medicationsText?: string;
 	emergencyProtocols?: string;
 	id?: string;
 	studentId: string;
 	bloodType: string;
 	allergies: string[];
-	medications: string[];
-	chronicConditions: ChronicCondition[];
-	lastVisit: string;
-	notes: string;
 }
 
 export type IncidentKind = 'positive' | 'minor_infraction' | 'major_infraction' | 'emergency';
@@ -380,7 +370,7 @@ export interface AbsenceRecord {
 	date: string;
 	time: string;
 	subject: string;
-	eventType: 'Cours' | 'Évaluation' | 'Activité';
+	eventType: 'Cours' | 'Évaluation';
 	reason?: string;
 }
 
@@ -585,35 +575,6 @@ export interface PedagogicalNote {
 	authorId: string;
 	category: 'Comportement' | 'Travail' | 'Progression' | 'Encouragement';
 	content: string;
-}
-
-export type ActivityEnrollmentStatus = 'approved' | 'pending' | 'denied';
-
-export interface ActivityEnrollment {
-	id: string;
-	studentId: string;
-	status: ActivityEnrollmentStatus;
-}
-
-export interface ClassActivityEnrollment {
-	id: string;
-	classGroupId: string;
-}
-
-export interface Activity {
-	shortName?: string;
-	id: string;
-	name: string;
-	category: 'Sport' | 'Arts' | 'Science' | 'Language' | 'Wellbeing';
-	coach: string;
-	schedule: string;
-	participants: number;
-	capacity: number;
-	description: string;
-	startDate: string;
-	endDate: string;
-	enrollments: ActivityEnrollment[];
-	classEnrollments: ClassActivityEnrollment[];
 }
 
 export interface Resource {

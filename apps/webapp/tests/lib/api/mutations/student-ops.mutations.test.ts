@@ -2,47 +2,39 @@ import { describe, expect, it } from 'bun:test';
 import { studentHealthProfileCommand } from '$lib/api/mutations/student-ops.payload';
 
 describe('studentHealthProfileCommand', () => {
-	it('omits createdAt/updatedAt and normalizes lastVisit to ISO', () => {
+	it('sends only emergency information fields and omits timestamps', () => {
 		const payload = studentHealthProfileCommand({
 			id: 'shp-s1',
 			studentId: 's1',
 			bloodType: 'A+',
 			allergies: 'Pollen',
-			medicalConditions: 'Asthme',
-			medications: 'Ventoline',
-			clinicalNotes: 'Note',
-			lastVisit: '2026-02-14',
+			emergencyProtocols: 'Call parents and administer EpiPen if needed',
 		});
 
-		expect(payload).toMatchObject({
+		expect(payload).toEqual({
 			id: 'shp-s1',
 			studentId: 's1',
 			bloodType: 'A+',
 			allergies: 'Pollen',
-			medicalConditions: 'Asthme',
-			medications: 'Ventoline',
-			clinicalNotes: 'Note',
+			emergencyProtocols: 'Call parents and administer EpiPen if needed',
 		});
 		expect(payload).not.toHaveProperty('updatedAt');
 		expect(payload).not.toHaveProperty('createdAt');
-		expect(typeof payload.lastVisit).toBe('string');
-		expect(payload.lastVisit).toMatch(/^2026-02-14T/);
+		expect(payload).not.toHaveProperty('medicalConditions');
+		expect(payload).not.toHaveProperty('medications');
+		expect(payload).not.toHaveProperty('clinicalNotes');
+		expect(payload).not.toHaveProperty('lastVisit');
 	});
 
-	it('sends null lastVisit when the date is invalid or empty', () => {
+	it('derives the default health profile id and defaults omitted fields to null', () => {
 		expect(studentHealthProfileCommand({
 			studentId: 's2',
-			lastVisit: 'not-a-date',
-		})).toMatchObject({
+		})).toEqual({
 			id: 'shp-s2',
-			lastVisit: null,
-		});
-
-		expect(studentHealthProfileCommand({
 			studentId: 's2',
-			lastVisit: null,
-		})).toMatchObject({
-			lastVisit: null,
+			bloodType: null,
+			allergies: null,
+			emergencyProtocols: null,
 		});
 	});
 });

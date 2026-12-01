@@ -64,10 +64,10 @@ describe('school-life data loading', () => {
 			}]),
 			listEnvelope([{
 				id: 'att-1',
+				schoolId: SEED_SCHOOL_ID,
+				sheetId: 'lesson:ls-1',
 				studentId: 'student-1',
-				lessonSessionId: 'ls-1',
 				status: 'absent',
-				date: '2026-06-01',
 				justificationStatus: 'none',
 			}]),
 			listEnvelope([{
@@ -84,8 +84,8 @@ describe('school-life data loading', () => {
 		expect(entityListRequests(requests, 'lesson-sessions')[0]?.body).toEqual(paged({
 			classGroupId: { $in: [classGroupId] },
 		}));
-		expect(entityListRequests(requests, 'attendance')[0]?.body).toEqual(paged({
-			lessonSessionId: { $in: ['ls-1'] },
+		expect(entityListRequests(requests, 'attendance-records')[0]?.body).toEqual(paged({
+			sheetId: { $in: ['lesson:ls-1'] },
 			status: 'absent',
 		}));
 		expect(entityListRequests(requests, 'class-subjects')[0]?.body).toEqual(paged({

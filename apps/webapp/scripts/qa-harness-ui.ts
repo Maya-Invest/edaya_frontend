@@ -298,9 +298,6 @@ export function resolveCreateButtonPatterns(action: string, endpoint: string): R
 	if (endpointLower.includes('/school/events')) {
 		push(/add incident|ajouter un incident/i);
 	}
-	if (endpointLower.includes('/school/activities')) {
-		push(/add activity|ajouter une activité/i);
-	}
 	if (endpointLower.includes('/school/announcements')) {
 		push(/add announcement|ajouter une annonce/i);
 	}
@@ -358,9 +355,6 @@ export function resolveCreateButtonPatterns(action: string, endpoint: string): R
 	}
 	if (/incident/.test(actionLower)) {
 		push(/add incident|ajouter un incident/i);
-	}
-	if (/activit/.test(actionLower)) {
-		push(/add activity|ajouter une activité/i);
 	}
 	if (/annonce/.test(actionLower)) {
 		push(/add announcement|ajouter une annonce/i);
@@ -920,7 +914,7 @@ export async function fillClassCreateDialog(
 }
 
 /**
- * StudentCreateModal — requires classGroupId; invite email required when checkbox is checked.
+ * Student creation requires a class selection.
  * Uses bits-ui Select (combobox) when classes exist; otherwise fails fast with a clear message.
  */
 export async function selectComboboxOption(
@@ -969,14 +963,6 @@ export async function fillStudentCreateDialog(
 		}
 		else {
 			await selectComboboxOption(page, classTrigger);
-		}
-	}
-
-	const inviteCheckbox = dialog.locator('#student-send-invite');
-	if (await inviteCheckbox.isVisible().catch(() => false)) {
-		const checked = await inviteCheckbox.isChecked().catch(() => true);
-		if (checked) {
-			await inviteCheckbox.click();
 		}
 	}
 
@@ -1232,19 +1218,6 @@ export async function fillReportCardDefinitionDialog(
 		}
 		await page.waitForTimeout(200);
 	}
-}
-
-/** Activity create — name, coach, and description are required (dates default to today). */
-export async function fillActivityCreateDialog(
-	page: Page,
-	options: { name: string; coach?: string; description?: string } = { name: 'E2E-Activity' },
-): Promise<void> {
-	const dialog = page.getByRole('dialog');
-	await dialog.locator('input').first().fill(options.name);
-	const coachInput = dialog.locator('input:not([type="number"]):not([type="date"])').nth(1);
-	await coachInput.fill(options.coach ?? 'E2E Coach');
-	await dialog.locator('textarea').first().fill(options.description ?? 'E2E activity description');
-	await waitForSubmitEnabled(page);
 }
 
 export async function fillIncidentTitle(page: Page, title: string): Promise<boolean> {

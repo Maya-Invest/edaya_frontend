@@ -45,7 +45,7 @@ function owner() {
 	grading.adopt('class', structuredClone(server));
 	return { state, grading, navigate: (path: string) => { url = new URL(path, url); } };
 }
-const draft = { score: '12', mentionId: '', designation: 'scored' as const };
+const draft = { score: '12', designation: 'scored' as const };
 beforeEach(() => { allowed = true; failWrite = false; failRead = false; wait = undefined; readWait = undefined; server = marksReview(); requests.length = 0; errors.length = 0; academic.yearId = 'year'; academic.scopeGeneration = 0; });
 test('entry needs exact authorized assessment, student, draft status and nonpublished result', async () => {
 	const { state, grading } = owner(); const snapshot = structuredClone(server);

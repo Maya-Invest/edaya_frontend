@@ -1,7 +1,8 @@
 import type { PageQueryRequest } from '$lib/queries/page-status';
 import type { NotificationsPageState } from '../notifications-page.svelte';
+import type { NotificationsPageSlice } from './notifications-helpers';
 import { academicContext } from '$lib/academic/context.svelte';
-import { fetchSchoolNotificationTemplates } from '$lib/api/notification-templates-data';
+import { fetchSchoolNotificationConfiguration } from '$lib/api/notification-templates-data';
 import { authSession } from '$lib/auth/session.svelte';
 import { resolvePageLoad } from '$lib/queries/page-status';
 import { emptyNotificationsSlice } from './notifications-helpers';
@@ -10,14 +11,14 @@ function resolveSchoolId(): string | null {
 	return authSession.schoolId ?? academicContext.schools[0]?.id ?? null;
 }
 
-export async function loadNotificationsSlice() {
+export async function loadNotificationsSlice(): Promise<NotificationsPageSlice> {
 	const schoolId = resolveSchoolId();
 	if (!schoolId) {
 		return emptyNotificationsSlice();
 	}
 
-	const document = await fetchSchoolNotificationTemplates(schoolId);
-	return { schoolId, document };
+	const configuration = await fetchSchoolNotificationConfiguration();
+	return { schoolId, settings: configuration.settings, availability: configuration.availability ?? null };
 }
 
 export function queryNotificationsListPage(state: NotificationsPageState) {
@@ -29,7 +30,7 @@ export function queryNotificationsListPage(state: NotificationsPageState) {
 			state.applySlice(data);
 			return data;
 		},
-		hasItems: data => Boolean(data.document),
-		errorMessage: 'Unable to load notification templates.',
+		hasItems: data => Boolean(data.settings),
+		errorMessage: 'Unable to load notification settings.',
 	}, request);
 }

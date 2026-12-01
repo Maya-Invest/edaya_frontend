@@ -46,6 +46,7 @@ export interface BootstrapSessionOptions {
 	silent?: boolean;
 	/** A direct staff workspace visit also needs the authorized academic catalog. */
 	warmStaffShell?: boolean;
+	preferredStaffSchoolId?: string;
 }
 
 export async function bootstrapSession(
@@ -126,7 +127,8 @@ async function runBootstrapSession(
 		const staffMemberships = staffMembershipsFromProfiles(profiles.profiles);
 		authSession.setStaffMemberships(staffMemberships);
 
-		const selectedStaff = pickStaffMembership(staffMemberships, auth.user.id);
+		const selectedStaff = staffMemberships.find(membership => membership.schoolId === options.preferredStaffSchoolId)
+			?? pickStaffMembership(staffMemberships, auth.user.id);
 		if (selectedStaff) {
 			persistSelectedSchoolId(auth.user.id, selectedStaff.schoolId);
 			authSession.selectStaffMembership(selectedStaff);

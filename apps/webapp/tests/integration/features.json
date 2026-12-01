@@ -470,41 +470,6 @@
     "action": "Créer / éditer événement"
   },
   {
-    "id": "web.scenario.0064",
-    "feature": "web.school.activities",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities",
-    "action": "Liste — filtres catégorie"
-  },
-  {
-    "id": "web.scenario.0065",
-    "feature": "web.school.activities",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities",
-    "action": "Créer / éditer activité"
-  },
-  {
-    "id": "web.scenario.0066",
-    "feature": "web.school.activities.id.profile",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities/[id]/profile",
-    "action": "Onglet profil"
-  },
-  {
-    "id": "web.scenario.0067",
-    "feature": "web.school.activities.id.students",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities/[id]/students",
-    "action": "Onglet participants"
-  },
-  {
-    "id": "web.scenario.0068",
-    "feature": "web.school.activities.id.classes",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities/[id]/classes",
-    "action": "Onglet classes liées"
-  },
-  {
     "id": "web.scenario.0069",
     "feature": "web.school.announcements",
     "module": "École",
@@ -573,13 +538,6 @@
     "module": "École",
     "endpoint": "http://localhost:5173/school/family-feedback/[id]/setup",
     "action": "Éditer calendrier"
-  },
-  {
-    "id": "web.scenario.0079",
-    "feature": "web.school.family.feedback.id.setup",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/family-feedback/[id]/setup",
-    "action": "Désigner modérateur"
   },
   {
     "id": "web.scenario.0080",
@@ -1892,34 +1850,6 @@
     "action": "Navigation directe — contenu visible"
   },
   {
-    "id": "web.scenario.0276",
-    "feature": "web.school.activities",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities",
-    "action": "Navigation directe — contenu visible"
-  },
-  {
-    "id": "web.scenario.0277",
-    "feature": "web.school.activities.id.classes",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities/[id]/classes",
-    "action": "Navigation directe — contenu visible"
-  },
-  {
-    "id": "web.scenario.0278",
-    "feature": "web.school.activities.id.students",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities/[id]/students",
-    "action": "Navigation directe — contenu visible"
-  },
-  {
-    "id": "web.scenario.0279",
-    "feature": "web.school.activities.id.profile",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities/[id]/profile",
-    "action": "Navigation directe — contenu visible"
-  },
-  {
     "id": "web.scenario.0280",
     "feature": "web.school.staff",
     "module": "École",
@@ -1982,14 +1912,6 @@
     "feature": "web.school.teachers.id",
     "module": "École",
     "endpoint": "http://localhost:5173/school/teachers/[id]",
-    "action": "Redirect — cible attendue",
-    "coverage": "loader"
-  },
-  {
-    "id": "web.scenario.0290",
-    "feature": "web.school.activities.id",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities/[id]",
     "action": "Redirect — cible attendue",
     "coverage": "loader"
   },
@@ -2123,13 +2045,6 @@
     "action": "Modal deep-link ?modal=edit"
   },
   {
-    "id": "web.scenario.0308",
-    "feature": "web.school.activities",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities?modal=create",
-    "action": "Modal deep-link ?modal=create"
-  },
-  {
     "id": "web.scenario.0309",
     "feature": "web.school.announcements",
     "module": "École",
@@ -2261,13 +2176,6 @@
     "module": "École",
     "endpoint": "http://localhost:5173/school/family-feedback/[id]/setup?modal=edit",
     "action": "Modal deep-link ?modal=edit"
-  },
-  {
-    "id": "web.scenario.0328",
-    "feature": "web.school.family.feedback.id.setup",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/family-feedback/[id]/setup?modal=assign-moderator",
-    "action": "Modal deep-link ?modal=assign-moderator"
   },
   {
     "id": "web.scenario.0329",
@@ -2469,8 +2377,8 @@
     "id": "web.scenario.0358",
     "feature": "web.configuration.notifications",
     "module": "Configuration",
-    "endpoint": "http://localhost:5173/configuration/notifications?modal=reset-all",
-    "action": "Modal deep-link ?modal=reset-all"
+    "endpoint": "http://localhost:5173/configuration/notifications?modal=phone-policy",
+    "action": "Modal deep-link ?modal=phone-policy"
   },
   {
     "id": "web.scenario.0359",
@@ -2481,10 +2389,10 @@
   },
   {
     "id": "web.scenario.0360",
-    "feature": "web.configuration.notifications.id",
+    "feature": "web.configuration.notifications",
     "module": "Configuration",
-    "endpoint": "http://localhost:5173/configuration/notifications/[id]?modal=reset-key",
-    "action": "Modal deep-link ?modal=reset-key"
+    "endpoint": "http://localhost:5173/configuration/notifications?modal=school-language",
+    "action": "Modal deep-link ?modal=school-language"
   },
   {
     "id": "web.scenario.0361",
@@ -2548,13 +2456,6 @@
     "module": "École",
     "endpoint": "http://localhost:5173/school/calendar",
     "action": "Sidebar — lien school.calendar accessible"
-  },
-  {
-    "id": "web.scenario.0371",
-    "feature": "web.school.activities",
-    "module": "École",
-    "endpoint": "http://localhost:5173/school/activities",
-    "action": "Sidebar — lien school.activities accessible"
   },
   {
     "id": "web.scenario.0372",
@@ -2956,5 +2857,54 @@
     "module": "Classes",
     "endpoint": "http://localhost:5173/classes/[classId]/students/[id]/profile?modal=change-status",
     "action": "Modal deep-link ?modal=change-status"
+  },
+  {
+    "id": "web.invitation.teacher.link",
+    "feature": "web.invitation",
+    "module": "Shell",
+    "endpoint": "http://localhost:5173/invite",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.family-feedback-templates.direct",
+    "feature": "web.configuration.family.feedback.templates",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/family-feedback-templates",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.family-feedback-templates.modal.create",
+    "feature": "web.configuration.family.feedback.templates",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/family-feedback-templates?modal=create",
+    "action": "Modal deep-link ?modal=create"
+  },
+  {
+    "id": "web.configuration.family-feedback-templates.sidebar",
+    "feature": "web.configuration.family.feedback.templates",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/family-feedback-templates",
+    "action": "Sidebar — lien config.familyFeedbackTemplates accessible"
+  },
+  {
+    "id": "web.configuration.notification-log.navigation",
+    "feature": "web.configuration.notification.log",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/notification-log",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.notification-log.record",
+    "feature": "web.configuration.notification.log.id",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/notification-log/[id]",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.configuration.notification-log.sidebar",
+    "feature": "web.configuration.notification.log",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/notification-log",
+    "action": "Sidebar — lien config.notificationLog accessible"
   }
 ]

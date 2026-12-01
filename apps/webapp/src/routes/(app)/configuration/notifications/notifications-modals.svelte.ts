@@ -3,7 +3,9 @@ import { getContext, setContext } from 'svelte';
 
 const NOTIFICATIONS_MODALS_KEY = Symbol('notifications-modals');
 
-export type NotificationModalsState = UrlSyncedModalsState<'edit' | 'reset-all' | 'reset-key'>;
+export const NOTIFICATION_MODALS = ['edit', 'phone-policy', 'school-language'] as const;
+
+export type NotificationModalsState = UrlSyncedModalsState<typeof NOTIFICATION_MODALS[number]>;
 
 export function setNotificationModals(modals: NotificationModalsState) {
 	setContext(NOTIFICATIONS_MODALS_KEY, modals);

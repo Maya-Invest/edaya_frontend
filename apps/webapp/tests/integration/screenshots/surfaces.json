@@ -72,6 +72,14 @@
     "identity": "owner"
   },
   {
+    "id": "view.configuration.family-feedback-templates",
+    "feature": "configuration",
+    "path": "/configuration/family-feedback-templates",
+    "title": "/configuration/family-feedback-templates",
+    "kind": "page",
+    "identity": "owner"
+  },
+  {
     "id": "view.configuration.other.discipline",
     "feature": "configuration",
     "path": "/configuration/other/discipline",
@@ -124,6 +132,14 @@
     "feature": "configuration",
     "path": "/configuration/notifications",
     "title": "/configuration/notifications",
+    "kind": "page",
+    "identity": "owner"
+  },
+  {
+    "id": "view.configuration.notification-log.record",
+    "feature": "configuration",
+    "path": "/configuration/notification-log/[id]",
+    "title": "/configuration/notification-log/[id]",
     "kind": "page",
     "identity": "owner"
   },
@@ -600,38 +616,6 @@
     "identity": "owner"
   },
   {
-    "id": "view.school.activities",
-    "feature": "school",
-    "path": "/school/activities",
-    "title": "/school/activities",
-    "kind": "page",
-    "identity": "owner"
-  },
-  {
-    "id": "view.school.activities.record.classes",
-    "feature": "school",
-    "path": "/school/activities/[id]/classes",
-    "title": "/school/activities/[id]/classes",
-    "kind": "page",
-    "identity": "owner"
-  },
-  {
-    "id": "view.school.activities.record.students",
-    "feature": "school",
-    "path": "/school/activities/[id]/students",
-    "title": "/school/activities/[id]/students",
-    "kind": "page",
-    "identity": "owner"
-  },
-  {
-    "id": "view.school.activities.record.profile",
-    "feature": "school",
-    "path": "/school/activities/[id]/profile",
-    "title": "/school/activities/[id]/profile",
-    "kind": "page",
-    "identity": "owner"
-  },
-  {
     "id": "view.school.staff",
     "feature": "school",
     "path": "/school/staff",
@@ -672,10 +656,18 @@
     "identity": "owner"
   },
   {
-    "id": "view.invite.token",
+    "id": "view.invite.code",
     "feature": "auth",
-    "path": "/invite/[token]",
-    "title": "/invite/[token]",
+    "path": "/invite",
+    "title": "Invitation info",
+    "kind": "page",
+    "identity": "anonymous"
+  },
+  {
+    "id": "view.invite.link",
+    "feature": "auth",
+    "path": "/invite/[role]/[token]",
+    "title": "Invitation link",
     "kind": "page",
     "identity": "anonymous"
   },
@@ -751,14 +743,6 @@
     "kind": "modal",
     "identity": "owner",
     "target": "calendarEventId"
-  },
-  {
-    "id": "view.school.activities.modal.create",
-    "feature": "school",
-    "path": "/school/activities?modal=create",
-    "title": "create · /school/activities",
-    "kind": "modal",
-    "identity": "owner"
   },
   {
     "id": "view.school.announcements.modal.create",
@@ -917,14 +901,6 @@
     "feature": "school",
     "path": "/school/family-feedback/[id]/setup?modal=edit",
     "title": "edit · /school/family-feedback/[id]/setup",
-    "kind": "modal",
-    "identity": "owner"
-  },
-  {
-    "id": "view.school.family-feedback.record.setup.modal.assign-moderator",
-    "feature": "school",
-    "path": "/school/family-feedback/[id]/setup?modal=assign-moderator",
-    "title": "assign-moderator · /school/family-feedback/[id]/setup",
     "kind": "modal",
     "identity": "owner"
   },
@@ -1153,10 +1129,18 @@
     "identity": "owner"
   },
   {
-    "id": "view.configuration.notifications.modal.reset-all",
+    "id": "view.configuration.notifications.modal.phone-policy",
     "feature": "configuration",
-    "path": "/configuration/notifications?modal=reset-all",
-    "title": "reset-all · /configuration/notifications",
+    "path": "/configuration/notifications?modal=phone-policy",
+    "title": "phone-policy · /configuration/notifications",
+    "kind": "modal",
+    "identity": "owner"
+  },
+  {
+    "id": "view.configuration.family-feedback-templates.modal.create",
+    "feature": "configuration",
+    "path": "/configuration/family-feedback-templates?modal=create",
+    "title": "create · /configuration/family-feedback-templates",
     "kind": "modal",
     "identity": "owner"
   },
@@ -1169,10 +1153,10 @@
     "identity": "owner"
   },
   {
-    "id": "view.configuration.notifications.record.modal.reset-key",
+    "id": "view.configuration.notifications.modal.school-language",
     "feature": "configuration",
-    "path": "/configuration/notifications/[id]?modal=reset-key",
-    "title": "reset-key · /configuration/notifications/[id]",
+    "path": "/configuration/notifications?modal=school-language",
+    "title": "school-language · /configuration/notifications",
     "kind": "modal",
     "identity": "owner"
   },

@@ -2,7 +2,6 @@
 	import type { FamilyFeedbackCampaignStatus } from '$lib/api/family-feedback-types';
 	import type { CampaignHistoryRow } from '../lib/family-feedback-history.svelte';
 	import { page } from '$app/stores';
-	import { academicContext } from '$lib/academic/context.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import FilterSelect from '$lib/components/ui/filter-select.svelte';
 	import InfiniteList from '$lib/components/ui/InfiniteList.svelte';
@@ -13,7 +12,7 @@
 	import { detailHref } from '$lib/detail-hrefs';
 	import { FAMILY_FEEDBACK_CAMPAIGN_MANAGE_PERMISSION } from '$lib/family-feedback/permissions';
 	import { FAMILY_FEEDBACK_STATUS_TONE } from '$lib/family-feedback/status';
-	import { t } from '$lib/i18n';
+	import { locale, t } from '$lib/i18n';
 	import { HeartHandshake, Plus } from '$lib/icons';
 	import { exportMatchingList } from '$lib/list/list-csv-export';
 	import { bindUrlModal, createUrlSyncedModals } from '$lib/modal/modal-state.svelte';
@@ -38,7 +37,10 @@
 
 	const statusKeys = ['all', 'draft', 'scheduled', 'open', 'closed', 'published', 'archived', 'cancelled'] as const;
 
-	const modals = createUrlSyncedModals({ allowed: ['create'], getUrl: () => $page.url });
+	const modals = createUrlSyncedModals<'create'>({
+		allowed: ['create'],
+		getUrl: () => $page.url,
+	});
 	$effect(() => {
 		modals.hydrate();
 	});
@@ -48,7 +50,7 @@
 		if (!value) {
 			return '—';
 		}
-		return new Date(value).toLocaleDateString('fr-FR', {
+		return new Date(value).toLocaleDateString($locale, {
 			day: '2-digit',
 			month: 'short',
 			year: 'numeric',
@@ -57,11 +59,6 @@
 
 	function statusLabel(value: FamilyFeedbackCampaignStatus) {
 		return $t(`familyFeedback.status.${value}`);
-	}
-
-	const periodLabels = $derived(new Map(academicContext.periods.map(period => [period.id, period.label])));
-	function periodLabel(campaign: CampaignHistoryRow) {
-		return periodLabels.get(campaign.academicPeriodId) ?? campaign.academicPeriodId;
 	}
 
 	function handleCreated(campaignId: string) {
@@ -93,7 +90,8 @@
 		title={$t('familyFeedback.count', { n: history.current?.total ?? 0 })}
 	>
 		{#snippet search()}
-			<ListSearchField onCommit={() => familyFeedbackPage.filters.syncNow()}
+			<ListSearchField
+				onCommit={() => familyFeedbackPage.filters.syncNow()}
 				bind:value={familyFeedbackPage.filters.values.q}
 				oninput={() => familyFeedbackPage.filters.scheduleSync()}
 			/>
@@ -114,7 +112,6 @@
 				{#snippet children({ disabled, title })}
 					<Button
 						size="sm"
-
 						{disabled}
 						{title}
 						onclick={() => modals.open('create')}
@@ -130,10 +127,12 @@
 				exportOnly
 				onExport={() => void exportMatchingList({
 					filename: 'family-feedback.csv',
-					headers: ['title', 'period', 'status', 'closesAt'],
+					headers: ['title', 'template', 'classes', 'progress', 'status', 'closesAt'],
 					loadAll: async () => (await history.export(familyFeedbackPage.filters.values)).map(campaign => [
 						campaign.title,
-						periodLabel(campaign),
+						campaign.templateTitle,
+						campaign.classCount,
+						`${campaign.completedSlotCount}/${campaign.eligibleSlotCount}`,
 						campaign.status,
 						campaign.closesAt ?? '',
 					]),
@@ -144,12 +143,14 @@
 
 	<FamilyFeedbackFormModal bind:open={createOpen.open} onCreated={handleCreated} />
 
-	<div class="overflow-hidden rounded-collection border border-border bg-card shadow-soft">
+	<div class="overflow-hidden rounded-collection border border-border bg-card">
 		<div
-			class="grid grid-cols-[1.8fr_1fr_1fr_0.9fr] gap-4 border-b border-border bg-secondary/40 px-4 py-2.5 font-sans tabular-nums text-[10px] uppercase tracking-wider text-muted-foreground"
+			class="grid grid-cols-[1.6fr_1.1fr_0.6fr_0.8fr_0.8fr_0.9fr] gap-4 border-b border-border bg-secondary/40 px-4 py-2.5 font-sans tabular-nums text-xs uppercase tracking-wider text-muted-foreground"
 		>
-			<span>{$t('familyFeedback.assignmentLabel')}</span>
-			<span>{$t('familyFeedback.periodLabel')}</span>
+			<span>{$t('familyFeedback.titleLabel')}</span>
+			<span>{$t('familyFeedback.templateLabel')}</span>
+			<span>{$t('familyFeedback.classesLabel')}</span>
+			<span>{$t('familyFeedback.progressLabel')}</span>
 			<span>{$t('familyFeedback.statusLabel')}</span>
 			<span class="text-right">{$t('familyFeedback.closesAtLabel')}</span>
 		</div>
@@ -169,18 +170,28 @@
 							data-campaign-id={campaign.id}
 							onclick={() => onSelect?.(campaign)}
 							class={cn(
-								'grid w-full grid-cols-[1.8fr_1fr_1fr_0.9fr] items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-secondary',
+								'grid w-full grid-cols-[1.6fr_1.1fr_0.6fr_0.8fr_0.8fr_0.9fr] items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-secondary',
 								isSelected && 'bg-primary/10',
 							)}
 						>
 							<div class="min-w-0">
 								<p class="truncate font-display text-sm font-semibold">{campaign.title}</p>
-								<p class="line-clamp-1 text-xs text-muted-foreground">{$t('familyFeedback.confidentiality')}</p>
+								<p class="line-clamp-1 text-xs text-muted-foreground">
+									{campaign.allowComment
+										? $t('familyFeedback.commentsEnabled')
+										: $t('familyFeedback.commentsDisabled')}
+								</p>
 							</div>
-							<span class="text-xs text-foreground/80">{periodLabel(campaign)}</span>
+							<span class="truncate text-xs text-foreground/80">{campaign.templateTitle}</span>
+							<span class="font-sans tabular-nums text-xs text-foreground/80">
+								{$t('familyFeedback.classesCount', { n: campaign.classCount })}
+							</span>
+							<span class="font-sans tabular-nums text-xs text-foreground/80">
+								{campaign.completedSlotCount} / {campaign.eligibleSlotCount}
+							</span>
 							<span
 								class={cn(
-									'inline-flex w-fit rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider',
+									'inline-flex w-fit rounded px-2 py-0.5 text-xs font-medium uppercase tracking-wider',
 									FAMILY_FEEDBACK_STATUS_TONE[campaign.status],
 								)}
 							>
@@ -203,7 +214,11 @@
 			</ul>
 		</InfiniteList>
 		{#if history.failed}
-			<Button variant="outline" onclick={() => history.failed === 'more' ? history.more() : history.refresh().catch(() => {})}>{$t('dataState.retry')}</Button>
+			<div class="p-4 text-center">
+				<Button variant="outline" onclick={() => history.failed === 'more' ? history.more() : history.refresh().catch(() => {})}>
+					{$t('dataState.retry')}
+				</Button>
+			</div>
 		{/if}
 	</div>
 </div>

@@ -84,9 +84,7 @@
 			return $t('value.notProvided');
 		if (row.designation === 'absent' || row.designation === 'exempt')
 			return $t(`marks.${row.designation}`);
-		if (row.originalEntry?.kind === 'mention')
-			return `${row.originalEntry.code} · ${row.originalEntry.label}`;
-		if (row.originalEntry?.kind === 'numeric')
+		if (row.originalEntry)
 			return `${row.originalEntry.value} / ${row.originalEntry.maximum}`;
 		return row.score != null ? `${row.score} · ${$t('reportCards.contextUnavailable')}` : $t('dataState.unavailable');
 	}

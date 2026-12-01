@@ -1,15 +1,28 @@
 [
-	{
-		"relation": [
-			"delegate_permission/common.handle_all_urls"
-		],
-		"target": {
-			"namespace": "android_app",
-			"package_name": "ca.mayainvest.edaya.guardian",
-			"sha256_cert_fingerprints": [
-				"C7:EF:EF:9F:FF:96:73:B6:AA:08:7E:AE:A5:77:F9:32:33:31:C9:A3:69:84:F2:B1:7E:E5:63:FF:1F:A0:0D:52",
-				"BE:3D:0F:4C:60:33:2E:A3:90:71:89:94:26:65:23:96:D8:A5:81:48:D1:69:83:A9:27:1F:E5:62:BC:22:2E:DB"
-			]
-		}
-	}
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ca.mayainvest.edaya.guardian",
+      "sha256_cert_fingerprints": [
+        "C7:EF:EF:9F:FF:96:73:B6:AA:08:7E:AE:A5:77:F9:32:33:31:C9:A3:69:84:F2:B1:7E:E5:63:FF:1F:A0:0D:52",
+        "BE:3D:0F:4C:60:33:2E:A3:90:71:89:94:26:65:23:96:D8:A5:81:48:D1:69:83:A9:27:1F:E5:62:BC:22:2E:DB"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ca.mayainvest.edaya.teacher",
+      "sha256_cert_fingerprints": [
+        "B4:91:4D:6B:0A:A9:52:EF:16:4C:21:73:2B:2B:A3:7E:53:31:A5:51:09:3A:EB:52:5A:EF:29:95:41:82:EF:2D",
+        "1E:C3:DC:DB:CE:B2:B5:5A:F5:73:26:DC:24:EA:CB:D8:52:78:BF:AA:8F:60:4D:77:AF:1B:3C:B3:7C:0C:0A:B5"
+      ]
+    }
+  }
 ]

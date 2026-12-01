@@ -4,6 +4,7 @@ import type { LucideIcon } from '$lib/icons';
 import type { NavItemDefinition } from '$lib/navigation/nav-catalog';
 import { academicContext } from '$lib/academic/context.svelte';
 import {
+	Activity,
 	AlertTriangle,
 	BadgeDollarSign,
 	BookOpen,
@@ -22,7 +23,6 @@ import {
 	Receipt,
 	Settings2,
 	Shield,
-	Sparkle,
 	Upload,
 	Users,
 	Wallet,
@@ -79,7 +79,6 @@ const SCHOOL_ICONS: Record<string, LucideIcon> = {
 	staff: GraduationCap,
 	teachers: BookOpen,
 	calendar: CalendarDays,
-	activities: Sparkle,
 	announcements: Mail,
 	familyFeedback: HeartHandshake,
 	events: AlertTriangle,
@@ -112,6 +111,8 @@ const CONFIG_ICONS: Record<string, LucideIcon> = {
 	other: List,
 	reportCards: FileSpreadsheet,
 	notificationTemplates: Mail,
+	notificationLog: Activity,
+	familyFeedbackTemplates: HeartHandshake,
 	permissionProfiles: Shield,
 	tools: Upload,
 };
@@ -125,7 +126,6 @@ const SCHOOL_ROUTES: Record<string, RouteId> = {
 	staff: '/(app)/school/staff/[[id]]',
 	teachers: '/(app)/school/teachers/[[id]]',
 	calendar: '/(app)/school/calendar',
-	activities: '/(app)/school/activities/[[id]]',
 	announcements: '/(app)/school/announcements/[[id]]',
 	familyFeedback: '/(app)/school/family-feedback/[[id]]',
 	events: '/(app)/school/events/[[id]]',
@@ -145,6 +145,8 @@ const CONFIG_ROUTES: Record<string, RouteId> = {
 	structure: '/(app)/configuration/structure',
 	gradeScales: '/(app)/configuration/grade-scales',
 	notificationTemplates: '/(app)/configuration/notifications',
+	notificationLog: '/(app)/configuration/notification-log/[[id]]',
+	familyFeedbackTemplates: '/(app)/configuration/family-feedback-templates',
 	other: '/(app)/configuration/other',
 	permissionProfiles: '/(app)/configuration/permission-profiles',
 	tools: '/(app)/configuration/tools',

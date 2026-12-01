@@ -205,8 +205,7 @@ function isEligiblePlanningSurface(
 		return event.kind === 'lesson' && event.status !== 'cancelled';
 	}
 	if (modal === 'cancel' || modal === 'reschedule') {
-		return (event.kind === 'lesson' || event.kind === 'activity')
-			&& event.status !== 'cancelled';
+		return event.kind === 'lesson' && event.status !== 'cancelled';
 	}
 	if (modal === 'attendance') {
 		return event.status !== 'cancelled';

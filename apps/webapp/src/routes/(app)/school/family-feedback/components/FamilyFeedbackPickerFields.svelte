@@ -4,16 +4,15 @@
 	import { untrack } from 'svelte';
 	import { getFamilyFeedbackPageState } from '../family-feedback-page.svelte';
 
-	const { children, includeAssignments = false }: { children: Snippet; includeAssignments?: boolean } = $props();
+	const { children }: { children: Snippet } = $props();
 	const feedback = getFamilyFeedbackPageState();
 	let attempt = $state(0);
 
 	$effect(() => {
 		void attempt;
 		void feedback.optionScope;
-		const withAssignments = includeAssignments;
 		const controller = new AbortController();
-		untrack(() => void feedback.loadOptions(withAssignments, controller.signal));
+		untrack(() => void feedback.loadOptions(controller.signal));
 		return () => {
 			controller.abort();
 			feedback.clearOptions();

@@ -6,7 +6,7 @@ import { detailNavigationSearch } from '$lib/navigation/detail-navigation';
 export type MarksReview = components['schemas']['AssessmentMarksReviewResponse'];
 export interface GradeEntryPolicy { gradingPolicy?: MarksReview['gradingPolicy']; assessment: Pick<MarksReview['assessment'], 'maxScore'> }
 export type GradeResult = components['schemas']['AssessmentResult'];
-export interface GradeDraft { score: string; mentionId: string; designation: 'scored' | 'absent' | 'exempt' }
+export interface GradeDraft { score: string; designation: 'scored' | 'absent' | 'exempt' }
 export type GradeSaveOutcome = { saved: false } | { saved: true; result: GradeResult; review: MarksReview | null };
 
 export function gradingTaskHref(url: URL, classId: string, assessmentId: string, panel: 'entry' | 'correction'): string {
@@ -15,7 +15,7 @@ export function gradingTaskHref(url: URL, classId: string, assessmentId: string,
 }
 
 export function gradeDraft(result?: GradeResult): GradeDraft {
-	return { score: String(result?.originalEntry?.kind === 'numeric' ? result.originalEntry.value : result?.score ?? ''), mentionId: result?.mentionId ?? '', designation: result?.designation ?? 'scored' };
+	return { score: String(result?.originalEntry?.kind === 'numeric' ? result.originalEntry.value : result?.score ?? ''), designation: result?.designation ?? 'scored' };
 }
 
 /** Strict decimal parsing: a malformed draft must never become a different valid mark. */
@@ -23,20 +23,15 @@ export function gradeValues(draft: GradeDraft, review: GradeEntryPolicy) {
 	if (!review.gradingPolicy || review.gradingPolicy.status !== 'completed')
 		return null;
 	if (draft.designation === 'absent' || draft.designation === 'exempt')
-		return { designation: draft.designation, score: null, mentionId: null };
+		return { designation: draft.designation, score: null };
 	if (draft.designation !== 'scored')
 		return null;
-	if (review.gradingPolicy.mode === 'mention-first') {
-		return draft.mentionId && review.gradingPolicy.scale.ranges.some(row => row.id === draft.mentionId)
-			? { designation: draft.designation, score: null, mentionId: draft.mentionId }
-			: null;
-	}
 	const text = draft.score.trim();
 	if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text))
 		return null;
 	const score = Number(text.replace(',', '.'));
 	return Number.isFinite(score) && score >= 0 && score <= review.assessment.maxScore
-		? { designation: draft.designation, score, mentionId: null }
+		? { designation: draft.designation, score }
 		: null;
 }
 
@@ -72,7 +67,7 @@ export function continuesGradeContext(before: MarksReview, after: MarksReview, s
 	// A larger revision jump must not silently rebase the remaining captured drafts.
 	return after.assessment.marksRevision === before.assessment.marksRevision + 1 && context(before) === context(after)
 		&& after.results.some(row => row.id === saved.id && row.revision === saved.revision
-			&& row.score === saved.score && row.mentionId === saved.mentionId && row.designation === saved.designation);
+			&& row.score === saved.score && row.designation === saved.designation);
 }
 
 /** Per-record commands, sequential revisions, no inferred batch/atomicity and no replay of confirmed rows. */

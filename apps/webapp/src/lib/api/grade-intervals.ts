@@ -18,8 +18,7 @@ export function validateGradeIntervals(ranges: GradeScaleRange[], min: number, m
 		return false;
 	return ranges.every((row, i) => !!row.id && !!row.letter.trim() && !!row.interpretation?.trim()
 		&& Number.isFinite(row.minScore) && Number.isFinite(row.maxScore) && row.minScore < row.maxScore
-		&& (i === 0 || ranges[i - 1].maxScore === row.minScore)
-		&& (row.gpaValue == null || (Number.isFinite(row.gpaValue) && row.gpaValue >= min && row.gpaValue <= max)));
+		&& (i === 0 || ranges[i - 1].maxScore === row.minScore));
 }
 
 export function lookupGradeInterval(ranges: GradeScaleRange[], value: number, continuous = true): GradeScaleRange | undefined {

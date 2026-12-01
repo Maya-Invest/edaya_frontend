@@ -105,8 +105,8 @@ for (const prob of onboardingNa) {
 	add(`http://localhost:5173/onboarding?step=1`, prob, 'N/A', 'Onboarding déjà complété par l\'utilisateur');
 }
 
-add('http://localhost:5173/invite/[token]', 'Token invalide / expiré / révoqué', 'N/A', 'Pas de token fourni');
-add('http://localhost:5173/invite/[token]', 'Acceptation OK (signup ou login) vers bonne destination', 'N/A', 'Pas de token fourni');
+add('http://localhost:5173/invite', 'Code invalide / expiré / révoqué', 'N/A', 'Code requis');
+add('http://localhost:5173/invite', 'Acceptation OK (signup ou login) vers bonne destination', 'N/A', 'Code requis');
 
 const summary = {
 	generatedAt: new Date().toISOString(),

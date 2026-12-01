@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { ClassNode } from '$lib/types/school';
 	import PersonProfileFields from '$lib/components/school/shared/PersonProfileFields.svelte';
-	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
@@ -27,8 +26,6 @@
 			lastName: string;
 			classGroupId: string;
 			birthDate?: string;
-			sendAccountInvitation?: boolean;
-			inviteEmail?: string;
 			successMessage?: string;
 		}) => Promise<string | null>;
 	} = $props();
@@ -39,20 +36,13 @@
 	let lastName = $state('');
 	let birthDate = $state('');
 	let classGroupId = $state('');
-	let sendAccountInvitation = $state(true);
-	let inviteEmail = $state('');
 	let wasOpen = $state(false);
 	const classOptions = $derived(hierarchy.flatMap(group => group.classes.map(classNode => ({
 		id: classNode.id,
 		label: `${classNode.name} · ${group.level}`,
 	}))));
 	const selectedClassLabel = $derived(classOptions.find(option => option.id === classGroupId)?.label ?? '');
-	const canSubmit = $derived.by(() => {
-		if (!firstName.trim() || !lastName.trim() || !classGroupId) {
-			return false;
-		}
-		return !sendAccountInvitation || inviteEmail.trim().length > 0;
-	});
+	const canSubmit = $derived(Boolean(firstName.trim() && lastName.trim() && classGroupId));
 	function defaultClassId() {
 		if (defaultClassGroupId && classOptions.some(option => option.id === defaultClassGroupId))
 			return defaultClassGroupId;
@@ -64,8 +54,6 @@
 		lastName = '';
 		birthDate = '';
 		classGroupId = defaultClassId();
-		sendAccountInvitation = true;
-		inviteEmail = '';
 	}
 	function handleClassChange(value: string | undefined) {
 		if (value)
@@ -89,8 +77,6 @@
 				lastName,
 				classGroupId,
 				birthDate,
-				sendAccountInvitation,
-				inviteEmail,
 				successMessage: get(t)('student.createSuccess', { name: fullName }),
 			});
 			if (studentId) {
@@ -146,7 +132,7 @@
 			</p>
 		{:else}
 			<Select.Root type="single" value={classGroupId} onValueChange={handleClassChange}>
-				<Select.Trigger>
+				<Select.Trigger aria-label={$t('students.class')}>
 					<Select.Value placeholder={$t('student.selectClass')}>
 						{selectedClassLabel}
 					</Select.Value>
@@ -161,22 +147,5 @@
 			</Select.Root>
 		{/if}
 	</div>
-	<div class="flex items-start gap-3 rounded-collection border border-border bg-secondary/30 px-3 py-2.5">
-		<Checkbox bind:checked={sendAccountInvitation} id="student-send-invite" />
-		<div class="space-y-1">
-			<Label for="student-send-invite" class="text-sm font-medium">
-				{$t('invitation.createModal.sendInvite')}
-			</Label>
-			<p class="text-xs text-muted-foreground">{$t('invitation.createModal.studentInviteHint')}</p>
-		</div>
-	</div>
-	{#if sendAccountInvitation}
-		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-				{$t('invitation.createModal.inviteEmail')}
-			</Label>
-			<Input type="email" bind:value={inviteEmail} autocomplete="email" />
-		</div>
-	{/if}
 	<details class="space-y-3"><summary class="cursor-pointer text-sm font-medium">{$t('profile.additionalFields')}</summary><PersonProfileFields kind="student" bind:values={additional} exclude={['identifier']} /></details>
 </FormModal>

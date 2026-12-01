@@ -35,8 +35,11 @@ export function dashboardPath(base: string): string {
 	return `${stripTrailingSlash(base)}/dashboard`;
 }
 
-export function invitePath(base: string, token: string): string {
-	return `${stripTrailingSlash(base)}/invite/${encodeURIComponent(token)}`;
+export function invitePath(base: string, role?: 'staff' | 'teacher' | 'guardian', token?: string): string {
+	const root = `${stripTrailingSlash(base)}/invite`;
+	if (role && token)
+		return `${root}/${role}/${encodeURIComponent(token)}`;
+	return root;
 }
 
 export function currentOnboardingStep(url: string): number | null {

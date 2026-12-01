@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
-import { fillActivityCreateDialog, fillEvaluationCreateDialog, fillFeeCreateDialog, navigateSpaPage, openDialogButton, openUrlModal, waitForPageQuery } from '../../../scripts/qa-harness-ui';
+import { fillEvaluationCreateDialog, fillFeeCreateDialog, navigateSpaPage, openDialogButton, openUrlModal, waitForPageQuery } from '../../../scripts/qa-harness-ui';
 import { apiFetch } from '../setup/journey-api';
 import { uiCommand, waitForMutationDialog } from './ui-command';
 
@@ -8,27 +8,6 @@ async function readEntity(page: Page, base: string, collection: string, id: stri
 	const response = await apiFetch(page, base, `/core/entities/${collection}/${id}`);
 	assert(response.ok(), `${collection} readback HTTP ${response.status()}`);
 	return await response.json() as Record<string, unknown>;
-}
-
-export async function exerciseActivityCreateEdit(page: Page, base: string) {
-	const name = `Integration activity ${crypto.randomUUID()}`;
-	assert(await openUrlModal(page, '/school/activities', 'create', { base }));
-	await fillActivityCreateDialog(page, { name });
-	const created = await uiCommand(page, '/commands/configure-activity', () => page.getByTestId('form-modal-submit').click());
-	const { id } = created.request().postDataJSON() as { id: string };
-	assert(id);
-	await waitForMutationDialog(page);
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	assert.equal((await readEntity(page, base, 'activities', id)).name, name);
-	assert(await openUrlModal(page, `/school/activities/${id}/profile`, 'edit', { base }));
-	const editedName = `${name} edited`;
-	await page.getByRole('dialog').locator('input').first().fill(editedName);
-	await uiCommand(page, '/commands/configure-activity', () => page.getByTestId('form-modal-submit').click());
-	await waitForMutationDialog(page);
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	assert.equal((await readEntity(page, base, 'activities', id)).name, editedName);
-	await page.locator('[role="dialog"].ui-drawer').getByText(editedName, { exact: true }).first().waitFor();
-	return 'Created and edited an isolated activity in the UI; persisted name and visible detail verified after reload';
 }
 
 export async function exerciseFeeEditArchive(page: Page, base: string) {
@@ -110,14 +89,14 @@ export async function exerciseEvaluationEditDelete(page: Page, base: string, cla
 	assert(await openUrlModal(page, detail, 'edit', { base }));
 	const editedName = `${name} edited`;
 	await page.getByRole('dialog').locator('input:not([type="number"]):not([type="date"]):not([type="time"])').first().fill(editedName);
-	await uiCommand(page, '/entities/assessments/save', () => page.getByTestId('form-modal-submit').click());
+	await uiCommand(page, '/commands/update-assessment', () => page.getByTestId('form-modal-submit').click());
 	await waitForMutationDialog(page);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForPageQuery(page);
 	assert.equal((await readEntity(page, base, 'assessments', id)).title, editedName);
 	await page.getByText(editedName, { exact: true }).first().waitFor();
 	assert(await openUrlModal(page, detail, 'delete', { base }));
-	await uiCommand(page, '/entities/assessments/delete', () => page.getByRole('dialog').getByRole('button', { name: /^(supprimer|delete)$/i }).click());
+	await uiCommand(page, '/commands/remove-assessment', () => page.getByRole('dialog').getByRole('button', { name: /^(supprimer|delete)$/i }).click());
 	await waitForMutationDialog(page);
 	await navigateSpaPage(page, `${base}${list}`);
 	await page.reload({ waitUntil: 'domcontentloaded' });
@@ -128,9 +107,10 @@ export async function exerciseEvaluationEditDelete(page: Page, base: string, cla
 	return 'Created a disposable draft assessment, edited its title, deleted it, and verified persisted absence';
 }
 
-const catalogContracts: Record<string, { path: string; collection: string; create: string; edit: string }> = {
+// `remove` names the delete command for collections whose generic delete route was removed.
+const catalogContracts: Record<string, { path: string; collection: string; create: string; edit: string; remove?: string }> = {
 	'web.scenario.0163': { path: '/configuration/grade-scales', collection: 'grade-scales', create: '/commands/configure-grade-scale', edit: '/commands/configure-grade-scale' },
-	'web.scenario.0170': { path: '/configuration/other/discipline', collection: 'disciplinary-actions', create: '/commands/configure-disciplinary-action', edit: '/commands/configure-disciplinary-action' },
+	'web.scenario.0170': { path: '/configuration/other/discipline', collection: 'disciplinary-actions', create: '/commands/configure-disciplinary-action', edit: '/commands/configure-disciplinary-action', remove: '/commands/remove-disciplinary-action' },
 	'web.scenario.0172': { path: '/configuration/other/subject-categories', collection: 'subject-categories', create: '/commands/configure-subject-category', edit: '/commands/configure-subject-category' },
 	'web.scenario.0175': { path: '/configuration/permission-profiles', collection: 'staff-permission-profiles', create: '/commands/configure-permission-profile', edit: '/commands/configure-permission-profile' },
 };
@@ -166,7 +146,7 @@ export async function exerciseCatalogCrud(page: Page, base: string, scenarioId: 
 	assert.equal((await readEntity(page, base, contract.collection, id)).name, editedName);
 	await page.locator('main').getByText(editedName, { exact: true }).waitFor();
 	assert(await openUrlModal(page, contract.path, 'delete', { base, target: id }));
-	await uiCommand(page, contract.collection === 'grade-scales' ? '/commands/configure-grade-scale' : `/entities/${contract.collection}/delete`, () => page.getByRole('dialog').getByRole('button', { name: contract.collection === 'grade-scales' ? /^(confirmer|confirm)$/i : /^(supprimer|delete)$/i }).click());
+	await uiCommand(page, contract.remove ?? (contract.collection === 'grade-scales' ? '/commands/configure-grade-scale' : `/entities/${contract.collection}/delete`), () => page.getByRole('dialog').getByRole('button', { name: contract.collection === 'grade-scales' ? /^(confirmer|confirm)$/i : /^(supprimer|delete)$/i }).click());
 	await waitForMutationDialog(page);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForPageQuery(page);

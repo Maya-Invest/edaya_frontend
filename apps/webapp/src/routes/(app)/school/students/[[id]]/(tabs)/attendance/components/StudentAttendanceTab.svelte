@@ -18,7 +18,7 @@
 
 	const attendanceTab = getStudentAttendanceTabState();
 	const history = $derived(attendanceTab.selection?.studentId === s.id ? attendanceTab.page : null);
-	const labels = { daily: 'student.historyDaily', lesson: 'student.historyLesson', activity: 'student.historyActivity', assessment: 'student.historyAssessment' } as const;
+	const labels = { daily: 'student.historyDaily', lesson: 'student.historyLesson', assessment: 'student.historyAssessment' } as const;
 	const attendanceMode = $derived(classAttendanceModeForStudent(academicContext.classes, s.classId));
 	const isDailyAttendance = $derived(attendanceMode === 'daily');
 	const timetableHref = $derived(appPath('/(app)/classes/[classId]/timetable', { classId: s.classId }));

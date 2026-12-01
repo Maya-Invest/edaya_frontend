@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test';
 
 describe('typed grant editor', () => {
 	it('requires explicit complete targets and the action grain', () => {
-		for (const grain of ['class_group', 'grade_level', 'subject', 'student', 'activity'] as const) {
+		for (const grain of ['class_group', 'grade_level', 'subject', 'student'] as const) {
 			expect(validGrantScopes([emptyGrantScope(grain)], grain)).toBe(false);
 			expect(validGrantScopes([{ kind: 'all', grain }], grain)).toBe(true);
 			expect(validGrantScopes([{ kind: 'school' }], grain)).toBe(false);
@@ -15,7 +15,6 @@ describe('typed grant editor', () => {
 		expect(validGrantScopes([{ kind: 'subject', gradeLevelId: 'level', subjectId: 'subject' }], 'subject')).toBe(true);
 		expect(validGrantScopes([{ kind: 'subject', gradeLevelId: 'grade', classGroupId: 'a', subjectId: '' }], 'subject')).toBe(false);
 		expect(validGrantScopes([{ kind: 'subject', gradeLevelId: 'grade', classGroupId: 'a' }], 'subject')).toBe(true);
-		expect(validGrantScopes([{ kind: 'activity', classGroupId: 'a' }], 'activity')).toBe(true);
 		expect(validGrantScopes([{ kind: 'class_group', classGroupId: 'a' }, { kind: 'class_group', classGroupId: 'a' }], 'class_group')).toBe(false);
 	});
 

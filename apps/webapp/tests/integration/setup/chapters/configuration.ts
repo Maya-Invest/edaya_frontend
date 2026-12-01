@@ -19,7 +19,7 @@ import {
 } from '../../../../scripts/qa-harness-ui';
 import { configEntityIdByName, firstIdFromLinks } from '../../../../scripts/qa-matrix-support';
 import { uiCommand, waitForMutationDialog } from '../../support/ui-command';
-import { apiFetch, ensureNotificationTemplatesViaApi } from '../journey-api';
+import { apiFetch, ensureNotificationSettingsViaApi } from '../journey-api';
 import {
 	coverActions,
 	coverCompletedModal,
@@ -382,21 +382,31 @@ export async function runConfigurationChapter(journey: UiJourney): Promise<void>
 	logStep(journey, { step: 'report-module', ok: Boolean(module?.id), detail: moduleName, entityId: module?.id });
 
 	entities.notificationTemplateKey = 'report_card.published';
-	await ensureNotificationTemplatesViaApi(page, ctx.base, { classGroupId: entities.classId });
+	await ensureNotificationSettingsViaApi(page, ctx.base, { classGroupId: entities.classId });
 	await visitCovered(journey, '/configuration/notifications', '/configuration/notifications');
 	const detailPath = `/configuration/notifications/${entities.notificationTemplateKey}`;
 	await visitCovered(journey, '/configuration/notifications/[id]', detailPath);
 	const drawer = page.getByTestId('notification-template-drawer');
 	const drawerVisible = await drawer.isVisible({ timeout: 12_000 }).catch(() => false);
-	const preview = drawer.getByTestId('notification-email-preview');
-	const previewHtml = drawerVisible ? await preview.innerHTML().catch(() => '') : '';
-	const previewText = drawerVisible ? await preview.innerText().catch(() => '') : '';
-	const renderedEmail = previewHtml.includes('<p>') && !previewText.includes('<p>');
+
+	// Previews are read-only: switching channel and language must send no command.
+	const commandsDuringPreview: string[] = [];
+	const recordCommand = (request: { url: () => string }) => {
+		if (request.url().includes('/core/commands/'))
+			commandsDuringPreview.push(request.url());
+	};
+	page.on('request', recordCommand);
+	const previewPanel = drawer.getByTestId('notification-preview');
+	await previewPanel.getByRole('radio', { name: /e-mail|email/i }).click().catch(() => {});
+	await previewPanel.getByRole('radio', { name: 'EN' }).click().catch(() => {});
+	const previewShown = await previewPanel.getByTestId('notification-email-preview').isVisible({ timeout: 8_000 }).catch(() => false)
+		|| await previewPanel.getByText(/aperçu indisponible|preview unavailable/i).isVisible({ timeout: 2_000 }).catch(() => false);
+	page.off('request', recordCommand);
 	coverActions(
 		journey,
 		'http://localhost:5173/configuration/notifications/[id]',
 		['Drawer template'],
-		drawerVisible && renderedEmail ? 'OK' : 'NOT OK',
+		drawerVisible && previewShown && commandsDuringPreview.length === 0 ? 'OK' : 'NOT OK',
 	);
 
 	const notifDialog = await openDialogButton(page, /edit|modifier|éditer/i);
@@ -407,38 +417,22 @@ export async function runConfigurationChapter(journey: UiJourney): Promise<void>
 	if (notifDialog) {
 		try {
 			const dialog = page.getByRole('dialog');
-			const emailTab = dialog.getByRole('button', { name: /e-mail|email/i }).first();
-			if (await emailTab.isVisible({ timeout: 4_000 }).catch(() => false)) {
-				await emailTab.click();
-			}
-			const editor = dialog.getByTestId('notification-rich-text-editor').locator('[contenteditable="true"]');
-			const editorVisible = await editor.isVisible({ timeout: 8_000 }).catch(() => false);
-			const customSubject = `E2E-Notif-${Date.now()}`;
-			await dialog.locator('input').first().fill(customSubject);
-			if (editorVisible) {
-				await editor.click();
-				await page.keyboard.type(' E2E');
-			}
-			const payloadPromise = waitForCommandPayload(page, 'update-school-notification-templates');
+			const phone = dialog.getByRole('checkbox').nth(2);
+			await phone.click();
+			const payloadPromise = waitForCommandPayload(page, 'update-school-notification-configuration');
 			await submitDialog(page);
 			const closed = await waitForDialogClosed(page);
-			const payload = await payloadPromise;
+			const payload = await payloadPromise as { events?: Record<string, { phone?: boolean }> } | undefined;
 			await waitForPageQuery(page);
-			const drawerShowsSubject = await drawer.getByText(customSubject).isVisible({ timeout: 8_000 }).catch(() => false);
-			saved = Boolean(closed && payload && drawerShowsSubject);
+			const switched = payload?.events?.[entities.notificationTemplateKey]?.phone === true;
+			saved = Boolean(closed && switched);
 			coverCompletedModal(journey, '/configuration/notifications/[id]', 'edit', {
 				opened: true,
 				submitted: true,
 				closed,
-				postcondition: drawerShowsSubject,
-			}, customSubject);
-			coverActions(
-				journey,
-				'http://localhost:5173/configuration/notifications/[id]',
-				['Éditer modèle rich text'],
-				saved && editorVisible ? 'OK' : 'NOT OK',
-				customSubject,
-			);
+				postcondition: switched,
+			}, 'phone on');
+			coverActions(journey, 'http://localhost:5173/configuration/notifications/[id]', ['Canaux notification'], saved ? 'OK' : 'NOT OK');
 		}
 		catch (err) {
 			const detail = err instanceof Error ? err.message : String(err);
@@ -456,9 +450,27 @@ export async function runConfigurationChapter(journey: UiJourney): Promise<void>
 			closed: false,
 		});
 	}
+
+	// School default language: switch to English, then back so later chapters keep French.
+	let languageSaved = false;
+	await visitCovered(journey, '/configuration/notifications', '/configuration/notifications');
+	for (const [label, locale] of [[/english/i, 'en'], [/français/i, 'fr']] as const) {
+		const opened = await openDialogButton(page, /langue des notifications|notification language/i);
+		if (!opened)
+			break;
+		await page.getByRole('dialog').getByLabel(label).check();
+		const payloadPromise = waitForCommandPayload(page, 'update-school-notification-configuration');
+		await submitDialog(page);
+		const closed = await waitForDialogClosed(page);
+		const payload = await payloadPromise as { defaultLocale?: string } | undefined;
+		languageSaved = Boolean(closed && payload?.defaultLocale === locale);
+		coverCompletedModal(journey, '/configuration/notifications', 'school-language', { opened: true, submitted: true, closed, postcondition: languageSaved }, locale);
+		if (!languageSaved)
+			break;
+	}
 	logStep(journey, {
 		step: 'notification-template',
-		ok: drawerVisible && notifDialog && saved,
+		ok: drawerVisible && notifDialog && saved && languageSaved,
 		detail: entities.notificationTemplateKey,
 	});
 

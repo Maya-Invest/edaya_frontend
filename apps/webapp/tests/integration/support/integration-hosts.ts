@@ -17,5 +17,5 @@ export function resolveAuthUrl(apiUrl?: string): string {
 
 export function isIdentityPath(path: string): boolean {
 	const normalized = path.startsWith('/') ? path : `/${path}`;
-	return normalized.startsWith('/auth/') || normalized === '/dev/seed/mark-email-verified';
+	return normalized.startsWith('/auth/') || normalized.startsWith('/public/invitation-claims/') || normalized === '/dev/seed/mark-email-verified';
 }

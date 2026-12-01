@@ -47,18 +47,29 @@ describe('shared authentication state ownership', () => {
 		}
 		await new PasswordlessPanelState().submit({ ...input, link: true }); expect(calls.at(-1)?.method).toBe('linkIdentifier');
 	});
-	test('discards a revealed code after challenge replacement, expiry or hiding', async () => {
+	test('enters a test code via callback and discards it after challenge replacement, expiry or hiding', async () => {
+		let entered = '';
+		let cleared = 0;
+		const ready = new TestOtpPanelState(() => primary(), () => false, () => 0, (code) => { entered = code; }, () => { cleared++; });
+		ready.synchronize();
+		await ready.enter();
+		expect(entered).toBe('123456');
+		expect(ready.entered).toBe(true);
+		expect(calls).toHaveLength(0);
+
 		for (const change of ['replace', 'expire', 'hide'] as const) {
 			let current = primary(); let now = 0; let finish!: (value: Awaited<ReturnType<typeof peek>>) => void;
+			let filled = '';
 			peek = () => new Promise(resolve => { finish = resolve; });
-			const state = new TestOtpPanelState(() => current, () => false, () => now); state.synchronize();
-			const read = state.reveal();
+			const state = new TestOtpPanelState(() => current, () => false, () => now, (code) => { filled = code; }, () => { filled = ''; }); state.synchronize();
+			const read = state.enter();
 			if (change === 'replace') current = primary('next');
 			if (change === 'expire') now = 1001;
 			if (change === 'hide') state.visible = false;
 			state.synchronize(); finish({ data: { challenge: 'first', otp: '123456', expiresAt: 1000 }, error: null }); await read;
-			expect(state.otp).toBe(''); expect(state.loading).toBe(false);
+			expect(state.otp).toBe(''); expect(state.loading).toBe(false); expect(filled).toBe('');
 		}
+		expect(cleared).toBe(0);
 	});
 });
 

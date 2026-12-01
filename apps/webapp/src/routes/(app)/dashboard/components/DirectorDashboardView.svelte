@@ -373,12 +373,6 @@
 						</dd>
 					</div>
 					<div class="flex items-baseline justify-between gap-2">
-						<dt class="text-muted-foreground">{$t('dashboard.health.activeActivities')}</dt>
-						<dd class={healthMetric(areaHealth.schoolLife.activeActivityCount)}>
-							{areaHealth.schoolLife.activeActivityCount}
-						</dd>
-					</div>
-					<div class="flex items-baseline justify-between gap-2">
 						<dt class="text-muted-foreground">{$t('dashboard.health.unresolvedDiscipline')}</dt>
 						<dd class={healthMetric(areaHealth.schoolLife.unresolvedDisciplineCount, areaHealth.schoolLife.unresolvedDisciplineCount > 0)}>
 							{areaHealth.schoolLife.unresolvedDisciplineCount}
