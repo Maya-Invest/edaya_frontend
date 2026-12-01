@@ -1335,6 +1335,46 @@ async function ensureSubjectTeacherAssignmentViaApi(
  * Provisioned QA [id] family-feedback rows N/A until a campaign exists.
  * Creates an active subject TeacherAssignment when needed, then a draft campaign.
  */
+/** An active questionnaire template; campaigns cannot be created without one. */
+async function ensureFamilyFeedbackTemplateId(page: Page, appOrigin: string, academicYearId: string, apiUrl: string): Promise<string | null> {
+	let templateId: string | null = null;
+	const templateListResponse = await apiFetch(page, appOrigin, '/core/queries/list-family-feedback-templates', {
+		method: 'POST',
+		data: {},
+		academicYearId,
+	}, apiUrl);
+	if (templateListResponse.ok()) {
+		const templates = asRecordList(await readApiBody(templateListResponse));
+		const active = templates.find(entry => !entry.archivedAt && typeof entry.id === 'string');
+		if (active && typeof active.id === 'string') {
+			templateId = active.id;
+		}
+	}
+	if (!templateId) {
+		const newTemplateId = `ff-tpl-e2e-${Date.now().toString(36)}`;
+		const createTplResponse = await apiFetch(page, appOrigin, '/core/commands/create-family-feedback-template', {
+			method: 'POST',
+			data: {
+				requestId: crypto.randomUUID(),
+				id: newTemplateId,
+				title: 'QA Feedback Template',
+				allowComment: true,
+				isDefault: true,
+				questions: [
+					{ id: 'clarity', label: 'Clarity of teaching', order: 1 },
+					{ id: 'support', label: 'Student support', order: 2 },
+				],
+			},
+			academicYearId,
+		}, apiUrl);
+		if (createTplResponse.ok()) {
+			const tplBody = unwrapEntityBody(await readApiBody(createTplResponse));
+			templateId = typeof tplBody?.id === 'string' && tplBody.id.length > 0 ? tplBody.id : newTemplateId;
+		}
+	}
+	return templateId;
+}
+
 export async function ensureFamilyFeedbackCampaignViaApi(
 	page: Page,
 	appOrigin: string,
@@ -1401,47 +1441,15 @@ export async function ensureFamilyFeedbackCampaignViaApi(
 		return null;
 	}
 	if (options.assignmentOnly) {
+		// The campaign form needs an active template even when the campaign is created in the UI.
+		await ensureFamilyFeedbackTemplateId(page, appOrigin, academicYearId, apiUrl);
 		return teacherAssignmentId;
 	}
 
 	const academicPeriodId = await resolvePeriodIdForYear(page, appOrigin, academicYearId, apiUrl)
 		?? await resolveFirstPeriodId(page, appOrigin, apiUrl);
 
-	let templateId: string | null = null;
-	const templateListResponse = await apiFetch(page, appOrigin, '/core/queries/list-family-feedback-templates', {
-		method: 'POST',
-		data: {},
-		academicYearId,
-	}, apiUrl);
-	if (templateListResponse.ok()) {
-		const templates = asRecordList(await readApiBody(templateListResponse));
-		const active = templates.find(entry => !entry.archivedAt && typeof entry.id === 'string');
-		if (active && typeof active.id === 'string') {
-			templateId = active.id;
-		}
-	}
-	if (!templateId) {
-		const newTemplateId = `ff-tpl-e2e-${Date.now().toString(36)}`;
-		const createTplResponse = await apiFetch(page, appOrigin, '/core/commands/create-family-feedback-template', {
-			method: 'POST',
-			data: {
-				requestId: crypto.randomUUID(),
-				id: newTemplateId,
-				title: 'QA Feedback Template',
-				allowComment: true,
-				isDefault: true,
-				questions: [
-					{ id: 'clarity', label: 'Clarity of teaching', order: 1 },
-					{ id: 'support', label: 'Student support', order: 2 },
-				],
-			},
-			academicYearId,
-		}, apiUrl);
-		if (createTplResponse.ok()) {
-			const tplBody = unwrapEntityBody(await readApiBody(createTplResponse));
-			templateId = typeof tplBody?.id === 'string' && tplBody.id.length > 0 ? tplBody.id : newTemplateId;
-		}
-	}
+	const templateId = await ensureFamilyFeedbackTemplateId(page, appOrigin, academicYearId, apiUrl);
 	if (!templateId) {
 		console.log('family-feedback campaign skipped: no templateId');
 		return null;

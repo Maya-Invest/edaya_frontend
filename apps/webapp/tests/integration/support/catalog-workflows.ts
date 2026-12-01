@@ -107,9 +107,10 @@ export async function exerciseEvaluationEditDelete(page: Page, base: string, cla
 	return 'Created a disposable draft assessment, edited its title, deleted it, and verified persisted absence';
 }
 
-const catalogContracts: Record<string, { path: string; collection: string; create: string; edit: string }> = {
+// `remove` names the delete command for collections whose generic delete route was removed.
+const catalogContracts: Record<string, { path: string; collection: string; create: string; edit: string; remove?: string }> = {
 	'web.scenario.0163': { path: '/configuration/grade-scales', collection: 'grade-scales', create: '/commands/configure-grade-scale', edit: '/commands/configure-grade-scale' },
-	'web.scenario.0170': { path: '/configuration/other/discipline', collection: 'disciplinary-actions', create: '/commands/configure-disciplinary-action', edit: '/commands/configure-disciplinary-action' },
+	'web.scenario.0170': { path: '/configuration/other/discipline', collection: 'disciplinary-actions', create: '/commands/configure-disciplinary-action', edit: '/commands/configure-disciplinary-action', remove: '/commands/remove-disciplinary-action' },
 	'web.scenario.0172': { path: '/configuration/other/subject-categories', collection: 'subject-categories', create: '/commands/configure-subject-category', edit: '/commands/configure-subject-category' },
 	'web.scenario.0175': { path: '/configuration/permission-profiles', collection: 'staff-permission-profiles', create: '/commands/configure-permission-profile', edit: '/commands/configure-permission-profile' },
 };
@@ -145,7 +146,7 @@ export async function exerciseCatalogCrud(page: Page, base: string, scenarioId: 
 	assert.equal((await readEntity(page, base, contract.collection, id)).name, editedName);
 	await page.locator('main').getByText(editedName, { exact: true }).waitFor();
 	assert(await openUrlModal(page, contract.path, 'delete', { base, target: id }));
-	await uiCommand(page, contract.collection === 'grade-scales' ? '/commands/configure-grade-scale' : `/entities/${contract.collection}/delete`, () => page.getByRole('dialog').getByRole('button', { name: contract.collection === 'grade-scales' ? /^(confirmer|confirm)$/i : /^(supprimer|delete)$/i }).click());
+	await uiCommand(page, contract.remove ?? (contract.collection === 'grade-scales' ? '/commands/configure-grade-scale' : `/entities/${contract.collection}/delete`), () => page.getByRole('dialog').getByRole('button', { name: contract.collection === 'grade-scales' ? /^(confirmer|confirm)$/i : /^(supprimer|delete)$/i }).click());
 	await waitForMutationDialog(page);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await waitForPageQuery(page);

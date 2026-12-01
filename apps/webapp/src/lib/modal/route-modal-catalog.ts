@@ -281,12 +281,12 @@ export const ROUTE_MODAL_CATALOG = [
 	{
 		routeFamily: 'configuration-notifications-list',
 		pathnamePattern: /^\/configuration\/notifications\/?$/,
-		modalNames: ['reset-all'],
+		modalNames: ['phone-policy', 'school-language'],
 	},
 	{
 		routeFamily: 'configuration-notifications-detail',
 		pathnamePattern: /^\/configuration\/notifications\/[^/]+\/?$/,
-		modalNames: ['edit', 'reset-key', 'reset-all'],
+		modalNames: ['edit', 'phone-policy', 'school-language'],
 	},
 	{
 		routeFamily: 'configuration-family-feedback-templates',

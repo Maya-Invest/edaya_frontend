@@ -282,7 +282,8 @@ export async function acceptInvitationCodeWithRetry(
 	const post = <T>(path: string, input: unknown) => client.jsonRequest<T>(path, {
 		method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
 	});
-	const verify = (value: string) => post<{ claim: string; action: string }>('/public/invitation-claims/verify', { contact: email, code: value });
+	// The invitation link token identifies the claim; the contact is not sent.
+	const verify = (value: string) => post<{ claim: string; action: string }>('/public/invitation-claims/verify', { token: value });
 	let review = await verify(code);
 	if (!review.response.ok && options.refreshToken) {
 		const replacement = await options.refreshToken();

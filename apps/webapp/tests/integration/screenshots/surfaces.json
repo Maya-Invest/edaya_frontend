@@ -1129,10 +1129,10 @@
     "identity": "owner"
   },
   {
-    "id": "view.configuration.notifications.modal.reset-all",
+    "id": "view.configuration.notifications.modal.phone-policy",
     "feature": "configuration",
-    "path": "/configuration/notifications?modal=reset-all",
-    "title": "reset-all · /configuration/notifications",
+    "path": "/configuration/notifications?modal=phone-policy",
+    "title": "phone-policy · /configuration/notifications",
     "kind": "modal",
     "identity": "owner"
   },
@@ -1153,10 +1153,10 @@
     "identity": "owner"
   },
   {
-    "id": "view.configuration.notifications.record.modal.reset-key",
+    "id": "view.configuration.notifications.modal.school-language",
     "feature": "configuration",
-    "path": "/configuration/notifications/[id]?modal=reset-key",
-    "title": "reset-key · /configuration/notifications/[id]",
+    "path": "/configuration/notifications?modal=school-language",
+    "title": "school-language · /configuration/notifications",
     "kind": "modal",
     "identity": "owner"
   },

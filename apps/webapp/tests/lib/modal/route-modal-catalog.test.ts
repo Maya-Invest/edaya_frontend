@@ -161,11 +161,11 @@ const routeCases = [
 		['add-chapter', 'edit-chapter', 'delete-chapter'],
 	],
 	['configuration-grade-scales', '/configuration/grade-scales', ['create', 'edit', 'delete', 'add-interval', 'edit-interval', 'delete-interval']],
-	['configuration-notifications-list', '/configuration/notifications', ['reset-all']],
+	['configuration-notifications-list', '/configuration/notifications', ['phone-policy', 'school-language']],
 	[
 		'configuration-notifications-detail',
 		'/configuration/notifications/report_card.published',
-		['edit', 'reset-key', 'reset-all'],
+		['edit', 'phone-policy', 'school-language'],
 	],
 	['configuration-family-feedback-templates', '/configuration/family-feedback-templates', ['create', 'edit', 'archive']],
 	['configuration-discipline', '/configuration/other/discipline', ['create', 'edit', 'delete']],

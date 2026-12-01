@@ -154,7 +154,7 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     assert(completeDay && /^\d{4}-\d{2}-\d{2}$/.test(completeDay), 'Required complete attendance fixture day missing');
     const day=(offset:number)=>{const value=new Date(`${completeDay}T00:00:00Z`);value.setUTCDate(value.getUTCDate()+offset);return value.toISOString().slice(0,10);};
     for(const [status,offset] of [['marked',0],['partial',1],['unmarked',2]] as const) {
-      await exerciseFilter(ctx,status,ctx.page.locator(`[data-attendance-id="${ctx.entities.classId}:${day(offset)}"]`),'completion');
+      await exerciseFilter(ctx,status,ctx.page.locator(`[data-attendance-id="daily:${ctx.entities.classId}:${day(offset)}"]`),'completion');
     }
   },
   'web.scenario.0127': async ctx => {
@@ -198,7 +198,8 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     ]);
     assert(response.ok(), `Notification settings HTTP ${response.status()}`);
     const staff = await response.json();
-    const selected = ctx.page.locator('main input[type=radio]:checked');
+    // The email-mode choice; the page also has a notification-language radio group.
+    const selected = ctx.page.locator('main input[type=radio][name$="-email-mode"]:checked');
     await selected.waitFor();
     assert.equal(await selected.inputValue(), staff.notificationEmail ? 'custom' : 'default');
     if (staff.notificationEmail) assert.equal(await ctx.page.locator('main input[type=email]').inputValue(), staff.notificationEmail);
@@ -415,7 +416,7 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     const row = ctx.page.locator(`[data-attendance-id="${decodeURIComponent(ctx.entities.dayId!)}"]`);
     await row.waitFor();
     const records = await list(ctx, 'attendance-records',{studentId:ctx.entities.studentId});
-    assert(records.some(row=>row.attendanceId),'Required daily attendance record missing');
+    assert(records.some(row=>String(row.sheetId).startsWith('daily:')),'Required daily attendance record missing');
     await row.click();
     await ctx.page.waitForURL(url=>decodeURIComponent(url.pathname).endsWith(`/attendance/${decodeURIComponent(ctx.entities.dayId!)}`));
     await shown(ctx,(await entity(ctx,'students',ctx.entities.studentId)).lastName,'[role="dialog"].ui-drawer');

@@ -71,6 +71,14 @@ async function inviteEducatorStaff(
 	return invited[0]!.id;
 }
 
+/** Resending asks how to send (channel and optional new contact) before it sends. */
+async function clickResendInvitation(page: UiJourney['ctx']['page'], button: ReturnType<UiJourney['ctx']['page']['getByRole']>): Promise<void> {
+	await button.click();
+	const dialog = page.getByRole('dialog').filter({ hasText: /envoyer l.invitation|send (the )?invitation/i });
+	if (await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false))
+		await dialog.getByRole('button', { name: /send invitation|envoyer une invitation|resend|renvoyer/i }).last().click();
+}
+
 async function resendStaffInvitation(journey: UiJourney, staffId: string, email: string): Promise<string | null> {
 	const { page } = journey.ctx;
 	await gotoApp(journey, `/school/staff/${staffId}/profile`);
@@ -80,7 +88,7 @@ async function resendStaffInvitation(journey: UiJourney, staffId: string, email:
 		return null;
 	}
 	const since = Date.now();
-	await inviteBtn.click();
+	await clickResendInvitation(page, inviteBtn);
 	return recipientInvitationCode(email, since);
 }
 
@@ -93,7 +101,7 @@ async function resendTeacherInvitation(journey: UiJourney, teacherId: string, em
 		return null;
 	}
 	const since = Date.now();
-	await inviteBtn.click();
+	await clickResendInvitation(page, inviteBtn);
 	return recipientInvitationCode(email, since);
 }
 

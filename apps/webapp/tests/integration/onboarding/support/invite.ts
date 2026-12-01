@@ -48,6 +48,10 @@ export async function assertExpiredInvitePage(page: Page, base: string) {
 export async function resendInvitationFromProfile(page: Page, contact: string) {
 	const since = Date.now();
 	await page.getByRole('button', { name: SEND_OR_RESEND }).first().click();
+	// Resending asks how to send (channel and optional new contact) before it sends.
+	const dialog = page.getByRole('dialog').filter({ hasText: /envoyer l.invitation|send (the )?invitation/i });
+	if (await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false))
+		await dialog.getByRole('button', { name: SEND_OR_RESEND }).last().click();
 	return { token: await recipientInvitationCode(contact, since) };
 }
 
@@ -263,7 +267,8 @@ export async function acceptInviteThroughUi(
 ): Promise<void> {
 	await openInviteLink(page, base, options.kind, options.token);
 	if (options.kind !== 'staff') {
-		await page.getByRole('heading', { name: options.kind === 'teacher' ? /EDaya Prof/i : /EDaya/i }).nth(1).waitFor();
+		// Portal invitations show which mobile app completes them.
+		await page.getByRole('heading', { level: 2, name: options.kind === 'teacher' ? /EDaya Prof/i : /EDaya/i }).first().waitFor();
 		return;
 	}
 	if (options.mode === 'signIn') {

@@ -304,21 +304,12 @@ export const MODAL_SURFACES: readonly ModalSurface[] = [
 	{ module: 'Configuration', parentRoute: '/configuration/structure/subjects/[id]/progression', modal: 'add-chapter' },
 	{ module: 'Configuration', parentRoute: '/configuration/grade-scales', modal: 'create' },
 	{ module: 'Configuration', parentRoute: '/configuration/structure/details', modal: 'create' },
-	{
-		module: 'Configuration',
-		parentRoute: '/configuration/notifications',
-		modal: 'reset-all',
-	},
+	{ module: 'Configuration', parentRoute: '/configuration/notifications', modal: 'phone-policy' },
+	{ module: 'Configuration', parentRoute: '/configuration/notifications', modal: 'school-language' },
 	{
 		module: 'Configuration',
 		parentRoute: '/configuration/notifications/[id]',
 		modal: 'edit',
-		setupStep: 'notification-template-key',
-	},
-	{
-		module: 'Configuration',
-		parentRoute: '/configuration/notifications/[id]',
-		modal: 'reset-key',
 		setupStep: 'notification-template-key',
 	},
 	{ module: 'Configuration', parentRoute: '/configuration/family-feedback-templates', modal: 'create' },
