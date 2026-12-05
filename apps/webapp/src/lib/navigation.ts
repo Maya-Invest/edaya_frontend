@@ -71,6 +71,7 @@ export interface ContextItem {
 type RouteId = Parameters<typeof appPath>[0];
 
 const SCHOOL_ICONS: Record<string, LucideIcon> = {
+	administration: Shield,
 	personal: Mail,
 	marksReview: ClipboardCheck,
 	messages: Mail,
@@ -118,6 +119,7 @@ const CONFIG_ICONS: Record<string, LucideIcon> = {
 };
 
 const SCHOOL_ROUTES: Record<string, RouteId> = {
+	administration: '/(app)/school/administration',
 	personal: '/(app)/account/inbox/[[id]]',
 	messages: '/(app)/school/messages/[[id]]',
 	marksReview: '/(app)/school/corrections',

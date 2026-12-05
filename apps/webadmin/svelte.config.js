@@ -1,4 +1,8 @@
+import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
 import adapter from '@sveltejs/adapter-static';
+
+const testOtpAccess = (process.env.PUBLIC_TEST_OTP_ACCESS ?? loadEnv(process.env.NODE_ENV ?? 'development', fileURLToPath(new URL('.', import.meta.url)), 'PUBLIC_TEST_OTP_ACCESS').PUBLIC_TEST_OTP_ACCESS) === 'true';
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -8,6 +12,9 @@ const config = {
 		},
 	},
 	kit: {
+		alias: {
+			'$testOtpPanel': testOtpAccess ? 'src/routes/login/testing/TestOtpPanel.svelte' : 'src/routes/login/testing/DisabledOtpPanel.svelte',
+		},
 		paths: {
 			relative: false,
 		},

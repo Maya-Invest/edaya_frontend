@@ -1,6 +1,6 @@
 # Documentation Spec
 
-Normative. This contract governs the staff frontend's specification set, its authority and its relationship to engineering documentation. **Must** and **must not** are requirements. **May** grants only the explicitly stated choice.
+Normative. This contract governs the frontend specification set, its authority and its relationship to engineering documentation. **Must** and **must not** are requirements. **May** grants only the explicitly stated choice.
 
 ## 1. Maintained documentation
 
@@ -34,6 +34,8 @@ Plans, audits, implementation gaps, reconciliation reports, client delivery mate
 Before removing source material, its archive must preserve original paths, repository/commit identity, working-tree status, checksums and dispositions. Copies must be verified. Archival must not mark unresolved work complete.
 
 Generated runtime, test and screenshot evidence must use ignored output directories and identify source revision/fingerprint, conditions and outcomes. Evidence establishes what was observed, not what the product must do.
+
+The platform-specific sections in these same contracts govern `apps/webadmin`; school workspace requirements do not implicitly grant platform authority.
 
 ## 2. Six concerns
 

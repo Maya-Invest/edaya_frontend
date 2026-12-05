@@ -1,19 +1,22 @@
 import { readFile } from 'node:fs/promises';
+import process from 'node:process';
 
 export interface DeliveredInvitationEmail {
 	inviteUrl: string;
-	role: 'staff' | 'teacher' | 'guardian';
+	role: 'staff' | 'teacher' | 'guardian' | 'school-creation' | 'school-ownership';
 	token: string;
 }
 
 /** The disposable recipient mailbox is injected by the local API fixture. */
 export async function recipientInvitationLink(contact: string, since = 0): Promise<DeliveredInvitationEmail> {
 	const mailbox = process.env.EDAYA_TEST_OTP_FILE;
-	if (!mailbox) throw new Error('Local recipient mailbox required');
+	if (!mailbox)
+		throw new Error('Local recipient mailbox required');
 	const deadline = Date.now() + 30000;
 	while (Date.now() < deadline) {
 		const contents = await readFile(mailbox, 'utf8').catch((error: NodeJS.ErrnoException) => {
-			if (error.code === 'ENOENT') return '';
+			if (error.code === 'ENOENT')
+				return '';
 			throw error;
 		});
 		const rows = contents.split('\n').filter(Boolean).map(line => JSON.parse(line));

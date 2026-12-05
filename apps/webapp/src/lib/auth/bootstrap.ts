@@ -5,6 +5,7 @@ import {
 } from '$lib/api/account-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { fetchSessionStaffProfile } from '$lib/api/staff-data';
+import { loadDraft } from '$lib/onboarding/draft-storage';
 import { persistServerOnboardingStatusToDraft } from '$lib/onboarding/resume-onboarding';
 import { fetchServerOnboardingAccountStatus } from '$lib/onboarding/sync-account-status';
 import {
@@ -104,6 +105,11 @@ async function runBootstrapSession(
 		}
 
 		const loginEmail = auth.user.email ?? null;
+		const admittedDraft = loadDraft(auth.user.id);
+		if (!options.preferredStaffSchoolId && admittedDraft?.creationInvitationId && !admittedDraft.registeredSchoolId) {
+			authSession.setPendingOnboarding({ authUserId: auth.user.id, loginEmail });
+			return { ...emptyResult, pendingOnboarding: true };
+		}
 		const client = getBrowserSchoolClient();
 		let profiles;
 		try {

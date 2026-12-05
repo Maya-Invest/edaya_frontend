@@ -117,4 +117,7 @@ export async function installPreparedDependencies(): Promise<void> {
   await run(['bun', 'install', '--frozen-lockfile', '--ignore-scripts'])
   writeJson(resolve(root, '.generated/dependencies.json'), { lockSha256: digest(readFileSync(resolve(root, 'bun.lock'))), clientChecksum: digest(readFileSync(resolve(root, '.generated/client.json'))) })
   checkClient()
+  // Vite's optimizer key does not include the contents of file dependencies.
+  for (const app of ['webapp', 'webadmin'])
+    rmSync(resolve(root, 'apps', app, 'node_modules/.vite'), { recursive: true, force: true })
 }

@@ -2,6 +2,8 @@
 
 Normative for the staff `apps/webapp`. The desired UI must use the EDAYA palette, bundled fonts and official artwork. Domain meaning belongs to the feature contract; visual and language choices belong here. This spec must not authorize new business operations or reinterpret a calculation.
 
+These brand, typography, semantic-color, FR/EN and accessibility requirements also apply to `apps/webadmin`. Admin imports the canonical generated token stylesheet and bundles the same licensed font/brand assets. It does not load third-party fonts or maintain a competing token palette.
+
 ## 1. Foundations
 
 | Role | Value | Required use |

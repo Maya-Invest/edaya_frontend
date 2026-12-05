@@ -1,6 +1,6 @@
 import { PUBLIC_API_URL } from '$env/static/public';
 import { resolveApiUrl } from './http';
-import { exportProfilePhotoJpeg, PROFILE_PHOTO_FILE_NAME, PROFILE_PHOTO_JPEG_MIME } from './profile-photo-normalize';
+import { exportProfilePhotoJpeg, ProfilePhotoTooLargeError, PROFILE_PHOTO_FILE_NAME, PROFILE_PHOTO_JPEG_MIME } from './profile-photo-normalize';
 import {
 	persistStoredId,
 	profilePhotoAttachmentStorageKey,
@@ -33,12 +33,17 @@ export async function uploadProfilePhoto(input: {
 	file: File;
 	schoolId: string;
 }): Promise<{ attachmentId: string; photoUrl: string }> {
+	const client = getBrowserSchoolClient();
+	const policy = await client.authorization.schoolCapabilities({});
+	if (!policy.active || policy.schoolId !== input.schoolId)
+		throw new Error('PROFILE_PHOTO_POLICY_UNAVAILABLE');
 	const jpeg = input.file.type === PROFILE_PHOTO_JPEG_MIME && input.file.name === PROFILE_PHOTO_FILE_NAME
 		? input.file
-		: await exportProfilePhotoJpeg({ source: input.file });
+		: await exportProfilePhotoJpeg({ source: input.file, maxBytes: policy.profilePhotoMaxBytes });
+	if (jpeg.size > policy.profilePhotoMaxBytes)
+		throw new ProfilePhotoTooLargeError();
 	const storageKey = profilePhotoAttachmentStorageKey(input.ownerKind, input.ownerId);
 	const storedAttachmentId = readStoredId(storageKey);
-	const client = getBrowserSchoolClient();
 	const intent = await client.commands.createProfilePhotoUpload({
 		ownerKind: input.ownerKind,
 		ownerId: input.ownerId,

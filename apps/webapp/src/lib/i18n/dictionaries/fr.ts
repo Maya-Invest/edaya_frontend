@@ -1,9 +1,16 @@
 import type {
+
 	Dict,
 } from '../dictionaries.ts';
 import { permissionLabelsFr } from './permission-labels.ts';
 
 export const fr: Dict = {
+	'school.support': 'Contacter l’assistance scolaire',
+	'school.administration': 'Administration',
+	'invitation.kind.school-creation': 'Création d’école',
+	'invitation.kind.school-ownership': 'Transfert de propriété de l’école',
+	'onboarding.invitationRequired': 'Une invitation par courriel est requise',
+	'onboarding.invitationRequiredHint': 'Ouvrez votre invitation de création d’école reçue par courriel pour commencer. Contactez l’équipe de la plateforme si vous avez besoin d’une invitation.',
 	'logbook.otherAuthor': 'Une correction attend une décision. Seul son auteur peut la réviser.',
 	'logbook.finished': 'Chapitre terminé pendant cette séance',
 	'logbook.covered': 'Abordé',

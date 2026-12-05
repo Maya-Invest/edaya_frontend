@@ -1,74 +1,38 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import favicon from '$lib/assets/favicon.svg';
-	import { navItems } from '$lib/config/navigation';
-	import { cn } from '$lib/utils/cn';
-	import { Building2, LayoutDashboard } from 'lucide-svelte';
+	import { visibleNavigation } from '$lib/config/navigation';
+	import { selectLocale, t, ui } from '$lib/ui.svelte';
+	import { createShellState } from './shell-state.svelte';
 	import '../app.css';
 
 	const { children } = $props();
+	const state = createShellState();
 </script>
 
-<svelte:head>
-	<link rel="icon" href={favicon} />
-	<title>EDaya Admin</title>
-</svelte:head>
-
-<div class="flex min-h-screen bg-background">
-	<aside class="hidden w-64 shrink-0 border-r border-border bg-card lg:flex lg:flex-col">
-		<div class="flex items-center gap-3 border-b border-border px-5 py-5">
-			<div class="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-soft">
-				<Building2 class="size-5" />
-			</div>
-			<div>
-				<p class="font-display text-lg font-semibold leading-tight">EDaya</p>
-				<p class="text-xs text-muted-foreground">Webadmin</p>
-			</div>
-		</div>
-
-		<nav class="flex flex-1 flex-col gap-1 p-3">
-			{#each navItems as item (item.href)}
-				<a
-					href={item.href}
-					class={cn(
-						'rounded-lg px-3 py-2.5 transition-colors',
-						page.url.pathname === item.href
-							? 'bg-primary text-primary-foreground shadow-soft'
-							: 'text-foreground hover:bg-muted',
-					)}
-				>
-					<span class="block text-sm font-medium">{item.label}</span>
-					<span
-						class={cn(
-							'block text-xs',
-							page.url.pathname === item.href ? 'text-primary-foreground/80' : 'text-muted-foreground',
-						)}
-					>
-						{item.description}
-					</span>
-				</a>
-			{/each}
-		</nav>
-	</aside>
-
-	<div class="flex min-w-0 flex-1 flex-col">
-		<header class="flex items-center justify-between border-b border-border bg-card/80 px-4 py-4 backdrop-blur sm:px-6">
-			<div class="flex items-center gap-3">
-				<div class="flex size-9 items-center justify-center rounded-lg bg-muted lg:hidden">
-					<LayoutDashboard class="size-4 text-muted-foreground" />
-				</div>
-				<div>
-					<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Platform</p>
-					<h1 class="font-display text-xl font-semibold">Platform administration</h1>
-				</div>
-			</div>
-			<span class="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-muted-foreground">
-				Starter shell
-			</span>
-		</header>
-
-		<main class="flex-1 px-4 py-6 sm:px-6">
-			{@render children()}
-		</main>
+<svelte:head><title>EDaya Admin</title></svelte:head>
+<a class="skip" href="#main">{t('Skip to content', 'Aller au contenu')}</a>
+<header class="topbar">
+	<a href="/" class="brand"><img src="/brand/edaya-horizontal-couleur.svg" alt="EDaya" width="110" height="36" /> <span>Admin</span></a>
+	<div class="actions">
+		<label class="language"><span class="sr-only">{t('Language', 'Langue')}</span><select value={ui.locale} onchange={event => selectLocale(event.currentTarget.value)}><option value="fr">Français</option><option value="en">English</option></select></label>
+		{#if state.admission.status === 'ready' || state.admission.status === 'restricted'}<button onclick={state.signOut}>{t('Sign out', 'Se déconnecter')}</button>{/if}
 	</div>
-</div>
+</header>
+{#if state.logoutError}<p role="alert">{state.logoutError}<button onclick={state.signOut}>{t('Retry', 'Réessayer')}</button></p>{/if}
+{#if page.url.pathname === '/login'}
+	<main id="main" class="auth-page">{@render children()}</main>
+{:else if state.admission.status === 'loading' || state.admission.status === 'anonymous'}
+	<main id="main"><p role="status">{t('Checking access…', 'Vérification de l’accès…')}</p></main>
+{:else if state.admission.status === 'restricted'}
+	<main id="main"><h1>{t('Platform access required', 'Accès plateforme requis')}</h1><p>{t('This account does not have active platform access. Contact your administrator.', 'Ce compte ne dispose pas d’un accès actif à la plateforme. Contactez votre administrateur.')}</p><button onclick={() => state.refreshAdmission()}>{t('Check again', 'Vérifier à nouveau')}</button></main>
+{:else if state.admission.status === 'error'}
+	<main id="main"><h1>{t('Unable to verify access', 'Impossible de vérifier l’accès')}</h1><button onclick={() => state.refreshAdmission()}>{t('Retry', 'Réessayer')}</button></main>
+{:else}
+	<div class="workspace">
+		<button class="menu-toggle" aria-expanded={state.menu} onclick={() => state.menu = !state.menu}>{t('Navigation', 'Navigation')}</button>
+		<nav class:expanded={state.menu} aria-label={t('Platform', 'Plateforme')}>
+			{#each visibleNavigation(state.admission.me) as item (item.href)}<a href={item.href} aria-current={page.url.pathname === item.href ? 'page' : undefined} onclick={() => state.menu = false}>{t(item.label, item.french)}</a>{/each}
+		</nav>
+		<main id="main">{@render children()}</main>
+	</div>
+{/if}

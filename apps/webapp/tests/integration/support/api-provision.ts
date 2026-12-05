@@ -1,3 +1,4 @@
+import process from 'node:process';
 /**
  * API provisioning for integration tests.
  *
@@ -15,6 +16,7 @@
  */
 import { isIdentityPath, resolveApiUrl, resolveAuthUrl } from './integration-hosts';
 
+import { recipientInvitationLink } from './invitation-mailbox';
 import { peekOtp } from './passwordless';
 
 export interface SecondaryAccountCredentials {
@@ -50,8 +52,8 @@ export interface ProvisionTenantOptions {
 }
 
 interface AuthUserResponse {
-  state?: string;
-  proof?: string;
+	state?: string;
+	proof?: string;
 	user?: {
 		id?: string;
 		email?: string;
@@ -275,23 +277,34 @@ export interface AcceptInvitationTokenOptions {
 }
 
 export async function acceptInvitationCodeWithRetry(
-	apiUrl: string, origin: string, email: string, password: string, _name: string,
-	code: string, options: AcceptInvitationTokenOptions = {},
+	apiUrl: string,
+	origin: string,
+	email: string,
+	password: string,
+	_name: string,
+	code: string,
+	options: AcceptInvitationTokenOptions = {},
 ): Promise<AcceptInvitationResult> {
 	let client = new ProvisionHttpClient(apiUrl, origin, apiUrl);
 	const post = <T>(path: string, input: unknown) => client.jsonRequest<T>(path, {
-		method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(input),
 	});
 	// The invitation link token identifies the claim; the contact is not sent.
 	const verify = (value: string) => post<{ claim: string; action: string }>('/public/invitation-claims/verify', { token: value });
 	let review = await verify(code);
 	if (!review.response.ok && options.refreshToken) {
 		const replacement = await options.refreshToken();
-		if (replacement) review = await verify(replacement);
+		if (replacement)
+			review = await verify(replacement);
 	}
-	if (!review.body?.claim) return { ok: false, detail: 'Invitation verification failed' };
+	if (!review.body?.claim)
+		return { ok: false, detail: 'Invitation verification failed' };
 	let termsAcceptance;
-	if (review.body.action === 'sign_in') client = await signInAccount(apiUrl, origin, email, password);
+	if (review.body.action === 'sign_in') {
+		client = await signInAccount(apiUrl, origin, email, password);
+	}
 	else if (review.body.action === 'register') {
 		const terms = await client.jsonRequest<{ enforced: boolean; document?: { version: string; locale: string } }>('/auth/edaya/terms?locale=en');
 		if (terms.body?.enforced && terms.body.document)
@@ -349,43 +362,51 @@ export async function activateTeacherSecondaryAccount(
 }
 
 async function authenticateAccount(client: ProvisionHttpClient, email: string): Promise<string> {
-  const sent = await client.jsonRequest<{ challenge: string }>('/auth/edaya/otp/start', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ kind: 'email', value: email, channel: 'email' }),
-  });
-  if (!sent.response.ok || !sent.body?.challenge) throw new Error('OTP delivery failed');
-  let verified = await client.jsonRequest<AuthUserResponse>('/auth/edaya/otp/verify', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ challenge: sent.body.challenge, code: await peekOtp(email, 'email', sent.body.challenge) }),
-  });
-  if (verified.body?.state === 'registration_required') {
-    verified = await client.jsonRequest<AuthUserResponse>('/auth/edaya/registration/complete', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ challenge: sent.body.challenge, proof: verified.body.proof }),
-    });
-  }
-  if (!verified.response.ok || !verified.body?.user?.id) throw new Error('Completed Account authentication required');
-  return verified.body.user.id;
+	const sent = await client.jsonRequest<{ challenge: string }>('/auth/edaya/otp/start', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ kind: 'email', value: email, channel: 'email' }),
+	});
+	if (!sent.response.ok || !sent.body?.challenge)
+		throw new Error('OTP delivery failed');
+	let verified = await client.jsonRequest<AuthUserResponse>('/auth/edaya/otp/verify', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ challenge: sent.body.challenge, code: await peekOtp(email, 'email', sent.body.challenge) }),
+	});
+	if (verified.body?.state === 'registration_required') {
+		verified = await client.jsonRequest<AuthUserResponse>('/auth/edaya/registration/complete', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ challenge: sent.body.challenge, proof: verified.body.proof }),
+		});
+	}
+	if (!verified.response.ok || !verified.body?.user?.id)
+		throw new Error('Completed Account authentication required');
+	return verified.body.user.id;
 }
 
 async function signUp(client: ProvisionHttpClient, email: string, _password: string, _name: string): Promise<string> {
-  return authenticateAccount(client, email);
+	return authenticateAccount(client, email);
 }
 
 async function signIn(client: ProvisionHttpClient, email: string, _password: string): Promise<void> {
-  await authenticateAccount(client, email);
+	await authenticateAccount(client, email);
 }
 
 async function registerSchool(
 	client: ProvisionHttpClient,
 	schoolName: string,
+	creationInvitationId: string,
 ): Promise<string> {
-  const id = crypto.randomUUID();
+	const id = crypto.randomUUID();
 	const { response, body } = await client.jsonRequest<SchoolResponse>('/core/onboarding/register-school', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify({
-			id, name: schoolName,
+			id,
+			name: schoolName,
+			creationInvitationId,
 			timeZone: 'Europe/Paris',
 			financeCurrency: 'XOF',
 			city: 'Abidjan',
@@ -435,7 +456,11 @@ export async function provisionTenant(options: ProvisionTenantOptions = {}): Pro
 	const client = new ProvisionHttpClient(apiUrl, appOrigin, authUrl);
 
 	const subjectId = await signUp(client, email, password, name);
-	const schoolId = await registerSchool(client, schoolName);
+	const invitation = await requestSchoolCreationInvitation(apiUrl, appOrigin, email);
+	const claimed = await acceptInvitationCodeWithRetry(apiUrl, appOrigin, email, password, name, invitation.token);
+	if (!claimed.ok)
+		throw new Error(claimed.detail ?? 'Creation invitation acceptance failed');
+	const schoolId = await registerSchool(client, schoolName, invitation.id);
 	const wizardCompleted = await completeWizard(client);
 
 	return {
@@ -450,4 +475,26 @@ export async function provisionTenant(options: ProvisionTenantOptions = {}): Pro
 		wizardCompleted,
 		createdAt: new Date().toISOString(),
 	};
+}
+
+/** Uses a reviewed fixture bootstrap identity and the recipient's private mailbox; no admission bypass. */
+export async function requestSchoolCreationInvitation(apiUrl: string, appOrigin: string, email: string) {
+	const operatorEmail = process.env.EDAYA_FIXTURE_PLATFORM_EMAIL;
+	if (!operatorEmail || !process.env.EDAYA_TEST_OTP_FILE)
+		throw new Error('School provisioning requires the owned backend fixture and its platform email');
+	const operator = await signInAccount(apiUrl, appOrigin, operatorEmail, '');
+	const headers = { 'content-type': 'application/json', 'x-actor-kind': 'platform' };
+	const admission = await operator.request('/core/platform/me', { headers });
+	if (!admission.ok)
+		throw new Error(`Fixture platform admission HTTP ${admission.status}`);
+	const since = Date.now();
+	const issued = await operator.jsonRequest<{ id: string }>('/core/platform/creation-invitations/issue', {
+		method: 'POST',
+		headers,
+		body: JSON.stringify({ requestId: crypto.randomUUID(), email, locale: 'en' }),
+	});
+	if (!issued.response.ok || !issued.body?.id)
+		throw new Error(`Fixture creation invitation HTTP ${issued.response.status}`);
+	const mail = await recipientInvitationLink(email, since);
+	return { id: issued.body.id, token: mail.token, inviteUrl: mail.inviteUrl };
 }

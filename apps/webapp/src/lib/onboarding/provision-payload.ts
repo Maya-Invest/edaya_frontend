@@ -7,6 +7,7 @@ export function buildProvisionPayload(draft: OnboardingDraft) {
 		throw new Error('ONBOARDING_DATASET_REQUIRED');
 	const invites = staffInvitesForSubmit(draft.staffInvites);
 	return {
+		creationInvitationId: draft.creationInvitationId,
 		ownerIdentifier: draft.ownerIdentifier?.trim() || undefined,
 		school: {
 			name: draft.school.name.trim(),
@@ -47,6 +48,7 @@ export function buildProvisionPayload(draft: OnboardingDraft) {
 /** A recovered committed request owns the review values, even if the local draft was edited after a lost response. */
 export function restoreProvisionedDraft(draft: OnboardingDraft, payload: ReturnType<typeof buildProvisionPayload>): void {
 	const school = payload.school;
+	draft.creationInvitationId = payload.creationInvitationId;
 	draft.ownerIdentifier = payload.ownerIdentifier;
 	draft.school = {
 		name: school.name,

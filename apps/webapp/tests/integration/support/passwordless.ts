@@ -35,7 +35,11 @@ export async function verifyOtpThroughUi(page: Page, _email: string): Promise<vo
   const verifying = page.waitForResponse(response => response.url().endsWith('/auth/edaya/otp/verify'));
   await page.locator('[data-testid="auth-submit"]:visible').click();
   if ((await (await verifying).json()).state === 'registration_required') {
+    const registering = page.waitForResponse(response => response.url().endsWith('/auth/edaya/registration/complete'));
     await page.locator('[data-state="registration_required"]:visible [data-testid="auth-submit"]').click();
+    const response = await registering;
+    if (!response.ok()) throw new Error(`Account registration failed (${response.status()})`);
+    await response.finished();
   }
 }
 

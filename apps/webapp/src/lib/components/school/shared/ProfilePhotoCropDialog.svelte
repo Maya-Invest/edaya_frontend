@@ -2,6 +2,7 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { t } from '$lib/i18n';
+	import { createProfilePhotoPolicy } from './profile-photo-policy.svelte';
 	import ProfilePhotoCropPreview from './ProfilePhotoCropPreview.svelte';
 
 	let {
@@ -15,6 +16,7 @@
 	} = $props();
 
 	let busy = $state(false);
+	const policy = createProfilePhotoPolicy(() => open);
 
 	function handleOpenChange(next: boolean) {
 		if (busy && !next) {
@@ -36,10 +38,13 @@
 			<Dialog.Title>{$t('profilePhoto.cropTitle')}</Dialog.Title>
 			<Dialog.Description>{$t('profilePhoto.cropHint')}</Dialog.Description>
 		</Dialog.Header>
-		{#if source}
+		{#if policy.loading}<p role="status">{$t('dataState.loading')}</p>
+		{:else if policy.failed}<p role="alert">{$t('dataState.error')}</p><Button variant="outline" onclick={policy.retry}>{$t('common.retry')}</Button>
+		{:else if source && policy.maxBytes}
 			{#key source}
 				<ProfilePhotoCropPreview
 					{source}
+					maxBytes={policy.maxBytes}
 					bind:busy
 					onConfirm={confirm}
 					onCancel={() => handleOpenChange(false)}

@@ -22,6 +22,7 @@ export const INBOX_NAV_DEFS: NavItemDefinition[] = [
 ];
 
 export const SCHOOL_NAV_DEFS: NavItemDefinition[] = [
+	{ key: 'administration', labelKey: 'school.administration', href: '/school/administration', permissions: ['ACCESS_CONTROL_MANAGE'] },
 	{
 		key: 'students',
 		labelKey: 'school.students',

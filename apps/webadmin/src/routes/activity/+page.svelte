@@ -1,0 +1,14 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import DetailDialog from '$lib/components/DetailDialog.svelte';
+	import ListStatus from '$lib/components/ListStatus.svelte';
+	import { statusLabel } from '$lib/config/status-labels';
+	import { t } from '$lib/ui.svelte';
+	import { createActivityState } from './state.svelte';
+
+	const state = createActivityState();
+</script>
+<h1>{t('Activity', 'Activité')}</h1><p>{t('Audited administrative actions, filtered in UTC. Sensitive payloads and credentials are excluded.', 'Actions administratives auditées, filtrées en UTC. Les données sensibles et les identifiants secrets sont exclus.')}</p>
+<form method="GET" class="toolbar">{#each [['schoolId', t('School ID', 'Identifiant de l’école')], ['actorId', t('Actor ID', 'Identifiant de l’acteur')], ['action', t('Action', 'Action')]] as [key, label] (key)}<label>{label}<input name={key} value={page.url.searchParams.get(key) ?? ''} /></label>{/each}<label>{t('Outcome', 'Résultat')}<select name="outcome" value={page.url.searchParams.get('outcome') ?? ''}><option value="">{t('All', 'Tous')}</option><option value="succeeded">{t('Succeeded', 'Réussi')}</option><option value="denied">{t('Denied', 'Refusé')}</option><option value="failed">{t('Failed', 'Échoué')}</option></select></label><label>{t('From (UTC)', 'Du (UTC)')}<input type="date" name="from" value={page.url.searchParams.get('from') ?? ''} /></label><label>{t('Through (UTC)', 'Au (UTC)')}<input type="date" name="to" value={page.url.searchParams.get('to') ?? ''} /></label><button>{t('Filter', 'Filtrer')}</button></form>
+<ListStatus allowed={state.allowed} loading={state.loading} error={state.error} empty={!state.rows.length} retry={state.refresh} />{#if state.allowed && !state.loading && !state.error}<div class="table-wrap"><table><thead><tr><th>{t('Date', 'Date')}</th><th>{t('Actor', 'Acteur')}</th><th>{t('Action', 'Action')}</th><th>{t('Outcome', 'Résultat')}</th><th>{t('Details', 'Détails')}</th></tr></thead><tbody>{#each state.rows as row (row.id)}<tr><td>{row.createdAt}</td><td>{row.actorId}</td><td>{row.action}</td><td>{statusLabel(row.outcome)}</td><td><button onclick={() => state.select(row.id)}>{t('View', 'Consulter')}</button></td></tr>{/each}</tbody></table></div><div class="pagination"><button disabled={!state.offset} onclick={() => state.paginate(-1)}>{t('Previous', 'Précédent')}</button><button disabled={state.rows.length < 25} onclick={() => state.paginate(1)}>{t('Next', 'Suivant')}</button></div>{/if}
+{#if state.selected}<DetailDialog title={state.selected.action} onclose={() => state.select()}><dl><dt>{t('School', 'École')}</dt><dd>{state.selected.schoolId ?? t('Platform', 'Plateforme')}</dd><dt>{t('Resource', 'Ressource')}</dt><dd>{state.selected.resourceType} · {state.selected.resourceId}</dd><dt>{t('Reason', 'Motif')}</dt><dd>{state.selected.reason ?? '—'}</dd><dt>{t('Date', 'Date')}</dt><dd>{state.selected.createdAt}</dd></dl></DetailDialog>{/if}

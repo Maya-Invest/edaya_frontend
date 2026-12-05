@@ -272,7 +272,7 @@ export async function acceptInviteThroughUi(
 		return;
 	}
 	if (options.mode === 'signIn') {
-		await page.locator('form button[type=submit]').click();
+		await page.getByRole('button', { name: /^(Sign in|Se connecter)$/i }).click();
 		await sendOtpThroughUi(page, options.email);
 		await verifyOtpThroughUi(page, options.email);
 	}

@@ -2,6 +2,14 @@
 
 Normative for the staff webapp. This contract defines composition and interaction. Domain actions retain their permission, validation, calculation and transaction semantics. Each feature must assign a surface and ordered content; shared presentation rules apply unless a named exception states a replacement.
 
+### Platform shell applicability
+
+The admin shell is independent of school/year context. Its header contains the bundled brand, language and sign-out controls. Its sidebar contains authorized surfaces; below 1024px an explicitly labelled expanded/collapsed navigation region sits in document flow. The main region is not mounted until platform admission succeeds. Anonymous access returns to `/login` with a safe local destination; restricted access has a retry and sign-out action.
+
+Admin collections use a table and read-only URL-addressed drawer. Native modal dialogs provide focus trapping, Escape dismissal and focus restoration; drawer sizing follows the shared geometry. Account and authentication forms use a bounded panel. Admin compatibility/unavailable routes contain no business form. Failed logout reports that server logout was not confirmed and provides retry.
+
+**X-PLATFORM-SETTINGS** replaces collection/drawer composition only for admin `/settings`, a single platform policy snapshot. The page uses Platform administration and School defaults and limits navigation tabs, followed by ordered read-only sections with labelled values, scope explanations and a section Edit button. Each Edit opens the shared bounded mutation dialog for that section, with a required reason and explicit Save/Close. It has no page-wide editor. Tabs use accessible current-page links; dialogs retain focus trapping/restoration, pending protection and dirty dismissal. Permission, server-revision, responsive, FR/EN and error-state rules remain applicable. Spark has an explicit Blocked notice on both tabs.
+
 ## 1. Shell and workspace context
 
 The application shell consists of navigation, global header, main content, one inspection drawer, at most one foreground form/confirmation, task workspaces and feedback. The sidebar header opens the school and school-year dialog in expanded, collapsed and mobile navigation. The dialog lists authorized memberships and the selected school’s years, including draft, published and archived years, newest first with status and dates. The current school is read-only for a single membership. Previewing a school loads its catalog without changing the workspace. Apply confirms both choices after the dirty-work guard. Keep editing retains the preview. Cancel, Close, outside activation and Escape dismiss it and return focus to the sidebar trigger. A failed preview offers Retry. A school without years can still be selected. Mobile navigation remains open on dismissal. Class context belongs to class navigation. Language and account controls stay together on the right of the global header.

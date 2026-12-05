@@ -31,12 +31,8 @@ export function isOnboardingSkipEnabled(): boolean {
 
 export const DEFAULT_PROFILE_PHOTO_MAX_BYTES = 1_048_576;
 
-/** Mirrors API `PROFILE_PHOTO_MAX_BYTES` for client JPEG export. */
+/** Offline encoder fallback; live portrait workflows read the selected school's policy. */
 export function profilePhotoMaxBytes(): number {
-	const parsed = Number(optionalPublicEnv.PUBLIC_PROFILE_PHOTO_MAX_BYTES);
-	if (Number.isFinite(parsed) && parsed > 0) {
-		return Math.floor(parsed);
-	}
 	return DEFAULT_PROFILE_PHOTO_MAX_BYTES;
 }
 

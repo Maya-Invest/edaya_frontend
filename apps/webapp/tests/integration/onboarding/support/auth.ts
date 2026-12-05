@@ -1,5 +1,7 @@
 import type { Page } from 'playwright';
+import process from 'node:process';
 import { waitForEnabled } from '../../demo-dry-run/support/auth';
+import { requestSchoolCreationInvitation } from '../../support/api-provision';
 import { resolveApiUrl, resolveAuthUrl } from '../../support/integration-hosts';
 import { sendOtpThroughUi, verifyOtpThroughUi } from '../../support/passwordless';
 import { currentOnboardingStep, loginSignInPath, loginSignupPath } from './paths';
@@ -30,10 +32,10 @@ async function assertHttpReady(url: string, message: string): Promise<void> {
 }
 
 export async function signInWithPassword(page: Page, base: string, email: string, _password: string): Promise<void> {
-  await page.goto(loginSignInPath(base), { waitUntil: 'domcontentloaded' });
-  await sendOtpThroughUi(page, email);
-  await verifyOtpThroughUi(page, email);
-  await page.waitForURL(/\/(dashboard|onboarding)/, { timeout: 30_000 });
+	await page.goto(loginSignInPath(base), { waitUntil: 'domcontentloaded' });
+	await sendOtpThroughUi(page, email);
+	await verifyOtpThroughUi(page, email);
+	await page.waitForURL(/\/(dashboard|onboarding)/, { timeout: 30_000 });
 }
 
 export async function signOutFromOnboarding(page: Page): Promise<void> {
@@ -51,7 +53,7 @@ export async function expectAppDashboard(page: Page): Promise<void> {
 	}
 	catch {
 		const pending = await page.getByTestId('app-shell-pending').isVisible().catch(() => false);
-		const body = await page.locator('body').innerText().catch(() => '');
+		const body = await page.locator('body').textContent().catch(() => '') ?? '';
 		throw new Error(
 			`Staff app chrome missing: ${page.url()} pending=${pending} body=${body.slice(0, 800)}`,
 		);
@@ -67,18 +69,24 @@ export async function signUpThroughUi(
 	base: string,
 	options: { name: string; email: string; password: string; verifyInNewPage?: boolean },
 ): Promise<Page> {
-  await page.goto(loginSignupPath(base), { waitUntil: 'domcontentloaded' });
-  await sendOtpThroughUi(page, options.email);
-  if (page.url().includes('/onboarding')) throw new Error('Account creation skipped OTP proof');
-  await verifyOtpThroughUi(page, options.email);
-  await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
-  if (options.verifyInNewPage) {
-    const next = await page.context().newPage();
-    await next.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' });
-    await expectOnboardingStep(next, 1);
-    return next;
-  }
-  return page;
+	const invitation = await requestSchoolCreationInvitation(resolveApiUrl(), base, options.email);
+	await page.goto(loginSignupPath(base), { waitUntil: 'domcontentloaded' });
+	await sendOtpThroughUi(page, options.email);
+	if (page.url().includes('/onboarding'))
+		throw new Error('Account creation skipped OTP proof');
+	await verifyOtpThroughUi(page, options.email);
+	// Registration and its session cookie must finish before a full navigation.
+	await page.waitForURL(/\/onboarding(?:[/?#]|$)/, { timeout: 30_000 });
+	await page.goto(`${base}/invite/school-creation/link#token=${encodeURIComponent(invitation.token)}`);
+	await page.getByRole('button', { name: /^(Accept invitation|Accepter l.invitation)$/i }).click();
+	await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
+	if (options.verifyInNewPage) {
+		const next = await page.context().newPage();
+		await next.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' });
+		await expectOnboardingStep(next, 1);
+		return next;
+	}
+	return page;
 }
 
 export async function expectOnboardingStep(page: Page, step: number): Promise<void> {

@@ -91,7 +91,7 @@ export async function refreshSessionAfterProvision(options?: {
 	try {
 		resetBootstrapSession();
 		resetAppShellBootstrap();
-		await bootstrapSession({ silent: true });
+		await bootstrapSession({ silent: true, preferredStaffSchoolId: loadProvisionAttempt(authSession.authUserId)?.schoolId });
 		if (!authSession.isLoggedIn) {
 			throw new Error('bootstrap-unlinked');
 		}
@@ -143,7 +143,7 @@ export async function submitProvisionOnboarding(
 		if (provisionAttemptNeedsReconciliation(authUserId, draft)) {
 			// Resolve a lost response before replacing its request identity. Errors keep the attempt intact.
 			resetBootstrapSession();
-			const bootstrap = await bootstrapSession({ silent: true });
+			const bootstrap = await bootstrapSession({ silent: true, preferredStaffSchoolId: loadProvisionAttempt(authSession.authUserId)?.schoolId });
 			const previous = loadProvisionAttempt(authUserId)!;
 			if (bootstrap.session?.schoolId === previous.schoolId) {
 				markProvisionAttemptCommitted(authUserId, previous.schoolId);

@@ -1,0 +1,163 @@
+import type { components } from '$lib/api/schema';
+import type { StaffSchoolMembership } from '$lib/auth/types';
+import type { PageQueryRequest } from '$lib/queries/page-status';
+import { page } from '$app/state';
+import { runRouteMutation } from '$lib/api/mutations/route-mutation';
+import { getBrowserSchoolClient, createMembershipSchoolClient } from '$lib/api/school-client';
+import { staffMembershipsFromProfiles } from '$lib/auth/school-membership';
+import { authSession } from '$lib/auth/session.svelte';
+import { appGoto } from '$lib/navigation/app-navigation';
+import { resolvePageLoad } from '$lib/queries/page-status';
+import { SvelteURL } from 'svelte/reactivity';
+
+type Preferences = components['schemas']['SchoolPreferencesResponse'];
+type Transfer = components['schemas']['ListOwnershipTransfersResponse']['items'][number];
+type Case = components['schemas']['SchoolSupportCasesResponse']['items'][number];
+type Grant = components['schemas']['SchoolSupportGrantsResponse']['items'][number];
+export class SchoolAdministrationState {
+	constructor(readonly minimal = false) { }
+	preferences = $state<Preferences>();
+	transfers = $state<Transfer[]>([]);
+	cases = $state<Case[]>([]);
+	grants = $state<Grant[]>([]);
+	memberships = $state<StaffSchoolMembership[]>([]);
+	membership = $state<StaffSchoolMembership>();
+	isOwner = $state(false);
+	active = $state(true);
+	busy = $state(false);
+	error = $state('');
+	editing = $state<'' | 'preferences' | 'transfer' | 'resend' | 'revoke' | 'case' | 'reply' | 'approve-access' | 'revoke-access'>('');
+	targetTransfer = $state<Transfer>();
+	targetCase = $state<Case>();
+	targetGrant = $state<Grant>();
+	draft = $state({ email: '', locale: 'fr' as 'fr' | 'en', retainOutgoingStaff: false, automaticInvitations: 'inherit', teacherCodes: 'inherit', subject: '', description: '', text: '' });
+	private intent = { fingerprint: '', requestId: '' };
+	get tab() { return this.minimal ? 'support' : page.url.searchParams.get('tab') ?? 'preferences'; }
+	get offset() { return Math.max(0, Number(page.url.searchParams.get('offset')) || 0); }
+	get detail() { return this.cases.find(row => row.id === page.url.searchParams.get('case')); }
+	private client() { return this.membership ? createMembershipSchoolClient(this.membership) : getBrowserSchoolClient(); }
+	query = (url: URL, request?: PageQueryRequest) => resolvePageLoad(url, {
+		waitForShell: !this.minimal,
+		empty: () => ({}),
+		hasItems: () => true,
+		load: async (signal) => {
+			this.preferences = undefined;
+			this.transfers = [];
+			this.cases = [];
+			this.grants = [];
+			this.error = '';
+			this.editing = '';
+			let membership: StaffSchoolMembership | undefined;
+			if (this.minimal) {
+				const profiles = await getBrowserSchoolClient().authorization.profiles();
+				signal.throwIfAborted();
+				this.memberships = staffMembershipsFromProfiles(profiles.profiles);
+				membership = this.memberships.find(row => row.schoolId === url.searchParams.get('schoolId')) ?? this.memberships[0];
+				this.membership = membership;
+				if (!membership)
+					return {};
+			}
+			const client = (membership ? createMembershipSchoolClient(membership) : getBrowserSchoolClient()).authorization;
+			const context = await client.schoolSupportContext({});
+			signal.throwIfAborted();
+			this.isOwner = context.isOwner;
+			this.active = context.active;
+			const tab = this.minimal ? 'support' : url.searchParams.get('tab') ?? 'preferences';
+			const input = { limit: 25, offset: Math.max(0, Number(url.searchParams.get('offset')) || 0) };
+			if (tab === 'preferences') {
+				const result = await client.schoolPreferences({});
+				signal.throwIfAborted();
+				this.preferences = result;
+			}
+			else if (tab === 'ownership' && context.isOwner) {
+				const result = await client.listOwnershipTransfers({});
+				signal.throwIfAborted();
+				this.transfers = result.items;
+			}
+			else if (tab === 'support') {
+				const [cases, grants] = await Promise.all([client.schoolSupportCases(input), client.schoolSupportGrants(input)]);
+				signal.throwIfAborted();
+				this.cases = cases.items;
+				this.grants = grants.items;
+			}
+			return {};
+		},
+	}, request);
+
+	navigate(changes: Record<string, string | undefined>) {
+		const url = new SvelteURL(page.url);
+		for (const [key, value] of Object.entries(changes)) {
+			if (value === undefined)
+				url.searchParams.delete(key);
+			else
+				url.searchParams.set(key, value);
+		}
+		void appGoto(url.pathname + url.search, { noScroll: true, keepFocus: true });
+	}
+
+	refresh = () => this.navigate({ refresh: crypto.randomUUID() });
+	edit(action: typeof this.editing, target?: Transfer | Case | Grant) {
+		this.error = '';
+		this.intent = { fingerprint: '', requestId: '' };
+		this.editing = action;
+		this.targetTransfer = target && 'delivery' in target ? target : undefined;
+		this.targetCase = target && 'replies' in target ? target : undefined;
+		this.targetGrant = target && 'operatorId' in target ? target : undefined;
+		this.draft = { email: '', locale: 'fr', retainOutgoingStaff: false, automaticInvitations: this.preferences?.preferences.automaticInvitations == null ? 'inherit' : String(this.preferences.preferences.automaticInvitations), teacherCodes: this.preferences?.preferences.teacherCodes == null ? 'inherit' : String(this.preferences.preferences.teacherCodes), subject: '', description: '', text: '' };
+	}
+
+	close = () => {
+		if (!this.busy)
+			this.editing = '';
+	};
+
+	save = async () => {
+		if (this.busy)
+			return;
+		const kind = this.editing;
+		const client = this.client().authorization;
+		const input = kind === 'preferences' && this.preferences
+			? { revision: this.preferences.revision, preferences: { automaticInvitations: this.draft.automaticInvitations === 'inherit' ? null : this.draft.automaticInvitations === 'true', teacherCodes: this.draft.teacherCodes === 'inherit' ? null : this.draft.teacherCodes === 'true' } }
+			: kind === 'transfer'
+				? { email: this.draft.email, locale: this.draft.locale, retainOutgoingStaff: this.draft.retainOutgoingStaff }
+				: (kind === 'resend' || kind === 'revoke') && this.targetTransfer
+					? { id: this.targetTransfer.id, revision: this.targetTransfer.revision, action: kind }
+					: kind === 'case'
+						? { subject: this.draft.subject, description: this.draft.description }
+						: kind === 'reply' && this.targetCase
+							? { id: this.targetCase.id, revision: this.targetCase.revision, text: this.draft.text }
+							: this.targetGrant ? { id: this.targetGrant.id, revision: this.targetGrant.revision, decision: kind === 'approve-access' ? 'approve' : 'revoke' } : undefined;
+		if (!input)
+			return;
+		const fingerprint = JSON.stringify([kind, input]);
+		if (this.intent.fingerprint !== fingerprint)
+			this.intent = { fingerprint, requestId: crypto.randomUUID() };
+		const body = { ...input, requestId: this.intent.requestId };
+		const schoolId = this.membership?.schoolId ?? authSession.schoolId;
+		this.busy = true;
+		this.error = '';
+		try {
+			const result = await runRouteMutation({ request: async () => {
+					// Discriminated form branches preserve each generated contract at the command boundary.
+					if (kind === 'preferences')
+						return client.updateSchoolPreferences(body as components['schemas']['UpdateSchoolPreferencesRequest']);
+					if (kind === 'transfer')
+						return client.startOwnershipTransfer(body as components['schemas']['StartOwnershipTransferRequest']);
+					if (kind === 'resend' || kind === 'revoke')
+						return client.actOwnershipTransfer(body as components['schemas']['ActOwnershipTransferRequest']);
+					if (kind === 'case')
+						return client.createSchoolSupportCase(body as components['schemas']['CreateSchoolSupportCaseRequest']);
+					if (kind === 'reply')
+						return client.replySchoolSupportCase(body as components['schemas']['ReplySchoolSupportCaseRequest']);
+					return client.decideSchoolSupportGrant(body as components['schemas']['DecideSchoolSupportGrantRequest']);
+				}, versionKeys: ['school'] });
+			if (result !== null && schoolId === (this.membership?.schoolId ?? authSession.schoolId)) {
+				this.editing = '';
+				this.refresh();
+			}
+		}
+		finally {
+			this.busy = false;
+		}
+	};
+}

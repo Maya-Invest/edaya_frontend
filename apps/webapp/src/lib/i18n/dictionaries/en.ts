@@ -1,9 +1,16 @@
 import type {
+
 	Dict,
 } from '../dictionaries.ts';
 import { permissionLabelsEn } from './permission-labels.ts';
 
 export const en: Dict = {
+	'school.support': 'Contact school support',
+	'school.administration': 'Administration',
+	'invitation.kind.school-creation': 'School creation',
+	'invitation.kind.school-ownership': 'School ownership transfer',
+	'onboarding.invitationRequired': 'An email invitation is required',
+	'onboarding.invitationRequiredHint': 'Open your school creation invitation from your email to start. Contact the platform team if you need an invitation.',
 	'logbook.otherAuthor': 'A correction is awaiting review. Only its author can revise it.',
 	'logbook.finished': 'Completed in this session',
 	'logbook.covered': 'Covered',

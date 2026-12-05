@@ -23,6 +23,8 @@ test.each([undefined, 'true', 'false'])('dev selects the OTP panel with override
       Object.assign(process.env, options.env);
       const { default: config } = await import(${moduleUrl('apps/webapp/svelte.config.js')});
       expect(config.kit.alias.$testOtpPanel).toBe(${JSON.stringify(`src/lib/smart-components/test-otp-panel/${override === 'false' ? 'DisabledOtpPanel' : 'TestOtpPanel'}.svelte`)});
+      const { default: adminConfig } = await import(${moduleUrl('apps/webadmin/svelte.config.js')});
+      expect(adminConfig.kit.alias.$testOtpPanel).toBe(${JSON.stringify(`src/routes/login/testing/${override === 'false' ? 'DisabledOtpPanel' : 'TestOtpPanel'}.svelte`)});
       launched = true;
       return '';
     } }));

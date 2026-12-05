@@ -8,6 +8,27 @@ All staff navigation, class-scoped routes, configuration, finance, account, auth
 
 Resource management (`resources`, `resourceAssignments`) and room/resource booking have no staff surface. Permission profiles and Staff Permissions replace a roles matrix; `/configuration/roles` must not expose one. Homework is an assessment kind on evaluations, never a separate homework route; timed assessments do not create a separate exam menu. These are product boundaries, not permission to remove authorized business information.
 
+### Platform administration boundary
+
+The platform operator application (`apps/webadmin`) has a separate admission boundary. Account authentication, configured MFA and `/core/platform/me` establish access; school memberships and role labels do not. A verified email in `PLATFORM_BOOTSTRAP_EMAILS` must receive every current platform permission when its platform record is absent or active; existing active records must reconcile missing permissions on platform resolution. Existing inactive records must remain blocked. Non-allowlisted operators must retain their explicitly assigned permissions.
+
+Admin route contracts:
+
+| Route | Authority and content | Interaction |
+| --- | --- | --- |
+| `/login` | Account OTP, available methods, enforced terms, required TOTP enrollment/verification and recovery | Bounded form; secrets remain in memory; saved recovery codes precede continuation; no public admin signup |
+| `/` | Active platform operator; own email and authorized navigation | Links to available surfaces; no fabricated metrics |
+| `/users` | `PLATFORM_USER_READ`; operator email, active state, permissions, creation/update time | Email search `q`, read-only detail `operator`; unauthorized routes show Restricted |
+| `/operations` | `PLATFORM_NOTIFICATION_LOG_READ`; audited notification history and masked recipient diagnostics | School filter `schoolId`, offset pagination, read-only inspection `delivery` |
+| `/account` | Active platform operator; own email and MFA readiness | Read-only account security status |
+| `/settings` | `PLATFORM_SETTINGS_READ`; platform administration and school defaults/limits; editing requires `PLATFORM_SETTINGS_MANAGE` | X-PLATFORM-SETTINGS: two URL-backed tabs, read-only sections with individual edit modals and audited reasons |
+| `/tenants` | Active platform operator | Unavailable directory state with return link; absent from navigation until its platform API is connected |
+| `/billing` | Active platform operator | Alias to `/`; no commercial controls |
+
+Platform permissions never grant school authority. Notification inspection uses existing platform endpoints and their privacy/audit rules. Missing permissions, unavailable APIs, empty collections and failed requests have distinct visible states. Navigation lists only implemented, authorized routes.
+
+Settings orders **Platform administration** into Invitation delivery and School creation. Invitation delivery controls the master switch for account, creation and ownership-transfer email invitations; School creation controls creation invitation availability and validity. **School defaults and limits** orders Portraits, Account invitations, Teacher sign-in codes and Ownership transfers: portrait byte limit; automatic invitation default and account-link validity; teacher-code availability and default; transfer-link validity. Limits apply across schools, defaults affect every inheriting school including existing schools, and school preferences remain in the school app. Availability restrictions override school preferences. Each section edits only its declared fields, preserves all others, requires a reason and submits the current server revision. Spark remains visibly Blocked with no editable controls until consumer enforcement is verified. Loading, denial and retryable failures replace settings values; successful saves are announced and failed saves retain the draft.
+
 ## 2. Shell, routes and navigation
 
 Sidebar order must be Dashboard, Inbox, School, Classes, Finance, Configuration. Inbox / Boîte de réception owns My inbox / Ma boîte de réception, School messages / Messages de l’école, and Corrections / Corrections, in that order. The sidebar header shows school and academic-year context and opens their shared switcher. Language and account controls remain grouped at the header’s right edge on desktop and compact screens. The global account trigger opens one dialog containing Profile, Notifications and Security. Queue links must not be duplicated in School or the account dialog; recipient scopes, workflow grants and existing routes remain independent. Child badges retain their established meanings; no combined Inbox count is permitted. The sidebar presents academic-year context before navigation. Language and account remain global. Term selection belongs beside affected academic content: dashboard, assessments/metrics, report cards, grade corrections, timetable planning, relevant drawer tabs and logbook exports. It must not appear for unrelated finance, attendance or configuration. Generation term presets belong inside its workspace.
@@ -1047,3 +1068,9 @@ Identity and import acceptance must establish these observable outcomes across m
 | Missing legacy human identifier or non-human short name | Not configured for the human; full-name display fallback for the non-human; no read-side write or technical-ID substitute |
 
 These requirements do not authorize automatic rewriting of existing identities. Invalid or duplicate human identifiers and obsolete non-human code fields require explicit reconciliation preserving internal IDs and relationship/history integrity. Duplicate non-human display names are valid and must not be treated as an identity migration error. Reading records and saving unrelated fields never silently repair business identity.
+
+## School administration
+
+School creation starts with an email invitation bound to a verified Account. The existing onboarding wizard consumes one admitted invitation for one school, including when the Account already belongs to another school. Invitation credentials stay in the email URL fragment and transient claim state; only the non-secret admitted invitation identifier belongs in the account-scoped draft. Opening a different creation invitation resets the prior wizard attempt; retrying the same invitation preserves it. Uninvited accounts see an invitation-required state.
+
+School administration exposes inherited invitation and teacher-code preferences, owner-only ownership transfer, and support cases. Ownership transfers require the recipient to accept with the matching verified email. The outgoing staff membership is removed by default, with an explicit retain option. Support grants disclose the operator, case, bounded read actions and expiry, and require the current owner’s consent. Suspension retains Account security and minimal owner support. Spark controls remain unavailable until its consumer is implemented and qualified.

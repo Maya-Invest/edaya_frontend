@@ -2906,5 +2906,26 @@
     "module": "Configuration",
     "endpoint": "http://localhost:5173/configuration/notification-log",
     "action": "Sidebar — lien config.notificationLog accessible"
+  },
+  {
+    "id": "web.administration.school.direct",
+    "feature": "web.administration",
+    "module": "École",
+    "endpoint": "http://localhost:5173/school/administration",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
+    "id": "web.administration.school.sidebar",
+    "feature": "web.administration",
+    "module": "École",
+    "endpoint": "http://localhost:5173/school/administration",
+    "action": "Sidebar — lien school.administration accessible"
+  },
+  {
+    "id": "web.administration.support.direct",
+    "feature": "web.administration",
+    "module": "Shell",
+    "endpoint": "http://localhost:5173/support",
+    "action": "Navigation directe — contenu visible"
   }
 ]

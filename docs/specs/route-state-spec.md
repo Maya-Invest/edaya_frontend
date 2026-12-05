@@ -2,6 +2,14 @@
 
 Normative for `apps/webapp`. Route/layout state must own entity data, reads and mutations; the URL must reconstruct substantive views. This contract governs desired behavior, including target presentation choices in the other five specs. It must not create new server commands, alter save granularity or turn UI closure into server cancellation.
 
+### Platform state applicability
+
+The admin application owns an independent platform admission store. Account cookies are used only by the account transport. Platform calls carry an in-memory, origin-pinned bearer token and `X-Actor-Kind: platform`, with no selected-school headers. Mutations are never automatically replayed after authentication failure. Logout and expired authentication clear platform data; late restoration must not resurrect it.
+
+Admin route state owns its declared query parameters and I/O lifetime. Operator `q` and `operator`, and operations `schoolId`, `offset` and `delivery`, survive direct navigation and reload. A stale response cannot replace a newer route or actor. Closing a drawer removes its detail parameter and retains collection filters. Return paths reject external origins, protocol-relative paths and login loops. Read failures remain retryable without displaying prior-context data.
+
+Under X-PLATFORM-SETTINGS, `/settings` defaults to Platform administration; `tab=schools` selects School defaults and limits. `modal=edit-settings` and `modalTarget` address one section in the current tab. Closing removes only modal parameters; Back and direct links reconstruct the view. Dirty drafts require confirmation before dismissal or navigation; pending saves prevent navigation and duplicate submission. Section writes preserve the opened snapshot's other fields and revision. Conflicts keep the draft, explain how to reload current settings and never silently retry or merge. Reads and save results cannot restore data after actor changes or unmount.
+
 ## 1. Ownership and lifecycle
 
 Opening `/` shows a loading status while the account session resolves. A signed-in account goes directly to its staff, onboarding or portal destination. An anonymous visitor proceeds to sign-in. Switching schools shows the same status while the selected membership’s permissions load and preserves the current route when permitted.
@@ -270,3 +278,5 @@ State behavior must be verifiable through owner-state/query tests with mocked AP
 The existing subject-enrolment Smart workflow serves every entry point. Student drawer `subject-selection` URLs retain their offering target; teaching `subject-roster` URLs retain their subject path. On School/Class student collection paths, `modal=subject-selection` uses the shared class ID as `modalTarget`. Selected student IDs remain transient page state and are validated against the URL class, active year and authorization. Reload without that selection displays reselection guidance and cannot submit. The list modal manager does not own student-detail modal targets.
 
 Reads are bounded to four concurrent student participation queries and reject stale actor/school/year/form responses. Any missing or invalid recipient blocks the full save. Changed pairs use one existing command with captured per-offering revisions and a 500-operation limit. A failed response preserves the exact command identity; an edited command or refreshed revision gets a new identity. Conflicts reload current choices, retain drafts and require an explicit new submission. Confirmed saves invalidate affected families even if a subsequent read fails. Filter/scope changes clear list selection; inspection and view changes retain it. The common editor guards dirty dismissal and pending submissions.
+
+School administration and invitation claims keep API work in colocated route state. Case details use URL-backed read-only drawers; preference changes, transfer initiation, replies and consent use focused mutation modals. Each command intent retains its request identifier across transport retries and includes the displayed revision when applicable. Server conflicts require a refresh before a new attempt.

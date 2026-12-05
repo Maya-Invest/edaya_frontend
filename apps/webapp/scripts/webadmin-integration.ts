@@ -1,56 +1,249 @@
-import { beginExecution } from '../tests/integration/support/execution-metadata';
+import type { BrowserContext, Page } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import process from 'node:process';
 import { chromium } from 'playwright';
 import { waitForUrl } from '../../../tooling/repo/ops/runtime';
 import { Services } from '../../../tooling/repo/ops/services';
-import { navItems } from '../../webadmin/src/lib/config/navigation';
+import { beginExecution } from '../tests/integration/support/execution-metadata';
 import scenarios from '../tests/integration/webadmin/scenarios.json';
-const root = resolve(import.meta.dirname, '../../webadmin');
-const out = resolve(import.meta.dirname, '../.webadmin-run');
-mkdirSync(out, { recursive: true });
-const completeExecution = beginExecution(out);
-const routes = readdirSync(resolve(root, 'src/routes'), { recursive: true }).filter(file => String(file).endsWith('+page.svelte')).map(file => `/${String(file).replace(/\/?\+page\.svelte$/, '')}`);
-assert.deepEqual(new Set(scenarios.map(row => row.route)), new Set(routes), 'Webadmin route inventory drift');
-assert.deepEqual(new Set(navItems.map(row => row.href)), new Set(routes), 'Webadmin navigation drift');
-assert.equal(new Set(scenarios.map(row => row.id)).size, scenarios.length, 'Duplicate webadmin IDs');
-const services = new Services();
-const base = 'http://127.0.0.1:14176';
-let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
-const outcomes = [];
-try {
-  // Keep Vite's watcher/bundler lifecycle outside the Bun test process. Vite
-  // treats port 0 as its default port, which also reconnects unrelated HMR tabs.
-  services.start('webadmin', ['bun', 'x', 'vite', 'dev', '--host', '127.0.0.1', '--port', '14176', '--strictPort'], root, { ...process.env, NODE_ENV: 'development' });
-  await waitForUrl(base, 120, () => services.assertRunning());
-  browser = await chromium.launch({ headless: true });
-  for (const scenario of scenarios) {
-    services.assertRunning();
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    const page = await context.newPage();
-    try {
-      await page.goto(base);
-      await page.locator('nav').locator(`a[href="${scenario.route}"]`).click();
-      await page.getByRole('main').getByRole('heading', { name: scenario.heading, exact: true }).waitFor();
-      assert.equal(new URL(page.url()).pathname, scenario.route);
-      assert((await page.getByRole('main').innerText()).includes(scenario.placeholder));
-      assert.equal(await page.getByRole('main').locator('input, form').count(), 0, 'Placeholder must not claim implemented workflows');
-      outcomes.push({ id: scenario.id, status: 'passed' });
-      console.log(`Webadmin ${scenario.id}: passed`);
-    } catch (error) {
-      await page.screenshot({ path: resolve(out, `${scenario.id}.png`) });
-      outcomes.push({ id: scenario.id, status: 'failed', error: String(error) });
-    } finally { await context.close(); }
-  }
-} finally {
-  try {
-    await browser?.close();
-  } finally {
-    await services.stop('webadmin-services.json');
-    writeFileSync(resolve(out, 'summary.json'), JSON.stringify({ outcomes, limits: ['Future SaaS admin workflows are placeholders and are not counted as behavioral coverage.'] }, null, 2));
-  }
+import { authenticatorCode, exerciseAdministration } from './webadmin-operations';
+import { exerciseSchoolInvitation } from './webadmin-school';
+
+const api = process.env.EDAYA_ADMIN_FIXTURE_API;
+if (!api) {
+	const backend = resolve(import.meta.dirname, '../../../../edaya_backend');
+	const child = Bun.spawn(['bun', 'test', 'src/browser/admin-fixture.integration.test.ts'], { cwd: resolve(backend, 'tooling/integration-tests'), stdout: 'inherit', stderr: 'inherit' });
+	if (await child.exited !== 0)
+		throw new Error('Admin browser qualification failed');
 }
-assert(outcomes.length > 0 && outcomes.every(row => row.status === 'passed'), 'Webadmin integration failed');
-completeExecution();
-console.log(`Webadmin: ${outcomes.length} navigation and placeholder scenarios passed`);
+else {
+	const target = new URL(api);
+	assert.equal(target.hostname, '127.0.0.1');
+	assert.equal(target.protocol, 'http:');
+	await run(api);
+}
+async function run(api: string) {
+	const root = resolve(import.meta.dirname, '../../webadmin');
+	const out = resolve(import.meta.dirname, '../.webadmin-run');
+	mkdirSync(out, { recursive: true });
+	const completeExecution = beginExecution(out);
+	const services = new Services();
+	const base = 'http://127.0.0.1:14176';
+	const outcomes: { id: string; status: string }[] = [];
+	let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+	const headers = { 'origin': base, 'content-type': 'application/json' };
+	async function post(context: BrowserContext, path: string, data: object) {
+		const response = await context.request.post(`${api}/auth/edaya/${path}`, { headers, data });
+		assert(response.ok(), `${path} returned ${response.status()}`);
+		return response.json();
+	}
+	async function seed(email: string) {
+		const context = await browser!.newContext();
+		try {
+			const sent = await post(context, 'otp/start', { kind: 'email', value: email });
+			const captured = await post(context, 'testing/otp', { challenge: sent.challenge });
+			const outcome = await post(context, 'otp/verify', { challenge: sent.challenge, code: captured.otp });
+			if (outcome.state === 'registration_required')
+				await post(context, 'registration/complete', { challenge: outcome.challenge, proof: outcome.proof });
+			await post(context, 'sign-out', {});
+		}
+		finally { await context.close(); }
+	}
+	async function login(page: Page, email: string, path = '/') {
+		await page.goto(`${base}${path}`);
+		await page.locator('.language select').selectOption('en');
+		await page.getByRole('heading', { name: 'Platform sign in' }).waitFor();
+		await page.getByLabel('Email address').fill(email);
+		const sent = page.waitForResponse(r => r.url().endsWith('/auth/edaya/otp/start'));
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+		const challenge = (await (await sent).json()).challenge;
+		assert(challenge, 'OTP challenge required');
+		let verifications = 0;
+		const watchVerify = (request: import('playwright').Request) => {
+			if (request.url().endsWith('/auth/edaya/otp/verify'))
+				verifications++;
+		};
+		page.on('request', watchVerify);
+		try {
+			await page.getByTestId('auth-test-reveal').click();
+			await page.getByTestId('auth-test-entered').waitFor();
+			assert.match(await page.getByLabel('Verification code', { exact: true }).inputValue(), /^\d{6}$/);
+			assert.equal(verifications, 0, 'Entering the test code must not verify it');
+		}
+		finally { page.off('request', watchVerify); }
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	}
+	try {
+		services.start('webadmin', ['bun', 'x', 'vite', 'dev', '--force', '--host', '127.0.0.1', '--port', '14176', '--strictPort'], root, { ...process.env, NODE_ENV: 'development', API_URL: api, PUBLIC_API_URL: api, PUBLIC_TEST_OTP_ACCESS: 'true' });
+		await waitForUrl(base, 120, () => services.assertRunning());
+		services.start('schoolapp', ['bun', 'x', 'vite', 'dev', '--force', '--host', '127.0.0.1', '--port', '14177', '--strictPort'], resolve(import.meta.dirname, '..'), { ...process.env, NODE_ENV: 'development', API_URL: api, PUBLIC_API_URL: api });
+		await waitForUrl('http://127.0.0.1:14177', 120, () => services.assertRunning());
+		browser = await chromium.launch({ headless: true });
+		await seed('admin@edaya.test');
+		await seed('reader@edaya.test');
+		await seed('customer@edaya.test');
+		const unsupported = await browser.newContext();
+		try {
+			await unsupported.route('**/auth/edaya/testing/capabilities', route => route.fulfill({ status: 404, json: { code: 'not_found' } }));
+			const page = await unsupported.newPage();
+			await page.goto(`${base}/login`);
+			await page.locator('.language select').selectOption('en');
+			await page.getByLabel('Email address').fill('admin@edaya.test');
+			await page.getByRole('button', { name: 'Continue', exact: true }).click();
+			await page.getByLabel('Verification code', { exact: true }).waitFor();
+			assert.equal(await page.getByTestId('auth-test-reveal').count(), 0, 'Unsupported backends must not expose OTP capture');
+		}
+		finally { await unsupported.close(); }
+		const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+		const page = await context.newPage();
+		page.on('response', async (response) => {
+			if (new URL(response.url()).origin !== api)
+				return;
+			const body = await response.json().catch(() => ({}));
+			if (!response.ok())
+				console.error('API failure', new URL(response.url()).pathname, response.status(), body.code);
+		});
+		const errors: string[] = [];
+		page.on('pageerror', (error) => {
+			errors.push(error.message);
+			console.error('Browser error', error.message);
+		});
+		let schoolProfileCalls = 0;
+		page.on('request', (request) => {
+			if (request.url().includes('/authorization/profiles'))
+				schoolProfileCalls++;
+		});
+		await login(page, 'admin@edaya.test', '/users?q=admin');
+		await page.getByRole('heading', { name: 'Operators', exact: true }).waitFor().catch(async (error) => {
+			console.error('Admission failure', new URL(page.url()).pathname, await page.locator('h1').allTextContents(), await page.locator('[role=alert]').allTextContents(), errors);
+			throw error;
+		});
+		await page.getByRole('cell', { name: 'admin@edaya.test', exact: true }).waitFor();
+		assert.equal(new URL(page.url()).pathname, '/users');
+		assert.equal(new URL(page.url()).searchParams.get('q'), 'admin');
+		await page.getByRole('button', { name: 'View admin@edaya.test' }).click();
+		await page.getByRole('dialog').waitFor();
+		await page.keyboard.press('Escape');
+		await page.reload();
+		await page.getByRole('heading', { name: 'Operators', exact: true }).waitFor();
+		assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+		await page.locator('.language select').selectOption('fr');
+		await page.getByRole('heading', { name: 'Opérateurs', exact: true }).waitFor();
+		await page.locator('.language select').selectOption('en');
+		outcomes.push({ id: 'bootstrap-login-directory-deep-link-refresh', status: 'passed' });
+		const token = await post(context, 'access-token', { resource: api });
+		const platformHeaders = { 'authorization': `Bearer ${token.accessToken}`, 'x-actor-kind': 'platform', 'content-type': 'application/json' };
+		await page.getByRole('button', { name: 'Add operator' }).click();
+		await page.getByLabel('Verified account email').fill('reader@edaya.test');
+		await page.getByLabel('Inspect notification deliveries', { exact: true }).check();
+		const createdResponse = page.waitForResponse(r => r.url().endsWith('/core/platform-users') && r.request().method() === 'POST');
+		await page.getByRole('button', { name: 'Save access' }).click();
+		const created = await createdResponse;
+		assert(created.ok(), `Create operator: ${created.status()}`);
+		const reader = await created.json();
+		await page.getByRole('dialog').waitFor({ state: 'hidden' });
+		outcomes.push({ id: 'operator-create-through-admin', status: 'passed' });
+		outcomes.push(...await exerciseAdministration(page));
+		outcomes.push(...await exerciseSchoolInvitation(browser, page, api, 'http://127.0.0.1:14177'));
+		await page.getByRole('link', { name: 'Operations', exact: true }).click();
+		await page.getByRole('cell', { name: 'Browser notification' }).waitFor();
+		await page.getByRole('button', { name: 'Inspect', exact: true }).click();
+		await page.getByRole('dialog').getByText('Sent · browser-school').waitFor();
+		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await page.screenshot({ path: resolve(out, 'operations-desktop.png') });
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.getByRole('link', { name: 'Background work', exact: true }).waitFor({ state: 'visible' });
+		await page.getByRole('link', { name: 'Account diagnostics', exact: true }).waitFor({ state: 'visible' });
+		await page.evaluate(() => {
+			document.documentElement.style.fontSize = '200%';
+		});
+		assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '200% text must not overflow the mobile page');
+		await page.screenshot({ path: resolve(out, 'operations-mobile-large-text.png') });
+		await page.evaluate(() => {
+			document.documentElement.style.fontSize = '';
+		});
+		await page.setViewportSize({ width: 1440, height: 900 });
+		assert.equal(schoolProfileCalls, 0);
+		assert.deepEqual(errors, []);
+		outcomes.push({ id: 'audited-notification-api-without-school-context', status: 'passed' });
+		await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+		await page.getByRole('heading', { name: 'Platform sign in' }).waitFor();
+		const restricted = await browser.newContext({ viewport: { width: 390, height: 844 } });
+		const readerPage = await restricted.newPage();
+		readerPage.on('response', async (response) => {
+			if (new URL(response.url()).origin === api && !response.ok()) {
+				const body = await response.json().catch(() => ({}));
+				console.error('Reader API failure', new URL(response.url()).pathname, response.status(), body.code);
+			}
+		});
+		await login(readerPage, 'reader@edaya.test', '/users');
+		await readerPage.getByText('You do not have permission to view operators.', { exact: true }).waitFor();
+		await readerPage.getByRole('button', { name: 'Navigation', exact: true }).click();
+		assert.equal(await readerPage.getByRole('navigation').getByRole('link', { name: 'Operators', exact: true }).count(), 0);
+		await readerPage.getByRole('link', { name: 'Operations', exact: true }).click();
+		await readerPage.getByRole('cell', { name: 'Browser notification' }).waitFor();
+		const table = readerPage.getByRole('region', { name: 'Notification deliveries' });
+		assert(await table.evaluate(element => element.scrollWidth > element.clientWidth), 'Mobile table must scroll without crushing columns');
+		await readerPage.getByRole('button', { name: 'Inspect', exact: true }).click();
+		await readerPage.getByRole('dialog').getByText('Sent · browser-school').waitFor();
+		await readerPage.keyboard.press('Escape');
+		await table.evaluate((element) => {
+			element.scrollLeft = 0;
+		});
+		await readerPage.screenshot({ path: resolve(out, 'operations-mobile.png') });
+		outcomes.push({ id: 'app-granted-operator-mobile-permission-gate', status: 'passed' });
+		// A separate operator session verifies backend deactivation without altering the reader's browser.
+		await login(page, 'admin@edaya.test');
+		await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+		const currentToken = await post(context, 'access-token', { resource: api });
+		const deactivated = await context.request.post(`${api}/core/platform-users/${reader.id}/deactivate`, { headers: { ...platformHeaders, authorization: `Bearer ${currentToken.accessToken}` }, data: { requestId: crypto.randomUUID(), revision: reader.revision, reason: 'Browser privilege loss qualification' } });
+		assert(deactivated.ok(), `Deactivate operator: ${deactivated.status()}`);
+		await readerPage.reload();
+		await readerPage.getByRole('heading', { name: 'Platform access required', exact: true }).waitFor().catch(async (error) => {
+			console.error('Deactivation admission', new URL(readerPage.url()).pathname, await readerPage.locator('h1').allTextContents(), await readerPage.locator('[role=alert]').allTextContents());
+			throw error;
+		});
+		outcomes.push({ id: 'deactivated-operator-denied', status: 'passed' });
+		const customer = await browser.newContext();
+		const customerPage = await customer.newPage();
+		await login(customerPage, 'customer@edaya.test');
+		await customerPage.getByRole('heading', { name: 'Platform access required', exact: true }).waitFor();
+		outcomes.push({ id: 'non-operator-denied', status: 'passed' });
+		await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+		const requireMfa = await context.request.post(`${api}/__fixture/require-mfa`);
+		assert(requireMfa.ok());
+		await login(page, 'admin@edaya.test');
+		await page.locator('.secret').waitFor();
+		await page.getByLabel('Verification code', { exact: true }).fill(authenticatorCode((await page.locator('.secret').textContent())!));
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+		await page.getByRole('heading', { name: 'Save your recovery codes' }).waitFor();
+		const recovery = await page.locator('li code').first().textContent();
+		assert(recovery);
+		await page.getByRole('button', { name: 'I saved my codes' }).click();
+		await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+		await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+		await login(page, 'admin@edaya.test');
+		await page.getByRole('button', { name: 'Use a recovery code' }).click();
+		await page.getByLabel('Recovery code', { exact: true }).fill(recovery);
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+		await page.locator('.secret').waitFor();
+		await page.getByLabel('Verification code', { exact: true }).fill(authenticatorCode((await page.locator('.secret').textContent())!));
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+		await page.getByRole('button', { name: 'I saved my codes' }).click();
+		await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+		outcomes.push({ id: 'required-mfa-enrollment-and-recovery', status: 'passed' });
+		await customer.close();
+		await restricted.close();
+		await context.close();
+	}
+	finally {
+		await browser?.close();
+		await services.stop('webadmin-services.json');
+		writeFileSync(resolve(out, 'summary.json'), JSON.stringify({ outcomes, limits: ['Spark checkout unavailable.'] }, null, 2));
+	}
+	assert.deepEqual(outcomes.map(row => row.id), scenarios.map(row => row.id));
+	completeExecution();
+	console.log(`Webadmin: ${outcomes.length} real backend journeys passed`);
+}

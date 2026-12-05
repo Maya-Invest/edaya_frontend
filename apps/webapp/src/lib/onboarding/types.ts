@@ -57,6 +57,7 @@ export interface OnboardingStaffInviteDraft {
 }
 
 export interface OnboardingDraft {
+	creationInvitationId?: string;
 	ownerIdentifier?: string;
 	version: typeof ONBOARDING_DRAFT_VERSION;
 	updatedAt: string;
