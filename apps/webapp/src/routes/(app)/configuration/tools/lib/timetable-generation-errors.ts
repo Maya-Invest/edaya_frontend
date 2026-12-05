@@ -18,6 +18,7 @@ const TIMETABLE_ERROR_KEYS: Record<string, string> = {
 	TIMETABLE_TEACHER_ASSIGNMENT_REQUIRED: 'timetable.errorTeacherAssignmentRequired',
 	TIMETABLE_RANGE_OUTSIDE_ACADEMIC_YEAR: 'timetable.errorRangeOutsideYear',
 	TIMETABLE_SCOPE_NOT_FOUND: 'timetable.errorScopeNotFound',
+	TIMETABLE_NO_TEACHING_SLOTS: 'timetable.errorNoTeachingSlots',
 };
 
 const TIMETABLE_ERROR_GUIDANCE_KEYS: Record<string, string[]> = {

@@ -14,6 +14,12 @@ const details = { classGroupId: 'ci-6a', classSubjectId: 'ci-cs-6a-ang', weekKey
 const context = { classLabels: { 'ci-6a': '6ème 1' }, classSubjectLabels: { 'ci-cs-6a-ang': 'Anglais' }, locale: 'fr-FR' };
 
 describe('timetable-generation-errors', () => {
+	test('explains how to restore missing teaching slots in both languages', () => {
+		const error = new ApiError(409, { code: 'TIMETABLE_NO_TEACHING_SLOTS', message: 'No slots' });
+		expect(parseTimetableGenerationError(error, translator(fr)).summary).toContain('grille horaire');
+		expect(parseTimetableGenerationError(error, translator(en)).summary).toContain('period grid');
+	});
+
 	test('explains the missing periods in French with class and subject names', () => {
 		const parsed = parseTimetableGenerationError(new ApiError(409, {
 			code: 'TIMETABLE_WORKLOAD_UNSATISFIED',
