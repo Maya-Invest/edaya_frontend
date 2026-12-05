@@ -183,6 +183,8 @@ async function main() {
 			fixture.pending = false; if (input.decision === 'approve')
 				student.photoUrl = '/core/files/proposed/content'; response = student;
 		}
+		if (path.endsWith('/school-administration/capabilities'))
+			response = { schoolId: student.schoolId, active: true, profilePhotoMaxBytes: 1_048_576 };
 		if (path.includes('create-profile-photo-upload'))
 			response = { attachmentId: 'replacement', uploadUrl: 'http://localhost:9999/upload-fixture', storageKey: 'fixture' };
 		if (path.includes('complete-profile-photo-upload'))

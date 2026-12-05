@@ -40,13 +40,13 @@ export async function runStructureChapter(journey: UiJourney): Promise<boolean> 
 
 	await gotoApp(journey, '/dashboard?modal=account-profile');
 	const profileDialog = page.getByRole('dialog');
-	const profileOpen = await profileDialog.isVisible({ timeout: 8_000 }).catch(() => false);
+	const profileOpen = await profileDialog.waitFor({ state: 'visible', timeout: 8_000 }).then(() => true, () => false);
 	coverActions(journey, '(app)', ['Avatar — modal profil', '?modal=account-profile ouvre profil'], profileOpen ? 'OK' : 'NOT OK');
 	let profileClosed = false;
 	let profileSaved = false;
 	if (profileOpen) {
 		const photoBtn = profileDialog.getByRole('button', { name: /change profile photo|changer la photo/i }).first();
-		if (await photoBtn.isVisible({ timeout: 3_000 }).catch(() => false)) {
+		if (await photoBtn.waitFor({ state: 'visible', timeout: 8_000 }).then(() => true, () => false)) {
 			const resultPromise = waitForCommandResult(page, 'update-staff-member-profile', 20_000);
 			await photoBtn.click();
 			const png = Buffer.from(
@@ -59,12 +59,11 @@ export async function runStructureChapter(journey: UiJourney): Promise<boolean> 
 				buffer: png,
 			});
 			const cropConfirm = page.getByRole('button', { name: /use this photo|utiliser cette photo/i }).first();
-			if (await cropConfirm.isVisible({ timeout: 8_000 }).catch(() => false)) {
-				await cropConfirm.click();
-				profileSaved = (await resultPromise) !== null;
-				if (profileSaved)
-					await cropConfirm.waitFor({ state: 'hidden', timeout: 20_000 });
-			}
+			await cropConfirm.waitFor({ state: 'visible', timeout: 15_000 });
+			await cropConfirm.click();
+			profileSaved = (await resultPromise) !== null;
+			if (profileSaved)
+				await cropConfirm.waitFor({ state: 'hidden', timeout: 20_000 });
 		}
 		await page.keyboard.press('Escape').catch(() => {});
 		profileClosed = await waitForDialogClosed(page).catch(() => false);
