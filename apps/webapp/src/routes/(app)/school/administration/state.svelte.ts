@@ -11,12 +11,23 @@ import { resolvePageLoad } from '$lib/queries/page-status';
 import { SvelteURL } from 'svelte/reactivity';
 
 type Preferences = components['schemas']['SchoolPreferencesResponse'];
+export const channels = ['email', 'sms', 'whatsapp', 'push'] as const;
+type Choice = NonNullable<Preferences['preferences']['notifications']>;
 type Transfer = components['schemas']['ListOwnershipTransfersResponse']['items'][number];
 type Case = components['schemas']['SchoolSupportCasesResponse']['items'][number];
 type Grant = components['schemas']['SchoolSupportGrantsResponse']['items'][number];
 export class SchoolAdministrationState {
 	constructor(readonly minimal = false) { }
 	preferences = $state<Preferences>();
+  channels = $state<Choice>({ enabled: [], preferred: null });
+  toggleChannel(channel: Choice['enabled'][number], enabled: boolean) {
+    if (!this.preferences?.effective.allowedChannels.includes(channel))
+return;
+    this.channels.enabled = enabled ? [...this.channels.enabled, channel] : this.channels.enabled.filter(c => c !== channel);
+    if (!enabled && this.channels.preferred === channel)
+this.channels.preferred = null;
+  }
+
 	transfers = $state<Transfer[]>([]);
 	cases = $state<Case[]>([]);
 	grants = $state<Grant[]>([]);
@@ -26,7 +37,7 @@ export class SchoolAdministrationState {
 	active = $state(true);
 	busy = $state(false);
 	error = $state('');
-	editing = $state<'' | 'preferences' | 'transfer' | 'resend' | 'revoke' | 'case' | 'reply' | 'approve-access' | 'revoke-access'>('');
+	editing = $state<'' | 'preferences' | 'notifications' | 'transfer' | 'resend' | 'revoke' | 'case' | 'reply' | 'approve-access' | 'revoke-access'>('');
 	targetTransfer = $state<Transfer>();
 	targetCase = $state<Case>();
 	targetGrant = $state<Grant>();
@@ -100,6 +111,8 @@ export class SchoolAdministrationState {
 		this.error = '';
 		this.intent = { fingerprint: '', requestId: '' };
 		this.editing = action;
+    const saved = this.preferences?.preferences.notifications;
+    this.channels = saved ? { enabled: [...saved.enabled], preferred: saved.preferred } : { enabled: [...channels], preferred: null };
 		this.targetTransfer = target && 'delivery' in target ? target : undefined;
 		this.targetCase = target && 'replies' in target ? target : undefined;
 		this.targetGrant = target && 'operatorId' in target ? target : undefined;
@@ -116,7 +129,9 @@ export class SchoolAdministrationState {
 			return;
 		const kind = this.editing;
 		const client = this.client().authorization;
-		const input = kind === 'preferences' && this.preferences
+		const input = kind === 'notifications' && this.preferences && this.isOwner
+      ? { revision: this.preferences.revision, preferences: { ...this.preferences.preferences, notifications: this.channels } }
+      : kind === 'preferences' && this.preferences
 			? { revision: this.preferences.revision, preferences: { automaticInvitations: this.draft.automaticInvitations === 'inherit' ? null : this.draft.automaticInvitations === 'true', teacherCodes: this.draft.teacherCodes === 'inherit' ? null : this.draft.teacherCodes === 'true' } }
 			: kind === 'transfer'
 				? { email: this.draft.email, locale: this.draft.locale, retainOutgoingStaff: this.draft.retainOutgoingStaff }
@@ -139,7 +154,7 @@ export class SchoolAdministrationState {
 		try {
 			const result = await runRouteMutation({ request: async () => {
 					// Discriminated form branches preserve each generated contract at the command boundary.
-					if (kind === 'preferences')
+					if (kind === 'preferences' || kind === 'notifications')
 						return client.updateSchoolPreferences(body as components['schemas']['UpdateSchoolPreferencesRequest']);
 					if (kind === 'transfer')
 						return client.startOwnershipTransfer(body as components['schemas']['StartOwnershipTransferRequest']);

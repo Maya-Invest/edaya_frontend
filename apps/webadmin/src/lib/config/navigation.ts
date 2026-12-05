@@ -8,8 +8,7 @@ export const navItems: readonly {
 	permissions?: readonly PlatformPermission[];
 }[] = [
 	{ href: '/', label: 'Overview', french: 'Vue d’ensemble' },
-	{ href: '/tenants', label: 'Schools', french: 'Écoles', permissions: ['PLATFORM_SCHOOL_READ', 'PLATFORM_INVITATION_READ'] },
-	{ href: '/organizations', label: 'Organizations', french: 'Organisations', permission: 'PLATFORM_ORGANIZATION_READ' },
+	{ href: '/tenants', label: 'Schools & Organizations', french: 'Écoles et organisations', permissions: ['PLATFORM_ORGANIZATION_READ', 'PLATFORM_SCHOOL_READ', 'PLATFORM_INVITATION_READ'] },
 	{
 		href: '/users',
 		label: 'Operators',
@@ -21,11 +20,11 @@ export const navItems: readonly {
 	{ href: '/support', label: 'Support', french: 'Assistance', permission: 'PLATFORM_SUPPORT_READ' },
 	{
 		href: '/operations',
-		label: 'Operations',
-		french: 'Opérations',
+		label: 'School Activities',
+		french: 'Activités des écoles',
 		permissions: ['PLATFORM_NOTIFICATION_LOG_READ', 'PLATFORM_OPERATIONS_READ', 'PLATFORM_ACCOUNT_READ'],
 	},
-	{ href: '/activity', label: 'Activity', french: 'Activité', permission: 'PLATFORM_AUDIT_READ' },
+	{ href: '/activity', label: 'Admin Activity', french: 'Activité administrative', permission: 'PLATFORM_AUDIT_READ' },
 	{ href: '/account', label: 'My account', french: 'Mon compte' },
 ];
 export function visibleNavigation(me: PlatformMe | null) {

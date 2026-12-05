@@ -1,5 +1,4 @@
 import type { components } from '@maya-invest/edaya-api-client/schema';
-import { page } from '$app/state';
 import { platform, errorMessage } from '$lib/api/client';
 import { can } from '$lib/auth/platform-session';
 import { createAdministrationList, createAdministrationMutation } from '$lib/state/administration.svelte';
@@ -8,7 +7,7 @@ import { SvelteDate } from 'svelte/reactivity';
 type Integration = components['schemas']['ListIntegrationsResponse']['items'][number];
 type Action = Integration['actionScopes'][number];
 export function createIntegrationsState() {
-	const list = createAdministrationList('S2S_CLIENT_READ', input => platform.platformUsers.listIntegrations({ ...input, ...(page.url.searchParams.get('schoolId') ? { schoolId: page.url.searchParams.get('schoolId')! } : {}) }));
+	const list = createAdministrationList('S2S_CLIENT_READ', (input, params) => platform.platformUsers.listIntegrations({ ...input, ...(params.get('schoolId') ? { schoolId: params.get('schoolId')! } : {}) }));
 	const mutation = createAdministrationMutation(list.refresh);
 	let catalog = $state<components['schemas']['PermissionCatalogEntry'][]>([]);
 	let catalogError = $state('');

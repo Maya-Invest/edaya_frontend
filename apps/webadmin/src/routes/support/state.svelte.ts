@@ -8,7 +8,7 @@ type Case = components['schemas']['ListSupportCasesResponse']['items'][number];
 type Grant = components['schemas']['ListSupportGrantsResponse']['items'][number];
 export const readActions = ['school.summary', 'school.structure', 'school.onboarding'] as const;
 export function createSupportState() {
-	const cases = createAdministrationList('PLATFORM_SUPPORT_READ', input => platform.platformUsers.listSupportCases(input));
+	const cases = createAdministrationList('PLATFORM_SUPPORT_READ', (input, params) => platform.platformUsers.listSupportCases({ ...input, unresolved: params.get('unresolved') === 'true' }));
 	const grants = createAdministrationList('PLATFORM_SUPPORT_READ', input => platform.platformUsers.listSupportGrants(input));
 	const mutation = createAdministrationMutation(() => {
 		cases.refresh();

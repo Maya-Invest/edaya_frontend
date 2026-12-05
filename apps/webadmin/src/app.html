@@ -1,9 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// Resolve explicit preferences before loading CSS. System follows prefers-color-scheme.
+			try {
+				const theme = localStorage.getItem('edaya-admin-theme');
+				if (theme === 'light' || theme === 'dark')
+					document.documentElement.dataset.theme = 'edaya-' + theme;
+			} catch {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

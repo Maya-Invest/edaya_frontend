@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
 
 /** Consent is exercised in a separate owner's session, followed by live suspension. */
 export async function exerciseOwnerSupport(owner: Page, admin: Page, base: string) {
@@ -36,7 +37,7 @@ export async function exerciseOwnerSupport(owner: Page, admin: Page, base: strin
 	await admin.getByRole('cell', { name: 'Revoked', exact: false }).waitFor();
 	assert.equal(await admin.getByRole('button', { name: 'School summary', exact: true }).count(), 0);
 
-	await admin.getByRole('link', { name: 'Schools', exact: true }).click();
+	await admin.getByRole('link', { name: 'Schools & Organizations', exact: true }).click();
 	const school = admin.getByRole('row').filter({ hasText: 'Invited browser school' });
 	const setActive = async (active: boolean) => {
 		await school.getByRole('button', { name: 'Manage access' }).click();
@@ -46,6 +47,26 @@ export async function exerciseOwnerSupport(owner: Page, admin: Page, base: strin
 		await admin.getByRole('dialog').waitFor({ state: 'hidden' });
 	};
 	await setActive(false);
+	await school.getByText('Suspended', { exact: true }).waitFor();
+	for (const width of [1179, 390]) {
+		await admin.setViewportSize({ width, height: 844 });
+		assert(await admin.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+		assert(await admin.locator('table').evaluate(el => el.getBoundingClientRect().width <= el.parentElement!.clientWidth + 1));
+		await admin.screenshot({ path: resolve(import.meta.dirname, `../.webadmin-run/directory-${width}.png`) });
+	}
+	await admin.getByRole('button', { name: 'Organizations', exact: true }).click();
+	await admin.getByRole('link', { name: 'All schools', exact: true }).click();
+	await admin.getByLabel('Search schools').fill('Invited');
+	await admin.waitForURL(url => url.searchParams.get('q') === 'Invited');
+	await school.waitFor();
+	await admin.getByLabel('School access', { exact: true }).selectOption('active');
+	await admin.getByText('No matching records.', { exact: true }).waitFor();
+	await admin.getByRole('button', { name: 'Clear', exact: true }).click();
+	await school.getByRole('button', { name: /^Invited browser school/ }).click();
+	await admin.getByRole('dialog').waitFor();
+	await admin.keyboard.press('Escape');
+	await admin.getByRole('dialog').waitFor({ state: 'hidden' });
+	await admin.setViewportSize({ width: 1440, height: 900 });
 	await owner.goto(`${base}/support?schoolId=${encodeURIComponent(supportCase.schoolId)}`);
 	await owner.getByText(/School access is suspended|L’accès à l’école est suspendu/).waitFor();
 	await owner.getByRole('button', { name: /^(Reply|Répondre)$/ }).click();

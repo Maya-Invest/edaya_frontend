@@ -1,46 +1,79 @@
-import type { components } from '@maya-invest/edaya-api-client/schema';
 import { adminSession, platform, errorMessage } from '$lib/api/client';
 import { can } from '$lib/auth/platform-session';
 import { fromStore } from 'svelte/store';
 
 export function createOverviewState() {
 	const admission = fromStore(adminSession);
-	let metrics = $state<components['schemas']['GetMetricsResponse']>();
-	let loading = $state(false);
+	const allowed = () => can(admission.current.me, 'PLATFORM_ANALYTICS_READ');
+	const metrics = resource(allowed, () => platform.platformUsers.getMetrics({}));
+	return {
+		get admission() { return admission.current; },
+		get metrics() { return metrics.data; },
+		get loading() { return allowed() && !metrics.data && !metrics.error; },
+		get error() { return metrics.error; },
+		refresh: metrics.refresh,
+	};
+}
+
+function resource<T>(enabled: () => boolean, request: () => Promise<T>) {
+	let data = $state<T>();
 	let error = $state('');
-	let revision = $state(0);
+	let generation = $state(0);
 	$effect(() => {
-		const me = admission.current.me;
-		void revision;
-		let current = true;
-		metrics = undefined;
+		void generation;
+		data = undefined;
 		error = '';
-		loading = can(me, 'PLATFORM_ANALYTICS_READ');
-		if (loading) {
-			void platform.platformUsers.getMetrics({}).then((value) => {
+		if (!enabled())
+			return;
+		let current = true;
+		void request()
+			.then((value) => {
 				if (current)
-					metrics = value;
-			}).catch((reason) => {
+					data = value;
+			})
+			.catch((reason) => {
 				if (current)
 					error = errorMessage(reason);
-			}).finally(() => {
-				if (current)
-					loading = false;
 			});
-		}
 		return () => {
 			current = false;
 		};
 	});
-	return { get admission() {
-			return admission.current;
-		}, get metrics() {
-			return metrics;
-		}, get loading() {
-			return loading;
-		}, get error() {
+	return {
+		get data() {
+			return data;
+		},
+		get error() {
 			return error;
-		}, refresh() {
-			revision++;
-		} };
+		},
+		refresh() {
+			generation++;
+		},
+	};
+}
+
+export function operationalInsights() {
+	const session = fromStore(adminSession);
+	let days = $state<7 | 30>(7);
+	const current = resource(
+		() =>
+			can(session.current.me, 'PLATFORM_OPERATIONS_READ')
+			|| can(session.current.me, 'PLATFORM_SUPPORT_READ')
+			|| can(session.current.me, 'PLATFORM_SCHOOL_READ'),
+		() => platform.platformUsers.getAttention({}),
+	);
+	const trend = resource(
+		() => can(session.current.me, 'PLATFORM_NOTIFICATION_LOG_READ'),
+		() => platform.platformUsers.getDeliveryTrend({ days }),
+	);
+	return {
+		current,
+		trend,
+		get days() {
+			return days;
+		},
+		set days(n: 7 | 30) {
+			days = n;
+		},
+	};
 }

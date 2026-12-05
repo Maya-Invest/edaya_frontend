@@ -7,4 +7,4 @@
 		void goto(resolve('/'), { replaceState: true });
 	});
 </script>
-<a href="/">EDaya Admin</a>
+<a class="link link-primary" href="/">EDaya Admin</a>

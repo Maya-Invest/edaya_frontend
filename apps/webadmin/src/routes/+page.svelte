@@ -1,19 +1,103 @@
 <script lang="ts">
 	import { visibleNavigation } from '$lib/config/navigation';
 	import { t } from '$lib/ui.svelte';
+	import OperationalInsights from './OperationalInsights.svelte';
 	import { createOverviewState } from './state.svelte';
 
 	const state = createOverviewState();
 </script>
-<h1>{t('Overview', 'Vue d’ensemble')}</h1>
+
+<div class="card-xl"><h1 class="card-title font-heading">{t('Overview', 'Vue d’ensemble')}</h1></div>
 {#if state.admission.me}
-	<p>{t('Signed in as', 'Connecté en tant que')} <strong>{state.admission.me.email}</strong></p>
-	{#if state.loading}<p role="status">{t('Loading activity…', 'Chargement de l’activité…')}</p>{:else if state.error}<p role="alert" class="error">{state.error}</p><button onclick={state.refresh}>{t('Retry', 'Réessayer')}</button>{/if}
+	<p>
+		{t('Signed in as', 'Connecté en tant que')}
+		<strong>{state.admission.me.email}</strong>
+	</p>
+	<OperationalInsights me={state.admission.me} refresh={state.refresh} />
+	{#if state.loading}<p role="status" class="alert alert-soft">
+		{t('Loading activity…', 'Chargement de l’activité…')}
+	</p>{:else if state.error}<p role="alert" class="alert alert-error alert-soft">{state.error}</p>
+		<button class="btn h-auto min-h-10 max-w-full py-2" onclick={state.refresh}>
+			{t('Retry', 'Réessayer')}
+		</button>{/if}
 	{#if state.metrics}
-		<div class="cards"><section class="panel"><h2>{t('Schools', 'Écoles')}</h2><strong class="metric">{state.metrics.schools}</strong></section><section class="panel"><h2>{t('Used in the last 7 days', 'Utilisées dans les 7 derniers jours')}</h2><strong class="metric">{state.metrics.humanActive7}</strong></section><section class="panel"><h2>{t('Used in the last 30 days', 'Utilisées dans les 30 derniers jours')}</h2><strong class="metric">{state.metrics.humanActive30}</strong></section><section class="panel"><h2>{t('Machine requests · 30 days', 'Requêtes machine · 30 jours')}</h2><strong class="metric">{state.metrics.machineRequests30.toLocaleString()}</strong></section></div>
-		<p>{t('Usage counts schools with successful human business requests. Machine activity is separate. Days use UTC.', 'L’utilisation compte les écoles ayant des requêtes métier humaines réussies. L’activité machine est distincte. Les jours utilisent UTC.')}</p>
-		<small>{t('Coverage starts', 'Début de la couverture')} : {state.metrics.coverageStart ?? t('No activity recorded yet', 'Aucune activité enregistrée')}. {t('As of', 'Au')} {state.metrics.asOf}</small>
-		<section class="panel"><h2>{t('School creation invitations · 30-day issue cohort', 'Invitations de création · cohorte des 30 derniers jours')}</h2><p>{state.metrics.invitationCohort.issued} {t('issued', 'envoyées')} · {state.metrics.invitationCohort.converted} {t('schools created', 'écoles créées')} · {state.metrics.invitationCohort.onboardingCompleted} {t('onboarding completed', 'configurations terminées')}</p><small>{state.metrics.invitationCohort.from} — {state.metrics.invitationCohort.to}</small></section>
+		{@const metrics = state.metrics}
+		{@const cohort = metrics.invitationCohort}
+		{@const locale = t('en', 'fr')}
+		<div class="grid gap-4 xl:grid-cols-2">
+			<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5">
+				<h2 class="card-title font-heading">{t('Platform usage', 'Utilisation de la plateforme')}</h2>
+				<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+					<dt class="fieldset-legend block py-0 whitespace-normal">{t('Schools', 'Écoles')}</dt>
+					<dd class="min-w-0">{metrics.schools.toLocaleString(locale)}</dd>
+					<dt class="fieldset-legend block py-0 whitespace-normal">
+						{t('Active schools · 7 days', 'Écoles actives · 7 jours')}
+					</dt>
+					<dd class="min-w-0">{metrics.coverageStart ? metrics.humanActive7.toLocaleString(locale) : '—'}</dd>
+					<dt class="fieldset-legend block py-0 whitespace-normal">
+						{t('Active schools · 30 days', 'Écoles actives · 30 jours')}
+					</dt>
+					<dd class="min-w-0">
+						{metrics.coverageStart ? metrics.humanActive30.toLocaleString(locale) : '—'}
+					</dd>
+					<dt class="fieldset-legend block py-0 whitespace-normal">
+						{t('Machine requests · 30 days', 'Requêtes machine · 30 jours')}
+					</dt>
+					<dd class="min-w-0">
+						{metrics.coverageStart ? metrics.machineRequests30.toLocaleString(locale) : '—'}
+					</dd>
+				</dl>
+				<small class="block">
+					{t(
+						'A school is active when someone successfully uses a school service.',
+						'Une école est active lorsqu’une personne utilise un service scolaire avec succès.',
+					)}
+					{metrics.coverageStart
+						? t('Coverage since ', 'Données depuis le ') + metrics.coverageStart
+						: t('No usage recorded yet.', 'Aucune utilisation enregistrée.')}
+				</small>
+			</section>
+			<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5">
+				<h2 class="card-title font-heading">{t('Invitation conversion', 'Conversion des invitations')}</h2>
+				<small class="block">
+					{t(
+						'School invitations issued in the last 30 days',
+						'Invitations de création émises sur les 30 derniers jours',
+					)}
+				</small>
+				{#each [[t('Issued', 'Émises'), cohort.issued], [t('Schools created', 'Écoles créées'), cohort.converted], [t('Onboarding completed', 'Configurations terminées'), cohort.onboardingCompleted]] as const as [label, count] (label)}
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<span>{label}</span>
+						<b>
+							{count.toLocaleString(locale)}
+							{cohort.issued
+								? `· ${(count / cohort.issued).toLocaleString(locale, { style: 'percent' })}`
+								: ''}
+						</b>
+					</div>
+					<progress
+						class="progress progress-primary"
+						aria-label={label}
+						value={count}
+						max={cohort.issued || 1}
+					></progress>
+				{/each}
+			</section>
+		</div>
+		<small class="block">
+			{t('As of', 'Au')}
+			{new Date(metrics.asOf).toLocaleString(locale, { timeZone: 'UTC' })} UTC
+		</small>
 	{/if}
-	<div class="cards">{#each visibleNavigation(state.admission.me).filter(item => item.href !== '/') as item (item.href)}<a class="panel" href={item.href}><h2>{t(item.label, item.french)}</h2><span>{t('Open', 'Ouvrir')} →</span></a>{/each}</div>
+	{#if !state.metrics && !state.loading}<nav
+		data-theme="edaya-surface" class="card card-border flex-row flex-wrap items-end gap-3 p-4"
+		aria-label={t('Shortcuts', 'Raccourcis')}
+	>
+		{#each visibleNavigation(state.admission.me).filter(item => item.href !== '/') as item (item.href)}<a
+			class="link link-primary"
+			href={item.href}
+		>
+			{t(item.label, item.french)} →
+		</a>{/each}
+	</nav>{/if}
 {/if}

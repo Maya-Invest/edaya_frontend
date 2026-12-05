@@ -4,7 +4,7 @@ import { clickContinue, clickCreateSchoolAndWaitForProvision, fillSchoolIdentity
 import { exerciseOwnerSupport } from './webadmin-school-support';
 
 export async function exerciseSchoolInvitation(browser: Browser, admin: Page, api: string, base: string) {
-	await admin.getByRole('link', { name: 'Schools', exact: true }).click();
+	await admin.getByRole('link', { name: 'Schools & Organizations', exact: true }).click();
 	await admin.getByRole('button', { name: 'Invite by email' }).click();
 	const email = 'invited-school-owner@edaya.test';
 	await admin.getByLabel('Recipient email').fill(email);
@@ -45,8 +45,16 @@ export async function exerciseSchoolInvitation(browser: Browser, admin: Page, ap
 		await managedSpark.getByRole('button', { name: 'View', exact: true }).click();
 		await admin.getByText('Credential changes and policy controls are blocked', { exact: false }).waitFor();
 		await admin.keyboard.press('Escape');
+		await admin.getByRole('dialog').waitFor({ state: 'hidden' });
 		await page.goto(`${base}/school/administration`);
 		await page.getByRole('heading', { name: /School administration|Administration de l’école/i }).waitFor();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.getByRole('button', { name: /Edit channels|Modifier les canaux/ }).click();
+		assert(await page.getByRole('dialog').getByRole('checkbox', { name: /WhatsApp/ }).isDisabled());
+		await page.getByRole('dialog').locator('select').selectOption('push');
+		await page.getByRole('dialog').getByRole('button', { name: /save|enregistrer/i }).click();
+		await page.getByRole('dialog').waitFor({ state: 'hidden' });
+		await page.setViewportSize({ width: 1280, height: 900 });
 		await page.getByRole('button', { name: /Edit preferences|Modifier les préférences/i }).click();
 		await page.getByRole('dialog').locator('select').first().selectOption('false');
 		await page.getByRole('dialog').getByRole('button', { name: /save|enregistrer/i }).click();

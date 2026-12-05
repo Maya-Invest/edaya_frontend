@@ -2,6 +2,7 @@ import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHmac } from 'node:crypto';
+import { resolve } from 'node:path';
 import { exerciseSettings } from './webadmin-settings';
 
 /** Real UI mutations. API keys and authenticator material stay only in process memory. */
@@ -19,13 +20,13 @@ export async function exerciseAdministration(page: Page) {
 	await exerciseSettings(page);
 	record('system-settings-revision-and-spark-block');
 
-	await page.getByRole('link', { name: 'Organizations', exact: true }).click();
+	await page.getByRole('link', { name: 'Schools & Organizations', exact: true }).click();
 	await page.getByRole('button', { name: 'Add organization', exact: true }).click();
 	await dialog().getByLabel('Name', { exact: true }).fill('Browser organization');
 	await dialog().getByLabel('Email', { exact: true }).fill('contact@edaya.test');
 	await submit('/core/platform/organizations/save', 'Save');
-	await page.getByRole('cell', { name: 'Browser organization', exact: true }).waitFor();
-	await page.getByRole('link', { name: 'Schools', exact: true }).click();
+	await page.getByRole('link', { name: 'Browser organization', exact: true }).waitFor();
+	await page.getByRole('link', { name: 'Schools & Organizations', exact: true }).click();
 	await page.getByRole('button', { name: 'Manage access' }).click();
 	await page.getByLabel('School access active').uncheck();
 	await dialog().locator('select').selectOption({ label: 'Browser organization' });
@@ -36,6 +37,12 @@ export async function exerciseAdministration(page: Page) {
 	await page.getByLabel('School access active').check();
 	await page.getByLabel('Reason', { exact: true }).fill('Browser reactivation qualification');
 	await submit('/core/platform/schools/update');
+	await page.getByRole('link', { name: 'Browser organization', exact: true }).click();
+	await page.getByRole('button', { name: 'Manage access' }).waitFor();
+	await page.getByRole('link', { name: 'Unassigned', exact: true }).click();
+	await page.getByRole('button', { name: 'Manage access' }).waitFor({ state: 'hidden' });
+	await page.goBack();
+	await page.getByRole('button', { name: 'Manage access' }).waitFor();
 	record('organization-membership-school-suspension-reactivation');
 
 	await page.getByRole('link', { name: 'Creation invitations', exact: true }).click();
@@ -50,7 +57,11 @@ export async function exerciseAdministration(page: Page) {
 
 	await page.getByRole('link', { name: 'Integrations', exact: true }).click();
 	await page.getByRole('button', { name: 'Create integration' }).click();
-	await dialog().getByLabel('School ID', { exact: true }).fill('browser-school');
+	await dialog().getByRole('combobox', { name: 'School', exact: true }).fill('browser-school');
+	await dialog().getByRole('option', { name: /browser-school/ }).waitFor();
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Enter');
+	assert.equal(await dialog().locator('input[name=schoolId]').inputValue(), 'browser-school');
 	await page.getByLabel('Client name').fill('browser-integration');
 	await dialog().getByRole('checkbox').first().check();
 	let pending = page.waitForResponse(r => r.url().endsWith('/core/platform/integrations/create'));
@@ -80,7 +91,11 @@ export async function exerciseAdministration(page: Page) {
 
 	await page.getByRole('link', { name: 'Support', exact: true }).click();
 	await page.getByRole('button', { name: 'Open case', exact: true }).click();
-	await dialog().getByLabel('School ID').fill('browser-school');
+	await dialog().getByRole('combobox', { name: 'School', exact: true }).fill('browser-school');
+	await dialog().getByRole('option', { name: /browser-school/ }).waitFor();
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Enter');
+	assert.equal(await dialog().locator('input[name=schoolId]').inputValue(), 'browser-school');
 	await page.getByLabel('Subject', { exact: true }).fill('Browser support case');
 	await page.getByLabel('Description', { exact: true }).fill('Qualification of school support');
 	await submit('/core/platform/support/create');
@@ -95,16 +110,28 @@ export async function exerciseAdministration(page: Page) {
 	await page.getByRole('cell', { name: /requested/i }).waitFor();
 	assert.equal(await page.getByRole('button', { name: 'School summary', exact: true }).count(), 0);
 	record('support-internal-note-and-owner-consent-required');
+	await page.getByRole('link', { name: 'Overview', exact: true }).click();
+	await page.getByRole('link', { name: /Unresolved cases 1/ }).waitFor();
+	await page.getByLabel('Delivery period').selectOption('30');
+	await page.getByText('Daily figures', { exact: true }).waitFor();
+	await page.screenshot({ path: resolve(import.meta.dirname, '../.webadmin-run/overview.png'), fullPage: true });
+	await page.setViewportSize({ width: 390, height: 844 });
+	assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Overview fits mobile');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.getByRole('link', { name: /Failed deliveries —/ }).click();
+	await page.waitForURL(url => url.searchParams.get('outcome') === 'failed');
+	await page.getByRole('link', { name: 'Clear all' }).click();
+	await page.waitForURL(url => !url.searchParams.has('outcome'));
 
-	await page.getByRole('link', { name: 'Operations', exact: true }).click();
-	await page.getByRole('link', { name: 'Account diagnostics', exact: true }).click();
+	await page.getByRole('link', { name: 'School Activities', exact: true }).click();
+	await page.getByRole('link', { name: 'Accounts · platform-wide', exact: true }).click();
 	await page.getByLabel('Verified account email').fill('customer@edaya.test');
 	await page.getByRole('button', { name: 'Inspect', exact: true }).click();
 	await page.getByRole('heading', { name: 'customer@edaya.test' }).waitFor();
 	await page.getByRole('button', { name: 'Revoke all sessions' }).click();
 	await page.getByLabel('Reason', { exact: true }).fill('Browser account revoke qualification');
 	await submit('/core/platform/accounts/revoke-sessions');
-	await page.getByRole('link', { name: 'Activity', exact: true }).click();
+	await page.getByRole('link', { name: 'Admin Activity', exact: true }).click();
 	await page.getByRole('cell', { name: 'platform.settings.update', exact: true }).first().waitFor();
 	const malformedActivityLink = new URL('/activity', page.url());
 	malformedActivityLink.searchParams.set('from', '2026-12-03T00:00:00Z');

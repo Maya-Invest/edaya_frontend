@@ -135,31 +135,39 @@ export async function exerciseSettings(page: Page) {
 			await page.getByRole('dialog').waitFor({ state: 'hidden' });
 		}
 		await page.getByRole('heading', { name: 'Spark — Blocked', exact: true }).waitFor();
-		await page.screenshot({ path: resolve(import.meta.dirname, '../.webadmin-run/settings-schools-desktop.png'), fullPage: true });
-		await page.locator('.language select').selectOption('fr');
+		await page.screenshot({ animations: 'disabled', path: resolve(import.meta.dirname, '../.webadmin-run/settings-schools-desktop.png'), fullPage: true });
+		await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('fr');
 		await page.getByRole('heading', { name: 'Paramètres', exact: true }).waitFor();
-		await page.screenshot({ path: resolve(import.meta.dirname, '../.webadmin-run/settings-schools-fr.png'), fullPage: true });
+		await page.screenshot({ animations: 'disabled', path: resolve(import.meta.dirname, '../.webadmin-run/settings-schools-fr.png'), fullPage: true });
 		await page.setViewportSize({ width: 390, height: 844 });
+		await page.getByRole('combobox', { name: 'Thème' }).selectOption('dark');
+		await page.screenshot({ animations: 'disabled', path: resolve(import.meta.dirname, '../.webadmin-run/settings-dark-fr-mobile.png'), fullPage: true });
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = '200%';
 		});
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Settings must not overflow at 200% text on mobile');
 		await page.getByRole('button', { name: 'Modifier : Codes de connexion enseignant', exact: true }).click();
 		await page.getByRole('button', { name: 'Enregistrer les modifications', exact: true }).scrollIntoViewIfNeeded();
-		await page.screenshot({ path: resolve(import.meta.dirname, '../.webadmin-run/settings-dialog-mobile-large-text-fr.png') });
+		await page.screenshot({ animations: 'disabled', path: resolve(import.meta.dirname, '../.webadmin-run/settings-dialog-mobile-large-text-fr.png') });
 		await page.keyboard.press('Escape');
 		await page.getByRole('dialog').waitFor({ state: 'hidden' });
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = '';
 		});
+		await page.getByRole('combobox', { name: 'Thème' }).selectOption('system');
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.locator('.language select').selectOption('en');
+		await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('en');
 		await page.getByRole('link', { name: 'Platform administration', exact: true }).click();
 		await page.getByRole('heading', { name: 'School creation', exact: true }).waitFor();
-		await page.screenshot({ path: resolve(import.meta.dirname, '../.webadmin-run/settings-platform-desktop.png'), fullPage: true });
+		await page.screenshot({ animations: 'disabled', path: resolve(import.meta.dirname, '../.webadmin-run/settings-platform-desktop.png'), fullPage: true });
 		await page.goBack();
 		await page.getByRole('heading', { name: 'Portraits', exact: true }).waitFor();
 		assert.equal(new URL(page.url()).searchParams.get('tab'), 'schools');
+		await page.getByRole('button', { name: 'Edit Notification channels' }).click();
+		await page.getByRole('dialog').getByLabel('WhatsApp').uncheck();
+		await page.getByLabel('Reason for the change').fill('Channel restriction check');
+		assert((await save(page)).ok());
+		await page.getByRole('dialog').waitFor({ state: 'hidden' });
 		assert.deepEqual(warnings.filter(message => !message.includes('Failed to load resource')), [], 'Settings must not emit Svelte ownership/lifecycle warnings');
 	}
 	finally { page.off('console', watchConsole); }

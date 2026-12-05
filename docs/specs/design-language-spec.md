@@ -4,6 +4,8 @@ Normative for the staff `apps/webapp`. The desired UI must use the EDAYA palette
 
 These brand, typography, semantic-color, FR/EN and accessibility requirements also apply to `apps/webadmin`. Admin imports the canonical generated token stylesheet and bundles the same licensed font/brand assets. It does not load third-party fonts or maintain a competing token palette.
 
+Admin uses daisyUI component styles and semantic themes derived from those tokens. Its light theme uses a sky canvas, white surfaces and royal blue primary actions. Its dark theme uses a deep navy canvas, navy surfaces and sky blue primary actions. Selected navigation and focused form controls use the primary color. Warnings pair amber surfaces with dark text in light mode and amber text with dark surfaces in dark mode. The default follows the device. Operators can select and retain either theme or return to System. The logo follows the active theme. daisyUI controls component states and type sizes in both themes. Tailwind utilities are restricted to layout, responsive behavior, accessibility and the bundled Poppins heading font. Bits UI provides keyboard and focus behavior for overlays and school selection. These admin-specific rules take precedence over staff component styling below.
+
 ## 1. Foundations
 
 | Role | Value | Required use |

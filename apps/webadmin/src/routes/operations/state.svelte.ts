@@ -4,8 +4,11 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { adminSession, errorMessage, platform } from '$lib/api/client';
 import { can } from '$lib/auth/platform-session';
-import { SvelteURL } from 'svelte/reactivity';
+import { listQuery } from '$lib/state/administration.svelte';
+import { SvelteURL, SvelteURLSearchParams } from 'svelte/reactivity';
 import { fromStore } from 'svelte/store';
+
+import { deliveryFilters } from './filters';
 
 export function createOperationsState() {
   const admission = fromStore(adminSession);
@@ -15,6 +18,7 @@ export function createOperationsState() {
   let detailError = $state('');
   let loading = $state(false);
   let revision = $state(0);
+  const query = $derived(listQuery());
   const schoolId = $derived(page.url.searchParams.get('schoolId')?.trim() ?? '');
   const deliveryId = $derived(page.url.searchParams.get('delivery'));
   const offset = $derived(Math.max(0, Number.parseInt(page.url.searchParams.get('offset') ?? '0') || 0));
@@ -34,6 +38,7 @@ export function createOperationsState() {
     void platform.platformUsers
       .listNotificationDeliveries({
         ...(school ? { schoolId: school } : {}),
+        ...deliveryFilters(new SvelteURLSearchParams(query)),
         offset: skip,
         limit: 25,
       })
@@ -87,6 +92,14 @@ export function createOperationsState() {
   });
   function navigate(key: string, value: string | undefined = undefined) {
     const url = new SvelteURL(page.url);
+    if (key === 'offset') {
+      const stack = (url.searchParams.get('previous') || '').split(',').filter(Boolean);
+      if (Number(value) > offset)
+stack.push(String(offset));
+      else value = stack.pop() ?? '0';
+      url.searchParams.set('previous', stack.slice(-80).join(','));
+      url.searchParams.delete('delivery');
+    }
     if (value !== undefined) {
       url.searchParams.set(key, value);
     }

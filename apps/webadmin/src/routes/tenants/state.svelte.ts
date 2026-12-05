@@ -7,7 +7,13 @@ import { createAdministrationList, createAdministrationMutation } from '$lib/sta
 type School = components['schemas']['ListSchoolsResponse']['items'][number];
 type Invitation = components['schemas']['ListCreationInvitationsResponse']['items'][number];
 export function createSchoolsState() {
-	const schools = createAdministrationList('PLATFORM_SCHOOL_READ', input => platform.platformUsers.listSchools(input));
+	const organization = $derived(page.url.searchParams.get('organization'));
+	const access = $derived(page.url.searchParams.get('access'));
+	const schools = createAdministrationList('PLATFORM_SCHOOL_READ', input => platform.platformUsers.listSchools({
+		...input,
+		...(organization !== null ? { organizationId: organization || null } : {}),
+		...(access === 'active' || access === 'suspended' ? { active: access === 'active' } : {}),
+	}));
 	const invitations = createAdministrationList('PLATFORM_INVITATION_READ', input => platform.platformUsers.listCreationInvitations(input));
 	const mutation = createAdministrationMutation(() => {
 		schools.refresh();
@@ -62,7 +68,7 @@ return organizationsError;
 }, refreshOrganizations() {
 organizationRefresh++;
 }, get tab() {
-			return page.url.searchParams.get('tab') === 'invitations' ? 'invitations' : 'schools';
+			return invitations.allowed && (page.url.searchParams.get('tab') === 'invitations' || (!schools.allowed && !can(schools.admission.me, 'PLATFORM_ORGANIZATION_READ'))) ? 'invitations' : 'schools';
 		}, get editing() {
 			return editing;
 		}, get draft() {

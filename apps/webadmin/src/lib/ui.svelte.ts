@@ -25,3 +25,16 @@ export function selectLocale(locale: string) {
 export function t(en: string, fr: string): string {
 	return ui.locale === 'fr' ? fr : en;
 }
+
+const dateOptions = { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium' } as const;
+const dates = {
+	en: new Intl.DateTimeFormat('en', dateOptions),
+	fr: new Intl.DateTimeFormat('fr', dateOptions),
+};
+
+export function timestamp(value: string | null | undefined, empty = '—') {
+	if (!value)
+		return empty;
+	const date = Date.parse(value);
+	return Number.isNaN(date) ? value : `${dates[ui.locale].format(date)} UTC`;
+}

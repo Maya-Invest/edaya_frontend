@@ -1,12 +1,12 @@
 import type { components } from '@maya-invest/edaya-api-client/schema';
-import { page } from '$app/state';
 import { platform } from '$lib/api/client';
 import { can } from '$lib/auth/platform-session';
 import { createAdministrationList, createAdministrationMutation } from '$lib/state/administration.svelte';
+import { jobFilters } from './filters';
 
 type Job = components['schemas']['ListOperationsResponse']['items'][number];
 export function createDiagnosticsState() {
-  const jobs = createAdministrationList('PLATFORM_OPERATIONS_READ', input => platform.platformUsers.listOperations({ ...input, ...(page.url.searchParams.get('schoolId') ? { schoolId: page.url.searchParams.get('schoolId')! } : {}) }));
+  const jobs = createAdministrationList('PLATFORM_OPERATIONS_READ', (input, params) => platform.platformUsers.listOperations({ ...input, ...jobFilters(params) }));
   const mutation = createAdministrationMutation(jobs.refresh);
   const inspection = createAdministrationMutation(() => {});
   let target = $state<Job>();

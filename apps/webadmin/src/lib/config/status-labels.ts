@@ -1,6 +1,19 @@
 import { t } from '$lib/ui.svelte';
 
 const labels: Record<string, [string, string]> = {
+	'accepted_only': ['Provider accepted', 'Accepté par le prestataire'],
+	'confirmed_delivered': ['Delivery confirmed', 'Livraison confirmée'],
+	'read': ['Read', 'Lu'],
+	'skipped': ['Skipped', 'Ignoré'],
+	'dead': ['Retries exhausted', 'Tentatives épuisées'],
+	'staff': ['Staff', 'Personnel'],
+	'guardian': ['Guardian', 'Responsable'],
+	'student': ['Student', 'Élève'],
+	'teacher': ['Teacher', 'Enseignant'],
+	'email': ['Email', 'Courriel'],
+	'push': ['Push', 'Push'],
+	'sms': ['SMS', 'SMS'],
+	'whatsapp': ['WhatsApp', 'WhatsApp'],
 	'pending': ['Pending', 'En attente'],
 	'consumed': ['Used', 'Utilisée'],
 	'revoked': ['Revoked', 'Révoqué'],

@@ -1,14 +1,13 @@
 import type { components } from '@maya-invest/edaya-api-client/schema';
 import { platform } from '$lib/api/client';
-import { createAdministrationList, createAdministrationMutation } from '$lib/state/administration.svelte';
+import { createAdministrationMutation } from '$lib/state/administration.svelte';
 
 type Organization = components['schemas']['ListOrganizationsResponse']['items'][number];
-export function createOrganizationsState() {
-	const list = createAdministrationList('PLATFORM_ORGANIZATION_READ', input => platform.platformUsers.listOrganizations(input));
-	const mutation = createAdministrationMutation(list.refresh);
+export function createOrganizationsState(refresh: () => void) {
+  const mutation = createAdministrationMutation(refresh);
 	let draft = $state({ id: '', revision: 0, name: '', email: '', phone: '', address: '', archived: false });
 	let editing = $state(false);
-	return { list, mutation, get draft() {
+	return { mutation, get draft() {
 			return draft;
 		}, get editing() {
 			return editing;

@@ -11,6 +11,56 @@ import scenarios from '../tests/integration/webadmin/scenarios.json';
 import { authenticatorCode, exerciseAdministration } from './webadmin-operations';
 import { exerciseSchoolInvitation } from './webadmin-school';
 
+/** Check resolved daisyUI colors, including theme mixtures, in the browser. */
+async function checkThemeContrast(page: Page) {
+	const active = page.getByRole('link', { name: 'Operators', exact: true });
+	await active.waitFor();
+	const palette = await active.evaluate(async (link) => {
+		await Promise.all(link.getAnimations().map(animation => animation.finished.catch(() => {})));
+		const root = getComputedStyle(document.documentElement);
+		return {
+			dark: root.colorScheme === 'dark',
+			canvas: root.backgroundColor,
+			surface: getComputedStyle(link.closest('aside')!).backgroundColor,
+			// daisyUI shades aria-current buttons. Verify their source color and the solid brand badge.
+			selected: getComputedStyle(link).getPropertyValue('--btn-color').trim(),
+			primary: root.getPropertyValue('--color-primary').trim(),
+			badge: getComputedStyle(document.querySelector('header .badge-primary')!).backgroundColor,
+		};
+	});
+	assert.equal(palette.selected, palette.primary);
+	assert.equal(palette.badge, palette.dark ? 'rgb(96, 165, 250)' : 'rgb(37, 99, 235)');
+	assert.equal(palette.surface, palette.dark ? 'rgb(30, 41, 59)' : 'rgb(255, 255, 255)');
+	assert.notEqual(palette.canvas, palette.surface);
+	if (!palette.dark)
+		assert.equal(palette.canvas, 'rgb(240, 247, 255)');
+
+	const ratios = await page.evaluate(() => {
+		const style = getComputedStyle(document.documentElement);
+		const pixel = document.createElement('canvas').getContext('2d')!;
+		function luminance(name: string) {
+			const color = style.getPropertyValue(`--color-${name}`).trim();
+			if (!color || !CSS.supports('color', color))
+				throw new Error(`Invalid theme color: ${name}`);
+			pixel.fillStyle = color;
+			pixel.fillRect(0, 0, 1, 1);
+			const [r, g, b] = Array.from(pixel.getImageData(0, 0, 1, 1).data, (channel) => {
+				const c = channel / 255;
+				return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		}
+		return ['base-100', 'base-200', 'primary', 'secondary', 'accent', 'neutral', 'info', 'success', 'warning', 'error'].map((name) => {
+			const foreground = luminance(name.startsWith('base') ? 'base-content' : `${name}-content`);
+			const background = luminance(name);
+			const ratio = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+			return { name, ratio };
+		});
+	});
+	for (const { name, ratio } of ratios)
+		assert(ratio >= 4.5, `${name} contrast is ${ratio.toFixed(2)}:1`);
+}
+
 const api = process.env.EDAYA_ADMIN_FIXTURE_API;
 if (!api) {
 	const backend = resolve(import.meta.dirname, '../../../../edaya_backend');
@@ -53,7 +103,7 @@ async function run(api: string) {
 	}
 	async function login(page: Page, email: string, path = '/') {
 		await page.goto(`${base}${path}`);
-		await page.locator('.language select').selectOption('en');
+		await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('en');
 		await page.getByRole('heading', { name: 'Platform sign in' }).waitFor();
 		await page.getByLabel('Email address').fill(email);
 		const sent = page.waitForResponse(r => r.url().endsWith('/auth/edaya/otp/start'));
@@ -88,8 +138,13 @@ async function run(api: string) {
 		try {
 			await unsupported.route('**/auth/edaya/testing/capabilities', route => route.fulfill({ status: 404, json: { code: 'not_found' } }));
 			const page = await unsupported.newPage();
+			await page.addInitScript(() => {
+				Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
+			});
 			await page.goto(`${base}/login`);
-			await page.locator('.language select').selectOption('en');
+			await page.getByRole('combobox', { name: 'Thème' }).selectOption('dark');
+			assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
+			await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('en');
 			await page.getByLabel('Email address').fill('admin@edaya.test');
 			await page.getByRole('button', { name: 'Continue', exact: true }).click();
 			await page.getByLabel('Verification code', { exact: true }).waitFor();
@@ -126,12 +181,29 @@ async function run(api: string) {
 		await page.getByRole('button', { name: 'View admin@edaya.test' }).click();
 		await page.getByRole('dialog').waitFor();
 		await page.keyboard.press('Escape');
+		await page.getByRole('dialog').waitFor({ state: 'hidden' });
+		await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'View admin@edaya.test');
+		const theme = page.getByRole('combobox', { name: /^(Theme|Thème)$/ });
+		assert.equal(await theme.inputValue(), 'system');
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.waitForFunction(() => getComputedStyle(document.documentElement).colorScheme === 'dark');
+		await theme.selectOption('dark');
+		await page.emulateMedia({ colorScheme: 'light' });
 		await page.reload();
+		await theme.waitFor();
+		assert.equal(await theme.inputValue(), 'dark');
+		await checkThemeContrast(page);
+		assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
+		await page.getByRole('cell', { name: 'admin@edaya.test', exact: true }).waitFor();
+		await page.screenshot({ animations: 'disabled', path: resolve(out, 'operators-dark-desktop.png') });
+		await theme.selectOption('system');
+		await checkThemeContrast(page);
+		assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light');
 		await page.getByRole('heading', { name: 'Operators', exact: true }).waitFor();
 		assert.equal(await page.locator('html').getAttribute('lang'), 'en');
-		await page.locator('.language select').selectOption('fr');
+		await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('fr');
 		await page.getByRole('heading', { name: 'Opérateurs', exact: true }).waitFor();
-		await page.locator('.language select').selectOption('en');
+		await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('en');
 		outcomes.push({ id: 'bootstrap-login-directory-deep-link-refresh', status: 'passed' });
 		const token = await post(context, 'access-token', { resource: api });
 		const platformHeaders = { 'authorization': `Bearer ${token.accessToken}`, 'x-actor-kind': 'platform', 'content-type': 'application/json' };
@@ -147,20 +219,20 @@ async function run(api: string) {
 		outcomes.push({ id: 'operator-create-through-admin', status: 'passed' });
 		outcomes.push(...await exerciseAdministration(page));
 		outcomes.push(...await exerciseSchoolInvitation(browser, page, api, 'http://127.0.0.1:14177'));
-		await page.getByRole('link', { name: 'Operations', exact: true }).click();
+		await page.getByRole('link', { name: 'School Activities', exact: true }).click();
 		await page.getByRole('cell', { name: 'Browser notification' }).waitFor();
 		await page.getByRole('button', { name: 'Inspect', exact: true }).click();
 		await page.getByRole('dialog').getByText('Sent · browser-school').waitFor();
 		await page.getByRole('button', { name: 'Close', exact: true }).click();
-		await page.screenshot({ path: resolve(out, 'operations-desktop.png') });
+		await page.screenshot({ animations: 'disabled', path: resolve(out, 'operations-desktop.png') });
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.getByRole('link', { name: 'Background work', exact: true }).waitFor({ state: 'visible' });
-		await page.getByRole('link', { name: 'Account diagnostics', exact: true }).waitFor({ state: 'visible' });
+		await page.getByRole('link', { name: 'Accounts · platform-wide', exact: true }).waitFor({ state: 'visible' });
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = '200%';
 		});
 		assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '200% text must not overflow the mobile page');
-		await page.screenshot({ path: resolve(out, 'operations-mobile-large-text.png') });
+		await page.screenshot({ animations: 'disabled', path: resolve(out, 'operations-mobile-large-text.png') });
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = '';
 		});
@@ -182,17 +254,21 @@ async function run(api: string) {
 		await readerPage.getByText('You do not have permission to view operators.', { exact: true }).waitFor();
 		await readerPage.getByRole('button', { name: 'Navigation', exact: true }).click();
 		assert.equal(await readerPage.getByRole('navigation').getByRole('link', { name: 'Operators', exact: true }).count(), 0);
-		await readerPage.getByRole('link', { name: 'Operations', exact: true }).click();
+		await readerPage.getByRole('link', { name: 'School Activities', exact: true }).click();
 		await readerPage.getByRole('cell', { name: 'Browser notification' }).waitFor();
 		const table = readerPage.getByRole('region', { name: 'Notification deliveries' });
-		assert(await table.evaluate(element => element.scrollWidth > element.clientWidth), 'Mobile table must scroll without crushing columns');
+		assert(await table.evaluate(element => element.scrollWidth <= element.clientWidth + 1), 'Stacked records must fit on mobile');
 		await readerPage.getByRole('button', { name: 'Inspect', exact: true }).click();
 		await readerPage.getByRole('dialog').getByText('Sent · browser-school').waitFor();
 		await readerPage.keyboard.press('Escape');
-		await table.evaluate((element) => {
-			element.scrollLeft = 0;
-		});
-		await readerPage.screenshot({ path: resolve(out, 'operations-mobile.png') });
+		await readerPage.getByRole('dialog').waitFor({ state: 'hidden' });
+		await readerPage.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Inspect');
+		const filters = readerPage.getByRole('button', { name: 'Filters', exact: true });
+		await filters.click();
+		await readerPage.getByLabel('Recipient ID').waitFor();
+		await filters.click();
+		await readerPage.getByLabel('Recipient ID').waitFor({ state: 'hidden' });
+		await readerPage.screenshot({ animations: 'disabled', path: resolve(out, 'operations-mobile.png') });
 		outcomes.push({ id: 'app-granted-operator-mobile-permission-gate', status: 'passed' });
 		// A separate operator session verifies backend deactivation without altering the reader's browser.
 		await login(page, 'admin@edaya.test');
@@ -215,8 +291,8 @@ async function run(api: string) {
 		const requireMfa = await context.request.post(`${api}/__fixture/require-mfa`);
 		assert(requireMfa.ok());
 		await login(page, 'admin@edaya.test');
-		await page.locator('.secret').waitFor();
-		await page.getByLabel('Verification code', { exact: true }).fill(authenticatorCode((await page.locator('.secret').textContent())!));
+		await page.getByTestId('one-time-secret').waitFor();
+		await page.getByLabel('Verification code', { exact: true }).fill(authenticatorCode((await page.getByTestId('one-time-secret').textContent())!));
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
 		await page.getByRole('heading', { name: 'Save your recovery codes' }).waitFor();
 		const recovery = await page.locator('li code').first().textContent();
@@ -228,8 +304,8 @@ async function run(api: string) {
 		await page.getByRole('button', { name: 'Use a recovery code' }).click();
 		await page.getByLabel('Recovery code', { exact: true }).fill(recovery);
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
-		await page.locator('.secret').waitFor();
-		await page.getByLabel('Verification code', { exact: true }).fill(authenticatorCode((await page.locator('.secret').textContent())!));
+		await page.getByTestId('one-time-secret').waitFor();
+		await page.getByLabel('Verification code', { exact: true }).fill(authenticatorCode((await page.getByTestId('one-time-secret').textContent())!));
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
 		await page.getByRole('button', { name: 'I saved my codes' }).click();
 		await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
