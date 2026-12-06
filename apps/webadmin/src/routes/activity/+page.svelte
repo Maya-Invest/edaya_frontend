@@ -6,13 +6,14 @@
 	import RecordCell from '$lib/components/RecordCell.svelte';
 	import SchoolPicker from '$lib/components/SchoolPicker.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
+	import { design } from '$lib/design';
 	import { t, timestamp } from '$lib/ui.svelte';
 	import { createActivityState } from './state.svelte';
 
 	const state = createActivityState();
 </script>
 
-<div class="card-xl"><h1 class="card-title font-heading">{t('Admin Activity', 'Activité administrative')}</h1></div>
+<div data-theme="edaya-title"><h1 class={design.title}>{t('Admin Activity', 'Activité administrative')}</h1></div>
 <p>
 	{t(
 		'Audited administrative actions, filtered in UTC. Sensitive payloads and credentials are excluded.',
@@ -26,11 +27,11 @@
 		class="grid min-w-0 flex-1 basis-52 gap-1"
 	>
 		{label}
-		<input class="input focus-within:input-primary w-full min-w-0" name={key} value={page.url.searchParams.get(key) ?? ''} />
+		<input data-theme="edaya-field" class={[design.input, 'w-full']} name={key} value={page.url.searchParams.get(key) ?? ''} />
 	</label>{/each}
 	<label class="grid min-w-0 flex-1 basis-52 gap-1">
 		{t('Outcome', 'Résultat')}
-		<select class="select focus-within:select-primary w-full min-w-0" name="outcome" value={page.url.searchParams.get('outcome') ?? ''}>
+		<select data-theme="edaya-field" class={[design.select, 'w-full']} name="outcome" value={page.url.searchParams.get('outcome') ?? ''}>
 			<option value="">{t('All', 'Tous')}</option>
 			<option value="succeeded">{t('Succeeded', 'Réussi')}</option>
 			<option value="denied">{t('Denied', 'Refusé')}</option>
@@ -40,7 +41,7 @@
 	<label class="grid min-w-0 flex-1 basis-52 gap-1">
 		{t('From (UTC)', 'Du (UTC)')}
 		<input
-			class="input focus-within:input-primary w-full min-w-0"
+			data-theme="edaya-field" class={[design.input, 'w-full']}
 			type="date"
 			name="from"
 			value={page.url.searchParams.get('from') ?? ''}
@@ -49,14 +50,14 @@
 	<label class="grid min-w-0 flex-1 basis-52 gap-1">
 		{t('Through (UTC)', 'Au (UTC)')}
 		<input
-			class="input focus-within:input-primary w-full min-w-0"
+			data-theme="edaya-field" class={[design.input, 'w-full']}
 			type="date"
 			name="to"
 			value={page.url.searchParams.get('to') ?? ''}
 		/>
 	</label>
-	<button class="btn h-auto min-h-10 max-w-full py-2 btn-primary">{t('Filter', 'Filtrer')}</button>
-	<a href="/activity" class="btn btn-ghost h-auto min-h-10 max-w-full py-2">{t('Clear all', 'Tout effacer')}</a>
+	<button class={design.primary}>{t('Filter', 'Filtrer')}</button>
+	<a href="/activity" class={design.quiet}>{t('Clear all', 'Tout effacer')}</a>
 </FilterBar>{/if}
 <ListStatus
 	allowed={state.allowed}
@@ -64,19 +65,19 @@
 	error={state.error}
 	empty={!state.rows.length}
 	retry={state.refresh}
-/>{#if state.allowed && !state.loading && !state.error && (state.rows.length || state.offset)}<div data-theme="edaya-surface" class="card card-border min-w-0 @container">
-	<table class="table block w-full table-fixed @2xl:table">
+/>{#if state.allowed && !state.loading && !state.error && (state.rows.length || state.offset)}<div data-theme="edaya-surface" class={design.collection}>
+	<table class={design.table}>
 		<thead class="sr-only @2xl:not-sr-only">
 			<tr>
-				<th class="fieldset-legend table-cell">{t('Date', 'Date')}</th>
-				<th class="fieldset-legend table-cell">{t('Actor', 'Acteur')}</th>
-				<th class="fieldset-legend table-cell">{t('Action', 'Action')}</th>
-				<th class="fieldset-legend table-cell">{t('Outcome', 'Résultat')}</th>
-				<th class="fieldset-legend table-cell">{t('Details', 'Détails')}</th>
+				<th class={design.column}>{t('Date', 'Date')}</th>
+				<th class={design.column}>{t('Actor', 'Acteur')}</th>
+				<th class={design.column}>{t('Action', 'Action')}</th>
+				<th class={design.column}>{t('Outcome', 'Résultat')}</th>
+				<th class={design.column}>{t('Details', 'Détails')}</th>
 			</tr>
 		</thead>
 		<tbody class="block @2xl:table-row-group">
-			{#each state.rows as row (row.id)}<tr class="block py-2 @2xl:table-row">
+			{#each state.rows as row (row.id)}<tr class={design.row}>
 				<RecordCell label={t('Date', 'Date')}>{timestamp(row.createdAt)}</RecordCell><RecordCell
 					label={t('Actor', 'Acteur')}
 				>
@@ -86,7 +87,7 @@
 				>
 					<StatusBadge status={row.outcome} />
 				</RecordCell><RecordCell label={t('Details', 'Détails')} actions>
-					<button class="btn btn-sm h-auto min-h-8 max-w-full py-1" onclick={() => state.select(row.id)}>
+					<button class={design.secondary} onclick={() => state.select(row.id)}>
 						{t('View', 'Consulter')}
 					</button>
 				</RecordCell>
@@ -96,14 +97,14 @@
 </div>
 	<div class="flex flex-wrap justify-end gap-2">
 		<button
-			class="btn h-auto min-h-10 max-w-full py-2"
+			class={design.secondary}
 			disabled={!state.offset}
 			onclick={() => state.paginate(-1)}
 		>
 			{t('Previous', 'Précédent')}
 		</button>
 		<button
-			class="btn h-auto min-h-10 max-w-full py-2"
+			class={design.secondary}
 			disabled={state.rows.length < 25}
 			onclick={() => state.paginate(1)}
 		>
@@ -111,14 +112,14 @@
 		</button>
 	</div>{/if}
 {#if state.selected}<DetailDialog title={state.selected.action} onclose={() => state.select()}>
-	<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('School', 'École')}</dt>
+	<dl class={design.facts}>
+		<dt class={design.recordLabel}>{t('School', 'École')}</dt>
 		<dd class="min-w-0">{state.selected.schoolId ?? t('Platform', 'Plateforme')}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Resource', 'Ressource')}</dt>
+		<dt class={design.recordLabel}>{t('Resource', 'Ressource')}</dt>
 		<dd class="min-w-0">{state.selected.resourceType} · {state.selected.resourceId}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Reason', 'Motif')}</dt>
+		<dt class={design.recordLabel}>{t('Reason', 'Motif')}</dt>
 		<dd class="min-w-0">{state.selected.reason ?? '—'}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Date', 'Date')}</dt>
+		<dt class={design.recordLabel}>{t('Date', 'Date')}</dt>
 		<dd class="min-w-0">{timestamp(state.selected.createdAt)}</dd>
 	</dl>
 </DetailDialog>{/if}

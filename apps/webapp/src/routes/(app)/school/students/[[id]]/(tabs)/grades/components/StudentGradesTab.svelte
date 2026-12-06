@@ -2,10 +2,12 @@
 	import type { Student } from '$lib/types/school';
 	import { page } from '$app/stores';
 	import DrawerEmptyState from '$lib/components/school/shared/DrawerEmptyState.svelte';
+	import Button from '$lib/components/ui/button/button.svelte';
 	import DataState from '$lib/components/ui/DataState.svelte';
 	import { t } from '$lib/i18n';
 	import { FileText } from '$lib/icons';
-	import { appGoto } from '$lib/navigation/app-navigation';
+	import { appGoto, classItemHref } from '$lib/navigation/app-navigation';
+	import { hasAnyPermission } from '$lib/permissions';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { getStudentGradesTabState } from '../student-grades-tab.svelte';
 	import {
@@ -17,6 +19,9 @@
 	const { s }: { s: Student } = $props();
 
 	const gradesTab = getStudentGradesTabState();
+	const canOpenEvaluations = $derived(
+		Boolean(s.classId) && hasAnyPermission(['GRADE_MANAGE', 'ASSESSMENT_READ'], { classId: s.classId }),
+	);
 	const gradesData = $derived(gradesTab.selection?.studentId === s.id ? gradesTab.page : null);
 	const groups = $derived.by(() => {
 		const bySubject = new SvelteMap<string, NonNullable<typeof gradesData>['items']>();
@@ -71,10 +76,21 @@
 			</div>
 		</div>
 		<div class="ui-student-tab-section">
-			<div class="flex items-center justify-between gap-3">
+			<div class="flex flex-wrap items-center justify-between gap-3">
 				<h3 class="ui-student-section-title">
 					{$t('student.gradesBySubject')} · {gradesData.total}
 				</h3>
+				{#if canOpenEvaluations}
+					<Button
+						variant="outline"
+						size="sm"
+						onclick={() => void appGoto(classItemHref(s.classId, 'evaluations'))}
+					>
+						{$t('student.manageGradesInClass')}
+					</Button>
+				{:else}
+					<p class="text-xs text-muted-foreground">{$t('student.gradesReadOnlyHint')}</p>
+				{/if}
 			</div>
 			<div class="space-y-2">
 				{#if gradesData.total === 0}
@@ -103,4 +119,6 @@
 			</div>
 		</div>
 	</div>
+{:else}
+	<DataState status="loading" />
 {/if}

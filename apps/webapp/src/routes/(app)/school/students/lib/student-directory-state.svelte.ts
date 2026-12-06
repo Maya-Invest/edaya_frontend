@@ -140,6 +140,8 @@ export abstract class StudentDirectoryState {
 		}
 	}
 
+	private loadedScope = '';
+
 	async loadFirstPage(parentSignal?: AbortSignal) {
 		const version = ++this.listRequestVersion;
 		this.controller.abort();
@@ -150,15 +152,22 @@ export abstract class StudentDirectoryState {
 		if (parentSignal?.aborted)
 			controller.abort();
 		const key = this.directoryKey(this.getUrl());
-		this.students = [];
-		this.totalStudents = 0;
+		const scope = this.scopeKey();
+		const scopeChanged = !this.loadedScope || this.loadedScope !== scope;
+		if (scopeChanged) {
+			this.students = [];
+			this.totalStudents = 0;
+		}
 		this.pendingPhotoSubmissions = [];
 		this.loadedKey = '';
 		this.listLoading = true;
 		this.listLoadingMore = false;
 		try {
-			if (!authSession.schoolId)
+			if (!authSession.schoolId) {
+				this.students = [];
+				this.totalStudents = 0;
 				return;
+			}
 			for (let attempt = 0; attempt < 2; attempt++) {
 				const snapshot = this.versions.capture();
 				const page = await this.readPage(0, this.pageSize, controller.signal);
@@ -168,6 +177,7 @@ export abstract class StudentDirectoryState {
 				this.nextOffset = page.students.length;
 				this.totalStudents = page.total;
 				this.loadedKey = key;
+				this.loadedScope = scope;
 				this.versions.markLoaded(snapshot);
 				if (!this.versions.isStale())
 					break;

@@ -140,7 +140,7 @@ export async function exerciseSettings(page: Page) {
 		await page.getByRole('heading', { name: 'Paramètres', exact: true }).waitFor();
 		await page.screenshot({ animations: 'disabled', path: resolve(import.meta.dirname, '../.webadmin-run/settings-schools-fr.png'), fullPage: true });
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.getByRole('combobox', { name: 'Thème' }).selectOption('dark');
+		await page.getByRole('combobox', { name: 'Mode de couleur' }).selectOption('dark');
 		await page.screenshot({ animations: 'disabled', path: resolve(import.meta.dirname, '../.webadmin-run/settings-dark-fr-mobile.png'), fullPage: true });
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = '200%';
@@ -154,7 +154,7 @@ export async function exerciseSettings(page: Page) {
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = '';
 		});
-		await page.getByRole('combobox', { name: 'Thème' }).selectOption('system');
+		await page.getByRole('combobox', { name: 'Mode de couleur' }).selectOption('system');
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('en');
 		await page.getByRole('link', { name: 'Platform administration', exact: true }).click();

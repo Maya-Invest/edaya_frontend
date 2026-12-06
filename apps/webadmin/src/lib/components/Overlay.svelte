@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { onNavigate } from '$app/navigation';
+	import { design } from '$lib/design';
 	import { t } from '$lib/ui.svelte';
 	import { Dialog } from 'bits-ui';
 	import X from 'lucide-svelte/icons/x';
@@ -50,14 +51,8 @@
 					if (content && !content.contains(document.activeElement))
 						content.focus({ preventScroll: true });
 				}}
-				class={[
-					'modal-box wrap-anywhere p-4 sm:p-6',
-					placement === 'start'
-						? 'h-dvh max-h-dvh max-w-xs'
-						: placement === 'end'
-						? 'h-dvh max-h-dvh w-full max-w-xl'
-						: 'max-w-xl',
-				]}
+				data-theme={placement === 'center' ? 'edaya-dialog' : 'edaya-drawer'}
+				class={[design.dialog, placement === 'center' ? design.editor : placement === 'end' ? design.detail : design.menu]}
 				onEscapeKeydown={dismiss}
 				onInteractOutside={(event) => {
 					if (placement === 'center')
@@ -78,11 +73,11 @@
 					});
 				}}
 			>
-				<div class="flex flex-col gap-4">
+				<div class={design.dialogBody}>
 					<header class="flex items-start justify-between gap-2">
-						<Dialog.Title class="card-title font-heading min-w-0">{title}</Dialog.Title>
+						<Dialog.Title class={[design.title, 'min-w-0']}>{title}</Dialog.Title>
 						<button
-							class="btn btn-sm btn-ghost btn-square"
+							class={design.rowIcon}
 							aria-label={t('Close', 'Fermer')}
 							disabled={saving}
 							onclick={onclose}
@@ -91,10 +86,10 @@
 						</button>
 					</header>
 					{#if saving}<progress
-						class="progress progress-primary"
+						class={design.progress}
 						aria-label={t('Saving…', 'Enregistrement…')}
 					></progress>{/if}
-					{#if error}<p role="alert" class="alert alert-soft alert-error">{error}</p>{/if}
+					{#if error}<p role="alert" data-theme="edaya-feedback" class={design.error}>{error}</p>{/if}
 					{@render children()}
 				</div>
 			</Dialog.Content>

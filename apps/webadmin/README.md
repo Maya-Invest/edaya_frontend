@@ -18,11 +18,11 @@ A verified identity in `PLATFORM_BOOTSTRAP_EMAILS` receives every current platfo
 
 ## UI maintenance
 
-The admin uses Tailwind 4 through Vite. Keep daisyUI theme mappings and font registration in the application stylesheet. The generated brand tokens load in the theme layer to avoid shadowing daisyUI variables. Use daisyUI components for appearance and Bits UI for overlays and school selection. Use utilities only for layout, accessibility and `font-heading`. Chart strokes refer to daisyUI semantic colors and use distinct line patterns. The admin styling test checks for component CSS, inline overrides and visual utilities.
+Make global admin styling changes in [src/lib/design.ts](src/lib/design.ts). `adminThemes` maps the shared EDaya manifest to daisyUI tokens for both palettes, type sizes and shapes. Nested themes inherit the active palette and set the tokens for a particular use, such as square navigation rows, pill-shaped filters, ordinary fields, dialogs or status feedback. `design` contains the shared daisyUI classes and layout defaults. Change these once to update every screen that uses them.
 
-Use the nested `edaya-surface` theme on cards and chrome to inherit the active palette while using its surface background. The light separator uses the brand value directly because daisyUI reserves `--border` for a width. Warning components use the solid variant and the chart uses the warning foreground.
+`daisy-theme.mjs` registers these themes with daisyUI at build time. `src/app.css` loads Tailwind, daisyUI, the generated font and spacing tokens and the bundled fonts. Do not add selectors, inline styles, color literals or component overrides. Use utilities only for layout, responsiveness, accessibility and `font-heading`. Use Bits UI for overlays and school selection. Chart strokes use semantic theme colors and distinct line patterns. The styling test checks the theme options, shared class names and component markup.
 
-The document reads an explicit theme preference before paint. System uses the device color scheme. Keep the preference key in the document and theme controller in sync.
+Theme selects EDaya or the built-in daisyUI light and dark themes (Default). Color mode independently selects System, Light or Dark. The document reads both preferences before paint. Keep the storage keys in sync with the theme controller. Existing operators retain EDaya and their saved mode.
 
 ## Verification
 

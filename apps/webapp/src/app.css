@@ -55,6 +55,19 @@
 		@apply outline-none focus:outline-none focus-visible:outline-none;
 		@apply focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card;
 	}
+
+	.ui-label-required:not(:has(input, select, textarea))::after,
+	.ui-label-required:has(input, select, textarea) > span:first-child::after {
+		content: '';
+		display: inline-block;
+		width: 0.45em;
+		height: 0.45em;
+		margin-left: 0.2rem;
+		vertical-align: 0.25em;
+		background-color: hsl(var(--destructive));
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1.7 3.5l8.6 5M10.3 3.5l-8.6 5' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
+		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1.7 3.5l8.6 5M10.3 3.5l-8.6 5' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
+	}
 }
 
 @layer utilities {

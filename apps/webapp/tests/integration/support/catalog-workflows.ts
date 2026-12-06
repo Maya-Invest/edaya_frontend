@@ -88,7 +88,7 @@ export async function exerciseEvaluationEditDelete(page: Page, base: string, cla
 	const detail = `${list}/${id}/details`;
 	assert(await openUrlModal(page, detail, 'edit', { base }));
 	const editedName = `${name} edited`;
-	await page.getByRole('dialog').locator('input:not([type="number"]):not([type="date"]):not([type="time"])').first().fill(editedName);
+	await page.getByRole('dialog').locator('input:not([type="number"]):not([type="date"]):not([data-date-input]):not([type="time"])').first().fill(editedName);
 	await uiCommand(page, '/commands/update-assessment', () => page.getByTestId('form-modal-submit').click());
 	await waitForMutationDialog(page);
 	await page.reload({ waitUntil: 'domcontentloaded' });

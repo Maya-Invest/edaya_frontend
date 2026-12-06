@@ -9,6 +9,7 @@
 	import { t } from '$lib/i18n';
 	import { Mail } from '$lib/icons';
 	import AccountLinkingSection from '$lib/smart-components/account-linking/AccountLinkingSection.svelte';
+	import { formatStaffRoleLabel } from '$lib/staff/staff-profile-roles';
 	import { get } from 'svelte/store';
 	import { getStaffPageState } from '../../../../staff-page.svelte';
 
@@ -54,7 +55,7 @@
 	</DrawerField>
 	<DrawerField label={$t('people.role')}>
 		<div class="min-h-10 rounded-md border border-input bg-secondary/30 px-3 py-2 text-sm">
-			{$t(`staff.role.${s.role}`)}
+			{formatStaffRoleLabel(s.role, $t)}
 		</div>
 	</DrawerField>
 	<DrawerField label={$t('people.department')}>

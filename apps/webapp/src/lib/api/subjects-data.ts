@@ -299,6 +299,14 @@ export async function fetchClassSubjectsSources(
 	};
 }
 
+export async function loadSubjectsForClass(
+	client: SchoolClient,
+	classGroupId: string,
+): Promise<Subject[]> {
+	const sources = await fetchClassSubjectsSources(client, classGroupId);
+	return mapClassSubjects(classGroupId, sources);
+}
+
 export function mapClassSubjects(
 	classGroupId: string,
 	sources: ClassSubjectsSources,

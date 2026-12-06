@@ -62,7 +62,11 @@
 			successMessage: get(t)('subjects.offeredUpdated'),
 		});
 		if (ok) {
-			teachingPage.patchSubject(subject.id, { isOffered: next });
+			teachingPage.patchSubject(subject.id, {
+				isOffered: next,
+				participationRevision: (subject.participationRevision ?? 0) + 1,
+			});
+			await teachingPage.refreshSlice(classId);
 		}
 	}
 
@@ -198,7 +202,7 @@
 							}
 						}}
 					>
-						{$t('subjects.toggleOffered')}: {(subject.isOffered ?? true) ? 'on' : 'off'}
+						{$t('subjects.toggleOffered')}: {$t((subject.isOffered ?? true) ? 'common.yes' : 'common.no')}
 					</span>
 				</div>
 			</div>

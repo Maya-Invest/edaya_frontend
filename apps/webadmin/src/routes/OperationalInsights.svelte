@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { can } from '$lib/auth/platform-session';
 	import RecordCell from '$lib/components/RecordCell.svelte';
+	import { chart, design } from '$lib/design';
 	import { t } from '$lib/ui.svelte';
 	import { operationalInsights } from './state.svelte';
 
@@ -20,11 +21,10 @@
 		{
 			key: 'total',
 			label: t('All deliveries', 'Tous les envois'),
-			color: 'var(--color-primary)',
-			dash: 'none',
+			...chart.total,
 		},
-		{ key: 'failed', label: t('Failed', 'Échecs'), color: 'var(--color-error)', dash: '8 4' },
-		{ key: 'uncertain', label: t('Uncertain', 'Incertains'), color: 'var(--color-warning-content)', dash: '2 4' },
+		{ key: 'failed', label: t('Failed', 'Échecs'), ...chart.failed },
+		{ key: 'uncertain', label: t('Uncertain', 'Incertains'), ...chart.uncertain },
 	] as const);
 	const peak = $derived(Math.max(1, ...(trend?.daily.map(d => d.total) ?? [])));
 	function total(key: 'total' | 'failed' | 'uncertain' | 'summaryOnly') {
@@ -50,13 +50,13 @@
 </script>
 
 {#snippet metric(label: string, count: number | null | undefined, href: string, when: string, tone: string)}
-	<a data-theme="edaya-surface" class="card card-border min-w-0" {href}>
-		<div class="stat flex h-full min-w-0 flex-col gap-2 p-4">
+	<a data-theme="edaya-surface" class={[design.card, 'min-w-0']} {href}>
+		<div class={design.statistic}>
 			<span class="whitespace-normal">{label}</span>
-			<strong class="stat-value mt-auto whitespace-normal">{count == null ? '—' : count.toLocaleString(t('en', 'fr'))}</strong>
+			<strong class={design.value}>{count == null ? '—' : count.toLocaleString(t('en', 'fr'))}</strong>
 			<div class="flex items-center justify-between gap-1">
 				<small class="block">{when}</small>
-				<span class={['badge badge-sm', tone]} aria-hidden="true">↗</span>
+				<span class={[design.indicator, tone]} aria-hidden="true">↗</span>
 			</div>
 		</div>
 	</a>
@@ -64,10 +64,10 @@
 {#if deliveries || jobs || support || schools}
 	<section class="grid min-w-0 gap-4">
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<h2 class="card-title font-heading">{t('Needs attention', 'À surveiller')}</h2>
+			<h2 class={design.title}>{t('Needs attention', 'À surveiller')}</h2>
 			<div class="flex flex-wrap items-center gap-2">
 				{#if deliveries}<select
-					class="select focus-within:select-primary w-auto max-w-full"
+					data-theme="edaya-field" class={[design.select, 'w-auto']}
 					aria-label={t('Delivery period', 'Période des envois')}
 					bind:value={state.days}
 				>
@@ -75,7 +75,7 @@
 					<option value={30}>{t('Last 30 days', '30 derniers jours')}</option>
 				</select>{/if}
 				<button
-					class="btn h-auto min-h-10 max-w-full py-2"
+					class={design.secondary}
 					onclick={() => {
 						state.current.refresh();
 						state.trend.refresh();
@@ -93,14 +93,14 @@
 					total('failed'),
 					link('failed'),
 					period,
-					'badge-error',
+					design.errorBadge,
 				)}
 				{@render metric(
 					t('Uncertain deliveries', 'Envois incertains'),
 					total('uncertain'),
 					link('uncertain'),
 					period,
-					'badge-warning',
+					design.warningBadge,
 				)}
 			{/if}
 			{#if jobs}{@render metric(
@@ -108,34 +108,34 @@
 				counts?.jobs,
 				`${resolve('/operations')}?tab=jobs&retryable=true`,
 				now,
-				'badge-info',
+				design.infoBadge,
 			)}{/if}
 			{#if support}{@render metric(
 				t('Unresolved cases', 'Dossiers non résolus'),
 				counts?.support,
 				`${resolve('/support')}?unresolved=true`,
 				now,
-				'badge-primary',
+				design.primaryBadge,
 			)}{/if}
 			{#if schools}{@render metric(
 				t('Suspended schools', 'Écoles suspendues'),
 				counts?.schools,
 				`${resolve('/tenants')}?access=suspended`,
 				now,
-				'badge-neutral',
+				design.neutralBadge,
 			)}{/if}
 		</div>
-		{#if state.current.error}<p role="alert" class="alert alert-soft alert-error">
+		{#if state.current.error}<p role="alert" data-theme="edaya-feedback" class={design.error}>
 			{state.current.error}
 		</p>{/if}
 		{#if deliveries}
-			<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5">
+			<section data-theme="edaya-surface" class={design.panel}>
 				<div class="flex flex-wrap items-center justify-between gap-3">
-					<h2 class="card-title font-heading">{t('Notification deliveries', 'Envois de notifications')}</h2>
+					<h2 class={design.title}>{t('Notification deliveries', 'Envois de notifications')}</h2>
 					<small class="block">{period} · UTC</small>
 				</div>
-				{#if state.trend.error}<p role="alert" class="alert alert-soft alert-error">{state.trend.error}</p>
-				{:else if !trend}<p role="status" class="alert alert-soft">
+				{#if state.trend.error}<p role="alert" data-theme="edaya-feedback" class={design.error}>{state.trend.error}</p>
+				{:else if !trend}<p role="status" class={design.notice}>
 					{t('Loading deliveries…', 'Chargement des envois…')}
 				</p>
 				{:else if !total('total')}<p>
@@ -159,7 +159,7 @@
 						<svg class="h-40 w-full" viewBox="0 0 700 145" preserveAspectRatio="none">
 							{#each [5, 50, 95, 140] as y (y)}<path
 								d={`M0 ${y} H700`}
-								stroke="var(--color-base-300)"
+								stroke={chart.grid}
 							/>{/each}
 							{#each series.filter(line => total(line.key) !== undefined) as line (line.key)}
 								<path
@@ -202,17 +202,17 @@
 						)} · {total('summaryOnly')}
 					</p>{/if}
 					<details>
-						<summary class="link link-primary">{t('Daily figures', 'Chiffres par jour')}</summary>
-						<div data-theme="edaya-surface" class="card card-border min-w-0 @container">
-							<table class="table block w-full table-fixed @2xl:table">
+						<summary class={design.link}>{t('Daily figures', 'Chiffres par jour')}</summary>
+						<div data-theme="edaya-surface" class={design.collection}>
+							<table class={design.table}>
 								<thead class="sr-only @2xl:not-sr-only">
 									<tr>
-										<th class="fieldset-legend table-cell">Date</th>
-										{#each series as line (line.key)}<th class="fieldset-legend table-cell">{line.label}</th>{/each}
+										<th class={design.column}>Date</th>
+										{#each series as line (line.key)}<th class={design.column}>{line.label}</th>{/each}
 									</tr>
 								</thead>
 								<tbody class="block @2xl:table-row-group">
-									{#each trend.daily as day (day.date)}<tr class="block py-2 @2xl:table-row">
+									{#each trend.daily as day (day.date)}<tr class={design.row}>
 										<RecordCell label="Date">
 											{date(day.date)}
 										</RecordCell>{#each series as line (line.key)}<RecordCell label={line.label}>

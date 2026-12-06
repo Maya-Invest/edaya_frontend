@@ -3,6 +3,7 @@
 
 	import type { NewSessionStep } from '../planning-surface';
 	import { afterNavigate } from '$app/navigation';
+	import ClassContextSelector from '$lib/components/school/shared/ClassContextSelector.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 
 	import FormModal from '$lib/components/ui/FormModal.svelte';
@@ -31,6 +32,7 @@
 		onOpen,
 		onStepChange,
 		onCreated,
+		showTrigger = false,
 		disabled = false,
 		title,
 	}: {
@@ -42,11 +44,16 @@
 		onOpen?: () => void;
 		onStepChange: (step: NewSessionStep, replace?: boolean) => void;
 		onCreated?: (sessionId: string) => void;
+		showTrigger?: boolean;
 		disabled?: boolean;
 		title?: string;
 	} = $props();
 
 	let busy = $state(false);
+	let selectedClassId = $state('');
+	let overrideSubjects = $state<Subject[] | null>(null);
+	let loadingClassSubjects = $state(false);
+	let classSwitch = $state<ClassContextSelector | null>(null);
 	let sessionKind = $state<SessionKind>('lesson');
 	let sessionTitle = $state('');
 	let classSubjectId = $state('');
@@ -56,7 +63,10 @@
 	let start = $state('08:00');
 	let end = $state('09:00');
 
-	const classSubjects = $derived(subjects);
+	const effectiveClassId = $derived(selectedClassId || classId);
+	const classSubjects = $derived(
+		effectiveClassId !== classId ? (overrideSubjects ?? []) : subjects,
+	);
 	const selectedSubjectName = $derived.by(() => {
 		const subject = classSubjects.find(entry => entry.id === classSubjectId);
 		return subject ? catalogSubjectName(subject.name, $lang, subject.shortName) : '';
@@ -64,7 +74,7 @@
 	const kindLabel = $derived($t(`planning.wizard.kind.${sessionKind}`));
 
 	const canAdvanceStep2 = $derived(
-		sessionTitle.trim().length > 0 && classSubjectId.length > 0,
+		!loadingClassSubjects && sessionTitle.trim().length > 0 && classSubjectId.length > 0,
 	);
 
 	const canSubmit = $derived(
@@ -87,10 +97,38 @@
 			: $t('planning.wizard.scheduleDescription'),
 	);
 
+	let subjectLoadSeq = 0;
+	async function handleClassChange(nextClassId: string) {
+		classSubjectId = '';
+		if (nextClassId === classId) {
+			overrideSubjects = null;
+			loadingClassSubjects = false;
+			classSubjectId = subjects[0]?.id ?? '';
+			return;
+		}
+		const seq = ++subjectLoadSeq;
+		loadingClassSubjects = true;
+		overrideSubjects = [];
+		try {
+			const loaded = await actionState.loadSubjectsForClass(nextClassId);
+			if (seq !== subjectLoadSeq)
+				return;
+			overrideSubjects = loaded;
+			classSubjectId = loaded[0]?.id ?? '';
+		}
+		finally {
+			if (seq === subjectLoadSeq)
+				loadingClassSubjects = false;
+		}
+	}
+
 	function resetForm() {
+		selectedClassId = classId;
+		overrideSubjects = null;
+		loadingClassSubjects = false;
 		sessionKind = 'lesson';
 		sessionTitle = '';
-		classSubjectId = classSubjects[0]?.id ?? '';
+		classSubjectId = subjects[0]?.id ?? '';
 		maxScore = '20';
 		coefficient = '1';
 		day = 'Mon';
@@ -98,7 +136,13 @@
 		end = '09:00';
 	}
 
-	resetForm();
+	let wasOpen = false;
+	$effect(() => {
+		if (open && !wasOpen) {
+			resetForm();
+		}
+		wasOpen = open;
+	});
 
 	afterNavigate(() => {
 		if (open && step === 'schedule' && !canAdvanceStep2) {
@@ -143,10 +187,11 @@
 		busy = true;
 		let createdId: string | null = null;
 
+		const targetClassId = effectiveClassId;
 		try {
 			if (sessionKind === 'lesson') {
 				createdId = await actionState.performCreateSession({
-					classGroupId: classId,
+					classGroupId: targetClassId,
 					title: sessionTitle,
 					classSubjectId,
 					weekStart,
@@ -173,7 +218,7 @@
 					}).endsAt.toISOString(),
 				};
 				const assessmentId = await actionState.performCreateAssessment({
-					classGroupId: classId,
+					classGroupId: targetClassId,
 					classSubjectId,
 					title: sessionTitle,
 					maxScore: numericMax,
@@ -195,21 +240,25 @@
 
 		if (createdId) {
 			open = false;
+			classSwitch?.applyMenuSwitchIfRequested();
 			resetForm();
-			onCreated?.(createdId);
+			if (targetClassId === classId) {
+				onCreated?.(createdId);
+			}
 		}
 	}
 </script>
 
-<Button
-	size="sm"
-
-	{disabled}
-	{title}
-	onclick={handleOpen}
->
-	{$t('planning.newSession')}
-</Button>
+{#if showTrigger}
+	<Button
+		size="sm"
+		{disabled}
+		{title}
+		onclick={handleOpen}
+	>
+		{$t('planning.newSession')}
+	</Button>
+{/if}
 
 <FormModal
 	bind:open
@@ -255,6 +304,13 @@
 			</Select.Root>
 		</div>
 	{:else if step === 'context'}
+		<ClassContextSelector
+			bind:this={classSwitch}
+			bind:value={selectedClassId}
+			routeClassId={classId}
+			permission="TIMETABLE_MANAGE"
+			onClassChange={handleClassChange}
+		/>
 		{#if sessionKind === 'lesson'}
 			<div class="space-y-1.5">
 				<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

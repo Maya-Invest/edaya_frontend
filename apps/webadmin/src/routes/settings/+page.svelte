@@ -2,6 +2,7 @@
 	import { can } from '$lib/auth/platform-session';
 	import ListStatus from '$lib/components/ListStatus.svelte';
 	import MutationDialog from '$lib/components/MutationDialog.svelte';
+	import { design } from '$lib/design';
 	import { t, ui } from '$lib/ui.svelte';
 	import { settingsTabs } from './sections';
 	import { createSettingsState } from './state.svelte';
@@ -9,17 +10,16 @@
 	const state = createSettingsState();
 </script>
 
-<div class="card-xl"><h1 class="card-title font-heading">{t('Settings', 'Paramètres')}</h1></div>
+<div data-theme="edaya-title"><h1 class={design.title}>{t('Settings', 'Paramètres')}</h1></div>
 <p>
 	{t(
 		'Manage platform operations and the defaults and limits that apply to schools.',
 		'Gérez les opérations de la plateforme ainsi que les valeurs par défaut et les limites applicables aux écoles.',
 	)}
 </p>
-<nav class="flex gap-2 w-fit max-w-full flex-wrap" aria-label={t('Settings views', 'Vues des paramètres')}>
+<nav data-theme="edaya-rows" class="flex gap-2 w-fit max-w-full flex-wrap" aria-label={t('Settings views', 'Vues des paramètres')}>
 	{#each settingsTabs as tab (tab.id)}<a
-		class="btn h-auto min-h-10 max-w-full whitespace-normal py-2"
-		class:btn-primary={state.tab === tab.id}
+		class={[state.tab === tab.id ? design.selected : design.tab, 'whitespace-normal']}
 		href={tab.id === 'platform' ? '/settings' : '/settings?tab=schools'}
 		aria-current={state.tab === tab.id ? 'page' : undefined}
 	>
@@ -34,12 +34,12 @@
 	retry={state.refresh}
 />
 {#if state.snapshot}
-	{#if state.saved}<p class="alert alert-success alert-soft" role="status">
+	{#if state.saved}<p data-theme="edaya-feedback" class={design.success} role="status">
 		{t('Settings saved.', 'Paramètres enregistrés.')}
 	</p>{/if}
 	{#if state.tab === 'schools'}
 		<aside
-			class="alert alert-info alert-soft flex flex-col items-start gap-1"
+			data-theme="edaya-feedback" class={[design.info, 'flex flex-col items-start gap-1']}
 			aria-label={t('School policy scope', 'Portée des règles des écoles')}
 		>
 			<p>
@@ -58,11 +58,11 @@
 	{/if}
 	<div class="grid gap-4 xl:grid-cols-2">
 		{#each state.sections as section (section.id)}
-			<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5" aria-labelledby={`settings-${section.id}`}>
+			<section data-theme="edaya-surface" class={design.panel} aria-labelledby={`settings-${section.id}`}>
 				<header class="flex flex-wrap items-center justify-between gap-3">
-					<h2 class="card-title font-heading" id={`settings-${section.id}`}>{t(...section.title)}</h2>
+					<h2 class={design.title} id={`settings-${section.id}`}>{t(...section.title)}</h2>
 					{#if can(state.admission.me, 'PLATFORM_SETTINGS_MANAGE')}<button
-						class="btn h-auto min-h-10 max-w-full py-2"
+						class={design.secondary}
 						aria-label={t('Edit ', 'Modifier : ') + t(...section.title)}
 						onclick={() => state.edit(section)}
 					>
@@ -72,8 +72,8 @@
 				<p>{t(...section.description)}</p>
 				<dl class="grid gap-3">
 					{#each section.fields as field (field.key)}
-						<div data-theme="edaya-surface" class="card card-border gap-1 p-3">
-							<dt class="fieldset-legend block py-0 whitespace-normal">{t(...field.label)}</dt>
+						<div data-theme="edaya-surface" class={[design.card, 'gap-1 p-3']}>
+							<dt class={design.recordLabel}>{t(...field.label)}</dt>
 							<dd class="min-w-0">
 								<strong>
 									{field.kind === 'toggle'
@@ -96,10 +96,10 @@
 			</section>
 		{/each}
 		<section
-			class="alert alert-warning col-span-full flex flex-col items-start gap-2"
+			class={[design.warning, 'col-span-full flex flex-col items-start gap-2']}
 			aria-labelledby="settings-spark"
 		>
-			<h2 class="card-title font-heading" id="settings-spark">Spark — {t('Blocked', 'Bloqué')}</h2>
+			<h2 class={design.title} id="settings-spark">Spark — {t('Blocked', 'Bloqué')}</h2>
 			<p>
 				{t(
 					'Spark settings cannot be changed until the Spark application enforces these policies and has been verified.',
@@ -129,9 +129,9 @@
 				{#each state.editing.fields as field (field.key)}
 					<div>
 						{#if field.kind === 'toggle'}
-							<label class="flex items-start gap-2 py-1">
+							<label class={design.check}>
 								<input
-									class="checkbox checkbox-primary shrink-0"
+									class={design.checkbox}
 									type="checkbox"
 									aria-describedby={`hint-${field.key}`}
 									bind:checked={state.draft[field.key]}
@@ -142,7 +142,7 @@
 							<label class="flex min-w-0 flex-col gap-1">
 								{t(...field.label)}
 								<input
-									class="input focus-within:input-primary w-full min-w-0"
+									data-theme="edaya-field" class={[design.input, 'w-full']}
 									type="number"
 									min={field.min}
 									max={field.max}
@@ -159,14 +159,14 @@
 				<label class="flex min-w-0 flex-col gap-1">
 					{t('Reason for the change', 'Motif du changement')}
 					<textarea
-						class="textarea focus-within:textarea-primary w-full min-h-24"
+						data-theme="edaya-field" class={design.textarea}
 						required
 						minlength="3"
 						maxlength="1000"
 						bind:value={state.reason}></textarea>
 				</label>
 			</fieldset>
-			<button class="btn h-auto min-h-10 max-w-full py-2 btn-primary" disabled={state.mutation.saving}>
+			<button class={design.primary} disabled={state.mutation.saving}>
 				{state.mutation.saving
 					? t('Saving…', 'Enregistrement…')
 					: t('Save changes', 'Enregistrer les modifications')}

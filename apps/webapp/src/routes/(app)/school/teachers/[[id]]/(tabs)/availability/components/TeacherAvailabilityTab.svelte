@@ -173,7 +173,9 @@
 	{/each}
 </div>
 
-<TeacherUnavailabilityFormModal bind:open={addOpen.open} {teacher} onSaved={syncRows} />
+{#if addOpen.open}
+	<TeacherUnavailabilityFormModal bind:open={addOpen.open} {teacher} onSaved={syncRows} />
+{/if}
 {#if editOpen.open && editing}
 	<TeacherUnavailabilityFormModal bind:open={editOpen.open} {teacher} rule={editing} onSaved={syncRows} />
 {/if}

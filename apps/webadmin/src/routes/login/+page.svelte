@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { design } from '$lib/design';
 	import { t } from '$lib/ui.svelte';
 	import TestOtpPanel from '$testOtpPanel';
 	import { createLoginState } from './state.svelte';
@@ -6,20 +7,20 @@
 	const state = createLoginState();
 </script>
 
-<section data-theme="edaya-surface" class="card card-border gap-5 p-5 sm:p-8">
-	<div class="card-xl"><h1 class="card-title font-heading">{t('Platform sign in', 'Connexion plateforme')}</h1></div>
+<section data-theme="edaya-surface" class={[design.card, 'gap-5 p-5 sm:p-8']}>
+	<div data-theme="edaya-title"><h1 class={design.title}>{t('Platform sign in', 'Connexion plateforme')}</h1></div>
 	<p>
 		{t(
 			'Use the account associated with your operator access.',
 			'Utilisez le compte associé à votre accès opérateur.',
 		)}
 	</p>
-	{#if state.error}<p role="alert" class="alert alert-error alert-soft">{state.error}</p>
-		{#if !state.loaded}<button class="btn h-auto min-h-10 max-w-full py-2" onclick={state.retry}>
+	{#if state.error}<p role="alert" data-theme="edaya-feedback" class={design.error}>{state.error}</p>
+		{#if !state.loaded}<button class={design.secondary} onclick={state.retry}>
 			{t('Retry', 'Réessayer')}
 		</button>{/if}{/if}
 	{#if state.recoveryCodes.length}
-		<h2 class="card-title font-heading">
+		<h2 class={design.title}>
 			{t('Save your recovery codes', 'Conservez vos codes de récupération')}
 		</h2>
 		<p>
@@ -33,17 +34,17 @@
 				<code data-sensitive>{item}</code>
 			</li>{/each}
 		</ul>
-		<button class="btn h-auto min-h-10 max-w-full py-2 btn-primary" onclick={state.finishRecovery}>
+		<button class={design.primary} onclick={state.finishRecovery}>
 			{t('I saved my codes', 'J’ai conservé mes codes')}
 		</button>
 	{:else if state.outcome?.state === 'registration_required'}
-		<p role="status" class="alert alert-soft">
+		<p role="status" class={design.notice}>
 			{t(
 				'An existing account is required for platform access. Contact your administrator to set up your identity.',
 				'Un compte existant est nécessaire pour accéder à la plateforme. Contactez votre administrateur pour créer votre identité.',
 			)}
 		</p>
-		<button class="btn h-auto min-h-10 max-w-full py-2" onclick={() => (state.outcome = null)}>
+		<button class={design.secondary} onclick={() => (state.outcome = null)}>
 			{t('Use another account', 'Utiliser un autre compte')}
 		</button>
 	{:else}
@@ -52,7 +53,7 @@
 				<label class="flex min-w-0 flex-col gap-1">
 					{t('Sign-in method', 'Méthode de connexion')}
 					<select
-						class="select focus-within:select-primary w-full min-w-0"
+						data-theme="edaya-field" class={[design.select, 'w-full']}
 						bind:value={state.kind}
 						disabled={state.busy || !state.loaded}
 					>
@@ -68,7 +69,7 @@
 						? t('Email address', 'Adresse courriel')
 						: t('Phone number', 'Numéro de téléphone')}
 					<input
-						class="input focus-within:input-primary w-full min-w-0"
+						data-theme="edaya-field" class={[design.input, 'w-full']}
 						type={state.kind === 'email' ? 'email' : 'tel'}
 						bind:value={state.value}
 						autocomplete="username"
@@ -77,17 +78,17 @@
 					/>
 				</label>
 				{#if state.terms?.enforced && state.terms.document}<details>
-					<summary class="link link-primary">{state.terms.document.title}</summary>
+					<summary class={design.link}>{state.terms.document.title}</summary>
 					{#each state.terms.document.sections as section, index (index)}<h2
-						class="card-title font-heading"
+						class={design.title}
 					>
 						{section.heading}
 					</h2>
 						{#each section.paragraphs as paragraph, index (index)}<p>{paragraph}</p>{/each}{/each}
 				</details>
-					<label class="flex items-start gap-2 py-1">
+					<label class={design.check}>
 						<input
-							class="checkbox checkbox-primary shrink-0"
+							class={design.checkbox}
 							type="checkbox"
 							bind:checked={state.accepted}
 							required
@@ -104,7 +105,7 @@
 					<code
 						data-sensitive
 						data-testid="one-time-secret"
-						class="alert alert-warning block break-all select-all"
+						class={[design.warning, 'block break-all select-all']}
 					>
 						{state.outcome.secret}
 					</code>{/if}
@@ -113,7 +114,7 @@
 						? t('Recovery code', 'Code de récupération')
 						: t('Verification code', 'Code de vérification')}
 					<input
-						class="input focus-within:input-primary w-full min-w-0"
+						data-theme="edaya-field" class={[design.input, 'w-full']}
 						data-testid="auth-code"
 						data-sensitive
 						bind:value={state.code}
@@ -125,7 +126,7 @@
 				</label>
 			{/if}
 			<button
-				class="btn h-auto min-h-10 max-w-full py-2 btn-primary"
+				class={design.primary}
 				disabled={state.busy
 					|| !state.loaded
 					|| (!state.outcome && state.terms?.enforced && !state.accepted)
@@ -144,19 +145,19 @@
 					state.code = '';
 			}}
 		/>
-		{#if state.primary}<p role="status" class="alert alert-soft">
+		{#if state.primary}<p role="status" class={design.notice}>
 			{t('Delivery', 'Envoi')}: {state.primary.delivery} · {state.primary.lifecycle}
 		</p>
 			<div class="flex flex-wrap items-center gap-2">
 				<button
-					class="btn h-auto min-h-10 max-w-full py-2"
+					class={design.secondary}
 					disabled={state.busy || !state.resendAllowed}
 					onclick={state.resend}
 				>
 					{t('Resend code', 'Renvoyer le code')}
 				</button>
 				<button
-					class="btn h-auto min-h-10 max-w-full py-2"
+					class={design.secondary}
 					disabled={state.busy}
 					onclick={state.updateStatus}
 				>
@@ -164,7 +165,7 @@
 				</button>
 			</div>{/if}
 		{#if state.outcome?.state === 'totp_required'}<button
-			class="btn h-auto min-h-10 max-w-full py-2"
+			class={design.secondary}
 			disabled={state.busy}
 			onclick={state.toggleRecovery}
 		>
@@ -173,14 +174,14 @@
 				: t('Use a recovery code', 'Utiliser un code de récupération')}
 		</button>{/if}
 		{#if state.outcome}<button
-			class="btn h-auto min-h-10 max-w-full py-2"
+			class={design.secondary}
 			disabled={state.busy}
 			onclick={state.restart}
 		>
 			{t('Start again', 'Recommencer')}
 		</button>{/if}
 	{/if}
-	{#if !state.loaded && !state.error}<p role="status" class="alert alert-soft">
+	{#if !state.loaded && !state.error}<p role="status" class={design.notice}>
 		{t('Loading sign-in options…', 'Chargement des options…')}
 	</p>{/if}
 </section>

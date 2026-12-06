@@ -379,6 +379,10 @@ async function runShellScenario(row: QaTemplateRow, ctx: DemoContext, browser: B
 		}
 		if (await profileBtn.isVisible().catch(() => false)) {
 			await profileBtn.click();
+			const profileMenuItem = page.getByTestId('user-menu-profile');
+			if (await profileMenuItem.isVisible({ timeout: 2_000 }).catch(() => false)) {
+				await profileMenuItem.click();
+			}
 			return (await dialog.isVisible({ timeout: 5_000 }).catch(() => false)) ? ok(row) : notOk(row, 'Modal profil non ouvert');
 		}
 		return notOk(row, 'Menu utilisateur introuvable');

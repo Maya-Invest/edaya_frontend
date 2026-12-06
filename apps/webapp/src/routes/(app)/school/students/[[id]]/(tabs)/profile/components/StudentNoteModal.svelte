@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PedagogicalNote, Student } from '$lib/types/school';
+	import { authSession } from '$lib/auth/session.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
@@ -34,6 +35,12 @@
 	let body = $state('');
 	let noteTitle = $state('');
 	let visibility = $state<'staff' | 'admin_only' | 'guardian_visible'>('staff');
+	const canUseAdminOnly = $derived(authSession.grants?.some(grant => grant.source === 'owner') ?? false);
+	const visibilityOptions = $derived<Array<'staff' | 'admin_only' | 'guardian_visible'>>(
+		canUseAdminOnly || note?.visibility === 'admin_only'
+			? ['staff', 'admin_only', 'guardian_visible']
+			: ['staff', 'guardian_visible'],
+	);
 	const categoryLabel = $derived($t(`note.category.${category}`));
 	const canSubmit = $derived(body.trim().length > 0);
 	function resetForm() {
@@ -105,7 +112,7 @@
 	onSubmit={submit}
 >
 	<label class="block space-y-1.5"><span>{$t('profile.noteTitle')}</span><Input bind:value={noteTitle} /></label>
-	<label class="block space-y-1.5"><span>{$t('profile.visibility')}</span><SelectField bind:value={visibility} class="w-full border bg-background">{#each ['staff', 'admin_only', 'guardian_visible'] as value (value)}<option {value}>{$t(`profile.noteVisibility.${value}`)}</option>{/each}</SelectField></label>
+	<label class="block space-y-1.5"><span>{$t('profile.visibility')}</span><SelectField bind:value={visibility} class="w-full border bg-background">{#each visibilityOptions as value (value)}<option {value}>{$t(`profile.noteVisibility.${value}`)}</option>{/each}</SelectField></label>
 
 	<div class="space-y-1.5">
 		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { statusLabel } from '$lib/config/status-labels';
+	import { design } from '$lib/design';
 
 	const { status, label }: { status: string; label?: string } = $props();
 	const tone = $derived.by(() => {
@@ -11,30 +12,30 @@
 			case 'completed':
 			case 'resolved':
 			case 'consumed':
-				return 'badge-success';
+				return design.successBadge;
 			case 'failed':
 			case 'denied':
 			case 'dead':
 			case 'urgent':
-				return 'badge-error';
+				return design.errorBadge;
 			case 'pending':
 			case 'requested':
 			case 'uncertain':
 			case 'high':
 			case 'suspended':
 			case 'waiting-for-school':
-				return 'badge-warning';
+				return design.warningBadge;
 			case 'open':
 			case 'in-progress':
 			case 'running':
 			case 'queued':
 			case 'sent':
 			case 'accepted_only':
-				return 'badge-info';
+				return design.infoBadge;
 			default:
-				return 'badge-neutral';
+				return design.neutralBadge;
 		}
 	});
 </script>
 
-<span class={['badge h-auto min-h-6 max-w-full', tone, tone !== 'badge-warning' && 'badge-soft']}>{label ?? statusLabel(status)}</span>
+<span data-theme="edaya-feedback" class={[design.status, tone]}>{label ?? statusLabel(status)}</span>

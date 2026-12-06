@@ -2,6 +2,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { design } from '$lib/design';
 	import { t } from '$lib/ui.svelte';
 	import Search from 'lucide-svelte/icons/search';
 	import X from 'lucide-svelte/icons/x';
@@ -49,7 +50,7 @@
 	}
 </script>
 
-<form
+<form data-theme="edaya-filters"
 	class="flex flex-wrap items-center gap-2"
 	role="search"
 	onsubmit={(event) => {
@@ -57,7 +58,7 @@
 		apply();
 	}}
 >
-	<label class="input focus-within:input-primary min-w-0 flex-1 basis-48">
+	<label data-theme="edaya-field" class={[design.input, 'flex-1 basis-48']}>
 		<Search size={17} aria-hidden="true" />
 		<input
 			class="min-w-0"
@@ -79,7 +80,7 @@
 	</label>
 	{#if schools}
 		<select
-			class="select focus-within:select-primary max-w-full w-auto"
+			data-theme="edaya-field" class={[design.select, 'w-auto']}
 			name="access"
 			aria-label={t('School access', 'Accès des écoles')}
 			value={access}
@@ -94,7 +95,7 @@
 		</select>
 	{/if}
 	{#if access || query}
-		<button class="btn h-auto min-h-10 max-w-full py-2" type="button" onclick={clear}>
+		<button class={design.secondary} type="button" onclick={clear}>
 			<X size={15} aria-hidden="true" />{t('Clear', 'Effacer')}
 		</button>
 	{/if}

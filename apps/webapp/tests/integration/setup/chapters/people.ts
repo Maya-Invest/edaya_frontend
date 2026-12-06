@@ -294,7 +294,7 @@ export async function runPeopleChapter(journey: UiJourney): Promise<void> {
 					command: 'update-student-profile',
 					fill: async (current) => {
 						if (!await fillLabeledInput(current, /^nom$|^last name$/i, editedStudentName)) {
-							await current.getByRole('dialog').locator('input:not([type="date"]):not([type="email"])').nth(1).fill(editedStudentName);
+							await current.getByRole('dialog').locator('input:not([type="date"]):not([data-date-input]):not([type="email"])').nth(1).fill(editedStudentName);
 						}
 					},
 					visibleAfter: editedStudentName,
@@ -322,7 +322,7 @@ export async function runPeopleChapter(journey: UiJourney): Promise<void> {
 						// Daily records are anchored at midnight; the new enrollment starts now.
 						const date = new Date();
 						date.setUTCDate(date.getUTCDate() + 1);
-						await current.getByTestId('form-modal').locator('input[type="date"]').fill(date.toISOString().slice(0, 10));
+						await current.getByTestId('form-modal').locator('input[type="date"]:not([aria-hidden="true"]), input[data-date-input]').first().fill(date.toISOString().slice(0, 10));
 					},
 					actionPath: 'http://localhost:5173/school/students/[id]/attendance',
 					actions: ['Consulter / enregistrer absence'],

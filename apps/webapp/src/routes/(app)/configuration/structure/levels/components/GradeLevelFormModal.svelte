@@ -27,6 +27,14 @@
 	} = $props();
 
 	const gradeLevelsPage = getGradeLevelsPageState();
+	const cycleListId = $props.id();
+	const cyclePresets = $derived([
+		$t('gradeLevels.cycleOption.preschool'),
+		$t('gradeLevels.cycleOption.primary'),
+		$t('gradeLevels.cycleOption.middle'),
+		$t('gradeLevels.cycleOption.high'),
+		$t('gradeLevels.cycleOption.higher'),
+	]);
 
 	let busy = $state(false);
 	let name = $state('');
@@ -172,14 +180,19 @@
 	{/if}
 	<div class:hidden={confirm} class="space-y-6">
 		<fieldset disabled={!canEditDetails || busy} class="grid gap-4 sm:grid-cols-2">
-			<label class="space-y-1.5 text-sm">
+			<label class="ui-label-required space-y-1.5 text-sm">
 				<span class="text-muted-foreground">{$t('gradeLevels.name')}</span>
 				<Input bind:value={name} required />
 			</label>
 			<ShortNameField {name} bind:value={shortName} creating={!isEdit} />
 			<label class="space-y-1.5 text-sm">
 				<span class="text-muted-foreground">{$t('gradeLevels.cycle')}</span>
-				<Input bind:value={cycle} placeholder="Middle School" />
+				<Input bind:value={cycle} list={cycleListId} placeholder={$t('gradeLevels.cyclePlaceholder')} />
+				<datalist id={cycleListId}>
+					{#each cyclePresets as preset (preset)}
+						<option value={preset}></option>
+					{/each}
+				</datalist>
 			</label>
 			<label class="space-y-1.5 text-sm">
 				<span class="text-muted-foreground">{$t('gradeLevels.order')}</span>

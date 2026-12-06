@@ -4,6 +4,7 @@
 	import { academicContext } from '$lib/academic/context.svelte';
 	import { authSession } from '$lib/auth/session.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import DateInput from '$lib/components/ui/DateInput.svelte';
 	import FilterSelect from '$lib/components/ui/filter-select.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
@@ -222,15 +223,9 @@
 	submitDisabled={!canSubmit}
 	onSubmit={submit}
 >
-	<div class="grid gap-3 sm:grid-cols-2">
-		<label>{$t('profile.responsibility')}<input bind:value={responsibility} class="ui-field h-10 w-full rounded-collection border bg-background px-3" /></label>
-		<label>{$t('common.status')}<SelectField bind:value={status} class="w-full border bg-background"><option value="active">{$t('teacher.statusActive')}</option><option value="ended">{$t('profile.assignmentEnded')}</option></SelectField></label>
-		<label>{$t('profile.startsAt')}<input type="date" bind:value={startsAt} class="ui-field h-10 w-full rounded-collection border bg-background px-3" /></label>
-		<label>{$t('profile.endsAt')}<input type="date" bind:value={endsAt} class="ui-field h-10 w-full rounded-collection border bg-background px-3" /></label>
-	</div>
 	<div class="space-y-4">
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('teacher.assignmentKindLabel')}
 			</Label>
 			<FilterSelect
@@ -243,7 +238,7 @@
 			/>
 		</div>
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('teacher.classGroupLabel')}
 			</Label>
 			<FilterSelect
@@ -257,7 +252,7 @@
 				{#each classSubjectIds as classSubjectId, index (index)}
 					<div class="flex items-end gap-2">
 						<div class="min-w-0 flex-1 space-y-1.5">
-							<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+							<Label required class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 								{$t('teacher.classSubjectLabel')}
 							</Label>
 							<FilterSelect
@@ -276,5 +271,22 @@
 				{/each}
 			</div>
 		{/if}
+	</div>
+	<div class="grid gap-3 border-t border-border/70 pt-4 sm:grid-cols-3">
+		<div class="space-y-1.5">
+			<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">{$t('common.status')}</Label>
+			<SelectField bind:value={status} class="w-full border bg-background">
+				<option value="active">{$t('teacher.statusActive')}</option>
+				<option value="ended">{$t('profile.assignmentEnded')}</option>
+			</SelectField>
+		</div>
+		<div class="space-y-1.5">
+			<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">{$t('profile.startsAt')}</Label>
+			<DateInput bind:value={startsAt} />
+		</div>
+		<div class="space-y-1.5">
+			<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">{$t('profile.endsAt')}</Label>
+			<DateInput bind:value={endsAt} />
+		</div>
 	</div>
 </FormModal>

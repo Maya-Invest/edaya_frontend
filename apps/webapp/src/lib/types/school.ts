@@ -234,7 +234,8 @@ export type StaffRole
 		| 'secretary'
 		| 'accountant'
 		| 'it_admin'
-		| 'staff';
+		| 'staff'
+		| (string & {});
 
 export interface StaffMember {
 	phone?: string | null;
@@ -559,6 +560,9 @@ export interface SchoolYearEvent {
 	title: string;
 	date: string;
 	endDate?: string;
+	startTime?: string | null;
+	endTime?: string | null;
+	location?: string | null;
 	type: 'holiday' | 'vacation' | 'closure' | 'ceremony';
 	description: string;
 	scope: 'all' | string[];

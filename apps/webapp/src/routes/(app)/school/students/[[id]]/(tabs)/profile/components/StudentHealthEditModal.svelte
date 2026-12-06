@@ -1,9 +1,10 @@
 <script lang="ts">
+	import type { StudentBloodType } from '$lib/api/mutations/student-ops.payload';
 	import type { Student } from '$lib/types/school';
 	import { mapHealthProfiles } from '$lib/api/student-360-data';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
-	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
+	import SelectField from '$lib/components/ui/SelectField.svelte';
 	import Textarea from '$lib/components/ui/textarea/textarea.svelte';
 	import { t } from '$lib/i18n';
 	import { onMount, untrack } from 'svelte';
@@ -18,12 +19,17 @@
 	const profileTab = getStudentProfileTabState();
 	const captured = untrack(() => profileTab.identity(s.id));
 	const health = $derived(profileTab.healthFor(s.id));
+	const BLOOD_TYPES: readonly StudentBloodType[] = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 	let busy = $state(false);
-	let bloodType = $state('');
+	let bloodType = $state<StudentBloodType | ''>('');
 	let allergiesText = $state('');
 	let emergencyProtocols = $state('');
+	function isBloodType(value: string): value is StudentBloodType {
+		return BLOOD_TYPES.includes(value as StudentBloodType);
+	}
 	function resetForm() {
-		bloodType = health?.bloodType === '—' ? '' : (health?.bloodType ?? '');
+		const current = health?.bloodType?.trim() ?? '';
+		bloodType = isBloodType(current) ? current : '';
 		allergiesText = health?.allergiesText ?? health?.allergies?.join(', ') ?? '';
 		emergencyProtocols = health?.emergencyProtocols ?? '';
 	}
@@ -37,7 +43,7 @@
 			const saved = await profileTab.performUpsertStudentHealthProfile({
 				id: health?.id,
 				studentId: s.id,
-				bloodType: bloodType.trim() || null,
+				bloodType: bloodType || null,
 				allergies: allergiesText.trim() || null,
 				emergencyProtocols: emergencyProtocols.trim() || null,
 				successMessage: get(t)('student.healthSaved'),
@@ -68,7 +74,12 @@
 	<div class="ui-student-health-fields grid gap-3">
 		<div class="space-y-1.5">
 			<Label for={`${uid}-bloodType`}>{$t('student.bloodType')}</Label>
-			<Input id={`${uid}-bloodType`} bind:value={bloodType} />
+			<SelectField id={`${uid}-bloodType`} bind:value={bloodType} class="w-full border bg-background">
+				<option value="">{$t('profile.notProvided')}</option>
+				{#each BLOOD_TYPES as type (type)}
+					<option value={type}>{type}</option>
+				{/each}
+			</SelectField>
 		</div>
 		<div class="space-y-1.5">
 			<Label for={`${uid}-allergiesText`}>{$t('student.allergies')}</Label>

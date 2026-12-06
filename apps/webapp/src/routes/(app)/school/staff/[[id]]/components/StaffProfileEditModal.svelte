@@ -1,6 +1,8 @@
 <script lang="ts">
-	import type { StaffProfileRole } from '$lib/staff/staff-profile-roles';
+	import type { StaffProfileRole, StaffRoleOption } from '$lib/staff/staff-profile-roles';
 	import type { StaffMember } from '$lib/types/school';
+	import { academicContext } from '$lib/academic/context.svelte';
+	import { authSession } from '$lib/auth/session.svelte';
 	import PersonProfileFields from '$lib/components/school/shared/PersonProfileFields.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
@@ -9,7 +11,12 @@
 	import * as Select from '$lib/components/ui/select';
 	import { t } from '$lib/i18n';
 	import { personFieldDraft } from '$lib/people-profile-fields';
-	import { DEFAULT_STAFF_PROFILE_ROLE, isStaffProfileRole, SELECTABLE_STAFF_PROFILE_ROLES } from '$lib/staff/staff-profile-roles';
+	import {
+		DEFAULT_STAFF_PROFILE_ROLE,
+		formatStaffRoleLabel,
+		loadSchoolStaffRoleOptions,
+		SELECTABLE_STAFF_PROFILE_ROLES,
+	} from '$lib/staff/staff-profile-roles';
 	import { get } from 'svelte/store';
 	import { getStaffPageState } from '../../staff-page.svelte';
 
@@ -26,17 +33,32 @@
 	let lastName = $state('');
 	let email = $state('');
 	let profileRole = $state<StaffProfileRole>(DEFAULT_STAFF_PROFILE_ROLE);
+	let roleOptions = $state<StaffRoleOption[]>([]);
+	const schoolId = $derived(authSession.schoolId ?? academicContext.schools[0]?.id ?? '');
+	const effectiveRoleOptions = $derived.by<StaffRoleOption[]>(() => {
+		const base = roleOptions.length > 0
+			? roleOptions
+			: SELECTABLE_STAFF_PROFILE_ROLES.map(entry => ({ value: entry.value, label: $t(entry.labelKey) }));
+		if (profileRole && !base.some(option => option.value === profileRole)) {
+			return [...base, { value: profileRole, label: formatStaffRoleLabel(profileRole, $t) }];
+		}
+		return base;
+	});
 	const staffPage = getStaffPageState();
 	function resetForm() {
 		additional = personFieldDraft('staff', s);
 		firstName = s.firstName ?? '';
 		lastName = s.lastName ?? '';
 		email = s.email;
-		profileRole = isStaffProfileRole(s.role) ? s.role : DEFAULT_STAFF_PROFILE_ROLE;
+		profileRole = s.role && s.role !== 'owner' && s.role !== 'staff' ? s.role : DEFAULT_STAFF_PROFILE_ROLE;
 	}
 	$effect(() => {
-		if (open && !wasOpen)
+		if (open && !wasOpen) {
 			resetForm();
+			void loadSchoolStaffRoleOptions(schoolId, get(t)).then((options) => {
+				roleOptions = options;
+			});
+		}
 		wasOpen = open;
 	});
 	const canSubmit = $derived(firstName.trim().length > 0 && lastName.trim().length > 0 && Boolean(profileRole));
@@ -104,20 +126,20 @@
 			type="single"
 			value={profileRole}
 			onValueChange={(value) => {
-				if (isStaffProfileRole(value)) {
+				if (value?.trim()) {
 					profileRole = value;
 				}
 			}}
 		>
 			<Select.Trigger class="w-full">
 				<Select.Value>
-					{$t(`staff.role.${profileRole}`)}
+					{formatStaffRoleLabel(profileRole, $t, effectiveRoleOptions)}
 				</Select.Value>
 			</Select.Trigger>
 			<Select.Content class="z-[100]">
-				{#each SELECTABLE_STAFF_PROFILE_ROLES as profile (profile.value)}
-					<Select.Item value={profile.value} label={$t(profile.labelKey)}>
-						{$t(profile.labelKey)}
+				{#each effectiveRoleOptions as profile (profile.value)}
+					<Select.Item value={profile.value} label={profile.label}>
+						{profile.label}
 					</Select.Item>
 				{/each}
 			</Select.Content>

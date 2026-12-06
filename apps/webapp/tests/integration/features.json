@@ -2789,6 +2789,13 @@
     "action": "Navigation directe — contenu visible"
   },
   {
+    "id": "web.configuration.staff-roles.page",
+    "feature": "web.configuration",
+    "module": "Configuration",
+    "endpoint": "http://localhost:5173/configuration/other/staff-roles",
+    "action": "Navigation directe — contenu visible"
+  },
+  {
     "id": "web.subject-enrollment.roster.navigation",
     "feature": "web.classes.classId.teaching.id.students",
     "module": "Classes",

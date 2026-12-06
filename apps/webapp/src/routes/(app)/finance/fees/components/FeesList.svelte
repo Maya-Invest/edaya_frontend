@@ -232,32 +232,32 @@
 					{ key: 'name', label: $t('fee.name'), span: 3 },
 					{ key: 'category', label: $t('fee.category'), span: 2 },
 					{ key: 'status', label: $t('fee.status'), span: 2 },
-					{ key: 'amount', label: $t('fee.amount'), span: 2 },
+					{ key: 'amount', label: $t('fee.amount'), span: 2, class: 'text-right' },
 					{ key: 'autoBilling', label: $t('fee.autoBilling'), span: 2 },
 					{ key: 'actions', label: '', span: 1 },
 				]} total={filteredFees.length} visibleCount={Math.min(visibleCount, filteredFees.length)} hasMore={visibleCount < filteredFees.length} onLoadMore={() => { visibleCount += 50; }} onRowClick={fee => selectFee(fee.id)}>
 					{#snippet cell(fee, column, _ctx)}
 
 						{#if column.key === 'name'}
-							<div class="col-span-3 min-w-0">
+							<div class="min-w-0">
 								<p class="truncate text-sm font-medium">{fee.name}</p>
 							</div>
 						{:else if column.key === 'autoBilling'}
-							<div class="col-span-2 text-sm">{$t(`fee.autoBilling.${fee.autoBilling.mode}`)}</div>
+							<div class="text-sm">{$t(`fee.autoBilling.${fee.autoBilling.mode}`)}</div>
 						{:else if column.key === 'category'}
-							<div class="col-span-2 text-sm text-foreground/70">
+							<div class="text-sm text-foreground/70">
 								{$t(`feeCat.${fee.category}`)}
 							</div>
 						{:else if column.key === 'status'}
-							<div class="col-span-2 text-sm text-foreground/70">
+							<div class="text-sm text-foreground/70">
 								{$t(`fee.status.${fee.status}`)}
 							</div>
 						{:else if column.key === 'amount'}
-							<div class="col-span-2 text-right font-sans text-sm font-semibold tabular-nums">
+							<div class="text-right font-sans text-sm font-semibold tabular-nums">
 								{formatMinorUnits(fee.amount, fee.currency, $locale)}
 							</div>
 						{:else if column.key === 'actions'}
-							<div class="col-span-1 flex justify-end" role="presentation" onclick={event => event.stopPropagation()} onkeydown={event => event.stopPropagation()}>
+							<div class="flex justify-end" role="presentation" onclick={event => event.stopPropagation()} onkeydown={event => event.stopPropagation()}>
 								<PermissionGate permission="FINANCIAL_CATALOG_MANAGE">
 									{#snippet children({ disabled, title })}
 										<RowActionMenu label={`${$t('list.rowActions')} · ${fee.name}`}>

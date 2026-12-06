@@ -4,7 +4,8 @@ export type OtherConfigHref
 	= '/configuration/other/discipline'
 		| '/configuration/other/subject-categories'
 		| '/configuration/other/academic-disciplines'
-		| '/configuration/other/placement-statuses';
+		| '/configuration/other/placement-statuses'
+		| '/configuration/other/staff-roles';
 
 export interface OtherConfigEntry {
 	key: string;
@@ -16,6 +17,7 @@ export interface OtherConfigEntry {
 export const OTHER_CONFIG_ENTRIES: readonly OtherConfigEntry[] = [
 	{ key: 'academicDisciplines', labelKey: 'profile.academicDisciplines', href: '/configuration/other/academic-disciplines', permissions: ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE'] },
 	{ key: 'placementStatuses', labelKey: 'profile.placementStatuses', href: '/configuration/other/placement-statuses', permissions: ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE'] },
+	{ key: 'staffRoles', labelKey: 'profile.staffRoles', href: '/configuration/other/staff-roles', permissions: ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE', 'STAFF_READ', 'STAFF_MANAGE'] },
 
 	{
 		key: 'discipline',
@@ -27,6 +29,6 @@ export const OTHER_CONFIG_ENTRIES: readonly OtherConfigEntry[] = [
 		key: 'subjectCategories',
 		labelKey: 'config.subjectCategories',
 		href: '/configuration/other/subject-categories',
-		permissions: ['ACADEMIC_PROGRAM_READ', 'ACADEMIC_PROGRAM_MANAGE'],
+		permissions: ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE'],
 	},
 ];

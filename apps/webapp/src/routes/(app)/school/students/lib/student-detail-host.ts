@@ -12,6 +12,7 @@ export interface StudentDetailHost {
 	pendingPhotoSubmissions: StudentPhotoSubmission[];
 	pendingPhotoFor: (studentId: string) => StudentPhotoSubmission | undefined;
 	loadPendingPhotoReviews: () => Promise<void>;
+	invalidateIfStale?: () => Promise<void>;
 }
 
 export async function loadPendingStudentPhotoReviews(studentId?: string): Promise<StudentPhotoSubmission[]> {

@@ -1,3 +1,7 @@
+import type { components } from '$lib/api/schema';
+
+export type StudentBloodType = NonNullable<components['schemas']['StudentHealthProfile']['bloodType']>;
+
 /**
  * Health-profile command mapping without Svelte `$state` modules.
  * Bun tests on Linux cannot load `run-mutation.ts` / `session.svelte.ts`.
@@ -6,7 +10,7 @@ export function studentHealthProfileCommand(input: {
 	id?: string;
 	studentId: string;
 	allergies?: string | null;
-	bloodType?: string | null;
+	bloodType?: StudentBloodType | null;
 	emergencyProtocols?: string | null;
 }) {
 	return {

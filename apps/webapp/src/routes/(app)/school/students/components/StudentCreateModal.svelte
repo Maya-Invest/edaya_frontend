@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ClassNode } from '$lib/types/school';
 	import PersonProfileFields from '$lib/components/school/shared/PersonProfileFields.svelte';
+	import DateInput from '$lib/components/ui/DateInput.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
@@ -36,13 +37,19 @@
 	let lastName = $state('');
 	let birthDate = $state('');
 	let classGroupId = $state('');
+	let validationError = $state('');
 	let wasOpen = $state(false);
-	const classOptions = $derived(hierarchy.flatMap(group => group.classes.map(classNode => ({
-		id: classNode.id,
-		label: `${classNode.name} · ${group.level}`,
-	}))));
+	const classOptions = $derived(hierarchy.flatMap(group => group.classes.map((classNode) => {
+		const suffix = [classNode.level, group.level]
+			.map(part => part?.trim() ?? '')
+			.filter((part, idx, list) => part.length > 0 && list.indexOf(part) === idx)
+			.join(' · ');
+		return {
+			id: classNode.id,
+			label: suffix ? `${classNode.name} · ${suffix}` : classNode.name,
+		};
+	})));
 	const selectedClassLabel = $derived(classOptions.find(option => option.id === classGroupId)?.label ?? '');
-	const canSubmit = $derived(Boolean(firstName.trim() && lastName.trim() && classGroupId));
 	function defaultClassId() {
 		if (defaultClassGroupId && classOptions.some(option => option.id === defaultClassGroupId))
 			return defaultClassGroupId;
@@ -54,10 +61,13 @@
 		lastName = '';
 		birthDate = '';
 		classGroupId = defaultClassId();
+		validationError = '';
 	}
 	function handleClassChange(value: string | undefined) {
-		if (value)
+		if (value) {
 			classGroupId = value;
+			validationError = '';
+		}
 	}
 	$effect(() => {
 		if (open && !wasOpen)
@@ -65,8 +75,15 @@
 		wasOpen = open;
 	});
 	async function submit() {
-		if (!canSubmit)
+		validationError = '';
+		if (!firstName.trim() || !lastName.trim()) {
+			validationError = get(t)('form.invalid');
 			return;
+		}
+		if (!classGroupId) {
+			validationError = get(t)('student.selectClass');
+			return;
+		}
 		busy = true;
 		try {
 			const fullName = `${firstName.trim()} ${lastName.trim()}`;
@@ -97,33 +114,32 @@
 	description={$t('student.createDescription')}
 	submitLabel={$t('students.newStudent')}
 	busy={busy}
-	submitDisabled={!canSubmit}
 	onCancel={resetForm}
 	onSubmit={submit}
 >
 	<IdentifierInput bind:profile={additional} />
 	<div class="grid gap-3 sm:grid-cols-2">
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('common.firstName')}
 			</Label>
-			<Input bind:value={firstName} autocomplete="given-name" aria-label={$t('common.firstName')} />
+			<Input bind:value={firstName} required autocomplete="given-name" aria-label={$t('common.firstName')} />
 		</div>
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('common.lastName')}
 			</Label>
-			<Input bind:value={lastName} autocomplete="family-name" aria-label={$t('common.lastName')} />
+			<Input bind:value={lastName} required autocomplete="family-name" aria-label={$t('common.lastName')} />
 		</div>
 	</div>
 	<div class="space-y-1.5">
 		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('drawer.birthDate')}
 		</Label>
-		<Input type="date" bind:value={birthDate} aria-label={$t('drawer.birthDate')} />
+		<DateInput bind:value={birthDate} aria-label={$t('drawer.birthDate')} />
 	</div>
 	<div class="space-y-1.5">
-		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+		<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('students.class')}
 		</Label>
 		{#if classOptions.length === 0}
@@ -147,5 +163,8 @@
 			</Select.Root>
 		{/if}
 	</div>
+	{#if validationError}
+		<p role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{validationError}</p>
+	{/if}
 	<details class="space-y-3"><summary class="cursor-pointer text-sm font-medium">{$t('profile.additionalFields')}</summary><PersonProfileFields kind="student" bind:values={additional} exclude={['identifier']} /></details>
 </FormModal>

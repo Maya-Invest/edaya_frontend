@@ -26,7 +26,9 @@
 	);
 	const gradeLevel = $derived(academicContext.gradeLevelById(live.gradeLevelId));
 	const summary = $derived(
-		`${$t('classGroups.studentCount')}: ${live.studentCount} · ${gradeLevel?.name ?? live.gradeLevelId}`,
+		gradeLevel?.name
+			? `${$t('classGroups.studentCount')}: ${live.studentCount} · ${gradeLevel.name}`
+			: `${$t('classGroups.studentCount')}: ${live.studentCount}`,
 	);
 </script>
 

@@ -80,7 +80,7 @@
 </script>
 
 <div bind:this={container} class="space-y-4" data-testid="auth-panel" data-purpose={enroll ? 'enroll' : link ? 'link' : 'login'} data-state={flow.state} data-challenge={flow.challenge}>
-	{#if flow.error}<p role="alert" class="text-sm text-destructive">{flow.error}</p>{/if}
+	{#if flow.error}<div role="alert" class="rounded-collection border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm font-medium text-destructive">{flow.error}</div>{/if}
 	{#if flow.retryRequest}<div class="flex flex-wrap gap-2"><Button data-testid="auth-retry" variant="outline" disabled={flow.busy || !apiConnected} onclick={() => void flow.retry(completed)}>{$t('auth.retryRequest')}</Button><Button data-testid="auth-change-contact" variant="link" disabled={flow.busy} onclick={() => flow.reset()}>{$t('auth.changeContact')}</Button></div>{/if}
 	{#if flow.state === 'recovery_codes'}
 		<p>{$t('auth.saveRecoveryCodes')}</p>
@@ -103,8 +103,10 @@
 				{/if}
 				{#if link}<label class="flex gap-2 text-sm"><input type="checkbox" bind:checked={recoveryEligible} />{$t('auth.recoveryEligible')}</label>{/if}
 			{:else if flow.state === 'registration_required'}
-				<p data-step-focus tabindex="-1">{$t('auth.noEmailAccount')}</p>
-				{#if !flow.registration?.eligible}<p class="text-sm text-muted-foreground">{$t('auth.invitationGuidance')}</p>{/if}
+				<div role="alert" class="space-y-1 rounded-collection border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive">
+					<p data-step-focus tabindex="-1" class="font-medium">{$t('auth.noEmailAccount')}</p>
+					{#if !flow.registration?.eligible}<p class="text-destructive/90">{$t('auth.invitationGuidance')}</p>{/if}
+				</div>
 			{:else if flow.state !== 'form'}
 				{#if flow.state === 'enrollment_required'}
 					<p>{$t('auth.authenticatorSetup')}</p><code data-sensitive data-testid="auth-totp-secret" class="block break-all select-all">{flow.secret}</code>
@@ -143,8 +145,9 @@
 			/>
 			<p class="text-sm text-muted-foreground">{$t(`auth.delivery.${flow.primary?.channel ?? 'email'}`)}</p>
 			<p class="text-sm">{$t('auth.latestCode')}</p>
-			{#if flow.primary?.delivery === 'failed' || flow.primary?.delivery === 'uncertain'}<p role="status" class="text-sm">{$t(`auth.delivery.${flow.primary.delivery}`)}</p>{/if}
-			{#if flow.primary?.lifecycle === 'expired'}<p role="status" class="text-sm">{$t('auth.codeExpired')}</p>{/if}
+			{#if flow.primary?.delivery === 'failed'}<div role="alert" class="rounded-collection border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive">{$t('auth.delivery.failed')}</div>{/if}
+			{#if flow.primary?.delivery === 'uncertain'}<div role="status" class="rounded-collection border border-highlight/40 bg-highlight-soft px-3.5 py-2.5 text-sm text-foreground">{$t('auth.delivery.uncertain')}</div>{/if}
+			{#if flow.primary?.lifecycle === 'expired'}<div role="alert" class="rounded-collection border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive">{$t('auth.codeExpired')}</div>{/if}
 			{#if flow.secondsRemaining > 0}<p class="text-sm text-muted-foreground">{$t('auth.resendCountdown', { seconds: flow.secondsRemaining })}</p>{/if}
 			<div class="flex flex-wrap gap-2">
 				<Button data-testid="auth-resend" variant="link" disabled={!flow.canResend} onclick={() => void flow.resend('resend', completed)}>{$t('auth.resendCode')}</Button>

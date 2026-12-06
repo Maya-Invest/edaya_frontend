@@ -13,7 +13,7 @@
 	const modals = getDrawerUrlModals();
 	const notes = $derived(owner.notesFor(s.id));
 	const staff = $derived(owner.staffFor(s.id));
-	const canManage = $derived(hasPermission('STUDENT_MANAGE', { classId: s.classId, studentId: s.id }));
+	const canManage = $derived(hasPermission('STUDENT_NOTE_MANAGE', { classId: s.classId, studentId: s.id }));
 </script>
 <div class="ui-student-section-heading"><h3 id="student-notes-heading">{$t('student.pedagogicalNotes')}</h3>{#if canManage}<Button variant="outline" onclick={() => modals?.open('note')}>{$t('note.add')}</Button>{/if}</div>
 <StudentProfileSectionQuery section="notes">

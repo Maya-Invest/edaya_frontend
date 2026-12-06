@@ -3,6 +3,8 @@ import type { PlanningEvent } from '$lib/types/school';
 import { createAssessmentMutation } from '$lib/api/mutations/evaluation.mutations';
 import { reschedulePlanningSlotMutation, updateSessionMutation, createSessionMutation } from '$lib/api/mutations/planning.mutations';
 import { updateScheduleMutation, createScheduleMutation } from '$lib/api/mutations/schedule.mutations';
+import { getBrowserSchoolClient } from '$lib/api/school-client';
+import { loadSubjectsForClass as fetchSubjectsForClass } from '$lib/api/subjects-data';
 import { getContext, setContext } from 'svelte';
 
 export const PLANNING_TIMETABLE_CONTEXT_KEY = Symbol('planning-timetable');
@@ -23,6 +25,8 @@ export class PlanningTimetableState {
 	performUpdateSession = (...args: Parameters<typeof updateSessionMutation>) => updateSessionMutation(...args);
 
 	performCreateSession = (...args: Parameters<typeof createSessionMutation>) => createSessionMutation(...args);
+
+	loadSubjectsForClass = (classId: string) => fetchSubjectsForClass(getBrowserSchoolClient(), classId);
 
 	confirmOpen = $state(false);
 	confirmBusy = $state(false);

@@ -65,6 +65,7 @@ try {
   console.log('Checking account composition, keyboard and notification persistence');
   await page.goto(`${origin}/school/messages`);
   await page.getByRole('button', { name: 'Open my account', exact: true }).click({ timeout: 20000 });
+  await page.getByTestId('user-menu-profile').click();
   const dialog = page.getByTestId('account-profile-dialog');
   await dialog.waitFor();
   assert.deepEqual(await dialog.getByRole('tab').allTextContents(), ['Profile', 'Notifications', 'Security']);
@@ -151,6 +152,7 @@ try {
     await page.getByTestId('language-selector').click();
     await page.getByTestId(`language-option-${language}`).click();
     await page.getByRole('button', { name: language === 'en' ? 'Open my account' : 'Ouvrir mon compte', exact: true }).click();
+    await page.getByTestId('user-menu-profile').click();
     for (const width of [390, 1280]) for (const scale of [1, 2]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.evaluate(scale => document.documentElement.style.fontSize = `${16 * scale}px`, scale);
@@ -175,6 +177,7 @@ try {
     await dialog.waitFor({ state: 'hidden' });
     // Reopen to keep the beginning of the next locale iteration independent.
     await page.getByRole('button', { name: language === 'en' ? 'Open my account' : 'Ouvrir mon compte', exact: true }).click();
+    await page.getByTestId('user-menu-profile').click();
   }
   console.log('Checking direct security entry and read retry');
   await writeFile(resolve(output, 'capture-conditions.json'), JSON.stringify({ tokenVersion: JSON.parse(await readFile(resolve('../../design-system/tokens.json'), 'utf8')).version, locales: ['en', 'fr'], viewportWidths: [390, 1280], viewportHeight: 1000, textScales: [1, 2], capturedTextScale: 1, source: 'execution.json', data: 'isolated fixture APIs', sections: ['profile', 'notifications', 'security'] }, null, 2));

@@ -2,6 +2,7 @@
 	import type { SchoolYearEvent } from '$lib/types/school';
 	import { academicContext } from '$lib/academic/context.svelte';
 	import { Checkbox } from '$lib/components/ui/checkbox';
+	import DateInput from '$lib/components/ui/DateInput.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
@@ -27,10 +28,14 @@
 	} = $props();
 
 	let busy = $state(false);
+	let validationError = $state('');
 	let eventTitle = $state('');
 	let description = $state('');
 	let date = $state('');
 	let endDate = $state('');
+	let startTime = $state('');
+	let endTime = $state('');
+	let location = $state('');
 	let type = $state<SchoolYearEvent['type']>('holiday');
 	let blocksTimetable = $state(true);
 	let scoped = $state(false);
@@ -62,6 +67,13 @@
 	}
 
 	const isEdit = $derived(event !== undefined);
+	const timeRangeValid = $derived.by(() => {
+		if (endTime && !startTime)
+			return false;
+		if (startTime && endTime && resolvedDate === resolvedEndDate && endTime <= startTime)
+			return false;
+		return true;
+	});
 	const canSubmit = $derived.by(() => {
 		if (eventTitle.trim().length === 0) {
 			return false;
@@ -72,15 +84,22 @@
 		if (!dateInAcademicYear(resolvedDate) || !dateInAcademicYear(resolvedEndDate)) {
 			return false;
 		}
+		if (!timeRangeValid) {
+			return false;
+		}
 		return !scoped || selectedClasses.length > 0;
 	});
 
 	function resetForm() {
+		validationError = '';
 		if (event) {
 			eventTitle = event.title;
 			description = event.description;
 			date = event.date;
 			endDate = event.endDate ?? event.date;
+			startTime = event.startTime ?? '';
+			endTime = event.endTime ?? '';
+			location = event.location ?? '';
 			type = event.type;
 			blocksTimetable = event.blocksTimetable ?? defaultBlocksTimetable(event.type);
 			scoped = event.scope !== 'all';
@@ -91,6 +110,9 @@
 			description = '';
 			date = defaultEventDate;
 			endDate = defaultEventDate;
+			startTime = '';
+			endTime = '';
+			location = '';
 			type = 'holiday';
 			blocksTimetable = true;
 			scoped = false;
@@ -121,7 +143,13 @@
 	}
 
 	async function submit() {
+		validationError = '';
+		if (!timeRangeValid) {
+			validationError = get(t)('calendar.invalidTimeRange');
+			return;
+		}
 		if (!canSubmit) {
+			validationError = get(t)('form.invalid');
 			return;
 		}
 
@@ -135,6 +163,9 @@
 					description,
 					date: resolvedDate,
 					endDate: resolvedEndDate,
+					startTime: startTime.trim() || null,
+					endTime: endTime.trim() || null,
+					location: location.trim() || null,
 					type,
 					blocksTimetable,
 					scope: scopeValue(),
@@ -151,6 +182,9 @@
 					description,
 					date: resolvedDate,
 					endDate: resolvedEndDate,
+					startTime: startTime.trim() || null,
+					endTime: endTime.trim() || null,
+					location: location.trim() || null,
 					type,
 					blocksTimetable,
 					scope: scopeValue(),
@@ -176,42 +210,62 @@
 	description={isEdit ? event?.title : $t('calendar.createDescription')}
 	submitLabel={$t('common.save')}
 	busy={busy}
-	submitDisabled={!canSubmit}
 	onCancel={resetForm}
 	onSubmit={submit}
 >
 	<div class="space-y-1.5">
-		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+		<Label required class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('drawer.title')}
 		</Label>
-		<Input bind:value={eventTitle} />
+		<Input bind:value={eventTitle} required />
 	</div>
 	<div class="grid gap-3 sm:grid-cols-2">
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('drawer.start')}
 			</Label>
-			<Input
-				type="date"
+			<DateInput
 				min={yearStart || undefined}
 				max={yearEnd || undefined}
 				bind:value={() => resolvedDate, next => (date = next)}
 			/>
 		</div>
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('drawer.end')}
 			</Label>
-			<Input
-				type="date"
+			<DateInput
 				min={yearStart || undefined}
 				max={yearEnd || undefined}
 				bind:value={() => resolvedEndDate, next => (endDate = next)}
 			/>
 		</div>
 	</div>
+	<div class="grid gap-3 sm:grid-cols-2">
+		<div class="space-y-1.5">
+			<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+				{$t('calendar.startTimeOptional')}
+			</Label>
+			<Input type="time" bind:value={startTime} />
+		</div>
+		<div class="space-y-1.5">
+			<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+				{$t('calendar.endTimeOptional')}
+			</Label>
+			<Input type="time" bind:value={endTime} />
+		</div>
+	</div>
 	<div class="space-y-1.5">
-		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+		<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+			{$t('calendar.locationOptional')}
+		</Label>
+		<Input bind:value={location} maxlength={200} placeholder={$t('calendar.locationPlaceholder')} />
+	</div>
+	{#if validationError}
+		<p role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{validationError}</p>
+	{/if}
+	<div class="space-y-1.5">
+		<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('cal.typeLabel')}
 		</Label>
 		<Select.Root
@@ -289,7 +343,7 @@
 	</div>
 
 	<div class="space-y-1.5">
-		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+		<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('drawer.notes')}
 		</Label>
 		<Textarea bind:value={description} rows={4} />

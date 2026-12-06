@@ -1,7 +1,7 @@
+import { mapHealthProfiles, mapNoteCategory, mapPedagogicalNotes } from '$lib/api/student-360-data';
 import { studentNote } from '$tests/support/openapi-fixtures';
 import { SEED_SCHOOL_ID } from '@edaya/web-fixtures';
 import { describe, expect, it } from 'bun:test';
-import { mapHealthProfiles, mapNoteCategory, mapPedagogicalNotes } from '$lib/api/student-360-data';
 
 const seedHealthProfiles = [
 	{
@@ -24,7 +24,7 @@ const seedHealthProfiles = [
 		createdAt: '2026-04-08',
 		updatedAt: '2026-04-08',
 	},
-];
+] as const;
 
 const seedPedagogicalNotes = [
 	studentNote({

@@ -16,7 +16,9 @@
 	import {
 		AlertCircle,
 		CalendarDays,
+		Clock,
 		Flag,
+		MapPin,
 		Palmtree,
 		PartyPopper,
 		Pencil,
@@ -242,10 +244,13 @@
 				exportOnly
 				onExport={() => void exportMatchingList({
 					filename: 'calendar.csv',
-					headers: ['date', 'endDate', 'type', 'title', 'scope'],
+					headers: ['date', 'endDate', 'startTime', 'endTime', 'location', 'type', 'title', 'scope'],
 					loadAll: async () => filtered.map(event => [
 						event.date,
 						event.endDate ?? event.date,
+						event.startTime ?? '',
+						event.endTime ?? '',
+						event.location ?? '',
 						event.type,
 						event.title,
 						scopeLabel(event.scope),
@@ -327,6 +332,22 @@
 									</span>
 								</div>
 								<h3 class="font-display text-sm font-semibold">{ev.title}</h3>
+								{#if ev.startTime || ev.location}
+									<div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+										{#if ev.startTime}
+											<span class="inline-flex items-center gap-1 font-sans tabular-nums">
+												<Clock class="h-3 w-3 shrink-0" aria-hidden="true" />
+												{ev.endTime ? `${ev.startTime} - ${ev.endTime}` : ev.startTime}
+											</span>
+										{/if}
+										{#if ev.location}
+											<span class="inline-flex items-center gap-1">
+												<MapPin class="h-3 w-3 shrink-0" aria-hidden="true" />
+												{ev.location}
+											</span>
+										{/if}
+									</div>
+								{/if}
 								<p class="text-xs text-muted-foreground">{ev.description}</p>
 							</div>
 

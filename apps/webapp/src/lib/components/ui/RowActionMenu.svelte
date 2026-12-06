@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { CollectionMenuContext } from './collection/context';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Popover from '$lib/components/ui/popover';
 	import { t } from '$lib/i18n';
 	import { MoreHorizontal } from '$lib/icons';
 	import { actionMenu } from '$lib/interaction/action-menu';
 	import { cn } from '$lib/utils';
-	import { getContext } from 'svelte';
+	import { getContext, setContext } from 'svelte';
 	import { COLLECTION_MENU } from './collection/context';
 
 	const {
@@ -22,7 +23,14 @@
 	} = $props();
 
 	let open = $state(false);
-	const embedded = getContext(COLLECTION_MENU);
+	const embedded = getContext<CollectionMenuContext | undefined>(COLLECTION_MENU);
+	if (!embedded) {
+		setContext<CollectionMenuContext>(COLLECTION_MENU, {
+			close: () => {
+				open = false;
+			},
+		});
+	}
 </script>
 
 {#if embedded}

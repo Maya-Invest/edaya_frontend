@@ -104,14 +104,11 @@ export async function createTeacherOnPage(
 	}
 
 	if (input.sendAccountInvitation && email) {
-		const invitation = await sendAccountInvitationMutation({
+		await sendAccountInvitationMutation({
 			kind: 'teacher',
 			targetId: id,
 			contactValue: email,
 		});
-		if (!invitation) {
-			return null;
-		}
 	}
 
 	return id;

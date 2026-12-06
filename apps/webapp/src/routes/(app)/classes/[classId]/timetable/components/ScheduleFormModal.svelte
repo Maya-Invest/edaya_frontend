@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { PlanningEvent, Subject, TimetableSchedule, TimetableScheduleKind } from '$lib/types/school';
+	import ClassContextSelector from '$lib/components/school/shared/ClassContextSelector.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import DateInput from '$lib/components/ui/DateInput.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
@@ -25,6 +27,10 @@
 		subjects: Subject[];
 	} = $props();
 	let busy = $state(false);
+	let selectedClassId = $state('');
+	let overrideSubjects = $state<Subject[] | null>(null);
+	let loadingClassSubjects = $state(false);
+	let classSwitch = $state<ClassContextSelector | null>(null);
 	let isRecurring = $state(true);
 	let specificDate = $state('');
 	let wasOpen = $state(false);
@@ -35,19 +41,51 @@
 	let startTime = $state('08:00');
 	let endTime = $state('09:00');
 	const isEdit = $derived(schedule !== undefined);
-	const classSubjects = $derived(subjects.filter(subject => subject.classId === classId));
+	const effectiveClassId = $derived(isEdit ? classId : (selectedClassId || classId));
+	const routeSubjects = $derived(subjects.filter(subject => subject.classId === classId));
+	const classSubjects = $derived(
+		!isEdit && effectiveClassId !== classId ? (overrideSubjects ?? []) : routeSubjects,
+	);
 	const selectedSubjectName = $derived.by(() => {
 		const subject = classSubjects.find(entry => entry.id === classSubjectId);
 		return subject ? catalogSubjectName(subject.name, $lang, subject.shortName) : '';
 	});
 	const canSubmit = $derived.by(() => {
-		return (isRecurring || Boolean(specificDate)) && scheduleTitle.trim().length > 0
+		return !loadingClassSubjects
+			&& (isRecurring || Boolean(specificDate)) && scheduleTitle.trim().length > 0
 			&& startTime.length > 0
 			&& endTime.length > 0
 			&& startTime < endTime
 			&& classSubjectId.length > 0;
 	});
+	let subjectLoadSeq = 0;
+	async function handleClassChange(nextClassId: string) {
+		classSubjectId = '';
+		if (nextClassId === classId) {
+			overrideSubjects = null;
+			loadingClassSubjects = false;
+			classSubjectId = routeSubjects[0]?.id ?? '';
+			return;
+		}
+		const seq = ++subjectLoadSeq;
+		loadingClassSubjects = true;
+		overrideSubjects = [];
+		try {
+			const loaded = await actionState.loadSubjectsForClass(nextClassId);
+			if (seq !== subjectLoadSeq)
+				return;
+			overrideSubjects = loaded;
+			classSubjectId = loaded[0]?.id ?? '';
+		}
+		finally {
+			if (seq === subjectLoadSeq)
+				loadingClassSubjects = false;
+		}
+	}
 	function resetForm() {
+		selectedClassId = classId;
+		overrideSubjects = null;
+		loadingClassSubjects = false;
 		if (schedule) {
 			scheduleTitle = schedule.title;
 			isRecurring = schedule.isRecurring;
@@ -56,7 +94,7 @@
 			day = schedule.day;
 			startTime = schedule.startTime;
 			endTime = schedule.endTime;
-			classSubjectId = schedule.classSubjectId ?? classSubjects[0]?.id ?? '';
+			classSubjectId = schedule.classSubjectId ?? routeSubjects[0]?.id ?? '';
 		}
 		else {
 			scheduleTitle = '';
@@ -66,7 +104,7 @@
 			day = 'Mon';
 			startTime = '08:00';
 			endTime = '09:00';
-			classSubjectId = classSubjects[0]?.id ?? '';
+			classSubjectId = routeSubjects[0]?.id ?? '';
 		}
 	}
 	$effect(() => {
@@ -102,8 +140,9 @@
 			}
 		}
 		else {
+			const targetClassId = effectiveClassId;
 			const scheduleId = await actionState.performCreateSchedule({
-				classGroupId: classId,
+				classGroupId: targetClassId,
 				scheduleKind,
 				weekStart,
 				isRecurring,
@@ -117,8 +156,11 @@
 			});
 			busy = false;
 			if (scheduleId) {
-				await onSaved?.();
+				if (targetClassId === classId) {
+					await onSaved?.();
+				}
 				open = false;
+				classSwitch?.applyMenuSwitchIfRequested();
 				resetForm();
 			}
 		}
@@ -148,8 +190,22 @@
 	onCancel={resetForm}
 	onSubmit={submit}
 >
+	{#if !isEdit}
+		<ClassContextSelector
+			bind:this={classSwitch}
+			bind:value={selectedClassId}
+			routeClassId={classId}
+			permission="TIMETABLE_MANAGE"
+			onClassChange={handleClassChange}
+		/>
+	{/if}
 	<label class="flex items-center gap-2"><input type="checkbox" bind:checked={isRecurring} />{$t('profile.isRecurring')}</label>
-	{#if !isRecurring}<label>{$t('profile.specificDate')}<Input type="date" bind:value={specificDate} /></label>{/if}
+	{#if !isRecurring}
+		<div class="space-y-1.5">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{$t('profile.specificDate')}</Label>
+			<DateInput bind:value={specificDate} required />
+		</div>
+	{/if}
 
 	<div class="space-y-1.5">
 		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

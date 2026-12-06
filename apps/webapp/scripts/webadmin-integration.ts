@@ -15,12 +15,16 @@ import { exerciseSchoolInvitation } from './webadmin-school';
 async function checkThemeContrast(page: Page) {
 	const active = page.getByRole('link', { name: 'Operators', exact: true });
 	await active.waitFor();
+	await page.getByRole('heading', { level: 1, name: 'Operators' }).waitFor();
 	const palette = await active.evaluate(async (link) => {
 		await Promise.all(link.getAnimations().map(animation => animation.finished.catch(() => {})));
 		const root = getComputedStyle(document.documentElement);
 		return {
 			dark: root.colorScheme === 'dark',
 			canvas: root.backgroundColor,
+			heading: getComputedStyle(document.querySelector('h1')!).fontSize,
+			rowHeight: link.getBoundingClientRect().height,
+			radius: getComputedStyle(document.querySelector('main .btn-primary')!).borderRadius,
 			surface: getComputedStyle(link.closest('aside')!).backgroundColor,
 			// daisyUI shades aria-current buttons. Verify their source color and the solid brand badge.
 			selected: getComputedStyle(link).getPropertyValue('--btn-color').trim(),
@@ -32,8 +36,10 @@ async function checkThemeContrast(page: Page) {
 	assert.equal(palette.badge, palette.dark ? 'rgb(96, 165, 250)' : 'rgb(37, 99, 235)');
 	assert.equal(palette.surface, palette.dark ? 'rgb(30, 41, 59)' : 'rgb(255, 255, 255)');
 	assert.notEqual(palette.canvas, palette.surface);
-	if (!palette.dark)
-		assert.equal(palette.canvas, 'rgb(240, 247, 255)');
+	assert.equal(palette.canvas, palette.dark ? 'rgb(15, 23, 42)' : 'rgb(240, 247, 255)');
+	assert.equal(palette.heading, '28px');
+	assert.equal(palette.radius, '22px');
+	assert.ok(palette.rowHeight >= 44);
 
 	const ratios = await page.evaluate(() => {
 		const style = getComputedStyle(document.documentElement);
@@ -142,7 +148,9 @@ async function run(api: string) {
 				Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
 			});
 			await page.goto(`${base}/login`);
-			await page.getByRole('combobox', { name: 'Thème' }).selectOption('dark');
+			await page.getByRole('combobox', { name: 'Thème' }).selectOption('default');
+			await page.getByRole('combobox', { name: 'Mode de couleur' }).selectOption('dark');
+			assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
 			assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
 			await page.getByRole('combobox', { name: /^(Language|Langue)$/ }).selectOption('en');
 			await page.getByLabel('Email address').fill('admin@edaya.test');
@@ -183,7 +191,7 @@ async function run(api: string) {
 		await page.keyboard.press('Escape');
 		await page.getByRole('dialog').waitFor({ state: 'hidden' });
 		await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'View admin@edaya.test');
-		const theme = page.getByRole('combobox', { name: /^(Theme|Thème)$/ });
+		const theme = page.getByRole('combobox', { name: /^(Color mode|Mode de couleur)$/ });
 		assert.equal(await theme.inputValue(), 'system');
 		await page.emulateMedia({ colorScheme: 'dark' });
 		await page.waitForFunction(() => getComputedStyle(document.documentElement).colorScheme === 'dark');
@@ -196,7 +204,27 @@ async function run(api: string) {
 		assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
 		await page.getByRole('cell', { name: 'admin@edaya.test', exact: true }).waitFor();
 		await page.screenshot({ animations: 'disabled', path: resolve(out, 'operators-dark-desktop.png') });
+		const palette = page.getByRole('combobox', { name: 'Theme', exact: true });
+		assert.equal(await palette.inputValue(), 'edaya');
+		await palette.selectOption('default');
+		await page.reload();
+		await palette.waitFor();
+		assert.equal(await palette.inputValue(), 'default');
+		assert.equal(await theme.inputValue(), 'dark');
+		assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+		assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
+		await page.getByRole('cell', { name: 'admin@edaya.test', exact: true }).waitFor();
+		await page.screenshot({ animations: 'disabled', path: resolve(out, 'operators-default-dark.png') });
 		await theme.selectOption('system');
+		assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+		await page.emulateMedia({ colorScheme: 'light' });
+		await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+		assert.equal(await page.getByRole('button', { name: 'Add operator' }).evaluate(button => getComputedStyle(button).borderRadius), '4px');
+		await page.screenshot({ animations: 'disabled', path: resolve(out, 'operators-default-light.png') });
+		await palette.selectOption('edaya');
+		assert.equal(await theme.inputValue(), 'system');
 		await checkThemeContrast(page);
 		assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light');
 		await page.getByRole('heading', { name: 'Operators', exact: true }).waitFor();

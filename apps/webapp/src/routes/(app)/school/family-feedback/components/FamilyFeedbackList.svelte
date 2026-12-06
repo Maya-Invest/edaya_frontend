@@ -66,14 +66,6 @@
 		openDetailDrawer(`${path}${detailNavigationSearch($page.url)}`, currentRouteSurfaceHref($page.url));
 	}
 
-	$effect(() => {
-		if (!familyFeedbackPage.filters.ready) {
-			return;
-		}
-		void familyFeedbackPage.filters.values.status;
-		familyFeedbackPage.filters.scheduleSync();
-	});
-
 	const statusFilterOptions = $derived(
 		statusKeys.map(key => ({
 			value: key,
@@ -98,7 +90,8 @@
 		{/snippet}
 		{#snippet filters()}
 			<FilterSelect
-				bind:value={familyFeedbackPage.filters.values.status}
+				value={familyFeedbackPage.filters.values.status}
+				onchange={value => familyFeedbackPage.filters.patchImmediate({ status: value as FamilyFeedbackCampaignStatus | 'all' })}
 				class="h-9 w-44 rounded-full text-xs"
 				options={statusFilterOptions}
 			/>
@@ -141,7 +134,9 @@
 		{/snippet}
 	</ListPageHeader>
 
-	<FamilyFeedbackFormModal bind:open={createOpen.open} onCreated={handleCreated} />
+	{#if createOpen.open}
+		<FamilyFeedbackFormModal bind:open={createOpen.open} onCreated={handleCreated} />
+	{/if}
 
 	<div class="overflow-hidden rounded-collection border border-border bg-card">
 		<div

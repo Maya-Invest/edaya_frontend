@@ -233,7 +233,6 @@
 						<a
 							href="/configuration/family-feedback-templates"
 							class="text-xs font-medium text-primary underline-offset-4 hover:underline"
-							onclick={() => (open = false)}
 						>
 							{$t('familyFeedback.manageTemplates')}
 						</a>

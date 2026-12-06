@@ -13,6 +13,7 @@ export const QA_TEMPLATE_MATRIX_GENERATED: QaTemplateRow[] = [
 	{ module: 'Configuration', endpoint: 'http://localhost:5173/configuration/family-feedback-templates', action: 'Navigation directe — contenu visible' },
 	{ module: 'Configuration', endpoint: 'http://localhost:5173/configuration/other', action: 'Navigation directe — contenu visible' },
 	{ module: 'Configuration', endpoint: 'http://localhost:5173/configuration/other/academic-disciplines', action: 'Navigation directe — contenu visible' },
+	{ module: 'Configuration', endpoint: 'http://localhost:5173/configuration/other/staff-roles', action: 'Navigation directe — contenu visible' },
 	{ module: 'Configuration', endpoint: 'http://localhost:5173/configuration/other/subject-categories', action: 'Navigation directe — contenu visible' },
 	{ module: 'Configuration', endpoint: 'http://localhost:5173/configuration/other/placement-statuses', action: 'Navigation directe — contenu visible' },
 	{ module: 'Configuration', endpoint: 'http://localhost:5173/configuration/other/discipline', action: 'Navigation directe — contenu visible' },

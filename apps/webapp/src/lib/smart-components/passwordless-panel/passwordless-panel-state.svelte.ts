@@ -295,9 +295,7 @@ export class PasswordlessPanelState {
           return;
         }
         this.reauthenticationRequired = error?.code === 'reauthentication_required';
-        this.error = error?.code?.startsWith('terms_')
-          ? get(t)(error.code === 'terms_version_changed' ? 'auth.termsChanged' : error.code === 'terms_acceptance_required' ? 'auth.termsRequired' : 'auth.termsUnavailable')
-          : error?.message ?? 'Authentication failed';
+        this.error = this.formatAuthError(error);
         if (error?.code === 'terms_version_changed' || error?.code === 'terms_acceptance_required') {
           this.renewRegistrationConsent = !!this.registration;
           this.termsAccepted = false;
@@ -312,6 +310,36 @@ export class PasswordlessPanelState {
     finally {
       this.busy = false;
     }
+  }
+
+  private formatAuthError(error: AuthFailure | null): string {
+    const translate = get(t);
+    const code = error?.code;
+    if (code === 'terms_version_changed')
+      return translate('auth.termsChanged');
+    if (code === 'terms_acceptance_required')
+      return translate('auth.termsRequired');
+    if (code?.startsWith('terms_'))
+      return translate('auth.termsUnavailable');
+    if (code === 'invalid_code')
+      return translate('auth.error.invalidCode');
+    if (code === 'challenge_expired' || code === 'invalid_challenge')
+      return translate('auth.error.challengeExpired');
+    if (code === 'invalid_identifier' || code === 'invalid_channel')
+      return translate('auth.error.invalidIdentifier');
+    if (code === 'phone_country_unsupported')
+      return translate('auth.error.phoneCountryUnsupported');
+    if (code === 'rate_limited')
+      return translate('auth.error.rateLimited');
+    if (code === 'attempts_exhausted')
+      return translate('auth.error.attemptsExhausted');
+    if (code === 'phone_auth_unavailable')
+      return translate('auth.error.phoneServiceUnavailable');
+    if (code === 'method_unavailable' || code === 'unsupported_channel')
+      return translate('auth.error.methodUnavailable');
+    if (code === 'network_error' || (error?.status ?? 0) >= 500)
+      return translate('auth.error.systemUnavailable');
+    return error?.message ?? translate('auth.error.systemUnavailable');
   }
 
   private async apply(data: AuthOutcome, onComplete: () => Promise<unknown>) {

@@ -26,8 +26,6 @@
 	import PlanningEventContent from './PlanningEventContent.svelte';
 	import PlanningRescheduleConfirmModal from './PlanningRescheduleConfirmModal.svelte';
 
-	const actionState = getPlanningTimetableState();
-
 	const {
 		events,
 		schoolYearEvents = [],
@@ -62,7 +60,7 @@
 		onChanged?: () => Promise<void>;
 	} = $props();
 
-	const timetable = new PlanningTimetableState();
+	const timetable = getPlanningTimetableState() ?? new PlanningTimetableState();
 	setPlanningTimetableState(timetable);
 
 	const anchorDate = $derived(mondayOfWeek(weekStart));
@@ -270,7 +268,7 @@
 	}
 
 	async function confirmReschedule() {
-		await timetable.confirmReschedule(async input => actionState.performReschedulePlanningSlot({
+		await timetable.confirmReschedule(async input => timetable.performReschedulePlanningSlot({
 			sessionId: input.sessionId,
 			kind: input.kind,
 			scheduleId: input.scheduleId,

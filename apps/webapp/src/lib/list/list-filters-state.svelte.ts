@@ -84,7 +84,7 @@ export class ListFiltersState<T extends Record<string, string>> {
 		this.timer = setTimeout(() => {
 			this.timer = undefined;
 			this.syncNow();
-		}, this.config.debounceMs ?? 250);
+		}, this.config.debounceMs ?? 400);
 	}
 
 	syncNow() {

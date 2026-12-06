@@ -91,34 +91,33 @@
 	<ListEntityTable listKey="BillingList" rows={billingPage.billing} highlightId={selectedId} columns={[
 		{ key: 'student', label: $t('events.student'), span: 2, sortable: true },
 		{ key: 'label', label: $t('billing.fee'), span: 2, sortable: true },
-		{ key: 'net', label: $t('finance.netBilled'), span: 1, sortable: true },
-		{ key: 'applied', label: $t('finance.applied'), span: 1, sortable: true },
-		{ key: 'remaining', label: $t('finance.remaining'), span: 2, sortable: true },
+		{ key: 'net', label: $t('finance.netBilled'), span: 2, class: 'text-right', sortable: true },
+		{ key: 'applied', label: $t('finance.applied'), span: 2, class: 'text-right', sortable: true },
+		{ key: 'remaining', label: $t('finance.remaining'), span: 2, class: 'text-right', sortable: true },
 		{ key: 'dueDate', label: $t('billing.due'), span: 2, sortable: true },
-		{ key: 'status', label: $t('students.status'), span: 1, sortable: true },
-		{ key: 'actions', label: '', span: 1 },
+		{ key: 'status', label: $t('students.status'), span: 2, sortable: true },
 	]} sort={{ column: listFilters.sort ?? 'dueDate', dir: listFilters.direction === 'asc' ? 'asc' : 'desc' }} onSort={(column) => {
 		const url = new URL($page.url);
 		url.searchParams.set('sort', column);
 		url.searchParams.set('direction', listFilters.sort === column && listFilters.direction === 'asc' ? 'desc' : 'asc');
 		appGoto(url.pathname + url.search, { replaceState: true });
 	}} onRowClick={row => onSelectBilling?.(row)} total={billingPage.slice?.total ?? 0} visibleCount={billingPage.billing.length} hasMore={billingPage.billing.length < (billingPage.slice?.total ?? 0)} loadingMore={billingPage.loadingMore} onLoadMore={() => void billingPage.loadMore()}>
-		{#snippet cell(row, column, _ctx)}
+		{#snippet cell(row, column)}
 
 			{#if column.key === 'student'}
-				<div class="col-span-2 min-w-0 truncate text-sm font-medium">{row.studentName ?? row.studentId}</div>
+				<div class="min-w-0 truncate text-sm font-medium">{row.studentName ?? row.studentId}</div>
 			{:else if column.key === 'label'}
-				<div class="col-span-2 min-w-0 truncate text-sm">{row.label}</div>
+				<div class="min-w-0 truncate text-sm">{row.label}</div>
 			{:else if column.key === 'net'}
-				<div class="col-span-1 break-words text-xs tabular-nums">{formatMinorUnits(row.netAmount ?? row.total, row.currency, $locale)}</div>
+				<div class="whitespace-nowrap text-right text-xs tabular-nums">{formatMinorUnits(row.netAmount ?? row.total, row.currency, $locale)}</div>
 			{:else if column.key === 'applied'}
-				<div class="col-span-1 break-words text-xs tabular-nums">{formatMinorUnits(row.paid, row.currency, $locale)}</div>
+				<div class="whitespace-nowrap text-right text-xs tabular-nums">{formatMinorUnits(row.paid, row.currency, $locale)}</div>
 			{:else if column.key === 'remaining'}
-				<div class="col-span-2 break-words text-sm font-medium tabular-nums">{formatMinorUnits(row.remaining, row.currency, $locale)}</div>
+				<div class="whitespace-nowrap text-right text-sm font-medium tabular-nums">{formatMinorUnits(row.remaining, row.currency, $locale)}</div>
 			{:else if column.key === 'dueDate'}
-				<div class="col-span-2 text-xs">{row.dueDate || '—'}</div>
+				<div class="whitespace-nowrap text-xs">{row.dueDate || '-'}</div>
 			{:else if column.key === 'status'}
-				<div class="col-span-1"><span class={`rounded-full px-2 py-1 text-xs ${billingStatusTone[row.status]}`}>{$t(`billing.status.${row.status}`)}</span></div>
+				<div><span class={`whitespace-nowrap rounded-full px-2 py-1 text-xs ${billingStatusTone[row.status]}`}>{$t(`billing.status.${row.status}`)}</span></div>
 			{/if}
 		{/snippet}
 	</ListEntityTable>

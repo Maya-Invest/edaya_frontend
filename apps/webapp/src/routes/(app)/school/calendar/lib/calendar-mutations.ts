@@ -55,6 +55,9 @@ async function createClassGroupCalendarEvents(
 		description: string;
 		startDate: string;
 		endDate: string;
+		startTime?: string | null;
+		endTime?: string | null;
+		location?: string | null;
 		type: SchoolYearEvent['type'];
 		blocksTimetable: boolean;
 		createdAt: string;
@@ -69,6 +72,9 @@ async function createClassGroupCalendarEvents(
 			description: input.description,
 			startDate: input.startDate,
 			endDate: input.endDate,
+			startTime: input.startTime || null,
+			endTime: input.endTime || null,
+			location: input.location || null,
 			kind: UI_TO_API_KIND[input.type],
 			isNonSchoolDay: resolveIsNonSchoolDay(input.type, input.blocksTimetable),
 			scopeKind: 'class_group',
@@ -85,6 +91,9 @@ function calendarSavePayload(
 		description: string;
 		startDate: string;
 		endDate: string;
+		startTime?: string | null;
+		endTime?: string | null;
+		location?: string | null;
 		type: SchoolYearEvent['type'];
 		scope: SchoolYearEvent['scope'];
 		blocksTimetable: boolean;
@@ -99,6 +108,9 @@ function calendarSavePayload(
 		description: updates.description,
 		startDate: updates.startDate,
 		endDate: updates.endDate,
+		startTime: updates.startTime || null,
+		endTime: updates.endTime || null,
+		location: updates.location || null,
 		kind: UI_TO_API_KIND[updates.type],
 		isNonSchoolDay: resolveIsNonSchoolDay(updates.type, updates.blocksTimetable),
 		scopeKind,
@@ -116,6 +128,9 @@ async function syncScopedCalendarEvents(
 		description: string;
 		startDate: string;
 		endDate: string;
+		startTime?: string | null;
+		endTime?: string | null;
+		location?: string | null;
 		type: SchoolYearEvent['type'];
 		blocksTimetable: boolean;
 		classGroupIds: string[];
@@ -129,6 +144,9 @@ async function syncScopedCalendarEvents(
 		description: input.description,
 		startDate: input.startDate,
 		endDate: input.endDate,
+		startTime: input.startTime || null,
+		endTime: input.endTime || null,
+		location: input.location || null,
 		type: input.type,
 		blocksTimetable: input.blocksTimetable,
 	};
@@ -148,6 +166,9 @@ async function syncScopedCalendarEvents(
 				description: input.description,
 				startDate: input.startDate,
 				endDate: input.endDate,
+				startTime: input.startTime || null,
+				endTime: input.endTime || null,
+				location: input.location || null,
 				type: input.type,
 				blocksTimetable: input.blocksTimetable,
 				createdAt: createdAtIso(primary.createdAt),
@@ -182,6 +203,9 @@ async function syncScopedCalendarEvents(
 			description: input.description,
 			startDate: input.startDate,
 			endDate: input.endDate,
+			startTime: input.startTime || null,
+			endTime: input.endTime || null,
+			location: input.location || null,
 			type: input.type,
 			blocksTimetable: input.blocksTimetable,
 			createdAt: createdAtIso(ref.createdAt),
@@ -203,6 +227,9 @@ export async function createCalendarEventOnPage(
 		description: string;
 		date: string;
 		endDate?: string;
+		startTime?: string | null;
+		endTime?: string | null;
+		location?: string | null;
 		type: SchoolYearEvent['type'];
 		scope: SchoolYearEvent['scope'];
 		blocksTimetable?: boolean;
@@ -217,6 +244,9 @@ export async function createCalendarEventOnPage(
 		return null;
 	}
 	const endDate = input.endDate?.trim() || input.date;
+	const startTime = input.startTime?.trim() || null;
+	const endTime = input.endTime?.trim() || null;
+	const location = input.location?.trim() || null;
 	const description = input.description.trim() || input.title.trim();
 	const blocksTimetable = resolveIsNonSchoolDay(
 		input.type,
@@ -230,6 +260,9 @@ export async function createCalendarEventOnPage(
 		title: input.title.trim(),
 		date: input.date,
 		endDate,
+		startTime,
+		endTime,
+		location,
 		type: input.type,
 		description,
 		scope: input.scope,
@@ -247,6 +280,9 @@ export async function createCalendarEventOnPage(
 					description,
 					startDate: input.date,
 					endDate,
+					startTime,
+					endTime,
+					location,
 					kind: UI_TO_API_KIND[input.type],
 					isNonSchoolDay: blocksTimetable,
 					scopeKind: 'school',
@@ -263,6 +299,9 @@ export async function createCalendarEventOnPage(
 				description,
 				startDate: input.date,
 				endDate,
+				startTime,
+				endTime,
+				location,
 				type: input.type,
 				blocksTimetable,
 				createdAt,
@@ -290,6 +329,9 @@ export async function updateCalendarEventOnPage(
 		description: string;
 		date: string;
 		endDate?: string;
+		startTime?: string | null;
+		endTime?: string | null;
+		location?: string | null;
 		type: SchoolYearEvent['type'];
 		scope: SchoolYearEvent['scope'];
 		blocksTimetable?: boolean;
@@ -298,6 +340,9 @@ export async function updateCalendarEventOnPage(
 ): Promise<boolean> {
 	const client = getBrowserSchoolClient();
 	const endDate = input.endDate?.trim() || input.date;
+	const startTime = input.startTime?.trim() || null;
+	const endTime = input.endTime?.trim() || null;
+	const location = input.location?.trim() || null;
 	const description = input.description.trim() || input.title.trim();
 	const title = input.title.trim();
 	const previous = state.findEvent(input.eventId);
@@ -310,6 +355,9 @@ export async function updateCalendarEventOnPage(
 		description,
 		date: input.date,
 		endDate,
+		startTime,
+		endTime,
+		location,
 		type: input.type,
 		scope: input.scope,
 		blocksTimetable,
@@ -326,6 +374,9 @@ export async function updateCalendarEventOnPage(
 					description,
 					startDate: input.date,
 					endDate,
+					startTime,
+					endTime,
+					location,
 					type: input.type,
 					scope: 'all',
 					blocksTimetable,
@@ -343,6 +394,9 @@ export async function updateCalendarEventOnPage(
 				description,
 				startDate: input.date,
 				endDate,
+				startTime,
+				endTime,
+				location,
 				type: input.type,
 				blocksTimetable,
 				classGroupIds: [...input.scope],

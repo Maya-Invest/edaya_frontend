@@ -2,87 +2,11 @@
 @import '../../webapp/src/lib/design-system/tokens.css' layer(theme);
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/Inter-Variable.woff2') format('woff2'); }
 @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/Poppins-SemiBold.woff2') format('woff2'); }
-@theme {
-	--font-sans: 'Inter', sans-serif;
-	--font-heading: 'Poppins', sans-serif;
+@theme inline {
+	--font-heading: var(--font-display);
+	--spacing: var(--space-xs);
 }
 @plugin "daisyui" {
 	themes: false;
 }
-
-@plugin "daisyui/theme" {
-	name: "edaya-light";
-	color-scheme: light;
-	default: true;
-	--color-base-100: hsl(var(--card));
-	--root-bg: hsl(var(--background));
-	--color-base-200: hsl(var(--primary-container));
-	--color-base-300: #e2e8f0;
-	--color-base-content: hsl(var(--foreground));
-	--color-primary: hsl(var(--primary));
-	--color-primary-content: hsl(var(--primary-foreground));
-	--color-secondary: hsl(var(--brand-sky));
-	--color-secondary-content: hsl(var(--foreground));
-	--color-accent: hsl(var(--brand-amber));
-	--color-accent-content: hsl(var(--foreground));
-	--color-neutral: hsl(var(--foreground));
-	--color-neutral-content: hsl(var(--card));
-	--color-info: hsl(var(--sky));
-	--color-info-content: hsl(var(--card));
-	--color-success: hsl(var(--success));
-	--color-success-content: hsl(var(--card));
-	--color-warning: hsl(var(--highlight-soft));
-	--color-warning-content: hsl(var(--highlight));
-	--color-error: hsl(var(--destructive));
-	--color-error-content: hsl(var(--card));
-	--radius-selector: 0.5rem;
-	--radius-field: var(--radius-control);
-	--radius-box: var(--radius-surface);
-	--size-selector: 0.25rem;
-	--size-field: 0.25rem;
-	--border: 1px;
-	--depth: 0;
-	--noise: 0;
-}
-
-@plugin "daisyui/theme" {
-	name: "edaya-dark";
-	color-scheme: dark;
-	prefersdark: true;
-	--root-bg: color-mix(in oklab, hsl(var(--foreground)) 76%, black);
-	--color-base-100: hsl(var(--foreground));
-	--color-base-200: color-mix(in oklab, hsl(var(--foreground)) 75%, hsl(var(--brand-slate)));
-	--color-base-300: color-mix(in oklab, hsl(var(--foreground)), hsl(var(--brand-slate)));
-	--color-base-content: hsl(var(--card));
-	--color-primary: hsl(var(--brand-sky));
-	--color-primary-content: hsl(var(--foreground));
-	--color-secondary: hsl(var(--brand-blue));
-	--color-secondary-content: hsl(var(--card));
-	--color-accent: hsl(var(--brand-amber));
-	--color-accent-content: hsl(var(--foreground));
-	--color-neutral: hsl(var(--primary-container));
-	--color-neutral-content: hsl(var(--foreground));
-	--color-info: hsl(var(--brand-sky));
-	--color-info-content: hsl(var(--foreground));
-	--color-success: color-mix(in oklab, hsl(var(--success)), hsl(var(--success-soft)));
-	--color-success-content: hsl(var(--foreground));
-	--color-warning: color-mix(in oklab, hsl(var(--foreground)) 65%, hsl(var(--highlight)));
-	--color-warning-content: hsl(var(--brand-amber));
-	--color-error: color-mix(in oklab, hsl(var(--destructive)), hsl(var(--destructive-soft)));
-	--color-error-content: hsl(var(--foreground));
-	--radius-selector: 0.5rem;
-	--radius-field: var(--radius-control);
-	--radius-box: var(--radius-surface);
-	--size-selector: 0.25rem;
-	--size-field: 0.25rem;
-	--border: 1px;
-	--depth: 0;
-	--noise: 0;
-}
-
-@plugin "daisyui/theme" {
-	name: "edaya-surface";
-	color-scheme: inherit;
-	themecontroller: false;
-	--root-bg: var(--color-base-100);
-}
+@plugin "../daisy-theme.mjs";

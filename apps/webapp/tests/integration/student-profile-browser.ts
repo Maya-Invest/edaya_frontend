@@ -44,7 +44,7 @@ async function main() {
 			return route.fulfill({ status: 404 });
 		}
 		let response: any = []; let status = 200;
-		const grants = ['STUDENT_READ', ...(reviewInvitation ? ['ACCESS_CONTROL_MANAGE', 'STUDENT_CREATE'] : []), ...(fixture.studentManage ? ['STUDENT_MANAGE'] : []), 'REPORT_CARD_GENERATE', 'DOCUMENT_VOID', 'STUDENT_HEALTH_UPDATE', 'PARENT_READ', 'PARENT_MANAGE', ...(fixture.enrollmentRead ? ['ENROLLMENT_READ'] : []), ...(fixture.enrollmentManage ? ['ENROLLMENT_MANAGE'] : []), 'STAFF_READ', 'DOCUMENT_READ', ...(fixture.healthRead ? ['STUDENT_HEALTH_READ'] : [])].map(permission => ({ permission, scopes: fixture.previousPlacements && !fixture.hasPlacement && permission === 'ENROLLMENT_MANAGE' ? [{ kind: 'class_group', classGroupId: 'class' }] : [{ kind: 'school' }] }));
+		const grants = ['STUDENT_READ', 'STUDENT_NOTE_READ', ...(reviewInvitation ? ['ACCESS_CONTROL_MANAGE', 'STUDENT_CREATE'] : []), ...(fixture.studentManage ? ['STUDENT_MANAGE', 'STUDENT_NOTE_MANAGE'] : []), 'REPORT_CARD_GENERATE', 'DOCUMENT_VOID', 'STUDENT_HEALTH_UPDATE', 'PARENT_READ', 'PARENT_MANAGE', ...(fixture.enrollmentRead ? ['ENROLLMENT_READ'] : []), ...(fixture.enrollmentManage ? ['ENROLLMENT_MANAGE'] : []), 'STAFF_READ', 'DOCUMENT_READ', ...(fixture.healthRead ? ['STUDENT_HEALTH_READ'] : [])].map(permission => ({ permission, scopes: fixture.previousPlacements && !fixture.hasPlacement && permission === 'ENROLLMENT_MANAGE' ? [{ kind: 'class_group', classGroupId: 'class' }] : [{ kind: 'school' }] }));
 		if (reviewInvitation && path.endsWith('/account-invitations/list')) {
 			response = !input.status || input.status === legacyStatus ? [{ id: 'legacy-invite', kind: 'guardian', targetId: 'guardian', status: legacyStatus, contactChannel: 'email', contactValue: 'a•••@school.test', deliveryStatus: 'skipped' }] : [];
 		}
@@ -351,7 +351,7 @@ async function main() {
 		await emptyHealth.getByText('Not provided', { exact: true }).first().waitFor();
 		assert.equal(await emptyHealth.getByText('Not provided', { exact: true }).count(), 3);
 		await emptyHealth.getByRole('button').click();
-		await page.getByTestId('form-modal').getByLabel('Blood type').fill('O+');
+		await chooseOption(page.getByTestId('form-modal').getByLabel('Blood type'), 'O+');
 		await page.getByTestId('form-modal-submit').click();
 		await page.getByTestId('form-modal').waitFor({ state: 'hidden' });
 		await page.reload();
@@ -384,7 +384,7 @@ async function main() {
 		const healthDialog = page.getByTestId('form-modal');
 		assert.equal(await healthDialog.getByLabel('Emergency protocols', { exact: true }).inputValue(), medical);
 		assert.deepEqual(await healthDialog.locator('form label').allTextContents(), ['Blood type', 'Allergies', 'Emergency protocols']);
-		await healthDialog.getByLabel('Blood type', { exact: true }).fill('B+');
+		await chooseOption(healthDialog.getByLabel('Blood type', { exact: true }), 'B+');
 		await healthDialog.getByTestId('form-modal-submit').click();
 		await healthDialog.waitFor({ state: 'hidden' });
 		const savedHealth = requests.findLast(row => row.path.includes('upsert-student-health-profile'))?.body;

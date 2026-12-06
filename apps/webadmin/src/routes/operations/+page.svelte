@@ -8,6 +8,7 @@
 	import RecordCell from '$lib/components/RecordCell.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
 	import { statusLabel } from '$lib/config/status-labels';
+	import { design } from '$lib/design';
 	import { t, timestamp } from '$lib/ui.svelte';
 	import ActivityFilters from './ActivityFilters.svelte';
 	import { createDiagnosticsState } from './diagnostics.svelte';
@@ -23,28 +24,25 @@
 	);
 </script>
 
-<div class="card-xl"><h1 class="card-title font-heading">{t('School Activities', 'Activités des écoles')}</h1></div>
-<nav
+<div data-theme="edaya-title"><h1 class={design.title}>{t('School Activities', 'Activités des écoles')}</h1></div>
+<nav data-theme="edaya-rows"
 	class="flex gap-2 w-fit max-w-full flex-wrap"
 	aria-label={t('Operations views', 'Vues des opérations')}
 >
 	{#if can(state.jobs.admission.me, 'PLATFORM_NOTIFICATION_LOG_READ')}<a
-		class="btn h-auto min-h-10 max-w-full whitespace-normal py-2"
-		class:btn-primary={tab === 'notifications'}
+		class={[tab === 'notifications' ? design.selected : design.tab, 'whitespace-normal']}
 		href={`${resolve('/operations')}?tab=notifications`}
 		aria-current={tab === 'notifications' ? 'page' : undefined}
 	>
 		{t('Notifications', 'Notifications')}
 	</a>{/if}{#if can(state.jobs.admission.me, 'PLATFORM_OPERATIONS_READ')}<a
-		class="btn h-auto min-h-10 max-w-full whitespace-normal py-2"
-		class:btn-primary={tab === 'jobs'}
+		class={[tab === 'jobs' ? design.selected : design.tab, 'whitespace-normal']}
 		href={`${resolve('/operations')}?tab=jobs`}
 		aria-current={tab === 'jobs' ? 'page' : undefined}
 	>
 		{t('Background work', 'Tâches en arrière-plan')}
 	</a>{/if}{#if can(state.jobs.admission.me, 'PLATFORM_ACCOUNT_READ')}<a
-		class="btn h-auto min-h-10 max-w-full whitespace-normal py-2"
-		class:btn-primary={tab === 'accounts'}
+		class={[tab === 'accounts' ? design.selected : design.tab, 'whitespace-normal']}
 		href={`${resolve('/operations')}?tab=accounts`}
 		aria-current={tab === 'accounts' ? 'page' : undefined}
 	>
@@ -64,20 +62,20 @@
 		empty={!state.jobs.rows.length}
 		retry={state.jobs.refresh}
 	/>{#if state.jobs.allowed && !state.jobs.loading && !state.jobs.error && (state.jobs.rows.length || state.jobs.offset)}<div
-		data-theme="edaya-surface" class="card card-border min-w-0 @container"
+		data-theme="edaya-surface" class={design.collection}
 	>
-		<table class="table block w-full table-fixed @2xl:table">
+		<table class={design.table}>
 			<thead class="sr-only @2xl:not-sr-only">
 				<tr>
-					<th class="fieldset-legend table-cell">{t('Kind', 'Type')}</th>
-					<th class="fieldset-legend table-cell">{t('School', 'École')}</th>
-					<th class="fieldset-legend table-cell">{t('Status', 'État')}</th>
-					<th class="fieldset-legend table-cell">{t('Attempts', 'Tentatives')}</th>
-					<th class="fieldset-legend table-cell">{t('Actions', 'Actions')}</th>
+					<th class={design.column}>{t('Kind', 'Type')}</th>
+					<th class={design.column}>{t('School', 'École')}</th>
+					<th class={design.column}>{t('Status', 'État')}</th>
+					<th class={design.column}>{t('Attempts', 'Tentatives')}</th>
+					<th class={design.column}>{t('Actions', 'Actions')}</th>
 				</tr>
 			</thead>
 			<tbody class="block @2xl:table-row-group">
-				{#each state.jobs.rows as row (row.id)}<tr class="block py-2 @2xl:table-row">
+				{#each state.jobs.rows as row (row.id)}<tr class={design.row}>
 					<RecordCell label={t('Kind', 'Type')}>{row.kind}</RecordCell><RecordCell
 						label={t('School', 'École')}
 					>
@@ -88,13 +86,13 @@
 						{row.attempts}
 					</RecordCell><RecordCell label={t('Actions', 'Actions')} actions>
 						<button
-							class="btn btn-sm h-auto min-h-8 max-w-full py-1"
+							class={design.secondary}
 							onclick={() => state.jobs.select(row.id)}
 						>
 							{t('View', 'Consulter')}
 						</button>
 						{#if row.retryable && can(state.jobs.admission.me, 'PLATFORM_OPERATIONS_RETRY')}<button
-							class="btn btn-sm h-auto min-h-8 max-w-full py-1"
+							class={design.secondary}
 							onclick={() => state.retry(row)}
 						>
 							{t('Retry', 'Relancer')}
@@ -106,14 +104,14 @@
 	</div>
 		<div class="flex flex-wrap justify-end gap-2">
 			<button
-				class="btn h-auto min-h-10 max-w-full py-2"
+				class={design.secondary}
 				disabled={!state.jobs.offset}
 				onclick={() => state.jobs.paginate(-1)}
 			>
 				{t('Previous', 'Précédent')}
 			</button>
 			<button
-				class="btn h-auto min-h-10 max-w-full py-2"
+				class={design.secondary}
 				disabled={state.jobs.rows.length < 25}
 				onclick={() => state.jobs.paginate(1)}
 			>
@@ -127,7 +125,7 @@
 	)}
 </p>
 	<form
-		data-theme="edaya-surface" class="card card-border flex-row flex-wrap items-end gap-3 p-4"
+		data-theme="edaya-surface" class={[design.card, 'flex-row flex-wrap items-end gap-3 p-4']}
 		onsubmit={(event) => {
 			event.preventDefault();
 			void state.inspect();
@@ -135,42 +133,42 @@
 	>
 		<label class="flex min-w-0 flex-col gap-1">
 			{t('Verified account email', 'Courriel vérifié du compte')}
-			<input class="input focus-within:input-primary w-full min-w-0" type="email" required bind:value={state.email} />
+			<input data-theme="edaya-field" class={[design.input, 'w-full']} type="email" required bind:value={state.email} />
 		</label>
-		<button class="btn h-auto min-h-10 max-w-full py-2 btn-primary" disabled={state.inspection.saving}>
+		<button class={design.primary} disabled={state.inspection.saving}>
 			{t('Inspect', 'Consulter')}
 		</button>
 	</form>
-	{#if state.inspection.error}<p role="alert" class="alert alert-error alert-soft">
+	{#if state.inspection.error}<p role="alert" data-theme="edaya-feedback" class={design.error}>
 		{state.inspection.error}
-	</p>{/if}{#if state.account === null}<p role="status" class="alert alert-soft">
+	</p>{/if}{#if state.account === null}<p role="status" class={design.notice}>
 		{t('No account found.', 'Aucun compte trouvé.')}
-	</p>{:else if state.account}<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5">
-		<h2 class="card-title font-heading">{state.account.email}</h2>
-		<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-			<dt class="fieldset-legend block py-0 whitespace-normal">{t('Status', 'État')}</dt>
+	</p>{:else if state.account}<section data-theme="edaya-surface" class={design.panel}>
+		<h2 class={design.title}>{state.account.email}</h2>
+		<dl class={design.facts}>
+			<dt class={design.recordLabel}>{t('Status', 'État')}</dt>
 			<dd class="min-w-0">{statusLabel(state.account.status)}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">
+			<dt class={design.recordLabel}>
 				{t('Authenticator enabled', 'Authentificateur activé')}
 			</dt>
 			<dd class="min-w-0">{state.account.totpEnabled ? t('Yes', 'Oui') : t('No', 'Non')}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">
+			<dt class={design.recordLabel}>
 				{t('Active sessions', 'Sessions actives')}
 			</dt>
 			<dd class="min-w-0">{state.account.activeSessions}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">
+			<dt class={design.recordLabel}>
 				{t('Verified identifiers', 'Identifiants vérifiés')}
 			</dt>
 			<dd class="min-w-0">{state.account.identifiers.map(item => item.value).join(', ')}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">{t('Linked schools', 'Écoles liées')}</dt>
+			<dt class={design.recordLabel}>{t('Linked schools', 'Écoles liées')}</dt>
 			<dd class="min-w-0">{state.account.linkedSchoolIds.join(', ') || '—'}</dd>
 		</dl>
 		{#if can(state.jobs.admission.me, 'PLATFORM_ACCOUNT_SESSIONS_REVOKE')}<button
-			class="btn h-auto min-h-10 max-w-full py-2"
+			class={design.secondary}
 			onclick={state.revoke}
 		>
 			{t('Revoke all sessions', 'Révoquer toutes les sessions')}
-		</button>{/if}{#if state.mutation.succeeded}<p role="status" class="alert alert-soft">
+		</button>{/if}{#if state.mutation.succeeded}<p role="status" class={design.notice}>
 			{state.projectionPending
 				? t(
 					'Sessions revoked. Audit synchronization is pending.',
@@ -179,19 +177,19 @@
 				: t('Sessions revoked and audited.', 'Sessions révoquées et auditées.')}
 		</p>{/if}
 	</section>{/if}
-{:else}<p role="status" class="alert alert-soft">
+{:else}<p role="status" class={design.notice}>
 	{t('You do not have access to this view.', 'Vous n’avez pas accès à cette vue.')}
 </p>{/if}
 {#if state.jobs.selected && tab === 'jobs'}<DetailDialog
 	title={state.jobs.selected.kind}
 	onclose={() => state.jobs.select()}
 >
-	<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Status', 'État')}</dt>
+	<dl class={design.facts}>
+		<dt class={design.recordLabel}>{t('Status', 'État')}</dt>
 		<dd class="min-w-0">{statusLabel(state.jobs.selected.status)}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Failure code', 'Code d’échec')}</dt>
+		<dt class={design.recordLabel}>{t('Failure code', 'Code d’échec')}</dt>
 		<dd class="min-w-0">{state.jobs.selected.failureCode ?? '—'}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">
+		<dt class={design.recordLabel}>
 			{t('Last updated', 'Dernière modification')}
 		</dt>
 		<dd class="min-w-0">{timestamp(state.jobs.selected.updatedAt)}</dd>
@@ -226,16 +224,14 @@
 		<label class="flex min-w-0 flex-col gap-1">
 			{t('Reason', 'Motif')}
 			<textarea
-				class="textarea focus-within:textarea-primary w-full min-h-24"
+				data-theme="edaya-field" class={design.textarea}
 				required
 				minlength="3"
 				maxlength="1000"
 				bind:value={state.reason}></textarea>
 		</label>
 		<button
-			class="btn h-auto min-h-10 max-w-full py-2"
-			class:btn-error={state.revoking}
-			class:btn-primary={!state.revoking}
+			class={state.revoking ? design.destructive : design.primary}
 			disabled={state.mutation.saving}
 		>
 			{t('Confirm', 'Confirmer')}

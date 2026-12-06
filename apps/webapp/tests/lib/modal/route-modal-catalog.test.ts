@@ -7,7 +7,8 @@ import { describe, expect, it } from 'bun:test';
 const STUDENT_DETAIL_MODALS = [
 	'create',
 	'change-status',
-	'placement-history', 'report-comments',
+	'placement-history',
+	'report-comments',
 	'edit-profile',
 	'edit-annual-profile',
 	'remove-annual-profile',
@@ -59,7 +60,7 @@ const routeCases = [
 	[
 		'school-announcements-detail',
 		'/school/announcements/announcement-1',
-		['create', 'edit', 'add-target', 'publish', 'delete'],
+		['create', 'edit', 'add-target', 'publish', 'archive', 'delete'],
 	],
 	['school-family-feedback-list', '/school/family-feedback', ['create']],
 	[
@@ -149,7 +150,7 @@ const routeCases = [
 		'/configuration/structure/classes/class-1/assignments',
 		['form', 'delete-assignment'],
 	],
-	['configuration-subjects-list', '/configuration/structure/subjects', ['create-subject', 'module-create', 'module-edit', 'module-members', 'module-delete', 'report-settings']],
+	['configuration-subjects-list', '/configuration/structure/subjects', ['create-subject', 'module-create', 'module-edit', 'module-members', 'module-delete', 'module-order', 'report-settings']],
 	[
 		'configuration-subjects-detail',
 		'/configuration/structure/subjects/subject-1/logbook',

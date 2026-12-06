@@ -5,11 +5,17 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<script>
-			// Resolve explicit preferences before loading CSS. System follows prefers-color-scheme.
+			// Match createTheme before CSS loads. Keep the existing color mode preference.
 			try {
-				const theme = localStorage.getItem('edaya-admin-theme');
-				if (theme === 'light' || theme === 'dark')
-					document.documentElement.dataset.theme = 'edaya-' + theme;
+				const root = document.documentElement.dataset;
+				const saved = localStorage.getItem('edaya-admin-theme');
+				const palette = localStorage.getItem('edaya-admin-palette');
+				root.mode = saved === 'light' || saved === 'dark' ? saved : 'system';
+				root.palette = palette === 'default' ? 'default' : 'edaya';
+				const mode = root.mode === 'system'
+					? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+					: root.mode;
+				root.theme = root.palette === 'edaya' ? 'edaya-' + mode : mode;
 			} catch {}
 		</script>
 		%sveltekit.head%

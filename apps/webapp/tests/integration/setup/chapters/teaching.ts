@@ -55,14 +55,14 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 	await visitCovered(journey, '/classes/[classId]/teaching', `/classes/${classId}/teaching`);
 	coverActions(journey, 'http://localhost:5173/classes/[classId]/teaching', ['Liste matières'], 'OK');
 
-	const offControl = page.getByText(/proposée en classe:\s*off|offered in class:\s*off/i).first();
-	const onControl = page.getByText(/proposée en classe:\s*on|offered in class:\s*on/i).first();
+	const offControl = page.getByText(/(?:proposée en classe|offered in class):\s*(?:off|non|no)/i).first();
+	const onControl = page.getByText(/(?:proposée en classe|offered in class):\s*(?:on|oui|yes)/i).first();
 	let offered = await onControl.isVisible({ timeout: 3_000 }).catch(() => false);
 	if (await offControl.isVisible({ timeout: offered ? 1_000 : 8_000 }).catch(() => false)) {
 		const resultPromise = waitForCommandResult(page, 'set-class-subject-offered', 20_000);
 		await offControl.click();
 		offered = (await resultPromise) !== null
-			|| await page.getByText(/proposée en classe:\s*on|offered in class:\s*on/i).first()
+			|| await page.getByText(/(?:proposée en classe|offered in class):\s*(?:on|oui|yes)/i).first()
 				.isVisible({ timeout: 8_000 })
 				.catch(() => false);
 	}

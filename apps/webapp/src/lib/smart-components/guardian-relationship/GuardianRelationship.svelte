@@ -11,7 +11,11 @@
 	import { createUrlSyncedModals } from '$lib/modal/modal-state.svelte';
 	import { hasPermission } from '$lib/permissions';
 	import StudentPicker from '$lib/smart-components/student-picker/StudentPicker.svelte';
-	import { guardianRelationshipDraft, GuardianRelationshipState } from './guardian-relationship-state.svelte';
+	import {
+		guardianRelationshipDraft,
+		GuardianRelationshipState,
+		loadTakenEmergencyPriorities,
+	} from './guardian-relationship-state.svelte';
 
 	const { guardianId, studentId, link, classId, label, onSaved, expanded = false, presentation = 'full', menuLabel }: {
 		guardianId: string;
@@ -32,6 +36,7 @@
 	const canManage = $derived(hasPermission('PARENT_MANAGE', { classId }));
 	let selectedStudent = $state('');
 	let fields = $state(guardianRelationshipDraft());
+	let takenPriorities = $state<number[]>([]);
 	let initialized = $state(false);
 	$effect(() => modals.hydrate());
 	$effect(() => {
@@ -40,8 +45,25 @@
 			selectedStudent = studentId ?? '';
 			fields = guardianRelationshipDraft(currentLink);
 		}
-		if (!open)
+		if (!open) {
 			initialized = false;
+			takenPriorities = [];
+		}
+	});
+	$effect(() => {
+		const activeStudentId = open ? selectedStudent : '';
+		if (!activeStudentId) {
+			takenPriorities = [];
+			return;
+		}
+		let cancelled = false;
+		void loadTakenEmergencyPriorities(activeStudentId, guardianId).then((priorities) => {
+			if (!cancelled)
+				takenPriorities = priorities;
+		});
+		return () => {
+			cancelled = true;
+		};
 	});
 	async function save() {
 		if (!canManage || !selectedStudent || !fields.relationship?.trim())
@@ -68,5 +90,5 @@
 		modals.close();
 }} title={$t('profile.relationship')} submitLabel={$t('common.save')} busy={relationship.busy} submitDisabled={!canManage || !selectedStudent || !fields.relationship?.trim()} onSubmit={save}>
 	{#if !studentId}<StudentPicker bind:value={selectedStudent} active={open} />{/if}
-	<GuardianRelationshipFields bind:fields />
+	<GuardianRelationshipFields bind:fields {takenPriorities} />
 </FormModal>

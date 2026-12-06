@@ -32,7 +32,7 @@
 		phone = '';
 		sendAccountInvitation = true;
 	}
-	const canSubmit = $derived(firstName.trim().length > 0 && lastName.trim().length > 0 && (!sendAccountInvitation || email.trim().length > 0));
+	const canSubmit = $derived(firstName.trim().length > 0 && lastName.trim().length > 0);
 	async function submit() {
 		if (!canSubmit) {
 			return;
@@ -63,23 +63,22 @@
 	description={$t('teacher.createDescription')}
 	submitLabel={$t('common.save')}
 	busy={busy}
-	submitDisabled={!canSubmit}
 	onCancel={resetForm}
 	onSubmit={submit}
 >
 	<IdentifierInput bind:profile={additional} />
 	<div class="grid gap-3 sm:grid-cols-2">
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('common.firstName')}
 			</Label>
-			<Input bind:value={firstName} autocomplete="given-name" aria-label={$t('common.firstName')} />
+			<Input bind:value={firstName} required autocomplete="given-name" aria-label={$t('common.firstName')} />
 		</div>
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('common.lastName')}
 			</Label>
-			<Input bind:value={lastName} autocomplete="family-name" aria-label={$t('common.lastName')} />
+			<Input bind:value={lastName} required autocomplete="family-name" aria-label={$t('common.lastName')} />
 		</div>
 	</div>
 	<div class="space-y-1.5">

@@ -1,3 +1,4 @@
+import type { StudentBloodType } from '$lib/api/mutations/student-ops.payload';
 import type { components } from '$lib/api/schema';
 import { runMutation } from '$lib/api/mutations/run-mutation';
 import { studentHealthProfileCommand } from '$lib/api/mutations/student-ops.payload';
@@ -11,7 +12,7 @@ export async function upsertStudentHealthProfileMutation(input: {
 	id?: string;
 	studentId: string;
 	allergies?: string | null;
-	bloodType?: string | null;
+	bloodType?: StudentBloodType | null;
 	emergencyProtocols?: string | null;
 	successMessage?: string;
 }): Promise<HealthProfile | null> {

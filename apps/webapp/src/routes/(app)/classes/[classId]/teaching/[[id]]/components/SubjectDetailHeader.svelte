@@ -36,7 +36,9 @@
 	const deleteOpen = bindUrlModal(modals, 'delete');
 
 	let deleteBusy = $state(false);
+	let offeringBusy = $state(false);
 	const localizedName = $derived(catalogSubjectName(subject.name, $lang, subject.shortName));
+	const isOffered = $derived(subject.isOffered ?? true);
 
 	const teacherInitials = $derived(
 		subject.teacher
@@ -47,6 +49,32 @@
 			.join('')
 			.toUpperCase(),
 	);
+
+	async function toggleOffered() {
+		if (offeringBusy)
+			return;
+		offeringBusy = true;
+		try {
+			const next = !isOffered;
+			const ok = await teachingPage.performSetClassSubjectOffered({
+				classSubjectId: subject.id,
+				isOffered: next,
+				expectedParticipationRevision: subject.participationRevision ?? 0,
+				successMessage: get(t)('subjects.offeredUpdated'),
+			});
+			if (ok) {
+				teachingPage.patchSubject(subject.id, {
+					isOffered: next,
+					participationRevision: (subject.participationRevision ?? 0) + 1,
+				});
+				if (subject.classId)
+					await teachingPage.refreshSlice(subject.classId);
+			}
+		}
+		finally {
+			offeringBusy = false;
+		}
+	}
 
 	async function confirmDeleteSubject() {
 		deleteBusy = true;
@@ -68,12 +96,19 @@
 
 <DrawerEntityHeader name={localizedName} summary={subject.description}>
 	{#snippet chips()}
-		<span class="rounded-full bg-secondary px-2 py-0.5 font-sans tabular-nums text-[10px] tabular-nums text-foreground/80">
-			{subject.hoursPerWeek === null ? '—' : $t('subjects.hoursPerWeek', { h: subject.hoursPerWeek })}
+		{#if subject.hoursPerWeek !== null}
+			<span class="rounded-full bg-secondary px-2 py-0.5 font-sans text-xs tabular-nums text-foreground/80">
+				{$t('subjects.hoursPerWeek', { h: subject.hoursPerWeek })}
+			</span>
+		{/if}
+		<span class={subject.isOptional ? 'rounded-full bg-highlight-soft px-2 py-0.5 text-xs font-medium text-highlight' : 'rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary'}>
+			{$t(subject.isOptional ? 'onboarding.dataset.optional' : 'onboarding.dataset.required')}
 		</span>
-		<span class="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground/80">
-			{subject.teacher}
-		</span>
+		{#if subject.teacher}
+			<span class="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-foreground/80">
+				{subject.teacher}
+			</span>
+		{/if}
 	{/snippet}
 	{#snippet avatar()}
 		<span
@@ -88,8 +123,8 @@
 		</Button>
 	{/snippet}
 	{#snippet overflow()}
-		<RowActionMenuItem destructive onclick={() => (deleteOpen.open = true)}>
-			{$t('common.delete')}
+		<RowActionMenuItem disabled={offeringBusy} onclick={() => void toggleOffered()}>
+			{$t(isOffered ? 'subjects.disableForClass' : 'subjects.enableForClass')}
 		</RowActionMenuItem>
 	{/snippet}
 </DrawerEntityHeader>

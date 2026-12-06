@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { CollectionMenuContext } from './collection/context';
 	import { cn } from '$lib/utils';
+	import { getContext } from 'svelte';
+	import { COLLECTION_MENU } from './collection/context';
 
 	const {
 		children,
@@ -15,6 +18,14 @@
 		destructive?: boolean;
 		title?: string;
 	} = $props();
+
+	const menu = getContext<CollectionMenuContext | undefined>(COLLECTION_MENU);
+
+	function handleClick(event: MouseEvent) {
+		onclick?.(event);
+		if (!disabled)
+			menu?.close();
+	}
 </script>
 
 <button
@@ -25,7 +36,7 @@
 	)}
 	{disabled}
 	{title}
-	{onclick}
+	onclick={handleClick}
 >
 	{@render children()}
 </button>

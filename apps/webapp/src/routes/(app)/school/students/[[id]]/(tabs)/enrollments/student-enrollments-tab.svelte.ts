@@ -142,10 +142,11 @@ export class StudentEnrollmentsTabState {
 		return active;
 	}
 
-	async assignClass(studentId: string, classGroupId: string, enrollmentId: string) {
+	async assignClass(studentId: string, classGroupId: string, enrollmentId: string, options?: { onRequestError?: (message: string) => void }) {
 		const captured = this.identity(studentId);
 		const result = await runStudentRouteMutation({
 			request: () => getBrowserSchoolClient().commands.enrollStudent({ id: enrollmentId, studentId, classGroupId, createdAt: new SvelteDate().toISOString() }),
+			onRequestError: options?.onRequestError,
 			versionKeys: ['students', 'enrollments', 'subjectEnrollments'],
 		});
 		if (result && captured === this.identity(studentId)) {
@@ -170,8 +171,10 @@ export class StudentEnrollmentsTabState {
 		enrollmentId: string;
 		studentId: string;
 		nextClassGroupId: string;
+		effectiveAt?: string;
 		successMessage?: string;
 		acknowledgedDroppedSubjectIds?: string[];
+		onRequestError?: (message: string) => void;
 	}): Promise<boolean> {
 		const page = this.getPage();
 		const client = getBrowserSchoolClient();
@@ -183,9 +186,10 @@ export class StudentEnrollmentsTabState {
 				nextEnrollmentId,
 				nextClassGroupId: input.nextClassGroupId,
 				acknowledgedDroppedSubjectIds: input.acknowledgedDroppedSubjectIds,
-				effectiveAt: new SvelteDate().toISOString(),
+				effectiveAt: input.effectiveAt ?? new SvelteDate().toISOString(),
 			}),
 			successMessage: input.successMessage,
+			onRequestError: input.onRequestError,
 			versionKeys: ['students', 'enrollments', 'subjectEnrollments', 'subjects', 'attendance', 'evaluations', 'reportCards', 'planning'],
 			apply: () => {
 				page.patchStudent(input.studentId, {

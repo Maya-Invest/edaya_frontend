@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Student } from '$lib/types/school';
 	import PersonProfileFields from '$lib/components/school/shared/PersonProfileFields.svelte';
+	import DateInput from '$lib/components/ui/DateInput.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
@@ -66,23 +67,23 @@
 >
 	<div class="grid gap-3 sm:grid-cols-2">
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('common.firstName')}
 			</Label>
-			<Input bind:value={firstName} autocomplete="given-name" aria-label={$t('common.firstName')} />
+			<Input bind:value={firstName} required autocomplete="given-name" aria-label={$t('common.firstName')} />
 		</div>
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('common.lastName')}
 			</Label>
-			<Input bind:value={lastName} autocomplete="family-name" aria-label={$t('common.lastName')} />
+			<Input bind:value={lastName} required autocomplete="family-name" aria-label={$t('common.lastName')} />
 		</div>
 	</div>
 	<div class="space-y-1.5">
 		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('drawer.birthDate')}
 		</Label>
-		<Input type="date" bind:value={birthDate} aria-label={$t('drawer.birthDate')} />
+		<DateInput bind:value={birthDate} aria-label={$t('drawer.birthDate')} />
 	</div>
 	<PersonProfileFields kind="student" entityId={s.id} bind:values={additional} />
 </FormModal>

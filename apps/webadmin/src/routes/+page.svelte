@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { visibleNavigation } from '$lib/config/navigation';
+	import { design } from '$lib/design';
 	import { t } from '$lib/ui.svelte';
 	import OperationalInsights from './OperationalInsights.svelte';
 	import { createOverviewState } from './state.svelte';
@@ -7,17 +8,17 @@
 	const state = createOverviewState();
 </script>
 
-<div class="card-xl"><h1 class="card-title font-heading">{t('Overview', 'Vue d’ensemble')}</h1></div>
+<div data-theme="edaya-title"><h1 class={design.title}>{t('Overview', 'Vue d’ensemble')}</h1></div>
 {#if state.admission.me}
 	<p>
 		{t('Signed in as', 'Connecté en tant que')}
 		<strong>{state.admission.me.email}</strong>
 	</p>
 	<OperationalInsights me={state.admission.me} refresh={state.refresh} />
-	{#if state.loading}<p role="status" class="alert alert-soft">
+	{#if state.loading}<p role="status" class={design.notice}>
 		{t('Loading activity…', 'Chargement de l’activité…')}
-	</p>{:else if state.error}<p role="alert" class="alert alert-error alert-soft">{state.error}</p>
-		<button class="btn h-auto min-h-10 max-w-full py-2" onclick={state.refresh}>
+	</p>{:else if state.error}<p role="alert" data-theme="edaya-feedback" class={design.error}>{state.error}</p>
+		<button class={design.secondary} onclick={state.refresh}>
 			{t('Retry', 'Réessayer')}
 		</button>{/if}
 	{#if state.metrics}
@@ -25,22 +26,22 @@
 		{@const cohort = metrics.invitationCohort}
 		{@const locale = t('en', 'fr')}
 		<div class="grid gap-4 xl:grid-cols-2">
-			<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5">
-				<h2 class="card-title font-heading">{t('Platform usage', 'Utilisation de la plateforme')}</h2>
-				<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-					<dt class="fieldset-legend block py-0 whitespace-normal">{t('Schools', 'Écoles')}</dt>
+			<section data-theme="edaya-surface" class={design.panel}>
+				<h2 class={design.title}>{t('Platform usage', 'Utilisation de la plateforme')}</h2>
+				<dl class={design.facts}>
+					<dt class={design.recordLabel}>{t('Schools', 'Écoles')}</dt>
 					<dd class="min-w-0">{metrics.schools.toLocaleString(locale)}</dd>
-					<dt class="fieldset-legend block py-0 whitespace-normal">
+					<dt class={design.recordLabel}>
 						{t('Active schools · 7 days', 'Écoles actives · 7 jours')}
 					</dt>
 					<dd class="min-w-0">{metrics.coverageStart ? metrics.humanActive7.toLocaleString(locale) : '—'}</dd>
-					<dt class="fieldset-legend block py-0 whitespace-normal">
+					<dt class={design.recordLabel}>
 						{t('Active schools · 30 days', 'Écoles actives · 30 jours')}
 					</dt>
 					<dd class="min-w-0">
 						{metrics.coverageStart ? metrics.humanActive30.toLocaleString(locale) : '—'}
 					</dd>
-					<dt class="fieldset-legend block py-0 whitespace-normal">
+					<dt class={design.recordLabel}>
 						{t('Machine requests · 30 days', 'Requêtes machine · 30 jours')}
 					</dt>
 					<dd class="min-w-0">
@@ -57,8 +58,8 @@
 						: t('No usage recorded yet.', 'Aucune utilisation enregistrée.')}
 				</small>
 			</section>
-			<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5">
-				<h2 class="card-title font-heading">{t('Invitation conversion', 'Conversion des invitations')}</h2>
+			<section data-theme="edaya-surface" class={design.panel}>
+				<h2 class={design.title}>{t('Invitation conversion', 'Conversion des invitations')}</h2>
 				<small class="block">
 					{t(
 						'School invitations issued in the last 30 days',
@@ -76,7 +77,7 @@
 						</b>
 					</div>
 					<progress
-						class="progress progress-primary"
+						class={design.progress}
 						aria-label={label}
 						value={count}
 						max={cohort.issued || 1}
@@ -90,11 +91,11 @@
 		</small>
 	{/if}
 	{#if !state.metrics && !state.loading}<nav
-		data-theme="edaya-surface" class="card card-border flex-row flex-wrap items-end gap-3 p-4"
+		data-theme="edaya-surface" class={[design.card, 'flex-row flex-wrap items-end gap-3 p-4']}
 		aria-label={t('Shortcuts', 'Raccourcis')}
 	>
 		{#each visibleNavigation(state.admission.me).filter(item => item.href !== '/') as item (item.href)}<a
-			class="link link-primary"
+			class={design.link}
 			href={item.href}
 		>
 			{t(item.label, item.french)} →

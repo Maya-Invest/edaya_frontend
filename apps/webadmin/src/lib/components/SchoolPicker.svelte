@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { School } from '$lib/state/school-lookup.svelte';
+	import { design } from '$lib/design';
 	import { createSchoolLookup } from '$lib/state/school-lookup.svelte';
 	import { t } from '$lib/ui.svelte';
 	import { Combobox } from 'bits-ui';
@@ -53,7 +54,7 @@
 	>
 		<div class="flex gap-1">
 			<Combobox.Input
-				class="input focus-within:input-primary w-full min-w-0"
+				data-theme="edaya-field" class={[design.input, 'w-full']}
 				id={uid}
 				bind:ref={input}
 				aria-controls={lookup.open ? `${uid}-list` : undefined}
@@ -69,7 +70,7 @@
 			/>
 			{#if value || lookup.query}
 				<button
-					class="btn btn-square"
+					class={design.icon}
 					type="button"
 					aria-label={t('Clear school', 'Effacer l’école')}
 					onclick={() => {
@@ -83,10 +84,10 @@
 		</div>
 		{#if value && lookup.picked}<small>{info(lookup.picked)}</small>{/if}
 		{#if lookup.error}
-			<p role="alert" class="alert alert-error alert-soft">{lookup.error}</p>
+			<p role="alert" data-theme="edaya-feedback" class={design.error}>{lookup.error}</p>
 			<button
 				type="button"
-				class="btn btn-sm"
+				class={design.secondary}
 				onclick={() => {
 					lookup.error = '';
 					lookup.retry++;
@@ -101,6 +102,7 @@
 			{t('No schools found', 'Aucune école trouvée')}
 		</small>{/if}
 		<Combobox.ContentStatic
+			data-theme="edaya-rows"
 			id={`${uid}-list`}
 			aria-label={t('Schools', 'Écoles')}
 			class="max-h-56 overflow-y-auto"
@@ -110,8 +112,8 @@
 					{#snippet children({ highlighted })}
 						<span
 							class={[
-								'btn h-auto min-h-10 w-full flex-col items-start gap-0 py-2 wrap-anywhere',
-								highlighted ? 'btn-primary' : 'btn-ghost',
+								highlighted ? design.selected : design.quiet,
+								'w-full flex-col items-start gap-0 wrap-anywhere',
 							]}
 						>
 							{row.name}
@@ -125,7 +127,7 @@
 			<div class="flex flex-wrap gap-2">
 				<button
 					type="button"
-					class="btn btn-sm"
+					class={design.secondary}
 					disabled={!lookup.offset}
 					onclick={() => {
 						input?.focus();
@@ -137,7 +139,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-sm"
+					class={design.secondary}
 					disabled={lookup.offset + lookup.limit >= lookup.total}
 					onclick={() => {
 						input?.focus();

@@ -5,8 +5,9 @@
 	import { can } from '$lib/auth/platform-session';
 	import DetailDialog from '$lib/components/DetailDialog.svelte';
 	import ListStatus from '$lib/components/ListStatus.svelte';
-
 	import MutationDialog from '$lib/components/MutationDialog.svelte';
+
+	import { design } from '$lib/design';
 	import { t } from '$lib/ui.svelte';
 	import Building2 from 'lucide-svelte/icons/building-2';
 	import ChevronDown from 'lucide-svelte/icons/chevron-down';
@@ -48,10 +49,10 @@
 	}
 </script>
 
-<aside data-theme="edaya-surface" class={['card card-border self-start w-full min-w-0 p-3 gap-3', split && 'xl:w-60 xl:shrink-0']}>
+<aside data-theme="edaya-surface" class={[design.card, 'self-start w-full min-w-0 p-3 gap-3', split && 'xl:w-60 xl:shrink-0']}>
 	{#if split}
 		<button
-			class="btn h-auto min-h-10 max-w-full py-2 xl:hidden"
+			class={[design.secondary, 'xl:hidden']}
 			aria-expanded={expanded}
 			aria-controls="organization-options"
 			onclick={() => (expanded = !expanded)}
@@ -61,12 +62,12 @@
 			<span><ChevronDown size={17} aria-hidden="true" /></span>
 		</button>
 	{/if}
-	<div id="organization-options" class={['flex-col gap-2', split && !expanded ? 'hidden xl:flex' : 'flex']}>
+	<div data-theme="edaya-rows" id="organization-options" class={['flex-col gap-2', split && !expanded ? 'hidden xl:flex' : 'flex']}>
 		<header class="flex flex-wrap items-center justify-between gap-3">
-			<h2 class="card-title font-heading">{t('Organizations', 'Organisations')}</h2>
+			<h2 class={design.title}>{t('Organizations', 'Organisations')}</h2>
 			{#if manage}
 				<button
-					class="btn btn-primary btn-sm btn-square"
+					class={design.add}
 					aria-label={t('Add organization', 'Ajouter une organisation')}
 					title={t('Add organization', 'Ajouter une organisation')}
 					onclick={() => editor.edit()}
@@ -75,7 +76,7 @@
 				</button>
 			{/if}
 		</header>
-		<label class="input focus-within:input-primary w-full">
+		<label data-theme="edaya-field" class={[design.input, 'w-full']}>
 			<Search size={16} aria-hidden="true" />
 			<input
 				class="min-w-0"
@@ -87,9 +88,7 @@
 		</label>
 		{#if split}
 			<a
-				class="btn btn-sm min-w-0 h-auto min-h-9 flex-1 justify-start py-1"
-				class:btn-primary={current === null}
-				class:btn-ghost={!(current === null)}
+				class={[current === null ? design.selected : design.quiet, 'flex-1 justify-start']}
 				href={link(null)}
 				aria-current={current === null ? 'page' : undefined}
 				onclick={choose}
@@ -97,9 +96,7 @@
 				<Layers size={17} aria-hidden="true" />{t('All schools', 'Toutes les écoles')}
 			</a>
 			<a
-				class="btn btn-sm min-w-0 h-auto min-h-9 flex-1 justify-start py-1"
-				class:btn-primary={current === ''}
-				class:btn-ghost={!(current === '')}
+				class={[current === '' ? design.selected : design.quiet, 'flex-1 justify-start']}
 				href={link('')}
 				aria-current={current === '' ? 'page' : undefined}
 				onclick={choose}
@@ -126,9 +123,7 @@
 						{/snippet}
 						{#if split}
 							<a
-								class="btn btn-sm min-w-0 h-auto min-h-9 flex-1 justify-start py-1"
-								class:btn-primary={current === row.id}
-								class:btn-ghost={!(current === row.id)}
+								class={[current === row.id ? design.selected : design.quiet, 'flex-1 justify-start']}
 								href={link(row.id)}
 								aria-current={current === row.id ? 'page' : undefined}
 								onclick={choose}
@@ -136,7 +131,7 @@
 								{@render name()}
 							</a>
 							<button
-								class="btn btn-ghost btn-sm btn-square shrink-0"
+								class={design.rowIcon}
 								title={t('Organization details', 'Fiche de l’organisation')}
 								aria-label={`${t('Organization details', 'Fiche de l’organisation')} · ${row.name}`}
 								onclick={() => (selectedId = row.id)}
@@ -145,7 +140,7 @@
 							</button>
 						{:else}
 							<button
-								class="btn btn-sm h-auto min-h-8 max-w-full py-1 btn-ghost flex-1 justify-start"
+								class={[design.quiet, 'flex-1 justify-start']}
 								onclick={() => (selectedId = row.id)}
 							>
 								{@render name()}
@@ -161,16 +156,16 @@
 </aside>
 
 {#if selected}<DetailDialog title={selected.name} onclose={() => (selectedId = undefined)}>
-	<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Email', 'Courriel')}</dt>
+	<dl class={design.facts}>
+		<dt class={design.recordLabel}>{t('Email', 'Courriel')}</dt>
 		<dd class="min-w-0">{selected.email ?? '—'}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Phone', 'Téléphone')}</dt>
+		<dt class={design.recordLabel}>{t('Phone', 'Téléphone')}</dt>
 		<dd class="min-w-0">{selected.phone ?? '—'}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Address', 'Adresse')}</dt>
+		<dt class={design.recordLabel}>{t('Address', 'Adresse')}</dt>
 		<dd class="min-w-0">{selected.address ?? '—'}</dd>
 	</dl>
 	{#if manage}<button
-		class="btn h-auto min-h-10 max-w-full py-2 btn-primary"
+		class={design.primary}
 		onclick={() => {
 			editor.edit(selected);
 			selectedId = undefined;
@@ -185,35 +180,35 @@
 	error={editor.mutation.error}
 	onclose={editor.close}
 >
-	<form
+	<form data-theme="edaya-filters"
 		class="grid gap-4 min-w-0"
 		onsubmit={(event) => {
 			event.preventDefault();
 			void editor.save();
 		}}
 	>
-		<label class="input focus-within:input-primary w-full">
+		<label data-theme="edaya-field" class={[design.input, 'w-full']}>
 			{t('Name', 'Nom')}
-			<input class="input focus-within:input-primary w-full min-w-0" required maxlength="200" bind:value={editor.draft.name} />
+			<input data-theme="edaya-field" class={[design.input, 'w-full']} required maxlength="200" bind:value={editor.draft.name} />
 		</label>
-		<label class="input focus-within:input-primary w-full">
+		<label data-theme="edaya-field" class={[design.input, 'w-full']}>
 			{t('Email', 'Courriel')}
-			<input class="input focus-within:input-primary w-full min-w-0" type="email" maxlength="254" bind:value={editor.draft.email} />
+			<input data-theme="edaya-field" class={[design.input, 'w-full']} type="email" maxlength="254" bind:value={editor.draft.email} />
 		</label>
-		<label class="input focus-within:input-primary w-full">
+		<label data-theme="edaya-field" class={[design.input, 'w-full']}>
 			{t('Phone', 'Téléphone')}
-			<input class="input focus-within:input-primary w-full min-w-0" type="tel" maxlength="50" bind:value={editor.draft.phone} />
+			<input data-theme="edaya-field" class={[design.input, 'w-full']} type="tel" maxlength="50" bind:value={editor.draft.phone} />
 		</label>
-		<label class="input focus-within:input-primary w-full">
+		<label data-theme="edaya-field" class={[design.input, 'w-full']}>
 			{t('Address', 'Adresse')}
 			<textarea
-				class="textarea focus-within:textarea-primary w-full min-h-24"
+				data-theme="edaya-field" class={design.textarea}
 				maxlength="1000"
 				bind:value={editor.draft.address}></textarea>
 		</label>
-		<label class="flex items-start gap-2 py-1">
+		<label class={design.check}>
 			<input
-				class="checkbox checkbox-primary shrink-0"
+				class={design.checkbox}
 				type="checkbox"
 				bind:checked={editor.draft.archived}
 			/>
@@ -225,7 +220,7 @@
 				'Seules les organisations sans école peuvent être archivées.',
 			)}
 		</small>
-		<button class="btn h-auto min-h-10 max-w-full py-2 btn-primary" disabled={editor.mutation.saving}>
+		<button class={design.primary} disabled={editor.mutation.saving}>
 			{t('Save', 'Enregistrer')}
 		</button>
 	</form>

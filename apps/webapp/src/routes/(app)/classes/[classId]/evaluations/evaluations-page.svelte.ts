@@ -8,6 +8,7 @@ import { kindCompleteAssessmentTiming, optionalAssessmentInstant } from '$lib/ac
 import { academicContext } from '$lib/academic/context.svelte';
 import { loadAssessmentForEdit } from '$lib/api/assessments-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
+import { loadSubjectsForClass as fetchSubjectsForClass } from '$lib/api/subjects-data';
 import { authSession } from '$lib/auth/session.svelte';
 import { nowIso, todayDateInput } from '$lib/date/format';
 import { t } from '$lib/i18n';
@@ -79,6 +80,10 @@ export class EvaluationsPageState {
 
 	subjectsFor(classId: string) {
 		return this.slice?.classId === classId ? this.slice.subjects : [];
+	}
+
+	loadSubjectsForClass(classId: string) {
+		return fetchSubjectsForClass(getBrowserSchoolClient(), classId);
 	}
 
 	studentsFor(classId: string) {
@@ -490,7 +495,7 @@ return false;
 					}
 				},
 				successMessage: get(t)('gradeTask.reviewSaved'),
-				versionKeys: ['evaluations', 'reportCards'],
+				versionKeys: ['evaluations', 'reportCards', 'students'],
 				onSuccess: async () => {
 					this.marksRequestIds.delete(key);
 					if (scope !== this.scope || grading !== this.grading || generation !== grading.generation || this.selectedId !== input.assessmentId)

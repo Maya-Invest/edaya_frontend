@@ -6,6 +6,7 @@
 	import RecordCell from '$lib/components/RecordCell.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
 	import { statusLabel } from '$lib/config/status-labels';
+	import { design } from '$lib/design';
 	import { t } from '$lib/ui.svelte';
 	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
 	import ChevronRight from 'lucide-svelte/icons/chevron-right';
@@ -40,14 +41,14 @@
 	);
 </script>
 
-<section data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5 flex-1 @container" aria-label={title}>
+<section data-theme="edaya-surface" class={[design.panel, 'flex-1 @container']} aria-label={title}>
 	<header class="flex flex-wrap items-center gap-2">
-		<h2 class="card-title font-heading">{title}</h2>
-		{#if list.total !== undefined}<span class="badge badge-soft badge-primary" aria-live="polite">
+		<h2 class={design.title}>{title}</h2>
+		{#if list.total !== undefined}<span class={design.count} aria-live="polite">
 			{list.total.toLocaleString(t('en', 'fr'))}
 		</span>{/if}
 		<button
-			class="btn btn-ghost btn-sm btn-square ml-auto"
+			class={[design.rowIcon, 'ml-auto']}
 			title={t('Refresh', 'Actualiser')}
 			aria-label={t('Refresh', 'Actualiser')}
 			disabled={list.loading}
@@ -68,25 +69,25 @@
 			/>
 		</div>
 	{:else if schools}
-		<table class="table block w-full table-fixed @2xl:table" aria-label={title}>
+		<table class={design.table} aria-label={title}>
 			<thead class="sr-only @2xl:not-sr-only">
 				<tr>
-					<th class="fieldset-legend table-cell w-2/5">{t('School', 'École')}</th>
-					<th class="fieldset-legend table-cell">{t('Access', 'Accès')}</th>
-					<th class="fieldset-legend table-cell">{t('Onboarding', 'Configuration')}</th>
-					{#if manage}<th class="fieldset-legend table-cell"><span class="sr-only">{t('Actions', 'Actions')}</span></th>{/if}
+					<th class={[design.column, 'w-2/5']}>{t('School', 'École')}</th>
+					<th class={design.column}>{t('Access', 'Accès')}</th>
+					<th class={design.column}>{t('Onboarding', 'Configuration')}</th>
+					{#if manage}<th class={design.column}><span class="sr-only">{t('Actions', 'Actions')}</span></th>{/if}
 				</tr>
 			</thead>
 			<tbody class="block @2xl:table-row-group">
 				{#each directory.schools.rows as school (school.id)}
-					<tr class="block py-2 @2xl:table-row">
+					<tr class={design.row}>
 						<RecordCell label={t('School', 'École')}>
 							<button
-								class="btn btn-sm h-auto min-h-8 max-w-full py-1 btn-ghost justify-start"
+								class={[design.quiet, 'justify-start']}
 								onclick={() => directory.schools.select(school.id)}
 								title={t('View school details', 'Consulter la fiche de l’école')}
 							>
-								<span class="badge badge-soft badge-info badge-lg shrink-0">
+								<span data-theme="edaya-feedback" class={design.school}>
 									<GraduationCap size={20} aria-hidden="true" />
 								</span>
 								<span>
@@ -120,7 +121,7 @@
 						</RecordCell>
 						{#if manage}<RecordCell label={t('Actions', 'Actions')} actions>
 							<button
-								class="btn btn-sm h-auto min-h-8 max-w-full py-1 btn-outline"
+								class={design.secondary}
 								aria-label={`${t('Manage access', 'Gérer l’accès')} · ${school.name}`}
 								title={t('Manage access', 'Gérer l’accès')}
 								onclick={() => directory.edit(school)}
@@ -134,22 +135,22 @@
 			</tbody>
 		</table>
 	{:else}
-		<table class="table block w-full table-fixed @2xl:table" aria-label={title}>
+		<table class={design.table} aria-label={title}>
 			<thead class="sr-only @2xl:not-sr-only">
 				<tr>
-					<th class="fieldset-legend table-cell">{t('Recipient', 'Destinataire')}</th>
-					<th class="fieldset-legend table-cell">{t('Status', 'État')}</th>
-					<th class="fieldset-legend table-cell">{t('Email delivery', 'Envoi du courriel')}</th>
-					<th class="fieldset-legend table-cell">{t('Expires', 'Expiration')}</th>
-					<th class="fieldset-legend table-cell"><span class="sr-only">{t('Actions', 'Actions')}</span></th>
+					<th class={design.column}>{t('Recipient', 'Destinataire')}</th>
+					<th class={design.column}>{t('Status', 'État')}</th>
+					<th class={design.column}>{t('Email delivery', 'Envoi du courriel')}</th>
+					<th class={design.column}>{t('Expires', 'Expiration')}</th>
+					<th class={design.column}><span class="sr-only">{t('Actions', 'Actions')}</span></th>
 				</tr>
 			</thead>
 			<tbody class="block @2xl:table-row-group">
 				{#each directory.invitations.rows as invitation (invitation.id)}
-					<tr class="block py-2 @2xl:table-row">
+					<tr class={design.row}>
 						<RecordCell label={t('Recipient', 'Destinataire')}>
 							<button
-								class="btn btn-sm h-auto min-h-8 max-w-full py-1 btn-ghost justify-start"
+								class={[design.quiet, 'justify-start']}
 								onclick={() => directory.invitations.select(invitation.id)}
 							>
 								<strong>{invitation.email}</strong>
@@ -170,13 +171,13 @@
 						<RecordCell label={t('Actions', 'Actions')} actions>
 							{#if invitation.status === 'pending' && can(me, 'PLATFORM_INVITATION_MANAGE')}
 								<button
-									class="btn btn-sm h-auto min-h-8 max-w-full py-1 btn-outline"
+									class={design.secondary}
 									onclick={() => directory.act(invitation, 'resend')}
 								>
 									{t('Resend', 'Renvoyer')}
 								</button>
 								<button
-									class="btn btn-sm h-auto min-h-8 max-w-full py-1 btn-outline btn-error btn-soft"
+									class={design.danger}
 									onclick={() => directory.act(invitation, 'revoke')}
 								>
 									{t('Revoke', 'Révoquer')}
@@ -196,7 +197,7 @@
 					: ''}
 			</small>{/if}
 			<button
-				class="btn h-auto min-h-10 max-w-full py-2"
+				class={design.secondary}
 				disabled={!list.offset}
 				onclick={() => list.paginate(-1)}
 				aria-label={t('Previous', 'Précédent')}
@@ -204,7 +205,7 @@
 				<ChevronLeft size={17} />
 			</button>
 			<button
-				class="btn h-auto min-h-10 max-w-full py-2"
+				class={design.secondary}
 				disabled={!hasNext}
 				onclick={() => list.paginate(1)}
 				aria-label={t('Next', 'Suivant')}

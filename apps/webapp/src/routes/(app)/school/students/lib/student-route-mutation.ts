@@ -6,6 +6,7 @@ export interface StudentRouteMutationOptions<T> {
 	apply?: () => void;
 	rollback?: () => void;
 	errorMessage?: string;
+	onRequestError?: (message: string) => void;
 	successMessage?: string;
 	onSuccess?: (result: T) => void | Promise<void>;
 	versionKeys?: EntityVersionKey[];

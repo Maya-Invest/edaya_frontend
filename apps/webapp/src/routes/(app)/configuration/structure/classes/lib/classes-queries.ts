@@ -2,7 +2,8 @@ import type { PageQueryRequest } from '$lib/queries/page-status';
 import type { ClassesPageState } from '../classes-page.svelte';
 import type { ClassesPageSlice } from './classes-helpers';
 import { academicContext } from '$lib/academic/context.svelte';
-import { staffAssignmentsForClassGroup } from '$lib/api/entity-list-filters';
+import { listAllEntityPages, staffAssignmentsForClassGroup } from '$lib/api/entity-list-filters';
+import { safeOptionalEntityList } from '$lib/api/safe-entity-access';
 import { fetchStaffMembers } from '$lib/api/staff-data';
 import { loadPermissionCatalog } from '$lib/api/staff-permission-assignments-data';
 import { queryClient } from '$lib/queries/client';
@@ -74,6 +75,19 @@ export async function fetchStaffDirectory() {
 		schoolId,
 		academicYearId: academicContext.yearId,
 	});
+}
+
+export async function fetchTeachersDirectory() {
+	const client = queryClient();
+	const schoolId = academicContext.schools[0]?.id ?? '';
+	if (!schoolId) {
+		return [];
+	}
+	return safeOptionalEntityList(() =>
+		listAllEntityPages(query => client.entities.teachers.list(query), {
+			baseQuery: { schoolId },
+		}),
+	);
 }
 
 export async function fetchPermissionCatalogEntries() {

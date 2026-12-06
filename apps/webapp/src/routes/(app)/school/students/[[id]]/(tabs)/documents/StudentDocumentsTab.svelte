@@ -64,14 +64,15 @@
 			{@const latest = copies[0]}
 			{@const canGenerate = generatable.includes(key) && tab.canIssue(s.id, key)}
 			{@const missing = canGenerate && !tab.resolveSourceId(s.id, key)}
+			{@const missingPhoto = canGenerate && key === 'student-id-card.v1' && !s.photoUrl}
 			{@const annualAction = key === annualKey && tab.annual.canAccess(s.id)}
 			<li class="py-3" data-document-type={key}>
 				<div class="flex items-center justify-between gap-3">
 					<div class="min-w-0">
 						<p class="text-sm font-semibold">{title(key)}</p>
 						<span class={`rounded px-2 py-1 text-xs ${latest ? issuanceStatusTone[latest.status] : 'bg-muted text-muted-foreground'}`}>{latest ? $t(`documents.status.${latest.status}`) : $t('documents.notIssued')}</span>
-						{#if missing || (!canGenerate && generatable.includes(key))}
-							<p class="mt-1 text-xs text-muted-foreground">{$t(!canGenerate ? 'documents.permissionIssue' : key === 'withdrawal-certificate.v1' ? 'documents.withdrawalRequired' : 'documents.sourceMissing')}</p>
+						{#if missing || missingPhoto || (!canGenerate && generatable.includes(key))}
+							<p class="mt-1 text-xs text-muted-foreground">{$t(!canGenerate ? 'documents.permissionIssue' : missingPhoto ? 'documents.studentPhotoRequired' : key === 'withdrawal-certificate.v1' ? 'documents.withdrawalRequired' : 'documents.sourceMissing')}</p>
 						{/if}
 					</div>
 					{#if canGenerate || annualAction || latest}
@@ -90,9 +91,9 @@
 						{#each copies as copy (copy.id)}
 							<li class="rounded-collection border p-3" data-issuance-id={copy.id}>
 								<div class="flex items-center justify-between gap-2">
-									<span class="text-sm">{copy.number ?? copy.id} · {$t(`documents.status.${copy.status}`)}</span>
+									<span class="text-sm">{copy.number ? `${copy.number} · ` : ''}{$t(`documents.status.${copy.status}`)}</span>
 									{#if canVoid(copy) || (canUse(copy) && (isDownloadableStatus(copy.status) || isRetryableStatus(copy.status)))}
-										<RowActionMenu label={`${$t('list.rowActions')} · ${copy.number ?? copy.id}`}>{@render copyActions(copy)}</RowActionMenu>
+										<RowActionMenu label={`${$t('list.rowActions')} · ${copy.number ?? title(key)}`}>{@render copyActions(copy)}</RowActionMenu>
 									{/if}
 								</div>
 								<time class="text-xs" datetime={copy.createdAt}>{formatLocaleTimestamp(copy.createdAt, $lang) ?? $t('profile.notProvided')}</time>

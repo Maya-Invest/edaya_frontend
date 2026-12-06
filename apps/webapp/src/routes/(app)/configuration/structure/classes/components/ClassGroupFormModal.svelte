@@ -3,11 +3,13 @@
 	import { academicContext } from '$lib/academic/context.svelte';
 	import { sortGradeLevels } from '$lib/academic/grade-level-sort';
 	import { suggestNextClassName } from '$lib/academic/next-class-name';
+	import { formatPersonName } from '$lib/api/teacher-display';
 	import ShortNameField from '$lib/components/school/shared/ShortNameField.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import SelectField from '$lib/components/ui/SelectField.svelte';
 	import { t } from '$lib/i18n';
+	import { hasPermission } from '$lib/permissions';
 	import StaffPicker from '$lib/smart-components/staff-picker/StaffPicker.svelte';
 	import { get } from 'svelte/store';
 	import { getClassesPageState } from '../classes-page.svelte';
@@ -31,6 +33,8 @@
 	let capacity = $state('');
 	let attendanceMode = $state<ClassNode['attendanceMode']>('session');
 	let homeroomStaffId = $state('');
+	let homeroomTeacherId = $state('');
+	let initialHomeroomTeacherId = $state('');
 	/** Once the user types a name, changing the grade level stops overwriting it. */
 	let nameEdited = $state(false);
 	let wasOpen = false;
@@ -38,6 +42,8 @@
 	const isEdit = $derived(classGroup !== undefined);
 	const sortedLevels = $derived(sortGradeLevels(academicContext.gradeLevels));
 	const staff = $derived(classesPage.staff);
+	const teachers = $derived(classesPage.teachers);
+	const canAssignTeacher = $derived(hasPermission('STAFF_MANAGE'));
 	const canSubmit = $derived(name.trim().length > 0);
 
 	function suggestedNameFor(levelId: string): string {
@@ -60,6 +66,8 @@
 			capacity = classGroup.capacity != null ? String(classGroup.capacity) : '';
 			attendanceMode = classGroup.attendanceMode;
 			homeroomStaffId = classGroup.homeroomStaffId ?? '';
+			homeroomTeacherId = '';
+			initialHomeroomTeacherId = '';
 		}
 		else {
 			gradeLevelId = defaultGradeLevelId ?? academicContext.gradeLevels[0]?.id ?? '';
@@ -68,6 +76,8 @@
 			capacity = '';
 			attendanceMode = 'session';
 			homeroomStaffId = '';
+			homeroomTeacherId = '';
+			initialHomeroomTeacherId = '';
 		}
 	}
 
@@ -82,6 +92,16 @@
 	$effect(() => {
 		if (open && !wasOpen) {
 			resetForm();
+			if (canAssignTeacher) {
+				void classesPage.loadTeachersDirectory();
+				if (classGroup) {
+					const targetClass = classGroup;
+					void classesPage.resolveHomeroomTeacherId(targetClass.id, targetClass.academicYearId).then((id) => {
+						homeroomTeacherId = id;
+						initialHomeroomTeacherId = id;
+					});
+				}
+			}
 		}
 		wasOpen = open;
 	});
@@ -107,10 +127,17 @@
 					shortName,
 					capacity: parsedCapacity,
 					attendanceMode,
-					homeroomStaffId: homeroomStaffId || classGroup.homeroomStaffId || null,
+					homeroomStaffId: homeroomStaffId || null,
 					successMessage: get(t)('classGroups.toastUpdated', { name: trimmedName }),
 				});
 				if (ok) {
+					if (canAssignTeacher && homeroomTeacherId !== initialHomeroomTeacherId) {
+						await classesPage.setHomeroomTeacher({
+							classGroupId: classGroup.id,
+							academicYearId: classGroup.academicYearId,
+							teacherId: homeroomTeacherId || null,
+						});
+					}
 					open = false;
 				}
 			}
@@ -166,7 +193,7 @@
 				class="control-focus flex w-full border border-input bg-background text-sm shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
 			>
 				{#each sortedLevels as level (level.id)}
-					<option value={level.id}>{level.name} · {level.cycle}</option>
+					<option value={level.id}>{level.name}{level.cycle ? ` · ${level.cycle}` : ''}</option>
 				{/each}
 			</SelectField>
 		</label>
@@ -184,6 +211,20 @@
 				<option value="daily">{$t('classGroups.attendanceMode.daily')}</option>
 			</SelectField>
 		</label>
+		{#if isEdit && canAssignTeacher}
+			<label class="space-y-1.5 text-sm sm:col-span-2">
+				<span class="text-muted-foreground">{$t('classGroups.portalHomeroomTeacher')}</span>
+				<SelectField
+					bind:value={homeroomTeacherId}
+					class="control-focus flex w-full border border-input bg-background text-sm shadow-sm"
+				>
+					<option value="">{$t('classGroups.noHomeroomTeacher')}</option>
+					{#each teachers as teacher (teacher.id)}
+						<option value={teacher.id}>{formatPersonName(teacher.firstName, teacher.lastName)}</option>
+					{/each}
+				</SelectField>
+			</label>
+		{/if}
 		<div class="space-y-1.5 text-sm sm:col-span-2">
 			<span class="text-muted-foreground">{$t('classGroups.staffCoordinator')}</span>
 			<StaffPicker active bind:value={homeroomStaffId} {staff} class="w-full" />

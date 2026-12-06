@@ -56,8 +56,23 @@
 			mobileSidebarOpen = !mobileSidebarOpen;
 	}
 	const navigationOpen = $derived(desktop.current ? shellContext.sidebarOpen : mobileSidebarOpen);
+	let bodyUnlockTimer: ReturnType<typeof setTimeout> | null = null;
+	function releaseOrphanedBodyLock() {
+		if (!browser)
+			return;
+		if (!document.querySelector('[role="dialog"], [role="alertdialog"], [data-dialog-content]')) {
+			document.body.style.removeProperty('pointer-events');
+			document.body.style.removeProperty('overflow');
+			document.body.removeAttribute('data-scroll-locked');
+		}
+	}
 	afterNavigate(() => {
 		mobileSidebarOpen = false;
+		if (bodyUnlockTimer)
+			clearTimeout(bodyUnlockTimer);
+		releaseOrphanedBodyLock();
+		if (browser)
+			bodyUnlockTimer = setTimeout(releaseOrphanedBodyLock, 320);
 	});
 	$effect(() => {
 		if (desktop.current)
@@ -80,6 +95,10 @@
 	let routerMounted = $state(false);
 	onMount(() => {
 		routerMounted = true;
+		return () => {
+			if (bodyUnlockTimer)
+				clearTimeout(bodyUnlockTimer);
+		};
 	});
 	$effect(() => {
 		if (!browser || !routerMounted) {
@@ -208,7 +227,12 @@
 		<div class="flex min-w-0 flex-1 flex-col">
 			<AppHeader bind:height={headerHeight} actor={me} {navigationOpen} profileOpen={profileOpen.open}
 				onToggleNavigation={toggleNavigation}
-				onOpenProfile={() => (profileOpen.open = true)} />
+				onOpenProfile={(section) => {
+					if (section)
+						accountModals.setTab(section);
+					profileOpen.open = true;
+				}}
+				onLogout={() => accountState.logout()} />
 
 			{#if pathAllowed}
 				{@render children()}

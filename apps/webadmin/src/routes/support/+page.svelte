@@ -9,6 +9,7 @@
 	import RecordCell from '$lib/components/RecordCell.svelte';
 	import SchoolPicker from '$lib/components/SchoolPicker.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
+	import { design } from '$lib/design';
 	import { t, timestamp } from '$lib/ui.svelte';
 	import { createSupportState, readActions } from './state.svelte';
 
@@ -24,13 +25,13 @@
 </script>
 
 <header class="flex flex-wrap items-center justify-between gap-3">
-	<div class="card-xl"><h1 class="card-title font-heading">{t('Support', 'Assistance')}</h1></div>
+	<div data-theme="edaya-title"><h1 class={design.title}>{t('Support', 'Assistance')}</h1></div>
 	{#if list.allowed}<div class="flex flex-wrap gap-2">
-		<button class="btn h-auto min-h-10 max-w-full py-2" type="button" onclick={list.refresh}>
+		<button class={design.secondary} type="button" onclick={list.refresh}>
 			{t('Refresh', 'Actualiser')}
 		</button>
 		{#if state.tab === 'cases'}{#if can(state.cases.admission.me, 'PLATFORM_SUPPORT_MANAGE')}<button
-			class="btn h-auto min-h-10 max-w-full py-2 btn-primary"
+			class={design.primary}
 			type="button"
 			onclick={() => state.edit('create')}
 		>
@@ -44,18 +45,16 @@
 		'Suivez les dossiers et les réponses. La lecture temporaire nécessite le consentement du propriétaire pour cet opérateur, ce dossier et cette école.',
 	)}
 </p>
-<nav class="flex gap-2 w-fit max-w-full flex-wrap" aria-label={t('Support views', 'Vues de l’assistance')}>
+<nav data-theme="edaya-rows" class="flex gap-2 w-fit max-w-full flex-wrap" aria-label={t('Support views', 'Vues de l’assistance')}>
 	<a
-		class="btn h-auto min-h-10 max-w-full whitespace-normal py-2"
-		class:btn-primary={state.tab === 'cases'}
+		class={[state.tab === 'cases' ? design.selected : design.tab, 'whitespace-normal']}
 		href={resolve('/support')}
 		aria-current={state.tab === 'cases' ? 'page' : undefined}
 	>
 		{t('Cases', 'Dossiers')}
 	</a>
 	<a
-		class="btn h-auto min-h-10 max-w-full whitespace-normal py-2"
-		class:btn-primary={state.tab === 'access'}
+		class={[state.tab === 'access' ? design.selected : design.tab, 'whitespace-normal']}
 		href={`${resolve('/support')}?tab=access`}
 		aria-current={state.tab === 'access' ? 'page' : undefined}
 	>
@@ -64,9 +63,9 @@
 </nav>
 
 {#if state.tab === 'cases' && list.allowed}<FilterBar>
-	<label class="flex items-start gap-2 py-1">
+	<label class={design.check}>
 		<input
-			class="checkbox checkbox-primary shrink-0"
+			class={design.checkbox}
 			type="checkbox"
 			name="unresolved"
 			value="true"
@@ -76,9 +75,9 @@
 	</label>
 	<label class="grid min-w-0 flex-1 basis-52 gap-1">
 		{t('Search cases', 'Rechercher les dossiers')}
-		<input class="input focus-within:input-primary w-full min-w-0" name="q" value={state.cases.search} />
+		<input data-theme="edaya-field" class={[design.input, 'w-full']} name="q" value={state.cases.search} />
 	</label>
-	<button class="btn h-auto min-h-10 max-w-full py-2 btn-primary">{t('Search', 'Rechercher')}</button>
+	<button class={design.primary}>{t('Search', 'Rechercher')}</button>
 </FilterBar>{/if}
 <ListStatus
 	allowed={list.allowed}
@@ -87,19 +86,19 @@
 	empty={!list.rows.length}
 	retry={list.refresh}
 />{#if list.allowed && !list.loading && !list.error && (list.rows.length || list.offset)}<div
-	data-theme="edaya-surface" class="card card-border min-w-0 @container"
+	data-theme="edaya-surface" class={design.collection}
 >
-	<table class="table block w-full table-fixed @2xl:table">
+	<table class={design.table}>
 		{#if state.tab === 'cases'}<thead class="sr-only @2xl:not-sr-only">
 			<tr>
-				<th class="fieldset-legend table-cell">{t('Case', 'Dossier')}</th>
-				<th class="fieldset-legend table-cell">{t('School', 'École')}</th>
-				<th class="fieldset-legend table-cell">{t('Status / priority', 'État / priorité')}</th>
-				<th class="fieldset-legend table-cell">{t('Actions', 'Actions')}</th>
+				<th class={design.column}>{t('Case', 'Dossier')}</th>
+				<th class={design.column}>{t('School', 'École')}</th>
+				<th class={design.column}>{t('Status / priority', 'État / priorité')}</th>
+				<th class={design.column}>{t('Actions', 'Actions')}</th>
 			</tr>
 		</thead>
 			<tbody class="block @2xl:table-row-group">
-				{#each state.cases.rows as row (row.id)}<tr class="block py-2 @2xl:table-row">
+				{#each state.cases.rows as row (row.id)}<tr class={design.row}>
 					<RecordCell label={t('Case', 'Dossier')}>{row.subject}</RecordCell><RecordCell
 						label={t('School', 'École')}
 					>
@@ -108,24 +107,24 @@
 						<StatusBadge status={row.status} /> · <StatusBadge status={row.priority} />
 					</RecordCell><RecordCell label={t('Actions', 'Actions')} actions>
 						<button
-							class="btn btn-sm h-auto min-h-8 max-w-full py-1"
+							class={design.secondary}
 							onclick={() => state.cases.select(row.id)}
 						>
 							{t('View', 'Consulter')}
 						</button>
 						{#if can(state.cases.admission.me, 'PLATFORM_SUPPORT_MANAGE')}<button
-							class="btn btn-sm h-auto min-h-8 max-w-full py-1"
+							class={design.secondary}
 							onclick={() => state.edit('update', row)}
 						>
 							{t('Edit', 'Modifier')}
 						</button>
 							<button
-								class="btn btn-sm h-auto min-h-8 max-w-full py-1"
+								class={design.secondary}
 								onclick={() => state.edit('reply', row)}
 							>
 								{t('Reply / note', 'Réponse / note')}
 							</button>{/if}{#if can(state.cases.admission.me, 'PLATFORM_SUPPORT_ACCESS') && !['resolved', 'closed'].includes(row.status)}<button
-							class="btn btn-sm h-auto min-h-8 max-w-full py-1"
+							class={design.secondary}
 							onclick={() => state.edit('request', row)}
 						>
 							{t('Request access', 'Demander un accès')}
@@ -134,14 +133,14 @@
 				</tr>{/each}
 			</tbody>{:else}<thead class="sr-only @2xl:not-sr-only">
 			<tr>
-				<th class="fieldset-legend table-cell">{t('Case / school', 'Dossier / école')}</th>
-				<th class="fieldset-legend table-cell">{t('Operator', 'Opérateur')}</th>
-				<th class="fieldset-legend table-cell">{t('Status / expiry', 'État / expiration')}</th>
-				<th class="fieldset-legend table-cell">{t('Actions', 'Actions')}</th>
+				<th class={design.column}>{t('Case / school', 'Dossier / école')}</th>
+				<th class={design.column}>{t('Operator', 'Opérateur')}</th>
+				<th class={design.column}>{t('Status / expiry', 'État / expiration')}</th>
+				<th class={design.column}>{t('Actions', 'Actions')}</th>
 			</tr>
 		</thead>
 			<tbody class="block @2xl:table-row-group">
-				{#each state.grants.rows as row (row.id)}<tr class="block py-2 @2xl:table-row">
+				{#each state.grants.rows as row (row.id)}<tr class={design.row}>
 					<RecordCell label={t('Case / school', 'Dossier / école')}>
 						{row.caseId}
 						<small class="block">{row.schoolId}</small>
@@ -152,13 +151,13 @@
 						<small class="block">{timestamp(row.expiresAt)}</small>
 					</RecordCell><RecordCell label={t('Actions', 'Actions')} actions>
 						{#if row.operatorId === state.cases.admission.me?.actorId && can(state.cases.admission.me, 'PLATFORM_SUPPORT_ACCESS')}{#if row.status === 'approved' && Date.parse(row.expiresAt) > Date.now()}{#each row.actions as action (action)}<button
-							class="btn btn-sm h-auto min-h-8 max-w-full py-1"
+							class={design.secondary}
 							disabled={state.reading}
 							onclick={() => state.read(row, action)}
 						>
 							{actionLabel(action)}
 						</button>{/each}{/if}{#if row.status !== 'revoked'}<button
-							class="btn btn-sm h-auto min-h-8 max-w-full py-1 btn-error btn-soft"
+							class={design.danger}
 							onclick={() => state.edit('revoke', undefined, row)}
 						>
 							{t('Revoke', 'Révoquer')}
@@ -170,36 +169,36 @@
 </div>
 	<div class="flex flex-wrap justify-end gap-2">
 		<button
-			class="btn h-auto min-h-10 max-w-full py-2"
+			class={design.secondary}
 			disabled={!list.offset}
 			onclick={() => list.paginate(-1)}
 		>
 			{t('Previous', 'Précédent')}
 		</button>
 		<button
-			class="btn h-auto min-h-10 max-w-full py-2"
+			class={design.secondary}
 			disabled={list.rows.length < 25}
 			onclick={() => list.paginate(1)}
 		>
 			{t('Next', 'Suivant')}
 		</button>
 	</div>{/if}
-{#if state.readError}<p class="alert alert-error alert-soft" role="alert">{state.readError}</p>{/if}
+{#if state.readError}<p data-theme="edaya-feedback" class={design.error} role="alert">{state.readError}</p>{/if}
 {#if state.cases.selected && state.tab === 'cases'}<DetailDialog
 	title={state.cases.selected.subject}
 	onclose={() => state.cases.select()}
 >
 	<p>{state.cases.selected.description}</p>
-	<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-		<dt class="fieldset-legend block py-0 whitespace-normal">{t('Assignee', 'Responsable')}</dt>
+	<dl class={design.facts}>
+		<dt class={design.recordLabel}>{t('Assignee', 'Responsable')}</dt>
 		<dd class="min-w-0">{state.cases.selected.assigneeId ?? t('Unassigned', 'Non attribué')}</dd>
-		<dt class="fieldset-legend block py-0 whitespace-normal">
+		<dt class={design.recordLabel}>
 			{t('Last updated', 'Dernière modification')}
 		</dt>
 		<dd class="min-w-0">{timestamp(state.cases.selected.updatedAt)}</dd>
 	</dl>
 	{#each state.cases.selected.replies as reply (reply.id)}<article
-		data-theme="edaya-surface" class="card card-border min-w-0 gap-3 p-4 sm:p-5"
+		data-theme="edaya-surface" class={design.panel}
 	>
 		<strong>
 			{reply.internal
@@ -220,28 +219,28 @@
 			'Cette lecture a été autorisée et auditée. Rouvrez pour actualiser les données.',
 		)}
 	</p>
-	<dl class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-		{#if state.projection.summary}<dt class="fieldset-legend block py-0 whitespace-normal">
+	<dl class={design.facts}>
+		{#if state.projection.summary}<dt class={design.recordLabel}>
 			{t('School', 'École')}
 		</dt>
 			<dd class="min-w-0">{state.projection.summary.name}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">{t('Location', 'Lieu')}</dt>
+			<dt class={design.recordLabel}>{t('Location', 'Lieu')}</dt>
 			<dd class="min-w-0">
 				{state.projection.summary.city ?? '—'} · {state.projection.summary.country ?? '—'}
-			</dd>{/if}{#if state.projection.structure}<dt class="fieldset-legend block py-0 whitespace-normal">
+			</dd>{/if}{#if state.projection.structure}<dt class={design.recordLabel}>
 			{t('Academic years', 'Années scolaires')}
 		</dt>
 			<dd class="min-w-0">{state.projection.structure.academicYears}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">{t('Grade levels', 'Niveaux')}</dt>
+			<dt class={design.recordLabel}>{t('Grade levels', 'Niveaux')}</dt>
 			<dd class="min-w-0">{state.projection.structure.gradeLevels}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">{t('Classes', 'Classes')}</dt>
+			<dt class={design.recordLabel}>{t('Classes', 'Classes')}</dt>
 			<dd class="min-w-0">
 				{state.projection.structure.classGroups}
-			</dd>{/if}{#if state.projection.onboarding}<dt class="fieldset-legend block py-0 whitespace-normal">
+			</dd>{/if}{#if state.projection.onboarding}<dt class={design.recordLabel}>
 			{t('Completed', 'Terminée')}
 		</dt>
 			<dd class="min-w-0">{state.projection.onboarding.completed ? t('Yes', 'Oui') : t('No', 'Non')}</dd>
-			<dt class="fieldset-legend block py-0 whitespace-normal">{t('Step', 'Étape')}</dt>
+			<dt class={design.recordLabel}>{t('Step', 'Étape')}</dt>
 			<dd class="min-w-0">{state.projection.onboarding.step}</dd>{/if}
 	</dl>
 </DetailDialog>{/if}
@@ -262,7 +261,7 @@
 			<label class="flex min-w-0 flex-col gap-1">
 				{t('Subject', 'Objet')}
 				<input
-					class="input focus-within:input-primary w-full min-w-0"
+					data-theme="edaya-field" class={[design.input, 'w-full']}
 					required
 					minlength="3"
 					maxlength="200"
@@ -272,7 +271,7 @@
 			<label class="flex min-w-0 flex-col gap-1">
 				{t('Description', 'Description')}
 				<textarea
-					class="textarea focus-within:textarea-primary w-full min-h-24"
+					data-theme="edaya-field" class={design.textarea}
 					required
 					minlength="3"
 					maxlength="5000"
@@ -280,11 +279,11 @@
 			</label>
 		{:else if state.editing === 'update'}<label class="flex min-w-0 flex-col gap-1">
 			{t('Assignee operator ID (optional)', 'Identifiant de l’opérateur responsable (facultatif)')}
-			<input class="input focus-within:input-primary w-full min-w-0" bind:value={state.draft.assigneeId} />
+			<input data-theme="edaya-field" class={[design.input, 'w-full']} bind:value={state.draft.assigneeId} />
 		</label>
 			<label class="flex min-w-0 flex-col gap-1">
 				{t('Status', 'État')}
-				<select class="select focus-within:select-primary w-full min-w-0" bind:value={state.draft.status}>
+				<select data-theme="edaya-field" class={[design.select, 'w-full']} bind:value={state.draft.status}>
 					<option value="open">{t('Open', 'Ouvert')}</option>
 					<option value="in-progress">{t('In progress', 'En cours')}</option>
 					<option value="waiting-for-school">{t('Waiting for school', 'En attente de l’école')}</option>
@@ -294,7 +293,7 @@
 			</label>
 			<label class="flex min-w-0 flex-col gap-1">
 				{t('Priority', 'Priorité')}
-				<select class="select focus-within:select-primary w-full min-w-0" bind:value={state.draft.priority}>
+				<select data-theme="edaya-field" class={[design.select, 'w-full']} bind:value={state.draft.priority}>
 					<option value="normal">{t('Normal', 'Normale')}</option>
 					<option value="high">{t('High', 'Élevée')}</option>
 					<option value="urgent">{t('Urgent', 'Urgente')}</option>
@@ -303,14 +302,14 @@
 		{:else if state.editing === 'reply'}<label class="flex min-w-0 flex-col gap-1">
 			{t('Message', 'Message')}
 			<textarea
-				class="textarea focus-within:textarea-primary w-full min-h-24"
+				data-theme="edaya-field" class={design.textarea}
 				required
 				maxlength="5000"
 				bind:value={state.draft.text}></textarea>
 		</label>
-			<label class="flex items-start gap-2 py-1">
+			<label class={design.check}>
 				<input
-					class="checkbox checkbox-primary shrink-0"
+					class={design.checkbox}
 					type="checkbox"
 					bind:checked={state.draft.internal}
 				/>
@@ -325,7 +324,7 @@
 			<label class="flex min-w-0 flex-col gap-1">
 				{t('Minutes (maximum 60)', 'Minutes (maximum 60)')}
 				<input
-					class="input focus-within:input-primary w-full min-w-0"
+					data-theme="edaya-field" class={[design.input, 'w-full']}
 					type="number"
 					min="1"
 					max="60"
@@ -333,11 +332,11 @@
 					bind:value={state.draft.minutes}
 				/>
 			</label>
-			<fieldset class="fieldset min-w-0">
-				<legend class="fieldset-legend">{t('Read permissions', 'Autorisations de lecture')}</legend>
-				{#each readActions as action (action)}<label class="flex items-start gap-2 py-1">
+			<fieldset class={design.fieldset}>
+				<legend class={design.legend}>{t('Read permissions', 'Autorisations de lecture')}</legend>
+				{#each readActions as action (action)}<label class={design.check}>
 					<input
-						class="checkbox checkbox-primary shrink-0"
+						class={design.checkbox}
 						type="checkbox"
 						value={action}
 						bind:group={state.draft.actions}
@@ -349,9 +348,7 @@
 			{t('End this temporary access immediately?', 'Terminer immédiatement cet accès temporaire ?')}
 		</p>{/if}
 		<button
-			class="btn h-auto min-h-10 max-w-full py-2"
-			class:btn-error={state.editing === 'revoke'}
-			class:btn-primary={!(state.editing === 'revoke')}
+			class={state.editing === 'revoke' ? design.destructive : design.primary}
 			disabled={state.mutation.saving || (state.editing === 'request' && !state.draft.actions.length)}
 		>
 			{t('Confirm', 'Confirmer')}

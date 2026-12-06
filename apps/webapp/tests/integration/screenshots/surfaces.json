@@ -1441,6 +1441,14 @@
     "identity": "owner"
   },
   {
+    "id": "view.configuration.other.staff-roles",
+    "feature": "configuration",
+    "path": "/configuration/other/staff-roles",
+    "title": "Staff roles",
+    "kind": "page",
+    "identity": "owner"
+  },
+  {
     "id": "view.configuration.tools.modal.import.academic_disciplines.template",
     "feature": "configuration",
     "path": "/configuration/tools?modal=import&modalTab=academic_disciplines&modalStep=download",
