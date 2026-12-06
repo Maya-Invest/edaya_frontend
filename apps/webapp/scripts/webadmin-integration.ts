@@ -100,21 +100,40 @@ async function run(api: string) {
 	let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 	const headers = { 'origin': base, 'content-type': 'application/json' };
 	async function post(context: BrowserContext, path: string, data: object) {
-		const response = await context.request.post(`${api}/auth/edaya/${path}`, { headers, data });
-		assert(response.ok(), `${path} returned ${response.status()}`);
+		const cookies = await context.cookies(api);
+		const cookie = cookies.map(entry => `${entry.name}=${entry.value}`).join('; ');
+		const response = await fetch(`${api}/auth/edaya/${path}`, {
+			method: 'POST',
+			headers: { ...headers, ...(cookie ? { cookie } : {}) },
+			body: JSON.stringify(data),
+		});
+		assert(response.ok, `${path} returned ${response.status}`);
 		return response.json();
 	}
 	async function seed(email: string) {
-		const context = await browser!.newContext();
-		try {
-			const sent = await post(context, 'otp/start', { kind: 'email', value: email });
-			const captured = await post(context, 'testing/otp', { challenge: sent.challenge });
-			const outcome = await post(context, 'otp/verify', { challenge: sent.challenge, code: captured.otp });
-			if (outcome.state === 'registration_required')
-				await post(context, 'registration/complete', { challenge: outcome.challenge, proof: outcome.proof });
-			await post(context, 'sign-out', {});
-		}
-		finally { await context.close(); }
+		const jar = new Map<string, string>();
+		const authPost = async (path: string, data: object) => {
+			const cookie = [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
+			const response = await fetch(`${api}/auth/edaya/${path}`, {
+				method: 'POST',
+				headers: { ...headers, ...(cookie ? { cookie } : {}) },
+				body: JSON.stringify(data),
+			});
+			for (const header of response.headers.getSetCookie?.() ?? []) {
+				const pair = header.split(';')[0] ?? '';
+				const eq = pair.indexOf('=');
+				if (eq > 0)
+					jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+			}
+			assert(response.ok, `${path} returned ${response.status}`);
+			return response.json();
+		};
+		const sent = await authPost('otp/start', { kind: 'email', value: email });
+		const captured = await authPost('testing/otp', { challenge: sent.challenge });
+		const outcome = await authPost('otp/verify', { challenge: sent.challenge, code: captured.otp });
+		if (outcome.state === 'registration_required')
+			await authPost('registration/complete', { challenge: outcome.challenge, proof: outcome.proof });
+		await authPost('sign-out', {});
 	}
 	async function login(page: Page, email: string, path = '/') {
 		await page.goto(`${base}${path}`);
@@ -311,8 +330,12 @@ async function run(api: string) {
 		await login(page, 'admin@edaya.test');
 		await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
 		const currentToken = await post(context, 'access-token', { resource: api });
-		const deactivated = await context.request.post(`${api}/core/platform-users/${reader.id}/deactivate`, { headers: { ...platformHeaders, authorization: `Bearer ${currentToken.accessToken}` }, data: { requestId: crypto.randomUUID(), revision: reader.revision, reason: 'Browser privilege loss qualification' } });
-		assert(deactivated.ok(), `Deactivate operator: ${deactivated.status()}`);
+		const deactivated = await fetch(`${api}/core/platform-users/${reader.id}/deactivate`, {
+			method: 'POST',
+			headers: { ...platformHeaders, authorization: `Bearer ${currentToken.accessToken}` },
+			body: JSON.stringify({ requestId: crypto.randomUUID(), revision: reader.revision, reason: 'Browser privilege loss qualification' }),
+		});
+		assert(deactivated.ok, `Deactivate operator: ${deactivated.status}`);
 		await readerPage.reload();
 		await readerPage.getByRole('heading', { name: 'Platform access required', exact: true }).waitFor().catch(async (error) => {
 			console.error('Deactivation admission', new URL(readerPage.url()).pathname, await readerPage.locator('h1').allTextContents(), await readerPage.locator('[role=alert]').allTextContents());
@@ -325,8 +348,8 @@ async function run(api: string) {
 		await customerPage.getByRole('heading', { name: 'Platform access required', exact: true }).waitFor();
 		outcomes.push({ id: 'non-operator-denied', status: 'passed' });
 		await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-		const requireMfa = await context.request.post(`${api}/__fixture/require-mfa`);
-		assert(requireMfa.ok());
+		const requireMfa = await fetch(`${api}/__fixture/require-mfa`, { method: 'POST' });
+		assert(requireMfa.ok);
 		await login(page, 'admin@edaya.test');
 		await page.getByTestId('one-time-secret').waitFor();
 		await page.getByLabel('Verification code', { exact: true }).fill(authenticatorCode((await page.getByTestId('one-time-secret').textContent())!));
