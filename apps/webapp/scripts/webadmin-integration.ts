@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { chromium } from 'playwright';
@@ -69,8 +69,17 @@ async function checkThemeContrast(page: Page) {
 
 const api = process.env.EDAYA_ADMIN_FIXTURE_API;
 if (!api) {
-	const backend = resolve(import.meta.dirname, '../../../../edaya_backend');
-	const child = Bun.spawn(['bun', 'test', 'src/browser/admin-fixture.integration.test.ts'], { cwd: resolve(backend, 'tooling/integration-tests'), stdout: 'inherit', stderr: 'inherit' });
+	const ciBackend = resolve(import.meta.dirname, '../../../.ci/edaya_backend');
+	const backend = resolve(
+		process.env.BACKEND_ROOT
+		?? (existsSync(ciBackend) ? ciBackend : resolve(import.meta.dirname, '../../../../edaya_backend')),
+	);
+	const child = Bun.spawn(['bun', 'test', 'src/browser/admin-fixture.integration.test.ts'], {
+		cwd: resolve(backend, 'tooling/integration-tests'),
+		env: { ...process.env, EDAYA_ADMIN_RUNNER: import.meta.filename },
+		stdout: 'inherit',
+		stderr: 'inherit',
+	});
 	if (await child.exited !== 0)
 		throw new Error('Admin browser qualification failed');
 }
