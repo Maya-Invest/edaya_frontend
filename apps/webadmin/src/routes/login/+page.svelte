@@ -37,14 +37,34 @@
 		<button class={design.primary} onclick={state.finishRecovery}>
 			{t('I saved my codes', 'J’ai conservé mes codes')}
 		</button>
-	{:else if state.outcome?.state === 'registration_required'}
+	{:else if state.outcome?.state === 'registration_required' && !state.outcome.eligible}
 		<p role="status" class={design.notice}>
 			{t(
 				'An existing account is required for platform access. Contact your administrator to set up your identity.',
 				'Un compte existant est nécessaire pour accéder à la plateforme. Contactez votre administrateur pour créer votre identité.',
 			)}
 		</p>
-		<button class={design.secondary} onclick={() => (state.outcome = null)}>
+		<button class={design.secondary} onclick={state.restart}>
+			{t('Use another account', 'Utiliser un autre compte')}
+		</button>
+	{:else if state.outcome?.state === 'registration_required'}
+		<form class="grid gap-4 min-w-0" onsubmit={state.submit}>
+			<p role="status" class={design.notice}>
+				{t(
+					'No account exists yet for this identity. Create your account to continue signing in.',
+					'Aucun compte n’existe encore pour cette identité. Créez votre compte pour poursuivre la connexion.',
+				)}
+			</p>
+			<button
+				class={design.primary}
+				disabled={state.busy || (state.terms?.enforced && !state.accepted)}
+			>
+				{state.busy
+					? t('Please wait…', 'Veuillez patienter…')
+					: t('Create account', 'Créer le compte')}
+			</button>
+		</form>
+		<button class={design.secondary} disabled={state.busy} onclick={state.restart}>
 			{t('Use another account', 'Utiliser un autre compte')}
 		</button>
 	{:else}

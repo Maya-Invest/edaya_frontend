@@ -151,6 +151,29 @@ export function createLoginState() {
 			if (outcome.state === 'primary_required') {
 				return authClient.verifyOtp(outcome.challenge, code);
 			}
+			if (outcome.state === 'registration_required') {
+				if (!outcome.eligible) {
+					return Promise.resolve({
+						data: null,
+						error: {
+							message: 'Account creation is unavailable / Création de compte indisponible',
+						},
+					});
+				}
+				return authClient.completeRegistration({
+					challenge: outcome.challenge,
+					proof: outcome.proof,
+					...(terms?.enforced && terms.document
+						? {
+							termsAcceptance: {
+								version: terms.document.version,
+								locale: terms.document.locale,
+								accepted: true as const,
+							},
+						}
+						: {}),
+				});
+			}
 			if (outcome.state === 'enrollment_required') {
 				return authClient.confirmEnrollment(outcome.challenge, code);
 			}
