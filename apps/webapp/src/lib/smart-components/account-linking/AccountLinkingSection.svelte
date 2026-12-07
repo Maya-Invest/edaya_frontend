@@ -9,7 +9,7 @@
 	import SelectField from '$lib/components/ui/SelectField.svelte';
 	import { t } from '$lib/i18n';
 	import { Mail, ShieldCheck, User } from '$lib/icons';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { AccountLinkingState } from './account-linking-state.svelte';
 
 	type InvitationKind = components['schemas']['SendAccountInvitationCommand']['kind'];
@@ -38,7 +38,9 @@
 		void kind;
 		void targetId;
 		void subjectId;
-		void state.loadPending();
+		untrack(() => {
+			void state.loadPending();
+		});
 		return () => state.cancelPending();
 	});
 	const statusLabel = $derived(linkStatus === 'linked'
