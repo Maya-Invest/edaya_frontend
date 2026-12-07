@@ -20,7 +20,7 @@ import {
 } from './auth';
 import { invitePath, stripTrailingSlash } from './paths';
 
-const SEND_OR_RESEND = /send invitation|envoyer une invitation|resend|renvoyer/i;
+const RESEND_INVITATION = /resend|renvoyer/i;
 const ADD_STAFF = /add staff member|ajouter un membre/i;
 const ADD_TEACHER = /add teacher|ajouter un enseignant/i;
 const ADD_GUARDIAN = /add guardian|ajouter un tuteur/i;
@@ -45,14 +45,23 @@ export async function assertExpiredInvitePage(page: Page, base: string) {
 	finally { await page.unroute(verify); }
 }
 
-export async function resendInvitationFromProfile(page: Page, contact: string) {
+export async function resendInvitationFromProfile(page: Page, contact: string, previousToken?: string) {
 	const since = Date.now();
-	await page.getByRole('button', { name: SEND_OR_RESEND }).first().click();
+	await page.getByRole('button', { name: RESEND_INVITATION }).first().click();
 	// Resending asks how to send (channel and optional new contact) before it sends.
-	const dialog = page.getByRole('dialog').filter({ hasText: /envoyer l.invitation|send (the )?invitation/i });
-	if (await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false))
-		await dialog.getByRole('button', { name: SEND_OR_RESEND }).last().click();
-	return { token: await recipientInvitationCode(contact, since) };
+	const dialog = page.getByRole('dialog', { name: /envoyer l.invitation|send (the )?invitation/i });
+	await dialog.waitFor({ state: 'visible', timeout: 10_000 });
+	const [resent] = await Promise.all([
+		page.waitForResponse(
+			response => response.request().method() === 'POST'
+				&& response.url().includes('/core/commands/resend-account-invitation'),
+			{ timeout: 25_000 },
+		),
+		dialog.getByTestId('form-modal-submit').click(),
+	]);
+	if (!resent.ok())
+		throw new Error(`resend-account-invitation failed: HTTP ${resent.status()}`);
+	return { token: await recipientInvitationCode(contact, since, previousToken) };
 }
 
 async function invitePersonFromOwnerPage(

@@ -8,7 +8,7 @@ export interface DeliveredInvitationEmail {
 }
 
 /** The disposable recipient mailbox is injected by the local API fixture. */
-export async function recipientInvitationLink(contact: string, since = 0): Promise<DeliveredInvitationEmail> {
+export async function recipientInvitationLink(contact: string, since = 0, excludeToken?: string): Promise<DeliveredInvitationEmail> {
 	const mailbox = process.env.EDAYA_TEST_OTP_FILE;
 	if (!mailbox)
 		throw new Error('Local recipient mailbox required');
@@ -20,7 +20,7 @@ export async function recipientInvitationLink(contact: string, since = 0): Promi
 			throw error;
 		});
 		const rows = contents.split('\n').filter(Boolean).map(line => JSON.parse(line));
-		const match = rows.findLast(row => row.channel === 'invitation_email' && row.destination === contact && row.deliveredAt >= since && typeof row.token === 'string');
+		const match = rows.findLast(row => row.channel === 'invitation_email' && row.destination === contact && row.deliveredAt >= since && typeof row.token === 'string' && (!excludeToken || row.token !== excludeToken));
 		if (match) {
 			return {
 				inviteUrl: match.inviteUrl,
@@ -33,6 +33,6 @@ export async function recipientInvitationLink(contact: string, since = 0): Promi
 	throw new Error('Invitation was not delivered to the local recipient mailbox');
 }
 
-export async function recipientInvitationCode(contact: string, since = 0): Promise<string> {
-	return (await recipientInvitationLink(contact, since)).token;
+export async function recipientInvitationCode(contact: string, since = 0, excludeToken?: string): Promise<string> {
+	return (await recipientInvitationLink(contact, since, excludeToken)).token;
 }

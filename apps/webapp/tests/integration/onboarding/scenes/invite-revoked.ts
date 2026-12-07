@@ -14,7 +14,7 @@ export async function runInviteRevoked(
 ): Promise<void> {
 	const email = uniqueOnboardingEmail();
 	const originalToken = await inviteStaffFromOwnerPage(ownerPage, base, email);
-	const { token } = await resendInvitationFromProfile(ownerPage, email);
+	const { token } = await resendInvitationFromProfile(ownerPage, email, originalToken);
 	if (!token || token === originalToken) {
 		throw new Error('Resend did not replace the previous invitation token');
 	}

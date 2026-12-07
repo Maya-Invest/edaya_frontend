@@ -81,7 +81,7 @@
 				<div class="flex flex-wrap gap-2">
 					{#if state.methodsError}
 						<Button variant="outline" onclick={() => state.loadPending()}>{$t('common.retry')}</Button>
-					{:else if !state.methodsLoading && !state.canInvite}
+					{:else if !state.pendingLoading && !state.methodsLoading && !state.canInvite}
 						<p role="status" class="text-sm text-muted-foreground">{$t('notificationTemplates.methodUnavailable')}</p>
 					{/if}
 					{#if linkStatus === 'not_linked'}

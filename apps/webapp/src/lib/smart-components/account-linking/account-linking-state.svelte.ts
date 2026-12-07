@@ -28,6 +28,7 @@ export class AccountLinkingState {
     private historyRequest = 0;
     phoneMethods = $state<('sms' | 'whatsapp')[]>([]);
     methodsLoading = $state(false);
+    pendingLoading = $state(false);
     methodsError = $state(false);
     emailEnabled = $state(true);
     eligible = $state(true);
@@ -56,7 +57,7 @@ export class AccountLinkingState {
     };
 
     get canInvite() {
-        return !this.methodsLoading && !this.methodsError && (this.emailEnabled || this.phoneMethods.length > 0);
+        return !this.pendingLoading && !this.methodsLoading && !this.methodsError && (this.emailEnabled || this.phoneMethods.length > 0);
     }
 
     openDelivery = (action: 'send' | 'resend') => {
@@ -157,20 +158,28 @@ export class AccountLinkingState {
         this.deliveryOpen = false;
         this.phoneMethods = [];
         this.pendingDelivery = null;
+        this.pendingLoading = false;
         if (subjectId)
             return;
+        this.pendingLoading = true;
         if (hasPermission('ACCESS_CONTROL_MANAGE')) {
             this.methodsLoading = true;
             this.methodsError = false;
             void this.loadMethods(generation);
         }
-        const invitation = await fetchPendingAccountInvitation(kind, targetId);
-        if (generation === this.generation) {
-            this.serverPendingId = invitation?.id ?? null;
-            this.requiresReissue = invitation?.status === 'reissue_required';
-            this.pendingOverride = this.serverPendingId;
-            if (invitation)
-                this.pendingDelivery = { method: invitation.contactChannel === 'phone' ? invitation.phoneMethod ?? 'sms' : 'email', address: invitation.contactValue };
+        try {
+            const invitation = await fetchPendingAccountInvitation(kind, targetId);
+            if (generation === this.generation) {
+                this.serverPendingId = invitation?.id ?? null;
+                this.requiresReissue = invitation?.status === 'reissue_required';
+                this.pendingOverride = this.serverPendingId;
+                if (invitation)
+                    this.pendingDelivery = { method: invitation.contactChannel === 'phone' ? invitation.phoneMethod ?? 'sms' : 'email', address: invitation.contactValue };
+            }
+        }
+        finally {
+            if (generation === this.generation)
+                this.pendingLoading = false;
         }
     }
 

@@ -123,6 +123,25 @@ describe('account invitation workflow ownership', () => {
 		state.openDelivery('send');
 		expect(state.deliveryOpen).toBe(false);
 	});
+	test('blocks opening the invitation dialog while pending invitation lookup is loading', async () => {
+		const pending = deferred<{ id: string; contactChannel: 'email'; contactValue: string } | null>();
+		load = () => pending.promise;
+		const state = new AccountLinkingState(() => target('staff'));
+		const loading = state.loadPending();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(state.methodsLoading).toBe(false);
+		expect(state.pendingLoading).toBe(true);
+		expect(state.canInvite).toBe(false);
+		state.openDelivery('send');
+		expect(state.deliveryOpen).toBe(false);
+		pending.resolve({ id: 'pending-1', contactChannel: 'email', contactValue: 's•••@example.test' });
+		await loading;
+		expect(state.pendingLoading).toBe(false);
+		expect(state.canInvite).toBe(true);
+		expect(state.linkStatus).toBe('pending');
+		expect(state.pendingDelivery).toEqual({ method: 'email', address: 's•••@example.test' });
+	});
 	test('does not apply a successful write to a newly selected actor', async () => {
 		let current = target('first'); const write = deferred<{ invitationId: string; maskedDestination: string } | null>(); mutation = () => write.promise;
 		const state = new AccountLinkingState(() => current); await state.loadPending();
