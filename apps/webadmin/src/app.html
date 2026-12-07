@@ -1,9 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// Match createTheme before CSS loads. Keep the existing color mode preference.
+			try {
+				const root = document.documentElement.dataset;
+				const saved = localStorage.getItem('edaya-admin-theme');
+				const palette = localStorage.getItem('edaya-admin-palette');
+				root.mode = saved === 'light' || saved === 'dark' ? saved : 'system';
+				root.palette = palette === 'default' ? 'default' : 'edaya';
+				const mode = root.mode === 'system'
+					? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+					: root.mode;
+				root.theme = root.palette === 'edaya' ? 'edaya-' + mode : mode;
+			} catch {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

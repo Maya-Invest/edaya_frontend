@@ -14,7 +14,7 @@ import { appGoto } from '$lib/navigation/app-navigation';
 import { RouteVersionSnapshot } from '$lib/navigation/route-version-snapshot';
 import { resolvePageLoad } from '$lib/queries/page-status';
 import { getContext, setContext } from 'svelte';
-import { addAnnouncementTargetOnPage, createAnnouncementOnPage, deleteAnnouncementOnPage, publishAnnouncementOnPage, removeAnnouncementTargetOnPage, updateAnnouncementOnPage } from './lib/announcement-detail-mutations';
+import { addAnnouncementTargetOnPage, archiveAnnouncementOnPage, createAnnouncementOnPage, deleteAnnouncementOnPage, publishAnnouncementOnPage, removeAnnouncementTargetOnPage, updateAnnouncementOnPage } from './lib/announcement-detail-mutations';
 import { announcementDetailIdFromUrl } from './lib/announcement-selectors';
 import { ensureAnnouncementDrawerSelection, loadAnnouncementsSlice, querySchoolAnnouncementsPage } from './lib/announcements-queries';
 
@@ -184,6 +184,13 @@ export class AnnouncementsPageState {
         ...infer R,
     ] ? R : never) {
         return publishAnnouncementOnPage(this, ...args);
+    }
+
+    archiveAnnouncement(...args: Parameters<typeof archiveAnnouncementOnPage> extends [
+        AnnouncementsPageState,
+        ...infer R,
+    ] ? R : never) {
+        return archiveAnnouncementOnPage(this, ...args);
     }
 
     deleteAnnouncement(...args: Parameters<typeof deleteAnnouncementOnPage> extends [

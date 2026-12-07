@@ -84,9 +84,7 @@
 			return $t('value.notProvided');
 		if (row.designation === 'absent' || row.designation === 'exempt')
 			return $t(`marks.${row.designation}`);
-		if (row.originalEntry?.kind === 'mention')
-			return `${row.originalEntry.code} · ${row.originalEntry.label}`;
-		if (row.originalEntry?.kind === 'numeric')
+		if (row.originalEntry)
 			return `${row.originalEntry.value} / ${row.originalEntry.maximum}`;
 		return row.score != null ? `${row.score} · ${$t('reportCards.contextUnavailable')}` : $t('dataState.unavailable');
 	}
@@ -167,6 +165,23 @@
 				busy = false;
 		}
 	}
+	async function submitMarks() {
+		if (busy || !review || !review.allowedActions.submit || changed.length > 0)
+			return;
+		busy = true;
+		try {
+			const snapshot = structuredClone($state.snapshot(review));
+			const ok = await owner.reviewMarks('submit', { snapshot, scope });
+			if (ok && mounted) {
+				completed = true;
+				open = false;
+			}
+		}
+		finally {
+			if (mounted)
+				busy = false;
+		}
+	}
 </script>
 
 <FormModal presentation="task" bind:open {dirty} {busy} title={$t(correction ? 'marks.requestCorrection' : 'gradeTask.title')} onSubmit={submit}
@@ -209,6 +224,16 @@
 	{#snippet footer({ close, submit, busy, submitDisabled })}
 		<Button variant="outline" onclick={close}>{$t('common.close')}</Button>
 		{#if verification}<Button variant="outline" onclick={refreshContext} disabled={busy}>{$t('gradeTask.refresh')}</Button>{/if}
+		{#if !correction && review?.assessment.marksStatus === 'draft' && authorized && !changed.length}
+			<Button
+				variant="outline"
+				onclick={() => void submitMarks()}
+				disabled={busy || !review.allowedActions.submit}
+				title={review.allowedActions.submit ? undefined : $t('marks.incomplete', { count: String(review.missingStudentIds.length) })}
+			>
+				{$t('marks.submit')}
+			</Button>
+		{/if}
 		<Button onclick={submit} aria-busy={busy} pendingLabel={$t('form.saving')} disabled={busy || submitDisabled}>{correction ? $t('marks.requestCorrection') : $t('gradeGrid.save', { count: changed.length })}</Button>
 	{/snippet}
 </FormModal>

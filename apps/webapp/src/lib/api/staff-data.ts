@@ -11,7 +11,6 @@ import {
 	uniqueIds,
 } from '$lib/api/entity-list-filters';
 import { safeOptionalEntityList } from '$lib/api/safe-entity-access';
-import { isStaffProfileRole } from '$lib/staff/staff-profile-roles';
 import { ApiError } from '@maya-invest/edaya-api-client';
 
 type SchoolClient = ReturnType<typeof getBrowserSchoolClient>;
@@ -31,8 +30,9 @@ export function mapStaffRole(
 	if (ownerSubjectId && member.subjectId === ownerSubjectId) {
 		return 'owner';
 	}
-	if (isStaffProfileRole(member.profileRole)) {
-		return member.profileRole;
+	const trimmed = member.profileRole?.trim();
+	if (trimmed) {
+		return trimmed;
 	}
 	return 'staff';
 }

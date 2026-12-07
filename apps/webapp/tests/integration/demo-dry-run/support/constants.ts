@@ -1,6 +1,3 @@
-/** demo-ci seeded activity — asserts list row render (not just page shell). */
-export const DEMO_ACTIVITY_NAME = /Club Robotique|Chorale scolaire/i;
-
 /** Browser extension / devtools noise — do not fail the run. */
 export const IGNORED_BROWSER_ERROR =
 	/contentscript|ObjectMultiplex|MaxListenersExceededWarning|chrome-extension/i;
@@ -26,7 +23,6 @@ export const TEACHER_ID = 'ci-t1';
 export const STAFF_ID = 'ci-st3';
 export const GUARDIAN_ID = 'ci-g1';
 export const BILLING_ID = 'ci-enr-60';
-export const ACTIVITY_ID = 'ci-act-robot';
 export const FAMILY_FEEDBACK_CAMPAIGN = /1 campagnes?|1 campaigns?|Brouillon|Draft|Touré|Mathématiques|Confidentiel/i;
 export const ATTENDANCE_EXPORT_NAME = /PDF feuille d['’]appel|Attendance sheet PDF|export|exporter/i;
 

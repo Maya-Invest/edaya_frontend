@@ -14,7 +14,7 @@ export async function exerciseTimetable(page: Page, base: string, classId: strin
 		for (let offset = 0; offset < 10_000; offset += 100) {
 			const response = await apiFetch(page, base, '/core/entities/lesson-sessions/list', {
 				method: 'POST',
-				data: { academicYearId: year, timetableGenerated: true, $limit: 100, $offset: offset, $orderBy: [{ field: 'id', direction: 'asc' }] },
+				data: { timetableGenerated: true, $limit: 100, $offset: offset, $orderBy: [{ field: 'id', direction: 'asc' }] },
 				academicYearId: year,
 			});
 			assert(response.ok(), `Timetable read HTTP ${response.status()}`);

@@ -94,6 +94,12 @@
 	const directoryColumns = new DirectoryColumnsState('student');
 	const columns = $derived<ListEntityTableColumn[]>([
 		{
+			key: 'identifier',
+			label: $t('profile.identifier'),
+			span: 2,
+			card: { zone: 'body', showLabel: true },
+		},
+		{
 			key: 'name',
 			label: $t('students.student'),
 			span: 3,
@@ -110,7 +116,7 @@
 		{
 			key: 'average',
 			label: $t('students.average'),
-			span: 2,
+			span: 1,
 			sortable: true,
 			card: { zone: 'footer', showLabel: true },
 		},
@@ -124,13 +130,13 @@
 		{
 			key: 'status',
 			label: $t('students.status'),
-			span: 2,
+			span: 1,
 			spanInSelectionMode: 1,
 			sortable: true,
 			card: { zone: 'footer', showLabel: true },
 		},
 		{ key: 'actions', label: '', span: 1, required: true },
-		...directoryColumns.columns(listVisible).filter(extra => !['name', 'class', 'average', 'attendance', 'status', 'actions'].includes(extra.key)),
+		...directoryColumns.columns(listVisible).filter(extra => !['identifier', 'name', 'class', 'average', 'attendance', 'status', 'actions'].includes(extra.key)),
 	]);
 	const statusStyle: Record<Student['status'], string> = {
 		graduated: 'bg-secondary text-foreground/70',
@@ -308,9 +314,11 @@
 			onRowClick={onSelect}
 		>
 
-			{#snippet cell(student, column, ctx)}
+			{#snippet cell(student, column)}
 				{@const classGroup = classes.find(entry => entry.id === student.classId)}
-				{#if column.key === 'name'}
+				{#if column.key === 'identifier'}
+					<div class="col-span-2 truncate font-mono text-xs text-muted-foreground">{student.identifier || '-'}</div>
+				{:else if column.key === 'name'}
 					<div class="col-span-3 flex items-center gap-3">
 						<PersonAvatar
 							name={student.name}
@@ -327,8 +335,8 @@
 				{:else if column.key === 'class'}
 					<div class="col-span-2 text-sm text-foreground/80">{classGroup?.name}</div>
 				{:else if column.key === 'average'}
-					<div class="col-span-2 font-sans text-base font-semibold tabular-nums">
-						{student.gradesAvailable === false ? '—' : student.average.toFixed(2)}
+					<div class="col-span-1 font-sans text-base font-semibold tabular-nums">
+						{student.gradesAvailable === false ? '-' : student.average.toFixed(2)}
 					</div>
 				{:else if column.key === 'attendance'}
 					<div class="col-span-2">
@@ -342,7 +350,7 @@
 						{/if}
 					</div>
 				{:else if column.key === 'status'}
-					<div class={cn(ctx.selectionMode ? 'col-span-1' : 'col-span-2', 'flex flex-wrap items-center gap-1')}>
+					<div class="col-span-1 flex flex-wrap items-center gap-1">
 						<span
 							class={cn(
 								'rounded-full px-2 py-0.5 text-[10px] font-medium',
@@ -404,7 +412,9 @@
 		>
 			{#snippet field(student, columnKey)}
 				{@const classGroup = classes.find(entry => entry.id === student.classId)}
-				{#if columnKey === 'name'}
+				{#if columnKey === 'identifier'}
+					<span class="font-mono text-xs text-muted-foreground">{student.identifier || '-'}</span>
+				{:else if columnKey === 'name'}
 					<div class="flex items-center gap-3">
 						<PersonAvatar
 							name={student.name}

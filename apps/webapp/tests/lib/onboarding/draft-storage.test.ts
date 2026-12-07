@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'bun:test';
+import { prepareCreationDraft } from '$lib/onboarding/creation-admission';
 import {
 	createEmptyDraft,
 	draftStorageKey,
 	loadDraft,
 	saveDraft,
 } from '$lib/onboarding/draft-storage';
+import { buildProvisionPayload } from '$lib/onboarding/provision-payload';
+import { describe, expect, it } from 'bun:test';
 
 describe('draft-storage', () => {
 	it('round-trips draft data through sessionStorage', () => {
@@ -28,7 +30,7 @@ describe('draft-storage', () => {
 		try {
 			const authUserId = 'user-123';
 			const draft = createEmptyDraft();
-			expect(draft.school.country).toBe("Côte d'Ivoire");
+			expect(draft.school.country).toBe('Côte d\'Ivoire');
 			expect(draft.school.timezone).toBe('Africa/Abidjan');
 			expect(draft.school.shortName).toBe('');
 			draft.school.name = 'Collège Test';
@@ -46,6 +48,19 @@ describe('draft-storage', () => {
 			expect(loaded?.staffInvites[0]?.identifier).toBe('STAFF-002');
 			expect(loaded?.maxReachedStep).toBe(2);
 			expect(storage.has(draftStorageKey(authUserId))).toBe(true);
+			prepareCreationDraft(authUserId, 'invitation-one');
+			const invited = loadDraft(authUserId)!;
+			expect(invited.school.name).toBe('');
+			expect(invited.creationInvitationId).toBe('invitation-one');
+			invited.school.name = 'In progress';
+			saveDraft(authUserId, invited);
+			prepareCreationDraft(authUserId, 'invitation-one');
+			expect(loadDraft(authUserId)?.school.name).toBe('In progress');
+			prepareCreationDraft(authUserId, 'invitation-two');
+			expect(loadDraft(authUserId)?.school.name).toBe('');
+			const ready = loadDraft(authUserId)!;
+			ready.structure.dataset = { id: 'ci-general-secondary', version: '1.0.0' };
+			expect(buildProvisionPayload(ready).creationInvitationId).toBe('invitation-two');
 		}
 		finally {
 			Object.defineProperty(globalThis, 'sessionStorage', {
@@ -96,7 +111,7 @@ describe('draft-storage', () => {
 				school: {
 					name: 'Lycée Test',
 					city: 'Abidjan',
-					country: "Côte d'Ivoire",
+					country: 'Côte d\'Ivoire',
 					timezone: 'Africa/Abidjan',
 					academicYearLabel: '2025 — 2026',
 					academicYearStart: '2025-09-01',
@@ -142,20 +157,20 @@ describe('draft-storage', () => {
 		}
 	});
 
- it('migrates a v7 review draft without requiring obsolete mappings', () => {
-  const draft = createEmptyDraft();
-  const legacy = {...draft, version: 7, maxReachedStep: 4, structureStepSubmitted: true,
-   structure: {models: ['college'], disciplineMappings: [], levels: [{gradeLevelId: 'ci-college:6EME', classCount: 2, capacity: 35, classNamingMode: 'alphabetical' as const}]}};
-  const original = globalThis.sessionStorage;
-  Object.defineProperty(globalThis, 'sessionStorage', {configurable: true, value: {getItem: () => JSON.stringify(legacy)}});
-  try {
-   const loaded = loadDraft('legacy-user')!;
-   expect(loaded.version).toBe(8);
-   expect(loaded.maxReachedStep).toBe(4);
-   expect(loaded.structureStepSubmitted).toBe(true);
-   expect(loaded.structure).toEqual({dataset: {id: 'ci-general-secondary', version: '1.0.0'}, templates: ['ci-college'], levels: legacy.structure.levels});
-  } finally { Object.defineProperty(globalThis, 'sessionStorage', {configurable: true, value: original}); }
- });
+	it('migrates a v7 review draft without requiring obsolete mappings', () => {
+		const draft = createEmptyDraft();
+		const legacy = { ...draft, version: 7, maxReachedStep: 4, structureStepSubmitted: true, structure: { models: ['college'], disciplineMappings: [], levels: [{ gradeLevelId: 'ci-college:6EME', classCount: 2, capacity: 35, classNamingMode: 'alphabetical' as const }] } };
+		const original = globalThis.sessionStorage;
+		Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => JSON.stringify(legacy) } });
+		try {
+			const loaded = loadDraft('legacy-user')!;
+			expect(loaded.version).toBe(8);
+			expect(loaded.maxReachedStep).toBe(4);
+			expect(loaded.structureStepSubmitted).toBe(true);
+			expect(loaded.structure).toEqual({ dataset: { id: 'ci-general-secondary', version: '1.0.0' }, templates: ['ci-college'], levels: legacy.structure.levels });
+		}
+		finally { Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: original }); }
+	});
 
 	it('preserves unsupported countries without substituting another country', () => {
 		const storage = new Map<string, string>([
@@ -197,7 +212,7 @@ describe('draft-storage', () => {
 
 		try {
 			const loaded = loadDraft('user-fr');
-			expect(loaded?.school.country).toBe("France");
+			expect(loaded?.school.country).toBe('France');
 			expect(loaded?.school.timezone).toBe('Europe/Paris');
 		}
 		finally {
@@ -222,7 +237,7 @@ describe('draft-storage', () => {
 				school: {
 					name: 'Collège Test',
 					city: 'Abidjan',
-					country: "Côte d'Ivoire",
+					country: 'Côte d\'Ivoire',
 					timezone: 'Africa/Abidjan',
 					academicYearLabel: 'anneeteny',
 					academicYearStart: '2026-09-01',

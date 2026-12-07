@@ -9,9 +9,7 @@ export interface PermissionContext {
 	gradeLevelId?: string;
 	subjectId?: string;
 	studentId?: string;
-	activityId?: string;
 	lessonSessionId?: string;
-	activitySessionId?: string;
 	assessmentId?: string;
 	academicYearId?: string;
 	schoolId?: string;
@@ -25,7 +23,6 @@ function matchesScope(scope: AuthorityScope, ctx: PermissionContext): boolean {
 			case 'class_group': return Boolean(ctx.classId);
 			case 'grade_level': return Boolean(ctx.gradeLevelId);
 			case 'subject': return Boolean(ctx.gradeLevelId || ctx.subjectId);
-			case 'activity': return Boolean(ctx.activityId);
 			case 'student': return Boolean(ctx.studentId);
 		}
 	}
@@ -36,14 +33,9 @@ function matchesScope(scope: AuthorityScope, ctx: PermissionContext): boolean {
 			&& (!scope.classGroupId || ctx.classId === scope.classGroupId)
 			&& (!ctx.gradeLevelId || ctx.gradeLevelId === scope.gradeLevelId)
 			&& (ctx.subjectId ? scope.subjectId ? ctx.subjectId === scope.subjectId : ctx.gradeLevelId === scope.gradeLevelId : Boolean(ctx.gradeLevelId));
-		case 'activity': return Boolean(ctx.activityId || ctx.classId)
-			&& (!scope.activityId || ctx.activityId === scope.activityId)
-			&& (!scope.classGroupId || ctx.classId === scope.classGroupId);
 		case 'student': return ctx.studentId === scope.studentId;
 		case 'lesson_session': return ctx.lessonSessionId === scope.lessonSessionId
 			&& (!ctx.classId || ctx.classId === scope.classGroupId) && (!ctx.subject || ctx.subject === scope.classSubjectId);
-		case 'activity_session': return ctx.activitySessionId === scope.activitySessionId
-			&& (!ctx.classId || ctx.classId === scope.classGroupId) && (!ctx.activityId || ctx.activityId === scope.activityId);
 		case 'assessment': return ctx.assessmentId === scope.assessmentId
 			&& (!ctx.classId || ctx.classId === scope.classGroupId) && (!ctx.subject || ctx.subject === scope.classSubjectId);
 	}
@@ -56,7 +48,7 @@ export function checkPermission(
 	ctx: PermissionContext = {},
 ): boolean {
 	const now = Date.now();
-	const hasResource = Boolean(ctx.classId || ctx.subject || ctx.gradeLevelId || ctx.subjectId || ctx.studentId || ctx.activityId || ctx.lessonSessionId || ctx.activitySessionId || ctx.assessmentId);
+	const hasResource = Boolean(ctx.classId || ctx.subject || ctx.gradeLevelId || ctx.subjectId || ctx.studentId || ctx.lessonSessionId || ctx.assessmentId);
 	return grants?.some(grant => grant.permission === permission
 		&& (!ctx.academicYearId || !grant.academicYearId || grant.academicYearId === ctx.academicYearId)
 		&& (!grant.startsAt || Date.parse(grant.startsAt) <= now)

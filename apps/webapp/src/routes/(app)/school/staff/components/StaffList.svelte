@@ -22,6 +22,7 @@
 	import { bindUrlModal, createUrlSyncedModals } from '$lib/modal/modal-state.svelte';
 	import { DirectoryColumnsState } from '$lib/smart-components/directory-columns/directory-columns-state.svelte';
 	import DirectoryColumnData from '$lib/smart-components/directory-columns/DirectoryColumnData.svelte';
+	import { formatStaffRoleLabel } from '$lib/staff/staff-profile-roles';
 	import { cn } from '$lib/utils';
 	import { cycleStaffListSort, staffListUsesFullRoster } from '../lib/staff-list-filters';
 	import { getStaffPageState, SCHOOL_STAFF_PAGE_SIZE } from '../staff-page.svelte';
@@ -190,7 +191,7 @@
 					<span
 						class="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground/80"
 					>
-						{$t(`staff.role.${member.role}`)}
+						{formatStaffRoleLabel(member.role, $t)}
 					</span>
 				</div>
 			{:else if column.key === 'classes'}

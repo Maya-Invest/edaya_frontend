@@ -16,14 +16,15 @@
 	import RowActionMenuItem from '$lib/components/ui/RowActionMenuItem.svelte';
 	import { detailHref } from '$lib/detail-hrefs';
 	import { t } from '$lib/i18n';
-	import { Pencil, RotateCcw } from '$lib/icons';
+	import { Pencil } from '$lib/icons';
 	import { exportMatchingList } from '$lib/list/list-csv-export';
 	import { ListFiltersState } from '$lib/list/list-filters-state.svelte';
 	import { writeModalSurface } from '$lib/modal/modal-url';
 	import { appGoto } from '$lib/navigation/app-navigation';
 	import {
-		listChannelsForTemplateKey,
 		enabledChannelsForTemplateKey,
+		gatedChannelsForTemplateKey,
+		listChannelsForTemplateKey,
 		NOTIFICATION_TEMPLATE_CATEGORIES,
 	} from '$lib/notification-templates/catalog';
 	import { SvelteURL } from 'svelte/reactivity';
@@ -31,6 +32,7 @@
 	import { matchesNotificationTemplate, notificationListFilters } from '../lib/notifications-list-filters';
 	import { getNotificationModals } from '../notifications-modals.svelte';
 	import { getNotificationsPageState } from '../notifications-page.svelte';
+	import NotificationAvailabilityPanel from './NotificationAvailabilityPanel.svelte';
 
 	const {
 		selectedKey,
@@ -42,7 +44,7 @@
 
 	const notificationsPage = getNotificationsPageState();
 	const modals = getNotificationModals();
-	const document = $derived(notificationsPage.document);
+	const settings = $derived(notificationsPage.settings);
 
 	const collectionFilters = new ListFiltersState({
 		getUrl: () => $page.url,
@@ -52,7 +54,7 @@
 	$effect(() => collectionFilters.hydrate(notificationListFilters.read($page.url)));
 	const groups = $derived(NOTIFICATION_TEMPLATE_CATEGORIES.map(category => ({
 		...category,
-		keys: category.keys.filter(key => matchesNotificationTemplate(key, $t(`notificationTemplates.keys.${key}`), document, collectionFilters.values)),
+		keys: category.keys.filter(key => matchesNotificationTemplate(key, $t(`notificationTemplates.keys.${key}`), settings, collectionFilters.values)),
 	})));
 	const matchingCount = $derived(groups.reduce((count, group) => count + group.keys.length, 0));
 	const columns = $derived([
@@ -71,6 +73,14 @@
 		return listChannelsForTemplateKey(key)
 			.map((channel: NotificationSendChannel) => get(t)(`notificationTemplates.channel.${channel}`))
 			.join(' · ');
+	}
+
+	/** `on`, `off` or empty (not switchable for this event), for the CSV export. */
+	function switchState(key: NotificationTemplateKey, channel: 'email' | 'push' | 'sms'): string {
+		if (!gatedChannelsForTemplateKey(key).includes(channel))
+			return '';
+		const enabled = enabledChannelsForTemplateKey(settings, key);
+		return get(t)(enabled?.includes(channel) ? 'notificationTemplates.flagOn' : 'notificationTemplates.flagOff');
 	}
 </script>
 
@@ -92,21 +102,12 @@
 					...(['in_app', 'email', 'push', 'sms'] as const).map(channel => ({ value: channel, label: $t(`notificationTemplates.channel.${channel}`) })),
 				]} onchange={channel => collectionFilters.patchImmediate({ channel })} />
 			</label>
-			<p class="text-xs text-muted-foreground">{$t('notificationTemplates.configurationUnavailable')}</p>
 		{/snippet}
 		{#snippet primary()}
 			<PermissionGate permission="SCHOOL_LIFECYCLE_MANAGE">
 				{#snippet children({ disabled })}
-					<Button
-						size="sm"
-						variant="outline"
-
-						disabled={disabled || !document}
-						onclick={() => modals.open('reset-all')}
-					>
-						<RotateCcw class="mr-1 h-4 w-4" />
-						{$t('notificationTemplates.resetAll')}
-					</Button>
+					<Button size="sm" variant="outline" disabled={disabled || !settings} onclick={() => modals.open('school-language')}>{$t('notificationTemplates.schoolLanguage')}</Button>
+					<Button size="sm" variant="outline" disabled={disabled || !settings} onclick={() => modals.open('phone-policy')}>{$t('notificationTemplates.phonePolicy')}</Button>
 				{/snippet}
 			</PermissionGate>
 		{/snippet}
@@ -115,13 +116,16 @@
 				<ListMoreMenu
 					exportOnly
 					onExport={() => void exportMatchingList({
-						filename: 'notification-templates.csv',
-						headers: ['category', 'name', 'key', 'channels'],
+						filename: 'notification-settings.csv',
+						headers: ['category', 'name', 'key', 'channels', 'email', 'push', 'phone'],
 						loadAll: async () => groups.flatMap(category => category.keys.map(key => [
 							get(t)(`notificationTemplates.categories.${category.key}`),
 							get(t)(`notificationTemplates.keys.${key}`),
 							key,
 							channelLabel(key),
+							switchState(key, 'email'),
+							switchState(key, 'push'),
+							switchState(key, 'sms'),
 						])),
 					})}
 				/>
@@ -130,7 +134,9 @@
 	</ListPageHeader>
 
 	<PermissionGate permission="SCHOOL_LIFECYCLE_MANAGE">
-		<p class="mb-6 max-w-3xl text-sm text-muted-foreground">{$t('notificationTemplates.intro')}</p>
+		<p class="mb-2 max-w-3xl text-sm text-muted-foreground">{$t('notificationTemplates.intro')}</p>
+		{#if settings}<p class="mb-6 text-sm">{$t('notificationTemplates.schoolLanguage')}: <span class="font-medium">{$t(`notificationTemplates.language.${settings.defaultLocale}`)}</span></p>{/if}
+		<NotificationAvailabilityPanel />
 		<div class="space-y-6">
 			{#each groups as category (category.key)}
 				{#if category.keys.length}
@@ -142,15 +148,15 @@
 								{#if fieldKey === 'name'}
 									<p class="break-words text-sm font-semibold">{$t(`notificationTemplates.keys.${row.key}`)}</p>
 								{:else if fieldKey === 'channels'}
-									{@const channels = enabledChannelsForTemplateKey(document, row.key)}
-									<span>{channels ? channels.map(channel => $t(`notificationTemplates.channel.${channel}`)).join(' · ') : $t('dataState.unavailable')}</span>
+									<span>{channelLabel(row.key)}</span>
 								{:else}
-									<span>{$t('dataState.unavailable')}</span>
+									{@const channels = enabledChannelsForTemplateKey(settings, row.key)}
+									<span>{channels ? channels.map(channel => $t(`notificationTemplates.channel.${channel}`)).join(' · ') : $t('dataState.unavailable')}</span>
 								{/if}
 							{/snippet}
 							{#snippet actions(row)}
 								<RowActionMenu label={`${$t('list.rowActions')} · ${$t(`notificationTemplates.keys.${row.key}`)}`}>
-									<RowActionMenuItem disabled={!document} onclick={() => openEdit(row.key)}>
+									<RowActionMenuItem disabled={!settings} onclick={() => openEdit(row.key)}>
 										<Pencil class="h-4 w-4" />{$t('common.edit')}
 									</RowActionMenuItem>
 								</RowActionMenu>

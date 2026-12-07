@@ -1,6 +1,5 @@
 import type { Crud } from '$lib/components/school/shared/drawer-constants';
 import type {
-	Activity,
 	Announcement,
 	AbsenceRecord,
 	AssessmentResultRow,
@@ -134,10 +133,6 @@ export function seedDeadlinesCollection(
 
 export function seedIncidentsCollection(existing: readonly Incident[], incidents: readonly Incident[]): Incident[] {
 	return mergeById(existing, incidents);
-}
-
-export function seedActivitiesCollection(existing: readonly Activity[], activities: readonly Activity[]): Activity[] {
-	return mergeById(existing, activities);
 }
 
 export function seedAnnouncementsCollection(

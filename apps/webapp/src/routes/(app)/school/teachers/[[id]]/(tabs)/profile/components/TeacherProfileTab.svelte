@@ -86,7 +86,7 @@
 		kind="teacher"
 		targetId={teacher.id}
 		subjectId={teacher.subjectId}
-		contactEmail={teacher.email}
+		contactEmail={teacher.email} contactPhone={teacher.phone}
 		displayName={teacher.name}
 	/>
 	{#if teacher.subjectId && teacher.isActive}

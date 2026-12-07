@@ -1,7 +1,6 @@
 import type { FamilyFeedbackCampaign } from '$lib/api/family-feedback-types';
 import type { ReportCardResult } from '$lib/types/report-cards';
 import type {
-	Activity,
 	Announcement,
 	AttendanceDay,
 	ClassNode,
@@ -32,7 +31,6 @@ export type DrawerItem
 		| { kind: 'schoolYearEvent'; data: SchoolYearEvent }
 		| { kind: 'incident'; data: Incident }
 		| { kind: 'level'; data: { label: string; subtitle: string; items: Subject[] } }
-		| { kind: 'activity'; data: Activity }
 		| { kind: 'announcement'; data: Announcement }
 		| { kind: 'familyFeedback'; data: FamilyFeedbackCampaign }
 		| { kind: 'reportCardResult'; data: ReportCardResult }

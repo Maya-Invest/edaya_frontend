@@ -22,7 +22,7 @@ import {
 export type TimetableGenerationOptions = components['schemas']['TimetableGenerationOptions'];
 export type { TimetablePageSlice };
 
-const TIMETABLE_VERSION_FAMILIES = ['planning', 'school', 'periodDefinitions', 'enrollments', 'staff', 'students', 'guardians', 'subjects', 'activities', 'schoolYearEvents', 'teachers', 'teacherUnavailabilities'] as const satisfies readonly EntityVersionKey[];
+const TIMETABLE_VERSION_FAMILIES = ['planning', 'school', 'periodDefinitions', 'enrollments', 'staff', 'students', 'guardians', 'subjects', 'schoolYearEvents', 'teachers', 'teacherUnavailabilities'] as const satisfies readonly EntityVersionKey[];
 const KEY = Symbol('timetable-page-state');
 
 export class TimetablePageState {
@@ -100,10 +100,6 @@ export class TimetablePageState {
 
 	get subjects() {
 		return this.slice?.classId === this.classId ? this.slice.subjects : [];
-	}
-
-	get activities() {
-		return this.slice?.classId === this.classId ? this.slice.activities : [];
 	}
 
 	get schoolYearEvents() {

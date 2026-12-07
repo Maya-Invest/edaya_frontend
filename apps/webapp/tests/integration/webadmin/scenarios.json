@@ -1,6 +1,47 @@
 [
-  { "id": "webadmin.navigation.overview", "route": "/", "heading": "Overview", "placeholder": "Internal console for EDaya platform operators." },
-  { "id": "webadmin.navigation.tenants", "route": "/tenants", "heading": "Tenants", "placeholder": "Tenant directory and onboarding workflows are not connected yet." },
-  { "id": "webadmin.navigation.users", "route": "/users", "heading": "Users", "placeholder": "Platform operator accounts and role management will be implemented here." },
-  { "id": "webadmin.navigation.billing", "route": "/billing", "heading": "Billing", "placeholder": "Subscription plans, invoices, and usage metrics will be surfaced in this section." }
+  {
+    "id": "bootstrap-login-directory-deep-link-refresh"
+  },
+  {
+    "id": "operator-create-through-admin"
+  },
+  {
+    "id": "system-settings-revision-and-spark-block"
+  },
+  {
+    "id": "organization-membership-school-suspension-reactivation"
+  },
+  {
+    "id": "email-only-creation-invitation-and-revocation"
+  },
+  {
+    "id": "integration-create-edit-rotate-revoke-secret-hygiene"
+  },
+  {
+    "id": "support-internal-note-and-owner-consent-required"
+  },
+  {
+    "id": "account-diagnostics-session-revocation-audit"
+  },
+  {
+    "id": "invited-school-onboarding-preferences-accepted-transfer"
+  },
+  {
+    "id": "owner-consent-read-revoke-and-suspended-support"
+  },
+  {
+    "id": "audited-notification-api-without-school-context"
+  },
+  {
+    "id": "app-granted-operator-mobile-permission-gate"
+  },
+  {
+    "id": "deactivated-operator-denied"
+  },
+  {
+    "id": "non-operator-denied"
+  },
+  {
+    "id": "required-mfa-enrollment-and-recovery"
+  }
 ]

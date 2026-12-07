@@ -32,9 +32,9 @@ function preferredPeriodDates(
 	}
 
 	if (index === 0) {
-		return { start: yearStart, end: `${startYear}-12-19` };
+		return { start: yearStart, end: `${endYear}-01-31` };
 	}
-	return { start: `${endYear}-01-05`, end: yearEnd };
+	return { start: `${endYear}-02-01`, end: yearEnd };
 }
 
 /** Keep the usual school breaks when they fit; otherwise split the selected year. */
@@ -110,4 +110,26 @@ export function setPeriodType(
 		periodType: type,
 		periods: createInitialPeriods(type, school.academicYearStart, school.academicYearEnd),
 	};
+}
+
+/** Recalculate periods that still match the previous template bounds when academic year dates change. */
+export function recalculatePeriodsForYearBounds(
+	school: OnboardingSchoolDraft,
+	previousStart: string,
+	previousEnd: string,
+): OnboardingSchoolDraft {
+	if (!school.academicYearStart || !school.academicYearEnd || school.academicYearStart > school.academicYearEnd) {
+		return school;
+	}
+	const updated = school.periods.map((period, index) => {
+		const prevTemplate = periodTemplateDates(school.periodType, index, previousStart, previousEnd);
+		const isUntouched = (!period.start && !period.end)
+			|| (period.start === prevTemplate.start && period.end === prevTemplate.end);
+		if (!isUntouched) {
+			return period;
+		}
+		const nextTemplate = periodTemplateDates(school.periodType, index, school.academicYearStart, school.academicYearEnd);
+		return { ...period, start: nextTemplate.start, end: nextTemplate.end };
+	});
+	return { ...school, periods: updated };
 }

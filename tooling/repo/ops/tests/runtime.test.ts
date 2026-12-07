@@ -72,6 +72,7 @@ test('moving the source branch cannot change a detached backend input', async ()
     await expect(verifyBackend(directory, advanced)).rejects.toThrow('differs')
     writeFileSync(resolve(directory, 'contract.json'), '{"changed":true}')
     await expect(verifyBackend(directory, pinned)).rejects.toThrow()
+    await verifyBackend(directory, pinned, { allowModified: true })
   }
   finally {
     rmSync(directory, { recursive: true, force: true })

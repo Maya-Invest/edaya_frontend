@@ -214,6 +214,7 @@
 		{/snippet}
 
 		{#snippet footer()}
+			<a class="font-medium text-primary hover:underline" href={resolve('/support')}>{$t('school.support')}</a>
 			{#if showDemoLink}
 				<p class="text-muted-foreground">
 					{$t('auth.exploringQuestion')}

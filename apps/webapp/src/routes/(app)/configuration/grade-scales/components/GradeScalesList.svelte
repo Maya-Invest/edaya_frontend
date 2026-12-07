@@ -99,7 +99,7 @@
 					<ul class="space-y-2">
 						{#each scale.ranges ?? [] as row, index (row.id ?? index)}
 							<li class="flex flex-wrap items-center justify-between gap-3 rounded-collection border border-border px-4 py-3">
-								<div class="min-w-0 flex-1 basis-56"><p class="break-words text-sm font-medium">{row.letter} · {row.interpretation ?? row.letter}</p><p class="text-sm tabular-nums text-muted-foreground">{$t('grading.minimum')}: {row.minScore}{row.gpaValue != null ? ` · ${$t('grading.points')}: ${row.gpaValue}` : ''}</p></div>
+								<div class="min-w-0 flex-1 basis-56"><p class="break-words text-sm font-medium">{row.letter} · {row.interpretation ?? row.letter}</p><p class="text-sm tabular-nums text-muted-foreground">{$t('grading.minimum')}: {row.minScore}</p></div>
 								<PermissionGate permission="GRADE_SCALE_CONFIGURE">{#snippet children({ disabled, title })}
 									<div class="ml-auto flex shrink-0 items-center gap-2">
 										<RowActionMenu><RowActionMenuItem {disabled} {title} onclick={() => modals.open('edit-interval', { target: `${scale.id}/${row.id}` })}>{$t('common.edit')}</RowActionMenuItem><RowActionMenuItem destructive disabled={disabled || (index === 0 && ((scale.ranges?.length ?? 0) > 1 || !!scale.isDefault))} onclick={() => modals.open('delete-interval', { target: `${scale.id}/${row.id}` })}>{$t('common.delete')}</RowActionMenuItem></RowActionMenu>

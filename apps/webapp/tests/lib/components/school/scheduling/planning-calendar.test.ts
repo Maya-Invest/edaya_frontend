@@ -73,7 +73,7 @@ describe('planning-calendar', () => {
 		});
 	});
 
-	test('planningEventCellContent keeps lesson, activity, and assessment cells focused', () => {
+	test('planningEventCellContent keeps lesson and assessment cells focused', () => {
 		expect(planningEventCellContent({
 			kind: 'lesson',
 			subject: 'Français',
@@ -82,15 +82,6 @@ describe('planning-calendar', () => {
 		})).toEqual({
 			primary: 'Français',
 			secondary: 'Mme N\'Guessan',
-		});
-
-		expect(planningEventCellContent({
-			kind: 'activity',
-			subject: 'Club lecture',
-			text: 'Groupe A',
-		})).toEqual({
-			primary: 'Club lecture',
-			secondary: 'Groupe A',
 		});
 
 		expect(planningEventCellContent({

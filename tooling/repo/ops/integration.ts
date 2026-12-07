@@ -28,7 +28,8 @@ export async function integration(selectedSuite?: string): Promise<void> {
   beginIntegrationAttempt(runId, selectedSuite)
   const client = checkClient()
   const backend = resolve(process.env.BACKEND_ROOT ?? resolve(root, '.ci/edaya_backend'))
-  await verifyBackend(backend, client.backendCommit)
+  const allowModified = Boolean(process.env.BACKEND_ROOT) && process.env.CI !== 'true'
+  await verifyBackend(backend, client.backendCommit, { allowModified })
   let processPassed = false
   let evidencePassed = false
   try {

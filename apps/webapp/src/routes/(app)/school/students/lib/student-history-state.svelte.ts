@@ -40,12 +40,19 @@ export class StudentHistoryState<P extends HistoryPage> {
 		return (url: URL, request?: PageQueryRequest) => resolveStudentPageLoad(url, {
 			empty: () => ({}),
 			load: async (signal) => {
-				this.clear();
 				const studentId = studentDetailIdFromPathname(url.pathname);
+				const generation = academicContext.scopeGeneration;
+				if (!studentId || studentId !== this.selection?.studentId || this.generation !== generation) {
+					this.clear();
+				}
+				else {
+					this.requestVersion++;
+					this.cancelMore();
+					this.moreError = null;
+				}
 				if (!studentId)
 					return {};
 				const selection = { studentId, subject: this.subjectFromUrl?.(url) };
-				const generation = academicContext.scopeGeneration;
 				const version = this.requestVersion;
 				const page = await this.read(selection, undefined, signal);
 				signal.throwIfAborted();

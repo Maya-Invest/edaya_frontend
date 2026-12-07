@@ -8,6 +8,7 @@ export interface MutationOptions<T> {
 	onSuccess?: (result: T) => void | Promise<void>;
 	versionKeys?: EntityVersionKey[];
 	errorMessage?: string;
+	onRequestError?: (message: string) => void;
 	successMessage?: string;
 }
 
@@ -61,6 +62,12 @@ export function mutationErrorMessage(error: unknown, fallback: string | undefine
 			ACADEMIC_PERIOD_HAS_DEPENDENCIES: 'academic.dependencies',
 			ACADEMIC_PERIOD_PARENT_IMMUTABLE: 'academic.parentImmutable',
 			ACADEMIC_YEAR_ENROLLMENT_CONFLICT: 'academic.enrollmentConflict',
+			DUPLICATE_EMERGENCY_PRIORITY: 'profile.duplicateEmergencyPriority',
+			STAFF_ROLE_IN_USE: 'profile.staffRoleInUse',
+			NOTIFICATION_TEMPLATES_REMOVED: 'notificationTemplates.error.NOTIFICATION_TEMPLATES_REMOVED',
+			NOTIFICATION_TEMPLATE_DOCUMENT_CONFLICT: 'mutation.conflict',
+			TRANSFER_EFFECTIVE_BEFORE_ENROLLMENT: 'student.transferBeforeEnrollment',
+			method_unavailable: 'notificationTemplates.methodUnavailable',
 		};
 		if (body?.code && calendarErrors[body.code])
 			return translate(calendarErrors[body.code]);
@@ -98,7 +105,8 @@ export async function executeMutation<T>(options: MutationOptions<T>, feedback: 
 			options.rollback?.();
 		}
 		finally {
-			feedback.error(mutationErrorMessage(error, options.errorMessage, feedback.translate));
+			const report = options.onRequestError ?? feedback.error;
+			report(mutationErrorMessage(error, options.errorMessage, feedback.translate));
 		}
 		return null;
 	}

@@ -47,6 +47,12 @@
 		Other: 'bg-secondary text-foreground/80',
 	};
 
+	const statusTone: Record<Incident['status'], string> = {
+		open: 'bg-highlight-soft text-highlight',
+		resolved: 'bg-primary/10 text-primary',
+		cancelled: 'bg-secondary text-muted-foreground',
+	};
+
 	const modals = createUrlSyncedModals({ allowed: ['create'], getUrl: () => $page.url });
 	$effect(() => {
 		modals.hydrate();
@@ -218,12 +224,13 @@
 				exportOnly
 				onExport={() => void exportMatchingList({
 					filename: 'incidents.csv',
-					headers: ['date', 'student', 'category', 'severity', 'summary'],
+					headers: ['date', 'student', 'category', 'severity', 'status', 'summary'],
 					loadAll: async () => list.map(incident => [
 						incident.date,
 						studentSummary(incident),
 						incident.category,
 						incident.severity,
+						incident.status,
 						incident.summary,
 					]),
 				})}
@@ -241,10 +248,11 @@
 			class="grid grid-cols-12 gap-4 border-b border-border bg-secondary/40 px-5 py-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
 		>
 			<div class="col-span-2">{$t('events.date')}</div>
-			<div class="col-span-3">{$t('events.student')}</div>
+			<div class="col-span-2">{$t('events.student')}</div>
 			<div class="col-span-2">{$t('events.category')}</div>
 			<div class="col-span-1">{$t('events.severity')}</div>
-			<div class="col-span-4">{$t('events.summary')}</div>
+			<div class="col-span-2">{$t('common.status')}</div>
+			<div class="col-span-3">{$t('events.summary')}</div>
 		</div>
 		<ul>
 			{#each list as i (i.id)}
@@ -259,28 +267,28 @@
 							selectedId === i.id && 'border-primary/40 bg-primary/5',
 						)}
 					>
-						<div class="col-span-2 font-sans tabular-nums text-xs text-muted-foreground">
+						<div class="col-span-2 font-sans text-xs tabular-nums text-muted-foreground">
 							{new Date(i.date).toLocaleDateString($locale, {
 								day: 'numeric',
 								month: 'short',
 								year: 'numeric',
 							})}
 						</div>
-						<div class="col-span-3 flex items-center gap-2">
+						<div class="col-span-2 flex min-w-0 items-center gap-2">
 							<div
-								class="flex h-8 w-8 items-center justify-center rounded-collection bg-primary font-display text-xs font-semibold text-primary-foreground"
+								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-collection bg-primary font-display text-xs font-semibold text-primary-foreground"
 							>
 								{st?.initials ?? '?'}
 							</div>
-							<div>
-								<p class="text-sm font-medium">{studentSummary(i)}</p>
-								<p class="text-[10px] text-muted-foreground">{cls?.name ?? '—'}</p>
+							<div class="min-w-0">
+								<p class="truncate text-sm font-medium">{studentSummary(i)}</p>
+								{#if cls?.name}<p class="truncate text-xs text-muted-foreground">{cls.name}</p>{/if}
 							</div>
 						</div>
 						<div class="col-span-2">
 							<span
 								class={cn(
-									'rounded-full px-2 py-0.5 text-[10px] font-medium',
+									'rounded-full px-2 py-0.5 text-xs font-medium',
 									catTone[i.category],
 								)}
 							>
@@ -290,16 +298,26 @@
 						<div class="col-span-1">
 							<span
 								class={cn(
-									'rounded-full px-2 py-0.5 text-[10px] font-medium uppercase',
+									'rounded-full px-2 py-0.5 text-xs font-medium uppercase',
 									sevTone[i.severity],
 								)}
 							>
 								{$t(`events.severity.${i.severity}`)}
 							</span>
 						</div>
-						<div class="col-span-4 flex items-center gap-2 text-sm text-foreground/80">
+						<div class="col-span-2">
+							<span
+								class={cn(
+									'rounded-full px-2 py-0.5 text-xs font-medium',
+									statusTone[i.status],
+								)}
+							>
+								{$t(`events.status.${i.status}`)}
+							</span>
+						</div>
+						<div class="col-span-3 flex items-center gap-2 text-sm text-foreground/80">
 							<AlertTriangle class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-							{i.summary}
+							<span class="truncate">{i.summary}</span>
 						</div>
 					</button>
 				</li>

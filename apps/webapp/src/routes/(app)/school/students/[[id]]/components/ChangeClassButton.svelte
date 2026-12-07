@@ -98,25 +98,40 @@
 		if (!ready || busy || !targetClass || target === placement?.classGroupId)
 			return;
 		busy = true;
+		saveError = '';
+		let requestError = '';
+		const now = new Date();
+		const enrolledAtTime = placement?.enrolledAt ? Date.parse(placement.enrolledAt) : Number.NaN;
+		const effectiveAt = !Number.isNaN(enrolledAtTime) && enrolledAtTime > now.getTime()
+			? placement!.enrolledAt
+			: now.toISOString();
 		try {
 			const ok = placement
 				? await enrollmentsTab.transferClass({
 					enrollmentId: placement.id,
 					studentId: s.id,
 					nextClassGroupId: target,
+					effectiveAt,
 					acknowledgedDroppedSubjectIds: acknowledged ? unsupported.map(row => row.subjectId) : [],
 					successMessage: get(t)('student.transferSuccess', {
 						name: s.name,
 						class: targetClass?.name ?? get(t)('student.newClass'),
 					}),
+					onRequestError: (message) => {
+						requestError = message;
+					},
 				})
-				: await enrollmentsTab.assignClass(s.id, target, requestId);
+				: await enrollmentsTab.assignClass(s.id, target, requestId, {
+					onRequestError: (message) => {
+						requestError = message;
+					},
+				});
 
 			if (ok) {
 				open = false;
 			}
 			else {
-				saveError = get(t)('mutation.failed');
+				saveError = requestError || get(t)('mutation.failed');
 				if (!placement)
 					attempt++;
 			}
@@ -147,7 +162,7 @@
 	{:else if !ready}<p role="status">{$t('dataState.loading')}</p>
 	{:else}
 		<div class="space-y-2 py-2">
-			{#if saveError}<p role="alert">{saveError}</p>{/if}
+			{#if saveError}<p role="alert" class="rounded-collection border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm text-destructive">{saveError}</p>{/if}
 			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('student.newClass')}
 			</Label>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ShortNameField from '$lib/components/school/shared/ShortNameField.svelte';
+	import DateInput from '$lib/components/ui/DateInput.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
 	import * as Select from '$lib/components/ui/select';
@@ -8,6 +9,7 @@
 	import {
 		normalizePeriodCount,
 		periodCount,
+		recalculatePeriodsForYearBounds,
 		setPeriodType,
 	} from '$lib/onboarding/school-periods';
 	import {
@@ -88,6 +90,17 @@
 		}
 
 		onboardingContext.draft.school = setPeriodType(onboardingContext.draft.school, value);
+		persistDraft();
+	}
+
+	function handleAcademicYearBoundChange(field: 'academicYearStart' | 'academicYearEnd', nextValue: string) {
+		const prevStart = onboardingContext.draft.school.academicYearStart;
+		const prevEnd = onboardingContext.draft.school.academicYearEnd;
+		onboardingContext.draft.school = recalculatePeriodsForYearBounds(
+			{ ...onboardingContext.draft.school, [field]: nextValue },
+			prevStart,
+			prevEnd,
+		);
 		persistDraft();
 	}
 
@@ -189,22 +202,22 @@
 		<div class="grid gap-2 sm:grid-cols-2">
 			<div class="grid content-start gap-1">
 				<Label for="onboarding-year-start">{$t('onboarding.startDateLabel')}</Label>
-				<Input
+				<DateInput
 					id="onboarding-year-start"
-					type="date"
-					bind:value={onboardingContext.draft.school.academicYearStart}
+					value={onboardingContext.draft.school.academicYearStart}
 					{disabled}
-					oninput={persistDraft}
+					oninput={next => handleAcademicYearBoundChange('academicYearStart', next)}
+					onchange={next => handleAcademicYearBoundChange('academicYearStart', next)}
 				/>
 			</div>
 			<div class="grid content-start gap-1">
 				<Label for="onboarding-year-end">{$t('onboarding.endDateLabel')}</Label>
-				<Input
+				<DateInput
 					id="onboarding-year-end"
-					type="date"
-					bind:value={onboardingContext.draft.school.academicYearEnd}
+					value={onboardingContext.draft.school.academicYearEnd}
 					{disabled}
-					oninput={persistDraft}
+					oninput={next => handleAcademicYearBoundChange('academicYearEnd', next)}
+					onchange={next => handleAcademicYearBoundChange('academicYearEnd', next)}
 				/>
 			</div>
 		</div>
@@ -261,22 +274,22 @@
 						</div>
 						<div class="grid content-start gap-1">
 							<Label for={`onboarding-period-start-${period.id}`}>{$t('onboarding.startDateLabel')}</Label>
-							<Input
+							<DateInput
 								id={`onboarding-period-start-${period.id}`}
-								type="date"
 								bind:value={period.start}
 								{disabled}
 								oninput={persistDraft}
+								onchange={persistDraft}
 							/>
 						</div>
 						<div class="grid content-start gap-1">
 							<Label for={`onboarding-period-end-${period.id}`}>{$t('onboarding.endDateLabel')}</Label>
-							<Input
+							<DateInput
 								id={`onboarding-period-end-${period.id}`}
-								type="date"
 								bind:value={period.end}
 								{disabled}
 								oninput={persistDraft}
+								onchange={persistDraft}
 							/>
 						</div>
 					</div>

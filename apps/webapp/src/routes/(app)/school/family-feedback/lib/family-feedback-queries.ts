@@ -1,5 +1,6 @@
 import type { FamilyFeedbackPageState } from '../family-feedback-page.svelte';
 import type { PageQueryRequest } from './family-feedback-page-status';
+import { ApiError } from '@maya-invest/edaya-api-client';
 import { listPageHasItems, resolveFamilyFeedbackPageLoad } from './family-feedback-page-status';
 
 export function querySchoolFamilyFeedbackPage(state: FamilyFeedbackPageState) {
@@ -25,7 +26,16 @@ export async function ensureFamilyFeedbackDrawerSelection(
 	}
 	const scope = state.optionScope;
 	const generation = state.detailGeneration;
-	const [campaign] = await state.readCampaign(campaignId, signal);
+	let campaign;
+	try {
+		campaign = await state.readCampaign(campaignId, signal);
+	}
+	catch (error) {
+		if (error instanceof ApiError && error.status === 404) {
+			return false;
+		}
+		throw error;
+	}
 	signal?.throwIfAborted();
 	if (!campaign)
 		return false;

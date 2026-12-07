@@ -3,6 +3,7 @@
 	import { authSession } from '$lib/auth/session.svelte';
 	import AcademicPeriodSelector from '$lib/components/layout/AcademicPeriodSelector.svelte';
 	import { t } from '$lib/i18n';
+	import { formatStaffRoleLabel } from '$lib/staff/staff-profile-roles';
 
 	const { generatedAt, noPeriod = false }: { generatedAt?: string; noPeriod?: boolean } = $props();
 	const me = $derived(authSession.user);
@@ -39,7 +40,7 @@
 			<div class="text-right text-sm">
 				<p class="font-medium">{todayLabel}</p>
 				{#if me}
-					<p class="mt-1 text-muted-foreground">{$t(`staff.role.${me.role}`)} · {me.name}</p>
+					<p class="mt-1 text-muted-foreground">{formatStaffRoleLabel(me.role, $t)} · {me.name}</p>
 				{/if}
 				{#if generatedAt}
 					<p class="mt-2 font-sans tabular-nums text-xs uppercase tracking-wider text-muted-foreground">

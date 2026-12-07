@@ -6,6 +6,7 @@
 	import { defaultSubjectCategoryId } from '$lib/api/subject-categories-data';
 	import { authSession } from '$lib/auth/session.svelte';
 	import SubjectTypeField from '$lib/components/school/academics/SubjectTypeField.svelte';
+	import ClassContextSelector from '$lib/components/school/shared/ClassContextSelector.svelte';
 	import ShortNameField from '$lib/components/school/shared/ShortNameField.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
@@ -21,11 +22,6 @@
 
 	const PLANNING_DAYS: PlanningEvent['day'][] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 	const COLORS: Subject['color'][] = ['mint', 'sky', 'warm'];
-	const COLOR_LABELS: Record<Subject['color'], string> = {
-		mint: 'Mint',
-		sky: 'Sky',
-		warm: 'Warm',
-	};
 	let { reportModules = [], canConfigureModule = false, reportConfigurationRevision, onLoadParticipationRevisions, onLoadCategories, onCreateSchedule, onCreateSubjectForClass, onUpdateSubject, subject, classId, weekStart = new Date(), open = $bindable(false), onCreated, disabled = false, title, showTrigger = true }: {
 		reportModules?: { id: string; name: string }[];
 		canConfigureModule?: boolean;
@@ -48,6 +44,8 @@
 	let policyLoadError = $state('');
 	let busy = $state(false);
 	let wasOpen = $state(false);
+	let selectedClassId = $state('');
+	let classSwitch = $state<ClassContextSelector | null>(null);
 	let name = $state('');
 	let disciplineId = $state('');
 	let shortName = $state('');
@@ -67,10 +65,10 @@
 	let scheduleStart = $state('08:00');
 	let scheduleEnd = $state('09:00');
 	const isEdit = $derived(subject !== undefined);
+	const effectiveClassId = $derived(isEdit ? (classId ?? '') : (selectedClassId || classId || ''));
 	const hasSharedWorkload = $derived(Boolean(subject?.gradeLevelId));
-	const colorLabel = $derived(COLOR_LABELS[color]);
 	const canSubmit = $derived.by(() => {
-		return (!isEdit || expectedParticipationRevisions !== undefined) && ((isEdit && !subject?.disciplineId) || disciplineId.length > 0) && (coefficient === '' || (Number.isFinite(Number(coefficient)) && Number(coefficient) > 0)) && name.trim().length > 0 && categoryId.length > 0 && (isEdit || (classId?.length ?? 0) > 0);
+		return (!isEdit || expectedParticipationRevisions !== undefined) && (coefficient === '' || (Number.isFinite(Number(coefficient)) && Number(coefficient) > 0)) && name.trim().length > 0 && categoryId.length > 0 && (isEdit || effectiveClassId.length > 0);
 	});
 	const selectedCategoryName = $derived(categories.find(category => category.id === categoryId)?.name ?? '');
 	async function loadCategories() {
@@ -85,6 +83,7 @@
 		}
 	}
 	function resetForm() {
+		selectedClassId = classId ?? '';
 		workloadError = '';
 		disciplineId = subject?.disciplineId ?? '';
 		shortName = subject?.shortName ?? '';
@@ -155,9 +154,10 @@
 					open = false;
 				}
 			}
-			else if (classId) {
+			else if (effectiveClassId) {
+				const targetClassId = effectiveClassId;
 				const classSubjectId = await onCreateSubjectForClass({
-					classGroupId: classId,
+					classGroupId: targetClassId,
 					name,
 					disciplineId: disciplineId || null,
 					shortName: shortName.trim() || undefined,
@@ -170,7 +170,7 @@
 				if (classSubjectId) {
 					if (addToTimetable) {
 						await onCreateSchedule({
-							classGroupId: classId,
+							classGroupId: targetClassId,
 							scheduleKind: 'lesson',
 							title: name.trim(),
 							classSubjectId,
@@ -181,8 +181,11 @@
 						});
 					}
 					open = false;
+					classSwitch?.applyMenuSwitchIfRequested();
 					resetForm();
-					onCreated?.(classSubjectId);
+					if (targetClassId === classId) {
+						onCreated?.(classSubjectId);
+					}
 				}
 			}
 		}
@@ -216,16 +219,24 @@
 	onSubmit={submit}
 >
 	{#if policyLoadError}<p class="text-destructive">{policyLoadError}</p>{/if}
+	{#if !isEdit && classId}
+		<ClassContextSelector
+			bind:this={classSwitch}
+			bind:value={selectedClassId}
+			routeClassId={classId}
+			permission="ACADEMIC_PROGRAM_MANAGE"
+		/>
+	{/if}
 	<div class="space-y-1.5">
-		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+		<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('subjects.name')}
 		</Label>
-		<Input bind:value={name} />
+		<Input bind:value={name} required />
 	</div>
 	<SubjectTypeField bind:isOptional />
 	<div class="grid gap-3 sm:grid-cols-2">
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('subjects.category')}
 			</Label>
 			<Select.Root type="single" value={categoryId} onValueChange={value => value && (categoryId = value)}>
@@ -250,12 +261,12 @@
 			<Select.Root type="single" value={color} onValueChange={v => v && (color = v as Subject['color'])}>
 				<Select.Trigger>
 					<Select.Value placeholder={$t('subjects.color')}>
-						{colorLabel}
+						{$t(`subjects.color.${color}`)}
 					</Select.Value>
 				</Select.Trigger>
 				<Select.Content class="z-[100]">
 					{#each COLORS as c (c)}
-						<Select.Item value={c} label={COLOR_LABELS[c]}>{COLOR_LABELS[c]}</Select.Item>
+						<Select.Item value={c} label={$t(`subjects.color.${c}`)}>{$t(`subjects.color.${c}`)}</Select.Item>
 					{/each}
 				</Select.Content>
 			</Select.Root>
@@ -268,15 +279,15 @@
 			<div class="grid gap-3 sm:grid-cols-3">
 				<label class="space-y-1.5 text-xs">
 					<span>{$t('timetable.periodsPerWeek')}</span>
-					<Input type="number" min="1" step="1" bind:value={periodsPerWeek} placeholder="—" />
+					<Input type="number" min="1" step="1" bind:value={periodsPerWeek} placeholder="0" />
 				</label>
 				<label class="space-y-1.5 text-xs">
 					<span>{$t('timetable.minPeriodSpan')}</span>
-					<Input type="number" min="1" step="1" bind:value={minPeriodSpan} placeholder="—" />
+					<Input type="number" min="1" step="1" bind:value={minPeriodSpan} placeholder="1" />
 				</label>
 				<label class="space-y-1.5 text-xs">
 					<span>{$t('timetable.maxPeriodSpan')}</span>
-					<Input type="number" min="1" step="1" bind:value={maxPeriodSpan} placeholder="—" />
+					<Input type="number" min="1" step="1" bind:value={maxPeriodSpan} placeholder="2" />
 				</label>
 			</div>
 			<p class="text-xs text-muted-foreground">{$t('subjects.workload.defaultsHint')}</p>

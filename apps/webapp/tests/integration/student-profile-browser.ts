@@ -20,8 +20,8 @@ async function main() {
 	const errors: string[] = []; page.on('pageerror', error => errors.push(error.stack ?? error.message));
 	const requests: { path: string; body: any }[] = [];
 	const fixture = { newHealth: undefined as Record<string, unknown> | undefined, releaseHealth: undefined as (() => void) | undefined, releaseNotes: undefined as (() => void) | undefined, holdPlacementRead: false, releasePlacementRead: undefined as (() => void) | undefined, assignmentResult: 'success' as 'fail' | 'conflict' | 'success', hasPlacement: true, previousPlacements: false, studentManage: true, emptyHealth: false, healthRead: true, enrollmentRead: true, enrollmentManage: true, guardianCount: 2, failHealth: 0, failGuardians: false, failHistory: false, failStatus: false, failPublish: false, pending: true, delayHealth: false, delayNotes: false };
-	const clinicalNotes = 'Clinical note';
-	const lastVisit = '2026-10-02T15:45:00.000Z';
+	let reviewInvitation = false;
+	let legacyStatus = 'reissue_required';
 	const student = { id: 'child', schoolId: 'school', firstName: 'Aminata', lastName: 'Koné', sourceFullName: 'KONE Aminata Mariam', identifier: 'S-0042', globalIdentifier: 'CI-2042', birthDate: '2012-05-18', gender: 'female', nationality: 'Ivoirienne', placeOfBirth: 'Abidjan', enrollmentDate: '2025-09-01', status: 'active', email: 'student@example.test', photoUrl: '/core/files/published/content', photoAttachmentId: 'published' };
 	const years = [{ id: 'old-year', schoolId: 'school', name: '2025–2026', startDate: '2025-09-01', endDate: '2026-06-30', status: 'archived' }, { id: 'year', schoolId: 'school', name: '2026–2027', startDate: '2026-09-01', endDate: '2027-06-30', status: 'published' }];
 	const enrollment = { id: 'placement', enrollmentIndex: 1, schoolId: 'school', studentId: 'child', classGroupId: 'class', academicYearId: 'year', enrolledAt: '2026-09-01', status: 'active' };
@@ -44,7 +44,17 @@ async function main() {
 			return route.fulfill({ status: 404 });
 		}
 		let response: any = []; let status = 200;
-		const grants = ['STUDENT_READ', ...(fixture.studentManage ? ['STUDENT_MANAGE'] : []), 'REPORT_CARD_GENERATE', 'DOCUMENT_VOID', 'STUDENT_HEALTH_UPDATE', 'PARENT_READ', 'PARENT_MANAGE', ...(fixture.enrollmentRead ? ['ENROLLMENT_READ'] : []), ...(fixture.enrollmentManage ? ['ENROLLMENT_MANAGE'] : []), 'STAFF_READ', 'DOCUMENT_READ', ...(fixture.healthRead ? ['STUDENT_HEALTH_READ'] : [])].map(permission => ({ permission, scopes: fixture.previousPlacements && !fixture.hasPlacement && permission === 'ENROLLMENT_MANAGE' ? [{ kind: 'class_group', classGroupId: 'class' }] : [{ kind: 'school' }] }));
+		const grants = ['STUDENT_READ', 'STUDENT_NOTE_READ', ...(reviewInvitation ? ['ACCESS_CONTROL_MANAGE', 'STUDENT_CREATE'] : []), ...(fixture.studentManage ? ['STUDENT_MANAGE', 'STUDENT_NOTE_MANAGE'] : []), 'REPORT_CARD_GENERATE', 'DOCUMENT_VOID', 'STUDENT_HEALTH_UPDATE', 'PARENT_READ', 'PARENT_MANAGE', ...(fixture.enrollmentRead ? ['ENROLLMENT_READ'] : []), ...(fixture.enrollmentManage ? ['ENROLLMENT_MANAGE'] : []), 'STAFF_READ', 'DOCUMENT_READ', ...(fixture.healthRead ? ['STUDENT_HEALTH_READ'] : [])].map(permission => ({ permission, scopes: fixture.previousPlacements && !fixture.hasPlacement && permission === 'ENROLLMENT_MANAGE' ? [{ kind: 'class_group', classGroupId: 'class' }] : [{ kind: 'school' }] }));
+		if (reviewInvitation && path.endsWith('/account-invitations/list')) {
+			response = !input.status || input.status === legacyStatus ? [{ id: 'legacy-invite', kind: 'guardian', targetId: 'guardian', status: legacyStatus, contactChannel: 'email', contactValue: 'a•••@school.test', deliveryStatus: 'skipped' }] : [];
+		}
+		if (path.endsWith('/get-invitation-phone-options'))
+			response = { methods: [], email: true };
+		if (reviewInvitation && path.endsWith('/revoke-account-invitation')) {
+			assert.equal(input.invitationId, 'legacy-invite');
+			legacyStatus = 'revoked';
+			response = { id: 'legacy-invite' };
+		}
 		if (path.endsWith('/access-token'))
 			response = { accessToken: 'fixture.payload.signature', expiresAt: new Date(Date.now() + 3600000).toISOString() };
 		if (path.endsWith('/session'))
@@ -105,7 +115,10 @@ async function main() {
 			enrollment.classGroupId = input.nextClassGroupId;
 			response = enrollment;
 		}
-		if (path.endsWith('/enroll-student')) {
+		if (reviewInvitation && (path.endsWith('/register-student') || path.endsWith('/enroll-student'))) {
+			response = input;
+		}
+		else if (path.endsWith('/enroll-student')) {
 			if (fixture.assignmentResult === 'fail') status = 503;
 			else {
 				fixture.hasPlacement = true;
@@ -113,6 +126,9 @@ async function main() {
 				else enrollment.id = input.id;
 			}
 			response = status === 200 ? enrollment : { message: 'Unable to assign class' };
+		}
+		if (path.endsWith('/directory/students')) {
+			response = { rows: [{ ...student, classId: 'class', enrollmentId: enrollment.id, guardianName: guardian.firstName, pendingPhoto: false }], total: 1, limit: 50, offset: 0 };
 		}
 		if (path.endsWith('/guardians/list')) {
 			response = Array.from({ length: fixture.guardianCount }, (_, i) => i ? { ...guardian, id: `guardian-${i}`, firstName: `Guardian ${i}` } : guardian);
@@ -129,7 +145,7 @@ async function main() {
 		if (path.endsWith('/student-health-profiles/list')) {
 			if (fixture.delayHealth)
 				await new Promise<void>(resolve => fixture.releaseHealth = resolve);
-			response = [{ id: 'health', schoolId: 'school', studentId: JSON.stringify(input).includes('child2') ? 'child2' : 'child', bloodType: 'A+', medicalConditions: medical, allergies: 'Peanuts', medications: 'Prescribed medication', emergencyProtocols: 'Contact the emergency team.', clinicalNotes, lastVisit }];
+			response = [{ id: 'health', schoolId: 'school', studentId: JSON.stringify(input).includes('child2') ? 'child2' : 'child', bloodType: 'A+', allergies: 'Peanuts', emergencyProtocols: medical }];
 			if (fixture.emptyHealth) response = fixture.newHealth ? [fixture.newHealth] : [];
 			if (fixture.failHealth) { status = fixture.failHealth; response = { message: 'Restricted medical records' }; }
 		}
@@ -167,6 +183,8 @@ async function main() {
 			fixture.pending = false; if (input.decision === 'approve')
 				student.photoUrl = '/core/files/proposed/content'; response = student;
 		}
+		if (path.endsWith('/school-administration/capabilities'))
+			response = { schoolId: student.schoolId, active: true, profilePhotoMaxBytes: 1_048_576 };
 		if (path.includes('create-profile-photo-upload'))
 			response = { attachmentId: 'replacement', uploadUrl: 'http://localhost:9999/upload-fixture', storageKey: 'fixture' };
 		if (path.includes('complete-profile-photo-upload'))
@@ -183,6 +201,62 @@ async function main() {
 	});
 	const profile = page.getByTestId('student-profile');
 	try {
+		reviewInvitation = true;
+		const writes = () => requests.filter(row => row.path.endsWith('/revoke-account-invitation')).length;
+		await page.goto(server.url);
+		await profile.waitFor({ timeout: 60000 });
+		assert.equal(await profile.locator('[data-profile-section=account]').count(), 0);
+		assert.equal(requests.filter(row => row.path.endsWith('/account-invitations/list') && row.body.kind === 'student').length, 0);
+		for (const route of ['/school/students', '/classes/class/students']) {
+			await page.goto(new URL(route + '?modal=create', server.url).href);
+			const form = page.getByTestId('form-modal');
+			await form.getByLabel('First name', { exact: true }).fill('New');
+			await form.getByLabel('Last name', { exact: true }).fill('Student');
+			assert.equal(await form.locator('#student-send-invite').count(), 0);
+			await form.getByLabel('Class', { exact: true }).click();
+			await page.getByRole('option').first().click();
+			const [created, enrolled] = await Promise.all([
+				page.waitForRequest(req => req.url().endsWith('/register-student')),
+				page.waitForRequest(req => req.url().endsWith('/enroll-student')),
+				form.getByTestId('form-modal-submit').click(),
+			]);
+			assert.equal(enrolled.postDataJSON().studentId, created.postDataJSON().id);
+			assert.equal('inviteEmail' in created.postDataJSON(), false);
+			assert.equal('sendAccountInvitation' in created.postDataJSON(), false);
+		}
+		await page.goto(new URL('/school/guardians/guardian', server.url).href);
+		for (const [language, badge, action, closed] of [
+			['en', 'Reissue required', 'Revoke', 'Not linked'],
+			['fr', 'À réémettre', 'Révoquer', 'Non relié'],
+		] as const) {
+			legacyStatus = 'reissue_required';
+			const before = writes();
+			await page.evaluate(language => localStorage.setItem('lang', language), language);
+			await page.setViewportSize({ width: language === 'fr' ? 390 : 1440, height: 900 });
+			await page.reload();
+			const card = page.getByTestId('account-linking');
+			await card.getByText(badge, { exact: true }).waitFor();
+			if (language === 'fr')
+				await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+			const revoke = card.getByRole('button', { name: action, exact: true });
+			await revoke.click();
+			const dialog = page.getByTestId('confirm-modal');
+			await dialog.getByText(/Mariam.*a•••@school.test/).waitFor();
+			assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+			await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'confirm-cancel');
+			await page.keyboard.press('Escape');
+			await page.waitForFunction(() => document.activeElement?.id.endsWith('-revoke'));
+			assert.equal(writes(), before);
+			await revoke.click();
+			await page.getByTestId('confirm-submit').click();
+			await card.getByText(closed, { exact: true }).waitFor();
+			assert.equal(writes(), before + 1);
+		}
+		await page.evaluate(() => localStorage.setItem('lang', 'en'));
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		if (process.argv.includes('--invitation-only')) { assert.deepEqual(errors, []); return; }
+		reviewInvitation = false;
+		await page.goto(server.url);
 		await checkStudentReportCards(page, new URL(server.url).origin, output);
 		if (process.env.REPORT_CARD_ONLY) { assert.deepEqual(errors, []); return; }
 		const tabs = page.getByTestId('drawer-tab-bar');
@@ -203,9 +277,9 @@ async function main() {
 			await tabs.getByRole('link', { name: 'Profile', exact: true }).click();
 			await profile.getByText('Steady progress in class.', { exact: true }).waitFor();
 			assert.equal(requests.filter(row => row.path.includes('get-student-subject-enrollments')).length, count);
-			assert.deepEqual(await profile.locator('[data-profile-section]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-profile-section'))), ['portrait', 'personal', 'health', 'guardians', 'account', 'notes']);
+			assert.deepEqual(await profile.locator('[data-profile-section]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-profile-section'))), ['portrait', 'personal', 'health', 'guardians', 'notes']);
 			await profile.locator('[data-profile-section=health]').getByText('A+').waitFor();
-			assert.deepEqual(await profile.locator('[data-profile-section=health] .ui-drawer-field-label').allTextContents(), ['Blood type', 'Allergies', 'Medications', 'Chronic conditions']);
+			assert.deepEqual(await profile.locator('[data-profile-section=health] .ui-drawer-field-label').allTextContents(), ['Blood type', 'Allergies', 'Emergency protocols']);
 			assert.equal(await profile.getByText('S-0042', { exact: true }).count(), 0);
 			assert.equal(await profile.getByText(medical, { exact: true }).count(), 1);
 			await page.waitForFunction(() => ['.ui-student-identity img', '[data-profile-section=portrait] img']
@@ -275,9 +349,9 @@ async function main() {
 		await page.reload();
 		const emptyHealth = profile.locator('[data-profile-section=health]');
 		await emptyHealth.getByText('Not provided', { exact: true }).first().waitFor();
-		assert.equal(await emptyHealth.getByText('Not provided', { exact: true }).count(), 4);
+		assert.equal(await emptyHealth.getByText('Not provided', { exact: true }).count(), 3);
 		await emptyHealth.getByRole('button').click();
-		await page.getByTestId('form-modal').getByLabel('Blood type').fill('O+');
+		await chooseOption(page.getByTestId('form-modal').getByLabel('Blood type'), 'O+');
 		await page.getByTestId('form-modal-submit').click();
 		await page.getByTestId('form-modal').waitFor({ state: 'hidden' });
 		await page.reload();
@@ -305,20 +379,18 @@ async function main() {
 		assert(await relationshipDialog.getByLabel('Primary guardian', { exact: true }).isChecked(), 'Full relationship rights remain in the editing form');
 		await relationshipDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await relationshipDialog.waitFor({ state: 'hidden' });
-		console.log('Checking health text preservation and annual/progression forms in Enrollment');
-		await profile.getByRole('button', { name: 'Edit health profile', exact: true }).click();
+		console.log('Checking emergency text preservation and annual/progression forms in Enrollment');
+		await profile.getByRole('button', { name: 'Edit emergency information', exact: true }).click();
 		const healthDialog = page.getByTestId('form-modal');
-		assert.equal(await healthDialog.getByLabel('Chronic conditions', { exact: true }).inputValue(), medical);
-		assert.deepEqual(await healthDialog.locator('form label').allTextContents(), ['Blood type', 'Allergies', 'Medications', 'Chronic conditions']);
-		await healthDialog.getByLabel('Blood type', { exact: true }).fill('B+');
+		assert.equal(await healthDialog.getByLabel('Emergency protocols', { exact: true }).inputValue(), medical);
+		assert.deepEqual(await healthDialog.locator('form label').allTextContents(), ['Blood type', 'Allergies', 'Emergency protocols']);
+		await chooseOption(healthDialog.getByLabel('Blood type', { exact: true }), 'B+');
 		await healthDialog.getByTestId('form-modal-submit').click();
 		await healthDialog.waitFor({ state: 'hidden' });
-		assert.equal(requests.findLast(row => row.path.includes('upsert-student-health-profile'))?.body.medicalConditions, medical.trim(), 'Medical text is not flattened or split during edits');
 		const savedHealth = requests.findLast(row => row.path.includes('upsert-student-health-profile'))?.body;
 		assert.equal(savedHealth.bloodType, 'B+');
-		assert.equal(savedHealth.clinicalNotes, clinicalNotes);
-		assert.equal(savedHealth.emergencyProtocols, 'Contact the emergency team.');
-		assert.equal(savedHealth.lastVisit, lastVisit);
+		assert.equal(savedHealth.allergies, 'Peanuts');
+		assert.equal(savedHealth.emergencyProtocols, medical.trim(), 'Emergency instructions text is not flattened or split during edits');
 		// Legacy enrollment links keep URL-backed forms functional in both origins.
 		for (const prefix of ['/school/students/child', '/classes/class/students/child']) {
 			await page.goto(`${new URL(server.url).origin}${prefix}/profile?modal=edit-annual-profile&q=preserved`);
@@ -415,7 +487,7 @@ async function main() {
 		const noteDeadline = Date.now() + 15000;
 		while (!fixture.releaseNotes && Date.now() < noteDeadline) await page.waitForTimeout(20);
 		assert(fixture.releaseNotes, 'Delayed note request must start');
-		await profile.locator('[data-profile-section=health]').getByRole('button', { name: /edit health/i }).waitFor();
+		await profile.locator('[data-profile-section=health]').getByRole('button', { name: /edit emergency/i }).waitFor();
 		assert.equal(new URL(page.url()).searchParams.get('modal'), 'edit-note');
 		fixture.delayNotes = false;
 		fixture.releaseNotes();

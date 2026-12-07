@@ -210,6 +210,7 @@ function normalizeDraft(raw: unknown): OnboardingDraft | null {
 		schoolStepSubmitted: candidate.schoolStepSubmitted === true,
 		structureStepSubmitted: candidate.structureStepSubmitted === true,
 		staffStepSubmitted: candidate.staffStepSubmitted === true,
+		creationInvitationId: typeof candidate.creationInvitationId === 'string' ? candidate.creationInvitationId : undefined,
 		registeredSchoolId: typeof candidate.registeredSchoolId === 'string'
 			? candidate.registeredSchoolId
 			: empty.registeredSchoolId,

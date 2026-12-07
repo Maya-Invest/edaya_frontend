@@ -250,11 +250,6 @@ export function planningEventCellContent(event: {
 				primary: subject || title,
 				secondary: String(event.teacher ?? ''),
 			};
-		case 'activity':
-			return {
-				primary: subject || title,
-				secondary: title && title !== subject ? title : '',
-			};
 		case 'assessment':
 			return {
 				primary: subject || title,
@@ -332,9 +327,6 @@ function calendarEventCss(event: PlanningEvent): string {
 	if (event.kind === 'homework-due') {
 		return 'edaya-homework-due';
 	}
-	if (event.kind === 'activity') {
-		return 'edaya-occurrence-activity';
-	}
 	if (event.kind === 'assessment') {
 		return 'edaya-occurrence-assessment';
 	}
@@ -342,7 +334,7 @@ function calendarEventCss(event: PlanningEvent): string {
 }
 
 export function isPlanningEventReschedulable(event: PlanningEvent): boolean {
-	return event.kind === 'lesson' || event.kind === 'activity';
+	return event.kind === 'lesson';
 }
 
 export function weekGenerationRange(weekStart: Date): { startDate: Date; endDate: Date } {

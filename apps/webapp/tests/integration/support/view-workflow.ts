@@ -24,7 +24,7 @@ export async function assertViewSurface(page: Page, surface: Pick<ViewSurface, '
     await page.locator('main, [role="main"], [role="dialog"].ui-drawer').first().waitFor({ state: 'visible' });
   }
   await page.waitForFunction(() => !document.querySelector('[role="status"] .animate-spin, [aria-busy="true"]'));
-  if (!surface.path.startsWith('/login') && !surface.path.startsWith('/invite') && !surface.path.startsWith('/onboarding') && !surface.path.startsWith('/account/security')) {
+  if (!surface.path.startsWith('/login') && !surface.path.startsWith('/invite') && !surface.path.startsWith('/onboarding') && !surface.path.startsWith('/account/security') && surface.path !== '/support') {
     await page.getByTestId('app-shell').waitFor({ state: 'visible' });
     url = new URL(page.url());
     assert(!url.pathname.startsWith('/login') && !url.pathname.startsWith('/onboarding'), `View redirected to ${url.pathname}`);

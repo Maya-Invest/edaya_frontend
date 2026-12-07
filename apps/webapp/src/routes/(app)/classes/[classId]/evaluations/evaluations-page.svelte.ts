@@ -8,6 +8,7 @@ import { kindCompleteAssessmentTiming, optionalAssessmentInstant } from '$lib/ac
 import { academicContext } from '$lib/academic/context.svelte';
 import { loadAssessmentForEdit } from '$lib/api/assessments-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
+import { loadSubjectsForClass as fetchSubjectsForClass } from '$lib/api/subjects-data';
 import { authSession } from '$lib/auth/session.svelte';
 import { nowIso, todayDateInput } from '$lib/date/format';
 import { t } from '$lib/i18n';
@@ -21,7 +22,6 @@ import { runEvaluationRouteMutation } from './lib/evaluation-route-mutation';
 import { loadEvaluationsSlice, queryEvaluationsListPage } from './lib/evaluations-queries';
 import { gradeCorrectable, gradeEditable, gradeValues } from './lib/grading-task';
 
-type ApiAssessment = components['schemas']['Assessment'];
 const EVALUATIONS_VERSION_FAMILIES = ['evaluations', 'students'] as const satisfies readonly EntityVersionKey[];
 const EVALUATIONS_PAGE_STATE_KEY = Symbol('evaluations-page-state');
 export type { EvaluationsPageSlice };
@@ -80,6 +80,10 @@ export class EvaluationsPageState {
 
 	subjectsFor(classId: string) {
 		return this.slice?.classId === classId ? this.slice.subjects : [];
+	}
+
+	loadSubjectsForClass(classId: string) {
+		return fetchSubjectsForClass(getBrowserSchoolClient(), classId);
 	}
 
 	studentsFor(classId: string) {
@@ -322,21 +326,20 @@ export class EvaluationsPageState {
 				if (!timing) {
 					throw new Error('ASSESSMENT_TIMING_REQUIRED');
 				}
-				const payload: ApiAssessment = {
-					...existing,
+				// The command keeps omitted fields, so cleared values are sent as null.
+				return client.commands.updateAssessment({
+					assessmentId: input.assessmentId,
 					classSubjectId: input.classSubjectId,
 					title: input.title.trim(),
-					...(description ? { description } : { description: undefined }),
-					kind: existing.kind,
+					description: description ?? null,
 					maxScore: input.maxScore ?? existing.maxScore,
 					coefficient: input.coefficient ?? existing.coefficient,
 					attachments: input.attachments ?? existing.attachments,
-					dueAt: timing.dueAt,
-					startsAt: timing.startsAt,
-					endsAt: timing.endsAt,
-					lessonSessionId: timing.lessonSessionId,
-				};
-				return client.entities.assessments.save(payload);
+					dueAt: timing.dueAt ?? null,
+					startsAt: timing.startsAt ?? null,
+					endsAt: timing.endsAt ?? null,
+					lessonSessionId: timing.lessonSessionId ?? null,
+				});
 			},
 			successMessage: input.successMessage,
 			versionKeys: ['evaluations'],
@@ -378,7 +381,7 @@ export class EvaluationsPageState {
 		const previous = this.slice?.evaluations.find(evaluation => evaluation.id === input.assessmentId);
 		const previousResults = this.grading?.slice?.assessmentResults.filter(result => result.assessmentId === input.assessmentId) ?? [];
 		const result = await runEvaluationRouteMutation({
-			request: () => client.entities.assessments.delete({ id: input.assessmentId }),
+			request: () => client.commands.removeAssessment({ assessmentId: input.assessmentId }),
 			successMessage: input.successMessage,
 			versionKeys: ['evaluations'],
 			apply: () => {
@@ -492,7 +495,7 @@ return false;
 					}
 				},
 				successMessage: get(t)('gradeTask.reviewSaved'),
-				versionKeys: ['evaluations', 'reportCards'],
+				versionKeys: ['evaluations', 'reportCards', 'students'],
 				onSuccess: async () => {
 					this.marksRequestIds.delete(key);
 					if (scope !== this.scope || grading !== this.grading || generation !== grading.generation || this.selectedId !== input.assessmentId)
@@ -550,7 +553,6 @@ return false;
 		studentId: string;
 		assessmentId: string;
 		score: number | null;
-		mentionId?: string | null;
 		designation?: 'scored' | 'absent' | 'exempt';
 		successMessage?: string;
 		snapshot?: MarksReview;
@@ -561,7 +563,7 @@ return false;
 			|| review.assessment.marksRevision !== input.expectedRevision || review.gradingPolicy?.revision !== input.expectedGradingRevision) {
 			return false;
 		}
-		const result = await this.saveGrade(review, input.studentId, { score: String(input.score ?? ''), mentionId: input.mentionId ?? '', designation: input.designation ?? 'scored' }, { scope: input.scope ?? this.scope, requestId: input.requestId, successMessage: input.successMessage });
+		const result = await this.saveGrade(review, input.studentId, { score: String(input.score ?? ''), designation: input.designation ?? 'scored' }, { scope: input.scope ?? this.scope, requestId: input.requestId, successMessage: input.successMessage });
 		return result.saved;
 	}
 }

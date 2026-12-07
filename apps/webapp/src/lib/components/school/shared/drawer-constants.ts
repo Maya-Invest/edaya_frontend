@@ -1,4 +1,4 @@
-import type { ActivityEnrollmentStatus, Incident, StaffRole, Subject } from '$lib/types/school';
+import type { Incident, StaffRole, Subject } from '$lib/types/school';
 import type { DrawerItem } from './drawer-types.ts';
 import { BADGE, BADGE_DANGER, BADGE_INFO, BADGE_WARN } from '$lib/ui-tones';
 
@@ -21,7 +21,6 @@ export const kindStyle: Record<NonNullable<DrawerItem>['kind'], string> = {
 	schoolYearEvent: drawerBadge,
 	incident: BADGE_DANGER,
 	level: drawerBadge,
-	activity: drawerBadge,
 	announcement: drawerBadge,
 	familyFeedback: drawerBadge,
 	reportCardResult: drawerBadge,
@@ -43,7 +42,6 @@ export const kindLabelKey: Record<NonNullable<DrawerItem>['kind'], string> = {
 	schoolYearEvent: 'drawer.schoolYearEvent',
 	incident: 'events.schoolLife',
 	level: 'drawer.level',
-	activity: 'drawer.activity',
 	announcement: 'drawer.announcement',
 	familyFeedback: 'drawer.familyFeedback',
 	reportCardResult: 'drawer.reportCardResult',
@@ -67,24 +65,6 @@ export const dotByColor: Record<Subject['color'], string> = {
 	mint: 'bg-accent',
 	sky: 'bg-accent/60',
 	warm: 'bg-muted-foreground/40',
-};
-
-export const ENROLL_STATUS_STYLE: Record<ActivityEnrollmentStatus, string> = {
-	approved: `${BADGE} border-border`,
-	pending: `${BADGE_WARN} border-highlight/20`,
-	denied: `${BADGE_DANGER} border-destructive/20`,
-};
-
-export const ENROLL_STATUS_LABEL_KEY: Record<ActivityEnrollmentStatus, string> = {
-	approved: 'activities.enrollStatus.approved',
-	pending: 'activities.enrollStatus.pending',
-	denied: 'activities.enrollStatus.denied',
-};
-
-export const ENROLL_NEXT: Record<ActivityEnrollmentStatus, ActivityEnrollmentStatus> = {
-	approved: 'pending',
-	pending: 'denied',
-	denied: 'approved',
 };
 
 export const incidentSevTone: Record<Incident['severity'], string> = {
@@ -162,10 +142,6 @@ const SHORT_DATE: Intl.DateTimeFormatOptions = {
 	month: 'short',
 	year: 'numeric',
 };
-
-export function fmtActivityDate(d: string, dateLocale = 'fr-FR') {
-	return new Date(d).toLocaleDateString(dateLocale, SHORT_DATE);
-}
 
 export function fmtDateFr(d: string, dateLocale = 'fr-FR') {
 	return new Date(d).toLocaleDateString(dateLocale, SHORT_DATE);

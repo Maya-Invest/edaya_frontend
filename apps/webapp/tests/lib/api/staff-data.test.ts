@@ -77,8 +77,15 @@ describe('staff role mapping', () => {
 		expect(mapStaffRole(staffRaw[1])).toBe('deputy_director');
 		expect(mapStaffRole({
 			subjectId: 'subject-teacher',
-			profileRole: 'professeur',
+			profileRole: '   ',
 		})).toBe('staff');
+	});
+
+	it('preserves custom school-scoped profileRole strings', () => {
+		expect(mapStaffRole({
+			subjectId: 'subject-staff',
+			profileRole: 'Responsable cantine',
+		})).toBe('Responsable cantine');
 	});
 
 	it('maps the school owner before stored profileRole', () => {

@@ -5,7 +5,7 @@ import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { authSession } from '$lib/auth/session.svelte';
 import { listPageHasItems, resolvePageLoad } from '$lib/queries/page-status';
 
-export type ReferenceCatalogueKind = 'academicDisciplines' | 'placementStatuses';
+export type ReferenceCatalogueKind = 'academicDisciplines' | 'placementStatuses' | 'staffRoles';
 export interface ReferenceOption {
     id: string;
     schoolId: string;
@@ -28,7 +28,9 @@ export class ReferenceCatalogState {
         const client = getBrowserSchoolClient();
         const rows = this.kind === 'academicDisciplines'
             ? (await listAllEntityPages(query => client.entities.academicDisciplines.list(query), { baseQuery: { schoolId } })).map(row => ({ ...row, label: row.name }))
-            : (await listAllEntityPages(query => client.entities.placementStatuses.list(query), { baseQuery: { schoolId } })).map(row => ({ ...row, label: row.name }));
+            : this.kind === 'placementStatuses'
+                ? (await listAllEntityPages(query => client.entities.placementStatuses.list(query), { baseQuery: { schoolId } })).map(row => ({ ...row, label: row.name }))
+                : (await listAllEntityPages(query => client.entities.staffRoles.list(query), { baseQuery: { schoolId } })).map(row => ({ ...row, label: row.name }));
         signal?.throwIfAborted();
         if (schoolId !== authSession.schoolId)
             return [];
@@ -49,7 +51,9 @@ export class ReferenceCatalogState {
             const id = input.id ?? crypto.randomUUID();
             const value = await runMutation<unknown>(() => this.kind === 'academicDisciplines'
                 ? client.commands.configureAcademicDiscipline({ id, shortName: input.shortName, name: input.label, isActive: input.isActive })
-                : client.commands.configurePlacementStatus({ id, shortName: input.shortName, name: input.label, isActive: input.isActive }), { versionKeys: ['subjects', 'teachers', 'students'] });
+                : this.kind === 'placementStatuses'
+                    ? client.commands.configurePlacementStatus({ id, shortName: input.shortName, name: input.label, isActive: input.isActive })
+                    : client.commands.configureStaffRole({ id, shortName: input.shortName, name: input.label, isActive: input.isActive }), { versionKeys: ['subjects', 'teachers', 'students', 'staff'] });
             if (value === null)
                 return false;
             await this.load();
@@ -64,7 +68,11 @@ export class ReferenceCatalogState {
         this.busy = true;
         try {
             const client = getBrowserSchoolClient();
-            const value = await runMutation<unknown>(() => this.kind === 'academicDisciplines' ? client.entities.academicDisciplines.delete({ id }) : client.entities.placementStatuses.delete({ id }), { versionKeys: ['subjects', 'students', 'teachers'] });
+            const value = await runMutation<unknown>(() => this.kind === 'academicDisciplines'
+                ? client.entities.academicDisciplines.delete({ id })
+                : this.kind === 'placementStatuses'
+                    ? client.entities.placementStatuses.delete({ id })
+                    : client.entities.staffRoles.delete({ id }), { versionKeys: ['subjects', 'students', 'teachers', 'staff'] });
             if (value === null)
                 return false;
             await this.load();

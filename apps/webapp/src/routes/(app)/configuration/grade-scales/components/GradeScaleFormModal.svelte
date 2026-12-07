@@ -38,7 +38,7 @@
 		}
 		wasOpen = open;
 	});
-	const valid = $derived(!!name.trim() && !!minimum.trim() && !!maximum.trim() && !!precision.trim() && Number(minimum) >= 0 && Number(maximum) > Number(minimum) && validGradeScalePrecision(Number(minimum), Number(maximum), Number(precision)) && (!scale?.ranges?.length || (Number(minimum) === scale.minScore && scale.ranges.every(row => (row.minScore < Number(maximum) && (row.gpaValue == null || row.gpaValue <= Number(maximum)))))));
+	const valid = $derived(!!name.trim() && !!minimum.trim() && !!maximum.trim() && !!precision.trim() && Number(minimum) >= 0 && Number(maximum) > Number(minimum) && validGradeScalePrecision(Number(minimum), Number(maximum), Number(precision)) && (!scale?.ranges?.length || (Number(minimum) === scale.minScore && scale.ranges.every(row => row.minScore < Number(maximum)))));
 	async function save() {
 		if (!valid || busy || !hasAnyPermission(['GRADE_SCALE_CONFIGURE']))
 			return;

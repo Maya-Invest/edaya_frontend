@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { FamilyFeedbackCampaign } from '$lib/api/family-feedback-types';
+	import type { FamilyFeedbackCampaignDetail } from '$lib/api/family-feedback-types';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { academicContext } from '$lib/academic/context.svelte';
@@ -7,8 +7,10 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
+	import Label from '$lib/components/ui/label/label.svelte';
 	import PermissionGate from '$lib/components/ui/PermissionGate.svelte';
 	import RowActionMenuItem from '$lib/components/ui/RowActionMenuItem.svelte';
+	import * as Select from '$lib/components/ui/select';
 	import Textarea from '$lib/components/ui/textarea/textarea.svelte';
 	import {
 		FAMILY_FEEDBACK_CAMPAIGN_MANAGE_PERMISSION,
@@ -24,20 +26,17 @@
 	import { cn } from '$lib/utils';
 	import { get } from 'svelte/store';
 	import FamilyFeedbackFormModal from '../../components/FamilyFeedbackFormModal.svelte';
-	import FamilyFeedbackPickerFields from '../../components/FamilyFeedbackPickerFields.svelte';
-	import FamilyFeedbackSelect from '../../components/FamilyFeedbackSelect.svelte';
 	import { getFamilyFeedbackPageState } from '../../family-feedback-page.svelte';
 	import { familyFeedbackActionAvailable, familyFeedbackActionBlocker } from '../../lib/family-feedback-actions';
 
 	const {
 		campaign,
 	}: {
-		campaign: FamilyFeedbackCampaign;
+		campaign: FamilyFeedbackCampaignDetail;
 	} = $props();
 
 	type FamilyFeedbackDrawerModal
 		= | 'edit'
-			| 'assign-moderator'
 			| 'schedule'
 			| 'open'
 			| 'close'
@@ -48,7 +47,7 @@
 
 	const familyFeedbackPage = getFamilyFeedbackPageState();
 	const modals = createUrlSyncedModals<FamilyFeedbackDrawerModal>({
-		allowed: ['edit', 'assign-moderator', 'schedule', 'open', 'close', 'cancel', 'theme', 'publish', 'archive'],
+		allowed: ['edit', 'schedule', 'open', 'close', 'cancel', 'theme', 'publish', 'archive'],
 		getUrl: () => $page.url,
 	});
 	setDrawerUrlModals(modals);
@@ -56,12 +55,11 @@
 		modals.hydrate();
 	});
 	afterNavigate(() => {
-		if (modals.active && modals.target) {
+		if (modals.active && modals.target && modals.active !== 'theme') {
 			replaceRouteSurface(writeModalSurface($page.url, { modal: modals.active }));
 		}
 	});
 	const editOpen = bindUrlModal(modals, 'edit');
-	const assignOpen = bindUrlModal(modals, 'assign-moderator');
 	const scheduleOpen = bindUrlModal(modals, 'schedule');
 	const openOpen = bindUrlModal(modals, 'open');
 	const closeOpen = bindUrlModal(modals, 'close');
@@ -72,29 +70,40 @@
 
 	const live = $derived(familyFeedbackPage.findCampaign(campaign.id) ?? campaign);
 	const title = $derived(familyFeedbackPage.campaignTitle(live));
-	const periodName = $derived(academicContext.periods.find(period => period.id === live.academicPeriodId)?.label ?? live.academicPeriodId);
-	const moderatorName = $derived.by(() => {
-		const name = live.moderatorName;
-		return name ?? $t('familyFeedback.noModerator');
-	});
+	const periodName = $derived(
+		live.academicPeriodId
+			? academicContext.periods.find(period => period.id === live.academicPeriodId)?.label ?? live.academicPeriodId
+			: undefined,
+	);
+	const moderatableTargets = $derived(live.targets.filter(target => target.canModerate));
 
 	const openBlocker = $derived(familyFeedbackActionBlocker(live, 'open'));
 	const scheduleBlocker = $derived(familyFeedbackActionBlocker(live, 'schedule'));
 
+	let themeTargetId = $state('');
 	let themeDraft = $state('');
-	let moderatorStaffId = $state('');
 	let actionBusy = $state(false);
-	let seededCampaignId = $state<string | null>(null);
 
 	$effect(() => {
-		const campaignId = live.id;
-		if (seededCampaignId === campaignId) {
+		if (!themeOpen.open) {
 			return;
 		}
-		themeDraft = live.themeDraft ?? '';
-		moderatorStaffId = live.moderatorStaffId ?? '';
-		seededCampaignId = campaignId;
+		const requested = modals.target;
+		const matching = requested ? moderatableTargets.find(target => target.id === requested) : undefined;
+		const chosen = matching ?? moderatableTargets[0];
+		themeTargetId = chosen?.id ?? '';
+		themeDraft = chosen?.themeDraft ?? '';
 	});
+
+	const selectedThemeTarget = $derived(
+		moderatableTargets.find(target => target.id === themeTargetId),
+	);
+
+	function handleThemeTargetChange(nextId: string) {
+		themeTargetId = nextId;
+		const found = moderatableTargets.find(target => target.id === nextId);
+		themeDraft = found?.themeDraft ?? '';
+	}
 
 	function fmtDate(value: string | undefined) {
 		if (!value) {
@@ -126,24 +135,28 @@
 		}
 	}
 
-	const dateSummary = $derived.by(() => {
+	const summaryText = $derived.by(() => {
 		return [
-			`${$t('familyFeedback.periodLabel')}: ${periodName}`,
+			live.templateTitle,
+			periodName ? `${$t('familyFeedback.periodLabel')}: ${periodName}` : undefined,
 			`${$t('familyFeedback.opensAt')}: ${fmtDate(live.opensAt)}`,
 			`${$t('familyFeedback.closesAt')}: ${fmtDate(live.closesAt)}`,
-		].join(' · ');
+		].filter(Boolean).join(' · ');
 	});
 </script>
 
-<DrawerEntityHeader name={title} summary={dateSummary}>
+<DrawerEntityHeader name={title} summary={summaryText}>
 	{#snippet chips()}
 		<span
 			class={cn(
-				'rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider',
+				'rounded px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider',
 				FAMILY_FEEDBACK_STATUS_TONE[live.status],
 			)}
 		>
 			{$t(`familyFeedback.status.${live.status}`)}
+		</span>
+		<span class="rounded bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+			{live.allowComment ? $t('familyFeedback.commentsEnabled') : $t('familyFeedback.commentsDisabled')}
 		</span>
 	{/snippet}
 	{#snippet actions()}
@@ -158,7 +171,6 @@
 						<Button
 							variant="outline"
 							size="sm"
-
 							disabled={disabled || actionBusy || Boolean(scheduleBlocker)}
 							title={tooltipTitle || (scheduleBlocker ? $t(scheduleBlocker) : undefined)}
 							onclick={() => (scheduleOpen.open = true)}
@@ -168,7 +180,6 @@
 					{/if}
 					<Button
 						size="sm"
-
 						disabled={disabled || actionBusy || Boolean(openBlocker)}
 						title={tooltipTitle || (openBlocker ? $t(openBlocker) : undefined)}
 						onclick={() => (openOpen.open = true)}
@@ -187,8 +198,7 @@
 				{#snippet children({ disabled, title: tooltipTitle })}
 					<Button
 						size="sm"
-
-						disabled={disabled}
+						{disabled}
 						title={tooltipTitle}
 						onclick={() => (publishOpen.open = true)}
 					>
@@ -205,14 +215,9 @@
 			tooltip={$t('familyFeedback.permissionManage')}
 		>
 			{#snippet children({ disabled, title: tooltipTitle })}
-				{#if live.status === 'draft' || live.status === 'scheduled'}
+				{#if familyFeedbackActionAvailable(live, 'edit')}
 					<RowActionMenuItem {disabled} title={tooltipTitle} onclick={() => modals.open('edit')}>
 						{$t('common.edit')}
-					</RowActionMenuItem>
-				{/if}
-				{#if familyFeedbackActionAvailable(live, 'assign-moderator')}
-					<RowActionMenuItem {disabled} title={tooltipTitle} onclick={() => (assignOpen.open = true)}>
-						{$t('familyFeedback.assignModerator')}
 					</RowActionMenuItem>
 				{/if}
 				{#if familyFeedbackActionAvailable(live, 'close')}
@@ -220,7 +225,7 @@
 						{$t('familyFeedback.close')}
 					</RowActionMenuItem>
 				{/if}
-				{#if live.status === 'draft' || live.status === 'scheduled' || live.status === 'open'}
+				{#if familyFeedbackActionAvailable(live, 'cancel')}
 					<RowActionMenuItem destructive {disabled} title={tooltipTitle} onclick={() => (cancelOpen.open = true)}>
 						{$t('familyFeedback.cancel')}
 					</RowActionMenuItem>
@@ -232,7 +237,7 @@
 				{/if}
 			{/snippet}
 		</PermissionGate>
-		{#if familyFeedbackActionAvailable(live, 'theme') && !live.answersPurgedAt}
+		{#if familyFeedbackActionAvailable(live, 'theme') && live.allowComment && !live.answersPurgedAt && moderatableTargets.length > 0}
 			<PermissionGate
 				permission={FAMILY_FEEDBACK_MODERATE_PERMISSION}
 				mode="disable"
@@ -247,6 +252,7 @@
 		{/if}
 	{/snippet}
 </DrawerEntityHeader>
+
 {#if (live.status === 'draft' || live.status === 'scheduled') && (openBlocker || scheduleBlocker)}
 	<p role="status" class="mt-3 text-sm text-muted-foreground">{$t(openBlocker ?? scheduleBlocker!)}</p>
 {/if}
@@ -254,44 +260,53 @@
 <FamilyFeedbackFormModal campaign={live} bind:open={editOpen.open} />
 
 <FormModal
-	bind:open={assignOpen.open}
-	title={$t('familyFeedback.assignModeratorTitle')}
-	description={$t('familyFeedback.assignModeratorDescription')}
-	submitLabel={$t('common.save')}
-	busy={actionBusy}
-	submitDisabled={familyFeedbackPage.optionsStatus !== 'ready' || !moderatorStaffId}
-	onSubmit={() => runAction(
-		() => familyFeedbackPage.assignModerator({
-			id: live.id,
-			moderatorStaffId,
-			successMessage: get(t)('familyFeedback.assignModeratorSuccess'),
-		}),
-		assignOpen,
-	)}
->
-	{#if assignOpen.open}
-		<FamilyFeedbackPickerFields>
-			<FamilyFeedbackSelect picker="moderators" label={$t('familyFeedback.moderator')} fallback={moderatorName} bind:value={moderatorStaffId} />
-		</FamilyFeedbackPickerFields>
-	{/if}
-</FormModal>
-
-<FormModal
 	bind:open={themeOpen.open}
 	title={$t('familyFeedback.themeTitle')}
-	description={$t('familyFeedback.themeDescription')}
+	description={selectedThemeTarget
+		? `${selectedThemeTarget.classNameSnapshot} · ${selectedThemeTarget.subjectNameSnapshot} · ${selectedThemeTarget.teacherNameSnapshot}`
+		: $t('familyFeedback.themeDescription')}
 	submitLabel={$t('common.save')}
 	busy={actionBusy}
-	submitDisabled={themeDraft.trim().length === 0}
+	submitDisabled={!themeTargetId || themeDraft.trim().length === 0}
 	onSubmit={() => runAction(
 		() => familyFeedbackPage.saveThemeDraft({
-			id: live.id,
-			themes: themeDraft,
+			campaignId: live.id,
+			targetId: themeTargetId,
+			themeDraft,
 			successMessage: get(t)('familyFeedback.themeSuccess'),
 		}),
 		themeOpen,
 	)}
 >
+	<p class="text-sm text-muted-foreground">{$t('familyFeedback.themeDescription')}</p>
+	{#if moderatableTargets.length > 1}
+		<div class="space-y-1.5">
+			<Label class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+				{$t('familyFeedback.selectTarget')}
+			</Label>
+			<Select.Root type="single" value={themeTargetId} onValueChange={v => v && handleThemeTargetChange(v)}>
+				<Select.Trigger aria-label={$t('familyFeedback.selectTarget')}>
+					<Select.Value placeholder={$t('familyFeedback.selectTarget')}>
+						{selectedThemeTarget
+							? `${selectedThemeTarget.classNameSnapshot} · ${selectedThemeTarget.subjectNameSnapshot} · ${selectedThemeTarget.teacherNameSnapshot}`
+							: $t('familyFeedback.selectTarget')}
+					</Select.Value>
+				</Select.Trigger>
+				<Select.Content class="z-[100]">
+					{#each moderatableTargets as target (target.id)}
+						<Select.Item
+							value={target.id}
+							label={`${target.classNameSnapshot} · ${target.subjectNameSnapshot} · ${target.teacherNameSnapshot}`}
+						>
+							{target.classNameSnapshot} · {target.subjectNameSnapshot} · {target.teacherNameSnapshot}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		</div>
+	{:else if moderatableTargets.length === 0}
+		<p class="text-sm text-muted-foreground">{$t('familyFeedback.noModeratableTargets')}</p>
+	{/if}
 	<Textarea bind:value={themeDraft} rows={8} />
 </FormModal>
 

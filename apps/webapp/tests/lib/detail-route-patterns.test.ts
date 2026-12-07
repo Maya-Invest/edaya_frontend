@@ -39,14 +39,6 @@ describe('isLikelyDetailPath', () => {
 		expect(isLikelyDetailPath('/school/teachers')).toBe(false);
 	});
 
-	it('recognizes school activity drawer tabs', () => {
-		expect(isLikelyDetailPath('/school/activities/act-1')).toBe(true);
-		expect(isLikelyDetailPath('/school/activities/act-1/profile')).toBe(true);
-		expect(isLikelyDetailPath('/school/activities/act-1/students')).toBe(true);
-		expect(isLikelyDetailPath('/school/activities/act-1/classes')).toBe(true);
-		expect(isLikelyDetailPath('/school/activities')).toBe(false);
-	});
-
 	it('recognizes class student drawer tabs', () => {
 		expect(isLikelyDetailPath('/classes/6a/students/stu-1')).toBe(true);
 		expect(isLikelyDetailPath('/classes/6a/students/stu-1/profile')).toBe(true);
@@ -89,6 +81,11 @@ describe('isLikelyDetailPath', () => {
 		expect(isLikelyDetailPath('/configuration/notifications/report_card.published')).toBe(true);
 		expect(isLikelyDetailPath('/configuration/notifications')).toBe(false);
 	});
+
+	it('recognizes notification log delivery drawer paths', () => {
+		expect(isLikelyDetailPath('/configuration/notification-log/delivery-1')).toBe(true);
+		expect(isLikelyDetailPath('/configuration/notification-log')).toBe(false);
+	});
 });
 
 describe('listRouteCacheKey', () => {
@@ -118,14 +115,6 @@ describe('listRouteCacheKey', () => {
 		expect(listRouteCacheKey(new URL('http://local/school/teachers/tch-1/profile'))).toBe('/school/teachers');
 		expect(listRouteCacheKey(new URL('http://local/school/teachers/tch-1/assignments'))).toBe('/school/teachers');
 		expect(listRouteCacheKey(new URL('http://local/school/teachers/tch-1/availability'))).toBe('/school/teachers');
-	});
-
-	it('maps school activity drawer paths to the list route', () => {
-		expect(listRouteCacheKey(new URL('http://local/school/activities'))).toBe('/school/activities');
-		expect(listRouteCacheKey(new URL('http://local/school/activities/act-1'))).toBe('/school/activities');
-		expect(listRouteCacheKey(new URL('http://local/school/activities/act-1/profile'))).toBe('/school/activities');
-		expect(listRouteCacheKey(new URL('http://local/school/activities/act-1/students'))).toBe('/school/activities');
-		expect(listRouteCacheKey(new URL('http://local/school/activities/act-1/classes'))).toBe('/school/activities');
 	});
 
 	it('maps class student drawer paths to the list route', () => {
@@ -170,6 +159,10 @@ describe('listRouteCacheKey', () => {
 		expect(listRouteCacheKey(new URL('http://local/configuration/notifications/report_card.published'))).toBe(
 			'/configuration/notifications',
 		);
+	});
+
+	it('maps notification log drawer paths to the log route', () => {
+		expect(listRouteCacheKey(new URL('http://local/configuration/notification-log/delivery-1'))).toBe('/configuration/notification-log');
 	});
 });
 

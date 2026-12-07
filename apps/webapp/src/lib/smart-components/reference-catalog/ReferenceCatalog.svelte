@@ -31,8 +31,16 @@
 	const create = bindUrlModal(modals, 'create');
 	const edit = bindUrlModal(modals, 'edit');
 	const remove = bindUrlModal(modals, 'delete');
-	const canManage = $derived(hasPermission('ACADEMIC_CATALOG_MANAGE'));
-	const canRead = $derived(hasAnyPermission(['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE']));
+	const canManage = $derived(
+		kind === 'staffRoles'
+			? hasAnyPermission(['ACADEMIC_CATALOG_MANAGE', 'STAFF_MANAGE'])
+			: hasPermission('ACADEMIC_CATALOG_MANAGE'),
+	);
+	const canRead = $derived(
+		kind === 'staffRoles'
+			? hasAnyPermission(['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE', 'STAFF_READ', 'STAFF_MANAGE'])
+			: hasAnyPermission(['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE']),
+	);
 	const target = $derived(catalogue.rows.find(row => row.id === modals.target));
 	let shortName = $state('');
 	let label = $state('');
@@ -73,9 +81,9 @@
 				{#snippet search()}<Input bind:value={searchTerm} aria-label={$t('common.search')} />{/snippet}
 				{#snippet primary()}{#if canManage}<Button onclick={() => modals.open('create')}>{$t('common.add')}</Button>{/if}{/snippet}
 			</ListPageHeader>
-			<ListEntityTable listKey={kind} rows={rows} columns={[{ key: 'shortName', label: $t('profile.shortName'), span: 2 }, { key: 'label', label: $t('people.name'), span: 5 }, { key: 'status', label: $t('common.status'), span: 2 }, { key: 'actions', label: '', span: 1 }]}>
+			<ListEntityTable listKey={kind} rows={rows} columns={[{ key: 'label', label: $t('people.name'), span: 5 }, { key: 'shortName', label: $t('profile.shortName'), span: 2 }, { key: 'status', label: $t('common.status'), span: 2 }, { key: 'actions', label: '', span: 1 }]}>
 				{#snippet cell(row, column)}
-					{#if column.key === 'shortName'}<span class="font-medium">{row.shortName}</span>{:else if column.key === 'label'}{row.label}{:else if column.key === 'status'}{$t(row.isActive ? 'teacher.statusActive' : 'teacher.statusInactive')}{:else if canManage}<RowActionMenu label={`${$t('list.rowActions')} · ${row.label}`}><RowActionMenuItem onclick={() => modals.open('edit', { target: row.id })}>{$t('common.edit')}</RowActionMenuItem><RowActionMenuItem onclick={() => modals.open('delete', { target: row.id })}>{$t('common.delete')}</RowActionMenuItem></RowActionMenu>{/if}
+					{#if column.key === 'label'}<span class="font-medium">{row.label}</span>{:else if column.key === 'shortName'}<span class="text-muted-foreground">{row.shortName}</span>{:else if column.key === 'status'}{$t(row.isActive ? 'teacher.statusActive' : 'teacher.statusInactive')}{:else if canManage}<RowActionMenu label={`${$t('list.rowActions')} · ${row.label}`}><RowActionMenuItem onclick={() => modals.open('edit', { target: row.id })}>{$t('common.edit')}</RowActionMenuItem><RowActionMenuItem onclick={() => modals.open('delete', { target: row.id })}>{$t('common.delete')}</RowActionMenuItem></RowActionMenu>{/if}
 				{/snippet}
 			</ListEntityTable>
 		</DataState>{/snippet}
@@ -84,8 +92,8 @@
 		if (!open)
 			modals.close();
 	}} title={title} submitLabel={$t('common.save')} busy={catalogue.busy} submitDisabled={!canManage || !label.trim() || (edit.open && !target)} onSubmit={save}>
+		<Label required class="block space-y-2"><span>{$t('people.name')}</span><Input bind:value={label} required /></Label>
 		<ShortNameField name={label} bind:value={shortName} creating={create.open} />
-		<Label class="block space-y-2"><span>{$t('people.name')}</span><Input bind:value={label} /></Label>
 		<Label class="flex items-center gap-2"><Checkbox bind:checked={isActive} />{$t('teacher.statusActive')}</Label>
 	</FormModal>
 	<ConfirmModal bind:open={remove.open} title={$t('common.delete')} description={target ? `${target.shortName} · ${target.label}` : ''} busy={catalogue.busy} confirmDisabled={!canManage || !target} onConfirm={confirmRemove} />

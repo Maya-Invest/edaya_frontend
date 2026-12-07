@@ -5,7 +5,7 @@ import { createEmptyDraft } from '$lib/onboarding/draft-storage';
 const level = (template: string, code: string, shortLabel: string, order: number): DatasetLevel => ({
  id: `${template}:${code}`, code, name: shortLabel, shortLabel, order,
  reportModules: [{ code: 'LETTERS', name: 'Bilan Lettre', order: 1, weightingMode: 'subject_coefficients' }, { code: 'SCIENCE', name: 'Bilan Science', order: 2, weightingMode: 'subject_coefficients' }],
- gradingPolicy: { gradeScaleCode: 'NUMERIC_20', mode: 'numeric-first', aggregateLabel: 'Moyenne générale', passThreshold: 10 },
+ gradingPolicy: { gradeScaleCode: 'NUMERIC_20', passThreshold: 10 },
  subjects: [
  { code: 'FR', name: 'Français', shortName: 'Français', disciplineCode: 'FR', categoryCode: 'LANGUAGES', coefficient: 3, isOptional: false, reportModuleCode: 'LETTERS', reportOrder: 1, chapters: ['Lecture', 'Grammaire', 'Conjugaison', 'Expression écrite'].map((title, i) => ({code: `CH${i}`, title, order: i + 1})) },
  { code: 'MATH', name: 'Mathématiques', shortName: 'Mathématiques', disciplineCode: 'MATH', categoryCode: 'SCIENCE', coefficient: 3, isOptional: true, reportModuleCode: 'SCIENCE', reportOrder: 2, chapters: ['Nombres', 'Fractions', 'Géométrie'].map((title, i) => ({code: `CH${i}`, title, order: i + 1})) },

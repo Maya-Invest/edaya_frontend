@@ -38,25 +38,26 @@ beforeEach(() => {
     academic.yearId = 'year-1'; waitForRead = undefined;
 });
 describe('authorized directory columns and exports', () => {
-    test('health is lazy, batch-loaded only for eligible people, and distinguishes missing from restricted', async () => {
+    test('emergency info is lazy, narrowed to 3 fields, batch-loaded only for eligible people, and distinguishes missing from restricted', async () => {
         permissions.add('STUDENT_HEALTH_READ'); restricted.add('restricted');
-        data.studentHealthProfiles = [{ studentId: 'allowed', medicalConditions: 'Unrestricted, original condition text' }];
+        data.studentHealthProfiles = [{ studentId: 'allowed', bloodType: 'O+', allergies: 'Peanuts', emergencyProtocols: 'Use EpiPen immediately' }];
         const state = new DirectoryColumnsState('student');
+        expect(state.columns(rows).filter(column => column.key.startsWith('health.')).map(column => column.key)).toEqual(['health.bloodType', 'health.allergies', 'health.emergencyProtocols']);
         state.keys = ['firstName']; await state.load(rows);
         expect(calls).toHaveLength(0);
-        state.keys = ['firstName', 'health.medicalConditions']; await state.load(rows);
+        state.keys = ['firstName', 'health.emergencyProtocols']; await state.load(rows);
         expect(calls).toHaveLength(1);
         expect(calls[0]?.query.studentId).toEqual({ $in: ['allowed', 'empty'] });
-        expect(state.value(rows[0]!, 'health.medicalConditions')).toBe('Unrestricted, original condition text');
-        expect(state.value(rows[1]!, 'health.medicalConditions')).toBe('profile.restricted');
-        expect(state.value(rows[2]!, 'health.medicalConditions')).toBe('profile.notProvided');
+        expect(state.value(rows[0]!, 'health.emergencyProtocols')).toBe('Use EpiPen immediately');
+        expect(state.value(rows[1]!, 'health.emergencyProtocols')).toBe('profile.restricted');
+        expect(state.value(rows[2]!, 'health.emergencyProtocols')).toBe('profile.notProvided');
         academic.yearId = '';
         await state.load(rows);
-        expect(state.value(rows[0]!, 'health.medicalConditions')).toBe('Unrestricted, original condition text');
+        expect(state.value(rows[0]!, 'health.emergencyProtocols')).toBe('Use EpiPen immediately');
         expect(state.identity(rows)).not.toBe(state.identity(rows.map(row => ({ ...row, classId: 'transferred' }))));
         permissions.clear();
         expect(state.columns(rows).some(column => column.key.startsWith('health.'))).toBe(false);
-        expect(state.value(rows[0]!, 'health.medicalConditions')).toBe('profile.restricted');
+        expect(state.value(rows[0]!, 'health.emergencyProtocols')).toBe('profile.restricted');
     });
     test('annual requests use the selected year and retain false and zero distinctly from missing', async () => {
         permissions.add('STUDENT_READ');
@@ -76,11 +77,13 @@ describe('authorized directory columns and exports', () => {
     });
     test('late data and exports cannot cross a user, school, year or grant change', async () => {
         permissions.add('STUDENT_HEALTH_READ');
-        data.studentHealthProfiles = [{ studentId: 'allowed', medicalConditions: 'Private synthetic text' }];
+        permissions.add('STUDENT_READ');
+        data.studentHealthProfiles = [{ studentId: 'allowed', allergies: 'Private synthetic text' }];
+        data.studentAcademicYearProfiles = [{ studentId: 'allowed', isRepeating: false }];
         let release!: () => void; waitForRead = new Promise<void>(done => { release = done; });
-        const state = new DirectoryColumnsState('student'); state.keys = ['health.medicalConditions'];
+        const state = new DirectoryColumnsState('student'); state.keys = ['health.allergies', 'isRepeating'];
         const loading = state.load(rows); session.schoolId = 'another-school'; release(); await loading;
-        expect(state.value(rows[0]!, 'health.medicalConditions')).toBe('profile.notProvided');
+        expect(state.value(rows[0]!, 'health.allergies')).toBe('profile.notProvided');
         waitForRead = new Promise<void>(done => { release = done; });
         const exporting = state.exportCsv('people.csv', rows, state.columns(rows));
         session.grants = ['revoked']; release(); await exporting;
@@ -98,10 +101,13 @@ describe('authorized directory columns and exports', () => {
         expect(summary).toContain('profile.legalGuardian: common.yes');
         expect(summary).toContain('profile.legalGuardian: common.no');
     });
-    test('CSV keeps selected authorized header/cell order and one row per person', async () => {
-        const state = new DirectoryColumnsState('student'); state.keys = ['firstName', 'obsolete', 'health.medicalConditions'];
+    test('CSV keeps selected authorized header/cell order, excludes emergency info even when permitted, and emits one row per person', async () => {
+        permissions.add('STUDENT_HEALTH_READ');
+        data.studentHealthProfiles = [{ studentId: 'allowed', bloodType: 'O+', allergies: 'Peanuts', emergencyProtocols: 'Call emergency' }];
+        const state = new DirectoryColumnsState('student'); state.keys = ['firstName', 'obsolete', 'health.bloodType', 'health.allergies', 'health.emergencyProtocols'];
         const columns = [{ key: 'name', label: 'Name', span: 3 }, ...state.columns(rows), { key: 'actions', label: '', span: 1 }];
         await state.exportCsv('people.csv', rows, columns);
+        expect(calls).toHaveLength(0);
         expect(downloads[0]?.[0]).toEqual(['Name', 'common.firstName']);
         expect(downloads[0]).toHaveLength(rows.length + 1);
         expect(downloads[0]?.slice(1).map(row => row.length)).toEqual([2, 2, 2]);

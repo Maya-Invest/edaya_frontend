@@ -6,7 +6,7 @@ import { queryClient } from '$lib/queries/client';
 
 type HistoryPage = Awaited<ReturnType<ReturnType<typeof queryClient>['queries']['getStaffFeedbackHistory']>>;
 export type CampaignHistoryRow = HistoryPage['items'][number];
-type Selection = FamilyFeedbackListFilters & { lang: Lang; academicYearId?: string; scope: string };
+type Selection = Pick<FamilyFeedbackListFilters, 'q' | 'status'> & { lang: Lang; academicYearId?: string; scope: string };
 
 function requestFilter(selection: Selection) {
 	const { q, status, lang, academicYearId } = selection;

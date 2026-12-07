@@ -117,7 +117,6 @@ function extractClassIdFromPath(pathname: string): string | undefined {
 
 /** Staff teaching-write permissions — used in unit tests for profile 3.2. */
 export const TEACHER_NAV_PERMISSIONS: readonly PermissionCode[] = [
-	'ACTIVITY_READ',
 	'CLASS_LOGBOOK_MANAGE',
 	'ATTENDANCE_RECORD',
 	'DISCIPLINE_CREATE',
@@ -142,13 +141,11 @@ export const TEACHER_NAV_PERMISSIONS: readonly PermissionCode[] = [
 	'DISCIPLINE_READ',
 	'STUDENT_READ',
 	'CLASS_LOGBOOK_READ',
-	'STUDENT_HEALTH_READ',
 	'REPORT_CARD_READ',
 ];
 
 /** Dev seed `role-coordinator` permissions — used in unit tests for profile 3.3. */
 export const COORDINATOR_NAV_PERMISSIONS: readonly PermissionCode[] = [
-	'ACTIVITY_READ',
 	'ACADEMIC_CATALOG_READ',
 	'ACADEMIC_CATALOG_MANAGE',
 	'GRADE_SCALE_CONFIGURE',
@@ -176,8 +173,6 @@ export const COORDINATOR_NAV_PERMISSIONS: readonly PermissionCode[] = [
 	'ENROLLMENT_MANAGE',
 	'PARENT_MANAGE',
 	'STUDENT_MANAGE',
-	'STUDENT_HEALTH_READ',
-	'STUDENT_HEALTH_UPDATE',
 	'CLASS_LOGBOOK_MANAGE',
 	'COMMUNICATION_DRAFT_MANAGE',
 	'WORKSPACE_ACCESS',
@@ -200,6 +195,7 @@ export const COORDINATOR_NAV_PERMISSIONS: readonly PermissionCode[] = [
 	'WORKSPACE_ACCESS',
 	'ACCESS_CONTROL_READ',
 	'STAFF_READ',
+	'NOTIFICATION_LOG_READ',
 ];
 
 /** Dev seed `role-educator` permissions — used in unit tests for profile 3.4. */
@@ -222,6 +218,5 @@ export const EDUCATOR_NAV_PERMISSIONS: readonly PermissionCode[] = [
 	'STUDENT_READ',
 	'PARENT_READ',
 	'STUDENT_READ',
-	'STUDENT_HEALTH_READ',
 	'REPORT_CARD_READ',
 ];

@@ -127,6 +127,22 @@ export class SecurityPage {
 			this.error = get(t)('mutation.savedRefreshFailed');
 	}
 
+	async selectPrimary(id: string) {
+		if (this.busy || !this.loaded)
+return;
+		const generation = this.generation;
+		const account = authSession.authUserId;
+		this.busy = true;
+		this.error = '';
+		const result = await authClient.selectMessagingPrimary(id);
+		if (!this.isCurrent(generation, account))
+return;
+		this.busy = false;
+		if (result.error)
+this.failure(result.error);
+		else await this.load();
+	}
+
 	canUnlink(id: string) {
 		return this.loaded && this.identifiers.some(row => row.id === id) && this.identifiers.some(row => row.id !== id && row.recoveryEligible);
 	}

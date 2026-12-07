@@ -39,7 +39,7 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 			parentRoute: '/configuration/structure/classes/[id]/assignments',
 			modal: 'form',
 			pathname: `/configuration/structure/classes/${entities.configClassId}/assignments`,
-			command: 'staff-assignments/save',
+			command: 'assign-staff',
 			fill: async (current) => {
 				await searchAndSelectPerson(current, 'E2E-Staff');
 				await fillLabeledInput(current, /responsabilité|responsibility/i, responsibility);
@@ -55,14 +55,14 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 	await visitCovered(journey, '/classes/[classId]/teaching', `/classes/${classId}/teaching`);
 	coverActions(journey, 'http://localhost:5173/classes/[classId]/teaching', ['Liste matières'], 'OK');
 
-	const offControl = page.getByText(/proposée en classe:\s*off|offered in class:\s*off/i).first();
-	const onControl = page.getByText(/proposée en classe:\s*on|offered in class:\s*on/i).first();
+	const offControl = page.getByText(/(?:proposée en classe|offered in class):\s*(?:off|non|no)/i).first();
+	const onControl = page.getByText(/(?:proposée en classe|offered in class):\s*(?:on|oui|yes)/i).first();
 	let offered = await onControl.isVisible({ timeout: 3_000 }).catch(() => false);
 	if (await offControl.isVisible({ timeout: offered ? 1_000 : 8_000 }).catch(() => false)) {
 		const resultPromise = waitForCommandResult(page, 'set-class-subject-offered', 20_000);
 		await offControl.click();
 		offered = (await resultPromise) !== null
-			|| await page.getByText(/proposée en classe:\s*on|offered in class:\s*on/i).first()
+			|| await page.getByText(/(?:proposée en classe|offered in class):\s*(?:on|oui|yes)/i).first()
 				.isVisible({ timeout: 8_000 })
 				.catch(() => false);
 	}
@@ -119,7 +119,7 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 			parentRoute: '/school/teachers/[id]/assignments',
 			modal: 'form',
 			pathname: `/school/teachers/${entities.teacherId}/assignments`,
-			command: 'teacher-assignments',
+			command: 'assign-teacher',
 			fill: async (current) => {
 				await chooseOption(selectControl(current.getByRole('dialog'), { name: /^(class|classe)$/i }), classId);
 				const subjectSelect = selectControl(current.getByRole('dialog'), { name: /subject offering|matière dans la classe/i });
@@ -160,7 +160,7 @@ export async function runTeachingChapter(journey: UiJourney): Promise<void> {
 		await gotoApp(journey, '/configuration/tools/teacher-assignments');
 		await runModalMutation(journey, {
             parentRoute: '/configuration/tools/teacher-assignments', modal: 'create',
-            pathname: '/configuration/tools/teacher-assignments', command: 'teacher-assignments',
+            pathname: '/configuration/tools/teacher-assignments', command: 'assign-teacher',
             fill: async current => {
                 const dialog = current.getByRole('dialog');
                 await current.getByRole('dialog').locator(`option[value="${hubTeacherId}"]`).waitFor({ state: 'attached', timeout: 15000 });

@@ -52,7 +52,9 @@
 	});
 </script>
 
-{#if onboardingContext.initialized}
+{#if onboardingContext.initialized && !onboardingContext.draft.creationInvitationId && !authSession.schoolId}
+	<section class="mx-auto max-w-lg space-y-4 p-6"><h1 class="font-display text-2xl">{$t('onboarding.invitationRequired')}</h1><p>{$t('onboarding.invitationRequiredHint')}</p><button class="rounded-md bg-primary px-4 py-2 text-primary-foreground" onclick={() => wizard.signOut()}>{$t('auth.signOut')}</button></section>
+{:else if onboardingContext.initialized}
 	<OnboardingShell
 		currentStep={wizard.currentStep}
 		maxReachedStep={wizard.maxReachedStep}

@@ -15,8 +15,6 @@ export async function createClassStudentOnPage(state: ClassStudentsPageState, in
 	lastName: string;
 	classGroupId: string;
 	birthDate?: string;
-	sendAccountInvitation?: boolean;
-	inviteEmail?: string;
 	successMessage?: string;
 }): Promise<string | null> {
 	const client = getBrowserSchoolClient();
@@ -39,8 +37,6 @@ export async function createClassStudentOnPage(state: ClassStudentsPageState, in
 				firstName: input.firstName.trim(),
 				lastName: input.lastName.trim(),
 				birthDate,
-				sendAccountInvitation: input.sendAccountInvitation ?? true,
-				...(input.inviteEmail?.trim() ? { inviteEmail: input.inviteEmail.trim() } : {}),
 			});
 			await client.commands.enrollStudent({
 				id: enrollmentId,

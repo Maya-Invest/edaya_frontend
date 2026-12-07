@@ -1,6 +1,7 @@
 import type { components } from '$lib/api/schema';
 import type { getBrowserSchoolClient } from '$lib/api/school-client';
 import type { AbsenceRecord, Incident, SchoolYearEvent, Student } from '$lib/types/school';
+import { lessonAttendanceSheetId, lessonSessionIdOfSheet } from '$lib/api/attendance-call';
 import {
 	listAllEntityPages,
 	listAllEntityPagesByIds,
@@ -91,6 +92,9 @@ export function mapCalendarEvents(eventsRaw: CalendarEventRaw[]): SchoolYearEven
 				title: event.title,
 				date: start,
 				endDate: end !== start ? end : undefined,
+				startTime: event.startTime ?? null,
+				endTime: event.endTime ?? null,
+				location: event.location ?? null,
 				type,
 				description: mapCalendarEventDescription(event),
 				scope: 'all',
@@ -104,6 +108,9 @@ export function mapCalendarEvents(eventsRaw: CalendarEventRaw[]): SchoolYearEven
 			event.title.trim(),
 			start,
 			end,
+			event.startTime ?? '',
+			event.endTime ?? '',
+			event.location ?? '',
 			event.kind,
 			mapCalendarEventDescription(event),
 		].join('|');
@@ -133,6 +140,9 @@ export function mapCalendarEvents(eventsRaw: CalendarEventRaw[]): SchoolYearEven
 			title: primary.title,
 			date: start,
 			endDate: end !== start ? end : undefined,
+			startTime: primary.startTime ?? null,
+			endTime: primary.endTime ?? null,
+			location: primary.location ?? null,
 			type: mapCalendarEventType(primary.kind),
 			description: mapCalendarEventDescription(primary),
 			scope: classIds.sort(),
@@ -220,9 +230,8 @@ export function mapAbsences(sources: SchoolLifeSources): AbsenceRecord[] {
 	return sources.attendanceRaw
 		.filter(record => record.status === 'absent')
 		.map((record) => {
-			const session = record.lessonSessionId
-				? sessionById.get(record.lessonSessionId)
-				: undefined;
+			const lessonSessionId = lessonSessionIdOfSheet(record.sheetId);
+			const session = lessonSessionId ? sessionById.get(lessonSessionId) : undefined;
 			const classSubject = session?.classSubjectId
 				? classSubjectById.get(session.classSubjectId)
 				: undefined;
@@ -231,7 +240,7 @@ export function mapAbsences(sources: SchoolLifeSources): AbsenceRecord[] {
 			return {
 				id: record.id,
 				studentId: record.studentId,
-				date: formatDate(record.date ?? session?.startsAt),
+				date: formatDate(session?.startsAt),
 				time: session ? formatTime(session.startsAt) : '08:30',
 				subject: subject?.name ?? 'Cours',
 				eventType: 'Cours',
@@ -374,7 +383,7 @@ export async function loadAbsences(
 	const [attendanceRaw, classSubjectsRaw] = await Promise.all([
 		listAllEntityPagesForIdFilters(
 			query => client.entities.attendance.list(query),
-			[{ field: 'lessonSessionId', ids: sessionIds }],
+			[{ field: 'sheetId', ids: sessionIds.map(lessonAttendanceSheetId) }],
 			{ extraQuery: { status: 'absent' } },
 		),
 		listAllEntityPagesByIds(query => client.entities.classSubjects.list(query), classSubjectIds),

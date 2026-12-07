@@ -4,9 +4,11 @@ import type { FamilyFeedbackAction } from './family-feedback-actions';
 import { academicContext } from '$lib/academic/context.svelte';
 import {
 	createFamilyFeedbackCampaign,
-	loadStaffFeedbackCampaigns,
+	getFamilyFeedbackCampaign,
 	previewFamilyFeedbackAudience,
 	runFamilyFeedbackCampaignCommand,
+	saveFamilyFeedbackThemeDraft,
+	updateFamilyFeedbackCampaign,
 } from '$lib/api/family-feedback-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { authSession } from '$lib/auth/session.svelte';
@@ -21,17 +23,22 @@ function client() {
 }
 
 function yearId(): string | undefined {
-	return academicContext.yearId || undefined;
+	return academicContext.yearId || academicContext.years[0]?.id || undefined;
+}
+
+function currentScopeKey(): string {
+	return `${authSession.authUserId}:${authSession.userId}:${authSession.schoolId}:${academicContext.yearId}`;
 }
 
 export async function createFamilyFeedbackCampaignOnPage(
 	state: FamilyFeedbackPageState,
 	input: {
-		academicPeriodId: string;
-		teacherAssignmentId: string;
-		opensAt?: string;
-		closesAt?: string;
-		moderatorStaffId?: string;
+		title: string;
+		templateId: string;
+		classGroupIds: string[];
+		academicPeriodId?: string;
+		opensAt?: string | null;
+		closesAt?: string | null;
 		successMessage?: string;
 	},
 ): Promise<string | null> {
@@ -44,22 +51,18 @@ export async function createFamilyFeedbackCampaignOnPage(
 	const creationScope = state.optionScope;
 	const result = await runFamilyFeedbackRouteMutation({
 		request: () => createFamilyFeedbackCampaign(client(), {
+			title: input.title,
 			academicYearId,
-			academicPeriodId: input.academicPeriodId,
-			teacherAssignmentId: input.teacherAssignmentId,
+			academicPeriodId: input.academicPeriodId || undefined,
+			templateId: input.templateId,
+			classGroupIds: input.classGroupIds,
 			opensAt: input.opensAt,
 			closesAt: input.closesAt,
-			moderatorStaffId: input.moderatorStaffId,
 		}),
 		successMessage: input.successMessage,
-		onSuccess: (campaign) => {
+		onSuccess: () => {
 			if (creationScope !== state.optionScope)
 				return;
-			state.appendCampaign({
-				...campaign,
-				assignment: state.findOption('assignments', campaign.teacherAssignmentId)?.display,
-				moderatorName: state.findOption('moderators', campaign.moderatorStaffId)?.label,
-			});
 			void state.refreshSlice().catch(() => {});
 		},
 	});
@@ -70,40 +73,36 @@ export async function updateFamilyFeedbackCampaignOnPage(
 	state: FamilyFeedbackPageState,
 	input: {
 		id: string;
-		opensAt?: string;
-		closesAt?: string;
+		title?: string;
+		templateId?: string;
+		classGroupIds?: string[];
+		academicPeriodId?: string | null;
+		opensAt?: string | null;
+		closesAt?: string | null;
 		successMessage?: string;
 	},
 ): Promise<boolean> {
+	const capturedScope = currentScopeKey();
+	const selectedClient = client();
 	const result = await runFamilyFeedbackRouteMutation({
-		request: () => runFamilyFeedbackCampaignCommand(
-			client(),
-			'updateFamilyFeedbackCampaign',
-			'update-family-feedback-campaign',
-			{ id: input.id, opensAt: input.opensAt, closesAt: input.closesAt },
-		),
+		request: () => updateFamilyFeedbackCampaign(selectedClient, {
+			id: input.id,
+			title: input.title,
+			templateId: input.templateId,
+			classGroupIds: input.classGroupIds,
+			academicPeriodId: input.academicPeriodId,
+			opensAt: input.opensAt,
+			closesAt: input.closesAt,
+		}),
 		successMessage: input.successMessage,
-		onSuccess: (campaign) => {
+		onSuccess: async (campaign) => {
+			if (currentScopeKey() !== capturedScope)
+				return;
 			state.patchCampaign(campaign.id, campaign);
-		},
-	});
-	return Boolean(result);
-}
-
-export async function assignFamilyFeedbackModeratorOnPage(
-	state: FamilyFeedbackPageState,
-	input: { id: string; moderatorStaffId: string; successMessage?: string },
-): Promise<boolean> {
-	const result = await runFamilyFeedbackRouteMutation({
-		request: () => runFamilyFeedbackCampaignCommand(
-			client(),
-			'assignFamilyFeedbackModerator',
-			'assign-family-feedback-moderator',
-			{ id: input.id, moderatorStaffId: input.moderatorStaffId },
-		),
-		successMessage: input.successMessage,
-		onSuccess: (campaign) => {
-			state.patchCampaign(campaign.id, { ...campaign, moderatorName: state.findOption('moderators', campaign.moderatorStaffId)?.label });
+			const refreshed = await getFamilyFeedbackCampaign(selectedClient, campaign.id).catch(() => null);
+			if (refreshed && currentScopeKey() === capturedScope && state.selectedId === campaign.id) {
+				state.appendCampaign(refreshed);
+			}
 		},
 	});
 	return Boolean(result);
@@ -111,18 +110,20 @@ export async function assignFamilyFeedbackModeratorOnPage(
 
 export async function saveFamilyFeedbackThemeDraftOnPage(
 	state: FamilyFeedbackPageState,
-	input: { id: string; themes: string; successMessage?: string },
+	input: { campaignId: string; targetId: string; themeDraft: string; successMessage?: string },
 ): Promise<boolean> {
+	const capturedScope = currentScopeKey();
 	const result = await runFamilyFeedbackRouteMutation({
-		request: () => runFamilyFeedbackCampaignCommand(
-			client(),
-			'saveFamilyFeedbackThemeDraft',
-			'save-family-feedback-theme-draft',
-			{ id: input.id, themes: input.themes },
-		),
+		request: () => saveFamilyFeedbackThemeDraft(client(), {
+			campaignId: input.campaignId,
+			targetId: input.targetId,
+			themeDraft: input.themeDraft,
+		}),
 		successMessage: input.successMessage,
-		onSuccess: (campaign) => {
-			state.patchCampaign(campaign.id, campaign);
+		onSuccess: (target) => {
+			if (currentScopeKey() === capturedScope) {
+				state.patchTarget(input.campaignId, target);
+			}
 		},
 	});
 	return Boolean(result);
@@ -136,8 +137,7 @@ async function runIdCommand(
 	successMessage?: string,
 ): Promise<boolean> {
 	const action = publicName.split('-')[0] as FamilyFeedbackAction;
-	const scope = () => `${authSession.authUserId}:${authSession.userId}:${authSession.schoolId}:${academicContext.yearId}`;
-	const capturedScope = scope();
+	const capturedScope = currentScopeKey();
 	const selectedClient = client();
 	const result = await runFamilyFeedbackRouteMutation({
 		request: () => {
@@ -148,16 +148,21 @@ async function runIdCommand(
 			return runFamilyFeedbackCampaignCommand(selectedClient, method, publicName, { id });
 		},
 		onConflict: async () => {
-			if (scope() !== capturedScope)
+			if (currentScopeKey() !== capturedScope)
 				return;
-			const [campaign] = await loadStaffFeedbackCampaigns(selectedClient, id);
-			if (campaign && scope() === capturedScope)
-				state.patchCampaign(id, campaign);
+			const detail = await getFamilyFeedbackCampaign(selectedClient, id);
+			if (detail && currentScopeKey() === capturedScope)
+				state.appendCampaign(detail);
 		},
 		successMessage,
-		onSuccess: (campaign) => {
-			if (scope() === capturedScope)
-				state.patchCampaign(campaign.id, campaign);
+		onSuccess: async (campaign) => {
+			if (currentScopeKey() !== capturedScope)
+				return;
+			state.patchCampaign(campaign.id, campaign);
+			const refreshed = await getFamilyFeedbackCampaign(selectedClient, campaign.id).catch(() => null);
+			if (refreshed && currentScopeKey() === capturedScope && state.selectedId === campaign.id) {
+				state.appendCampaign(refreshed);
+			}
 		},
 	});
 	return Boolean(result);
@@ -188,19 +193,27 @@ export function archiveFamilyFeedbackCampaignOnPage(state: FamilyFeedbackPageSta
 }
 
 export async function previewAudienceOnPage(
-	input: { academicPeriodId: string; teacherAssignmentId: string; id?: string; academicYearId?: string },
+	input: {
+		campaignId?: string;
+		academicYearId?: string;
+		academicPeriodId?: string;
+		templateId?: string;
+		classGroupIds?: string[];
+	},
+	signal?: AbortSignal,
 ): Promise<FamilyFeedbackAudiencePreview | null> {
 	const academicYearId = input.academicYearId || yearId();
-	if (!academicYearId) {
+	if (!input.campaignId && !academicYearId) {
 		return null;
 	}
 	try {
 		return await previewFamilyFeedbackAudience(client(), {
-			id: input.id,
-			academicYearId,
-			academicPeriodId: input.academicPeriodId,
-			teacherAssignmentId: input.teacherAssignmentId,
-		});
+			campaignId: input.campaignId,
+			academicYearId: input.campaignId ? input.academicYearId : academicYearId,
+			academicPeriodId: input.academicPeriodId || undefined,
+			templateId: input.templateId || undefined,
+			classGroupIds: input.classGroupIds,
+		}, signal);
 	}
 	catch {
 		return null;

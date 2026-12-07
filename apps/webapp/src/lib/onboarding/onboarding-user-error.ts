@@ -8,7 +8,6 @@ const ONBOARDING_ERROR_CODE_KEYS = {
 	SUBJECT_ALREADY_LINKED: 'onboarding.schoolStep.alreadyLinked',
 	STRUCTURE_ALREADY_CONFIGURED: 'onboarding.structureStep.alreadyConfigured',
 	STAFF_INVITE_OWNER_EMAIL: 'onboarding.staffStep.ownerEmail',
-	INVITE_BASE_URL_MISSING: 'onboarding.staffStep.inviteUrlMissing',
 } as const;
 
 function issuePath(issue: unknown): string {

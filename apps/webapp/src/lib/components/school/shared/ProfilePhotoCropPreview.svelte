@@ -8,11 +8,13 @@
 
 	let {
 		source,
+		maxBytes,
 		busy = $bindable(false),
 		onConfirm,
 		onCancel,
 	}: {
 		source: Blob;
+		maxBytes: number;
 		busy?: boolean;
 		onConfirm: (file: File) => Promise<void> | void;
 		onCancel: () => void;
@@ -36,7 +38,7 @@
 		}
 		busy = true;
 		try {
-			const file = await exportProfilePhotoJpeg({ source, rotationTurns: turns });
+			const file = await exportProfilePhotoJpeg({ source, rotationTurns: turns, maxBytes });
 			await onConfirm(file);
 		}
 		catch (error) {

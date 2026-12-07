@@ -8,10 +8,9 @@
 	import GradeResultValue from '../../(app)/classes/[classId]/evaluations/[[id]]/components/GradeResultValue.svelte';
 	import { gradeValues } from '../../(app)/classes/[classId]/evaluations/lib/grading-task';
 
-	const captured: GradeResult = { id: 'reference', studentId: 'reference', assessmentId: 'reference', revision: 1, score: 15.25, designation: 'scored', originalEntry: { kind: 'numeric', value: 15.25, maximum: 20 }, calculation: { policyRevision: 1, scaleId: 'reference', scaleRevision: 1, mode: 'numeric-first', maximum: 20, decimalPlaces: 2, roundingMode: 'nearest', units: 'numeric', value: 15.25, reportedValue: 15.25, mention: { id: 'a', code: 'A', label: 'Excellent' }, provenance: 'numeric-normalization' } };
+	const captured: GradeResult = { id: 'reference', studentId: 'reference', assessmentId: 'reference', revision: 1, score: 15.25, designation: 'scored', originalEntry: { kind: 'numeric', value: 15.25, maximum: 20 }, calculation: { policyRevision: 1, scaleId: 'reference', scaleRevision: 1, maximum: 20, decimalPlaces: 2, roundingMode: 'nearest', value: 15.25, reportedValue: 15.25, mention: { id: 'a', code: 'A', label: 'Excellent' } } };
 	const { copy }: { copy: ReferenceCopy } = $props();
 	let open = $state(false);
-	let mention = $state(false);
 	let saved = $state(false);
 	const roster = Array.from({ length: 30 }, (_, i) => ({ id: `reference-${i}`, firstName: ['Aminata', 'Binta', 'Cheikh', 'Diarra', 'Fatou'][i % 5]!, lastName: `${['Koné', 'Diabaté', 'Diallo', 'Traoré', 'Diop'][i % 5]} ${i + 1}` }));
 	let drafts = $state<Record<string, GradeDraft>>({});
@@ -21,24 +20,19 @@
 	const policy = $derived<GradeEntryPolicy>({ assessment: { maxScore: 20 }, gradingPolicy: {
 		academicYearId: 'reference',
 		revision: 1,
-		mode: mention ? 'mention-first' : 'numeric-first',
-		aggregateLabel: 'Reference',
 		status: 'completed',
-		numericEquivalents: {},
-		scale: { id: 'reference', schoolId: 'reference', name: 'Reference', minScore: 0, maxScore: 20, decimalPlaces: 2, roundingMode: 'nearest', intervalConvention: 'continuous', revision: 1, isDefault: true, ranges: [{ id: 'a', letter: 'A', interpretation: 'Excellent', minScore: 15, maxScore: 20, gpaValue: 4 }, { id: 'b', letter: 'B', interpretation: 'Bien / Good', minScore: 10, maxScore: 15, gpaValue: 3 }] },
+		scale: { id: 'reference', schoolId: 'reference', name: 'Reference', minScore: 0, maxScore: 20, decimalPlaces: 2, roundingMode: 'nearest', intervalConvention: 'continuous', revision: 1, isDefault: true, ranges: [{ id: 'a', letter: 'A', interpretation: 'Excellent', minScore: 15, maxScore: 20 }, { id: 'b', letter: 'B', interpretation: 'Bien / Good', minScore: 10, maxScore: 15 }] },
 	} });
 	const review = $derived<MarksReview>({ assessment: { id: 'reference', classGroupId: 'reference', classSubjectId: 'reference', periodId: 'reference', title: 'Reference', kind: 'quiz', maxScore: 20, coefficient: 1, attachments: [], marksStatus: 'draft', marksRevision: 1, marksReview: { rosterStudentIds: roster.map(row => row.id), markEditorSubjectIds: {}, editedBySubjectIds: [], history: [] } }, gradingPolicy: policy.gradingPolicy, students: roster, results: [], missingStudentIds: roster.map(row => row.id), publishedResultIds: [], corrections: [], allowedActions: { submit: false, requestCorrection: false } });
-	function launch(mentions: boolean) {
-		mention = mentions;
-		drafts = Object.fromEntries(roster.map(row => [row.id, { score: '', mentionId: '', designation: 'scored' }]));
+	function launch() {
+		drafts = Object.fromEntries(roster.map(row => [row.id, { score: '', designation: 'scored' }]));
 		baseline = structuredClone($state.snapshot(drafts));
 		confirmed = [];
 		saved = false;
 		open = true;
 	}
 </script>
-<Button variant="outline" onclick={() => launch(false)}>{$t('gradeTask.title')} · {$t('marks.scored')}</Button>
-<Button variant="outline" onclick={() => launch(true)}>{$t('gradeTask.title')} · {$t('grading.mention')}</Button>
+<Button variant="outline" onclick={launch}>{$t('gradeTask.title')} · {$t('marks.scored')}</Button>
 <FormModal presentation="task" bind:open title={$t('gradeTask.title')} description={copy.taskHint} dirty={changed.length > 0} onSubmit={() => {
 	if (changed.length && changed.every(row => gradeValues(drafts[row.id], policy))) {
 		confirmed = [...confirmed, ...changed.map(row => row.id)];

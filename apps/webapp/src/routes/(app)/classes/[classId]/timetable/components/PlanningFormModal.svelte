@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PlanningEvent, Subject } from '$lib/types/school';
 
+	import ClassContextSelector from '$lib/components/school/shared/ClassContextSelector.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 
 	import FormModal from '$lib/components/ui/FormModal.svelte';
@@ -38,6 +39,10 @@
 
 	let busy = $state(false);
 	let wasOpen = $state(false);
+	let selectedClassId = $state('');
+	let overrideSubjects = $state<Subject[] | null>(null);
+	let loadingClassSubjects = $state(false);
+	let classSwitch = $state<ClassContextSelector | null>(null);
 	let sessionTitle = $state('');
 	let classSubjectId = $state('');
 	let day = $state<PlanningEvent['day']>('Mon');
@@ -45,10 +50,14 @@
 	let end = $state('09:00');
 
 	const isEdit = $derived(event !== undefined);
-	const resolvedClassId = $derived(classId ?? event?.classId ?? '');
+	const routeClassId = $derived(classId ?? event?.classId ?? '');
+	const resolvedClassId = $derived(isEdit ? routeClassId : (selectedClassId || routeClassId));
 
+	const routeSubjects = $derived(
+		subjects.filter(subject => subject.classId === routeClassId),
+	);
 	const classSubjects = $derived(
-		subjects.filter(subject => subject.classId === resolvedClassId),
+		!isEdit && resolvedClassId !== routeClassId ? (overrideSubjects ?? []) : routeSubjects,
 	);
 
 	const selectedSubjectName = $derived.by(() => {
@@ -57,24 +66,52 @@
 	});
 
 	const canSubmit = $derived(
-		sessionTitle.trim().length > 0 && resolvedClassId.length > 0 && start.length > 0 && end.length > 0 && start < end,
+		!loadingClassSubjects && sessionTitle.trim().length > 0 && resolvedClassId.length > 0 && start.length > 0 && end.length > 0 && start < end,
 	);
 
+	let subjectLoadSeq = 0;
+	async function handleClassChange(nextClassId: string) {
+		classSubjectId = '';
+		if (nextClassId === routeClassId) {
+			overrideSubjects = null;
+			loadingClassSubjects = false;
+			classSubjectId = routeSubjects[0]?.id ?? '';
+			return;
+		}
+		const seq = ++subjectLoadSeq;
+		loadingClassSubjects = true;
+		overrideSubjects = [];
+		try {
+			const loaded = await actionState.loadSubjectsForClass(nextClassId);
+			if (seq !== subjectLoadSeq)
+				return;
+			overrideSubjects = loaded;
+			classSubjectId = loaded[0]?.id ?? '';
+		}
+		finally {
+			if (seq === subjectLoadSeq)
+				loadingClassSubjects = false;
+		}
+	}
+
 	function resetForm() {
+		selectedClassId = routeClassId;
+		overrideSubjects = null;
+		loadingClassSubjects = false;
 		if (event) {
 			sessionTitle = event.title;
 			day = event.day;
 			start = event.start;
 			end = event.end;
-			const match = classSubjects.find(subject => subject.name === event.subject);
-			classSubjectId = match?.id ?? classSubjects[0]?.id ?? '';
+			const match = routeSubjects.find(subject => subject.name === event.subject);
+			classSubjectId = match?.id ?? routeSubjects[0]?.id ?? '';
 		}
 		else {
 			sessionTitle = '';
 			day = 'Mon';
 			start = '08:00';
 			end = '09:00';
-			classSubjectId = classSubjects[0]?.id ?? '';
+			classSubjectId = routeSubjects[0]?.id ?? '';
 		}
 	}
 
@@ -105,8 +142,9 @@
 			}
 		}
 		else {
+			const targetClassId = resolvedClassId;
 			const sessionId = await actionState.performCreateSession({
-				classGroupId: resolvedClassId,
+				classGroupId: targetClassId,
 				title: sessionTitle,
 				classSubjectId: classSubjectId || undefined,
 				weekStart,
@@ -118,8 +156,11 @@
 			busy = false;
 			if (sessionId) {
 				open = false;
+				classSwitch?.applyMenuSwitchIfRequested();
 				resetForm();
-				onCreated?.(sessionId);
+				if (targetClassId === routeClassId) {
+					onCreated?.(sessionId);
+				}
 			}
 		}
 	}
@@ -148,6 +189,15 @@
 	onCancel={resetForm}
 	onSubmit={submit}
 >
+	{#if !isEdit && routeClassId}
+		<ClassContextSelector
+			bind:this={classSwitch}
+			bind:value={selectedClassId}
+			{routeClassId}
+			permission="TIMETABLE_MANAGE"
+			onClassChange={handleClassChange}
+		/>
+	{/if}
 	<div class="space-y-1.5">
 		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('drawer.title')}

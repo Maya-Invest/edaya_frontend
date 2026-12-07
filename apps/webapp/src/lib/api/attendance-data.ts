@@ -4,17 +4,20 @@ import type { AttendanceDay } from '$lib/types/school';
 import type { SessionAttendanceRow, SessionDetail } from '$lib/types/session-detail';
 import {
 	activeEnrollmentsForClass,
-	attendancesForClass,
+	attendanceRecordsForSheets,
+	dailyAttendanceSheetsForClass,
 	listAllEntityPages,
 	listAllEntityPagesByIds,
 	listAllEntityPagesForIdFilters,
 } from '$lib/api/entity-list-filters';
 import { mapStudents, fetchClassPeopleSources } from '$lib/api/people-data';
 import { buildOccurrenceAttendanceDetail } from '$lib/api/session-detail-data';
+import { t } from '$lib/i18n';
 import { ApiError } from '@maya-invest/edaya-api-client';
+import { get } from 'svelte/store';
 
 type SchoolClient = ReturnType<typeof getBrowserSchoolClient>;
-type AttendanceOccurrenceRaw = components['schemas']['AttendanceOccurrence'];
+type AttendanceSheetRaw = components['schemas']['AttendanceSheet'];
 type AttendanceRaw = components['schemas']['Attendance'];
 
 async function safeEntityList<T>(load: () => Promise<T[] | null | undefined>): Promise<T[]> {
@@ -45,19 +48,21 @@ function formatDate(value: unknown): string {
 	return String(value).slice(0, 10);
 }
 
-export function mapAttendanceOccurrenceToDay(
-	occurrence: AttendanceOccurrenceRaw,
+/** A class's daily roll call is its daily attendance sheet. A submitted call counts its records; a draft counts its draft marks. */
+export function mapAttendanceSheetToDay(
+	sheet: AttendanceSheetRaw,
 	studentCount: number,
 	records: readonly AttendanceRaw[],
 ): AttendanceDay {
-	const recordedCount = records.filter(record => record.attendanceId === occurrence.id).length;
 	return {
-		id: occurrence.id,
-		classId: occurrence.classGroupId,
-		date: formatDate(occurrence.startsAt),
-		label: occurrence.displayLabel,
+		id: sheet.id,
+		classId: sheet.classGroupId,
+		date: formatDate(sheet.date),
+		label: get(t)('attendanceDay.dailyRollCall'),
 		totalStudents: studentCount,
-		recordedCount,
+		recordedCount: sheet.status === 'draft'
+			? sheet.draftEntries.length
+			: records.filter(record => record.sheetId === sheet.id).length,
 	};
 }
 
@@ -65,14 +70,14 @@ export async function fetchClassAttendanceDaysSources(
 	client: SchoolClient,
 	classGroupId: string,
 ): Promise<{
-	occurrencesRaw: AttendanceOccurrenceRaw[];
+	sheetsRaw: AttendanceSheetRaw[];
 	recordsRaw: AttendanceRaw[];
 	studentCount: number;
 }> {
-	const [occurrencesRaw, enrollmentsRaw] = await Promise.all([
+	const [sheetsRaw, enrollmentsRaw] = await Promise.all([
 		safeEntityList(() => listAllEntityPages(
-			query => client.entities.attendances.list(query),
-			{ baseQuery: attendancesForClass(classGroupId) },
+			query => client.entities.attendanceSheets.list(query),
+			{ baseQuery: dailyAttendanceSheetsForClass(classGroupId) },
 		)),
 		safeEntityList(() => listAllEntityPages(
 			query => client.entities.enrollments.list(query),
@@ -80,26 +85,25 @@ export async function fetchClassAttendanceDaysSources(
 		)),
 	]);
 
-	const occurrenceIds = occurrencesRaw.map(occurrence => occurrence.id);
 	const recordsRaw = await listAllEntityPagesForIdFilters(
 		query => client.entities.attendance.list(query),
-		[{ field: 'attendanceId', ids: occurrenceIds }],
+		[{ field: 'sheetId', ids: sheetsRaw.map(sheet => sheet.id) }],
 	);
 
 	return {
-		occurrencesRaw,
+		sheetsRaw,
 		recordsRaw,
 		studentCount: enrollmentsRaw.length,
 	};
 }
 
 export function mapAttendanceDays(
-	occurrencesRaw: AttendanceOccurrenceRaw[],
+	sheetsRaw: AttendanceSheetRaw[],
 	recordsRaw: AttendanceRaw[],
 	studentCount: number,
 ): AttendanceDay[] {
-	return occurrencesRaw
-		.map(occurrence => mapAttendanceOccurrenceToDay(occurrence, studentCount, recordsRaw))
+	return sheetsRaw
+		.map(sheet => mapAttendanceSheetToDay(sheet, studentCount, recordsRaw))
 		.sort((a, b) => b.date.localeCompare(a.date) || b.label.localeCompare(a.label));
 }
 
@@ -107,41 +111,45 @@ export async function loadClassAttendancePageData(
 	client: SchoolClient,
 	classGroupId: string,
 ): Promise<{ attendanceDays: AttendanceDay[] }> {
-	const { occurrencesRaw, recordsRaw, studentCount } = await fetchClassAttendanceDaysSources(
+	const { sheetsRaw, recordsRaw, studentCount } = await fetchClassAttendanceDaysSources(
 		client,
 		classGroupId,
 	);
 	return {
-		attendanceDays: mapAttendanceDays(occurrencesRaw, recordsRaw, studentCount),
+		attendanceDays: mapAttendanceDays(sheetsRaw, recordsRaw, studentCount),
 	};
 }
 
 export async function loadAttendanceDayDetail(
 	client: SchoolClient,
-	occurrenceId: string,
+	sheetId: string,
 ): Promise<SessionDetail | null> {
-	let occurrence: AttendanceOccurrenceRaw;
+	let sheet: AttendanceSheetRaw;
 	try {
-		occurrence = await client.entities.attendances.get(occurrenceId);
+		sheet = await client.entities.attendanceSheets.get(sheetId);
 	}
 	catch {
 		return null;
 	}
 
-	const classStudents = mapStudents(await fetchClassPeopleSources(client, occurrence.classGroupId));
-	const attendanceRaw = await listAllEntityPagesForIdFilters(
+	const classStudents = mapStudents(await fetchClassPeopleSources(client, sheet.classGroupId));
+	const records = await listAllEntityPages(
 		query => client.entities.attendance.list(query),
-		[{ field: 'attendanceId', ids: [occurrenceId] }],
+		{ baseQuery: attendanceRecordsForSheets([sheetId]) },
 	);
+	// A call still in draft has no records yet; show its draft marks.
+	const marks = sheet.status === 'draft'
+		? sheet.draftEntries.map(entry => ({ studentId: entry.studentId, status: entry.status }))
+		: records;
 
 	return buildOccurrenceAttendanceDetail({
-		occurrenceId: occurrence.id,
-		classGroupId: occurrence.classGroupId,
+		occurrenceId: sheet.id,
+		classGroupId: sheet.classGroupId,
 		classSubjectId: '',
-		startsAt: occurrence.startsAt,
+		startsAt: sheet.date,
 		students: classStudents,
-		attendanceRaw: attendanceRaw ?? [],
-		displayLabel: occurrence.displayLabel,
+		attendanceRaw: marks,
+		displayLabel: get(t)('attendanceDay.dailyRollCall'),
 	});
 }
 
@@ -163,12 +171,12 @@ export async function loadAttendanceRoster(client: SchoolClient, classGroupId: s
 	})).sort((a, b) => a.studentName.localeCompare(b.studentName));
 }
 
-/** Unlike display enrichment, the duplicate check must fail closed on read errors. */
+/** Unlike display enrichment, the duplicate check must fail closed on read errors. A draft is not a duplicate: submitting completes it. */
 export async function findAttendanceDayForDate(client: SchoolClient, classGroupId: string, date: string): Promise<AttendanceDay | undefined> {
-	const occurrences = await listAllEntityPages(
-		query => client.entities.attendances.list(query),
-		{ baseQuery: attendancesForClass(classGroupId) },
+	const sheets = await listAllEntityPages(
+		query => client.entities.attendanceSheets.list(query),
+		{ baseQuery: dailyAttendanceSheetsForClass(classGroupId) },
 	);
-	const occurrence = occurrences.find(row => formatDate(row.startsAt) === date);
-	return occurrence ? mapAttendanceOccurrenceToDay(occurrence, 0, []) : undefined;
+	const sheet = sheets.find(row => row.status === 'submitted' && formatDate(row.date) === date);
+	return sheet ? mapAttendanceSheetToDay(sheet, 0, []) : undefined;
 }

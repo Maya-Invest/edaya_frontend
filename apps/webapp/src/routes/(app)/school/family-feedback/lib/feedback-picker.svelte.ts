@@ -1,25 +1,24 @@
-import type { FeedbackOption, FeedbackPicker } from '$lib/api/family-feedback-types';
+import type { StaffFeedbackClassGroupOption, StaffFeedbackOptions, StaffFeedbackTemplateOption } from '$lib/api/family-feedback-types';
 import type { FamilyFeedbackPageState } from '../family-feedback-page.svelte';
 
-type Options = Pick<FamilyFeedbackPageState, 'firstOptions' | 'optionScope' | 'readOptions' | 'handleOptionsDenial'>;
+type OptionsSource = Pick<FamilyFeedbackPageState, 'options' | 'optionScope' | 'readOptions' | 'handleOptionsDenial'>;
 
 export class FeedbackPickerState {
 	query = $state('');
 	status = $state<'ready' | 'loading' | 'error'>('ready');
-	private result = $state<{ items: FeedbackOption[]; cursor: string | null }>();
-	private retryAfter?: string;
+	private result = $state<StaffFeedbackOptions>();
 	private request?: AbortController;
 	private timer?: ReturnType<typeof setTimeout>;
 
-	constructor(private feedback: Options, private picker: () => FeedbackPicker) {}
+	constructor(private readonly feedback: OptionsSource) {}
 
-	private get cursorKey() {
-		return this.picker() === 'assignments' ? 'nextAssignment' : 'nextModerator';
+	get templates(): StaffFeedbackTemplateOption[] {
+		return this.result?.templates ?? this.feedback.options?.templates ?? [];
 	}
 
-	get searchable() { return Boolean(this.feedback.firstOptions?.[this.cursorKey]); }
-	get items() { return this.result?.items ?? this.feedback.firstOptions?.[this.picker()] ?? []; }
-	get cursor() { return this.result ? this.result.cursor : this.feedback.firstOptions?.[this.cursorKey]; }
+	get classGroups(): StaffFeedbackClassGroupOption[] {
+		return this.result?.classGroups ?? this.feedback.options?.classGroups ?? [];
+	}
 
 	cancel() {
 		clearTimeout(this.timer);
@@ -29,32 +28,38 @@ export class FeedbackPickerState {
 	search(text: string) {
 		this.cancel();
 		this.query = text;
+		const trimmed = text.trim();
+		if (!trimmed) {
+			this.result = undefined;
+			this.status = 'ready';
+			return;
+		}
 		this.status = 'loading';
-		this.timer = setTimeout(() => void this.fetchPage(), 200);
+		this.timer = setTimeout(() => void this.fetchOptions(), 200);
 	}
 
-	more() { return this.fetchPage(this.cursor ?? undefined); }
-	retry() { return this.fetchPage(this.retryAfter); }
+	retry() {
+		return this.fetchOptions();
+	}
 
-	private async fetchPage(after?: string) {
+	private async fetchOptions() {
 		this.cancel();
 		const controller = new AbortController();
 		this.request = controller;
 		const scope = this.feedback.optionScope;
-		const previous = after ? this.items : [];
 		this.status = 'loading';
-		this.retryAfter = after;
 		try {
-			const picker = this.picker();
-			const page = await this.feedback.readOptions(picker, controller.signal, this.query.trim() || undefined, after);
-			if (controller.signal.aborted || scope !== this.feedback.optionScope)
-return;
-			this.result = { items: [...previous, ...page[picker]], cursor: page[this.cursorKey] };
+			const page = await this.feedback.readOptions(controller.signal, this.query.trim() || undefined);
+			if (controller.signal.aborted || scope !== this.feedback.optionScope) {
+				return;
+			}
+			this.result = page;
 			this.status = 'ready';
 		}
 		catch (error) {
-			if (!controller.signal.aborted && scope === this.feedback.optionScope && !this.feedback.handleOptionsDenial(error))
+			if (!controller.signal.aborted && scope === this.feedback.optionScope && !this.feedback.handleOptionsDenial(error)) {
 				this.status = 'error';
+			}
 		}
 	}
 }

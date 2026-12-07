@@ -1,6 +1,5 @@
 import {
 	readAcademicAdminListFilters,
-	readActivityListFilters,
 	readCalendarListFilters,
 	readClassGroupListFilters,
 	readClassReportCardListFilters,
@@ -16,7 +15,6 @@ import {
 	readStudentListFilters,
 	readTeachingListFilters,
 	writeAcademicAdminListFilters,
-	writeActivityListFilters,
 	writeCalendarListFilters,
 	writeClassGroupListFilters,
 	writeClassReportCardListFilters,
@@ -91,13 +89,6 @@ const cases: FilterCase[] = [
 		write: writeWith(writeClassStudentListFilters),
 		defaults: { q: '', status: 'all' },
 		nonDefault: { q: 'ada', status: 'active' },
-	},
-	{
-		name: 'activities',
-		read: readActivityListFilters,
-		write: writeWith(writeActivityListFilters),
-		defaults: { q: '', category: 'all', sort: 'roster', sortDir: 'asc' },
-		nonDefault: { q: 'sport', category: 'Arts', sort: 'name', sortDir: 'desc' },
 	},
 	{
 		name: 'school students',

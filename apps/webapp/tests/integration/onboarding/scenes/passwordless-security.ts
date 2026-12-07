@@ -63,7 +63,7 @@ export async function runPhoneOtp(page: Page, base: string, channel: 'sms' | 'wh
       await form.getByTestId('auth-sms').click();
       const response = await resent;
       if (!response.ok() || (await response.json()).channel !== 'sms') throw new Error('SMS switch failed');
-      if (await form.getByTestId('auth-test-code').count()) throw new Error('Replacement retained the revealed code');
+      if (await form.getByTestId('auth-test-entered').count()) throw new Error('Replacement retained the entered test code status');
       if (await form.getByTestId('auth-code').inputValue()) throw new Error('Replacement retained the old code');
       if (await form.getByTestId('auth-sms').isVisible()) throw new Error('SMS offered a second channel switch');
       const code = await peekOtp(phone, 'sms');
@@ -105,11 +105,11 @@ export async function runOtpResend(page: Page, base: string) {
     const resent = page.waitForResponse(r => r.url().endsWith('/auth/edaya/otp/resend'));
     await panel(page).getByTestId('auth-resend').click();
     if (!(await resent).ok()) throw new Error('Resend request failed');
-    if (await panel(page).getByTestId('auth-test-code').count()) throw new Error('Resend retained the revealed code');
+    if (await panel(page).getByTestId('auth-test-entered').count()) throw new Error('Resend retained the entered test code status');
     if (await panel(page).getByTestId('auth-code').inputValue()) throw new Error('Resend retained the old code');
     release();
     await page.waitForTimeout(100);
-    if (await panel(page).getByTestId('auth-test-code').count()) throw new Error('Late lookup revealed a superseded code');
+    if (await panel(page).getByTestId('auth-test-entered').count() || await panel(page).getByTestId('auth-code').inputValue()) throw new Error('Late lookup entered a superseded code');
   } finally { release(); await writeFile(clock, '0'); }
   // A newly generated code can coincidentally match; stale challenges are tested separately.
   const code = await peekOtp(email);
@@ -235,24 +235,24 @@ export async function runTestOtpLifecycle(page: Page, base: string) {
   await sendOtpThroughUi(page, uniqueOnboardingEmail());
   await revealTestCode(page);
   await page.waitForTimeout(3100);
-  if (!(await panel(page).getByTestId('auth-test-code').count())) throw new Error('Routine status polling cleared a pending test code');
+  if (!(await panel(page).getByTestId('auth-test-entered').count()) || !(await panel(page).getByTestId('auth-code').inputValue())) throw new Error('Routine status polling cleared a pending test code');
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  if (await page.getByTestId('auth-test-code').count()) throw new Error('Backgrounding retained a revealed code');
+  if (await page.getByTestId('auth-test-entered').count() || await panel(page).getByTestId('auth-code').inputValue()) throw new Error('Backgrounding retained an entered test code');
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await revealTestCode(page);
   await panel(page).getByTestId('auth-change-contact').click();
-  if (await page.getByTestId('auth-test-code').count()) throw new Error('Reset retained a revealed code');
+  if (await page.getByTestId('auth-test-entered').count()) throw new Error('Reset retained an entered test code');
   await sendOtpThroughUi(page, uniqueOnboardingEmail());
   await revealTestCode(page);
   if (capabilities !== 1) throw new Error('Capabilities should be discovered once per client lifetime');
   await page.goto(`${base}/account/security`);
-  if (await page.getByTestId('auth-test-code').count()) throw new Error('Screen departure retained a revealed code');
+  if (await page.getByTestId('auth-test-entered').count()) throw new Error('Screen departure retained an entered test code');
   await page.route('**/auth/edaya/testing/capabilities', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{"code":"not_found"}' }));
   await page.goto(`${base}/login`);
   await sendOtpThroughUi(page, uniqueOnboardingEmail());

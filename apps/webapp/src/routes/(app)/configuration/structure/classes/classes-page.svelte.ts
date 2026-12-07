@@ -2,7 +2,7 @@ import type { components } from '$lib/api/schema';
 import type {
   PermissionCatalogEntry,
 } from '$lib/api/staff-permission-assignments-data';
-import type { ClassSubjectInstructorSources } from '$lib/api/teacher-display';
+import type { ClassSubjectInstructorSources, TeacherNameLookup } from '$lib/api/teacher-display';
 import type { ClassAttendanceMode, ClassNode, StaffMember } from '$lib/types/school';
 import type { ClassesPageSlice } from './lib/classes-helpers';
 import { academicContext } from '$lib/academic/context.svelte';
@@ -26,6 +26,7 @@ import {
   fetchClassGroupStaffAssignments,
   fetchPermissionCatalogEntries,
   fetchStaffDirectory,
+  fetchTeachersDirectory,
   loadClassesSlice,
   queryClassesListPage,
   queryClassGroupProfile,
@@ -47,6 +48,7 @@ function schoolId(): string {
 export class ClassesPageState {
   slice = $state<ClassesPageSlice | null>(null);
   staff = $state<StaffMember[]>([]);
+  teachers = $state<TeacherNameLookup[]>([]);
   staffAssignments = $state<StaffAssignment[]>([]);
   permissionCatalog = $state<PermissionCatalogEntry[]>([]);
   selectedResolving = $state(false);
@@ -165,6 +167,75 @@ export class ClassesPageState {
     this.seedStaff(members);
   }
 
+  async loadTeachersDirectory() {
+    const rows = await fetchTeachersDirectory();
+    this.teachers = rows
+      .filter(teacher => teacher.isActive)
+      .map(teacher => ({
+        id: teacher.id,
+        firstName: teacher.firstName,
+        lastName: teacher.lastName,
+        isActive: teacher.isActive,
+      }))
+      .sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'fr'));
+  }
+
+  async resolveHomeroomTeacherId(classGroupId: string, academicYearId: string): Promise<string> {
+    const client = getBrowserSchoolClient();
+    const sources = await fetchHomeroomTeacherSources(client, classGroupId, academicYearId);
+    const active = sources.teacherAssignmentsRaw.find(
+      row => row.kind === 'homeroom' && row.classGroupId === classGroupId && row.status === 'active',
+    );
+    return active?.teacherId ?? '';
+  }
+
+  async setHomeroomTeacher(input: {
+    classGroupId: string;
+    academicYearId: string;
+    teacherId: string | null;
+  }): Promise<boolean> {
+    const client = getBrowserSchoolClient();
+    const sources = await fetchHomeroomTeacherSources(client, input.classGroupId, input.academicYearId);
+    const existing = sources.teacherAssignmentsRaw.filter(
+      row => row.kind === 'homeroom' && row.classGroupId === input.classGroupId && row.status === 'active',
+    );
+    const desired = input.teacherId?.trim() || null;
+    if (desired && existing.length === 1 && existing[0]?.teacherId === desired) {
+      return true;
+    }
+    if (!desired && existing.length === 0) {
+      return true;
+    }
+    const result = await runClassesRouteMutation({
+      request: async () => {
+        for (const row of existing) {
+          if (row.teacherId !== desired) {
+            await client.commands.removeTeacherAssignment({ teacherAssignmentId: row.id });
+          }
+        }
+        if (desired && !existing.some(row => row.teacherId === desired)) {
+          await client.commands.assignTeacher({
+            id: crypto.randomUUID(),
+            teacherId: desired,
+            academicYearId: input.academicYearId,
+            kind: 'homeroom',
+            classGroupId: input.classGroupId,
+            classSubjectId: null,
+            responsibility: null,
+            startsAt: null,
+            endsAt: null,
+            status: 'active',
+          });
+        }
+        return true;
+      },
+      onSuccess: async () => {
+        await this.loadProfileTeachers(input.classGroupId);
+      },
+    });
+    return result !== null;
+  }
+
   async loadDrawerData(classGroupId: string) {
     const [assignments, catalog] = await Promise.all([
       fetchClassGroupStaffAssignments(classGroupId),
@@ -277,7 +348,7 @@ export class ClassesPageState {
     const previous = this.staffAssignments.find(row => row.id === input.assignment.id);
 
     const result = await runClassesRouteMutation({
-      request: () => client.entities.staffAssignments.save(input.assignment),
+      request: () => client.commands.assignStaff(input.assignment),
       successMessage: input.successMessage,
       apply: () => this.upsertStaffAssignment(input.assignment),
       rollback: () => {
@@ -303,7 +374,7 @@ export class ClassesPageState {
     }
 
     const result = await runClassesRouteMutation({
-      request: () => client.entities.staffAssignments.delete({ id: input.id }),
+      request: () => client.commands.removeStaffAssignment({ staffAssignmentId: input.id }),
       successMessage: input.successMessage,
       apply: () => this.removeStaffAssignment(input.id),
       rollback: () => this.upsertStaffAssignment(previous),

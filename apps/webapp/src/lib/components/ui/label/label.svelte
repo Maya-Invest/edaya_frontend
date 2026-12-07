@@ -5,13 +5,18 @@
 
 	const {
 		class: className,
+		required = false,
 		children,
 		...restProps
-	}: HTMLLabelAttributes & { children?: Snippet } = $props();
+	}: HTMLLabelAttributes & { required?: boolean; children?: Snippet } = $props();
 </script>
 
 <label
-	class={cn('text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70', className)}
+	class={cn(
+		'text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
+		required && 'ui-label-required',
+		className,
+	)}
 	{...restProps}
 >
 	{@render children?.()}

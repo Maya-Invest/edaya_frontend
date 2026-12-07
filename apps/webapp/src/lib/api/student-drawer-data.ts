@@ -23,10 +23,9 @@ type AssessmentRaw = components['schemas']['Assessment'];
 type AssessmentResultRaw = components['schemas']['AssessmentResult'];
 type AttendanceRaw = components['schemas']['Attendance'];
 type LessonSessionRaw = components['schemas']['LessonSession'];
-type ActivitySessionRaw = components['schemas']['ActivitySession'];
 type ClassSubjectRaw = components['schemas']['ClassSubject'];
 type SubjectRaw = components['schemas']['Subject'];
-type AttendanceOccurrenceRaw = components['schemas']['AttendanceOccurrence'];
+type AttendanceSheetRaw = components['schemas']['AttendanceSheet'];
 type StudentDisciplinaryActionRaw = components['schemas']['StudentDisciplinaryAction'];
 type DisciplinaryActionRaw = components['schemas']['DisciplinaryAction'];
 
@@ -177,48 +176,19 @@ export async function loadStudentGradeRows(
 
 export function mapStudentAttendanceHistory(
 	recordsRaw: AttendanceRaw[],
-	occurrencesById: ReadonlyMap<string, AttendanceOccurrenceRaw>,
+	sheetsById: ReadonlyMap<string, AttendanceSheetRaw>,
 	lessonSessionsById: ReadonlyMap<string, LessonSessionRaw>,
-	activitySessionsById: ReadonlyMap<string, ActivitySessionRaw>,
-	assessmentsById: ReadonlyMap<string, AssessmentRaw>,
 ): StudentAttendanceHistoryItem[] {
 	return recordsRaw
 		.map((record) => {
-			const isDaily = Boolean(record.attendanceId);
-			let label = 'Appel du jour';
-			let date = formatDate(record.date);
-			let time = '—';
-
-			if (record.attendanceId) {
-				const occurrence = occurrencesById.get(record.attendanceId);
-				label = occurrence?.displayLabel ?? label;
-				date = formatDate(occurrence?.startsAt ?? record.date);
-				time = formatTime(occurrence?.startsAt);
-			}
-			else if (record.lessonSessionId) {
-				const session = lessonSessionsById.get(record.lessonSessionId);
-				label = session?.displayLabel ?? 'Cours';
-				date = formatDate(session?.startsAt ?? record.date);
-				time = formatTime(session?.startsAt);
-			}
-			else if (record.activitySessionId) {
-				const session = activitySessionsById.get(record.activitySessionId);
-				label = session?.displayLabel ?? 'Activité';
-				date = formatDate(session?.startsAt ?? record.date);
-				time = formatTime(session?.startsAt);
-			}
-			else if (record.assessmentId) {
-				const assessment = assessmentsById.get(record.assessmentId);
-				label = assessment?.title ?? 'Évaluation';
-				date = formatDate(assessment?.startsAt ?? record.date);
-				time = formatTime(assessment?.startsAt);
-			}
-
+			const sheet = sheetsById.get(record.sheetId);
+			const session = sheet?.lessonSessionId ? lessonSessionsById.get(sheet.lessonSessionId) : undefined;
+			const isDaily = sheet?.kind === 'daily' || (!sheet && record.sheetId.startsWith('daily:'));
 			return {
 				id: record.id,
-				date,
-				time,
-				label,
+				date: formatDate(session?.startsAt ?? sheet?.date),
+				time: formatTime(session?.startsAt),
+				label: isDaily ? 'Appel du jour' : (session?.displayLabel ?? 'Cours'),
 				status: record.status,
 				kind: isDaily ? 'daily' : 'session',
 			} satisfies StudentAttendanceHistoryItem;
@@ -238,32 +208,15 @@ export async function loadStudentAttendanceHistory(
 		return [];
 	}
 
-	const occurrenceIds = uniqueIds(
-		recordsRaw.map(record => record.attendanceId).filter((id): id is string => Boolean(id)),
-	);
-	const lessonSessionIds = uniqueIds(
-		recordsRaw.map(record => record.lessonSessionId).filter((id): id is string => Boolean(id)),
-	);
-	const activitySessionIds = uniqueIds(
-		recordsRaw.map(record => record.activitySessionId).filter((id): id is string => Boolean(id)),
-	);
-	const assessmentIds = uniqueIds(
-		recordsRaw.map(record => record.assessmentId).filter((id): id is string => Boolean(id)),
-	);
-
-	const [occurrencesRaw, lessonSessionsRaw, activitySessionsRaw, assessmentsRaw] = await Promise.all([
-		listAllEntityPagesByIds(query => client.entities.attendances.list(query), occurrenceIds),
-		listAllEntityPagesByIds(query => client.entities.lessonSessions.list(query), lessonSessionIds),
-		listAllEntityPagesByIds(query => client.entities.activitySessions.list(query), activitySessionIds),
-		listAllEntityPagesByIds(query => client.entities.assessments.list(query), assessmentIds),
-	]);
+	// Each record's date and lesson come from its attendance sheet.
+	const sheetsRaw = await listAllEntityPagesByIds(query => client.entities.attendanceSheets.list(query), uniqueIds(recordsRaw.map(record => record.sheetId)));
+	const lessonSessionIds = uniqueIds((sheetsRaw ?? []).map(sheet => sheet.lessonSessionId).filter((id): id is string => Boolean(id)));
+	const lessonSessionsRaw = await listAllEntityPagesByIds(query => client.entities.lessonSessions.list(query), lessonSessionIds);
 
 	return mapStudentAttendanceHistory(
 		recordsRaw,
-		new Map((occurrencesRaw ?? []).map(entry => [entry.id, entry])),
+		new Map((sheetsRaw ?? []).map(entry => [entry.id, entry])),
 		new Map((lessonSessionsRaw ?? []).map(entry => [entry.id, entry])),
-		new Map((activitySessionsRaw ?? []).map(entry => [entry.id, entry])),
-		new Map((assessmentsRaw ?? []).map(entry => [entry.id, entry])),
 	);
 }
 

@@ -8,7 +8,6 @@ type SchoolClient = ReturnType<typeof getBrowserSchoolClient>;
 type ScheduleRaw = components['schemas']['Schedule'];
 type ClassSubjectRaw = components['schemas']['ClassSubject'];
 type SubjectRaw = components['schemas']['Subject'];
-type ActivityRaw = components['schemas']['Activity'];
 
 const SCHEDULE_DAY_ORDER: TimetableScheduleDay[] = [
 	'monday',
@@ -32,11 +31,9 @@ export function mapTimetableSchedules(
 	schedulesRaw: ScheduleRaw[],
 	classSubjectsRaw: ClassSubjectRaw[],
 	subjectsRaw: SubjectRaw[],
-	activitiesRaw: ActivityRaw[] = [],
 ): TimetableSchedule[] {
 	const classSubjectById = new Map(classSubjectsRaw.map(entry => [entry.id, entry]));
 	const subjectById = new Map(subjectsRaw.map(subject => [subject.id, subject]));
-	const activityById = new Map(activitiesRaw.map(activity => [activity.id, activity]));
 
 	return schedulesRaw
 		.filter(schedule => schedule.classGroupId === classGroupId)
@@ -46,18 +43,14 @@ export function mapTimetableSchedules(
 				? classSubjectById.get(schedule.classSubjectId)
 				: undefined;
 			const subject = classSubject ? subjectById.get(classSubject.subjectId) : undefined;
-			const activity = schedule.activityId ? activityById.get(schedule.activityId) : undefined;
 			const dayOfWeek = schedule.dayOfWeek as TimetableScheduleDay | undefined;
-			const label = scheduleKind === 'activity'
-				? activity?.name ?? schedule.title
-				: subject?.name ?? schedule.title;
+			const label = subject?.name ?? schedule.title;
 
 			return {
 				id: schedule.id,
 				classId: schedule.classGroupId,
 				scheduleKind,
 				classSubjectId: schedule.classSubjectId ?? undefined,
-				activityId: schedule.activityId ?? undefined,
 				title: schedule.title,
 				isRecurring: schedule.isRecurring,
 				dayOfWeek,
@@ -88,22 +81,12 @@ export async function loadClassSchedules(client: SchoolClient, classGroupId: str
 		}),
 	]);
 	const subjectIds = [...new Set(classSubjectsRaw.map(entry => entry.subjectId))];
-	const activityIds = [...new Set(
-		schedulesRaw
-			.filter(schedule => schedule.scheduleKind === 'activity' && schedule.activityId)
-			.map(schedule => schedule.activityId as string),
-	)];
-
-	const [subjectsRaw, activitiesRaw] = await Promise.all([
-		listAllEntityPagesByIds(query => client.entities.subjects.list(query), subjectIds),
-		listAllEntityPagesByIds(query => client.entities.activities.list(query), activityIds),
-	]);
+	const subjectsRaw = await listAllEntityPagesByIds(query => client.entities.subjects.list(query), subjectIds);
 
 	return mapTimetableSchedules(
 		classGroupId,
 		schedulesRaw,
 		classSubjectsRaw,
 		subjectsRaw,
-		activitiesRaw,
 	);
 }

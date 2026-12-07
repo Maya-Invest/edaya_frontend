@@ -21,8 +21,7 @@
 	const timetablePage = getTimetablePageState();
 	const planning = getPlanningState();
 	const isLesson = $derived(s.kind === 'lesson');
-	const isActivity = $derived(s.kind === 'activity');
-	const canCancel = $derived((isLesson || isActivity) && s.status !== 'cancelled');
+	const canCancel = $derived(isLesson && s.status !== 'cancelled');
 	const canEditLesson = $derived(isLesson && s.status !== 'cancelled');
 
 	let cancelBusy = $state(false);

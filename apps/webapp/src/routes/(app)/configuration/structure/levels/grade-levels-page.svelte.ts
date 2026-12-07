@@ -1,5 +1,5 @@
 import type { GradeScale } from '$lib/types/report-cards';
-import type { GradeLevel, GradingPolicy } from '$lib/types/school';
+import type { GradeLevel } from '$lib/types/school';
 import type { GradeLevelsPageSlice } from './lib/grade-levels-helpers';
 import { academicContext } from '$lib/academic/context.svelte';
 import { refreshAppShellData } from '$lib/api/mutations/run-mutation';
@@ -119,7 +119,7 @@ export class GradeLevelsPageState {
     }
   }
 
-  async configureGrading(input: { gradeLevelId: string; scaleId: string; expectedScaleRevision?: number; mode: GradingPolicy['mode']; aggregateLabel: string; numericEquivalents: Record<string, number>; expectedRevision: number; confirmed: boolean; successMessage: string }) {
+  async configureGrading(input: { gradeLevelId: string; scaleId: string; expectedScaleRevision?: number; expectedRevision: number; confirmed: boolean; successMessage: string }) {
     const { successMessage, ...configuration } = input;
     const result = await runGradeLevelsRouteMutation({
       request: () => getBrowserSchoolClient().commands.configureGrading({ ...configuration, academicYearId: academicContext.yearId, requestId: crypto.randomUUID() }),

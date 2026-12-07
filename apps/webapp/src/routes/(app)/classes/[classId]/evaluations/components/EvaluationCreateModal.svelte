@@ -1,8 +1,9 @@
 <script lang="ts">
-	import type { Evaluation } from '$lib/types/school';
+	import type { Evaluation, Subject } from '$lib/types/school';
 	import { academicContext } from '$lib/academic/context.svelte';
 	import { DEFAULT_SCHOOL_TIMEZONE } from '$lib/api/school-data';
 	import AssessmentAttachmentsFields from '$lib/components/school/academics/AssessmentAttachmentsFields.svelte';
+	import ClassContextSelector from '$lib/components/school/shared/ClassContextSelector.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
@@ -25,6 +26,10 @@
 	const evaluationsPage = getEvaluationsPageState();
 	let busy = $state(false);
 	let wasOpen = $state(false);
+	let selectedClassId = $state('');
+	let overrideSubjects = $state<Subject[] | null>(null);
+	let loadingClassSubjects = $state(false);
+	let classSwitch = $state<ClassContextSelector | null>(null);
 	let title = $state('');
 	let description = $state('');
 	let attachments = $state<{
@@ -40,9 +45,14 @@
 	let startTime = $state('09:00');
 	let endTime = $state('10:00');
 	const isEdit = $derived(evaluation !== null);
+	const effectiveClassId = $derived(isEdit ? classId : (selectedClassId || classId));
 	const isHomework = $derived(kind === 'homework');
 	const timeZone = $derived(academicContext.schools[0]?.timeZone?.trim() || DEFAULT_SCHOOL_TIMEZONE);
-	const classSubjects = $derived(evaluationsPage.subjectsFor(classId));
+	const classSubjects = $derived(
+		!isEdit && effectiveClassId !== classId
+			? (overrideSubjects ?? [])
+			: evaluationsPage.subjectsFor(classId),
+	);
 	const selectedSubjectName = $derived.by(() => {
 		const subject = classSubjects.find(entry => entry.id === classSubjectId);
 		return subject ? catalogSubjectName(subject.name, $lang, subject.shortName) : '';
@@ -51,8 +61,11 @@
 	const numericMax = $derived(Number.parseFloat(maxScore));
 	const numericCoef = $derived(Number.parseFloat(coefficient));
 	const canSubmit = $derived.by(() => {
-		if (!hasPermission('ASSESSMENT_MANAGE', { classId, subject: classSubjectId, subjectId: evaluationsPage.subjectsFor(classId).find(row => row.id === classSubjectId)?.subjectId, assessmentId: evaluation?.id })
+		if (!hasPermission('ASSESSMENT_MANAGE', { classId: effectiveClassId, subject: classSubjectId, subjectId: classSubjects.find(row => row.id === classSubjectId)?.subjectId, assessmentId: evaluation?.id })
 			|| (evaluation && !hasPermission('ASSESSMENT_MANAGE', { classId, subject: evaluation.classSubjectId, subjectId: evaluationsPage.subjectsFor(classId).find(row => row.id === evaluation.classSubjectId)?.subjectId, assessmentId: evaluation.id }))) {
+			return false;
+		}
+		if (loadingClassSubjects) {
 			return false;
 		}
 		if (!isEdit && !academicContext.periodId) {
@@ -75,7 +88,34 @@
 			&& endTime.length > 0
 			&& endTime > startTime;
 	});
+	let subjectLoadSeq = 0;
+	async function handleClassChange(nextClassId: string) {
+		classSubjectId = '';
+		if (nextClassId === classId) {
+			overrideSubjects = null;
+			loadingClassSubjects = false;
+			classSubjectId = evaluationsPage.subjectsFor(classId)[0]?.id ?? '';
+			return;
+		}
+		const seq = ++subjectLoadSeq;
+		loadingClassSubjects = true;
+		overrideSubjects = [];
+		try {
+			const loaded = await evaluationsPage.loadSubjectsForClass(nextClassId);
+			if (seq !== subjectLoadSeq)
+				return;
+			overrideSubjects = loaded;
+			classSubjectId = loaded[0]?.id ?? '';
+		}
+		finally {
+			if (seq === subjectLoadSeq)
+				loadingClassSubjects = false;
+		}
+	}
 	function resetForm() {
+		selectedClassId = classId;
+		overrideSubjects = null;
+		loadingClassSubjects = false;
 		if (evaluation) {
 			title = evaluation.title;
 			description = evaluation.description ?? '';
@@ -152,7 +192,7 @@
 				return;
 			}
 			const assessmentId = await evaluationsPage.createEvaluation({
-				classGroupId: classId,
+				classGroupId: effectiveClassId,
 				classSubjectId,
 				title,
 				description,
@@ -167,8 +207,11 @@
 			});
 			if (assessmentId) {
 				open = false;
+				classSwitch?.applyMenuSwitchIfRequested();
 				resetForm();
-				onCreated?.(assessmentId);
+				if (effectiveClassId === classId) {
+					onCreated?.(assessmentId);
+				}
 			}
 		}
 		finally {
@@ -187,7 +230,19 @@
 	onCancel={resetForm}
 	onSubmit={submit}
 >
-	{#if classSubjects.length === 0}
+	{#if !isEdit}
+		<ClassContextSelector
+			bind:this={classSwitch}
+			bind:value={selectedClassId}
+			routeClassId={classId}
+			permission="ASSESSMENT_MANAGE"
+			disabled={busy}
+			onClassChange={handleClassChange}
+		/>
+	{/if}
+	{#if loadingClassSubjects}
+		<p role="status" class="text-sm text-muted-foreground">{$t('dataState.loading')}</p>
+	{:else if classSubjects.length === 0}
 		<p class="rounded-collection bg-secondary/40 p-3 text-sm text-muted-foreground">
 			{$t('dataState.emptyDescription')}
 		</p>

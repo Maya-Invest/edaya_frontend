@@ -1,17 +1,34 @@
+import type { PlatformMe } from '../auth/platform-session';
 import { describe, expect, it } from 'bun:test';
-import { navItems, placeholderCards } from './navigation';
+import { navItems, visibleNavigation } from './navigation';
 
-describe('navigation config', () => {
-	it('defines the primary admin sections', () => {
-		expect(navItems.map(item => item.label)).toEqual([
-			'Overview',
-			'Tenants',
-			'Users',
-			'Billing',
+const me: PlatformMe = {
+	kind: 'platform',
+	actorId: 'operator',
+	subjectId: 'subject',
+	email: 'operator@example.test',
+	assuranceLevel: 'verified',
+	permissions: ['PLATFORM_USER_READ'],
+};
+describe('platform navigation', () => {
+	it('shows only authorized implemented surfaces', () => {
+		expect(visibleNavigation(me).map(item => item.href)).toEqual([
+			'/',
+			'/users',
+			'/account',
 		]);
+		expect(
+			visibleNavigation({
+				...me,
+				permissions: ['PLATFORM_NOTIFICATION_LOG_READ'],
+			}).map(item => item.href),
+		).toEqual(['/', '/operations', '/account']);
 	});
-
-	it('exposes placeholder dashboard cards', () => {
-		expect(placeholderCards).toHaveLength(3);
+	it('does not advertise billing or blocked Spark controls', () => {
+		expect(
+			navItems.some(item =>
+				['/billing', '/spark'].includes(item.href),
+			),
+		).toBe(false);
 	});
 });

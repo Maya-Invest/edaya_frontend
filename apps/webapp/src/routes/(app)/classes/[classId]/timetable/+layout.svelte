@@ -11,6 +11,7 @@
 	import TimetableList from './components/TimetableList.svelte';
 	import TimetablePageHydrator from './components/TimetablePageHydrator.svelte';
 	import { PlanningState, setPlanningState } from './planning-state.svelte';
+	import { PlanningTimetableState, setPlanningTimetableState } from './planning-timetable-state.svelte';
 	import {
 		TimetablePageState,
 		setTimetablePageState,
@@ -25,6 +26,7 @@
 		() => $page.params.classId ?? '',
 	);
 	setPlanningState(planning);
+	setPlanningTimetableState(new PlanningTimetableState());
 	setDrawerUrlModals(planning.modals);
 	registerVersionInvalidation(timetablePage);
 	releaseRoutePageQueryOnDestroy(() => $page.url);

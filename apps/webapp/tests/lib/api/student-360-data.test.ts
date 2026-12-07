@@ -1,7 +1,7 @@
+import { mapHealthProfiles, mapNoteCategory, mapPedagogicalNotes } from '$lib/api/student-360-data';
 import { studentNote } from '$tests/support/openapi-fixtures';
 import { SEED_SCHOOL_ID } from '@edaya/web-fixtures';
 import { describe, expect, it } from 'bun:test';
-import { mapHealthProfiles, mapNoteCategory, mapPedagogicalNotes } from '$lib/api/student-360-data';
 
 const seedHealthProfiles = [
 	{
@@ -10,10 +10,7 @@ const seedHealthProfiles = [
 		studentId: 's1',
 		bloodType: 'A+',
 		allergies: 'Pollen',
-		medicalConditions: 'Asthme',
-		medications: undefined,
-		clinicalNotes: 'Mild seasonal allergies.',
-		lastVisit: '2026-02-14',
+		emergencyProtocols: 'Mild seasonal allergies; contact parents.',
 		createdAt: '2026-02-14',
 		updatedAt: '2026-02-14',
 	},
@@ -23,14 +20,11 @@ const seedHealthProfiles = [
 		studentId: 's3',
 		bloodType: 'O-',
 		allergies: 'Peanuts, Shellfish',
-		medicalConditions: 'Asthme, Epilepsie',
-		medications: 'EpiPen',
-		clinicalNotes: 'Severe peanut allergy. EpiPen in nurse\'s office.',
-		lastVisit: '2026-04-08',
+		emergencyProtocols: 'Severe peanut allergy. Administer EpiPen and call emergency services.',
 		createdAt: '2026-04-08',
 		updatedAt: '2026-04-08',
 	},
-];
+] as const;
 
 const seedPedagogicalNotes = [
 	studentNote({
@@ -76,25 +70,25 @@ describe('student 360 pedagogical notes mapping', () => {
 	});
 });
 
-describe('student 360 health mapping', () => {
-	it('maps health fields from API without per-student tables', () => {
+describe('student 360 emergency info mapping', () => {
+	it('maps emergency information fields from API without clinical records', () => {
 		const records = mapHealthProfiles([...seedHealthProfiles]);
 
-		expect(records.s1).toMatchObject({
+		expect(records.s1).toEqual({
+			id: 'hp-s1',
+			studentId: 's1',
 			bloodType: 'A+',
 			allergies: ['Pollen'],
-			medications: [],
-			chronicConditions: ['Asthme'],
-			lastVisit: '2026-02-14',
-			notes: 'Mild seasonal allergies.',
+			allergiesText: 'Pollen',
+			emergencyProtocols: 'Mild seasonal allergies; contact parents.',
 		});
-		expect(records.s3).toMatchObject({
+		expect(records.s3).toEqual({
+			id: 'hp-s3',
+			studentId: 's3',
 			bloodType: 'O-',
 			allergies: ['Peanuts', 'Shellfish'],
-			medications: ['EpiPen'],
-			chronicConditions: ['Asthme', 'Epilepsie'],
-			lastVisit: '2026-04-08',
-			notes: 'Severe peanut allergy. EpiPen in nurse\'s office.',
+			allergiesText: 'Peanuts, Shellfish',
+			emergencyProtocols: 'Severe peanut allergy. Administer EpiPen and call emergency services.',
 		});
 	});
 });

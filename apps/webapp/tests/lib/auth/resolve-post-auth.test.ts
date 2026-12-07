@@ -1,7 +1,6 @@
-import { persistPendingInviteToken } from '$lib/auth/pending-invite-token';
 import { createEmptyDraft, saveDraft } from '$lib/onboarding/draft-storage';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { resolvePostAuthPath } from '$lib/auth/resolve-post-auth-paths';
+import { ONBOARDING_PATH, resolvePostAuthPath } from '$lib/auth/resolve-post-auth-paths';
 
 function mockWebStorage() {
 	function createStore() {
@@ -66,9 +65,9 @@ describe('resolvePostAuthPath', () => {
 		expect(resolvePostAuthPath({ session: null, pendingOnboarding: true })).toBe('/onboarding?step=1');
 	});
 
-	it('routes unlinked accounts back to a pending invite before onboarding', () => {
-		persistPendingInviteToken('invite-token-123');
-		expect(resolvePostAuthPath({ session: null, pendingOnboarding: true })).toBe('/invite/invite-token-123');
+	it('ignores obsolete invitation links when resolving onboarding', () => {
+		globalThis.localStorage.setItem('edaya:pending-invite-token', 'obsolete');
+		expect(resolvePostAuthPath({ session: null, pendingOnboarding: true })).toBe(ONBOARDING_PATH);
 	});
 
 	it('routes linked accounts into the app shell', () => {

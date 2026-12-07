@@ -163,10 +163,10 @@ export async function waitForUrl(url: string, seconds = 120, assertActive: () =>
 export function gitEnvironment(token = process.env.GITHUB_TOKEN): NodeJS.ProcessEnv {
   return token ? { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.https://github.com/.extraheader', GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}` } : {}
 }
-export async function verifyBackend(backend: string, expected: string): Promise<void> {
+export async function verifyBackend(backend: string, expected: string, options: { allowModified?: boolean } = {}): Promise<void> {
   if (await run(['git', 'rev-parse', 'HEAD'], { cwd: backend, quiet: true }) !== sha(expected))
     throw new Error('Integration backend differs from prepared client')
-  if (await run(['git', 'status', '--porcelain', '--untracked-files=no'], { cwd: backend, quiet: true }))
+  if (!options.allowModified && await run(['git', 'status', '--porcelain', '--untracked-files=no'], { cwd: backend, quiet: true }))
     throw new Error('Integration backend has modified source')
 }
 export async function assertCommittedSource(allowed: string[] = []): Promise<void> {

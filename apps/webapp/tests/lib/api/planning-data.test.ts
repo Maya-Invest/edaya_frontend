@@ -3,7 +3,6 @@ import type { components } from '$lib/api/schema';
 import { academicYearPlanningRange, mapPlanningEvents } from '$lib/api/planning-data';
 import { describe, expect, test } from 'bun:test';
 
-type ActivityRaw = components['schemas']['Activity'];
 type ClassSubjectRaw = components['schemas']['ClassSubject'];
 type SubjectRaw = components['schemas']['Subject'];
 
@@ -11,8 +10,6 @@ function emptySources(overrides: Partial<PlanningSources> = {}): PlanningSources
 	return {
 		timetableEventsRaw: [],
 		lessonSessionsById: new Map(),
-		activitySessionsById: new Map(),
-		activitiesById: new Map(),
 		classSubjectsRaw: [],
 		subjectsRaw: [],
 		staffMembersRaw: [],
@@ -26,7 +23,7 @@ function emptySources(overrides: Partial<PlanningSources> = {}): PlanningSources
 }
 
 describe('mapPlanningEvents', () => {
-	test('maps lesson, activity, and assessment timetable rows', () => {
+	test('maps lesson and assessment timetable rows', () => {
 		const sources = emptySources({
 			timetableEventsRaw: [
 				{
@@ -38,17 +35,6 @@ describe('mapPlanningEvents', () => {
 					startsAt: '2026-06-02T08:00:00.000Z',
 					endsAt: '2026-06-02T09:00:00.000Z',
 					lessonSessionId: 'ls-1',
-					status: 'pending',
-				},
-				{
-					kind: 'activity',
-					id: 'as-1',
-					classGroupId: 'cg-1',
-					activityId: 'act-football',
-					title: 'Football',
-					startsAt: '2026-06-02T15:00:00.000Z',
-					endsAt: '2026-06-02T16:00:00.000Z',
-					activitySessionId: 'as-1',
 					status: 'pending',
 				},
 				{
@@ -76,31 +62,6 @@ describe('mapPlanningEvents', () => {
 				timetableGenerated: false,
 				timetableTeacherIds: [],
 			}]]),
-			activitySessionsById: new Map([['as-1', {
-				id: 'as-1',
-				schoolId: 'school-1',
-				classGroupId: 'cg-1',
-				scheduleId: 'sched-act',
-				activityId: 'act-football',
-				displayLabel: 'Football',
-				startsAt: '2026-06-02T15:00:00.000Z',
-				endsAt: '2026-06-02T16:00:00.000Z',
-				status: 'pending',
-				isException: false,
-			}]]),
-			activitiesById: new Map<string, ActivityRaw>([['act-football', {
-				id: 'act-football',
-				schoolId: 'school-1',
-				name: 'Football',
-				category: 'Sport',
-				coach: 'Coach Dupont',
-				schedule: '',
-				participants: 0,
-				capacity: 20,
-				description: 'Training',
-				startDate: null,
-				endDate: null,
-			}]]),
 			classSubjectsRaw: [{
 				id: 'cs-math',
 				classGroupId: 'cg-1',
@@ -122,10 +83,9 @@ describe('mapPlanningEvents', () => {
 		});
 
 		const events = mapPlanningEvents('cg-1', sources);
-		expect(events.map(event => event.kind)).toEqual(['lesson', 'activity', 'assessment']);
+		expect(events.map(event => event.kind)).toEqual(['lesson', 'assessment']);
 		expect(events[0]?.id).toBe('ls-1');
-		expect(events[1]?.teacher).toBe('Coach Dupont');
-		expect(events[2]?.subject).toBe('Mathematics');
+		expect(events[1]?.subject).toBe('Mathematics');
 	});
 });
 

@@ -5,7 +5,8 @@
   "packageManager": "bun@1.3.14",
   "workspaces": [
     "apps/*",
-    "tooling/*"
+    "tooling/*",
+    "packages/*"
   ],
   "scripts": {
     "prepare": "bun --no-env-file tooling/repo/ops/hooks.ts",

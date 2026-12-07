@@ -11,6 +11,7 @@
 	import { setDrawerUrlModals } from '$lib/modal/drawer-url-modals.svelte';
 	import { bindUrlModal, createUrlSyncedModals } from '$lib/modal/modal-state.svelte';
 	import { canUploadProfilePhoto } from '$lib/permissions';
+	import { formatStaffRoleLabel } from '$lib/staff/staff-profile-roles';
 	import { get } from 'svelte/store';
 	import { getStaffPageState } from '../../staff-page.svelte';
 	import StaffProfileEditModal from './StaffProfileEditModal.svelte';
@@ -66,7 +67,7 @@
 
 <DrawerEntityHeader
 	name={staff.name}
-	summary={`${$t(`staff.role.${staff.role}`)} · ${staff.department}`}
+	summary={`${formatStaffRoleLabel(staff.role, $t)} · ${staff.department}`}
 >
 	{#snippet avatar()}
 		{#if canChangePhoto}

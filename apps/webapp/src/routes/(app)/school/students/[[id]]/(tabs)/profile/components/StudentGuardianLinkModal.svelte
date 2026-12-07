@@ -6,7 +6,10 @@
 	import PickerModal from '$lib/components/ui/PickerModal.svelte';
 	import { t } from '$lib/i18n';
 	import GuardianPicker from '$lib/smart-components/guardian-picker/GuardianPicker.svelte';
-	import { guardianRelationshipDraft } from '$lib/smart-components/guardian-relationship/guardian-relationship-state.svelte';
+	import {
+		guardianRelationshipDraft,
+		loadTakenEmergencyPriorities,
+	} from '$lib/smart-components/guardian-relationship/guardian-relationship-state.svelte';
 	import { get } from 'svelte/store';
 	import { getStudentProfileTabState } from '../student-profile-tab.svelte';
 
@@ -21,6 +24,7 @@
 	let busy = $state(false);
 	let guardianId = $state('');
 	let relationshipFields = $state(guardianRelationshipDraft());
+	let takenPriorities = $state<number[]>([]);
 	const linkedIds = $derived(profileTab.linkedGuardians(s.id).map(guardian => guardian.id));
 	let wasOpen = $state(false);
 	function resetPicker() {
@@ -28,8 +32,12 @@
 		relationshipFields = guardianRelationshipDraft();
 	}
 	$effect(() => {
-		if (open && !wasOpen)
+		if (open && !wasOpen) {
 			resetPicker();
+			void loadTakenEmergencyPriorities(s.id).then((priorities) => {
+				takenPriorities = priorities;
+			});
+		}
 		wasOpen = open;
 	});
 	async function confirm() {
@@ -77,5 +85,5 @@
 		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{$t('people.guardians')}</Label>
 		<GuardianPicker bind:value={guardianId} excludeIds={linkedIds} active={open} />
 	</div>
-	<GuardianRelationshipFields bind:fields={relationshipFields} />
+	<GuardianRelationshipFields bind:fields={relationshipFields} {takenPriorities} />
 </PickerModal>

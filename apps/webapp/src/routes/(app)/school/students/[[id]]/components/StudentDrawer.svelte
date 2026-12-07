@@ -80,7 +80,7 @@
 		}
 		const scope = { classId: student.classId, studentId: student.id };
 		const action = modals.active;
-		if ((['change-status', 'edit-profile', 'note', 'edit-note'].includes(action ?? '') && !hasPermission('STUDENT_MANAGE', scope)) || (action === 'change-class' && !canOpenStudentClassForm(student.id, student.classId, modals.target === 'assign')) || (action === 'link-guardian' && !hasPermission('PARENT_MANAGE', scope))) {
+		if ((['change-status', 'edit-profile'].includes(action ?? '') && !hasPermission('STUDENT_MANAGE', scope)) || (['note', 'edit-note'].includes(action ?? '') && !hasPermission('STUDENT_NOTE_MANAGE', scope)) || (action === 'change-class' && !canOpenStudentClassForm(student.id, student.classId, modals.target === 'assign')) || (action === 'link-guardian' && !hasPermission('PARENT_MANAGE', scope))) {
 			modals.close();
 			return;
 		}

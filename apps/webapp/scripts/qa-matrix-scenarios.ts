@@ -13,7 +13,7 @@ import { exerciseDashboard } from '../tests/integration/support/dashboard-workfl
 import { scenarioForSurface } from '../tests/integration/support/coverage-contract';
 import { exerciseStudentDocument, exerciseTeacherDocument } from '../tests/integration/support/document-workflows';
 import { exerciseStudentPhoto, exerciseStudentStatus, exerciseStudentTransfer } from '../tests/integration/support/student-workflows';
-import { exerciseActivityCreateEdit, exerciseReportModuleLifecycle, exerciseCatalogCrud, exerciseEvaluationEditDelete, exerciseFeeEditArchive, exerciseGradeLevelEditDelete } from '../tests/integration/support/catalog-workflows';
+import { exerciseReportModuleLifecycle, exerciseCatalogCrud, exerciseEvaluationEditDelete, exerciseFeeEditArchive, exerciseGradeLevelEditDelete } from '../tests/integration/support/catalog-workflows';
 import { exerciseFinanceMutation, exerciseReconciliation, financeFixture } from '../tests/integration/support/finance-workflows';
 import { exerciseTeacherRead } from '../tests/integration/support/teacher-workflows';
 import { exerciseTimetable } from '../tests/integration/support/timetable-workflows';
@@ -255,6 +255,15 @@ async function runShellScenario(row: QaTemplateRow, ctx: DemoContext, browser: B
 	const { page, base } = ctx;
 	const action = row.action;
 
+	if (action === ROUTE_SMOKE_ACTION && new URL(row.endpoint, base).pathname === '/support') {
+		await page.goto(`${base}/support`, { waitUntil: 'domcontentloaded' });
+		await page.getByRole('button', { name: /open support case|ouvrir un dossier d.assistance/i }).waitFor();
+		await page.locator('main a[href="/account/security"]').waitFor();
+		assert.equal(new URL(page.url()).pathname, '/support');
+		assert.equal(await page.getByTestId('app-shell').count(), 0);
+		return ok(row, 'Standalone support and account security are available');
+	}
+
 	if (action.includes('Non connecté')) {
 		const isolated = await browser.newContext();
 		const p = await isolated.newPage();
@@ -370,6 +379,10 @@ async function runShellScenario(row: QaTemplateRow, ctx: DemoContext, browser: B
 		}
 		if (await profileBtn.isVisible().catch(() => false)) {
 			await profileBtn.click();
+			const profileMenuItem = page.getByTestId('user-menu-profile');
+			if (await profileMenuItem.isVisible({ timeout: 2_000 }).catch(() => false)) {
+				await profileMenuItem.click();
+			}
 			return (await dialog.isVisible({ timeout: 5_000 }).catch(() => false)) ? ok(row) : notOk(row, 'Modal profil non ouvert');
 		}
 		return notOk(row, 'Menu utilisateur introuvable');
@@ -838,7 +851,6 @@ async function runPageScenario(row: QaTemplateRow, ctx: DemoContext, browser: Br
 	if (['web.scenario.0011','web.scenario.0012','web.scenario.0013'].includes(scenarioId)) return ok(row, await exerciseDashboard(page,ctx.base,scenarioId));
 	const studentListResult = await exerciseStudentList(page, ctx.base, scenarioId);
 	if (studentListResult) return ok(row, studentListResult);
-	if (scenarioId === 'web.scenario.0065') return ok(row, await exerciseActivityCreateEdit(page, ctx.base));
 	const detailResult = await exerciseDetailCrud(page, ctx.base, scenarioId, entities);
 	if (detailResult) return ok(row, detailResult);
 	const assignmentResult = await exerciseAssignmentCrud(page, ctx.base, scenarioId, entities);

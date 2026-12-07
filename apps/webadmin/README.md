@@ -1,21 +1,31 @@
 # EDaya Webadmin
 
-SvelteKit platform operator UI. Tenant, user and billing routes currently remain placeholders; browser coverage verifies registered navigation and those placeholders, not completed business workflows.
+SvelteKit platform operator application. Account OTP, required MFA, and recovery use shared `@edaya/web-auth` primitives. Admission uses `/core/platform/me`, independently of school profile resolution. Tokens and one-time integration secrets stay in memory.
+
+The application provides Overview, Schools & Organizations, Operators, Integrations, Settings, Support, School Activities, Admin Activity and My account. Permission-aware forms use explicit request identifiers and server revisions. School creation is an email-only invitation into the existing school app onboarding. Ownership transfer and school preferences live in the school app; `/support` provides minimal current-owner support during suspension. `/billing` redirects to Overview.
+
+**Spark enforcement is blocked:** the Spark checkout is unavailable. Spark controls are unavailable, and the API rejects changes until its request, cached-data, background-job and availability enforcement is implemented and qualified.
+
+Settings uses `/settings` for platform administration and `/settings?tab=schools` for school defaults and limits. Each section has its own editor; the API still saves one revisioned snapshot, so `routes/settings/sections.ts` merges only that section's fields and preserves all others, including blocked Spark values. School-specific preferences remain in the school application. Admins control external notification channels system-wide. Owners choose enabled channels and one preferred channel for default messages. Queued deliveries recheck current policy. Authentication and invitation channels are independent.
 
 ## Local development
 
-Complete [repository setup](../../README.MD#prerequisites-and-first-time-setup) before installing or starting the app. Both web applications consume the same prepared `.generated/api-client`.
+Prepare the shared client with `bun repo generate client staging --backend-root ../edaya_backend`, then `bun repo generate dependencies`. `PUBLIC_API_URL` identifies the unified API origin; `API_URL` is the development proxy target. The API must trust the admin origin. Run `bun run dev:webadmin` from the frontend root (port 5174).
 
-Copy this app's `.env.example` to `.env` when overrides are needed. `API_URL` and `PUBLIC_API_URL` identify the same unified API origin (default `http://localhost:9999`). The development server proxies API requests there.
+Run `PUBLIC_TEST_OTP_ACCESS=true bun run dev:webadmin` to enable **Enter test code** for local testing. The backend must advertise OTP capture support. The button fills the pending code without submitting; replacement, expiry, reset and backgrounding clear captured values. Normal releases use `PUBLIC_TEST_OTP_ACCESS=false` and exclude the panel and capture requests. `bun repo dev` enables the flag by default and respects an explicit `false`.
 
-From the frontend root:
+A verified identity in `PLATFORM_BOOTSTRAP_EMAILS` receives every current platform permission, including when an active operator record already exists. The backend reconciles missing permissions on platform requests; inactive operators remain blocked. Other verified accounts receive explicit grants through the app or the backend reviewed-grant CLI. Removing an email from the allowlist does not revoke its persisted grants.
 
-```sh
-bun run dev:webadmin
-```
+## UI maintenance
 
-The application listens at http://localhost:5174. `bun repo dev` starts both frontends.
+Make global admin styling changes in [src/lib/design.ts](src/lib/design.ts). `adminThemes` maps the shared EDaya manifest to daisyUI tokens for both palettes, type sizes and shapes. Nested themes inherit the active palette and set the tokens for a particular use, such as square navigation rows, pill-shaped filters, ordinary fields, dialogs or status feedback. `design` contains the shared daisyUI classes and layout defaults. Change these once to update every screen that uses them.
 
-## Verification and release
+`daisy-theme.mjs` registers these themes with daisyUI at build time. `src/app.css` loads Tailwind, daisyUI, the generated font and spacing tokens and the bundled fonts. Do not add selectors, inline styles, color literals or component overrides. Use utilities only for layout, responsiveness, accessibility and `font-heading`. Use Bits UI for overlays and school selection. Chart strokes use semantic theme colors and distinct line patterns. The styling test checks the theme options, shared class names and component markup.
 
-`bun run --cwd apps/webadmin quality` checks this application. Root `bun run verify` includes both apps; `bun repo test integration` includes the webadmin navigation suite. See [tooling](../../tooling/repo/README.md) for qualification and deployment, and [webapp testing](../webapp/tests/README.md) for the shared browser harness.
+Theme selects EDaya or the built-in daisyUI light and dark themes (Default). Color mode independently selects System, Light or Dark. The document reads both preferences before paint. Keep the storage keys in sync with the theme controller. Existing operators retain EDaya and their saved mode.
+
+## Verification
+
+Root `bun run verify` checks both applications, shared packages, builds and tests. `bun run test:integration:webadmin` starts disposable Account/School databases and loopback admin/school Vite servers. It exercises real authentication, admin mutations, permission loss, invitations, onboarding, ownership and MFA recovery. Captured codes, tokens and keys stay in memory and are excluded from screenshots/logs. Artifacts are in `apps/webapp/.webadmin-run`.
+
+The fixture requires the sibling backend checkout and Playwright. No production deployment or external email delivery is part of local qualification.

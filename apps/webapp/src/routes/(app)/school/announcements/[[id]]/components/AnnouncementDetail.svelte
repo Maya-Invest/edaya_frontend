@@ -28,10 +28,10 @@
 		announcement: Announcement;
 		onDeleted?: () => void;
 	} = $props();
-	type AnnouncementDrawerModal = 'edit' | 'add-target' | 'publish' | 'delete';
+	type AnnouncementDrawerModal = 'edit' | 'add-target' | 'publish' | 'archive' | 'delete';
 	const announcementsPage = getAnnouncementsPageState();
 	const modals = createUrlSyncedModals<AnnouncementDrawerModal>({
-		allowed: ['edit', 'add-target', 'publish', 'delete'],
+		allowed: ['edit', 'add-target', 'publish', 'archive', 'delete'],
 		getUrl: () => $page.url,
 	});
 	setDrawerUrlModals(modals);
@@ -47,10 +47,13 @@
 	const editOpen = bindUrlModal(modals, 'edit');
 	const addTargetOpen = bindUrlModal(modals, 'add-target');
 	const publishOpen = bindUrlModal(modals, 'publish');
+	const archiveOpen = bindUrlModal(modals, 'archive');
 	const deleteOpen = bindUrlModal(modals, 'delete');
 	const live = $derived(announcementsPage.findAnnouncement(announcement.id) ?? announcement);
 	$effect(() => announcementsPage.watchTargetPeople(live.targets));
 	const isDraft = $derived(live.status === 'draft');
+	const isPublished = $derived(live.status === 'published');
+	let archiveBusy = $state(false);
 	let deleteBusy = $state(false);
 	let deliveryOpen = $state(false);
 	let removeTargetBusy = $state(false);
@@ -81,6 +84,21 @@
 			announcementId: live.id,
 			successMessage: get(t)('announcements.publishSuccess', { title: live.title }),
 		});
+	}
+	async function confirmArchive() {
+		archiveBusy = true;
+		try {
+			const ok = await announcementsPage.archiveAnnouncement({
+				announcementId: live.id,
+				successMessage: get(t)('announcements.archiveSuccess', { title: live.title }),
+			});
+			if (ok) {
+				archiveOpen.open = false;
+			}
+		}
+		finally {
+			archiveBusy = false;
+		}
 	}
 	async function confirmDelete() {
 		deleteBusy = true;
@@ -121,9 +139,6 @@
 		const parts = [`${$t('announcements.createdAt')}: ${fmtDate(live.createdAt)}`];
 		if (live.publishedAt) {
 			parts.push(`${$t('announcements.publishedAt')}: ${fmtDate(live.publishedAt)}`);
-		}
-		if (live.expiresAt) {
-			parts.push(`${$t('announcements.expiresAt')}: ${fmtDate(live.expiresAt)}`);
 		}
 		return parts.join(' · ');
 	});
@@ -202,6 +217,22 @@
 							onclick={() => (deleteOpen.open = true)}
 						>
 							{$t('common.delete')}
+						</RowActionMenuItem>
+					{/snippet}
+				</PermissionGate>
+			{:else if isPublished}
+				<PermissionGate
+					permission="COMMUNICATION_DRAFT_MANAGE"
+					mode="disable"
+					tooltip={$t('announcements.permissionCreate')}
+				>
+					{#snippet children({ disabled, title })}
+						<RowActionMenuItem
+							{disabled}
+							{title}
+							onclick={() => (archiveOpen.open = true)}
+						>
+							{$t('announcements.archive')}
 						</RowActionMenuItem>
 					{/snippet}
 				</PermissionGate>
@@ -311,6 +342,16 @@
 	submitLabel={$t('announcements.publish')}
 	submitDisabled={live.targets.length === 0}
 	onSubmit={confirmPublish}
+/>
+
+<ConfirmModal
+	bind:open={archiveOpen.open}
+	title={$t('announcements.archiveTitle')}
+	description={$t('announcements.archiveDescription', { title: live.title })}
+	confirmLabel={$t('announcements.archive')}
+	cancelLabel={$t('common.cancel')}
+	busy={archiveBusy}
+	onConfirm={confirmArchive}
 />
 
 <ConfirmModal

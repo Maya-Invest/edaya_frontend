@@ -97,13 +97,13 @@ export async function waitForResolvedAcademicYearId(page: Page, timeout = 20_000
 
 /** Keep date inputs inside their min/max (academic-year bounds on calendar create). */
 export async function fillDateInputsInRange(scope: Locator): Promise<void> {
-	const dateInputs = scope.locator('input[type="date"]');
+	const dateInputs = scope.locator('input[type="date"]:not([aria-hidden="true"]), input[data-date-input]');
 	const dateCount = await dateInputs.count();
 	for (let index = 0; index < dateCount; index += 1) {
 		const input = dateInputs.nth(index);
 		const current = await input.inputValue().catch(() => '');
-		const min = (await input.getAttribute('min')) ?? '';
-		const max = (await input.getAttribute('max')) ?? '';
+		const min = (await input.getAttribute('min')) ?? (await input.getAttribute('data-min')) ?? '';
+		const max = (await input.getAttribute('max')) ?? (await input.getAttribute('data-max')) ?? '';
 		const inRange = current.length > 0
 			&& (min.length === 0 || current >= min)
 			&& (max.length === 0 || current <= max);
@@ -298,9 +298,6 @@ export function resolveCreateButtonPatterns(action: string, endpoint: string): R
 	if (endpointLower.includes('/school/events')) {
 		push(/add incident|ajouter un incident/i);
 	}
-	if (endpointLower.includes('/school/activities')) {
-		push(/add activity|ajouter une activité/i);
-	}
 	if (endpointLower.includes('/school/announcements')) {
 		push(/add announcement|ajouter une annonce/i);
 	}
@@ -358,9 +355,6 @@ export function resolveCreateButtonPatterns(action: string, endpoint: string): R
 	}
 	if (/incident/.test(actionLower)) {
 		push(/add incident|ajouter un incident/i);
-	}
-	if (/activit/.test(actionLower)) {
-		push(/add activity|ajouter une activité/i);
 	}
 	if (/annonce/.test(actionLower)) {
 		push(/add announcement|ajouter une annonce/i);
@@ -869,7 +863,7 @@ export async function fillAcademicYearCreateDialog(
 		await end.fill(dates.end);
 	}
 	else {
-		const dateInputs = dialog.locator('input[type="date"]');
+		const dateInputs = dialog.locator('input[type="date"]:not([aria-hidden="true"]), input[data-date-input]');
 		await dateInputs.nth(0).fill(dates.start);
 		await dateInputs.nth(1).fill(dates.end);
 	}
@@ -920,7 +914,7 @@ export async function fillClassCreateDialog(
 }
 
 /**
- * StudentCreateModal — requires classGroupId; invite email required when checkbox is checked.
+ * Student creation requires a class selection.
  * Uses bits-ui Select (combobox) when classes exist; otherwise fails fast with a clear message.
  */
 export async function selectComboboxOption(
@@ -969,14 +963,6 @@ export async function fillStudentCreateDialog(
 		}
 		else {
 			await selectComboboxOption(page, classTrigger);
-		}
-	}
-
-	const inviteCheckbox = dialog.locator('#student-send-invite');
-	if (await inviteCheckbox.isVisible().catch(() => false)) {
-		const checked = await inviteCheckbox.isChecked().catch(() => true);
-		if (checked) {
-			await inviteCheckbox.click();
 		}
 	}
 
@@ -1234,19 +1220,6 @@ export async function fillReportCardDefinitionDialog(
 	}
 }
 
-/** Activity create — name, coach, and description are required (dates default to today). */
-export async function fillActivityCreateDialog(
-	page: Page,
-	options: { name: string; coach?: string; description?: string } = { name: 'E2E-Activity' },
-): Promise<void> {
-	const dialog = page.getByRole('dialog');
-	await dialog.locator('input').first().fill(options.name);
-	const coachInput = dialog.locator('input:not([type="number"]):not([type="date"])').nth(1);
-	await coachInput.fill(options.coach ?? 'E2E Coach');
-	await dialog.locator('textarea').first().fill(options.description ?? 'E2E activity description');
-	await waitForSubmitEnabled(page);
-}
-
 export async function fillIncidentTitle(page: Page, title: string): Promise<boolean> {
 	const dialog = page.getByRole('dialog').last();
 	const titled = dialog.locator('#incident-title, [data-testid="incident-title-input"]').first();
@@ -1265,7 +1238,7 @@ export async function fillIncidentTitle(page: Page, title: string): Promise<bool
 	if (await fillLabeledInput(page, /^title$|^titre$/i, title)) {
 		return true;
 	}
-	const fallback = dialog.locator('input:not([type="date"]):not([type="search"]):not([type="time"]):not([type="number"])').first();
+	const fallback = dialog.locator('input:not([type="date"]):not([data-date-input]):not([type="search"]):not([type="time"]):not([type="number"])').first();
 	if (await fallback.isVisible().catch(() => false)) {
 		await fallback.fill(title);
 		return true;
@@ -1279,7 +1252,7 @@ export async function fillIncidentCreateDialog(
 ): Promise<void> {
 	const dialog = page.getByRole('dialog');
 	if (!await fillIncidentTitle(page, options.title)) {
-		await dialog.locator('input:not([type="date"]):not([type="search"]):not([type="time"])').first().fill(options.title);
+		await dialog.locator('input:not([type="date"]):not([data-date-input]):not([type="search"]):not([type="time"])').first().fill(options.title);
 	}
 	const textarea = dialog.locator('textarea').first();
 	if (await textarea.isVisible().catch(() => false)) {
@@ -1338,7 +1311,7 @@ export async function fillEvaluationCreateDialog(page: Page, title: string, clas
 	if (empty) {
 		return false;
 	}
-	const titleInput = dialog.locator('input:not([type="number"]):not([type="date"])').first();
+	const titleInput = dialog.locator('input:not([type="number"]):not([type="date"]):not([data-date-input])').first();
 	await titleInput.waitFor({ state: 'visible', timeout: 8_000 });
 	// Newly registered students are not eligible for a 09:00 assessment earlier today.
 	// Schedule this mutable fixture after enrollment, inside the current academic period.
@@ -1347,7 +1320,7 @@ export async function fillEvaluationCreateDialog(page: Page, title: string, clas
 		await page.getByTestId(`assessment-subject-${classSubjectId}`).click();
 	}
 	const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-	await dialog.locator('input[type="date"]').fill(tomorrow);
+	await dialog.locator('input[type="date"]:not([aria-hidden="true"]), input[data-date-input]').first().fill(tomorrow);
 	const started = Date.now();
 	while (Date.now() - started < 12_000) {
 		await titleInput.fill(title);

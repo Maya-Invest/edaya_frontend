@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
 	clickCreateButton,
 	dismissPageError,
-	fillActivityCreateDialog,
 	fillDateInputsInRange,
 	fillIncidentCreateDialog,
 	fillLabeledInput,
@@ -156,65 +155,6 @@ export async function runSchoolChapter(journey: UiJourney): Promise<void> {
 	}
 
 	try {
-		const activityTitle = `E2E-Activity-${Date.now()}`;
-		await visitCovered(journey, '/school/activities', '/school/activities');
-		const actOpened = await openDialogButton(page, /add activity|ajouter une activité/i);
-		if (!actOpened) {
-			coverCompletedModal(journey, '/school/activities', 'create', {
-				opened: false,
-				submitted: false,
-				closed: false,
-			}, 'Activity modal not found');
-		}
-		if (actOpened) {
-			const resultPromise = waitForCommandResult(page, 'configure-activity');
-			await fillActivityCreateDialog(page, { name: activityTitle });
-			await trySubmitDialog(page);
-			const closed = await waitForDialogClosed(page);
-			const result = await resultPromise;
-			const responseId = typeof result?.id === 'string' ? result.id : null;
-			await gotoApp(journey, '/school/activities');
-			const listed = await assertListContains(page, activityTitle, true, 20_000);
-			const activityId = responseId ?? (listed
-				? await firstIdFromLinks(page, /\/school\/activities\/([^/?]+)/)
-				: null);
-			const persisted = listed || responseId !== null;
-			entities.activityId = activityId;
-			coverCompletedModal(journey, '/school/activities', 'create', {
-				opened: true,
-				submitted: true,
-				closed,
-				postcondition: persisted,
-			}, activityTitle);
-			if (activityId) {
-				entities.filterFixtures.activitiesByCategory = { default: { id: activityId, title: activityTitle } };
-				await visitCovered(journey, '/school/activities/[id]/profile', `/school/activities/${activityId}/profile`);
-				coverActions(journey, 'http://localhost:5173/school/activities/[id]/profile', ['Onglet profil'], 'OK');
-				await visitCovered(journey, '/school/activities/[id]/students', `/school/activities/${activityId}/students`);
-				coverActions(journey, 'http://localhost:5173/school/activities/[id]/students', ['Onglet participants'], 'OK');
-				await visitCovered(journey, '/school/activities/[id]/classes', `/school/activities/${activityId}/classes`);
-				coverActions(journey, 'http://localhost:5173/school/activities/[id]/classes', ['Onglet classes liées'], 'OK');
-			}
-			coverActions(journey, 'http://localhost:5173/school/activities', ['Liste — filtres catégorie'], listed ? 'OK' : 'NOT OK', activityTitle);
-			coverMutationActions(
-				journey,
-				'http://localhost:5173/school/activities',
-				['Créer / éditer activité'],
-				{ exercised: true, postcondition: persisted },
-				activityTitle,
-			);
-			logStep(journey, { step: 'activity', ok: Boolean(activityId), detail: activityTitle, entityId: activityId ?? undefined });
-		}
-		else {
-			logStep(journey, { step: 'activity', ok: false, detail: 'Activity modal not found' });
-		}
-	}
-	catch (err) {
-		logStep(journey, { step: 'activity', ok: false, detail: err instanceof Error ? err.message : String(err) });
-		await page.keyboard.press('Escape').catch(() => {});
-	}
-
-	try {
 		const announcementTitle = `E2E-Announcement-${Date.now()}`;
 		await gotoApp(journey, '/school/announcements?modal=create');
 		await visitCovered(journey, '/school/announcements', '/school/announcements');
@@ -262,7 +202,7 @@ export async function runSchoolChapter(journey: UiJourney): Promise<void> {
 					parentRoute: '/school/announcements/[id]',
 					modal: 'edit',
 					pathname: `/school/announcements/${announcementId}`,
-					command: 'announcements',
+					command: 'update-announcement',
 					openLabel: /modifier|edit announcement|^edit$/i,
 					fill: async (current) => {
 						await current.getByRole('dialog').locator('input').first().fill(editedAnnouncement);
@@ -382,7 +322,7 @@ export async function runSchoolChapter(journey: UiJourney): Promise<void> {
 					parentRoute: '/school/events/[id]',
 					modal: 'edit',
 					pathname: `/school/events/${eventId}`,
-					command: 'incidents',
+					command: 'update-incident',
 					openLabel: /modifier|edit incident|^edit$/i,
 					fill: async (current) => {
 						await fillLabeledInput(current, /title|titre/i, editedIncident);

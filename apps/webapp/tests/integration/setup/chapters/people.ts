@@ -294,7 +294,7 @@ export async function runPeopleChapter(journey: UiJourney): Promise<void> {
 					command: 'update-student-profile',
 					fill: async (current) => {
 						if (!await fillLabeledInput(current, /^nom$|^last name$/i, editedStudentName)) {
-							await current.getByRole('dialog').locator('input:not([type="date"]):not([type="email"])').nth(1).fill(editedStudentName);
+							await current.getByRole('dialog').locator('input:not([type="date"]):not([data-date-input]):not([type="email"])').nth(1).fill(editedStudentName);
 						}
 					},
 					visibleAfter: editedStudentName,
@@ -316,12 +316,13 @@ export async function runPeopleChapter(journey: UiJourney): Promise<void> {
 					parentRoute: '/school/students/[id]/attendance',
 					modal: 'add-absence',
 					pathname: `/school/students/${studentId}/attendance`,
-					command: 'record-daily-attendance',
+					// The absence joins the class's daily call: a draft, or the submitted call once every pupil is marked.
+					command: 'save-attendance-draft|submit-attendance',
 					fill: async (current) => {
 						// Daily records are anchored at midnight; the new enrollment starts now.
 						const date = new Date();
 						date.setUTCDate(date.getUTCDate() + 1);
-						await current.getByTestId('form-modal').locator('input[type="date"]').fill(date.toISOString().slice(0, 10));
+						await current.getByTestId('form-modal').locator('input[type="date"]:not([aria-hidden="true"]), input[data-date-input]').first().fill(date.toISOString().slice(0, 10));
 					},
 					actionPath: 'http://localhost:5173/school/students/[id]/attendance',
 					actions: ['Consulter / enregistrer absence'],
@@ -553,7 +554,7 @@ export async function runPeopleChapter(journey: UiJourney): Promise<void> {
 			parentRoute: '/school/teachers/[id]/profile',
 			modal: 'edit-profile',
 			pathname: `/school/teachers/${teacherId}/profile`,
-			command: 'teachers',
+			command: 'update-teacher-profile',
 			openLabel: /modifier le profil|edit profile/i,
 			fill: async (current) => {
 				await fillLabeledInput(current, /^nom$|^last name$/i, teacherLastName);

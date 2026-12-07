@@ -26,8 +26,6 @@
 	import PlanningEventContent from './PlanningEventContent.svelte';
 	import PlanningRescheduleConfirmModal from './PlanningRescheduleConfirmModal.svelte';
 
-	const actionState = getPlanningTimetableState();
-
 	const {
 		events,
 		schoolYearEvents = [],
@@ -62,7 +60,7 @@
 		onChanged?: () => Promise<void>;
 	} = $props();
 
-	const timetable = new PlanningTimetableState();
+	const timetable = getPlanningTimetableState() ?? new PlanningTimetableState();
 	setPlanningTimetableState(timetable);
 
 	const anchorDate = $derived(mondayOfWeek(weekStart));
@@ -165,7 +163,7 @@
 		const active = selectedId === String(event.id);
 		const kind = typeof event.kind === 'string' ? event.kind : 'lesson';
 		const overlapping = overlapIds.has(String(event.id));
-		const reschedulable = kind === 'lesson' || kind === 'activity';
+		const reschedulable = kind === 'lesson';
 		const calendarType = typeof event.calendarType === 'string' ? event.calendarType : '';
 		return [
 			'group',
@@ -177,7 +175,6 @@
 			editable && reschedulable ? 'edaya-timetable-event--editable' : '',
 			overlapping ? 'edaya-timetable-event--overlap' : '',
 			kind === 'homework-due' ? 'edaya-timetable-event--homework-due' : '',
-			kind === 'activity' ? 'edaya-timetable-event--activity' : '',
 			kind === 'assessment' ? 'edaya-timetable-event--assessment' : '',
 		].filter(Boolean).join(' ');
 	};
@@ -221,7 +218,7 @@
 			return false;
 
 		const planningEvent = weekEvents.find(event => event.id === String(id));
-		if (!planningEvent || (planningEvent.kind !== 'lesson' && planningEvent.kind !== 'activity'))
+		if (!planningEvent || planningEvent.kind !== 'lesson')
 			return false;
 
 		const [baseline] = mapPlanningToCalendarEvents([planningEvent]);
@@ -271,7 +268,7 @@
 	}
 
 	async function confirmReschedule() {
-		await timetable.confirmReschedule(async input => actionState.performReschedulePlanningSlot({
+		await timetable.confirmReschedule(async input => timetable.performReschedulePlanningSlot({
 			sessionId: input.sessionId,
 			kind: input.kind,
 			scheduleId: input.scheduleId,
@@ -401,12 +398,6 @@
 		background: hsl(var(--highlight-soft));
 		border-style: dashed;
 		border-color: hsl(var(--highlight) / 0.55);
-		color: hsl(var(--foreground));
-	}
-
-	:global(.edaya-timetable-calendar .wx-box-event.edaya-occurrence-activity) {
-		background: hsl(var(--accent-soft));
-		border-color: hsl(var(--accent) / 0.45);
 		color: hsl(var(--foreground));
 	}
 

@@ -96,9 +96,9 @@
 	</dl>
 
 	<div class="space-y-2 rounded-collection border border-border bg-card p-5 shadow-soft">
-		<p class="text-sm font-medium">{policy?.aggregateLabel ?? $t('grading.legacy')}</p>
+		<p class="text-sm font-medium">{policy ? policy.scale.name : $t('grading.legacy')}</p>
 		{#if policy}
-			<p class="text-sm text-muted-foreground">{policy.scale.name} · {policy.mode === 'mention-first' ? $t('grading.mention') : $t('grading.numeric')}</p>
+			<p class="text-sm text-muted-foreground">{policy.scale.minScore} → {policy.scale.maxScore}</p>
 			<p role="status" class="text-sm">{$t(`grading.${policy.status}`)}</p>
 			{#if policy.status === 'failed'}<PermissionGate permission="REPORT_CARD_CONFIGURE"><Button variant="outline" onclick={() => gradeLevelsPage.retryGrading(live.id, policy.revision)}>{$t('dataState.retry')}</Button></PermissionGate>{/if}
 		{/if}

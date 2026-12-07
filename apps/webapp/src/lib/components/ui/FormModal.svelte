@@ -213,7 +213,7 @@
 						{@render children?.()}
 					</div>
 				</div>
-				{#if validationMessage}<p role="alert" class="text-sm text-destructive">{validationMessage}</p>{/if}
+				{#if validationMessage}<p role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{validationMessage}</p>{/if}
 				<Dialog.Footer class={cn(presentation === 'assistant' && 'border-t px-6 py-4', 'max-h-[25dvh] shrink-0 overflow-y-auto')}>
 					{#if footer}
 						{@render footer({ close, submit, busy: pending, submitDisabled })}

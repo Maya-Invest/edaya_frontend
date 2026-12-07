@@ -1,6 +1,6 @@
 import type { components } from '$lib/api/schema';
+import { recordAttendanceMarks } from '$lib/api/attendance-call';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
-import { nowIso } from '$lib/date/format';
 import { getContext, setContext } from 'svelte';
 import { StudentHistoryState } from '../../../lib/student-history-state.svelte';
 import { runStudentRouteMutation } from '../../../lib/student-route-mutation';
@@ -22,14 +22,12 @@ export class StudentAttendanceTabState extends StudentHistoryState<components['s
 		successMessage?: string;
 	}): Promise<boolean> {
 		const result = await runStudentRouteMutation({
-			request: () => getBrowserSchoolClient().commands.recordDailyAttendance({
-				id: crypto.randomUUID(),
-				studentId: input.studentId,
-				classGroupId: input.classGroupId,
-				date: input.date,
-				status: input.status,
-				createdAt: nowIso(),
-			}),
+			// Joins the class's daily call: a draft until the call is submitted, a correction after.
+			request: () => recordAttendanceMarks(
+				getBrowserSchoolClient(),
+				{ kind: 'daily', classGroupId: input.classGroupId, date: input.date },
+				{ [input.studentId]: input.status },
+			),
 			successMessage: input.successMessage,
 			versionKeys: ['students', 'attendance'],
 		});

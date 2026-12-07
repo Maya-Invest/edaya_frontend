@@ -1,0 +1,2 @@
+# WhatsApp invitation buttons (approved by Meta) open /account_linking/{role}/{token}.
+/account_linking/* /invite/:splat 302

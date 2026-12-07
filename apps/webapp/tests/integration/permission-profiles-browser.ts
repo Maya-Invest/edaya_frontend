@@ -396,7 +396,7 @@ finally {
 	if (createdBinding)
 		await request('commands/remove-staff-permission-profile', { staffId: createdStaffId, profileId, academicYearId: year });
 	if (createdStaffId)
-		await request('entities/staff-members/delete', { id: createdStaffId });
+		await request('commands/remove-staff-member', { staffId: createdStaffId });
 	if (manualSaved)
 		await request('commands/remove-staff-permission', { assignmentId: manualId });
 	if (bindingSaved)

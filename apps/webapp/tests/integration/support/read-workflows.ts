@@ -78,7 +78,7 @@ const documents: ReadScenario = async ctx => {
   await ctx.page.locator(`[data-issuance-id="${issuance.id}"]`).waitFor({state:'visible'});
 };
 const attendance: ReadScenario = async ctx => {
-  const rows = await list(ctx, 'attendance', {studentId:ctx.entities.studentId});
+  const rows = await list(ctx, 'attendance-records', {studentId:ctx.entities.studentId});
   assert(rows.some(row => ['absent','present','late','excused'].includes(row.status)), 'Required attendance record missing');
   await ctx.page.locator('[role="dialog"].ui-drawer').getByText(/présent|absent|retard|justifié|present|late|excused/i).first().waitFor();
 };
@@ -154,7 +154,7 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     assert(completeDay && /^\d{4}-\d{2}-\d{2}$/.test(completeDay), 'Required complete attendance fixture day missing');
     const day=(offset:number)=>{const value=new Date(`${completeDay}T00:00:00Z`);value.setUTCDate(value.getUTCDate()+offset);return value.toISOString().slice(0,10);};
     for(const [status,offset] of [['marked',0],['partial',1],['unmarked',2]] as const) {
-      await exerciseFilter(ctx,status,ctx.page.locator(`[data-attendance-id="${ctx.entities.classId}:${day(offset)}"]`),'completion');
+      await exerciseFilter(ctx,status,ctx.page.locator(`[data-attendance-id="daily:${ctx.entities.classId}:${day(offset)}"]`),'completion');
     }
   },
   'web.scenario.0127': async ctx => {
@@ -198,7 +198,8 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     ]);
     assert(response.ok(), `Notification settings HTTP ${response.status()}`);
     const staff = await response.json();
-    const selected = ctx.page.locator('main input[type=radio]:checked');
+    // The email-mode choice; the page also has a notification-language radio group.
+    const selected = ctx.page.locator('main input[type=radio][name$="-email-mode"]:checked');
     await selected.waitFor();
     assert.equal(await selected.inputValue(), staff.notificationEmail ? 'custom' : 'default');
     if (staff.notificationEmail) assert.equal(await ctx.page.locator('main input[type=email]').inputValue(), staff.notificationEmail);
@@ -246,10 +247,6 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
   'web.scenario.0045': fixtureName('students','studentId','lastName','[role="dialog"].ui-drawer'),
   'web.scenario.0046': fixtureName('staff-members','staffId','lastName'),
   'web.scenario.0051': fixtureName('teachers','teacherId','lastName'),
-  'web.scenario.0064': async ctx => {
-    const activity = await entity(ctx,'activities',ctx.entities.activityId);
-    await exerciseFilter(ctx,activity.category,ctx.page.locator('main').getByText(activity.name,{exact:true}));
-  },
   'web.scenario.0069': async ctx => {
     const announcement = await entity(ctx,'announcements',ctx.entities.announcementId);
     await exerciseFilter(ctx,announcement.status,ctx.page.locator('main').getByText(announcement.title,{exact:true}));
@@ -264,13 +261,12 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     const response = await apiFetch(ctx.page,ctx.base,'/core/queries/get-family-feedback-campaign',{method:'POST',data:{id:ctx.entities.familyFeedbackCampaignId}});
     assert(response.ok());
     const campaign = await response.json() as Data;
-    const period = await entity(ctx,'academic-periods',campaign.academicPeriodId);
-    const moderator = await entity(ctx,'staff-members',campaign.moderatorStaffId);
-    const assignment = await entity(ctx,'teacher-assignments',campaign.teacherAssignmentId);
-    const teacher = await entity(ctx,'teachers',assignment.teacherId);
-    await shown(ctx,period.name ?? period.label,'[role="dialog"].ui-drawer');
-    await shown(ctx,moderator.lastName,'[role="dialog"].ui-drawer');
-    await shown(ctx,teacher.lastName,'[role="dialog"].ui-drawer');
+    await shown(ctx,campaign.title,'[role="dialog"].ui-drawer');
+    await shown(ctx,campaign.templateTitle,'[role="dialog"].ui-drawer');
+    if (campaign.academicPeriodId) {
+      const period = await entity(ctx,'academic-periods',campaign.academicPeriodId);
+      await shown(ctx,period.name ?? period.label,'[role="dialog"].ui-drawer');
+    }
   },
   'web.scenario.0090': async ctx => {
     const student = await entity(ctx,'students',ctx.entities.studentId);
@@ -285,12 +281,6 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     const student = await entity(ctx,'students',report.studentId);
     await exerciseFilter(ctx,report.status,ctx.page.locator('main tr').filter({hasText:student.lastName}),'status');
   },
-  'web.scenario.0066': fixtureName('activities','activityId','name','[role="dialog"].ui-drawer'),
-  'web.scenario.0067': async ctx => {
-    const enrollment = (await list(ctx,'activity-enrollments',{activityId:ctx.entities.activityId}))[0]!;
-    await shown(ctx,(await entity(ctx,'students',enrollment.studentId)).lastName,'[role="dialog"].ui-drawer');
-  },
-  'web.scenario.0068': fixtureName('class-groups','classId','name','[role="dialog"].ui-drawer'),
   'web.scenario.0081': async ctx => {
     const [response] = await Promise.all([
       ctx.page.waitForResponse(response=>response.url().endsWith('/queries/preview-family-feedback-audience')),
@@ -298,9 +288,9 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     ]);
     assert(response.ok());
     const audience = await response.json();
-    assert(audience.eligibleCount > 0, 'Required eligible feedback audience missing');
-    await shown(ctx,`${audience.eligibleCount} élèves éligibles`,'[role="dialog"].ui-drawer');
-    await shown(ctx,`${audience.completedCount} réponses`,'[role="dialog"].ui-drawer');
+    assert(audience.eligibleStudentCount > 0, 'Required eligible feedback audience missing');
+    await shown(ctx,`${audience.eligibleStudentCount} élèves éligibles`,'[role="dialog"].ui-drawer');
+    await shown(ctx,`${audience.completedSlotCount} réponses`,'[role="dialog"].ui-drawer');
   },
   'web.scenario.0082': async ctx => {
     const [response] = await Promise.all([
@@ -314,13 +304,15 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     else await shown(ctx,'Aucun commentaire.','[role="dialog"].ui-drawer');
     const campaign = await apiFetch(ctx.page,ctx.base,'/core/queries/get-family-feedback-campaign',{method:'POST',data:{id:ctx.entities.familyFeedbackCampaignId}});
     assert(campaign.ok());
-    assert.equal((await campaign.json() as Data).themeDraft,'QA theme','The theme entered in the UI must remain persisted');
+    const detail = await campaign.json() as Data;
+    assert(Array.isArray(detail.targets) && detail.targets.some((target: Data) => target.themeDraft === 'QA theme'), 'The theme entered in the UI must remain persisted');
   },
   'web.scenario.0089': fixtureName('students','studentId','lastName'),
   'web.scenario.0092': studentProfile,
   'web.scenario.0093': grades,
   'web.scenario.0094': attendance,
-  'web.scenario.0095': async ctx => { const incidents = await list(ctx,'incidents',{studentId:ctx.entities.studentId}); await shown(ctx,incidents[0]!.title,'[role="dialog"].ui-drawer'); },
+  // Incidents name their students through involvements.
+  'web.scenario.0095': async ctx => { const involvements = await list(ctx,'student-incident-involvements',{studentId:ctx.entities.studentId}); const incidents = await list(ctx,'incidents',{id:{$in:involvements.map(row => row.incidentId)}}); await shown(ctx,incidents[0]!.title,'[role="dialog"].ui-drawer'); },
   'web.scenario.0096': finance,
   'web.scenario.0097': async ctx => {
     const reports = await list(ctx,'results',{studentId:ctx.entities.studentId});
@@ -370,11 +362,11 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
       await drawer.getByRole('button', { name: /^(faire l’appel|take attendance)$/i }).click();
       const task = ctx.page.getByTestId('form-modal');
       await task.getByRole('button', { name: /tout marquer présent|mark all present|tous présents/i }).click();
-      await uiCommand(ctx.page, '/commands/record-lesson-session-attendance', () => task.getByRole('button', { name: /^(enregistrer|save)$/i }).click());
+      await uiCommand(ctx.page, '/commands/submit-attendance', () => task.getByRole('button', { name: /^(enregistrer|save)$/i }).click());
       await task.getByRole('button', { name: /^(fermer|close)$/i }).last().click();
       await task.waitFor({ state: 'hidden' });
       await ctx.page.reload({ waitUntil: 'domcontentloaded' });
-      const rows = await list(ctx, 'attendance', { lessonSessionId: ctx.entities.sessionId });
+      const rows = await list(ctx, 'attendance-records', { sheetId: `lesson:${ctx.entities.sessionId}` });
       assert(rows.length >= 2 && rows.every(row => row.status === 'present'), 'Every enrolled student must have persisted present attendance');
       await shown(ctx, (await entity(ctx, 'students', ctx.entities.studentId)).lastName, '[role="dialog"].ui-drawer');
     } finally { await configure(classroom.attendanceMode); }
@@ -423,8 +415,8 @@ export const READ_SCENARIOS: Record<string, ReadScenario> = {
     assert(ctx.entities.dayId,'Required recorded attendance day missing');
     const row = ctx.page.locator(`[data-attendance-id="${decodeURIComponent(ctx.entities.dayId!)}"]`);
     await row.waitFor();
-    const records = await list(ctx,'attendance',{studentId:ctx.entities.studentId});
-    assert(records.some(row=>row.attendanceId),'Required daily attendance record missing');
+    const records = await list(ctx, 'attendance-records',{studentId:ctx.entities.studentId});
+    assert(records.some(row=>String(row.sheetId).startsWith('daily:')),'Required daily attendance record missing');
     await row.click();
     await ctx.page.waitForURL(url=>decodeURIComponent(url.pathname).endsWith(`/attendance/${decodeURIComponent(ctx.entities.dayId!)}`));
     await shown(ctx,(await entity(ctx,'students',ctx.entities.studentId)).lastName,'[role="dialog"].ui-drawer');

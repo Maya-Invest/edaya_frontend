@@ -18,7 +18,7 @@
 	const owner = getEvaluationsPageState();
 	let busy = $state(false);
 	let snapshot = $state<MarksReview | null>(null);
-	let draft = $state<GradeDraft>({ score: '', mentionId: '', designation: 'scored' });
+	let draft = $state<GradeDraft>({ score: '', designation: 'scored' });
 	let baseline = $state('');
 	let scope = '';
 	let session = 0;

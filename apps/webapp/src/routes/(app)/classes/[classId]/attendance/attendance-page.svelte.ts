@@ -4,6 +4,7 @@ import type { AttendanceDay } from '$lib/types/school';
 import type { SessionAttendanceRow, SessionAttendanceStatus } from '$lib/types/session-detail';
 import type { AttendancePageSlice } from './lib/attendance-helpers';
 import { academicContext } from '$lib/academic/context.svelte';
+import { dailyAttendanceSheetId, recordAttendanceMarks } from '$lib/api/attendance-call';
 import { findAttendanceDayForDate, loadAttendanceRoster } from '$lib/api/attendance-data';
 import { requestDocumentIssuanceMutation } from '$lib/api/mutations/documents.mutations';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
@@ -88,13 +89,21 @@ export class AttendancePageState {
 		return `${authSession.userId}|${academicContext.schoolScopeId}|${academicContext.yearId}|${this.classId}`;
 	}
 
+	classNodeFor(targetClassId = this.classId) {
+		return academicContext.classes.find(row => row.id === targetClassId);
+	}
+
 	get classNode() {
-		return academicContext.classes.find(row => row.id === this.classId);
+		return this.classNodeFor(this.classId);
+	}
+
+	canCreateFor(targetClassId = this.classId) {
+		return this.classNodeFor(targetClassId)?.attendanceMode === 'daily'
+			&& hasPermission('ATTENDANCE_RECORD', { classId: targetClassId });
 	}
 
 	get canCreate() {
-		return this.classNode?.attendanceMode === 'daily'
-			&& hasPermission('ATTENDANCE_RECORD', { classId: this.classId });
+		return this.canCreateFor(this.classId);
 	}
 
 	get today() {
@@ -110,43 +119,44 @@ export class AttendancePageState {
 		this.rosterStatus = 'loading';
 	}
 
-	async loadCreationRoster() {
+	async loadCreationRoster(targetClassId = this.classId) {
 		const request = ++this.rosterRequest;
-		const scope = this.scope;
+		const scope = `${this.scope}:${targetClassId}`;
 		this.roster = [];
 		this.rosterScope = '';
 		this.rosterError = false;
-		if (!this.canCreate) {
+		if (!this.canCreateFor(targetClassId)) {
 			this.rosterLoading = false;
-			this.rosterStatus = this.classNode?.attendanceMode === 'daily' ? 'denied' : 'unavailable';
+			this.rosterStatus = this.classNodeFor(targetClassId)?.attendanceMode === 'daily' ? 'denied' : 'unavailable';
 			return;
 		}
 		this.rosterStatus = 'loading';
 		this.rosterLoading = true;
 		try {
-			const rows = await loadAttendanceRoster(getBrowserSchoolClient(), this.classId);
-			if (request === this.rosterRequest && scope === this.scope) {
+			const rows = await loadAttendanceRoster(getBrowserSchoolClient(), targetClassId);
+			if (request === this.rosterRequest && scope === `${this.scope}:${targetClassId}`) {
 				this.roster = rows;
 				this.rosterScope = scope;
 				this.rosterStatus = rows.length ? 'ready' : 'empty';
 			}
 		}
 		catch (error) {
-			if (request === this.rosterRequest && scope === this.scope) {
+			if (request === this.rosterRequest && scope === `${this.scope}:${targetClassId}`) {
 				this.rosterError = true;
 				this.rosterStatus = error instanceof ApiError && error.status === 403 ? 'denied' : error instanceof ApiError && error.status === 404 ? 'unavailable' : 'error';
 			}
 		}
 		finally {
-			if (request === this.rosterRequest && scope === this.scope) {
+			if (request === this.rosterRequest && scope === `${this.scope}:${targetClassId}`) {
 				this.rosterLoading = false;
 			}
 		}
 	}
 
-	async createRollCall(date: string, marks: Record<string, SessionAttendanceStatus>): Promise<AttendanceDay | null> {
-		if (this.creating || !this.canCreate || this.rosterLoading || this.rosterError
-			|| this.rosterScope !== this.scope || !validRollCallDate(date, this.today)
+	async createRollCall(date: string, marks: Record<string, SessionAttendanceStatus>, targetClassId = this.classId): Promise<AttendanceDay | null> {
+		const expectedScope = `${this.scope}:${targetClassId}`;
+		if (this.creating || !this.canCreateFor(targetClassId) || this.rosterLoading || this.rosterError
+			|| this.rosterScope !== expectedScope || !validRollCallDate(date, this.today)
 			|| !completeRollCall(this.roster, marks)) {
 			return null;
 		}
@@ -155,26 +165,28 @@ export class AttendancePageState {
 		this.existingCreationDay = null;
 		const scope = this.scope;
 		const rosterRequest = this.rosterRequest;
-		const classId = this.classId;
+		const classId = targetClassId;
 		const client = getBrowserSchoolClient();
 		const attendanceByStudent = Object.fromEntries(this.roster.map(row => [row.studentId, marks[row.studentId]]));
 		try {
 			const existing = await findAttendanceDayForDate(client, classId, date);
-			if (scope !== this.scope || rosterRequest !== this.rosterRequest || !this.canCreate) {
+			if (scope !== this.scope || rosterRequest !== this.rosterRequest || !this.canCreateFor(classId)) {
 				return null;
 			}
 			if (existing) {
 				this.existingCreationDay = existing;
 				this.creationOutcome = 'duplicate';
-				try {
- await this.refreshSlice(classId);
- }
-				catch { /* The exact duplicate remains available even if the list refresh fails. */ }
+				if (classId === this.classId) {
+					try {
+						await this.refreshSlice(classId);
+					}
+					catch { /* The exact duplicate remains available even if the list refresh fails. */ }
+				}
 				toast.error(get(t)('attendanceDay.alreadyExists'));
 				return null;
 			}
 			const day: AttendanceDay = {
-				id: `${classId}:${date}`,
+				id: dailyAttendanceSheetId(classId, date),
 				classId,
 				date,
 				label: get(t)('attendanceDay.dailyRollCall'),
@@ -183,30 +195,29 @@ export class AttendancePageState {
 			};
 			const previous = this.slice;
 			const result = await runAttendanceRouteMutation({
-				request: () => client.commands.recordClassDailyAttendance({
-					classGroupId: classId,
-					date,
-					attendanceByStudent,
-					createdAt: nowIso(),
-				}),
+				request: () => recordAttendanceMarks(client, { kind: 'daily', classGroupId: classId, date }, attendanceByStudent, { newCallOnly: true }),
 				apply: () => {
-					this.slice = { classId, attendanceDays: [day, ...this.daysFor(classId)].sort((a, b) => b.date.localeCompare(a.date)) };
+					if (classId === this.classId) {
+						this.slice = { classId, attendanceDays: [day, ...this.daysFor(classId)].sort((a, b) => b.date.localeCompare(a.date)) };
+					}
 				},
 				rollback: () => {
-					if (scope === this.scope) {
+					if (scope === this.scope && classId === this.classId) {
 						this.slice = previous;
 					}
 				},
 				onSuccess: async () => {
 					if (scope === this.scope && rosterRequest === this.rosterRequest) {
 						this.creationOutcome = 'saved';
-						try {
- await this.refreshSlice(classId);
- }
-						catch (error) {
-							if (scope === this.scope && rosterRequest === this.rosterRequest)
-								this.creationOutcome = 'saved-refresh-failed';
-							throw error;
+						if (classId === this.classId) {
+							try {
+								await this.refreshSlice(classId);
+							}
+							catch (error) {
+								if (scope === this.scope && rosterRequest === this.rosterRequest)
+									this.creationOutcome = 'saved-refresh-failed';
+								throw error;
+							}
 						}
 					}
 				},

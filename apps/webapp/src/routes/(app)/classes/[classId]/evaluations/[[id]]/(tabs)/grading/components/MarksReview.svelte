@@ -3,7 +3,6 @@
 	import { page } from '$app/stores';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import FormModal from '$lib/components/ui/FormModal.svelte';
-	import RowActionMenu from '$lib/components/ui/RowActionMenu.svelte';
 	import Textarea from '$lib/components/ui/textarea/textarea.svelte';
 	import { formatLocaleTimestamp } from '$lib/date/format';
 	import { locale, t } from '$lib/i18n';
@@ -50,10 +49,10 @@
 		const student = grading.review?.students.find(row => row.id === studentId);
 		return student ? `${student.firstName} ${student.lastName}` : studentId;
 	}
-	function display(value: { mentionId?: string | null; score?: number | null; designation?: string; notes?: string | null }) {
+	function display(value: { score?: number | null; designation?: string; notes?: string | null }) {
 		const label = value.designation === 'absent' || value.designation === 'exempt'
 			? $t(`marks.${value.designation}`)
-			: value.mentionId ? `${value.mentionId} · ${$t('reportCards.contextUnavailable')}` : value.score?.toString() ?? $t('value.notProvided');
+			: value.score?.toString() ?? $t('value.notProvided');
 		return `${label}${value.notes ? ` · ${value.notes}` : ''}`;
 	}
 	async function approveImmediately(correctionId: string) {
@@ -92,11 +91,28 @@
 		<p>{$t('marks.status', { state: $t(`marks.${grading.review.assessment.marksStatus}`), revision: String(grading.review.assessment.marksRevision) })}</p>
 		{#if grading.review.assessment.marksStatus === 'draft'}<p>{$t('marks.incomplete', { count: String(grading.review.missingStudentIds.length) })}</p>{/if}
 		{#if grading.review.publishedResultIds.length}<p>{$t('marks.publishedLocked', { count: String(grading.review.publishedResultIds.length) })}</p>{/if}
-		{#if pageState.canEnterMarks(grading.review.assessment.id) && (grading.review.allowedActions.submit || grading.review.allowedActions.requestCorrection)}
-			<RowActionMenu label={$t('gradeInspection.sectionActions')}>
-				{#if grading.review.allowedActions.submit && pageState.canEnterMarks(grading.review.assessment.id)}<Button variant="ghost" class="w-full justify-start" onclick={() => submit.open = true}>{$t('marks.submit')}</Button>{/if}
-				{#if grading.review.allowedActions.requestCorrection && pageState.canEnterMarks(grading.review.assessment.id)}<Button variant="ghost" class="w-full justify-start" onclick={() => openRouteSurface(gradingTaskHref($page.url, grading.review!.assessment.classGroupId, grading.review!.assessment.id, 'correction'), `${$page.url.pathname}${$page.url.search}`)}>{$t('marks.requestCorrection')}</Button>{/if}
-			</RowActionMenu>
+		{#if pageState.canEnterMarks(grading.review.assessment.id) && (grading.review.assessment.marksStatus === 'draft' || grading.review.allowedActions.requestCorrection)}
+			<div class="flex flex-wrap items-center gap-2">
+				{#if grading.review.assessment.marksStatus === 'draft'}
+					<Button
+						size="sm"
+						disabled={!grading.review.allowedActions.submit}
+						title={grading.review.allowedActions.submit ? undefined : $t('marks.incomplete', { count: String(grading.review.missingStudentIds.length) })}
+						onclick={() => submit.open = true}
+					>
+						{$t('marks.submit')}
+					</Button>
+				{/if}
+				{#if grading.review.allowedActions.requestCorrection}
+					<Button
+						size="sm"
+						variant="outline"
+						onclick={() => openRouteSurface(gradingTaskHref($page.url, grading.review!.assessment.classGroupId, grading.review!.assessment.id, 'correction'), `${$page.url.pathname}${$page.url.search}`)}
+					>
+						{$t('marks.requestCorrection')}
+					</Button>
+				{/if}
+			</div>
 		{/if}
 		<details class="space-y-3 rounded-collection border border-border p-4">
 			<summary class="control-focus cursor-pointer text-sm font-semibold">{$t('gradeInspection.submissionHistory')}</summary>

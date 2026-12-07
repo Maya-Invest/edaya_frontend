@@ -170,7 +170,7 @@ export class StudentProfileTabState {
         return this.queries[section].track(async (url: URL, request?: PageQueryRequest) => {
             const studentId = studentDetailIdFromPathname(url.pathname);
             const student = studentId ? this.host.findStudent(studentId) : undefined;
-            const permission = section === 'health' ? 'STUDENT_HEALTH_READ' : section === 'guardians' ? 'PARENT_READ' : 'STUDENT_READ';
+            const permission = section === 'health' ? 'STUDENT_HEALTH_READ' : section === 'guardians' ? 'PARENT_READ' : section === 'notes' ? 'STUDENT_NOTE_READ' : 'STUDENT_READ';
             if (!hasPermission(permission, { classId: student?.classId, studentId: studentId ?? undefined }))
                 return { status: 'denied' as const };
             const identity = this.identity(studentId ?? '');
@@ -223,8 +223,10 @@ this.metadata[section] = { ...result, identity };
         if (!student || !hasPermission('STUDENT_MANAGE', { classId: student.classId, studentId }))
 return false;
         const ok = await this.performUpdateStudentStatus({ studentId, status, successMessage: get(t)('student.statusUpdated') });
-        if (ok && captured === this.identity(studentId))
-this.host.patchStudent(studentId, { status });
+        if (ok && captured === this.identity(studentId)) {
+            this.host.patchStudent(studentId, { status });
+            await this.host.invalidateIfStale?.();
+        }
         return ok;
     }
 

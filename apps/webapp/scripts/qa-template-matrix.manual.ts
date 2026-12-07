@@ -5,18 +5,18 @@
  * Auth and onboarding run in their dedicated executable suite.
  * Tools and imports are required production scenarios.
  */
-export type QaModule =
-	| 'Auth'
-	| 'Onboarding'
-	| 'Shell'
-	| 'Dashboard'
-	| 'Compte'
-	| 'École'
-	| 'Classes'
-	| 'Finance'
-	| 'Configuration'
-	| 'Outils & imports'
-	| 'Permissions';
+export type QaModule
+	= | 'Auth'
+		| 'Onboarding'
+		| 'Shell'
+		| 'Dashboard'
+		| 'Compte'
+		| 'École'
+		| 'Classes'
+		| 'Finance'
+		| 'Configuration'
+		| 'Outils & imports'
+		| 'Permissions';
 
 export interface QaTemplateRow {
 	module: QaModule;
@@ -31,6 +31,7 @@ function rows(module: QaModule, endpoint: string, actions: string[]): QaTemplate
 }
 
 export const QA_TEMPLATE_MATRIX_MANUAL: QaTemplateRow[] = [
+	{ module: 'Shell', endpoint: 'http://localhost:5173/invite', action: 'Navigation directe — contenu visible' },
 	// ─── Auth ───────────────────────────────────────────────────────────
 	...rows('Auth', `${B}/`, ['Redirect vers /login']),
 	...rows('Auth', `${B}/login`, [
@@ -44,8 +45,8 @@ export const QA_TEMPLATE_MATRIX_MANUAL: QaTemplateRow[] = [
 		'Affichage comptes démo (dev)',
 		'Connexion via picker démo',
 	]),
-	...rows('Auth', `${B}/invite/[token]`, [
-		'Token invalide / expiré / révoqué',
+	...rows('Auth', `${B}/invite`, [
+		'Code invalide / expiré / révoqué',
 		'Acceptation invitation (signup ou login)',
 	]),
 
@@ -165,13 +166,6 @@ export const QA_TEMPLATE_MATRIX_MANUAL: QaTemplateRow[] = [
 		'Filtres type',
 		'Créer / éditer événement',
 	]),
-	...rows('École', `${B}/school/activities`, [
-		'Liste — filtres catégorie',
-		'Créer / éditer activité',
-	]),
-	...rows('École', `${B}/school/activities/[id]/profile`, ['Onglet profil']),
-	...rows('École', `${B}/school/activities/[id]/students`, ['Onglet participants']),
-	...rows('École', `${B}/school/activities/[id]/classes`, ['Onglet classes liées']),
 
 	...rows('École', `${B}/school/announcements`, [
 		'Liste — filtre statut',
@@ -191,7 +185,6 @@ export const QA_TEMPLATE_MATRIX_MANUAL: QaTemplateRow[] = [
 	...rows('École', `${B}/school/family-feedback/[id]/setup`, [
 		'Paramétrage',
 		'Éditer calendrier',
-		'Désigner modérateur',
 		'Planifier / ouvrir / clôturer',
 	]),
 	...rows('École', `${B}/school/family-feedback/[id]/audience`, ['Audience']),

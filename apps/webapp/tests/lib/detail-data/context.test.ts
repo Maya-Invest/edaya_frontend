@@ -66,10 +66,7 @@ describe('entity store seed policies', () => {
 			studentId: 's1',
 			bloodType: 'A+',
 			allergies: [],
-			medications: [],
-			chronicConditions: [],
-			lastVisit: '2026-06-01',
-			notes: '',
+			emergencyProtocols: '',
 		};
 		const note: PedagogicalNote = {
 			id: 'n1',

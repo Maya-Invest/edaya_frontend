@@ -1,5 +1,10 @@
 [
   {
+    "surface": "/account_linking/:role/:token",
+    "kind": "redirect",
+    "reason": "Redirect has no independent view; capture its destination."
+  },
+  {
     "surface": "/",
     "kind": "redirect",
     "reason": "Redirect has no independent view; capture its destination."
@@ -115,6 +120,11 @@
     "reason": "Redirect has no independent view; capture its destination."
   },
   {
+    "surface": "/configuration/notification-log",
+    "kind": "layout-only",
+    "reason": "Layout container has no independent content; capture its child pages."
+  },
+  {
     "surface": "/school/announcements",
     "kind": "layout-only",
     "reason": "Layout container has no independent content; capture its child pages."
@@ -126,11 +136,6 @@
   },
   {
     "surface": "/school/students/:id?",
-    "kind": "redirect",
-    "reason": "Redirect has no independent view; capture its destination."
-  },
-  {
-    "surface": "/school/activities/:id?",
     "kind": "redirect",
     "reason": "Redirect has no independent view; capture its destination."
   },

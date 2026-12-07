@@ -5,6 +5,7 @@ import {
 } from '$lib/api/account-data';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { fetchSessionStaffProfile } from '$lib/api/staff-data';
+import { loadDraft } from '$lib/onboarding/draft-storage';
 import { persistServerOnboardingStatusToDraft } from '$lib/onboarding/resume-onboarding';
 import { fetchServerOnboardingAccountStatus } from '$lib/onboarding/sync-account-status';
 import {
@@ -46,6 +47,7 @@ export interface BootstrapSessionOptions {
 	silent?: boolean;
 	/** A direct staff workspace visit also needs the authorized academic catalog. */
 	warmStaffShell?: boolean;
+	preferredStaffSchoolId?: string;
 }
 
 export async function bootstrapSession(
@@ -103,6 +105,11 @@ async function runBootstrapSession(
 		}
 
 		const loginEmail = auth.user.email ?? null;
+		const admittedDraft = loadDraft(auth.user.id);
+		if (!options.preferredStaffSchoolId && admittedDraft?.creationInvitationId && !admittedDraft.registeredSchoolId) {
+			authSession.setPendingOnboarding({ authUserId: auth.user.id, loginEmail });
+			return { ...emptyResult, pendingOnboarding: true };
+		}
 		const client = getBrowserSchoolClient();
 		let profiles;
 		try {
@@ -126,7 +133,8 @@ async function runBootstrapSession(
 		const staffMemberships = staffMembershipsFromProfiles(profiles.profiles);
 		authSession.setStaffMemberships(staffMemberships);
 
-		const selectedStaff = pickStaffMembership(staffMemberships, auth.user.id);
+		const selectedStaff = staffMemberships.find(membership => membership.schoolId === options.preferredStaffSchoolId)
+			?? pickStaffMembership(staffMemberships, auth.user.id);
 		if (selectedStaff) {
 			persistSelectedSchoolId(auth.user.id, selectedStaff.schoolId);
 			authSession.selectStaffMembership(selectedStaff);

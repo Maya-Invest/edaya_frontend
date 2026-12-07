@@ -19,12 +19,10 @@
 	} = $props();
 
 	const data = new ScopeBuilderDataState();
-	const needsOptions = $derived(active && (grain === 'activity' || grain === 'subject') && scopes.some(scope => scope.kind === grain));
+	const needsOptions = $derived(active && grain === 'subject' && scopes.some(scope => scope.kind === grain));
 	let retry = $state(0);
 	const allSelected = $derived(scopes.some(scope => scope.kind === 'all' && scope.grain === grain));
-	const parentOptions = $derived(grain === 'activity'
-		? data.activities
-		: grain === 'grade_level' || grain === 'subject'
+	const parentOptions = $derived(grain === 'grade_level' || grain === 'subject'
 		? academicContext.gradeLevels
 		: academicContext.classes);
 
@@ -37,10 +35,10 @@
 		void authSession.userId;
 		void authSession.grants;
 		data.reset();
-		if (!needsOptions || !school || (grain !== 'activity' && grain !== 'subject'))
+		if (!needsOptions || !school || grain !== 'subject')
 			return;
 		const controller = new AbortController();
-		void data.load(grain, school, year, controller.signal);
+		void data.load(school, year, controller.signal);
 		return () => controller.abort();
 	});
 
@@ -53,7 +51,6 @@
 			case 'class_group': return scope.classGroupId;
 			case 'grade_level': case 'subject': return scope.gradeLevelId;
 			case 'student': return scope.studentId;
-			case 'activity': return scope.activityId ?? '';
 			default: return '';
 		}
 	}
@@ -71,11 +68,6 @@
 				break;
 			case 'student': replace(index, { kind: grain, studentId: id });
 				break;
-			case 'activity': {
-				const scope = scopes[index];
-				replace(index, { kind: grain, ...(id ? { activityId: id } : {}), ...(scope?.kind === 'activity' && scope.classGroupId ? { classGroupId: scope.classGroupId } : {}) });
-				break;
-			}
 		}
 	}
 
@@ -85,13 +77,6 @@
 			const { subjectId: _, ...placement } = scope;
 			replace(index, { ...placement, ...(id ? { subjectId: id } : {}) });
 		}
-	}
-
-	function setActivityClass(index: number, id: string) {
-		const scope = scopes[index];
-		if (scope?.kind !== 'activity')
-			return;
-		replace(index, { kind: 'activity', ...(scope.activityId ? { activityId: scope.activityId } : {}), ...(id ? { classGroupId: id } : {}) });
 	}
 </script>
 
@@ -123,7 +108,7 @@
 					{:else}
 						<SelectField class="w-full border border-border bg-background text-sm"
 							value={parentId(scope)} onchange={event => setParent(index, event.currentTarget.value)}>
-							<option value="">{grain === 'activity' ? $t('roles.scopeAllActivities') : $t('roles.selectScopeTarget')}</option>
+							<option value="">{$t('roles.selectScopeTarget')}</option>
 							{#each parentOptions as option (option.id)}
 								<option value={option.id}>{option.name}</option>
 							{/each}
@@ -165,17 +150,6 @@
 							{/each}
 						</SelectField>
 					{/if}
-				{:else if scope.kind === 'activity'}
-					<label class="block space-y-1 text-xs">
-						<span>{$t('roles.scopeActivityClassOptional')}</span>
-						<SelectField class="w-full border border-border bg-background text-sm"
-							value={scope.classGroupId ?? ''} onchange={event => setActivityClass(index, event.currentTarget.value)}>
-							<option value="">{$t('roles.scopeSchoolWideActivity')}</option>
-							{#each academicContext.classes as group (group.id)}
-								<option value={group.id}>{group.name}</option>
-							{/each}
-						</SelectField>
-					</label>
 				{/if}
 				<button type="button" class="text-xs font-medium text-muted-foreground hover:text-foreground"
 					onclick={() => scopes = scopes.filter((_, i) => i !== index)}>{$t('roles.removeScopePath')}</button>

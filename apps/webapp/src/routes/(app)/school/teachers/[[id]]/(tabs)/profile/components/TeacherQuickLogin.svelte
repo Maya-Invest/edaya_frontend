@@ -22,7 +22,10 @@
 
 {#if !state.hidden}
 	<section class="space-y-3 rounded-collection border border-border bg-card p-4">
-		<h3 class="font-semibold">{$t('quick.title')}</h3>
+		<div class="space-y-1">
+			<h3 class="font-semibold">{$t('quick.title')}</h3>
+			<p class="text-xs text-muted-foreground">{$t('quick.description')}</p>
+		</div>
 		{#if state.options}
 			{#if state.options.active}
 				<p>{state.options.active.channel} · {state.options.active.hint} · {state.options.active.expiry ? new Date(state.options.active.expiry).toLocaleString() : $t('quick.none')}</p>

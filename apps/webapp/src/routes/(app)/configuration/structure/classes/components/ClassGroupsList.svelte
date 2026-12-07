@@ -109,7 +109,7 @@
 	</ListPageHeader>
 
 	<ListEntityTable listKey="ClassGroupsList" rows={filteredClasses} highlightId={selectedId} onRowClick={onSelect} emptyLabel={$t('structure.emptyClasses')} columns={[{ key: 'name', label: $t('classGroups.name'), span: 4, required: true }, { key: 'count', label: $t('classGroups.studentCount'), span: 2 }, { key: 'attendance', label: $t('classGroups.attendanceMode'), span: 3 }]}>
-		{#snippet cell(cls, column)}{#if column.key === 'name'}<div><p class="font-semibold">{cls.name}</p><p class="text-xs text-muted-foreground">{cls.id}</p></div>{:else if column.key === 'count'}<span class="tabular-nums">{cls.studentCount}</span>{:else}{$t(`classGroups.attendanceMode.${cls.attendanceMode}`)}{/if}{/snippet}
+		{#snippet cell(cls, column)}{#if column.key === 'name'}<div><p class="font-semibold">{cls.name}</p>{#if academicContext.gradeLevelById(cls.gradeLevelId)?.name}<p class="text-xs text-muted-foreground">{academicContext.gradeLevelById(cls.gradeLevelId)?.name}</p>{/if}</div>{:else if column.key === 'count'}<span class="tabular-nums">{cls.studentCount}</span>{:else}{$t(`classGroups.attendanceMode.${cls.attendanceMode}`)}{/if}{/snippet}
 	</ListEntityTable>
 </div>
 

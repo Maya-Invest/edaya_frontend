@@ -19,11 +19,6 @@
 	import { getSubjectsPageState } from '../subjects-page.svelte';
 
 	const COLORS: Subject['color'][] = ['mint', 'sky', 'warm'];
-	const COLOR_LABELS: Record<Subject['color'], string> = {
-		mint: 'Mint',
-		sky: 'Sky',
-		warm: 'Warm',
-	};
 	let { defaultModuleId, open = $bindable(false), defaultGradeLevelId = 'all', onCreated }: {
 		open?: boolean;
 		defaultModuleId?: string;
@@ -32,6 +27,7 @@
 	} = $props();
 	const subjectsPage = getSubjectsPageState();
 	let busy = $state(false);
+	let validationError = $state('');
 	let wasOpen = $state(false);
 	let name = $state('');
 	let disciplineId = $state('');
@@ -51,9 +47,8 @@
 		value: level.id,
 		label: level.name,
 	})));
-	const colorLabel = $derived(COLOR_LABELS[color]);
 	const canSubmit = $derived.by(() => {
-		return disciplineId.length > 0 && (coefficient === '' || (Number.isFinite(Number(coefficient)) && Number(coefficient) > 0)) && name.trim().length > 0 && categoryId.length > 0 && gradeLevelId.length > 0 && (academicContext.yearId?.length ?? 0) > 0;
+		return (coefficient === '' || (Number.isFinite(Number(coefficient)) && Number(coefficient) > 0)) && name.trim().length > 0 && categoryId.length > 0 && gradeLevelId.length > 0 && (academicContext.yearId?.length ?? 0) > 0;
 	});
 	const selectedCategoryName = $derived(categories.find(category => category.id === categoryId)?.name ?? '');
 	async function loadCategories() {
@@ -78,6 +73,7 @@
 		isOptional = false;
 		categoryId = defaultSubjectCategoryId(categories);
 		color = 'mint';
+		validationError = '';
 		const levels = sortGradeLevels(academicContext.gradeLevels);
 		if (defaultGradeLevelId !== 'all' && levels.some(level => level.id === defaultGradeLevelId)) {
 			gradeLevelId = defaultGradeLevelId;
@@ -94,7 +90,9 @@
 		wasOpen = open;
 	});
 	async function submit() {
+		validationError = '';
 		if (!canSubmit) {
+			validationError = get(t)('form.invalid');
 			return;
 		}
 		const classGroupIds = academicContext.classes
@@ -107,7 +105,7 @@
 			academicYearId,
 			classGroupIds,
 			name: name.trim(),
-			disciplineId,
+			disciplineId: disciplineId || undefined,
 			shortName: shortName.trim() || undefined,
 			coefficient: coefficient ? Number(coefficient) : undefined,
 			...(canConfigureModule ? { reportModuleId: reportModuleId === 'ungrouped' ? null : reportModuleId, expectedReportConfigurationRevision: capturedRevision } : {}),
@@ -131,12 +129,11 @@
 	description={$t('subjects.createDescription')}
 	submitLabel={$t('common.save')}
 	busy={busy}
-	submitDisabled={!canSubmit}
 	onCancel={resetForm}
 	onSubmit={submit}
 >
 	<div class="space-y-1.5">
-		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+		<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('subjects.gradeLevel')}
 		</Label>
 		<Select.Root
@@ -158,15 +155,15 @@
 		</Select.Root>
 	</div>
 	<div class="space-y-1.5">
-		<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+		<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 			{$t('subjects.name')}
 		</Label>
-		<Input bind:value={name} />
+		<Input bind:value={name} required />
 	</div>
 	<SubjectTypeField bind:isOptional />
 	<div class="grid gap-3 sm:grid-cols-2">
 		<div class="space-y-1.5">
-			<Label class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+			<Label required class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 				{$t('subjects.category')}
 			</Label>
 			<Select.Root type="single" value={categoryId} onValueChange={value => value && (categoryId = value)}>
@@ -191,12 +188,12 @@
 			<Select.Root type="single" value={color} onValueChange={value => value && (color = value as Subject['color'])}>
 				<Select.Trigger>
 					<Select.Value placeholder={$t('subjects.color')}>
-						{colorLabel}
+						{$t(`subjects.color.${color}`)}
 					</Select.Value>
 				</Select.Trigger>
 				<Select.Content class="z-[100]">
 					{#each COLORS as entry (entry)}
-						<Select.Item value={entry} label={COLOR_LABELS[entry]}>{COLOR_LABELS[entry]}</Select.Item>
+						<Select.Item value={entry} label={$t(`subjects.color.${entry}`)}>{$t(`subjects.color.${entry}`)}</Select.Item>
 					{/each}
 				</Select.Content>
 			</Select.Root>
@@ -204,7 +201,10 @@
 	</div>
 	<Label class="block space-y-2"><span>{$t('profile.discipline')}</span><AcademicDisciplinePicker bind:value={disciplineId} active={open} /></Label>
 	<ShortNameField {name} bind:value={shortName} />
-	<Label class="block space-y-2"><span>{$t('eval.coefficient')}</span><Input type="number" min="0" step="any" bind:value={coefficient} /></Label>
+	<Label class="block space-y-2"><span>{$t('eval.coefficient')}</span><Input type="number" min="0.01" step="any" bind:value={coefficient} /></Label>
 	{#if canConfigureModule}<Label class="block space-y-2"><span>{$t('modules.module')}</span><Select.Root type="single" bind:value={reportModuleId}><Select.Trigger><Select.Value>{reportModules.find(module => module.id === reportModuleId)?.name ?? $t('modules.ungrouped')}</Select.Value></Select.Trigger><Select.Content><Select.Item value="ungrouped">{$t('modules.ungrouped')}</Select.Item>{#each reportModules as module (module.id)}<Select.Item value={module.id}>{module.name}</Select.Item>{/each}</Select.Content></Select.Root></Label>{/if}
+	{#if validationError}
+		<p role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{validationError}</p>
+	{/if}
 
 </FormModal>

@@ -252,7 +252,7 @@ export async function deleteClassGroupMutation(
 	const result = await runMutation(
 		async () => {
 			await cleanupClassGroupDependencies(client, classGroupId);
-			await client.entities.classGroups.delete({ id: classGroupId });
+			await client.commands.removeClassGroup({ classGroupId });
 		},
 		{
 			successMessage: options?.successMessage,

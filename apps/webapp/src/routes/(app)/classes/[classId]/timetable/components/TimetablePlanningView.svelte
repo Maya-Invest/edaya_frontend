@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { ActivityOption } from '$lib/api/activities-data';
 	import type { PlanningEvent, SchoolYearEvent, Student, Subject } from '$lib/types/school';
 	import { page } from '$app/stores';
 	import { academicContext } from '$lib/academic/context.svelte';
@@ -13,7 +12,7 @@
 	import PermissionGate from '$lib/components/ui/PermissionGate.svelte';
 	import { detailHref } from '$lib/detail-hrefs';
 	import { locale, t } from '$lib/i18n';
-	import { ChevronLeft, ChevronRight, Plus } from '$lib/icons';
+	import { CalendarRange, ChevronLeft, ChevronRight, Plus } from '$lib/icons';
 	import { bindUrlModal } from '$lib/modal/modal-state.svelte';
 	import { currentRouteSurfaceHref, openDetailDrawer } from '$lib/navigation/route-surface-navigation';
 	import { canEditTimetable, hasPermission } from '$lib/permissions';
@@ -35,7 +34,6 @@
 		classId,
 		events: routeEvents,
 		subjects,
-		activities,
 		schoolYearEvents = [],
 		focusDate,
 		expandCalendar = false,
@@ -47,7 +45,6 @@
 		events: PlanningEvent[];
 		students: Student[];
 		subjects: Subject[];
-		activities: ActivityOption[];
 		schoolYearEvents?: SchoolYearEvent[];
 		focusDate?: string;
 		expandCalendar?: boolean;
@@ -115,38 +112,24 @@
 			>
 				{#snippet children({ disabled, title })}
 					<div class="flex flex-wrap items-center gap-2">
-						{#key newSessionOpen.open}
-							<NewSessionWizard
-								{classId}
-								{weekStart}
-								{subjects}
-								{activities}
-								bind:open={newSessionOpen.open}
-								step={planning.newSessionStep}
-								onOpen={() => planning.openNewSession()}
-								onStepChange={(step, replace) =>
-									replace ? planning.replaceStep(step) : planning.setStep(step)}
-								{disabled}
-								{title}
-								onCreated={async (sessionId) => {
-									await onRefresh?.();
-									openDetailDrawer(
-										detailHref.classPlanning(classId, sessionId),
-										currentRouteSurfaceHref($page.url),
-									);
-								}}
-							/>
-						{/key}
+						<Button
+							size="sm"
+							{disabled}
+							title={title ?? $t('planning.newSessionHint')}
+							onclick={() => planning.openNewSession()}
+						>
+							<Plus class="mr-1 h-4 w-4" />
+							{$t('planning.newSession')}
+						</Button>
 						<Button
 							size="sm"
 							variant="outline"
-
 							{disabled}
-							{title}
+							title={title ?? $t('planning.newRecurringSlotHint')}
 							onclick={() => planning.openScheduleCreate()}
 						>
-							<Plus class="mr-1 h-4 w-4" />
-							{$t('planning.newSchedule')}
+							<CalendarRange class="mr-1 h-4 w-4" />
+							{$t('planning.newRecurringSlot')}
 						</Button>
 					</div>
 				{/snippet}
@@ -232,11 +215,27 @@
 		</div>
 	{/if}
 
+	<NewSessionWizard
+		{classId}
+		{weekStart}
+		{subjects}
+		bind:open={newSessionOpen.open}
+		step={planning.newSessionStep}
+		onStepChange={(step, replace) =>
+			replace ? planning.replaceStep(step) : planning.setStep(step)}
+		onCreated={async (sessionId) => {
+			await onRefresh?.();
+			openDetailDrawer(
+				detailHref.classPlanning(classId, sessionId),
+				currentRouteSurfaceHref($page.url),
+			);
+		}}
+	/>
+
 	<ScheduleFormModal
 		{classId}
 		{weekStart}
 		{subjects}
-		{activities}
 		defaultScheduleKind="lesson"
 		bind:open={scheduleCreateOpen.open}
 		onSaved={onRefresh}

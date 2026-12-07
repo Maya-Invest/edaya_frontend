@@ -52,10 +52,14 @@ export async function acquireClient(target = 'staging', backendRoot?: string, ov
     await run(['git', 'checkout', '--detach', commit], { cwd: backend, quiet: true })
   }
   const commit = sha(await run(['git', 'rev-parse', 'HEAD'], { cwd: backend, quiet: true }))
-  await verifyBackend(backend, process.env.CI_BACKEND_SHA ?? commit)
+  const allowModified = Boolean(backendRoot) && process.env.CI !== 'true'
+  await verifyBackend(backend, process.env.CI_BACKEND_SHA ?? commit, { allowModified })
   assertBackendCompatible(backend)
   const generator = digest(readFileSync(import.meta.filename))
-  const cacheKey = digest(JSON.stringify([commit, generator, Bun.version, digest(readFileSync(resolve(backend, 'bun.lock'))), digest(readFileSync(resolve(root, 'bun.lock')))]))
+  const workingTreeInput = allowModified
+    ? [digest(readFileSync(resolve(backend, 'tooling/repo/fixtures/openapi.json'))), hashes(resolve(backend, 'package/api-client/src'))]
+    : []
+  const cacheKey = digest(JSON.stringify([commit, generator, Bun.version, digest(readFileSync(resolve(backend, 'bun.lock'))), digest(readFileSync(resolve(root, 'bun.lock'))), ...workingTreeInput]))
   const cache = resolve(root, '.cache/clients', cacheKey)
   const output = resolve(root, '.generated/api-client')
   const restore = (directory: string, record: ClientRecord) => {
@@ -113,4 +117,7 @@ export async function installPreparedDependencies(): Promise<void> {
   await run(['bun', 'install', '--frozen-lockfile', '--ignore-scripts'])
   writeJson(resolve(root, '.generated/dependencies.json'), { lockSha256: digest(readFileSync(resolve(root, 'bun.lock'))), clientChecksum: digest(readFileSync(resolve(root, '.generated/client.json'))) })
   checkClient()
+  // Vite's optimizer key does not include the contents of file dependencies.
+  for (const app of ['webapp', 'webadmin'])
+    rmSync(resolve(root, 'apps', app, 'node_modules/.vite'), { recursive: true, force: true })
 }

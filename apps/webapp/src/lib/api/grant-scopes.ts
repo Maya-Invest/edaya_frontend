@@ -10,7 +10,6 @@ export const PERMISSION_SCOPE_GRAINS = [
 	'student',
 	'grade_level',
 	'subject',
-	'activity',
 ] as const satisfies readonly PermissionScopeGrain[];
 
 export function grantScopesEquivalent(left: readonly GrantScope[], right: readonly GrantScope[]): boolean {
@@ -28,7 +27,6 @@ export function emptyGrantScope(grain: ScopeGrain): GrantScope {
 		case 'class_group': return { kind: grain, classGroupId: '' };
 		case 'grade_level': return { kind: grain, gradeLevelId: '' };
 		case 'subject': return { kind: grain, gradeLevelId: '' };
-		case 'activity': return { kind: grain };
 		case 'student': return { kind: grain, studentId: '' };
 	}
 }
@@ -48,7 +46,6 @@ export function validGrantScopes(scopes: readonly GrantScope[], grain?: ScopeGra
 			case 'class_group': return Boolean(scope.classGroupId);
 			case 'grade_level': return Boolean(scope.gradeLevelId);
 			case 'subject': return Boolean(scope.gradeLevelId) && scope.subjectId !== '' && scope.classGroupId !== '';
-			case 'activity': return Boolean(scope.activityId || scope.classGroupId);
 			case 'student': return Boolean(scope.studentId);
 		}
 		return false;

@@ -83,7 +83,7 @@ export async function runOnboardingSuite(options: RunOnboardingSuiteOptions): Pr
   'invited-staff-existing': () => runInvitedStaffExisting(ownerPage, options.browser, base),
   'invite-wrong-account': () => runInviteWrongAccount(ownerPage, base),
   'invite-revoked': () => runInviteRevoked(ownerPage, options.browser, base),
-  'invite-already-accepted': () => runInviteAlreadyAccepted(options.browser, base, invitedStaff.token),
+  'invite-already-accepted': () => runInviteAlreadyAccepted(options.browser, base, invitedStaff.token, invitedStaff.email),
   'invited-teacher': () => runInvitedTeacher(ownerPage, options.browser, base),
   'invited-guardian': () => runInvitedGuardian(ownerPage, options.browser, base),
   'auth.owner.totp-policy': () => runOwnerTotpPolicy(ownerPage, base, owner.email),

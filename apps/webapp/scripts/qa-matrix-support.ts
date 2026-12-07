@@ -22,7 +22,6 @@ export interface FilterFixtures {
 	searchToken?: string;
 	calendarByType?: Record<string, { id: string; title: string }>;
 	announcementsByStatus?: Record<string, { id: string; title: string }>;
-	activitiesByCategory?: Record<string, { id: string; title: string }>;
 	evaluationsByType?: Record<string, { id: string; title: string }>;
 	attendanceByCompletion?: Record<string, { id: string; label: string }>;
 	reportCardsByStatus?: Record<string, { id: string; label: string }>;
@@ -43,7 +42,6 @@ export interface MatrixEntities {
 	guardianId: string | null;
 	staffId: string | null;
 	teacherId: string | null;
-	activityId: string | null;
 	announcementId: string | null;
 	conversationId?: string | null;
 	eventId: string | null;
@@ -84,7 +82,6 @@ export function emptyEntities(): MatrixEntities {
 		guardianId: null,
 		staffId: null,
 		teacherId: null,
-		activityId: null,
 		announcementId: null,
 		conversationId: null,
 		eventId: null,
@@ -339,9 +336,6 @@ export function resolveEndpoint(endpoint: string, base: string, entities: Matrix
 	if (path.includes('/school/teachers/')) {
 		map['[id]'] = entities.teacherId;
 	}
-	if (path.includes('/school/activities/')) {
-		map['[id]'] = entities.activityId;
-	}
 	if (path.includes('/school/messages/')) {
 		map['[id]'] = entities.conversationId ?? null;
 	}
@@ -359,6 +353,9 @@ export function resolveEndpoint(endpoint: string, base: string, entities: Matrix
 	}
 	if (path.includes('/configuration/structure/subjects/') && !path.includes('/level/')) {
 		map['[id]'] = entities.configurationSubjectId ?? entities.subjectId;
+	}
+	if (path.includes('/configuration/notification-log/')) {
+		map['[id]'] = entities.deliveryId;
 	}
 	if (path.includes('/configuration/notifications/')) {
 		map['[id]'] = entities.notificationTemplateKey;
@@ -459,9 +456,6 @@ export async function discoverEntities(ctx: DemoContext): Promise<MatrixEntities
 
 	await safeGoto(ctx, `${base}/school/teachers`);
 	entities.teacherId = await firstIdFromLinks(page, /\/school\/teachers\/([^/]+)/);
-
-	await safeGoto(ctx, `${base}/school/activities`);
-	entities.activityId = await firstIdFromLinks(page, /\/school\/activities\/([^/]+)/);
 
 	await safeGoto(ctx, `${base}/school/announcements`);
 	entities.announcementId = await firstIdFromLinks(page, /\/school\/announcements\/([^/]+)/);

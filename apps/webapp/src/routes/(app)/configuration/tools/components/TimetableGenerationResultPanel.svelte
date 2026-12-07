@@ -30,17 +30,11 @@
 
 	const classSummary = $derived(classResult ? summarizeClassGeneration(classResult) : null);
 	const schoolSummary = $derived(schoolResult ? summarizeSchoolGeneration(schoolResult) : null);
-	const headlineComplete = $derived(
-		mode === 'school'
-			? schoolSummary?.isComplete
-			: classSummary?.isComplete,
-	);
-	const warningUnmetCount = $derived(
-		mode === 'school'
-			? schoolSummary?.unmetCount ?? 0
-			: classSummary?.unmetCount ?? 0,
-	);
-	const hasWarnings = $derived(!headlineComplete);
+	const summary = $derived(mode === 'school' ? schoolSummary : classSummary);
+	const noNewSessions = $derived(summary?.isComplete && summary.sessionCount === 0);
+	const headlineComplete = $derived(summary?.isComplete && !noNewSessions);
+	const warningUnmetCount = $derived(summary?.unmetCount ?? 0);
+	const hasWarnings = $derived(!summary?.isComplete);
 </script>
 
 <section class="space-y-4" aria-live="polite">
@@ -53,7 +47,7 @@
 			{/if}
 			<div class="min-w-0 space-y-1">
 				<p class="font-medium text-foreground">
-					{headlineComplete ? $t('timetable.resultSuccessTitle') : $t('timetable.resultPartialTitle')}
+					{noNewSessions ? $t('timetable.resultEmptyTitle') : headlineComplete ? $t('timetable.resultSuccessTitle') : $t('timetable.resultPartialTitle')}
 				</p>
 				<p class="text-sm text-muted-foreground">
 					{mode === 'school'
@@ -66,6 +60,9 @@
 							unmet: classSummary?.unmetCount ?? 0,
 						})}
 				</p>
+				{#if noNewSessions}
+					<p class="text-sm text-muted-foreground">{$t('timetable.resultEmptyHint')}</p>
+				{/if}
 				{#if rangeLabel}
 					<p class="text-xs text-muted-foreground">{rangeLabel}</p>
 				{/if}

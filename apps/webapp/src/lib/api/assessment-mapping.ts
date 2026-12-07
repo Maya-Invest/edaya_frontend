@@ -33,7 +33,7 @@ export function mapAssessmentSubmission(
 		studentId: result.studentId,
 		status: result.status
 			? (RESULT_STATUS_TO_UI[result.status] ?? 'missing')
-			: (typeof result.score === 'number' || result.mentionId ? 'submitted' : 'missing'),
+			: (typeof result.score === 'number' ? 'submitted' : 'missing'),
 		date: result.createdAt ? formatAssessmentDate(result.createdAt) : undefined,
 	};
 }
@@ -46,7 +46,6 @@ export function mapAssessmentResultRow(result: AssessmentResultRaw): AssessmentR
 		score: typeof result.score === 'number' ? result.score : null,
 		status: result.status ?? null,
 		designation: result.designation,
-		mentionId: result.mentionId,
 		calculation: result.calculation,
 	};
 }
@@ -99,13 +98,13 @@ export function mapAssessmentToEvaluation(
 	};
 }
 
-export function assessmentStatistics(results: readonly Pick<AssessmentResultRaw, 'score' | 'designation' | 'mentionId' | 'calculation'>[]): Pick<Evaluation, 'graded' | 'averageMark' | 'averageOutOf' | 'averagePrecision' | 'gradingUpdating'> {
-	const scored = results.filter(row => row.designation !== 'absent' && row.designation !== 'exempt' && (typeof row.score === 'number' || row.mentionId));
-	const graded = results.filter(row => typeof row.score === 'number' || row.mentionId || row.designation === 'absent' || row.designation === 'exempt').length;
+export function assessmentStatistics(results: readonly Pick<AssessmentResultRaw, 'score' | 'designation' | 'calculation'>[]): Pick<Evaluation, 'graded' | 'averageMark' | 'averageOutOf' | 'averagePrecision' | 'gradingUpdating'> {
+	const scored = results.filter(row => row.designation !== 'absent' && row.designation !== 'exempt' && typeof row.score === 'number');
+	const graded = results.filter(row => typeof row.score === 'number' || row.designation === 'absent' || row.designation === 'exempt').length;
 	const calculation = scored.find(row => row.calculation)?.calculation;
 	if (calculation) {
 		const updating = scored.some(row => !row.calculation || row.calculation.policyRevision !== calculation.policyRevision || row.calculation.scaleId !== calculation.scaleId);
 		return { graded, gradingUpdating: updating, averageOutOf: calculation.maximum, averagePrecision: calculation.decimalPlaces, averageMark: updating ? 0 : roundedSample(scored.reduce((sum, row) => sum + row.calculation!.value, 0) / scored.length, calculation.decimalPlaces, calculation.roundingMode) };
 	}
-	return { graded, averageMark: scored.length ? scored.reduce((sum, row) => sum + (row.score ?? 0), 0) / scored.length : 0, ...(scored.some(row => row.mentionId) ? { gradingUpdating: true } : {}) };
+	return { graded, averageMark: scored.length ? scored.reduce((sum, row) => sum + (row.score ?? 0), 0) / scored.length : 0 };
 }

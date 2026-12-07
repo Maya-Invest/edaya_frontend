@@ -1,6 +1,5 @@
 import type { Announcement, AnnouncementPriority, AnnouncementTarget, AnnouncementTargetKind } from '$lib/types/school';
 import type { AnnouncementsPageState } from '../announcements-page.svelte';
-import { announcementExpiresAtIso } from '$lib/api/announcement-expires-at';
 import { getBrowserSchoolClient } from '$lib/api/school-client';
 import { authSession } from '$lib/auth/session.svelte';
 import { t } from '$lib/i18n';
@@ -14,7 +13,6 @@ export async function createAnnouncementOnPage(
 		title: string;
 		content: string;
 		priority: AnnouncementPriority;
-		expiresAt?: string;
 		successMessage?: string;
 	},
 ): Promise<string | null> {
@@ -33,7 +31,6 @@ export async function createAnnouncementOnPage(
 		status: 'draft',
 		priority: input.priority,
 		createdAt: new Date().toISOString(),
-		expiresAt: announcementExpiresAtIso(input.expiresAt),
 		createdBy: authSession.userId ?? undefined,
 		targets: [],
 	};
@@ -46,7 +43,6 @@ export async function createAnnouncementOnPage(
 			content: input.content.trim(),
 			priority: input.priority,
 			createdBy: authSession.userId ?? undefined,
-			expiresAt: announcementExpiresAtIso(input.expiresAt),
 			createdAt: new Date().toISOString(),
 		}),
 		successMessage: input.successMessage,
@@ -68,7 +64,6 @@ export async function updateAnnouncementOnPage(
 		title: string;
 		content: string;
 		priority: AnnouncementPriority;
-		expiresAt?: string;
 		successMessage?: string;
 	},
 ): Promise<boolean> {
@@ -80,25 +75,15 @@ export async function updateAnnouncementOnPage(
 		return false;
 	}
 
-	let existing;
-	try {
-		existing = await client.entities.announcements.get(input.announcementId);
-	}
-	catch {
-		toast.error(get(t)('dataState.errorDescription'));
-		return false;
-	}
-
 	const patch = {
 		title: input.title.trim(),
 		content: input.content.trim(),
 		priority: input.priority,
-		expiresAt: announcementExpiresAtIso(input.expiresAt),
 	};
 
 	const result = await runAnnouncementRouteMutation({
-		request: () => client.entities.announcements.save({
-			...existing,
+		request: () => client.commands.updateAnnouncement({
+			announcementId: input.announcementId,
 			...patch,
 		}),
 		successMessage: input.successMessage,
@@ -174,7 +159,7 @@ export async function removeAnnouncementTargetOnPage(
 	}
 
 	const result = await runAnnouncementRouteMutation({
-		request: () => client.entities.announcementTargets.delete({ id: input.targetId }),
+		request: () => client.commands.removeAnnouncementTarget({ announcementTargetId: input.targetId }),
 		successMessage: input.successMessage,
 		apply: () => {
 			state.removeAnnouncementTarget(input.announcementId, input.targetId);
@@ -223,6 +208,40 @@ export async function publishAnnouncementOnPage(
 	return result !== null;
 }
 
+export async function archiveAnnouncementOnPage(
+	state: AnnouncementsPageState,
+	input: {
+		announcementId: string;
+		successMessage?: string;
+	},
+): Promise<boolean> {
+	const client = getBrowserSchoolClient();
+	const previous = state.findAnnouncement(input.announcementId);
+	if (!previous || previous.status !== 'published') {
+		toast.error(get(t)('dataState.errorDescription'));
+		return false;
+	}
+
+	const result = await runAnnouncementRouteMutation({
+		request: () => client.commands.archiveAnnouncement({
+			announcementId: input.announcementId,
+		}),
+		successMessage: input.successMessage,
+		apply: () => {
+			state.patchAnnouncement(input.announcementId, {
+				status: 'archived',
+			});
+		},
+		rollback: () => {
+			state.patchAnnouncement(input.announcementId, {
+				status: previous.status,
+			});
+		},
+	});
+
+	return result !== null;
+}
+
 export async function deleteAnnouncementOnPage(
 	state: AnnouncementsPageState,
 	announcementId: string,
@@ -235,7 +254,7 @@ export async function deleteAnnouncementOnPage(
 	}
 
 	const result = await runAnnouncementRouteMutation({
-		request: () => client.entities.announcements.delete({ id: announcementId }),
+		request: () => client.commands.removeAnnouncement({ announcementId }),
 		successMessage: opts?.successMessage,
 		apply: () => {
 			state.removeAnnouncement(announcementId);

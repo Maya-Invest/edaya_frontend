@@ -91,14 +91,19 @@
 
 <DrawerEntityHeader name={localizedName} summary={subject.description}>
 	{#snippet chips()}
-		<span class="rounded-full bg-secondary px-2 py-0.5 font-sans tabular-nums text-[10px] tabular-nums text-foreground/80">
-			{subject.periodsPerWeek == null ? '—' : $t('structure.periodsPerWeek', { n: subject.periodsPerWeek })}
-		</span>
-		<span class="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground/80">
+		{#if subject.periodsPerWeek != null}
+			<span class="rounded-full bg-secondary px-2 py-0.5 font-sans text-xs tabular-nums text-foreground/80">
+				{$t('structure.periodsPerWeek', { n: subject.periodsPerWeek })}
+			</span>
+		{/if}
+		<span class="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-foreground/80">
 			{subject.category}
 		</span>
+		<span class={subject.isOptional ? 'rounded-full bg-highlight-soft px-2 py-0.5 text-xs font-medium text-highlight' : 'rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary'}>
+			{$t(subject.isOptional ? 'onboarding.dataset.optional' : 'onboarding.dataset.required')}
+		</span>
 		{#if subject.teacher}
-			<span class="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground/80">
+			<span class="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-foreground/80">
 				{subject.teacher}
 			</span>
 		{/if}

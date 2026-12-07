@@ -3,6 +3,7 @@
 	import type { StaffMember } from '$lib/types/school';
 	import { t } from '$lib/i18n';
 	import PersonPicker from '$lib/smart-components/person-picker/PersonPicker.svelte';
+	import { formatStaffRoleLabel } from '$lib/staff/staff-profile-roles';
 	import { StaffPickerState } from './staff-picker-state.svelte';
 
 	let {
@@ -44,7 +45,7 @@
 			.slice()
 			.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 			.map((member) => {
-				const roleLabel = $t(`staff.role.${member.role}`);
+				const roleLabel = formatStaffRoleLabel(member.role, $t);
 				return {
 					id: member.id,
 					name: member.name,

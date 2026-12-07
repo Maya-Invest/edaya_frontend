@@ -1,7 +1,6 @@
 import type { getBrowserSchoolClient } from '$lib/api/school-client';
 import type { StudentListFilters } from '$lib/list/list-url-filters';
 import type { Student } from '$lib/types/school';
-import { studentListUsesFullRoster } from './student-list-filters';
 
 export type DirectoryQuery = NonNullable<Parameters<ReturnType<typeof getBrowserSchoolClient>['queries']['getStudentDirectory']>[0]>;
 
@@ -10,7 +9,7 @@ export function schoolDirectoryQuery(filters: StudentListFilters, periodId?: str
 	return {
 		q: filters.q.trim() || undefined,
 		classGroupId,
-		periodId: classGroupId && studentListUsesFullRoster(filters) ? periodId || undefined : undefined,
+		periodId: periodId || undefined,
 		status: (['active', 'inactive', 'graduated', 'archived'] as const).find(value => value === filters.status),
 		photoReview: filters.photoReview === 'pending' ? 'pending' : undefined,
 		sort: (['roster', 'name', 'class', 'status', 'average', 'attendance'] as const).find(value => value === filters.sort),

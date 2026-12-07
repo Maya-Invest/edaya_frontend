@@ -110,7 +110,7 @@
 						<PermissionGate permission="SCHOOL_LIFECYCLE_MANAGE" mode="disable">{#snippet children({ disabled, title })}<Button variant="outline" size="sm" {disabled} {title} onclick={() => modals.open(section.id)}><Pencil class="mr-2 h-4 w-4" />{$t('common.edit')}</Button>{/snippet}</PermissionGate>
 					</div>
 					<dl class="grid min-w-0 gap-4 sm:grid-cols-2">
-						{#each section.fields as key (key)}<div class="min-w-0"><dt class="text-sm text-muted-foreground">{$t(`schoolSettings.${key}`)}</dt><dd class="mt-1 break-words text-sm font-medium">{school[key] || '—'}</dd></div>{/each}
+						{#each section.fields as key (key)}<div class="min-w-0"><dt class="text-sm text-muted-foreground">{$t(`schoolSettings.${key}`)}</dt><dd class="mt-1 break-words text-sm font-medium">{school[key] || $t('profile.notProvided')}</dd></div>{/each}
 					</dl>
 				</section>
 			{/each}
@@ -126,7 +126,7 @@
 {#each sections as section (section.id)}
 	<FormModal bind:open={editors[section.id].open} title={$t(section.title)} submitLabel={$t('common.save')} cancelLabel={$t('common.cancel')} {busy} submitDisabled={!hasAnyPermission(['SCHOOL_LIFECYCLE_MANAGE']) || section.fields.some(key => ['name', 'shortName', 'timeZone'].includes(key) && !draft[key]?.trim()) || (section.id === 'location' && !!draft.financeCurrency && !/^[A-Z]{3}$/i.test(draft.financeCurrency))} onSubmit={() => save(section)}>
 		<PermissionGate permission="SCHOOL_LIFECYCLE_MANAGE" mode="disable">{#snippet children({ disabled })}<fieldset {disabled} class="space-y-4">
-			{#each section.fields as key (key)}<label class="block space-y-1.5 text-sm"><span>{$t(`schoolSettings.${key}`)}</span><Input bind:value={() => draft[key] ?? '', value => draft[key] = value} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} required={['name', 'shortName', 'timeZone'].includes(key)} />{#if key === 'financeCurrency'}<span class="block text-xs text-muted-foreground">{$t('schoolSettings.currencyHint')}</span>{/if}</label>{/each}
+			{#each section.fields as key (key)}<label class={['name', 'shortName', 'timeZone'].includes(key) ? 'ui-label-required block space-y-1.5 text-sm' : 'block space-y-1.5 text-sm'}><span>{$t(`schoolSettings.${key}`)}</span><Input bind:value={() => draft[key] ?? '', value => draft[key] = value} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} required={['name', 'shortName', 'timeZone'].includes(key)} />{#if key === 'financeCurrency'}<span class="block text-xs text-muted-foreground">{$t('schoolSettings.currencyHint')}</span>{:else if key === 'issuingName'}<span class="block text-xs text-muted-foreground">{$t('schoolSettings.issuingNameHint')}</span>{:else if key === 'schoolCode'}<span class="block text-xs text-muted-foreground">{$t('schoolSettings.schoolCodeHint')}</span>{/if}</label>{/each}
 		</fieldset>{/snippet}</PermissionGate>
 	</FormModal>
 {/each}

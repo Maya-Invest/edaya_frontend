@@ -61,7 +61,6 @@ const SCHOOL_DRAWER_PREFIXES = [
 	'/school/students/',
 	'/school/teachers/',
 	'/school/staff/',
-	'/school/activities/',
 ] as const;
 
 const CONFIG_DRAWER_PREFIXES = [
@@ -79,10 +78,6 @@ export function schoolTeacherPath(id: string, tab = 'profile'): string {
 
 export function schoolStaffPath(id: string, tab = 'profile'): string {
 	return `/school/staff/${id}/${tab}`;
-}
-
-export function schoolActivityPath(id: string, tab = 'profile'): string {
-	return `/school/activities/${id}/${tab}`;
 }
 
 export function schoolGuardianPath(id: string): string {

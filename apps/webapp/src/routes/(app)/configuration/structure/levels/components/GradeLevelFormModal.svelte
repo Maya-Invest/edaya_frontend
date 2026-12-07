@@ -27,6 +27,14 @@
 	} = $props();
 
 	const gradeLevelsPage = getGradeLevelsPageState();
+	const cycleListId = $props.id();
+	const cyclePresets = $derived([
+		$t('gradeLevels.cycleOption.preschool'),
+		$t('gradeLevels.cycleOption.primary'),
+		$t('gradeLevels.cycleOption.middle'),
+		$t('gradeLevels.cycleOption.high'),
+		$t('gradeLevels.cycleOption.higher'),
+	]);
 
 	let busy = $state(false);
 	let name = $state('');
@@ -43,20 +51,13 @@
 	let editingYearId = $state('');
 	let expectedRevision = $state(0);
 	let scaleId = $state('');
-	let mode = $state<GradingPolicy['mode']>('numeric-first');
-	let aggregateLabel = $state('');
-	let equivalents = $state<Record<string, string>>({});
 	let policies = $state<GradingPolicy[]>([]);
 	const previous = $derived(policies.toSorted((a, b) => b.revision - a.revision)[0]);
 	const selectedScale = $derived(gradeLevelsPage.gradingScales.find(row => row.id === scaleId));
-	const conversions = $derived(mode === 'numeric-first' ? policies.filter(row => row.mode === 'mention-first').flatMap(row => row.scale.ranges.map(interval => ({ key: `${row.revision}:${interval.id}`, label: `${interval.letter} · ${interval.interpretation ?? ''} (v${row.revision})` }))) : []);
-	const validEquivalents = $derived(conversions.every(row => equivalents[row.key]?.trim() && Number.isFinite(Number(equivalents[row.key])) && Number(equivalents[row.key]) >= 0 && Number(equivalents[row.key]) <= (selectedScale?.maxScore ?? 0)));
-	const pointsMissing = $derived(mode === 'mention-first' && selectedScale?.ranges?.some(row => row.gpaValue == null));
 	const currentYear = $derived(academicContext.year?.status === 'published' && new Date(academicContext.year.startDate) <= new Date() && new Date(academicContext.year.endDate) >= new Date());
-	const validGrading = $derived(currentYear && editingYearId === academicContext.yearId && !!selectedScale?.ranges?.length && selectedScale.minScore === 0 && selectedScale.maxScore > 0 && selectedScale.intervalConvention === 'continuous' && !!aggregateLabel.trim() && !pointsMissing && validEquivalents && !gradeLevelsPage.gradingLoading && !gradeLevelsPage.gradingError);
-	const calculationChanged = $derived(!previous || previous.mode !== mode || previous.scale.id !== scaleId || previous.scale.revision !== selectedScale?.revision || conversions.some(row => Number(equivalents[row.key]) !== previous.numericEquivalents?.[row.key]));
+	const validGrading = $derived(currentYear && editingYearId === academicContext.yearId && !!selectedScale?.ranges?.length && selectedScale.minScore === 0 && selectedScale.maxScore > 0 && selectedScale.intervalConvention === 'continuous' && !gradeLevelsPage.gradingLoading && !gradeLevelsPage.gradingError);
+	const calculationChanged = $derived(!previous || previous.scale.id !== scaleId || previous.scale.revision !== selectedScale?.revision);
 	const scaleOptions = $derived([{ value: '', label: $t('grading.chooseScale') }, ...gradeLevelsPage.gradingScales.filter(row => row.intervalConvention === 'continuous' && row.ranges?.length).map(row => ({ value: row.id, label: `${row.name} · ${row.maxScore}` }))]);
-	const modeOptions = $derived([{ value: 'numeric-first', label: $t('grading.numeric') }, { value: 'mention-first', label: $t('grading.mention') }]);
 
 	const canEditDetails = $derived(hasPermission('SCHOOL_CONFIGURE'));
 	const canEditGrading = $derived(hasPermission('REPORT_CARD_CONFIGURE'));
@@ -66,7 +67,7 @@
 	let initialGrading = $state('');
 	let partialSave = $state(false);
 	const detailSnapshot = $derived(JSON.stringify({ name: name.trim(), shortName: shortName.trim(), cycle: cycle.trim(), order: Number(order) }));
-	const gradingSnapshot = $derived(JSON.stringify({ scaleId, mode, aggregateLabel, equivalents }));
+	const gradingSnapshot = $derived(JSON.stringify({ scaleId }));
 	const detailsChanged = $derived(canEditDetails && detailSnapshot !== savedDetails);
 	const gradingChanged = $derived(canEditGrading && initialized && gradingSnapshot !== initialGrading);
 	const canSubmit = $derived(validDetails && (isEdit || canEditDetails) && (detailsChanged || gradingChanged) && (!canEditGrading || initialized) && (!gradingChanged || validGrading) && editingYearId === academicContext.yearId);
@@ -114,9 +115,6 @@
 			policies = structuredClone($state.snapshot(level?.gradingPolicies ?? []).filter(row => row.academicYearId === editingYearId));
 			expectedRevision = previous?.revision ?? 0;
 			scaleId = previous?.scale.id ?? '';
-			mode = previous?.mode ?? 'numeric-first';
-			aggregateLabel = previous?.aggregateLabel ?? 'Moyenne générale';
-			equivalents = Object.fromEntries(Object.entries(previous?.numericEquivalents ?? {}).map(([key, value]) => [key, String(value)]));
 			initialGrading = gradingSnapshot;
 			initialized = true;
 		});
@@ -149,7 +147,7 @@
 				partialSave = gradingChanged;
 			}
 			if (gradingChanged) {
-				const ok = await gradeLevelsPage.configureGrading({ gradeLevelId: formId, scaleId, expectedScaleRevision: selectedScale?.revision, mode, aggregateLabel, numericEquivalents: { ...previous?.numericEquivalents, ...Object.fromEntries(conversions.map(row => [row.key, Number(equivalents[row.key])])) }, expectedRevision, confirmed: confirm, successMessage: get(t)('grading.saved') });
+				const ok = await gradeLevelsPage.configureGrading({ gradeLevelId: formId, scaleId, expectedScaleRevision: selectedScale?.revision, expectedRevision, confirmed: confirm, successMessage: get(t)('grading.saved') });
 				if (!ok)
 					return;
 				if (scopeGeneration !== academicContext.scopeGeneration || editingYearId !== academicContext.yearId)
@@ -182,14 +180,19 @@
 	{/if}
 	<div class:hidden={confirm} class="space-y-6">
 		<fieldset disabled={!canEditDetails || busy} class="grid gap-4 sm:grid-cols-2">
-			<label class="space-y-1.5 text-sm">
+			<label class="ui-label-required space-y-1.5 text-sm">
 				<span class="text-muted-foreground">{$t('gradeLevels.name')}</span>
 				<Input bind:value={name} required />
 			</label>
 			<ShortNameField {name} bind:value={shortName} creating={!isEdit} />
 			<label class="space-y-1.5 text-sm">
 				<span class="text-muted-foreground">{$t('gradeLevels.cycle')}</span>
-				<Input bind:value={cycle} placeholder="Middle School" />
+				<Input bind:value={cycle} list={cycleListId} placeholder={$t('gradeLevels.cyclePlaceholder')} />
+				<datalist id={cycleListId}>
+					{#each cyclePresets as preset (preset)}
+						<option value={preset}></option>
+					{/each}
+				</datalist>
 			</label>
 			<label class="space-y-1.5 text-sm">
 				<span class="text-muted-foreground">{$t('gradeLevels.order')}</span>
@@ -206,14 +209,6 @@
 				<fieldset disabled={!currentYear || busy || gradeLevelsPage.gradingLoading || gradeLevelsPage.gradingError}>
 					<div class="space-y-4">
 						<div class="space-y-1.5"><label for="grading-scale">{$t('grading.scale')}</label><FilterSelect id="grading-scale" class="flex w-full" bind:value={scaleId} options={scaleOptions} aria-label={$t('grading.scale')} /></div>
-						<div class="space-y-1.5"><label for="grading-mode">{$t('grading.mode')}</label><FilterSelect id="grading-mode" class="flex w-full" value={mode} onchange={value => mode = value as GradingPolicy['mode']} options={modeOptions} aria-label={$t('grading.mode')} /></div>
-						<label class="block space-y-1.5"><span>{$t('grading.aggregateLabel')}</span><Input bind:value={aggregateLabel} placeholder="Moyenne générale / GPA" /></label>
-						{#if pointsMissing}<p role="alert" class="text-sm text-destructive">{$t('grading.missingPoints')}</p>{/if}
-						{#if conversions.length}
-							<fieldset class="space-y-3"><legend class="font-semibold">{$t('grading.equivalents')}</legend><p class="text-sm text-muted-foreground">{$t('grading.equivalentsHelp')}</p>
-								{#each conversions as conversion (conversion.key)}<label class="block space-y-1.5 text-sm"><span>{conversion.label} / {selectedScale?.maxScore ?? '—'}</span><Input type="number" min="0" max={selectedScale?.maxScore} step="any" bind:value={equivalents[conversion.key]} required /></label>{/each}
-							</fieldset>
-						{/if}
 					</div>
 				</fieldset>
 			</section>

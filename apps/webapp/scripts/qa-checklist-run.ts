@@ -431,7 +431,6 @@ async function visitChecklistRoutes(ctx: DemoContext, studentId: string | null):
 		{ page: 'http://localhost:5173/school/staff', probleme: 'Liste personnel', path: '/school/staff' },
 		{ page: 'http://localhost:5173/school/teachers', probleme: 'Liste enseignants', path: '/school/teachers' },
 		{ page: 'http://localhost:5173/school/calendar', probleme: 'Calendrier', path: '/school/calendar' },
-		{ page: 'http://localhost:5173/school/activities', probleme: 'Activités', path: '/school/activities' },
 		{ page: 'http://localhost:5173/school/announcements', probleme: 'Annonces', path: '/school/announcements' },
 		{ page: 'http://localhost:5173/school/events', probleme: 'Incidents', path: '/school/events' },
 		{ page: 'http://localhost:5173/finance/fees', probleme: 'Frais', path: '/finance/fees' },
