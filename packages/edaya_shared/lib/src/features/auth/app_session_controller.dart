@@ -90,7 +90,8 @@ class AppSessionController extends LevitController with LevitTasksMixin {
   int _activeIntent = 0;
   bool get _current => !isClosed && _activeIntent == _intent;
 
-  // Identity writes share one queue, including storage and push registration.
+  // Identity and storage writes share one queue. Push has its own serialized
+  // generation and must not hold up a session while waiting for APNs.
   // A newer intent invalidates older responses before it enters the queue.
   Future<T> _transition<T>(Future<T> Function() work, {bool replace = true}) {
     final intent = replace ? ++_intent : _intent;
@@ -98,6 +99,33 @@ class AppSessionController extends LevitController with LevitTasksMixin {
       _activeIntent = intent;
       return work();
     });
+  }
+
+  (String, String, String, String?)? _pushProfile;
+
+  void _registerPush() {
+    final account = user.value;
+    final selected = grants.value;
+    if (!_current || account == null || selected == null) return;
+    final profile = (
+      account.id,
+      selected.schoolId,
+      selected.actorId,
+      _actorKindHeader,
+    );
+    final service = _pushNotifications;
+    if (_pushProfile == profile &&
+        !(service is FcmPushNotificationService && service.needsRetry)) {
+      return;
+    }
+    _pushProfile = profile;
+    unawaited(
+      _pushNotifications.registerForAuthenticatedUser().catchError((
+        Object error,
+      ) {
+        if (_pushProfile == profile) _pushProfile = null;
+      }),
+    );
   }
 
   Future<void> restoreSession() => _transition(() => _restoreSession());
@@ -133,7 +161,7 @@ class AppSessionController extends LevitController with LevitTasksMixin {
           await _clearLocalSession(persistCookies: false);
         }
       } else {
-        await _pushNotifications.registerForAuthenticatedUser();
+        _registerPush();
       }
     } finally {
       _isBootstrapping.value = false;
@@ -158,7 +186,7 @@ class AppSessionController extends LevitController with LevitTasksMixin {
 
     await _sessionStorage.markLoggedIn();
     await _sessionStorage.persist(_authClient);
-    await _pushNotifications.registerForAuthenticatedUser();
+    _registerPush();
     _routerRefresh.refresh();
     return null;
   }
@@ -203,6 +231,8 @@ class AppSessionController extends LevitController with LevitTasksMixin {
 
   Future<void> _clearForApiUrlChange() async {
     if (demo != null) return;
+    final push = _pushNotifications;
+    if (push is FcmPushNotificationService) await push.dispose();
     await _sessionStorage.markLoggedOut();
     await _clearLocalSession();
     _routerRefresh.refresh();
@@ -212,16 +242,29 @@ class AppSessionController extends LevitController with LevitTasksMixin {
   Future<String?> refreshGrants() =>
       _transition(() => _refreshGrants(), replace: false);
 
-  Future<String?> _refreshGrants() async {
+  /// The initial teacher year load already has a verified profile. Always
+  /// reauthorize that profile for the year, without relisting every school.
+  Future<String?> refreshYearGrants() =>
+      _transition(() => _refreshGrants(forYear: true), replace: false);
+
+  Future<String?> _refreshGrants({bool forYear = false}) async {
     if (!_current) return _unauthorizedProfileMessage();
     if (user.value == null) {
       return null;
     }
 
-    final error = await _loadSchoolSession(user.value!);
+    final current = grants.value;
+    final error = await _loadSchoolSession(
+      user.value!,
+      reuseProfile:
+          forYear &&
+          current != null &&
+          current.actorId == _pinnedActorId &&
+          current.schoolId == _pinnedSchoolId,
+    );
     if (!_current) return _unauthorizedProfileMessage();
     if (error == null && grants.value != null) {
-      await _pushNotifications.registerForAuthenticatedUser();
+      _registerPush();
     }
     return error;
   }
@@ -243,6 +286,13 @@ class AppSessionController extends LevitController with LevitTasksMixin {
     if (signedInUser == null) {
       return _unauthorizedProfileMessage();
     }
+    if (profile.actorId != _pinnedActorId ||
+        profile.schoolId != _pinnedSchoolId ||
+        profile.kind != _pinnedActorKind) {
+      final push = _pushNotifications;
+      if (push is FcmPushNotificationService) push.invalidateProfile();
+      _pushProfile = null;
+    }
     _pinnedActorId = profile.actorId;
     _pinnedSchoolId = profile.schoolId;
     _pinnedActorKind = profile.kind;
@@ -251,17 +301,20 @@ class AppSessionController extends LevitController with LevitTasksMixin {
     final error = await _loadSchoolSession(signedInUser);
     if (!_current) return _unauthorizedProfileMessage();
     if (error == null && grants.value != null) {
-      await _pushNotifications.registerForAuthenticatedUser();
+      _registerPush();
       _routerRefresh.refresh();
     }
     return error;
   }
 
-  Future<String?> _loadSchoolSession(AuthUser signedInUser) async {
+  Future<String?> _loadSchoolSession(
+    AuthUser signedInUser, {
+    bool reuseProfile = false,
+  }) async {
     final schoolClient = await _createSchoolClient();
     if (!_current) return _unauthorizedProfileMessage();
     try {
-      await _resolveProfile(schoolClient);
+      if (!reuseProfile) await _resolveProfile(schoolClient);
       if (!_current) return _unauthorizedProfileMessage();
       if (needsProfileSelection) {
         _user.value = signedInUser;
@@ -378,6 +431,7 @@ class AppSessionController extends LevitController with LevitTasksMixin {
   Future<void> _clearLocalSession({bool persistCookies = true}) async {
     _user.value = null;
     _grants.value = null;
+    _pushProfile = null;
     _availableProfiles.value = const [];
     _pinnedActorId = null;
     _pinnedSchoolId = null;

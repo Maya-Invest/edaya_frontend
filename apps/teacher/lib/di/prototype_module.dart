@@ -45,7 +45,7 @@ Future<void> initializeTeacherAuthenticatedContext(
       session.actorIdHeader == actor;
   await year.loadYears();
   if (!current()) return;
-  final grantError = await session.refreshGrants();
+  final grantError = await session.refreshYearGrants();
   if (!current()) return;
   if (grantError != null) {
     teacher.recordLoadFailure(grantError);

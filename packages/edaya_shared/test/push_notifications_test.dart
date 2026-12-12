@@ -29,6 +29,7 @@ void main() {
     });
     tearDown(() async {
       await service.dispose();
+      await messaging.refreshes.close();
       debugDefaultTargetPlatformOverride = null;
     });
 
@@ -43,6 +44,39 @@ void main() {
       await school.registered.future.timeout(const Duration(seconds: 5));
       expect(school.tokens, ['fcm', 'fcm']);
     });
+
+    test(
+      'denied permission does not request a token or register a device',
+      () async {
+        messaging.apnsToken = 'apns';
+        messaging.permission = AuthorizationStatus.denied;
+        await service.registerForAuthenticatedUser();
+        expect(messaging.tokenRequests, 0);
+        expect(messaging.isAutoInitEnabled, isFalse);
+        expect(school.tokens, isEmpty);
+      },
+    );
+
+    test(
+      'serializes token changes and removes the same installation on logout',
+      () async {
+        messaging.apnsToken = 'apns';
+        await service.registerForAuthenticatedUser();
+        messaging.refreshes
+          ..add('fcm')
+          ..add('rotated')
+          ..add('rotated');
+        await school.rotated.future.timeout(const Duration(seconds: 5));
+        await service.unregister();
+        messaging.refreshes.add('after-sign-out');
+        await Future<void>.delayed(Duration.zero);
+        expect(school.tokens, ['fcm', 'rotated']);
+        expect(school.installations.toSet(), hasLength(1));
+        expect(school.removed, [school.installations.first]);
+        expect(messaging.deleted, isTrue);
+        expect(messaging.isAutoInitEnabled, isFalse);
+      },
+    );
 
     test('sign-out cancels registration while APNs is pending', () async {
       await service.registerForAuthenticatedUser();
@@ -93,6 +127,9 @@ void main() {
 class _SchoolClient extends Fake implements SchoolClient {
   final registered = Completer<void>();
   final tokens = <String>[];
+  final rotated = Completer<void>();
+  final installations = <String>[];
+  final removed = <String>[];
   int failures = 0;
 
   @override
@@ -100,13 +137,19 @@ class _SchoolClient extends Fake implements SchoolClient {
     String publicName,
     Map<String, dynamic> payload,
   ) async {
+    if (publicName == 'unregister-push-device') {
+      removed.add(payload['installationId'] as String);
+      return {};
+    }
     expect(publicName, 'register-push-device');
+    installations.add(payload['installationId'] as String);
     tokens.add(payload['token'] as String);
     if (failures > 0) {
       failures--;
       throw StateError('Registration temporarily unavailable');
     }
-    registered.complete();
+    if (!registered.isCompleted) registered.complete();
+    if (tokens.last == 'rotated' && !rotated.isCompleted) rotated.complete();
     return {};
   }
 }
@@ -137,7 +180,16 @@ class _Messaging extends Fake implements FirebaseMessaging {
   }
 
   @override
-  Stream<String> get onTokenRefresh => const Stream.empty();
+  Stream<String> get onTokenRefresh => refreshes.stream;
+
+  final refreshes = StreamController<String>.broadcast(sync: true);
+  AuthorizationStatus permission = AuthorizationStatus.authorized;
+  bool deleted = false;
+
+  @override
+  Future<void> deleteToken() async {
+    deleted = true;
+  }
 
   @override
   Future<RemoteMessage?> getInitialMessage() async => null;
@@ -152,10 +204,10 @@ class _Messaging extends Fake implements FirebaseMessaging {
     bool provisional = false,
     bool sound = true,
     bool providesAppNotificationSettings = false,
-  }) async => const NotificationSettings(
+  }) async => NotificationSettings(
     alert: AppleNotificationSetting.enabled,
     announcement: AppleNotificationSetting.disabled,
-    authorizationStatus: AuthorizationStatus.authorized,
+    authorizationStatus: permission,
     badge: AppleNotificationSetting.enabled,
     carPlay: AppleNotificationSetting.disabled,
     criticalAlert: AppleNotificationSetting.disabled,
