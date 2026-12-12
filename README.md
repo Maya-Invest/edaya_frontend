@@ -316,6 +316,10 @@ Covered API chains mirror the teacher app: bootstrap/context, calendar/timetable
 
 Guardian v2 is available in `apps/guardian`, with a child picker, two Home menu groups and unified period results. See [its workspace specification](docs/specs/guardian-v2-workspace-spec.md).
 
+## Optional workspace queries
+
+Teacher supports independent Dart defines `EDAYA_TEACHER_CATALOG_QUERY`, `EDAYA_TEACHER_ROSTER_QUERY` and `EDAYA_TEACHER_EVALUATIONS_QUERY` for assignment labels, class rosters and period evaluations. Guardian supports `EDAYA_GUARDIAN_HOME_QUERY` and `EDAYA_GUARDIAN_CURRICULUM_QUERY` for Home and subject progress or logbooks. Each defaults to false. Enable a query with `--dart-define=NAME=true` after deploying the matching API. Disable it and rebuild to restore the earlier reads. Demo sessions always use the local client. Run isolated integration with `EDAYA_TEST_WORKSPACE_QUERIES=1` to test all five together.
+
 ## Offline mobile demo
 
 Choose **Try demo** or **Essayer la démo** at sign-in. Guardian opens as Moussa Koné and Teacher opens as Aminata Traoré. Both apps use the school day of 10 November 2026. Each installation has its own copy of the fictional school. Edits persist on the device and messages stay in the app where they were composed. Use **Exit demo** in Account to clear that copy. A PDF exported through the device file picker belongs to the user.

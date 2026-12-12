@@ -532,10 +532,8 @@ String _generateSurfaceDart(Map<String, dynamic> bindings) {
         final getPath = bindings['queries'][entry.key]['getPath'];
         final call = getPath is String
             ? 'runGetQuery(${_dartString(getPath)}, payload, abortTrigger: abortTrigger)'
-            : 'runQuery(${_dartString(entry.value)}, payload)';
-        final options = getPath is String
-            ? ', {Future<void>? abortTrigger}'
-            : '';
+            : 'abortTrigger == null ? runQuery(${_dartString(entry.value)}, payload) : runQueryWithAbort(${_dartString(entry.value)}, payload, abortTrigger: abortTrigger)';
+        const options = ', {Future<void>? abortTrigger}';
         return '''  Future<Map<String, dynamic>> ${entry.key}(Map<String, dynamic> payload$options) =>
       $call;''';
       })

@@ -162,6 +162,8 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
               final overview = subjectId == null
                   ? CurriculumProgressOverview.fromOffering(option.offering)
                   : await fetchCurriculumProgressOverview(
+                      studentId: pupil.studentId,
+                      academicYearId: pupil.academicYearId,
                       client: client,
                       classSubject: option.offering,
                       matterFallback: words.unitFallback,

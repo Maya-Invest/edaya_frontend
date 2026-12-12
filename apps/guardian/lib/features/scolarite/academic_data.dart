@@ -196,12 +196,49 @@ Future<List<CurriculumClassSubjectOption>> fetchClassSubjectOptions({
   );
 }
 
+Future<Map<String, dynamic>?> _curriculum({
+  required api.SchoolClient client,
+  required String? studentId,
+  required String? academicYearId,
+  required String classSubjectId,
+  required String view,
+}) async {
+  if (!const bool.fromEnvironment('EDAYA_GUARDIAN_CURRICULUM_QUERY') ||
+      studentId == null ||
+      academicYearId == null ||
+      SchoolClock.of(null).demo)
+    return null;
+  return client.getGuardianCurriculum({
+    'studentId': studentId,
+    'academicYearId': academicYearId,
+    'classSubjectId': classSubjectId,
+    'view': view,
+  });
+}
+
 Future<CurriculumProgressOverview> fetchCurriculumProgressOverview({
+  String? studentId,
+  String? academicYearId,
   required api.SchoolClient client,
   required Map<String, dynamic> classSubject,
   required String matterFallback,
 }) async {
   final classSubjectId = classSubject['id'] as String;
+  final page = await _curriculum(
+    client: client,
+    studentId: studentId,
+    academicYearId: academicYearId,
+    classSubjectId: classSubjectId,
+    view: 'progress',
+  );
+  if (page != null) {
+    return buildCurriculumProgressOverview(
+      classSubject: classSubject,
+      matterLinks: (page['links'] as List).cast<Map<String, dynamic>>(),
+      subjectMatters: (page['matters'] as List).cast<Map<String, dynamic>>(),
+      matterFallback: matterFallback,
+    );
+  }
   final matterLinks = await client.classSubjectMatters.listAll({
     'classSubjectId': classSubjectId,
   });
@@ -222,6 +259,8 @@ Future<CurriculumProgressOverview> fetchCurriculumProgressOverview({
 }
 
 Future<List<CurriculumLogEntry>> fetchCurriculumLogEntries({
+  String? studentId,
+  String? academicYearId,
   required StudentSubjectParticipation participation,
   required api.SchoolClient client,
   required String classGroupId,
@@ -230,10 +269,23 @@ Future<List<CurriculumLogEntry>> fetchCurriculumLogEntries({
   required String subjectLabel,
   required String matterFallback,
 }) async {
-  final sessions = await client.lessonSessions.listAll({
-    'classGroupId': classGroupId,
-    'classSubjectId': classSubjectId,
-  });
+  final page = await _curriculum(
+    client: client,
+    studentId: studentId,
+    academicYearId: academicYearId,
+    classSubjectId: classSubjectId,
+    view: 'logbook',
+  );
+  final sessions = page != null
+      ? (page['sessions'] as List).cast<Map<String, dynamic>>().where(
+          (row) =>
+              row['classGroupId'] == classGroupId &&
+              row['classSubjectId'] == classSubjectId,
+        )
+      : await client.lessonSessions.listAll({
+          'classGroupId': classGroupId,
+          'classSubjectId': classSubjectId,
+        });
   final lessonSessions = sessions.where((row) {
     final at = _parseDateTime(row['startsAt']);
     return at != null &&
@@ -241,6 +293,17 @@ Future<List<CurriculumLogEntry>> fetchCurriculumLogEntries({
   }).toList();
   if (lessonSessions.isEmpty) {
     return const [];
+  }
+  if (page != null) {
+    return buildCurriculumLogEntries(
+      lessonSessions: lessonSessions,
+      progressRows: (page['progress'] as List).cast<Map<String, dynamic>>(),
+      matterLinks: (page['links'] as List).cast<Map<String, dynamic>>(),
+      subjectMatters: (page['matters'] as List).cast<Map<String, dynamic>>(),
+      classLabel: classLabel,
+      subjectLabel: subjectLabel,
+      matterFallback: matterFallback,
+    );
   }
 
   final matterLinks = await client.classSubjectMatters.listAll({

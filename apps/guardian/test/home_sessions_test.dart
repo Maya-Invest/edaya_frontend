@@ -10,6 +10,8 @@ class _HomeRequests implements Transport {
   final timetable = <Completer<Map<String, dynamic>>>[];
   final cards = <Completer<Map<String, dynamic>>>[];
   final days = <String?>[];
+  final combined = <Completer<Map<String, dynamic>>>[];
+  final cancellations = <Future<void>>[];
 
   @override
   Future<T> request<T>(
@@ -18,7 +20,11 @@ class _HomeRequests implements Transport {
     TransportRequestOptions? options,
   }) async {
     final reply = Completer<Map<String, dynamic>>();
-    if (path.contains('/guardian/home/highlights')) {
+    if (path.endsWith('/get-guardian-home')) {
+      combined.add(reply);
+      days.add((options!.body as Map)['day'] as String);
+      cancellations.add(options.abortTrigger!);
+    } else if (path.contains('/guardian/home/highlights')) {
       cards.add(reply);
       days.add(Uri.parse(path).queryParameters['day']);
     } else if (path.endsWith('/get-student-timetable')) {
@@ -58,6 +64,39 @@ void main() {
   };
   tearDown(() => SchoolClock.sample = null);
 
+  testWidgets(
+    'one home read preserves partial errors and aborts hidden generations',
+    (tester) async {
+      SchoolClock.sample = DateTime.utc(2026, 11, 12, 14, 30);
+      final reads = _HomeRequests();
+      final home = DashboardController(
+        client: createSchoolClient(reads),
+        studentId: 'student',
+        yearId: 'year',
+        schoolId: 'school',
+        useWorkspaceQuery: true,
+      );
+      home.setVisible(true);
+      expect(reads.days, ['2026-11-12']);
+      expect(reads.cards, isEmpty);
+      expect(reads.timetable, isEmpty);
+      reads.combined.single.complete({...schedule, 'highlights': highlights});
+      await tester.pump();
+      expect(home.preview.single.id, 'one');
+      expect(home.errors.value, {'progress'});
+      unawaited(home.refresh());
+      reads.combined.last.complete({'events': null, 'highlights': highlights});
+      await tester.pump();
+      expect(home.errors.value, {'sessions', 'progress'});
+      expect(home.highlights.value['balance'], 42);
+      unawaited(home.refresh());
+      home.setVisible(false);
+      await reads.cancellations.last;
+      reads.combined.last.complete({...schedule, 'highlights': highlights});
+      await tester.pump();
+      expect(home.sessions.value, isNull);
+    },
+  );
   testWidgets(
     'timetable appears while cards load and a partial denial preserves it',
     (tester) async {

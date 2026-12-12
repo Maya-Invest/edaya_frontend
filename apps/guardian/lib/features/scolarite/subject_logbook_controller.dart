@@ -103,6 +103,8 @@ class SubjectLogbookController extends LevitController
 
         _subjectLabel.value = option.subjectName;
         final logEntries = await fetchCurriculumLogEntries(
+          studentId: studentId,
+          academicYearId: yearId,
           participation: participation,
           client: client,
           classGroupId: classGroupId,

@@ -68,11 +68,20 @@ class SchoolClient {
   Future<Map<String, dynamic>> runQuery(
     String publicName,
     Map<String, dynamic> payload,
-  ) {
+  ) => runQueryWithAbort(publicName, payload);
+
+  Future<Map<String, dynamic>> runQueryWithAbort(
+    String publicName,
+    Map<String, dynamic> payload, {
+    Future<void>? abortTrigger,
+  }) {
     return _transport.request<Map<String, dynamic>>(
       'POST',
       schoolApiPath(['queries', publicName]),
-      options: TransportRequestOptions(body: payload),
+      options: TransportRequestOptions(
+        body: payload,
+        abortTrigger: abortTrigger,
+      ),
     );
   }
 

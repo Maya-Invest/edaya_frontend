@@ -162,7 +162,13 @@ Future<List<TimetableOccurrence>> fetchStudentTimetableOccurrences(
     'startDate': dates.startDate,
     'endDate': dates.endDate,
   });
-  return (timetable['events'] as List<dynamic>? ?? const [])
+  return studentTimetableOccurrences(
+    timetable['events'] as List<dynamic>? ?? const [],
+  );
+}
+
+List<TimetableOccurrence> studentTimetableOccurrences(List<dynamic> events) {
+  return events
       .whereType<Map<String, dynamic>>()
       .where(
         (row) =>

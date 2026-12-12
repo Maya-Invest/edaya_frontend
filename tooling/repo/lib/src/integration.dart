@@ -278,6 +278,14 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
               'integration',
               '--concurrency=1',
               if (name != 'teacher_v2') '--dart-define=TEST_OTP_ACCESS=true',
+              if (Platform.environment['EDAYA_TEST_WORKSPACE_QUERIES'] ==
+                  '1') ...[
+                '--dart-define=EDAYA_GUARDIAN_HOME_QUERY=true',
+                '--dart-define=EDAYA_TEACHER_CATALOG_QUERY=true',
+                '--dart-define=EDAYA_TEACHER_ROSTER_QUERY=true',
+                '--dart-define=EDAYA_TEACHER_EVALUATIONS_QUERY=true',
+                '--dart-define=EDAYA_GUARDIAN_CURRICULUM_QUERY=true',
+              ],
               '--machine',
             ];
       final cwd = p.join(root, suitePaths[name]!);

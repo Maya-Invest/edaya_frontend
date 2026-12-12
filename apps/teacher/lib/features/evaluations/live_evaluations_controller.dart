@@ -102,6 +102,14 @@ class LiveEvaluationsController extends LevitController
       _selectedEvaluationId.value = next;
   String? _contextKey;
 
+  Completer<void>? _abort;
+  @override
+  Future<void> onClose() async {
+    _abort?.complete();
+    _abort = null;
+    await super.onClose();
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -148,17 +156,31 @@ class LiveEvaluationsController extends LevitController
     unawaited(loadEvaluations());
   }
 
+  bool get _useEvaluationQuery =>
+      const bool.fromEnvironment('EDAYA_TEACHER_EVALUATIONS_QUERY') &&
+      !SchoolClock.of(scope).demo;
+
+  String get _selectionKey =>
+      '${_teacherContext.selection?.schoolId}/${_teacherContext.teacherId.value}/${_academicYear.selectedYearId.value}/${_teacherContext.activeAssignmentId.value}';
+
   Future<void> reload() async {
-    final key =
-        '${_teacherContext.selection?.schoolId}/${_teacherContext.activeAssignmentId.value}';
+    final key = _selectionKey;
     if (_contextKey != key) {
       _contextKey = key;
+      _classSubjects.value = const [];
+      _abort?.complete();
+      _abort = null;
       _selectedEvaluationId.value = null;
       _evaluations.value = const [];
     }
     await loadPeriods();
-    await loadClassSubjects();
-    await loadEvaluations();
+    if (isClosed || key != _selectionKey) return;
+    if (!_useEvaluationQuery ||
+        selectedPeriodId.value == null ||
+        _teacherContext.activeAssignment?.classSubjectId == null) {
+      await loadClassSubjects();
+    }
+    if (!isClosed && key == _selectionKey) await loadEvaluations();
   }
 
   Future<void> loadPeriods() async {
@@ -249,10 +271,14 @@ class LiveEvaluationsController extends LevitController
 
   Future<void> loadEvaluations() async {
     final context = _contextKey;
+    _abort?.complete();
+    final abort = _abort = Completer<void>();
     final selectedPeriod = selectedPeriodId.value;
     bool stale() =>
         isClosed ||
+        _abort != abort ||
         context != _contextKey ||
+        context != _selectionKey ||
         selectedPeriod != selectedPeriodId.value;
     if (stale()) return;
     final yearId = _academicYear.selectedYearId.value;
@@ -276,6 +302,75 @@ class LiveEvaluationsController extends LevitController
           for (final assigned in _teacherContext.assignedClasses.value)
             assigned.id: assigned.label,
         };
+        LiveEvaluationSummary summary(
+          Map<String, dynamic> assessment,
+          String classGroupId,
+          String classSubjectId,
+          String subjectLabel,
+          int totalStudents,
+          int gradedCount,
+        ) {
+          final assessmentId = assessment['id'] as String;
+          return LiveEvaluationSummary(
+            id: assessmentId,
+            title: assessment['title'] as String? ?? assessmentId,
+            classGroupId: classGroupId,
+            classSubjectId: classSubjectId,
+            periodId: periodId,
+            classLabel: classLabelById[classGroupId] ?? classGroupId,
+            subjectLabel: subjectLabel,
+            gradedCount: gradedCount,
+            totalStudents: totalStudents,
+            maxScore: (assessment['maxScore'] as num?)?.toDouble() ?? 20,
+            coefficient: assessment['coefficient'] as num?,
+            kind: assessment['kind'] as String? ?? 'quiz',
+            date:
+                assessment['startsAt'] as String? ??
+                assessment['dueAt'] as String?,
+          );
+        }
+
+        if (_useEvaluationQuery) {
+          final id = taughtSubjectIds.single;
+          final page = await client.getTeacherEvaluationList({
+            'classSubjectId': id,
+            'periodId': periodId,
+            'academicYearId': yearId,
+          }, abortTrigger: abort.future);
+          task.throwIfCancelled();
+          if (stale()) return;
+          final group = page['classGroupId'] as String;
+          if (!classGroupIds.contains(group)) {
+            _classSubjects.value = const [];
+            _evaluations.value = const [];
+            return;
+          }
+          final subject =
+              page['subjectName'] as String? ?? systemL10n().subjectFallback;
+          final label = classLabelById[group] ?? group;
+          final students = page['totalStudents'] as int;
+          final assessments = (page['assessments'] as List)
+              .cast<Map<String, dynamic>>();
+          _classSubjects.value = [
+            ClassSubjectOption(
+              id: id,
+              classGroupId: group,
+              label: '$label · $subject',
+            ),
+          ];
+          _evaluations.value = [
+            for (final row in assessments)
+              summary(
+                row,
+                group,
+                id,
+                subject,
+                students,
+                row['gradedCount'] as int,
+              ),
+          ];
+          return;
+        }
         final classSubjectRows = await client.classSubjects.list(
           entitiesByIds(taughtSubjectIds.toList()),
         );
@@ -352,22 +447,13 @@ class LiveEvaluationsController extends LevitController
           for (final assessment in assessmentRows) {
             final assessmentId = assessment['id'] as String;
             summaries.add(
-              LiveEvaluationSummary(
-                id: assessmentId,
-                title: assessment['title'] as String? ?? assessmentId,
-                classGroupId: classGroupId,
-                classSubjectId: classSubjectId,
-                periodId: periodId,
-                classLabel: classLabelById[classGroupId] ?? classGroupId,
-                subjectLabel: subjectLabel,
-                gradedCount: gradedByAssessment[assessmentId] ?? 0,
-                totalStudents: totalStudents,
-                maxScore: (assessment['maxScore'] as num?)?.toDouble() ?? 20,
-                coefficient: assessment['coefficient'] as num?,
-                kind: assessment['kind'] as String? ?? 'quiz',
-                date:
-                    assessment['startsAt'] as String? ??
-                    assessment['dueAt'] as String?,
+              summary(
+                assessment,
+                classGroupId,
+                classSubjectId,
+                subjectLabel,
+                totalStudents,
+                gradedByAssessment[assessmentId] ?? 0,
               ),
             );
           }
@@ -376,10 +462,12 @@ class LiveEvaluationsController extends LevitController
         _evaluations.value = summaries;
       } on api.ApiError catch (error) {
         if (stale()) return;
+        if (_useEvaluationQuery) _classSubjects.value = const [];
         _errorMessage.value = systemL10n().couldNotLoadEvaluations('$error');
         _evaluations.value = const [];
       } on Object catch (error) {
         if (stale()) return;
+        if (_useEvaluationQuery) _classSubjects.value = const [];
         _errorMessage.value = systemL10n().couldNotLoadEvaluations('$error');
         _evaluations.value = const [];
       }

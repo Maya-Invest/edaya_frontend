@@ -28,6 +28,23 @@ class _Transport implements Transport {
   }) async {
     final entity = path.split('/')[3];
     paths.add(entity);
+    if (entity == 'get-teacher-assignment-catalog') {
+      expect(options!.body, {'academicYearId': '2026'});
+      return {
+            'assignments': rows,
+            'classSubjects': [
+              {'id': 'math', 'classGroupId': 'a', 'subjectId': 'sub'},
+            ],
+            'subjects': [
+              {'id': 'sub', 'name': 'Mathématiques'},
+            ],
+            'classes': [
+              {'id': 'a', 'name': '6e A', 'attendanceMode': 'session'},
+              {'id': 'b', 'name': '6e B', 'attendanceMode': 'daily'},
+            ],
+          }
+          as T;
+    }
     final all = switch (entity) {
       'teacher-assignments' => rows,
       'class-subjects' => [
@@ -53,6 +70,40 @@ class _Transport implements Transport {
 
 void main() {
   const scope = (account: 'u', school: 'one', actor: 'teacher', year: '2026');
+  test(
+    'catalog uses one authorized read and rechecks eligibility on activation',
+    () async {
+      final transport = _Transport();
+      final client = createSchoolClient(transport);
+      final legacy = await readTeacherAssignmentCatalog(
+        client,
+        scope,
+        useWorkspaceQuery: false,
+      );
+      transport.paths.clear();
+      final data = await readTeacherAssignmentCatalog(
+        client,
+        scope,
+        useWorkspaceQuery: true,
+      );
+      expect(transport.paths, ['get-teacher-assignment-catalog']);
+      expect(
+        data.options.map((o) => o.label),
+        legacy.options.map((o) => o.label),
+      );
+      expect(data.classes.where((c) => c.dailyAttendance).single.id, 'b');
+      transport.rows.removeAt(0);
+      final next = await readTeacherAssignmentCatalog(
+        client,
+        scope,
+        previous: data,
+        useWorkspaceQuery: true,
+      );
+      expect(next.scope.classSubjectIds, isEmpty);
+      expect(next.options.map((o) => o.id), ['homeroom-a', 'homeroom-b']);
+      expect(transport.paths, hasLength(2));
+    },
+  );
   test(
     'Home batches class metadata and activation rechecks assignments while reusing scoped labels',
     () async {

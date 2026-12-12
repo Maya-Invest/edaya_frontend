@@ -23,6 +23,8 @@ class _TeacherContext implements TeacherContextController {
     const [AssignedClass(id: 'class', label: 'Class')],
   );
   @override
+  final LxVar<String?> teacherId = LxVar<String?>('teacher');
+  @override
   final LxVar<String?> activeAssignmentId = LxVar<String?>('assignment');
   @override
   final LxVar<Set<String>> taughtClassSubjectIds = LxVar<Set<String>>({
@@ -135,6 +137,7 @@ void main() {
 
           addTearDown(year.selectedYearId.close);
           addTearDown(teacher.assignedClasses.close);
+          addTearDown(teacher.teacherId.close);
           addTearDown(teacher.activeAssignmentId.close);
           addTearDown(teacher.taughtClassSubjectIds.close);
 
