@@ -50,6 +50,10 @@ class _DevApiUrlSettingsState
       value: ApiBaseUrlConfig.androidEmulatorUrl,
     ),
     (label: context.tr.presetStaging, value: ApiBaseUrlConfig.stagingUrl),
+    (
+      label: '${context.tr.presetStaging} (Rust)',
+      value: ApiBaseUrlConfig.rustStagingUrl,
+    ),
     (label: context.tr.presetProduction, value: ApiBaseUrlConfig.productionUrl),
     (label: context.tr.presetLanEditIp, value: 'http://192.168.1.1:9999'),
   ];

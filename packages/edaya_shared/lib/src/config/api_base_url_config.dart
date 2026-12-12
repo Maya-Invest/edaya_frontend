@@ -16,6 +16,7 @@ abstract final class ApiBaseUrlConfig {
   static const localUrl = 'http://localhost:9999';
   static const androidEmulatorUrl = 'http://10.0.2.2:9999';
   static const stagingUrl = 'https://staging.api.edayaplus.com';
+  static const rustStagingUrl = 'https://staging.api-rs.edayaplus.com';
   static const productionUrl = 'https://api.edayaplus.com';
 
   /// Default API origin for the current runtime (iOS/macOS → localhost, Android → 10.0.2.2).

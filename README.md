@@ -205,6 +205,7 @@ Both apps default to `https://staging.api.edayaplus.com`, except Teacher in debu
 | Android emulator | `http://10.0.2.2:9999` |
 | iOS simulator / desktop | `http://localhost:9999` |
 | Staging | `https://staging.api.edayaplus.com` |
+| Staging (Rust) | `https://staging.api-rs.edayaplus.com` |
 
 Set the API URL at build time:
 
@@ -212,6 +213,7 @@ Set the API URL at build time:
 flutter run --dart-define=API_URL=http://localhost:9999
 flutter run --dart-define=API_URL=http://10.0.2.2:9999
 flutter run --dart-define=API_URL=https://staging.api.edayaplus.com
+flutter run --dart-define=API_URL=https://staging.api-rs.edayaplus.com
 ```
 
 Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explicit staging URL when targeting staging.
