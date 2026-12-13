@@ -148,13 +148,22 @@ GoRouter createRouter({
         redirect: (_, state) => accountLinkingInvitationRoute(
           'guardian',
           state.pathParameters['token'] ?? '',
+          state.uri,
         ),
       ),
       guardianRoute(
         path: '/invite/guardian/:token',
+        redirect: (_, state) => pendingInvitation == null || demo
+            ? null
+            : session?.prepareInvitation(state.uri, pendingInvitation),
         builder: (context, state) => InvitationPage(
+          key: ValueKey(invitationBackend(state.uri)),
           token: state.pathParameters['token'] ?? '',
-          routePath: state.uri.path,
+          routePath: accountLinkingInvitationRoute(
+            'guardian',
+            state.pathParameters['token'] ?? '',
+            state.uri,
+          ),
           onAccepted: () => completePostAuthNavigation(context),
           onContinueToLogin: () async {
             if (context.mounted) context.go(guardianLoginRoute);

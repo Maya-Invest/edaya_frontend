@@ -291,6 +291,7 @@ void registerPrototypeDependencies(
         demo: demo != null,
         routerRefresh: scope.find<EdayaRouterRefresh>(),
         pendingInvitation: live ? scope.find<PendingInvitationStore>() : null,
+        session: live ? scope.find<AppSessionController>() : null,
         onInvitationAccepted: () => initializeTeacherAuthenticatedContext(
           scope,
           findEligibleSchool: false,

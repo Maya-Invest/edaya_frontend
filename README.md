@@ -227,6 +227,8 @@ Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explic
 
 To run a local release build with the picker, use `flutter run --release --dart-define=PRODUCTION=false` from either app directory. On the login screen, open **Developer settings**, choose a preset or enter a URL, and tap **Save**. The app remembers the selection and starts a fresh sign-in against that API immediately. **Reset default** restores the build's URL. Production builds ignore saved overrides. The account-screen picker is available only in non-production debug builds.
 
+Guardian and Teacher read `b=1` for Rust and `b=0` for TypeScript on invitation links, including WhatsApp redirects. The apps use the matching API in the build's environment and remember that selection for sign-in and relaunch. Production builds choose only between `https://api.edayaplus.com` and `https://api-rs.edayaplus.com`. Changing servers clears the previous local session before verification. A missing, repeated or invalid marker preserves the active API. Locally configured test servers stay pinned.
+
 ### Dev credentials
 
 Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
