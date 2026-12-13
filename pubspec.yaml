@@ -14,7 +14,7 @@ workspace:
   - tooling/repo
 
 dev_dependencies:
-  levit_mcp: 0.1.0
+  levit_mcp: 0.1.1
   melos: ^8.0.0
 
 dependency_overrides:

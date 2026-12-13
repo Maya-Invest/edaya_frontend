@@ -35,14 +35,17 @@ class StudentContextController extends LevitController
   final AppSessionController _session;
   final AcademicYearController _academicYear;
   final SchoolClientFactory _catalogClient;
-  final _enrollmentYears = LxVar<List<Map<String, dynamic>>>(const []);
+  final _enrollmentYears = LxVar<List<Map<String, dynamic>>>(
+    const [],
+    isSensitive: true,
+  );
   late final enrollmentYears = _enrollmentYears.asReadable;
 
-  final _linkedStudentIds = LxVar<List<String>>(const []);
+  final _linkedStudentIds = LxVar<List<String>>(const [], isSensitive: true);
   late final linkedStudentIds = _linkedStudentIds.asReadable;
   final _linkedStudentsResolved = LxVar(false);
   late final linkedStudentsResolved = _linkedStudentsResolved.asReadable;
-  final _activeStudent = LxVar<LinkedStudent?>(null);
+  final _activeStudent = LxVar<LinkedStudent?>(null, isSensitive: true);
   late final activeStudent = _activeStudent.asReadable;
   final _classGroupId = LxVar<String?>(null);
   late final classGroupId = _classGroupId.asReadable;

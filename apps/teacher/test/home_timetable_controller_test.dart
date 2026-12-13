@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:edaya_teacher_v2/features/home/home_registers_controller.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:edaya_api_client/edaya_api_client.dart' show ApiError;
 import 'package:edaya_shared/edaya_shared.dart';
@@ -11,6 +13,48 @@ import 'package:timezone/timezone.dart' as tz;
 
 void main() {
   tzdata.initializeTimeZones();
+  testWidgets(
+    'registers refresh at school midnight and resume, ignoring a late error',
+    (tester) async {
+      final scope = LevitTestScope();
+      final origin = tester.binding.clock.now();
+      final start = tz.TZDateTime.utc(2026, 11, 8, 23, 59, 59);
+      final days = <int>[];
+      final first = Completer<List<HomeRegister>>();
+      final c = scope.put(
+        () => HomeRegistersController(
+          schoolNow: () =>
+              start.add(tester.binding.clock.now().difference(origin)),
+          read: (date) async {
+            days.add(date.day);
+            if (days.length == 1) return first.future;
+            return [(id: 'a', label: 'Class', done: days.length > 2)];
+          },
+        ),
+      );
+      try {
+        expect(days, [8]);
+        await tester.pump(const Duration(seconds: 2));
+        expect(days, [8, 9]);
+        first.completeError(StateError('Old day'));
+        await tester.pump();
+        expect(c.status.value.valueOrNull!.single.done, isFalse);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+        expect(days, [8, 9, 9]);
+        expect(c.status.value.valueOrNull!.single.done, isTrue);
+      } finally {
+        await scope.close();
+      }
+      await tester.pump(const Duration(days: 1));
+      expect(days, [8, 9, 9]);
+    },
+  );
   testWidgets(
     'visible Home discovers lessons, retains its preview on a slow or failed read and expires an ended lesson on time',
     (tester) async {

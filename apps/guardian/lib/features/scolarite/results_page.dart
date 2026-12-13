@@ -21,6 +21,9 @@ class ResultsPage extends LScopedView<PeriodResultsController> {
   const ResultsPage({super.key, this.period});
   final String? period;
   @override
+  List<Object?> get args => [period];
+
+  @override
   void onConfigureScope(LevitScope scope) =>
       scope.put<PeriodResultsController>(() => periodResultsFor(scope, period));
   @override

@@ -1,12 +1,14 @@
 import 'dart:async';
 
-import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:edaya_api_client/edaya_api_client.dart';
+
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import 'models/student_charge_line.dart';
 
-class FeeDetailController extends LevitController with LevitReactiveTasksMixin {
+class FeeDetailController extends LevitController
+    with LevitReactiveTasksMixin, WorkspaceBound {
   FeeDetailController({
     required this.feeId,
     required SchoolClientFactory schoolClient,
@@ -21,9 +23,9 @@ class FeeDetailController extends LevitController with LevitReactiveTasksMixin {
   final String? academicYearId;
   final String? schoolId;
 
-  final _charge = LxVar<StudentChargeLine?>(null);
+  final _charge = LxVar<StudentChargeLine?>(null, isSensitive: true);
   late final charge = _charge.asReadable;
-  final _errorMessage = LxVar('');
+  final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
 
   @override
@@ -34,17 +36,24 @@ class FeeDetailController extends LevitController with LevitReactiveTasksMixin {
   }
 
   Future<void> load() async {
+    if (workspaceExpired) return;
     await runLatestOrNull('load-fee-detail', (task) async {
       try {
         final row = await _schoolClient().studentCharges.get(feeId);
         task.throwIfCancelled();
-        _charge.value = StudentChargeLine.fromJson(row);
-      } on api.ApiError catch (error) {
-        _errorMessage.value = systemL10n().couldNotLoadFees(error.toString());
-        _charge.value = null;
-      } on Object catch (error) {
-        _errorMessage.value = systemL10n().couldNotLoadFees(error.toString());
-        _charge.value = null;
+        if (workspaceExpired) return;
+        final charge = StudentChargeLine.fromJson(row);
+        Levit.batch(() {
+          _errorMessage.value = '';
+          _charge.value = charge;
+        });
+      } catch (error) {
+        task.throwIfCancelled();
+        if (workspaceExpired) return;
+        Levit.batch(() {
+          _errorMessage.value = systemL10n().couldNotLoadFees(error.toString());
+          _charge.value = null;
+        });
       }
     });
   }
@@ -54,7 +63,8 @@ class FeeDetailController extends LevitController with LevitReactiveTasksMixin {
     final studentId = this.studentId;
     final yearId = academicYearId;
     final current = charge.value;
-    if (schoolId == null ||
+    if (workspaceExpired ||
+        schoolId == null ||
         studentId == null ||
         yearId == null ||
         current == null) {

@@ -1,4 +1,4 @@
-EDAYA mobile uses Levit 0.1.0.
+EDAYA mobile uses Levit 0.1.1.
 
 Initialize with LevitFlutter.ensureInitialized() before runApp. Reactive
 auto-linking is enabled by default. Import levit_flutter.dart for the kit,
@@ -15,6 +15,8 @@ callbacks. Use showLevitDialog and showLevitModalBottomSheet for overlays.
 Keep mutable state private. Publish LxReadable<T> and controller actions.
 Read reactives in buildView. Use focused LWatch for deferred builders.
 Use lxComputed for projections and LxStatus for asynchronous results.
+Include route inputs that replace the controller in LScopedView.args.
+Mark private data isSensitive at construction, including derived values.
 
 Use own for resources created lazily, subscriptions and Flutter notifiers.
 Provide an explicit disposer for other resources. Delegate lifecycle hooks

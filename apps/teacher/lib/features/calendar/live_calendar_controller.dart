@@ -51,6 +51,10 @@ class LiveCalendarController extends LevitController
   @override
   void onInit() {
     super.onInit();
+    // The workspace registers Agenda lazily. Home only needs today’s preview.
+    scheduleMicrotask(() {
+      if (!isClosed) unawaited(loadCalendarData());
+    });
 
     for (final subscription in [
       _teacherContext.teacherId.stream,
@@ -64,19 +68,10 @@ class LiveCalendarController extends LevitController
     ]) {
       own(
         subscription.listen((_) {
-          if (_started && !isClosed) unawaited(loadCalendarData());
+          if (!isClosed) unawaited(loadCalendarData());
         }),
       );
     }
-  }
-
-  bool _started = false;
-
-  /// Home owns a day-only preview. Begin reading Agenda data at its first consumer.
-  void start() {
-    if (_started || isClosed) return;
-    _started = true;
-    scheduleMicrotask(loadCalendarData);
   }
 
   CalendarSessionFocus get todayFocus => resolveCalendarSessionFocus(

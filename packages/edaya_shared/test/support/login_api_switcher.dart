@@ -139,6 +139,13 @@ void testLoginApiSwitcher({
           of: picker,
           matching: find.byType(TextFormField),
         );
+        await tap(find.text('Staging (Rust)'));
+        await tester.pump();
+        expect(
+          tester.widget<TextFormField>(urlField).controller!.text,
+          'https://staging.api-rs.edayaplus.com',
+        );
+        expect(auth.baseUrl, previous, reason: 'A preset must wait for Save');
         await tester.enterText(urlField, selected);
         await tap(find.text('Save'));
         await tester.pumpAndSettle();

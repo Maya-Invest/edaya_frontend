@@ -1,4 +1,3 @@
-import 'package:levit_flutter/tasks.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -133,14 +132,14 @@ class LiveMarksController extends LevitController
 
   final _evaluation = LxVar<LiveEvaluationSummary?>(null);
   late final evaluation = _evaluation.asReadable;
-  final _students = LxVar<List<LiveMarkRow>>(const []);
+  final _students = LxVar<List<LiveMarkRow>>(const [], isSensitive: true);
   late final students = _students.asReadable;
   final _ungradedOnly = LxVar(false);
   late final ungradedOnly = _ungradedOnly.asReadable;
   void changeUngradedOnly(bool next) => _ungradedOnly.value = next;
-  final _errorMessage = LxVar('');
+  final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
-  final _saveMessage = LxVar('');
+  final _saveMessage = LxVar('', isSensitive: true);
   late final saveMessage = _saveMessage.asReadable;
 
   final _gradingPolicy = LxVar<GradingPolicyView?>(null);
@@ -149,18 +148,21 @@ class LiveMarksController extends LevitController
   late final marksStatus = _marksStatus.asReadable;
   final _canRequestCorrection = LxVar(false);
   late final canRequestCorrection = _canRequestCorrection.asReadable;
-  final _corrections = LxVar<List<Map<String, dynamic>>>(const []);
+  final _corrections = LxVar<List<Map<String, dynamic>>>(
+    const [],
+    isSensitive: true,
+  );
   late final corrections = _corrections.asReadable;
   final _canSubmit = LxVar(false);
   late final canSubmit = _canSubmit.asReadable;
   int _revision = 0;
-  Set<String> _needsReplacement = {};
+  final _needsReplacement = LxVar<Set<String>>({}, isSensitive: true);
   Set<String> _reviewStudents = {};
   bool _isRecovery(TeacherOutboxEntry entry) =>
       entry.state == TeacherOutboxState.rejected ||
       _entryRows(entry).any(teacherMarkNeedsReplacement);
   String? recoveryPrompt(String pupil) =>
-      _needsReplacement.contains(pupil) &&
+      _needsReplacement.value.contains(pupil) &&
           !completeDraft(edits.value[pupil] ?? const MarkDraft())
       ? systemL10n().marksInvalidNumber
       : null;
@@ -168,12 +170,12 @@ class LiveMarksController extends LevitController
   late final writing = _writing.asReadable;
   final _submitting = LxVar(false);
   late final submitting = _submitting.asReadable;
-  final _edits = LxVar<Map<String, MarkDraft>>({});
+  final _edits = LxVar<Map<String, MarkDraft>>({}, isSensitive: true);
   late final edits = _edits.asReadable;
-  final _entryErrors = LxVar<Map<String, String>>({});
+  final _entryErrors = LxVar<Map<String, String>>({}, isSensitive: true);
   late final entryErrors = _entryErrors.asReadable;
   void discardScoreInputs() => _pendingScoreInputs.value = {};
-  final _pendingScoreInputs = LxVar<Map<String, String>>({});
+  final _pendingScoreInputs = LxVar<Map<String, String>>({}, isSensitive: true);
   late final pendingScoreInputs = _pendingScoreInputs.asReadable;
   Future<void> _draftWrites = Future<void>.value();
   bool get _saving => writing.value;
@@ -332,7 +334,7 @@ class LiveMarksController extends LevitController
             deadlineStatus: result?['status'] as String?,
           );
         }).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
-        _needsReplacement = {};
+        _needsReplacement.value = {};
         _reviewStudents = {};
         _students.value = roster;
         for (final entry in pending.where(
@@ -357,7 +359,7 @@ class LiveMarksController extends LevitController
             if (recovery) {
               _reviewStudents.add(pupil);
               if (teacherMarkNeedsReplacement(payload)) {
-                _needsReplacement.add(pupil);
+                _needsReplacement.value = {..._needsReplacement.value, pupil};
                 final official = roster
                     .where((row) => row.studentId == pupil)
                     .firstOrNull;
@@ -418,12 +420,14 @@ class LiveMarksController extends LevitController
     } else {
       next[studentId] = draft;
     }
-    _edits.value = next;
     final errors = {...entryErrors.value}..remove(studentId);
     if (draft.text.trim().isNotEmpty && !validDraft(draft)) {
       errors[studentId] = systemL10n().gradebookInvalid;
     }
-    _entryErrors.value = errors;
+    Levit.batch(() {
+      _edits.value = next;
+      _entryErrors.value = errors;
+    });
   }
 
   bool validDraft(MarkDraft draft) =>
@@ -435,16 +439,21 @@ class LiveMarksController extends LevitController
               draft.score! <= (evaluation.value?.maxScore ?? 20)));
   bool completeDraft(MarkDraft draft) =>
       validDraft(draft) && (draft.exceptional || draft.score != null);
-  int get completedCount => students.value
-      .where(
-        (r) =>
-            completeDraft(draftFor(r)) && recoveryPrompt(r.studentId) == null,
-      )
-      .length;
+  int get completedCount => _completedCount.value;
+  late final _completedCount = lxComputed(
+    () => students.value
+        .where(
+          (r) =>
+              completeDraft(draftFor(r)) && recoveryPrompt(r.studentId) == null,
+        )
+        .length,
+  );
   bool get hasUnsaved => edits.value.isNotEmpty;
   void discardEdits() {
-    _edits.value = {};
-    _entryErrors.value = {};
+    Levit.batch(() {
+      _edits.value = {};
+      _entryErrors.value = {};
+    });
   }
 
   /// Save only an explicit user-confirmed snapshot; retries retain batch identity.
@@ -461,7 +470,7 @@ class LiveMarksController extends LevitController
     for (final row in students.value) {
       if (snapshot.containsKey(row.studentId) &&
           (!validDraft(snapshot[row.studentId]!) ||
-              (_needsReplacement.contains(row.studentId) &&
+              (_needsReplacement.value.contains(row.studentId) &&
                   !completeDraft(snapshot[row.studentId]!)) ||
               row.marksLocked ||
               row.published)) {
@@ -620,7 +629,9 @@ class LiveMarksController extends LevitController
       ..removeWhere((id, _) => snapshot.containsKey(id));
     _entryErrors.value = {...entryErrors.value}
       ..removeWhere((id, _) => snapshot.containsKey(id));
-    _needsReplacement.removeAll(snapshot.keys);
+    _needsReplacement.value = _needsReplacement.value.difference(
+      snapshot.keys.toSet(),
+    );
     _reviewStudents.removeAll(snapshot.keys);
   }
 

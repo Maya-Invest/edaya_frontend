@@ -133,8 +133,6 @@ class _LiveCalendarPage extends LView<LiveCalendarController> {
 
   @override
   Widget buildView(BuildContext context, LiveCalendarController controller) {
-    controller.start();
-
     controller.sessions.value;
     controller.selectedDay.value;
     controller.weekStart.value;

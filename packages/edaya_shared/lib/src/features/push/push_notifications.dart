@@ -415,6 +415,7 @@ class FcmPushNotificationService extends LevitScopeDisposable
   var _permissionDenied = false;
   String? _registeredToken;
   RemoteMessage? _pendingOpenedMessage;
+  bool _navigationReady = false;
   var _localNotificationsInitialized = false;
   var _notificationIdCounter = 0;
   var _initialized = false;
@@ -486,12 +487,32 @@ class FcmPushNotificationService extends LevitScopeDisposable
 
       final initialMessage = await _messaging.getInitialMessage();
       if (initialMessage != null) {
-        _pendingOpenedMessage = initialMessage;
+        if (_navigationReady && _authenticatedForPush) {
+          _handleNotificationOpened(initialMessage);
+        } else {
+          _pendingOpenedMessage = initialMessage;
+        }
       }
       _initialized = true;
     } on Object catch (error) {
       _logRegistrationError(error);
     }
+  }
+
+  bool _registering = false;
+
+  bool get needsRetry =>
+      _registrationPending &&
+      !_registering &&
+      _registrationRetry?.isActive != true;
+
+  void invalidateProfile() {
+    _registrationGeneration++;
+    _registrationPending = false;
+    _registrationRetry?.cancel();
+    _registeredToken = null;
+    _authenticatedForPush = false;
+    WidgetsBinding.instance.removeObserver(this);
   }
 
   @override
@@ -507,7 +528,13 @@ class FcmPushNotificationService extends LevitScopeDisposable
     _registrationPending = true;
     _registrationRetry?.cancel();
     _retryCount = 0;
-    await _queueRegistration(++_registrationGeneration);
+    _registering = true;
+    final generation = ++_registrationGeneration;
+    try {
+      await _queueRegistration(generation);
+    } finally {
+      if (_registrationGeneration == generation) _registering = false;
+    }
   }
 
   Future<void> _queueRegistration(int generation, {String? token}) {
@@ -584,6 +611,7 @@ class FcmPushNotificationService extends LevitScopeDisposable
 
   @override
   Future<void> consumePendingNavigation() async {
+    _navigationReady = true;
     final message = _pendingOpenedMessage;
     _pendingOpenedMessage = null;
     if (message != null) {
@@ -631,6 +659,8 @@ class FcmPushNotificationService extends LevitScopeDisposable
   Future<void> onClose() => dispose();
 
   Future<void> dispose() async {
+    _navigationReady = false;
+    _registering = false;
     _authenticatedForPush = false;
     _registrationPending = false;
     _registrationGeneration++;

@@ -1,4 +1,4 @@
-EDAYA mobile lifetime and async guide for Levit 0.1.0
+EDAYA mobile lifetime and async guide for Levit 0.1.1
 
 Registration
 
@@ -6,19 +6,40 @@ Implement onConfigureScope in an LScopedView. Its return type is void.
 Register the concrete dependency explicitly, particularly in an expression
 body. A route's args or key must reflect inputs that require a new owner.
 
+  // A route can change thread while its widget remains mounted.
+  @override
+  List<Object?> get args => [conversationId];
+
   @override
   void onConfigureScope(LevitScope scope) {
-    scope.put<EditorController<String>>(() => EditorController(''));
+    scope.put<ConversationController>(() => ConversationController(
+      session: scope.find<AppSessionController>(),
+      client: scope.find<SchoolClientFactory>(),
+      visible: false,
+      conversationId: conversationId,
+    ));
   }
 
 An LView borrows an existing controller. Automatic watching covers synchronous
 reads in buildView. Use a focused LWatch inside deferred callbacks such as
 list item builders. Read a source inside the observer that needs its updates.
 
+  // In buildView, capture a value before the deferred callback.
+  final busy = controller.busy.value;
+  return LayoutBuilder(builder: (_, bounds) => body(bounds, busy));
+
+  // In a reply form, watch sending where it disables the input.
+  return LWatch(() => TextField(enabled: !controller.sending.value));
+
+Keep a stable task ID per supersedable read. Use static names and mark
+private task metadata sensitive. Construct private sources and their
+projections with isSensitive: true. A debug attachment alone does not
+confirm a relay connection. Check LevitDevTools.status() separately.
+
 State
 
   class Selection extends LevitController {
-    final _id = LxVar<String?>(null);
+    final _id = LxVar<String?>(null, isSensitive: true);
     LxReadable<String?> get id => _id.asReadable;
     late final hasSelection = lxComputed(() => id.value != null);
     void select(String? next) => _id.value = next;
@@ -37,7 +58,8 @@ cancellation and workspace identity after external I/O. Guard failures too.
 Cancellation cannot undo a committed server write.
 
 A SchoolClientFactory produces clients for the selection at creation. Capture
-one client for multi-step operations. WorkspaceContext.capture() invalidates
+one client for multi-step operations. Use bindToWorkspace: true for a
+child scope with frozen headers. WorkspaceContext.capture() invalidates
 on intermediate identity changes, even when the original selection returns.
 
 Use LevitTimeMixin for intervals and deadlines. Start workers in onInit.

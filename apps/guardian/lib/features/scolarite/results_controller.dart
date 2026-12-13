@@ -83,9 +83,15 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
   GradingPolicyView? _gradingPolicy;
   final _periods = LxVar<List<ResultsPeriod>>(const []);
   late final periods = _periods.asReadable;
-  final _gradeGroups = LxVar<List<SubjectGradeGroup>>(const []);
+  final _gradeGroups = LxVar<List<SubjectGradeGroup>>(
+    const [],
+    isSensitive: true,
+  );
   late final gradeGroups = _gradeGroups.asReadable;
-  final _reportCards = LxVar<List<ReportCardSummary>>(const []);
+  final _reportCards = LxVar<List<ReportCardSummary>>(
+    const [],
+    isSensitive: true,
+  );
   late final reportCards = _reportCards.asReadable;
   final _expandedPeriodIds = LxVar<Set<String>>({});
   late final expandedPeriodIds = _expandedPeriodIds.asReadable;

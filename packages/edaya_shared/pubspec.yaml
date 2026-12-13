@@ -17,9 +17,9 @@ dependencies:
     path: ../edaya_api_client
   edaya_auth:
     path: ../edaya_auth
-  levit_devtools: ^0.1.0
-  levit_monitor: ^0.1.0
-  levit_flutter: ^0.1.0
+  levit_devtools: ^0.1.1
+  levit_monitor: ^0.1.1
+  levit_flutter: ^0.1.1
   flutter_secure_storage: ^10.3.1
   shared_preferences: ^2.5.5
   file_picker: ^12.3.0

@@ -220,6 +220,9 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
   final String sessionId;
 
   @override
+  List<Object?> get args => [sessionId, kindHint];
+
+  @override
   void onConfigureScope(LevitScope scope) {
     scope.put<SessionDetailController>(
       () => SessionDetailController(

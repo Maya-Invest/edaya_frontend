@@ -27,7 +27,7 @@ class RecipientInboxController extends LevitController
   final AppSessionController session;
   final SchoolClientFactory schoolClient;
   final String kind;
-  final _deliveries = LxVar<List<InboxDelivery>>(const []);
+  final _deliveries = LxVar<List<InboxDelivery>>(const [], isSensitive: true);
   late final deliveries = _deliveries.asReadable;
   final _conversationUnread = LxVar(0);
   late final conversationUnread = _conversationUnread.asReadable;
@@ -38,7 +38,7 @@ class RecipientInboxController extends LevitController
   late final loadingMore = _loadingMore.asReadable;
   final _hasMore = LxVar(false);
   late final hasMore = _hasMore.asReadable;
-  final _errorMessage = LxVar('');
+  final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
   String? _cursor;
   int _pageGeneration = 0, _countGeneration = 0;

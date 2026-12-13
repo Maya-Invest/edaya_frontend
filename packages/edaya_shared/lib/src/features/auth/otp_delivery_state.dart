@@ -19,7 +19,7 @@ class OtpDeliveryState extends LevitController
   final TextEditingController input;
   final ValueChanged<String> onInputChanged;
   final bool Function() active, busy;
-  late final _status = own(LxVar<OtpStatus?>(null));
+  late final _status = own(LxVar<OtpStatus?>(null, isSensitive: true));
   late final status = _status.asReadable;
   late final _remaining = own(LxVar(0));
   late final remaining = _remaining.asReadable;
@@ -53,7 +53,7 @@ class OtpDeliveryState extends LevitController
   late final teacherCodesAvailable = _teacherCodesAvailable.asReadable;
   late final _testingAvailable = own(LxVar(false));
   late final testingAvailable = _testingAvailable.asReadable;
-  late final _testCode = own(LxVar(''));
+  late final _testCode = own(LxVar('', isSensitive: true));
   late final testCode = _testCode.asReadable;
   late final _revealing = own(LxVar(false));
   late final revealing = _revealing.asReadable;

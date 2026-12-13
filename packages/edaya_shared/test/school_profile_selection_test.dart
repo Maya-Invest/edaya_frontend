@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:convert';
 
@@ -9,8 +10,14 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoPush implements PushNotificationService {
+  final pending = Completer<void>();
+  int registrations = 0;
+
   @override
-  Future<void> registerForAuthenticatedUser() async {}
+  Future<void> registerForAuthenticatedUser() {
+    registrations++;
+    return pending.future;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -75,6 +82,8 @@ void main() {
     'selecting either school resolves grants after a multi-profile login',
     () async {
       SharedPreferences.setMockInitialValues({});
+      var profileReads = 0;
+      final push = _NoPush();
       final grantSchools = <String>[];
       final profiles = [
         for (final school in ['north', 'south'])
@@ -88,6 +97,7 @@ void main() {
       ];
       final client = MockClient((request) async {
         if (request.url.path.endsWith('/authorization/profiles')) {
+          profileReads++;
           return http.Response(
             jsonEncode({
               'profiles': [
@@ -120,7 +130,7 @@ void main() {
       final session = AppSessionController(
         authClient: AuthClient(baseUrl: 'http://localhost', client: client),
         sessionStorage: AuthSessionStorage(),
-        pushNotifications: _NoPush(),
+        pushNotifications: push,
         routerRefresh: EdayaRouterRefresh(),
         validateGrants: (_) => null,
         unauthorizedProfileMessage: () => 'Denied',
@@ -133,12 +143,23 @@ void main() {
       session.availableProfiles.fixture = profiles;
       expect(session.needsProfileSelection, isTrue);
       for (final profile in profiles) {
-        expect(await session.selectProfile(profile), isNull);
+        expect(
+          await session
+              .selectProfile(profile)
+              .timeout(const Duration(seconds: 2)),
+          isNull,
+        );
         expect(session.needsProfileSelection, isFalse);
         expect(session.schoolIdHeader, profile.schoolId);
         expect(session.actorIdHeader, profile.actorId);
       }
-      expect(grantSchools, ['north', 'south']);
+      expect(profileReads, 2);
+      expect(await session.refreshYearGrants(), isNull);
+      expect(profileReads, 2);
+      expect(grantSchools, ['north', 'south', 'south']);
+      expect(push.registrations, 2);
+      expect(push.pending.isCompleted, isFalse);
+      push.pending.complete();
       expect(
         (await SharedPreferences.getInstance()).getString(
           'edaya_selected_school_id',

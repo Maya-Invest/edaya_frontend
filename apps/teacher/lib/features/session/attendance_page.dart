@@ -19,7 +19,7 @@ LiveSessionController putLiveSessionController(
   return scope.put(
     () => LiveSessionController(
       sessionId: sessionId,
-      calendar: scope.find<LiveCalendarController>()..start(),
+      calendar: scope.find<LiveCalendarController>(),
       academicYear: scope.find<AcademicYearController>(),
       schoolClient: scope.find<SchoolClientFactory>(),
       outboxStore: scope.find<TeacherOutboxStore>(),

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_guardian_v2/features/scolarite/period_results_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:levit_flutter/levit_testing.dart';
 
 class _Transport implements Transport {
   _Transport(this.respond);
@@ -20,15 +23,51 @@ class _Transport implements Transport {
 }
 
 void main() {
-  PeriodResultsController controller(_Transport transport) =>
-      PeriodResultsController(
+  PeriodResultsController controller(_Transport transport) {
+    final scope = LevitTestScope();
+    addTearDown(scope.close);
+    return scope.put(
+      () => PeriodResultsController(
         client: createSchoolClient(transport),
         studentId: 'pupil',
         yearId: 'year',
         initialPeriod: 'period',
         subjectId: 'subject',
         focusMarkId: 'third',
-      );
+      ),
+    );
+  }
+
+  test('the first period cannot replace a newer selection on return', () async {
+    final scope = LevitTestScope();
+    addTearDown(scope.close);
+    final old = Completer<Map<String, dynamic>>();
+    var count = 0;
+    final c = scope.put(
+      () => PeriodResultsController(
+        studentId: 'pupil',
+        yearId: 'year',
+        initialPeriod: 'a',
+        periodLoader: () async => [
+          {'id': 'a'},
+          {'id': 'b'},
+        ],
+        resultLoader: (period) async {
+          if (count++ == 0) return old.future;
+          return {'periodId': period};
+        },
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(count, 1);
+    await c.select('b');
+    await c.select('a');
+    old.completeError(StateError('stale'));
+    await c.initialized;
+    expect(c.result.value?['periodId'], 'a');
+    expect(c.failed.value, isFalse);
+    expect(c.loading.value, isFalse);
+  });
 
   final first = {
     'academicYearId': 'year',
@@ -66,7 +105,7 @@ void main() {
         };
       });
       final c = controller(transport);
-      await c.initialize();
+      await c.initialized;
       expect(transport.paths.length, 1);
       expect(c.marks.map((m) => m['id']), ['first', 'third']);
       await c.loadMore();
@@ -98,7 +137,7 @@ void main() {
         throw StateError(uri.path);
       });
       final c = controller(transport);
-      await c.initialize();
+      await c.initialized;
       expect(c.failed.value, isFalse);
       expect(c.result.value!['periodName'], 'Term');
       expect(transport.paths.length, 3);
@@ -113,7 +152,7 @@ void main() {
       return first;
     });
     final c = controller(transport);
-    await c.initialize();
+    await c.initialized;
     await c.loadMore();
     expect(c.failed.value, isTrue);
     expect(c.marks, isEmpty);

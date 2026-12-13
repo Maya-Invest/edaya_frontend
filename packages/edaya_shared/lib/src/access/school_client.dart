@@ -61,18 +61,23 @@ api.SchoolClient createEdayaSchoolClient(
 }
 
 /// Registers a [SchoolClientFactory] that resolves the academic-year header at
-/// call time.
+/// call time. Bind child scopes to their original selection so even a client
+/// created late by an old callback cannot adopt a newer workspace.
 void registerSchoolClientFactory(
   LevitScope scope, {
   required String? Function() getAcademicYearId,
+  bool bindToWorkspace = false,
   String? Function()? getActorKind,
   String? Function()? getActorId,
   String? Function()? getSchoolId,
   api.Transport Function(api.Transport)? decorateTransport,
 }) {
+  final bound = bindToWorkspace
+      ? scope.findOrNull<WorkspaceContext>()?.capture()
+      : null;
   scope.put<SchoolClientFactory>(
     () => () {
-      final current = scope.findOrNull<WorkspaceContext>()?.capture();
+      final current = bound ?? scope.findOrNull<WorkspaceContext>()?.capture();
       final year = getAcademicYearId();
       final kind = getActorKind?.call();
       final actor = getActorId?.call();

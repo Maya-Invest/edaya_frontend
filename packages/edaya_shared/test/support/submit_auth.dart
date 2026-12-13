@@ -27,12 +27,19 @@ Future<void> submitAuth(WidgetTester tester) async {
       final verifying = controller?.mode.value == LoginMode.verifyOtp;
       await tester.tap(submit);
       if (verifying && controller != null) {
-        await tester.pump();
+        // Live API tests use real I/O. Let sign-in finish initializing the
+        // session before advancing the frame that disposes the login route.
+        const interval = Duration(milliseconds: 100);
         while (!controller.isClosed &&
             controller.isBusy.value &&
             DateTime.now().isBefore(deadline)) {
-          await tester.pump(const Duration(milliseconds: 100));
+          if (tester.binding is LiveTestWidgetsFlutterBinding) {
+            await Future<void>.delayed(interval);
+          } else {
+            await tester.pump(interval);
+          }
         }
+        await tester.pump();
         if (!controller.isClosed &&
             controller.mode.value == LoginMode.register) {
           expect(controller.registrationEligible.value, isTrue);

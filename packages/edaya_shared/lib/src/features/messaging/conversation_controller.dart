@@ -24,11 +24,11 @@ class ConversationController extends LevitController with LevitTimeMixin {
   final AppSessionController session;
   final SchoolClientFactory client;
   final String? conversationId;
-  final _rows = LxVar<List<Map<String, dynamic>>>(const []);
+  final _rows = LxVar<List<Map<String, dynamic>>>(const [], isSensitive: true);
   late final rows = _rows.asReadable;
-  final _detail = LxVar<Map<String, dynamic>?>(null);
+  final _detail = LxVar<Map<String, dynamic>?>(null, isSensitive: true);
   late final detail = _detail.asReadable;
-  final _error = LxVar('');
+  final _error = LxVar('', isSensitive: true);
   late final error = _error.asReadable;
   final _busy = LxVar(false);
   late final busy = _busy.asReadable;
@@ -41,7 +41,7 @@ class ConversationController extends LevitController with LevitTimeMixin {
   final _hasMoreRows = LxVar(false);
   late final hasMoreRows = _hasMoreRows.asReadable;
   int _nextOffset = 0;
-  final _identity = LxVar('');
+  final _identity = LxVar('', isSensitive: true);
   late final identity = _identity.asReadable;
   bool visible;
   bool foreground = true;
@@ -62,16 +62,18 @@ class ConversationController extends LevitController with LevitTimeMixin {
     void changed() {
       if (identity.value != sessionKey) {
         _generation++;
-        _busy.value = false;
-        _sending.value = false;
-        _rows.value = const [];
-        _detail.value = null;
-        _unreadCount.value = 0;
-        _total.value = 0;
-        _hasMoreRows.value = false;
-        _nextOffset = 0;
-        _error.value = '';
-        _identity.value = sessionKey;
+        Levit.batch(() {
+          _busy.value = false;
+          _sending.value = false;
+          _rows.value = const [];
+          _detail.value = null;
+          _unreadCount.value = 0;
+          _total.value = 0;
+          _hasMoreRows.value = false;
+          _nextOffset = 0;
+          _error.value = '';
+          _identity.value = sessionKey;
+        });
         _retryDigest = null;
         _retryId = null;
         if (visible && foreground) unawaited(refresh());
@@ -127,7 +129,8 @@ class ConversationController extends LevitController with LevitTimeMixin {
             more && existingMessages != null && existingMessages.isNotEmpty
             ? (existingMessages.first as Map)['sequence']
             : null;
-        final response = await client().runQuery('get-conversation', {
+        final captured = client();
+        final response = await captured.runQuery('get-conversation', {
           'conversationId': id,
           'beforeSequence': ?before,
           'limit': 50,
@@ -159,7 +162,7 @@ class ConversationController extends LevitController with LevitTimeMixin {
             foreground &&
             messages.isNotEmpty &&
             (response['conversation'] as Map)['unread'] == true) {
-          await client().runCommand('mark-conversation-read', {
+          await captured.runCommand('mark-conversation-read', {
             'conversationId': id,
             'throughSequence': (messages.last as Map)['sequence'],
           });
@@ -222,7 +225,7 @@ class ConversationController extends LevitController with LevitTimeMixin {
   Future<Map<String, dynamic>> recipients(String? studentId) => client()
       .runQuery('list-conversation-recipients', {'studentId': ?studentId});
   Future<String?> send(Map<String, dynamic> input, {bool start = false}) async {
-    if (sending.value) return null;
+    if (_closed || sending.value) return null;
     final key = sessionKey;
     final digest = jsonEncode(input);
     if (_retryDigest != digest) {

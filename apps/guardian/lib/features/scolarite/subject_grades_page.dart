@@ -18,6 +18,9 @@ class SubjectGradesPage extends LScopedView<PeriodResultsController> {
   final String periodId, subject;
   final String? expandedMark;
   @override
+  List<Object?> get args => [periodId, subject, expandedMark];
+
+  @override
   void onConfigureScope(LevitScope scope) => scope.put<PeriodResultsController>(
     () => periodResultsFor(
       scope,

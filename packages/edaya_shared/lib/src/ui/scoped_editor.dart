@@ -10,7 +10,7 @@ import '../access/workspace_context.dart';
 class EditorController<D> extends LevitController with LevitTasksMixin {
   EditorController(D initial, {bool Function()? current})
     : _current = current,
-      _draft = LxVar(initial);
+      _draft = LxVar(initial, isSensitive: true);
   final bool Function()? _current;
   bool get isCurrent =>
       !isClosed && scope?.isClosing != true && (_current?.call() ?? true);

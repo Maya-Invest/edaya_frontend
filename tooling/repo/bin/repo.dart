@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:edaya_repo/src/runtime.dart';
 import 'package:edaya_repo/src/client.dart';
 import 'package:edaya_repo/src/integration.dart';
+import 'package:edaya_repo/src/rust_worker.dart';
 import 'package:edaya_repo/src/brand.dart';
 import 'package:edaya_repo/src/android.dart';
 import 'package:edaya_repo/src/pipeline.dart';
@@ -13,6 +14,8 @@ import 'package:edaya_repo/src/smoke.dart';
 const commandHelp = '''Usage: dart run edaya_repo:repo <command>
 check                       Prepared client and brand integrity
  test unit|tooling|integration [api|guardian_v2|teacher_v2]
+ test rust [api|guardian_v2|teacher_v2]
+ test rust-benchmark
  build staging|production   Signed APK/AAB artifacts
  generate client [staging|production] [--ref REF | --backend-root PATH]
  generate brand|gallery|assets|commands|reviewed-brand-baseline
@@ -28,6 +31,16 @@ Future<void> execute(List<String> args) async {
   final group = args.first,
       name = args.length > 1 ? args[1] : null,
       rest = args.skip(2).toList();
+  if (group == 'test' && (name == 'rust' || name == 'rust-benchmark')) {
+    if (rest.length > 1 || (name == 'rust-benchmark' && rest.isNotEmpty)) {
+      throw ArgumentError('Unexpected Rust test arguments');
+    }
+    await rustWorker(
+      suite: rest.firstOrNull,
+      benchmark: name == 'rust-benchmark',
+    );
+    return;
+  }
   if (group == 'ci') {
     if ([
           'verify',

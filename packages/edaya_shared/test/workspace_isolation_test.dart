@@ -1,5 +1,7 @@
 import 'package:edaya_shared/src/features/settings/app_settings_models.dart';
 import 'dart:async';
+import 'package:edaya_auth/edaya_auth.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
@@ -46,6 +48,67 @@ class _Cleanup extends LevitController {
 }
 
 void main() {
+  testWidgets(
+    'a child factory opens active demo documents and rejects stale clients',
+    (tester) async {
+      final scope = LevitTestScope();
+      final identity = LxVar('pupil-a/year-a');
+      addTearDown(identity.close);
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
+        ],
+      );
+      addTearDown(router.dispose);
+      scope.put(() => router);
+      scope.put<AuthClient>(() => DemoAuthClient(_Demo()));
+      scope.put(() => WorkspaceContext(() => identity.value));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      try {
+        for (final next in ['pupil-b/year-a', 'pupil-a/year-b', 'signed-out']) {
+          final child = scope.scope.createScope('child-$next');
+          registerSchoolClientFactory(
+            child,
+            getAcademicYearId: () => 'year-a',
+            bindToWorkspace: true,
+          );
+          final create = child.find<SchoolClientFactory>();
+          final active = create() as DemoSchoolClient;
+          final document = active.openDocument!(
+            'invoice-demo-amina',
+            'Active invoice',
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Active invoice'), findsOneWidget);
+          router.pop();
+          await tester.pumpAndSettle();
+          await document;
+          identity.value = next;
+          identity.value = 'pupil-a/year-a';
+          await active.openDocument!('invoice-demo-amina', 'Stale invoice');
+          await tester.pump();
+          expect(find.text('Stale invoice'), findsNothing);
+          for (final stale in [active, create()]) {
+            await expectLater(
+              stale.runQuery('get-conversation', {}),
+              throwsA(isA<StaleWorkspace>()),
+            );
+          }
+        }
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await scope.close();
+      }
+    },
+  );
+
   for (final failed in [false, true]) {
     test(
       'a round trip between workspaces invalidates a late ${failed ? "failure" : "success"}',

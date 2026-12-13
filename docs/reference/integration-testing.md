@@ -39,3 +39,9 @@ Coverage limits: actual WhatsApp/SMS/email delivery, push delivery, camera, nati
 CI backend selection, credentials, required gates and evidence handling are described in [ci-setup.md](./ci-setup.md). All matrix jobs use one resolved backend SHA and matching release contracts.
 
 `teacher.account.signature` draws a signature through the production editor, saves it using real private upload commands, verifies the teacher's stored attachment, replaces it with a new attachment and confirms removal. Unit/widget tests additionally cover alpha/proportions, rectangular cropping, invalid images, undo/clear/cancel, interrupted PUTs, failed completion/removal, receipt reuse and profile/sign-out races. Native gallery/camera selection and permission dialogs remain device validation; the editor and controller run in the Flutter test harness.
+
+## Authenticated startup
+
+Run `dart run melos run verify` and `dart run edaya_repo:repo ci integration` for the isolated API, Guardian and Teacher checks. The session tests exercise background push setup, registration retries, account transitions and notification navigation. The integration stack uses disposable accounts.
+
+Measure cold starts separately on dedicated test phones. Use the same OS, profile build mode, school and network for both revisions. Compare ten or more launches per app and OS from process start to the first usable authenticated screen. Record push readiness separately and exercise delayed APNs, denied permission, token changes, notification launches, year and profile changes, and logout during registration. Report the median and p95 for each device. A 20% median improvement requires device measurements.

@@ -22,7 +22,7 @@ class ReportCardController extends LevitController
   final bool downloadOnly;
   final SchoolClientFactory _schoolClient;
 
-  final _detail = LxVar<ReportCardDetail?>(null);
+  final _detail = LxVar<ReportCardDetail?>(null, isSensitive: true);
   late final detail = _detail.asReadable;
   final _errorMessage = LxVar('');
   late final errorMessage = _errorMessage.asReadable;

@@ -37,15 +37,19 @@ class DashboardController extends LevitController with LevitTimeMixin {
     required this.schoolId,
     this.timeZone = 'UTC',
     this.classGroupId,
+    this.useWorkspaceQuery = const bool.fromEnvironment(
+      'EDAYA_GUARDIAN_HOME_QUERY',
+    ),
   });
+  final bool useWorkspaceQuery;
   final SchoolClient client;
   final String studentId, yearId, schoolId, timeZone;
   final String? classGroupId;
   final _sessions = LxVar<List<CalendarSession>?>(null);
   late final sessions = _sessions.asReadable;
-  final _attendance = LxVar<Map<String, String>>({});
+  final _attendance = LxVar<Map<String, String>>({}, isSensitive: true);
   late final attendance = _attendance.asReadable;
-  final _highlights = LxVar<Map<String, Object?>>({});
+  final _highlights = LxVar<Map<String, Object?>>({}, isSensitive: true);
   late final highlights = _highlights.asReadable;
   final _errors = LxVar<Set<String>>({});
   late final errors = _errors.asReadable;
@@ -110,13 +114,26 @@ class DashboardController extends LevitController with LevitTimeMixin {
     final day =
         '${clock.year.toString().padLeft(4, '0')}-${clock.month.toString().padLeft(2, '0')}-${clock.day.toString().padLeft(2, '0')}';
     bool current() => !isClosed && _visible && generation == _generation;
+    final selection = {
+      'studentId': studentId,
+      'academicYearId': yearId,
+      'day': day,
+      if (classGroupId != null) 'classGroupId': classGroupId,
+    };
+    final home = useWorkspaceQuery && !SchoolClock.of(scope).demo
+        ? client
+              .getGuardianHome(selection, abortTrigger: cancel.future)
+              .timeout(const Duration(seconds: 30))
+        : null;
     Future<void> schedule() async {
       try {
-        final events = await fetchStudentTimetableOccurrences(
-          client,
-          studentId,
-          range: PlanningDateRange(startDate: day, endDate: day),
-        ).timeout(const Duration(seconds: 30));
+        final events = home != null
+            ? studentTimetableOccurrences((await home)['events'] as List)
+            : await fetchStudentTimetableOccurrences(
+                client,
+                studentId,
+                range: PlanningDateRange(startDate: day, endDate: day),
+              ).timeout(const Duration(seconds: 30));
         if (!current()) return;
         _sessions.value = events
             .map(
@@ -152,14 +169,11 @@ class DashboardController extends LevitController with LevitTimeMixin {
 
     Future<void> cards() async {
       try {
-        final result = await client
-            .getGuardianHighlights({
-              'studentId': studentId,
-              'academicYearId': yearId,
-              'day': day,
-              if (classGroupId != null) 'classGroupId': classGroupId,
-            }, abortTrigger: cancel.future)
-            .timeout(const Duration(seconds: 30));
+        final result = home != null
+            ? (await home)['highlights'] as Map<String, dynamic>
+            : await client
+                  .getGuardianHighlights(selection, abortTrigger: cancel.future)
+                  .timeout(const Duration(seconds: 30));
         if (!current()) return;
         final values = Map<String, Object?>.from(result['cards'] as Map);
         if (values['dueDate'] is String) {

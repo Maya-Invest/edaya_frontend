@@ -252,6 +252,9 @@ class ConversationPage extends LScopedView<ConversationController> {
   const ConversationPage({super.key, required this.conversationId});
   final String conversationId;
   @override
+  List<Object?> get args => [conversationId];
+
+  @override
   void onConfigureScope(LevitScope scope) => scope.put<ConversationController>(
     () => ConversationController(
       session: scope.find<AppSessionController>(),
@@ -262,6 +265,10 @@ class ConversationPage extends LScopedView<ConversationController> {
   );
   @override
   Widget buildView(BuildContext context, ConversationController controller) {
+    final identity = controller.identity.value;
+    final viewer = controller.session.grants.value;
+    final error = controller.error.value;
+    final busy = controller.busy.value;
     final data = controller.detail.value;
     final row = data?['conversation'] as Map?;
     final messages = data?['messages'] as List? ?? const [];
@@ -285,7 +292,7 @@ class ConversationPage extends LScopedView<ConversationController> {
           builder: (context, bounds) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (controller.busy.value) const LinearProgressIndicator(),
+              if (busy) const LinearProgressIndicator(),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: controller.refresh,
@@ -313,14 +320,15 @@ class ConversationPage extends LScopedView<ConversationController> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
-                      if (controller.error.value.isNotEmpty)
+                      if (error.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Text(
-                            controller.error.value == 'CONVERSATION_CHANGED'
-                                ? context.tr.messagingChanged
-                                : context.tr.messagingFailed,
-                          ),
+                          child: Text(switch (error) {
+                            'CONVERSATION_CHANGED' =>
+                              context.tr.messagingChanged,
+                            'SEND_FAILED' => context.tr.messagingFailed,
+                            _ => context.tr.messagingUnavailable,
+                          }),
                         ),
                       if (data?['hasMore'] == true)
                         TextButton(
@@ -333,8 +341,8 @@ class ConversationPage extends LScopedView<ConversationController> {
                           outgoing: isOutgoingConversationMessage(
                             authorKind: message['authorKind'] as String,
                             authorId: message['authorId'] as String? ?? '',
-                            viewerKind: controller.session.grants.value?.kind,
-                            viewerId: controller.session.grants.value?.actorId,
+                            viewerKind: viewer?.kind,
+                            viewerId: viewer?.actorId,
                           ),
                           author:
                               '${message['authorKind'] == 'staff' ? '${context.tr.messagingSchoolAuthor} · ' : ''}${message['authorName']}',
@@ -352,9 +360,7 @@ class ConversationPage extends LScopedView<ConversationController> {
                   constraints: BoxConstraints(maxHeight: bounds.maxHeight * .8),
                   child: SingleChildScrollView(
                     child: _ReplyComposer(
-                      key: ValueKey(
-                        '${controller.identity.value}|$conversationId',
-                      ),
+                      key: ValueKey((identity, conversationId)),
                       controller: controller,
                       version: (row['version'] as num).toInt(),
                     ),
@@ -395,53 +401,55 @@ class _ReplyComposerState extends State<_ReplyComposer> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        spacing: 12,
-        children: [
-          TextField(
-            controller: text,
-            onChanged: (value) {
-              if (draftVersion == null && value.trim().isNotEmpty) {
-                draftVersion = widget.version;
-              }
-            },
-            enabled: !widget.controller.sending.value,
-            minLines: 2,
-            maxLines: 5,
-            maxLength: 10000,
-            decoration: InputDecoration(labelText: context.tr.messagingReply),
-          ),
-          FilledButton(
-            onPressed: widget.controller.sending.value
-                ? null
-                : () async {
-                    if (text.text.trim().isEmpty) return;
-                    final id = await widget.controller.send({
-                      'conversationId': widget.controller.conversationId,
-                      'expectedVersion': draftVersion ?? widget.version,
-                      'body': text.text.trim(),
-                    });
-                    if (id != null && mounted) {
-                      text.clear();
-                      draftVersion = null;
-                    } else if (mounted &&
-                        widget.controller.error.value ==
-                            'CONVERSATION_CHANGED') {
-                      draftVersion =
-                          ((widget.controller.detail.value?['conversation']
-                                      as Map?)?['version']
-                                  as num?)
-                              ?.toInt() ??
-                          widget.version;
-                    }
-                  },
-            child: Text(context.tr.messagingSend),
-          ),
-        ],
+  Widget build(BuildContext context) => LWatch(
+    () => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          spacing: 12,
+          children: [
+            TextField(
+              controller: text,
+              onChanged: (value) {
+                if (draftVersion == null && value.trim().isNotEmpty) {
+                  draftVersion = widget.version;
+                }
+              },
+              enabled: !widget.controller.sending.value,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: 10000,
+              decoration: InputDecoration(labelText: context.tr.messagingReply),
+            ),
+            FilledButton(
+              onPressed: widget.controller.sending.value
+                  ? null
+                  : () async {
+                      if (text.text.trim().isEmpty) return;
+                      final id = await widget.controller.send({
+                        'conversationId': widget.controller.conversationId,
+                        'expectedVersion': draftVersion ?? widget.version,
+                        'body': text.text.trim(),
+                      });
+                      if (id != null && mounted) {
+                        text.clear();
+                        draftVersion = null;
+                      } else if (mounted &&
+                          widget.controller.error.value ==
+                              'CONVERSATION_CHANGED') {
+                        draftVersion =
+                            ((widget.controller.detail.value?['conversation']
+                                        as Map?)?['version']
+                                    as num?)
+                                ?.toInt() ??
+                            widget.version;
+                      }
+                    },
+              child: Text(context.tr.messagingSend),
+            ),
+          ],
+        ),
       ),
     ),
   );
