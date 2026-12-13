@@ -198,8 +198,15 @@ Future<void> main() async {
       await mount(tester);
       await until(tester, find.byKey(const Key('auth-identifier')));
       scope.find<GoRouter>().go('/invite/teacher/$teacherToken');
-      await until(tester, find.byKey(const Key('auth-submit')));
       await waitForRouteExit(tester, find.byType(teacher.LoginPage));
+      // The outgoing login form also has an auth-submit button.
+      await until(
+        tester,
+        find.descendant(
+          of: find.byType(InvitationPage),
+          matching: find.byKey(const Key('auth-submit')),
+        ),
+      );
       final pending = scope.find<PendingInvitationStore>();
       final claim = pending.review!['claim'];
       expect(pending.review!['action'], 'sign_in');

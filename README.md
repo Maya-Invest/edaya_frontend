@@ -280,6 +280,15 @@ melos exec --scope=edaya_api_client -- flutter test
 melos exec --scope=edaya_auth -- flutter test
 ```
 
+### Local Rust Worker
+
+Prepare the generated mobile client and install the Worker tools in a sibling `edaya_backend_rust` checkout. Set `EDAYA_RUST_ROOT` to use a different checkout. The schema fingerprint must match the prepared client.
+
+- `dart run edaya_repo:repo test rust` runs API, Guardian and Teacher integrations with a fresh demo Worker for each suite. Append `api`, `guardian_v2` or `teacher_v2` to run one suite.
+- `dart run edaya_repo:repo test rust-benchmark` measures Teacher and Guardian requests through the Dart client. Set `MOBILE_SAMPLES` to change the default of 40 rounds. Results go to `.ci-evidence/rust-mobile.json`.
+
+Both commands build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1` to reuse a matching `cargo xtask build fixtures` output.
+
 ### Live API integration tests
 
 Shared integration tests live in `tooling/integration_tests`. They use `edaya_auth` + `edaya_api_client` against a running API (local seed or staging).

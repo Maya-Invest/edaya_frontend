@@ -61,8 +61,9 @@ class _TimetableTransport extends SwitchableTransport {
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
     if (request.url.path.endsWith('/get-teacher-timetable')) {
-      if (offline)
+      if (offline) {
         throw ClientException('Test timetable read unavailable', request.url);
+      }
       final gate = holdNext;
       if (gate != null) {
         holdNext = null;
@@ -207,8 +208,9 @@ Future<void> enterAllMarks(
     final scroll = find
         .descendant(of: pane, matching: find.byType(Scrollable))
         .first;
-    if (!tester.any(input))
+    if (!tester.any(input)) {
       await tester.scrollUntilVisible(input, 140, scrollable: scroll);
+    }
     await tester.ensureVisible(input);
     await tester.enterText(input, score);
     await tester.pump();
@@ -958,13 +960,15 @@ Future<void> main() async {
           'Chapitre terminé pendant cette séance',
         );
         await until(tester, checkbox);
-        if (tester.widget<CheckboxListTile>(checkbox).value != completed)
+        if (tester.widget<CheckboxListTile>(checkbox).value != completed) {
           await tester.tap(checkbox);
-        if (locked)
+        }
+        if (locked) {
           await tester.enterText(
             field('Motif de la correction'),
             'Ajustement du chapitre',
           );
+        }
         final save = find.widgetWithText(
           FilledButton,
           locked ? 'Demander une correction' : 'Enregistrer',
@@ -1716,6 +1720,14 @@ Future<void> main() async {
         tester,
         () async => outbox.summary.value.pendingCount,
         (count) => count == 0,
+      );
+      // The write can be visible before the controller finishes reloading.
+      // Keep the scope alive until the submission is reflected in the UI.
+      await until(
+        tester,
+        find.byWidgetPredicate(
+          (w) => w is RollCall && w.submitted && !w.busy && !w.pending,
+        ),
       );
       expect(saved.every((row) => row['status'] == 'present'), isTrue);
       expect(

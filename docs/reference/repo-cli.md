@@ -31,6 +31,8 @@ Brand tokens, galleries, design review, keystore setup and SVG/native icon gener
 Usage: dart run edaya_repo:repo <command>
 check                       Prepared client and brand integrity
  test unit|tooling|integration [api|guardian_v2|teacher_v2]
+ test rust [api|guardian_v2|teacher_v2]
+ test rust-benchmark
  build staging|production   Signed APK/AAB artifacts
  generate client [staging|production] [--ref REF | --backend-root PATH]
  generate brand|gallery|assets|commands|reviewed-brand-baseline
