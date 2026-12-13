@@ -281,14 +281,18 @@ GoRouter createRouter({
           guardianRoute(
             path: '/grade/:id',
             builder: (context, state) => LegacyResultLink(
+              key: ValueKey(state.matchedLocation),
               id: state.pathParameters['id']!,
               report: false,
             ),
           ),
           guardianRoute(
             path: '/report-card/:id',
-            builder: (context, state) =>
-                LegacyResultLink(id: state.pathParameters['id']!, report: true),
+            builder: (context, state) => LegacyResultLink(
+              key: ValueKey(state.matchedLocation),
+              id: state.pathParameters['id']!,
+              report: true,
+            ),
           ),
           guardianRoute(
             path: '/fees',

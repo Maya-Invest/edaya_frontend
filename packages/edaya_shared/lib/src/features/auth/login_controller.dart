@@ -50,9 +50,9 @@ class LoginController extends LevitController with LevitReactiveTasksMixin {
   final AuthClient _authClient;
   final AppSessionController _session;
   final Future<void> Function() _onSignInSuccess;
-  final _email = LxVar('');
+  final _email = LxVar('', isSensitive: true);
   late final email = _email.asReadable;
-  final _otp = LxVar('');
+  final _otp = LxVar('', isSensitive: true);
   late final otp = _otp.asReadable;
   void changeOtp(String next) => _otp.value = next;
   final otpText = TextEditingController();
@@ -68,9 +68,9 @@ class LoginController extends LevitController with LevitReactiveTasksMixin {
     otpText.text = value;
   }
 
-  final _enrollmentSecret = LxVar('');
+  final _enrollmentSecret = LxVar('', isSensitive: true);
   late final enrollmentSecret = _enrollmentSecret.asReadable;
-  final _recoveryCodes = LxVar<List<String>>([]);
+  final _recoveryCodes = LxVar<List<String>>([], isSensitive: true);
   late final recoveryCodes = _recoveryCodes.asReadable;
   AuthUser? _completedUser;
   final _terms = LxVar<AuthTerms?>(null);
@@ -140,7 +140,7 @@ class LoginController extends LevitController with LevitReactiveTasksMixin {
     }
   }
 
-  final _errorMessage = LxVar('');
+  final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
   final _mode = LxVar(LoginMode.enterEmail);
   late final mode = _mode.asReadable;

@@ -99,11 +99,14 @@ class LiveSessionController extends LevitController
 
   final _session = LxVar<TeacherSession?>(null);
   late final session = _session.asReadable;
-  final _students = LxVar<List<LiveSessionStudent>>(const []);
+  final _students = LxVar<List<LiveSessionStudent>>(
+    const [],
+    isSensitive: true,
+  );
   late final students = _students.asReadable;
   final _subjectMatters = LxVar<List<SessionSubjectMatterOption>>(const []);
   late final subjectMatters = _subjectMatters.asReadable;
-  final _errorMessage = LxVar('');
+  final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
   final _saveMessage = LxVar('');
   late final saveMessage = _saveMessage.asReadable;
@@ -125,6 +128,16 @@ class LiveSessionController extends LevitController
   Map<String, dynamic>? _logbookCorrection;
   final Map<String, String?> _chapterNotes = {};
   final Map<String, bool> _sessionProgress = {};
+
+  @override
+  Future<void> onBeforeClose() async {
+    try {
+      await super.onBeforeClose();
+    } finally {
+      // Drafts already accepted by the editor must reach local storage.
+      await _draftWrite;
+    }
+  }
 
   @override
   Future<void> onClose() async {
@@ -520,11 +533,14 @@ class LiveSessionController extends LevitController
   late final draftPending = _draftPending.asReadable;
   final _draftConflict = LxVar(false);
   late final draftConflict = _draftConflict.asReadable;
-  final _logbookDrafts = LxVar<Map<String, LogbookEdit>>({});
+  final _logbookDrafts = LxVar<Map<String, LogbookEdit>>({}, isSensitive: true);
   late final logbookDrafts = _logbookDrafts.asReadable;
-  final _officialLogbook = LxVar<StructuredLogbookContent?>(null);
+  final _officialLogbook = LxVar<StructuredLogbookContent?>(
+    null,
+    isSensitive: true,
+  );
   late final officialLogbook = _officialLogbook.asReadable;
-  final _pendingLogbook = LxVar<Map<String, dynamic>?>(null);
+  final _pendingLogbook = LxVar<Map<String, dynamic>?>(null, isSensitive: true);
   late final pendingLogbook = _pendingLogbook.asReadable;
   DateTime schoolTime(DateTime instant) =>
       _teacherContext?.schoolTime(instant) ?? instant.toLocal();
@@ -590,6 +606,7 @@ class LiveSessionController extends LevitController
       TeacherOutboxKind.attendance,
       'attendance-call-${current.id}',
     );
+    if (workspaceExpired) return false;
     _draftPending.value = result == null;
     _draftConflict.value = false;
     if (result != null) {
@@ -599,6 +616,7 @@ class LiveSessionController extends LevitController
     final queued = (await _outboxStore.listPending())
         .where((entry) => entry.id == 'attendance-call-$sessionId')
         .firstOrNull;
+    if (workspaceExpired) return false;
     if (queued != null && teacherOutboxEntryIsReplayable(queued)) return true;
     _students.value = previous;
     _draftConflict.value = true;
@@ -623,56 +641,67 @@ class LiveSessionController extends LevitController
       remaining.first.studentId,
       AttendanceStatus.present,
     );
-    if (!saved) _students.value = previous;
+    if (!workspaceExpired && !saved) _students.value = previous;
   }
 
   Future<void> completeAttendance() async {
-    await draftWrites.settled;
-    if (attendanceSubmitted.value) return;
-    if (takesDailyAttendanceOnly) {
-      _saveMessage.value = systemL10n().attendanceDailyClassOnly;
-      return;
-    }
-    if (!attendanceComplete) {
-      _saveMessage.value = systemL10n().attendanceIncomplete;
-      return;
-    }
-    if (replay != null) {
-      await replay!.syncPending(attendanceOnly: true);
-    } else {
-      await syncPendingOutbox();
-    }
-    final pending = await _outboxStore.listPending();
-    if (pending.any((entry) => entry.id == 'attendance-call-$sessionId')) {
-      _saveMessage.value = systemL10n().attendanceSubmitNeedsSync;
-      return;
-    }
-    try {
-      final client = _schoolClient();
-      final call = await client.runQuery(AttendanceCallCommands.getCall, {
-        'occurrence': lessonAttendanceOccurrence(sessionId),
-      });
-      if (call['submitted'] == true) {
+    if (workspaceExpired || attendanceSubmitted.value) return;
+    await runJoin('complete-attendance', (task) async {
+      bool current() => !workspaceExpired && !task.isCancelled;
+      if (!current()) return;
+      try {
+        final client = _schoolClient();
+        await draftWrites.settled;
+        if (!current()) return;
+        if (attendanceSubmitted.value) return;
+        if (takesDailyAttendanceOnly) {
+          _saveMessage.value = systemL10n().attendanceDailyClassOnly;
+          return;
+        }
+        if (!attendanceComplete) {
+          _saveMessage.value = systemL10n().attendanceIncomplete;
+          return;
+        }
+        if (replay != null) {
+          await replay!.syncPending(attendanceOnly: true);
+        } else {
+          await syncPendingOutbox(capturedClient: client);
+        }
+        if (!current()) return;
+        final pending = await _outboxStore.listPending();
+        if (!current()) return;
+        if (pending.any((entry) => entry.id == 'attendance-call-$sessionId')) {
+          _saveMessage.value = systemL10n().attendanceSubmitNeedsSync;
+          return;
+        }
+        final call = await client.runQuery(AttendanceCallCommands.getCall, {
+          'occurrence': lessonAttendanceOccurrence(sessionId),
+        });
+        if (!current()) return;
+        if (call['submitted'] == true) {
+          _attendanceSubmitted.value = true;
+          return;
+        }
+        if (call['version'] != _attendanceVersion) {
+          await load();
+          if (!current()) return;
+          _saveMessage.value = systemL10n().rollRegisterChanged;
+          return;
+        }
+        final result = await client.runCommand(AttendanceCallCommands.submit, {
+          'requestId': newSchoolRequestId(),
+          'expectedVersion': call['version'],
+          'occurrence': lessonAttendanceOccurrence(sessionId),
+          'entries': [],
+        });
+        if (!current()) return;
+        _attendanceVersion = (result['version'] as num).toInt();
         _attendanceSubmitted.value = true;
-        return;
-      }
-      if (call['version'] != _attendanceVersion) {
         await load();
-        _saveMessage.value = systemL10n().rollRegisterChanged;
-        return;
+      } on Object {
+        if (current()) _saveMessage.value = systemL10n().attendanceSubmitFailed;
       }
-      final result = await client.runCommand(AttendanceCallCommands.submit, {
-        'requestId': newSchoolRequestId(),
-        'expectedVersion': call['version'],
-        'occurrence': lessonAttendanceOccurrence(sessionId),
-        'entries': [],
-      });
-      _attendanceVersion = (result['version'] as num).toInt();
-      _attendanceSubmitted.value = true;
-      await load();
-    } on Object {
-      _saveMessage.value = systemL10n().attendanceSubmitFailed;
-    }
+    });
   }
 
   bool get arrivalWindowActive {
@@ -772,6 +801,7 @@ class LiveSessionController extends LevitController
       final result = await _schoolClient().runCommand(command, body);
       if (workspaceExpired) return null;
       await _outboxStore.remove(id);
+      if (workspaceExpired) return null;
       feedback.value = kind == TeacherOutboxKind.correction
           ? systemL10n().workflowCorrectionPending
           : '';
@@ -795,7 +825,10 @@ class LiveSessionController extends LevitController
               : TeacherOutboxState.conflict,
         ),
       );
-      _pendingOutboxCount.value = await _outboxStore.pendingCount();
+      if (workspaceExpired) return null;
+      final remaining = await _outboxStore.pendingCount();
+      if (workspaceExpired) return null;
+      _pendingOutboxCount.value = remaining;
       feedback.value = retryable
           ? systemL10n().attendanceSavedLocally
           : logbookSection == null
@@ -961,6 +994,7 @@ class LiveSessionController extends LevitController
       _persistDrafts({...logbookDrafts.value, edit.key: edit});
 
   Future<void> _persistDrafts(Map<String, LogbookEdit> drafts) {
+    if (workspaceExpired) return Future.value();
     _logbookDrafts.value = drafts;
     final context = _outboxContext?.call();
     final version = _logbookVersion;
@@ -1016,12 +1050,18 @@ class LiveSessionController extends LevitController
     await load();
   }
 
-  Future<int> syncPendingOutbox({bool skipManagedAttendance = false}) async {
+  Future<int> syncPendingOutbox({
+    bool skipManagedAttendance = false,
+    api.SchoolClient? capturedClient,
+  }) async {
+    if (workspaceExpired) return 0;
+    final client = capturedClient ?? _schoolClient();
     _outboxStore.bindContext(_outboxContext?.call());
     final pending = await _outboxStore.listPending();
     var syncedCount = 0;
-    final client = _schoolClient();
+    if (workspaceExpired) return 0;
     for (final entry in pending) {
+      if (workspaceExpired) return syncedCount;
       final body = entry.payload['body'] as Map?;
       // Bodies queued before the shared commands call it `anchor`.
       final anchor = (body?['occurrence'] ?? body?['anchor']) as Map?;
@@ -1054,9 +1094,11 @@ class LiveSessionController extends LevitController
       }
       try {
         await syncTeacherOutboxEntry(client, entry);
+        if (workspaceExpired) return syncedCount;
         await _outboxStore.remove(entry.id);
         syncedCount++;
       } on Object catch (error) {
+        if (workspaceExpired) return syncedCount;
         await _outboxStore.upsert(
           entry.copyWith(
             state: isRetryableTeacherWriteFailure(error)
@@ -1069,7 +1111,9 @@ class LiveSessionController extends LevitController
         );
       }
     }
-    _pendingOutboxCount.value = await _outboxStore.pendingCount();
+    if (workspaceExpired) return syncedCount;
+    final remaining = await _outboxStore.pendingCount();
+    if (!workspaceExpired) _pendingOutboxCount.value = remaining;
     return syncedCount;
   }
 

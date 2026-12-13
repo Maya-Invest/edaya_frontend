@@ -5,8 +5,8 @@ Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.i
 ## Inspect a demo with Levit
 
 Only the debug entry points in `apps/*/lib/main_inspect.dart` attach
-[DevTools](https://pub.dev/packages/levit_devtools/versions/0.1.0) and optional
-[MCP](https://pub.dev/packages/levit_mcp/versions/0.1.0) telemetry.
+[DevTools](https://pub.dev/packages/levit_devtools/versions/0.1.1) and optional
+[MCP](https://pub.dev/packages/levit_mcp/versions/0.1.1) telemetry.
 They start or resume the device's ordinary offline demo. Use synthetic data
 only, including photos and drafts. Leaving the demo stops inspection before
 erasing the demo and enabling live sign-in. Restart the inspection launch to

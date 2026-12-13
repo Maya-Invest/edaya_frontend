@@ -1,10 +1,7 @@
 import '../../design/workspace_layout.dart';
 import '../../design/components/surface_card.dart';
 import '../../design/spacing.dart';
-import 'dart:async';
-import 'package:edaya_api_client/edaya_api_client.dart'
-    show GeneratedSchoolClientQueries;
-import 'package:timezone/timezone.dart' as tz;
+import 'home_registers_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -22,86 +19,19 @@ class WorkspaceHome extends StatefulWidget {
   State<WorkspaceHome> createState() => _WorkspaceHomeState();
 }
 
-class _WorkspaceHomeDraft {
-  DateTime? wake;
-  String registerKey = '';
-  Future<List<({String id, String label, bool done})>>? registers;
-}
-
-class _WorkspaceHomeState
-    extends ScopedEditorState<WorkspaceHome, _WorkspaceHomeDraft>
-    with WidgetsBindingObserver {
-  @override
-  bool get boundToSelection => false;
-  @override
-  _WorkspaceHomeDraft createDraft() => _WorkspaceHomeDraft();
-
-  final _lessonList = GlobalKey();
-  Timer? timer;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        (mounted && editor.isCurrent) &&
-        prototypeIsLive(context)) {
-      draft.registerKey = '';
-      editor.edit((draft) {});
-    }
-  }
-
-  void atBoundary(DateTime now, DateTime at) {
-    if (at.isAtSameMomentAs(draft.wake ?? now)) return;
-    draft.wake = at;
-    timer?.cancel();
-    timer = Timer(at.difference(now) + const Duration(milliseconds: 50), () {
-      if (mounted && editor.isCurrent) {
-        editor.edit((draft) {});
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    timer?.cancel();
-    super.dispose();
-  }
-
-  Future<List<({String id, String label, bool done})>> loadRegisters(
-    SchoolClientFactory factory,
-    List<AssignedClass> classes,
-    DateTime day,
-  ) async {
-    final api = factory();
-    final result = <({String id, String label, bool done})>[];
-    for (final c in classes) {
-      final call = await api.getTeacherDailyAttendanceStatus({
-        'classGroupId': c.id,
-        'date': day.toIso8601String().substring(0, 10),
-      });
-      result.add((id: c.id, label: c.label, done: call['submitted'] == true));
-    }
-    return result;
-  }
+class _WorkspaceHomeState extends State<WorkspaceHome> {
+  // Retain the day and its lesson preview across phone/tablet layout changes.
+  final _dayKey = GlobalKey();
 
   Widget day(BuildContext context) {
     if (!prototypeIsLive(context)) return const SizedBox.shrink();
     final teacher = context.levit.find<TeacherContextController>();
-    final now = teacher.schoolTime(SchoolClock.of(LScope.of(context)).read());
+    final clock = SchoolClock.of(LScope.of(context));
+    final now = teacher.schoolTime(clock.read());
     final assignment = teacher.activeAssignment;
     final workspace = teacher.selection;
     final teacherId = teacher.teacherId.value;
     final currentClass = assignment?.classGroupId;
-    atBoundary(
-      now,
-      tz.TZDateTime(now.location, now.year, now.month, now.day + 1),
-    );
     final homerooms = teacher.assignedClasses.value
         .where(
           (c) =>
@@ -112,17 +42,13 @@ class _WorkspaceHomeState
               ),
         )
         .toList();
-    final key =
-        '${workspace?.schoolId}/${teacher.teacherId.value}/${workspace?.academicYearId}/${now.year}-${now.month}-${now.day}/${homerooms.map((c) => c.id).join(",")}';
-    if (key != draft.registerKey) {
-      draft.registerKey = key;
-      draft.registers = loadRegisters(
-        context.levit.find<SchoolClientFactory>(),
-        homerooms,
-        now,
-      );
-    }
+    final factory = context.levit.find<SchoolClientFactory>();
+    final revision = context.levit
+        .findOrNull<WorkspaceContext>()
+        ?.revision
+        .value;
     return Column(
+      key: _dayKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
@@ -133,13 +59,26 @@ class _WorkspaceHomeState
           ),
         ),
         const SizedBox(height: PrototypeSpacing.md),
-        ScopedResult(
-          key: ValueKey(draft.registerKey),
-          future: draft.registers!,
-          builder: (context, snapshot) {
+        LScopedView<HomeRegistersController>.put(
+          () => HomeRegistersController(
+            schoolNow: () => teacher.schoolTime(clock.read()),
+            read: (day) => readHomeRegisters(factory, homerooms, day),
+          ),
+          key: ValueKey((
+            revision,
+            workspace?.schoolId,
+            teacherId,
+            workspace?.academicYearId,
+            assignment?.id,
+            now.location.name,
+            homerooms.firstOrNull?.id,
+            homerooms.firstOrNull?.label,
+          )),
+          builder: (context, registers) {
+            final snapshot = registers.status.value;
             if (snapshot.hasError) {
               return TextButton(
-                onPressed: () => editor.edit((draft) => draft.registerKey = ''),
+                onPressed: registers.refresh,
                 child: Text(context.tr.retryLoadingAttendance),
               );
             }
@@ -183,8 +122,7 @@ class _WorkspaceHomeState
                       id = selected;
                     }
                     await context.push('/classes/$id/attendance');
-                    if (mounted && editor.isCurrent)
-                      editor.edit((draft) => draft.registerKey = '');
+                    if (context.mounted) await registers.refresh();
                   },
                   trailing: const Icon(Icons.chevron_right),
                 ),
@@ -193,29 +131,26 @@ class _WorkspaceHomeState
           },
         ),
         if (workspace != null && assignment != null && teacherId != null)
-          KeyedSubtree(
-            key: _lessonList,
-            child: HomeLessonList(
-              key: ValueKey((
-                workspace.schoolId,
-                workspace.academicYearId,
-                teacherId,
-                assignment.id,
-                now.location.name,
-              )),
-              classId: workspace.classGroupId,
-              subjectId: workspace.classSubjectId,
-              teacherId: teacherId,
-              classLabel: assignment.classLabel,
-              location: now.location,
-            ),
+          HomeLessonList(
+            key: ValueKey((
+              workspace.schoolId,
+              workspace.academicYearId,
+              teacherId,
+              assignment.id,
+              now.location.name,
+            )),
+            classId: workspace.classGroupId,
+            subjectId: workspace.classSubjectId,
+            teacherId: teacherId,
+            classLabel: assignment.classLabel,
+            location: now.location,
           ),
       ],
     );
   }
 
   @override
-  Widget buildEditor(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => LWatch(() {
       final live = prototypeIsLive(context);
       final tc = live ? context.levit.find<TeacherContextController>() : null;

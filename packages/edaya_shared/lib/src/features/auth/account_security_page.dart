@@ -14,9 +14,9 @@ class AccountSecurityController extends LevitController
   AccountSecurityController(this.auth, this.session);
   final AuthClient auth;
   final AppSessionController session;
-  final _identifiers = LxVar<List<Map<String, dynamic>>>([]);
+  final _identifiers = LxVar<List<Map<String, dynamic>>>([], isSensitive: true);
   late final identifiers = _identifiers.asReadable;
-  final _value = LxVar('');
+  final _value = LxVar('', isSensitive: true);
   late final value = _value.asReadable;
   void changeValue(String next) => _value.value = next;
   final _channel = LxVar('email');
@@ -24,7 +24,7 @@ class AccountSecurityController extends LevitController
   void changeChannel(String next) => _channel.value = next;
   String get selectedChannel =>
       delivery.phoneAvailable.value ? channel.value : 'email';
-  final _code = LxVar('');
+  final _code = LxVar('', isSensitive: true);
   late final code = _code.asReadable;
   void changeCode(String next) => _code.value = next;
   final codeText = TextEditingController();
@@ -40,7 +40,7 @@ class AccountSecurityController extends LevitController
   final _recoveryEligible = LxVar(false);
   late final recoveryEligible = _recoveryEligible.asReadable;
   void changeRecoveryEligible(bool next) => _recoveryEligible.value = next;
-  final _error = LxVar('');
+  final _error = LxVar('', isSensitive: true);
   late final error = _error.asReadable;
   final _totpEnabled = LxVar<bool?>(null);
   late final totpEnabled = _totpEnabled.asReadable;

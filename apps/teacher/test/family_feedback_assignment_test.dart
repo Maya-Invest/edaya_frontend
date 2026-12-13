@@ -76,6 +76,27 @@ class _Client extends Fake implements api.SchoolClient {
 
 void main() {
   test(
+    'closing feedback ignores a late failure and drains the request',
+    () async {
+      final scope = LevitTestScope();
+      final client = _Client();
+      final c = scope.put(
+        () => LiveFamilyFeedbackController(
+          session: _Session(),
+          schoolClient: () => client,
+          teacherContext: _Assignments(),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final closing = scope.close();
+      await Future<void>.delayed(Duration.zero);
+      client.requests['first']!.completeError(StateError('late failure'));
+      await closing;
+      expect(c.isClosed, isTrue);
+      expect(c.errorMessage.value, isEmpty);
+    },
+  );
+  test(
     'a slower feedback summary from the previous assignment stays hidden',
     () async {
       final client = _Client(), assignments = _Assignments();
@@ -90,6 +111,9 @@ void main() {
       addTearDown(controllerScope.close);
 
       final old = controller.load();
+      expect(identical(old, controller.load()), isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(client.requests.keys, ['first']);
       assignments.activeAssignmentId.fixture = 'second';
       final newer = controller.load();
       await Future<void>.delayed(Duration.zero);

@@ -1,4 +1,3 @@
-import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +20,7 @@ class ChildWorkspace extends StatelessWidget {
     final student = context.levit.find<StudentContextController>();
     final year = context.levit.find<AcademicYearController>();
     final identity = (
+      context.levit.findOrNull<WorkspaceContext>()?.revision.value,
       session.user.value?.id,
       session.schoolIdHeader,
       session.actorIdHeader,
@@ -71,16 +71,13 @@ class _CapturedTransport extends LScopedView<SchoolClientFactory> {
     final school = session.schoolIdHeader;
     final actor = session.actorIdHeader;
     final year = scope.find<AcademicYearController>().selectedYearId.value;
-    final auth = scope.find<AuthClient>();
-    scope.put<SchoolClientFactory>(
-      () =>
-          () => createEdayaSchoolClient(
-            auth,
-            getSchoolId: () => school,
-            getActorKind: () => 'guardian',
-            getActorId: () => actor,
-            getAcademicYearId: () => year,
-          ),
+    registerSchoolClientFactory(
+      scope,
+      bindToWorkspace: true,
+      getSchoolId: () => school,
+      getActorKind: () => 'guardian',
+      getActorId: () => actor,
+      getAcademicYearId: () => year,
     );
   }
 

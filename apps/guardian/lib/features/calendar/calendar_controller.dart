@@ -42,9 +42,9 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
   void changeWeekStart(DateTime next) => _weekStart.value = next;
   final LxVar<DateTime> _selectedDay;
   late final selectedDay = _selectedDay.asReadable;
-  final _sessions = LxVar<List<CalendarSession>>(const []);
+  final _sessions = LxVar<List<CalendarSession>>(const [], isSensitive: true);
   late final sessions = _sessions.asReadable;
-  final _events = LxVar<List<SchoolEvent>>(const []);
+  final _events = LxVar<List<SchoolEvent>>(const [], isSensitive: true);
   late final events = _events.asReadable;
   final _errorMessage = LxVar('');
   late final errorMessage = _errorMessage.asReadable;
@@ -120,17 +120,19 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
     return l10n.noSchoolEventsForPeriod;
   }
 
-  List<CalendarSession> get sessionsForSelectedDay {
+  List<CalendarSession> get sessionsForSelectedDay => _daySessions.value;
+  late final _daySessions = lxComputed(() {
     final day = selectedDay.value;
     return sessions.value.where((session) => session.occursOn(day)).toList()
       ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-  }
+  }, isSensitive: true);
 
-  List<SchoolEvent> get eventsForSelectedDay {
+  List<SchoolEvent> get eventsForSelectedDay => _dayEvents.value;
+  late final _dayEvents = lxComputed(() {
     final day = selectedDay.value;
     return events.value.where((event) => event.occursOn(day)).toList()
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  }
+  }, isSensitive: true);
 
   List<DateTime> get weekDays {
     final start = weekStart.value;
@@ -147,8 +149,10 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
 
   void shiftWeek(int deltaWeeks) {
     final nextWeek = weekStart.value.add(Duration(days: 7 * deltaWeeks));
-    _weekStart.value = nextWeek;
-    _selectedDay.value = nextWeek;
+    Levit.batch(() {
+      _weekStart.value = nextWeek;
+      _selectedDay.value = nextWeek;
+    });
   }
 
   Future<void> loadCalendarData() async {

@@ -1,10 +1,35 @@
-# Levit 0.1.1 upgrade plan for Guardian and Teacher
+# Levit 0.1.1 upgrade for Guardian and Teacher
 
-Proposal · 12 December 2026 · Mobile revision `ec389fa` · Flutter 3.44.9 · Dart 3.12.2
+12 December 2026 · Implementation based on `517b5cc` · Flutter 3.44.9 · Dart 3.12.2
 
-**Upgrade the workspace together. Fix route identity and shared messaging separately.** The dependency change passed all 459 existing unit and widget tests. Five additional widget tests exposed problems on both releases. The highest priority is ensuring that the record on screen and the controller handling the next action always match the route.
+**Both apps now use Levit 0.1.1.** The upgrade includes fixes for five regressions reproduced on both versions. A route change replaces the controller when the target record changes. Rebuilding the same route preserves the current selection and edits.
 
-The trial used temporary copies of the mobile revision, the prepared API bindings and published packages. The working apps, manifests and lockfile remain on 0.1.0. No live account or school data was used.
+## Implementation on the mobile branch
+
+The lockfile changes only the nine Levit packages. The analyzer plugin resolves separately. See the regression tests for [Guardian](../../apps/guardian/test/levit_route_regression_test.dart), [Teacher](../../apps/teacher/test/levit_route_regression_test.dart) and [shared messaging](../../packages/edaya_shared/test/levit_route_regression_test.dart).
+
+- Guardian binds its [child client factory](../../apps/guardian/lib/features/context/child_workspace.dart) to the workspace revision, including when a child is reselected. The [child picker](../../apps/guardian/lib/features/context/child_picker.dart) gives each school a keyed controller so retries stay local. [Period reads and page appends](../../apps/guardian/lib/features/scolarite/period_results_controller.dart) have independent status values. A failed append preserves loaded marks unless access was denied. Subject, focused mark and session inputs also participate in scope replacement.
+- Teacher captures the register and client before waiting for writes and verifies ownership after each step. [Session teardown](../../apps/teacher/lib/features/session/live_session_controller.dart) drains accepted local logbook saves. The class picker and [home registers](../../apps/teacher/lib/features/home/home_registers_controller.dart) own their asynchronous work. The register refreshes at school midnight and on resume. Agenda is lazy, and feedback loads share one task ID per controller.
+- Both apps observe [conversation refresh and reply state](../../packages/edaya_shared/lib/src/features/messaging/conversation_widgets.dart) independently. Input and send stay disabled together until the reply completes. Sensitive authentication, messaging and pupil data are marked at construction. The inspection tests exercise local attachment with no relay, redaction and removal of closed route state.
+- The [current mobile guidance](../../spec/levit/LLM.txt) covers route arguments, deferred reads, task identity, inspection and cleanup.
+
+## Verification of the implementation
+
+| Check | Result |
+| --- | --- |
+| `dart run melos run verify` with Flutter 3.44.9 and Ruby 3.3 | Passed. Includes workflow validation, three Levit plugin checks, 41 tooling tests, 472 workspace tests, both production-flag checks and 14 Apple release tests. |
+| `dart run edaya_repo:repo ci integration guardian_v2` | 40 of 40 passed, including child isolation, school messaging and inbox detail. |
+| `dart run edaya_repo:repo ci integration teacher_v2` | 35 of 35 passed, including attendance, daily submission, logbook and marks correction. |
+| Offline demos on the iPhone 16 Pro simulator, iOS 18.5 | [Guardian](../../apps/guardian/integration_test/offline_demo_test.dart) and [Teacher](../../apps/teacher/integration_test/offline_demo_test.dart) both passed the open, save and exit flow. |
+| Local inspection relay | Both demo roles connected to an isolated Levit MCP WebSocket relay. The relay received a public marker, excluded the private markers and disconnected on exit. The [workspace tests](../../packages/edaya_shared/test/levit_inspection_test.dart) use local monitoring without a relay. |
+
+Both integration suites matched the verified mobile source fingerprint. The disposable backend was based on `eaedd052e7126802a6c8fae7aa1b1aad11de8200`. After connection resets during setup, the temporary copy uploaded profile photos one at a time instead of eight at once. The fixture data, application, assertions and test timeouts stayed unchanged. Each app ran against its own fresh local school.
+
+The Android emulator had no installed system image. Android device validation and signed store builds remain release checks.
+
+## Original investigation
+
+The trial used temporary copies of revision `ec389fa`, the prepared API bindings and published packages. Both apps started on 0.1.0. All findings, proposed actions and test results below describe that baseline. See [implementation verification](#verification-of-the-implementation) for current results.
 
 ## Five reproduced gaps
 
@@ -28,9 +53,9 @@ The tested change follows this pattern for constructor inputs that determine own
 List<Object?> get args => [conversationId];
 ```
 
-Use stable input values. Keep theme, presentation tabs and local edits out of the argument list unless changing them should discard the owner. Apply the same test to [subject grades](../../apps/guardian/lib/features/scolarite/subject_grades_page.dart#L11) with period, subject and focused mark, [Guardian session detail](../../apps/guardian/lib/features/calendar/session_detail_page.dart#L215) with session ID, and teacher record sheets. Those additional cases still need verification.
+Use stable input values. Keep theme, presentation tabs and local edits out of the argument list unless changing them should discard the owner. Apply the same test to [subject grades](../../apps/guardian/lib/features/scolarite/subject_grades_page.dart#L11) with period, subject and focused mark, [Guardian session detail](../../apps/guardian/lib/features/calendar/session_detail_page.dart#L215) with session ID, and teacher record sheets. These were follow-up cases identified during the trial.
 
-## What already follows Levit
+## Baseline at the trial revision
 
 Both entry points initialize Flutter and Levit before mounting [DemoHost](../../packages/edaya_shared/lib/src/demo/demo_host.dart#L15). The mode owns the session, clients, push service and router. The authenticated shells use user identity as a scope argument. Guardian keys the child subtree by selection. Teacher shares calendar and other services across workspace pages and keys its [marks pane](../../apps/teacher/lib/features/evaluations/teacher_gradebook_page.dart#L193) by assignment and assessment. Preserve these boundaries.
 
@@ -47,7 +72,7 @@ Both entry points initialize Flutter and Levit before mounting [DemoHost](../../
 
 These are text counts across tracked Dart files under the three `lib/` trees, excluding localization directories, `.g.dart` files and comments. They include mock and older code. The routed home screens use [DashboardController](../../apps/guardian/lib/features/home/home_page.dart#L58) and [WorkspaceHome](../../apps/teacher/lib/features/home/home_page.dart#L7). Prioritize those paths over older home controllers.
 
-## Next architectural work
+## Architectural findings from the trial
 
 The items below come from source review. They describe risks and improvements beyond the five reproduced cases.
 
@@ -69,7 +94,7 @@ The items below come from source review. They describe risks and improvements be
 - **Compute meaningful projections.** Start with the [marks completion count](../../apps/teacher/lib/features/evaluations/live_marks_controller.dart#L438) and [Guardian calendar day lists](../../apps/guardian/lib/features/calendar/calendar_controller.dart#L123). Use `lxComputed` for repeated filtering and sorting, then observe only the affected rows or totals. Batch related publications. Keep simple getters and existing domain states such as empty, partial results and offline conflicts. Measure request counts and row rebuilds before expanding this work.
 - **Test scope shutdown explicitly.** Retain real `LevitTestScope` registrations and awaited teardown. [Guardian paging tests](../../apps/guardian/test/period_results_paging_test.dart#L23) currently construct a controller and call initialization manually. Add lifecycle coverage without starting the load twice. In widget harnesses, unmount first and use `closeScopeLifecycleInTest` for a supplied lifecycle. Exercise slow teardown, return from background and failed cleanup.
 
-## Upgrade sequence and release checks
+## Original upgrade sequence and release checks
 
 ### 1. Upgrade dependencies in one review
 
@@ -98,7 +123,7 @@ Land the failing tests with their fixes. Start with shared conversation identity
 
 Extend the [inspection tests](../../packages/edaya_shared/test/levit_inspection_test.dart#L15) with synthetic markers. Confirm absence from initial events, history and snapshots, check attachment separately from relay readiness, and verify route cleanup and detachment on exit. A missing cleanup observation alone does not prove a leak.
 
-## Validation record
+## Original trial validation record
 
 | Isolated run | Result |
 | --- | --- |
@@ -109,4 +134,4 @@ Extend the [inspection tests](../../packages/edaya_shared/test/levit_inspection_
 | Trial fixes and new tests on 0.1.1 | 464 passed. The trial changed only the three scoped views and messaging observation points. Targeted analysis also reported existing brace-style informational diagnostics. |
 | `dart run melos run verify` | Stopped in workflow validation. Pinned actionlint 1.7.12 rejected `queue: max` in [deploy_live.yml](../../.github/workflows/deploy_live.yml#L12) and [deploy_testing.yml](../../.github/workflows/deploy_testing.yml#L12). Both files were unchanged. Resolve the validator mismatch separately and preserve release ordering. |
 
-**Before release**, rerun full verification and the [isolated journeys](../reference/integration-testing.md) for `guardian_v2` and `teacher_v2`. Run both [Guardian](../../apps/guardian/integration_test/offline_demo_test.dart) and [Teacher](../../apps/teacher/integration_test/offline_demo_test.dart) offline demo entry, save and exit tests on supported devices. Cover deep links, returning from background, changes of user and school, delayed replies, offline replay, unsaved marks and attendance. The unit/widget command excludes integration, staging and design-review tests. Device journeys, live relay inspection and store builds remain unverified.
+The original trial excluded device journeys, live relay inspection and store builds. Release checks include the [isolated journeys](../reference/integration-testing.md) for `guardian_v2` and `teacher_v2`, the [Guardian](../../apps/guardian/integration_test/offline_demo_test.dart) and [Teacher](../../apps/teacher/integration_test/offline_demo_test.dart) offline demos, deep links, returning from background, changes of user and school, delayed replies, offline replay, unsaved marks and attendance.

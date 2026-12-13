@@ -47,9 +47,9 @@ class DashboardController extends LevitController with LevitTimeMixin {
   final String? classGroupId;
   final _sessions = LxVar<List<CalendarSession>?>(null);
   late final sessions = _sessions.asReadable;
-  final _attendance = LxVar<Map<String, String>>({});
+  final _attendance = LxVar<Map<String, String>>({}, isSensitive: true);
   late final attendance = _attendance.asReadable;
-  final _highlights = LxVar<Map<String, Object?>>({});
+  final _highlights = LxVar<Map<String, Object?>>({}, isSensitive: true);
   late final highlights = _highlights.asReadable;
   final _errors = LxVar<Set<String>>({});
   late final errors = _errors.asReadable;

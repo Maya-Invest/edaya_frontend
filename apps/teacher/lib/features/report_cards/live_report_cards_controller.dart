@@ -182,7 +182,10 @@ class LiveReportCardRosterController extends LevitController
   final AcademicYearController _academicYear;
   final SchoolClientFactory _schoolClient;
 
-  final _students = LxVar<List<ReportCardStudentRow>>(const []);
+  final _students = LxVar<List<ReportCardStudentRow>>(
+    const [],
+    isSensitive: true,
+  );
   late final students = _students.asReadable;
   final _errorMessage = LxVar('');
   late final errorMessage = _errorMessage.asReadable;
@@ -308,9 +311,12 @@ class LiveReportCardCommentController extends LevitController
   final SchoolClientFactory _schoolClient;
   final TeacherOutboxStore _outboxStore;
 
-  final _studentName = LxVar('');
+  final _studentName = LxVar('', isSensitive: true);
   late final studentName = _studentName.asReadable;
-  final _fields = LxVar<List<ReportCardCommentField>>(const []);
+  final _fields = LxVar<List<ReportCardCommentField>>(
+    const [],
+    isSensitive: true,
+  );
   late final fields = _fields.asReadable;
   final _errorMessage = LxVar('');
   late final errorMessage = _errorMessage.asReadable;

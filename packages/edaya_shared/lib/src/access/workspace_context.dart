@@ -7,7 +7,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 class WorkspaceContext extends LevitController {
   WorkspaceContext(this.selection);
   final Object Function() selection;
-  late final _identity = lxComputed(selection);
+  late final _identity = lxComputed(selection, isSensitive: true);
   final _revision = LxVar(0);
   LxReadable<int> get revision => _revision.asReadable;
 

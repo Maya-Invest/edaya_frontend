@@ -100,14 +100,29 @@ class _LogbookFormState
           reason: reason.text,
         );
 
+  int _editRevision = 0;
+
   void changed() {
     if (draft.saving) return;
     editor.edit((draft) => draft.error = null);
-    if (general || draft.chapterId != null) unawaited(widget.onDraft(edit));
+    final revision = ++_editRevision;
+    if (general || draft.chapterId != null) {
+      unawaited(_storeDraft(edit, revision));
+    }
+  }
+
+  Future<void> _storeDraft(LogbookEdit value, int revision) async {
+    try {
+      await widget.onDraft(value);
+    } catch (_) {
+      if (!mounted || !editor.isCurrent || revision != _editRevision) return;
+      editor.edit((draft) => draft.error = context.tr.logbookNotSaved);
+    }
   }
 
   Future<void> save() async {
     if (draft.saving) return;
+    _editRevision++;
     editor.edit((draft) {
       draft.saving = true;
       draft.error = null;
@@ -169,6 +184,7 @@ class _LogbookFormState
                   ? null
                   : (id) {
                       if (id == null) return;
+                      _editRevision++;
                       final value = widget.chapterValue!(id);
                       editor.edit((draft) {
                         draft.chapterId = id;

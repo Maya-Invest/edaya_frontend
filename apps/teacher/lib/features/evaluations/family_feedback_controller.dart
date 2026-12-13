@@ -20,9 +20,12 @@ class LiveFamilyFeedbackController extends LevitController
   final AppSessionController _session;
   final SchoolClientFactory _schoolClient;
 
-  final _results = LxVar<List<TeacherFamilyFeedbackResult>>(const []);
+  final _results = LxVar<List<TeacherFamilyFeedbackResult>>(
+    const [],
+    isSensitive: true,
+  );
   late final results = _results.asReadable;
-  final _errorMessage = LxVar('');
+  final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
   final _status = LxVar(DataStatus.loading);
   late final status = _status.asReadable;
@@ -44,8 +47,9 @@ class LiveFamilyFeedbackController extends LevitController
     final assignment = teacherContext?.activeAssignment;
     if (account == null ||
         grants?.kind != 'teacher' ||
-        (teacherContext != null && assignment?.classSubjectId == null))
+        (teacherContext != null && assignment?.classSubjectId == null)) {
       return null;
+    }
     return (
       account: account,
       school: grants!.schoolId,
@@ -84,19 +88,26 @@ class LiveFamilyFeedbackController extends LevitController
   }
 
   Future<void> load() {
+    if (isClosed || this.scope?.isClosing == true) return Future.value();
     final scope = _selection;
     if (_pending != null && _pendingScope == scope) return _pending!;
     final generation = ++_generation;
     _pending = null;
     _pendingScope = scope;
-    _results.value = const [];
-    _errorMessage.value = '';
-    _status.value = scope == null ? DataStatus.empty : DataStatus.loading;
+    Levit.batch(() {
+      _results.value = const [];
+      _errorMessage.value = '';
+      _status.value = scope == null ? DataStatus.empty : DataStatus.loading;
+    });
     if (scope == null) return Future.value();
     bool current() =>
-        !isClosed && generation == _generation && _selection == scope;
+        !isClosed &&
+        this.scope?.isClosing != true &&
+        generation == _generation &&
+        _selection == scope;
     return _pending =
-        runLatestOrNull('load:$generation', (task) async {
+        runLatestOrNull('load', (task) async {
+          if (!current()) return;
           try {
             final id = feedbackId;
             final data = id == null
@@ -125,6 +136,7 @@ class LiveFamilyFeedbackController extends LevitController
                   : DataStatus.ready;
             }
           } on Object catch (error) {
+            task.throwIfCancelled();
             if (current()) {
               _errorMessage.value = '$error';
               _status.value = DataStatus.error;

@@ -333,6 +333,7 @@ GoRouter createRouter({
                   title: context.tr.reportCard,
                   wide: true,
                   child: ReportCardCommentPage(
+                    key: ValueKey(s.matchedLocation),
                     classId: s.pathParameters['classId']!,
                     periodId: s.pathParameters['periodId']!,
                     rosterId: s.pathParameters['rosterId']!,
@@ -415,7 +416,14 @@ GoRoute record(
     key: s.pageKey,
     title: title(context),
     wide: wide,
-    child: build(s),
+    child: KeyedSubtree(
+      key: ValueKey((
+        s.matchedLocation,
+        s.uri.queryParameters['mode'],
+        s.uri.queryParameters['subject'],
+      )),
+      child: build(s),
+    ),
   ),
 );
 

@@ -40,7 +40,7 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
     _message.value = "";
   }
 
-  final _rows = LxVar<List<Map<String, dynamic>>>([]);
+  final _rows = LxVar<List<Map<String, dynamic>>>([], isSensitive: true);
   late final rows = _rows.asReadable;
   final _submitted = LxVar(false);
   late final submitted = _submitted.asReadable;
@@ -82,7 +82,8 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
     _message.value = '';
     _busy.value = true;
     try {
-      final call = await client().runQuery(AttendanceCallCommands.getCall, {
+      final captured = client();
+      final call = await captured.runQuery(AttendanceCallCommands.getCall, {
         'occurrence': anchor,
       });
       if (!current()) return;
@@ -106,7 +107,7 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
       final photos = <String, String?>{};
       if (students.isNotEmpty) {
         try {
-          for (final student in await client().students.listAll(
+          for (final student in await captured.students.listAll(
             entitiesByIds(students.map((s) => s['id'] as String).toList()),
           )) {
             photos[student['id'] as String] = student['photoUrl'] as String?;
@@ -213,6 +214,7 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
   }
 
   Future<bool> _saveDraft(List<Map<String, dynamic>> previous) async {
+    final id = draftId;
     final result = await send(
       AttendanceCallCommands.saveDraft,
       {
@@ -230,9 +232,10 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
               },
         ],
       },
-      draftId,
+      id,
       TeacherOutboxKind.attendance,
     );
+    if (workspaceExpired || draftId != id) return false;
     _draftPending.value = result == null;
     _draftConflict.value = false;
     if (result != null) {
@@ -258,6 +261,7 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
       final result = await client().runCommand(command, body);
       if (workspaceExpired) return null;
       await outbox.remove(id);
+      if (workspaceExpired) return null;
       _message.value = kind == TeacherOutboxKind.correction
           ? systemL10n().workflowCorrectionPending
           : '';
@@ -277,12 +281,13 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
               : TeacherOutboxState.conflict,
         ),
       );
+      if (workspaceExpired) return null;
       _message.value = retryable
           ? systemL10n().attendanceSavedLocally
           : '$error';
       return null;
     } finally {
-      if (exclusive) _busy.value = false;
+      if (exclusive && !workspaceExpired) _busy.value = false;
     }
   }
 
@@ -342,31 +347,47 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
   }
 
   Future<void> syncDraft() async {
-    if (busy.value) return;
+    if (busy.value || workspaceExpired) return;
+    final id = draftId;
+    bool current() => !workspaceExpired && draftId == id;
     _busy.value = true;
     try {
+      final captured = client();
       for (final entry in await outbox.listPending()) {
-        if (workspaceExpired) return;
-        if (entry.id != draftId) continue;
+        if (!current()) return;
+        if (entry.id != id) continue;
         if (!teacherOutboxEntryIsReplayable(entry)) {
           _message.value =
               entry.lastError ?? systemL10n().attendanceSubmitNeedsSync;
           return;
         }
-        await syncTeacherOutboxEntry(client(), entry);
+        await syncTeacherOutboxEntry(captured, entry);
+        if (!current()) return;
         await outbox.remove(entry.id);
       }
-      await load();
+      if (current()) await load();
     } on Object catch (error) {
-      _message.value = '$error';
+      if (current()) _message.value = '$error';
     } finally {
-      _busy.value = false;
+      if (current()) _busy.value = false;
     }
   }
 
   Future<void> finish() async {
+    if (workspaceExpired || submitted.value || busy.value) return;
+    final occurrence = anchor;
+    final id = draftId;
+    final revision = _load;
+    bool current() => !workspaceExpired && _load == revision && id == draftId;
+    late final SchoolClient captured;
+    try {
+      captured = client();
+    } catch (error) {
+      if (current()) _message.value = '$error';
+      return;
+    }
     await draftWrites.settled;
-    if (submitted.value || busy.value || workspaceExpired) return;
+    if (!current() || submitted.value || busy.value) return;
     if (rows.value.isEmpty || rows.value.any((s) => s['status'] == null)) {
       _message.value = systemL10n().attendanceIncomplete;
       return;
@@ -374,35 +395,39 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
     _busy.value = true;
     try {
       for (final entry in await outbox.listPending()) {
-        if (workspaceExpired) return;
-        if (entry.id == draftId) {
+        if (!current()) return;
+        if (entry.id == id) {
           if (!teacherOutboxEntryIsReplayable(entry)) {
             throw StateError(systemL10n().attendanceSubmitNeedsSync);
           }
-          await syncTeacherOutboxEntry(client(), entry);
+          await syncTeacherOutboxEntry(captured, entry);
+          if (!current()) return;
           await outbox.remove(entry.id);
         }
       }
-      final call = await client().runQuery(AttendanceCallCommands.getCall, {
-        'occurrence': anchor,
+      if (!current()) return;
+      final call = await captured.runQuery(AttendanceCallCommands.getCall, {
+        'occurrence': occurrence,
       });
+      if (!current()) return;
       if (call['submitted'] == true || call['version'] != version) {
         await load();
-        if (!submitted.value) _message.value = systemL10n().rollRegisterChanged;
+        if (!workspaceExpired && draftId == id && !submitted.value) {
+          _message.value = systemL10n().rollRegisterChanged;
+        }
         return;
       }
-      if (workspaceExpired) return;
-      await client().runCommand(AttendanceCallCommands.submit, {
+      await captured.runCommand(AttendanceCallCommands.submit, {
         'requestId': newSchoolRequestId(),
         'expectedVersion': call['version'],
-        'occurrence': anchor,
+        'occurrence': occurrence,
         'entries': [],
       });
-      await load();
+      if (current()) await load();
     } on Object catch (error) {
-      _message.value = '$error';
+      if (current()) _message.value = '$error';
     } finally {
-      _busy.value = false;
+      if (current()) _busy.value = false;
     }
   }
 }
@@ -415,6 +440,9 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
   });
   final String classId;
   final DateTime? initialDate;
+  @override
+  List<Object?> get args => [classId, initialDate];
+
   @override
   void onConfigureScope(LevitScope scope) =>
       scope.put<DailyAttendanceController>(

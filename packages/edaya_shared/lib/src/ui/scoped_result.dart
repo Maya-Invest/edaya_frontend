@@ -3,7 +3,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 class _ResultController<T> extends LevitController {
   _ResultController(Future<T> read) {
-    result = lxFuture(read).asReadable;
+    result = lxFuture(read, isSensitive: true).asReadable;
   }
   late final LxReadable<LxStatus<T>> result;
 }

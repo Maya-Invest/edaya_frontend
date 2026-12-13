@@ -325,7 +325,7 @@ class MockTeacherContextBridge extends LevitController {
 }
 
 void registerTeacherWorkspace(LevitScope scope) {
-  scope.put<LiveCalendarController>(
+  scope.lazyPut<LiveCalendarController>(
     () => LiveCalendarController(
       clock: SchoolClock.of(scope),
       teacherContext: scope.find<TeacherContextController>(),
@@ -363,7 +363,7 @@ void registerTeacherWorkspace(LevitScope scope) {
   );
   scope.lazyPut<LiveHomeController>(
     () => LiveHomeController(
-      calendar: scope.find<LiveCalendarController>()..start(),
+      calendar: scope.find<LiveCalendarController>(),
       evaluations: scope.find<LiveEvaluationsController>(),
       familyFeedback: scope.find<LiveFamilyFeedbackController>(),
       reportCards: scope.find<LiveReportCardsController>(),

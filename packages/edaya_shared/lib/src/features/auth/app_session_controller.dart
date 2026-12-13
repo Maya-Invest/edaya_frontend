@@ -58,11 +58,14 @@ class AppSessionController extends LevitController with LevitTasksMixin {
   String? _pinnedSchoolId;
   String? _pinnedActorKind;
 
-  final _user = LxVar<AuthUser?>(null);
+  final _user = LxVar<AuthUser?>(null, isSensitive: true);
   late final user = _user.asReadable;
-  final _grants = LxVar<api.EffectiveGrantsResponse?>(null);
+  final _grants = LxVar<api.EffectiveGrantsResponse?>(null, isSensitive: true);
   late final grants = _grants.asReadable;
-  final _availableProfiles = LxVar<List<SchoolAuthorizationProfile>>(const []);
+  final _availableProfiles = LxVar<List<SchoolAuthorizationProfile>>(
+    const [],
+    isSensitive: true,
+  );
   late final availableProfiles = _availableProfiles.asReadable;
   String? get actorIdHeader => grants.value?.actorId;
   String? get schoolIdHeader => grants.value?.schoolId;
