@@ -9,17 +9,17 @@ import 'runtime.dart';
 
 /// Run the normal client suites against independent loopback Rust Workers.
 Future<void> rustWorker({String? suite, bool benchmark = false}) async {
-  final admin = suite == 'admin';
-  if (suite != null && !admin && !integrationSuites.contains(suite)) {
-    throw ArgumentError('Expected one of $integrationSuites or admin');
+  if (suite != null && !integrationSuites.contains(suite)) {
+    throw ArgumentError('Expected one of $integrationSuites');
   }
   final backend = p.absolute(
     Platform.environment['EDAYA_RUST_ROOT'] ??
         p.join(root, '../edaya_backend_rust'),
   );
-  if (Platform.environment['CI'] == 'true') {
-    await verifyBackend(backend);
-  }
+  await verifyBackend(
+    backend,
+    allowModified: Platform.environment['CI'] != 'true',
+  );
   final expected = checkClient()['schemaFingerprint'];
   if (digest(
         File(p.join(backend, 'contracts/openapi.json')).readAsBytesSync(),
@@ -34,14 +34,6 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
       timeout: const Duration(hours: 1),
     );
   }
-  if (admin) {
-    await run([
-      'dart',
-      'tool/build_web.dart',
-      '--dart-define=PRODUCTION=false',
-      '--dart-define=API_URL=http://127.0.0.1:14987',
-    ], cwd: p.join(root, 'apps/admin'));
-  }
   final failed = <String>[];
   for (final name
       in benchmark
@@ -49,6 +41,7 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
           : suite == null
           ? integrationSuites
           : [suite]) {
+    final admin = name == 'admin';
     final port = admin
         ? 14987
         : benchmark
@@ -88,13 +81,6 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
       final env = {
         ...Platform.environment,
         'EDAYA_API_URL': ready['url'] as String,
-        if (admin) 'EDAYA_SCHEMA': expected as String,
-        if (admin)
-          'EDAYA_RUST_COMMIT': await run(
-            ['git', 'rev-parse', 'HEAD'],
-            cwd: backend,
-            quiet: true,
-          ),
         'EDAYA_TEST_OTP_FILE': ready['otp'] as String,
         'EDAYA_TEST_CLOCK_FILE': ready['clock'] as String,
         'EDAYA_TEST_POLICY_FILE': ready['policy'] as String,
@@ -110,10 +96,8 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
         env.remove(key);
       }
       final client = await Process.start(
-        admin ? 'bun' : Platform.resolvedExecutable,
-        admin
-            ? ['apps/admin/tool/browser.ts']
-            : benchmark
+        Platform.resolvedExecutable,
+        benchmark
             ? ['run', 'tooling/integration_tests/bin/rust_benchmark.dart']
             : ['run', 'edaya_repo:repo', 'test', 'integration', name],
         workingDirectory: root,
@@ -121,15 +105,6 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
         includeParentEnvironment: false,
         mode: ProcessStartMode.inheritStdio,
       );
-      if (admin) {
-        for (final signal in [ProcessSignal.sigint, ProcessSignal.sigterm]) {
-          signals.add(
-            signal.watch().listen((_) {
-              client.kill();
-            }),
-          );
-        }
-      }
       if (await client.exitCode != 0) failed.add(name);
     } finally {
       for (final sub in signals) {

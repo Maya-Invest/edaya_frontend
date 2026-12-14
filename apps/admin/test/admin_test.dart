@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:edaya_admin/app/admin_app.dart' show AdminRouter;
 import 'package:edaya_admin/main.dart';
 import 'package:edaya_admin/session.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
@@ -10,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:levit_flutter/levit_testing.dart';
+
+import '../../../tooling/flutter_integration/route_inventory.dart';
 
 Json identity([Iterable<String>? permissions]) => {
   'kind': 'platform',
@@ -99,7 +102,7 @@ void main() {
   });
 
   testWidgets(
-    'Admission waits for the operator and permits retry after service failure',
+    '[admin.routes] Admission waits for the operator and permits retry after service failure',
     (tester) async {
       final admission = Completer<Json>();
       var calls = 0;
@@ -120,6 +123,13 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      reportRouteInventory(
+        tester
+            .element(find.byType(Scaffold).first)
+            .levit
+            .find<AdminRouter>()
+            .router,
+      );
       expect(fixture.paths, ['/core/platform/me']);
       admission.completeError(ApiError(503, {}));
       await tester.pumpAndSettle();

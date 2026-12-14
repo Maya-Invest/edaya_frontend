@@ -10,7 +10,7 @@ Tested on 13 December 2026 against the sibling Rust checkout. See [setup and com
 | Flutter | 3.44.9 |
 | Browser | Playwright Chromium 136.0.7103.25 |
 
-## Initial verification
+## Historical verification
 
 | Local check | Outcome |
 |---|---|
@@ -29,7 +29,7 @@ The [Levit report](../../.ci-evidence/admin/levit/results.json) records the loca
 
 The visual review covered sign-in, overview, schools and organizations, invitations, operators, integrations, both settings tabs, cases, grants, notifications, jobs, account diagnostics, audit history and personal preferences. At 1440 and 1179 pixels the navigation stays alongside the workspace. At 768 and 390 it moves into a drawer. Tables switch to stacked fields when column space runs out. The jobs tab showed its empty state because the fixture had no retryable job. A separate offline production check supplied a retryable job, failed the first attempt with HTTP 503, and verified that the second attempt submitted the identical request ID, reason, job and revision timestamp.
 
-The Admin runner checks the prepared client and the Worker’s reported schema before opening Chromium. It loads the 15 required scenario identifiers from the Staff repository. Duplicate, unexpected or missing results fail the run. The [browser journeys](tool/browser.ts) also cover these frontend behaviors.
+The original browser run covered the following journeys. Current qualification uses the [mobile scenario registry](../../tooling/integration_tests/scenarios.json) and [Flutter integration tests](test/integration/admin_integration_test.dart). The separate [browser review](tool/browser.ts) checks web-specific behavior.
 
 | Journey | Observable result |
 |---|---|

@@ -2,7 +2,7 @@
 
 Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.invertase.dev/) and [pub workspaces](https://dart.dev/tools/pub/workspaces).
 
-[EDaya Admin for Flutter Web](apps/admin/README.md) runs in this workspace alongside the existing SvelteKit Admin. Its [local Rust qualification](apps/admin/READINESS.md) uses a separate browser command and has no native deployment target.
+[EDaya Admin for Flutter Web](apps/admin/README.md) runs live Flutter integration tests against Rust alongside Guardian and Teacher. Browser smoke tests check the web build separately.
 
 ## Inspect Admin Web with Levit
 
@@ -100,7 +100,7 @@ Both apps share auth, bootstrap, theme, and most UI primitives via `edaya_shared
 
 ## UI foundations
 
-EDAYA UI 1.0.0 uses the [mobile design-language specification](docs/specs/design-language-spec.md), a local shared token snapshot, bundled fonts and supplied logos. The human UI brief lives in the frontend reference docs. Current review galleries are under each current app; historical proposals are unapproved feature records, not redesign instructions. `melos run verify` includes brand drift and asset checks.
+EDAYA UI 1.0.0 uses the [mobile design-language specification](docs/specs/design-language-spec.md), [local design tokens](packages/edaya_shared/design-system/tokens.json), bundled fonts and supplied logos. Each app keeps its own review gallery. Historical proposals are unapproved feature records. `melos run verify` includes brand drift and asset checks.
 
 ## Prerequisites
 
@@ -270,7 +270,7 @@ Run specialized workflows directly from the repository root:
 
 | Command | Description |
 |---------|-------------|
-| `dart run edaya_repo:repo test integration` | Run and validate all live integration suites |
+| `dart run edaya_repo:repo test integration` | Run the three demo suites against an existing server |
 | `dart run edaya_repo:repo test integration api` | Run and validate only API integration tests |
 | `dart run edaya_repo:repo ci validate-integration` | Validate existing integration results, including freshness and completeness |
 | `dart run edaya_repo:repo maintenance smoke` | Staging smoke with provisioned private sessions; see [integration guidance](docs/reference/integration-testing.md) |
@@ -292,7 +292,7 @@ melos exec --scope=edaya_auth -- flutter test
 
 Prepare the generated mobile client and install the Worker tools in a sibling `edaya_backend_rust` checkout. Set `EDAYA_RUST_ROOT` to use a different checkout. The schema fingerprint must match the prepared client.
 
-- `dart run edaya_repo:repo test rust` runs API, Guardian and Teacher integrations with a fresh demo Worker for each suite. Append `api`, `guardian_v2` or `teacher_v2` to run one suite.
+- `dart run edaya_repo:repo test rust` runs API, Guardian, Teacher and Admin against separate Rust Workers. Append `api`, `guardian_v2`, `teacher_v2` or `admin` to run one suite.
 - `dart run edaya_repo:repo test rust-benchmark` measures Teacher and Guardian requests through the Dart client. Set `MOBILE_SAMPLES` to change the default of 40 rounds. Results go to `.ci-evidence/rust-mobile.json`.
 
 Both commands build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1` to reuse a matching `cargo xtask build fixtures` output.

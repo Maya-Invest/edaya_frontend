@@ -4,6 +4,8 @@ Live API tests in `tooling/integration_tests` exercise the same HTTP commands an
 
 ## What these tests cover
 
+Admin runs [live Flutter and API scenarios](../../apps/admin/test/integration/admin_integration_test.dart) in the app package. Run `dart run edaya_repo:repo test rust admin` from the workspace root. The dedicated Admin fixture provides synthetic users, private OTP delivery and the platform directory.
+
 ### Teacher (`teacher_portal_integration_test.dart`)
 
 - Sign-in and portal bootstrap (`effectiveGrants`, assignments, academic years/periods, class groups)

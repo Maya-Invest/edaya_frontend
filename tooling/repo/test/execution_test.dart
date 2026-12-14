@@ -1,5 +1,4 @@
 import 'package:edaya_repo/src/execution.dart';
-import 'package:edaya_repo/src/pipeline.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -124,23 +123,4 @@ void main() {
       expect(() => reachable('app', {}), throwsStateError);
     },
   );
-  test('rejects stale or partially completed Admin browser evidence', () {
-    final input = {'backendCommit': 'abc', 'schemaFingerprint': 'xyz'};
-    final results = {
-      'ok': true,
-      'backend': 'abc',
-      'schema': 'xyz',
-      'scenarios': List.generate(
-        24,
-        (id) => {'id': 'id$id', 'status': 'passed'},
-      ),
-    };
-    checkAdmin(results, input);
-    expect(
-      () => checkAdmin({...results, 'backend': 'stale'}, input),
-      throwsStateError,
-    );
-    (results['scenarios'] as List).last['status'] = 'incomplete';
-    expect(() => checkAdmin(results, input), throwsStateError);
-  });
 }

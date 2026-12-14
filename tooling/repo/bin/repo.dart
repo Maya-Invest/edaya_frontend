@@ -12,7 +12,7 @@ import 'package:edaya_repo/src/smoke.dart';
 
 const commandHelp = '''Usage: dart run edaya_repo:repo <command>
 check                       Prepared client and brand integrity
- test unit|tooling|integration [api|guardian_v2|teacher_v2]
+ test unit|tooling|integration [api|guardian_v2|teacher_v2|admin]
  test rust [api|guardian_v2|teacher_v2|admin]
  test rust-benchmark
  build staging|production   Signed APK/AAB artifacts

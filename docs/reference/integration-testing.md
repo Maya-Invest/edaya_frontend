@@ -1,8 +1,8 @@
 # Live integration testing
 
-`dart run edaya_repo:repo test integration` runs the API, guardian and teacher suites independently and aggregates JSON outcomes. `dart run edaya_repo:repo ci validate-integration` validates their current artifacts. CI runs each suite in a separate job against its own disposable seeded stack. Each job saves diagnostics and a sanitized `.ci-evidence/integration/<suite>.json` report. Qualification requires matching evidence for all three suites. A failed child never prevents the other local suites from executing.
+Run `dart run edaya_repo:repo test rust` or `dart run edaya_repo:repo ci integration` to provision separate Rust Workers for `api`, `guardian_v2`, `teacher_v2` and `admin`. Append a suite ID to run it alone. The first three use demo data. Admin uses a disposable platform fixture on loopback port 14987. Each CI job emits sanitized evidence under `.ci-evidence/integration/`. Run `dart run edaya_repo:repo ci validate-integration` to validate all four saved runs against the current sources.
 
-Run these commands from the repository root with an owned, disposable seeded local API and its private OTP capture configured. The runner enables `EDAYA_INTEGRATION_TESTS=1` automatically. Pass `api`, `guardian_v2` or `teacher_v2` after `test integration` to run one suite. Run `dart run edaya_repo:repo ci integration` to provision disposable Rust Workers for all three suites, or append one suite ID to reproduce its CI job. Run `dart run edaya_repo:repo test rust admin` for the isolated browser suite. See [Admin setup](../../apps/admin/README.md).
+For a manually managed demo Worker, `dart run edaya_repo:repo test integration` retains the three demo suites. The worker runner sets `EDAYA_INTEGRATION_TESTS=1` and passes the private capture and clock paths to the test process. See [Admin setup](../../apps/admin/README.md) for optional web checks.
 
 For individual API tests, use the native test runner from `tooling/integration_tests`:
 
@@ -26,7 +26,7 @@ The session file must have mode `0600` and contain sessions for the smoke suite'
 
 ### Integration coverage
 
-Feature/action contracts are in `tooling/integration_tests/features.json`; live scenario IDs are in `scenarios.json`. The unit job runs the named `widgetScenarios`, walks both production GoRouter trees, and compares them with the feature registry. It seals the observed routes and successful widget cases in `.ci-evidence/widget-contracts.json` for the same source fingerprint. Non-route actions and overlays must be registered explicitly. Update contract and assertions in the same feature PR. Reviewers verify behavioral meaning; an opened screen cannot prove a saved mutation.
+Feature/action contracts are in `tooling/integration_tests/features.json`; live scenario IDs are in `scenarios.json`. The unit job runs the named `widgetScenarios`, walks all three production GoRouter trees, and compares them with the feature registry. It seals the observed routes and successful widget cases in `.ci-evidence/widget-contracts.json` for the same source fingerprint. Non-route actions and overlays must be registered explicitly. Update contract and assertions in the same feature PR. Reviewers verify behavioral meaning; an opened screen cannot prove a saved mutation.
 
 The gate rejects empty discovery, duplicate IDs, missing or removed scenarios, unmapped routes, fixture failures, blocked tests, unexpected skips, machine-reported errors even with exit zero, incomplete streams and stale source fingerprints. Edit first, then rerun the complete suites. `dart run edaya_repo:repo test tooling` verifies these failure modes.
 

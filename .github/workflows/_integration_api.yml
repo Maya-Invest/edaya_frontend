@@ -58,7 +58,6 @@ jobs:
           EDAYA_FIXTURE_TOOL: ${{ github.workspace }}/.ci/rust/target/debug/xtask
           CARGO_MANIFEST_DIR: ${{ github.workspace }}/.ci/rust/tooling/xtask
           EDAYA_RUST_REUSE_BUILD: '1'
-          EDAYA_FRONTEND_ROOT: ${{ github.workspace }}/.ci/staff
           COMPATIBILITY_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
         run: dart run edaya_repo:repo test rust "$SUITE"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -67,7 +66,6 @@ jobs:
           name: diagnostics-api-${{ github.run_id }}-${{ github.run_attempt }}
           include-hidden-files: true
           path: |
-            .ci-evidence/admin/results.json
             .ci-evidence/integration/*.json
             .integration-results/*.summary.json
       - uses: ./.github/actions/stage

@@ -15,42 +15,36 @@ YamlMap workflow(String name) =>
         as YamlMap;
 
 void main() {
-  test('Admin runs Staff and Flutter against the same pinned Rust input', () {
-    final steps =
-        workflow('_integration_admin')['jobs']['integration']['steps']
-            as YamlList;
-    final sources = <String, dynamic>{
-      for (final step in steps)
-        if (step['with']?['repository'] != null)
-          step['with']['repository'] as String: step['with'],
-    };
-    expect(
-      sources.keys,
-      unorderedEquals([
-        'Maya-Invest/edaya_backend_rust',
-        'Maya-Invest/edaya_frontend',
-      ]),
-    );
-    expect(
-      sources['Maya-Invest/edaya_backend_rust']['ref'],
-      r'${{ env.CI_BACKEND_SHA }}',
-    );
-    expect(
-      sources['Maya-Invest/edaya_frontend']['ref'],
-      matches(RegExp(r'^[a-f0-9]{40}$')),
-    );
-    final staff = steps.singleWhere(
-      (step) => step['working-directory'] == '.ci/staff',
-    );
-    expect(
-      staff['run'],
-      contains(r'generate client "$TARGET" --backend-root ../rust'),
-    );
-    expect(staff['run'], contains('svelte-kit sync'));
-    for (final file in files(p.join(root, '.github/workflows'))) {
+  test(
+    'Admin uses the shared Flutter job with only the pinned Rust fixture',
+    () {
+      final job = workflow('_pipeline')['jobs']['integration_admin'];
+      expect(job['uses'], './.github/workflows/_integration_app.yml');
+      expect(job['with']['app'], 'admin');
+      final runner = workflow('_integration_app');
+      final steps = runner['jobs']['integration']['steps'] as YamlList;
+      final source = steps.singleWhere(
+        (s) => s['with']?['repository'] != null,
+      )['with'];
+      expect(source['repository'], 'Maya-Invest/edaya_backend_rust');
+      expect(source['ref'], r'${{ env.CI_BACKEND_SHA }}');
+      expect(runner['env']['SUITE'], contains("inputs.app == 'admin'"));
+    },
+  );
+
+  test('mobile automation only reads Rust as an external EDaya repository', () {
+    for (final file in files(p.join(root, '.github'))) {
+      if (!RegExp(r'\.(ya?ml|m?js|ts|sh)$').hasMatch(file.path)) continue;
       expect(
         file.readAsStringSync(),
-        isNot(matches(RegExp(r'edaya_backend\b|staff-client'))),
+        isNot(
+          matches(
+            RegExp(
+              r'edaya_backend\b|staff-client|edaya_frontend|FRONTEND_CHECKOUT_TOKEN|\.ci/staff',
+              caseSensitive: false,
+            ),
+          ),
+        ),
         reason: file.path,
       );
     }
@@ -111,20 +105,61 @@ void main() {
         'backendCommit': 'b',
         'clientChecksum': 'c',
         'dependencyLockChecksum': 'd',
+        'schemaFingerprint': 'schema',
       };
+      final ids =
+          jsonFile(
+                p.join(root, 'tooling/integration_tests/scenarios.json'),
+              )['api']
+              as List;
       final results = {
         'commit': 'a',
         'backendCommit': 'b',
         'clientChecksum': 'c',
         'lockSha256': 'd',
+        'schemaFingerprint': 'schema',
         'suites': {
           'api': {
             'passed': true,
-            'counts': {'passed': 1, 'total': 1},
+            'counts': {'passed': ids.length, 'total': ids.length},
+            'scenarios': ids,
           },
         },
       };
       checkIntegration(results, input, 'api');
+      expect(
+        () => checkIntegration(
+          {...results, 'schemaFingerprint': 'stale'},
+          input,
+          'api',
+        ),
+        throwsStateError,
+      );
+      final unregistered =
+          jsonFile(
+                p.join(root, 'tooling/integration_tests/scenarios.json'),
+              )['admin']
+              as List;
+      expect(
+        () => checkIntegration(
+          {
+            ...results,
+            'suites': {
+              'admin': {
+                'passed': true,
+                'counts': {
+                  'total': unregistered.length,
+                  'passed': unregistered.length,
+                },
+                'scenarios': [...unregistered.skip(1), 'unknown'],
+              },
+            },
+          },
+          input,
+          'admin',
+        ),
+        throwsStateError,
+      );
       expect(
         () => checkIntegration(results, input, 'guardian_v2'),
         throwsStateError,

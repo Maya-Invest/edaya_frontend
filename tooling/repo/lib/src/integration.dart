@@ -4,7 +4,12 @@ import 'package:path/path.dart' as p;
 import 'runtime.dart';
 import 'client.dart';
 
-const integrationSuites = ['api', 'guardian_v2', 'teacher_v2'];
+const integrationSuites = ['api', 'guardian_v2', 'teacher_v2', 'admin'];
+final suitePaths = {
+  'api': 'tooling/integration_tests',
+  'admin': 'apps/admin',
+  for (final app in applicationPaths.entries) '${app.key}_v2': app.value,
+};
 String suiteEvidencePath(String suite) =>
     '.ci-evidence/integration/$suite.json';
 
@@ -157,7 +162,10 @@ String sourceFingerprint() {
     'pubspec.yaml',
     'pubspec.lock',
     '.generated/client.json',
-    'tooling/flutter_integration/route_inventory.dart',
+    for (final file in files(
+      p.join(root, 'tooling/flutter_integration'),
+    ).where((file) => file.path.endsWith('.dart')))
+      p.relative(file.path, from: root),
     'tooling/integration_tests/features.json',
     'tooling/integration_tests/scenarios.json',
   ]) {
@@ -192,11 +200,9 @@ Future<void> runUnitTests({String? app}) async {
     p.join(root, 'tooling/integration_tests/scenarios.json'),
   );
   final logs = {
-    for (final entry in applicationPaths.entries)
-      if (app == null || entry.key == app)
-        '${entry.key}_v2': File(
-          p.join(root, entry.value, 'build/unit-events.jsonl'),
-        ),
+    for (final entry in suitePaths.entries)
+      if (entry.key != 'api' && (app == null || entry.value == 'apps/$app'))
+        entry.key: File(p.join(root, entry.value, 'build/unit-events.jsonl')),
   };
   for (final file in logs.values) {
     if (file.existsSync()) file.deleteSync();
@@ -252,10 +258,6 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
       .expand((value) => (value as List).cast<String>())
       .toList();
   // Suite IDs are part of the scenario registry and CLI, independent of folders.
-  final suitePaths = {
-    'api': 'tooling/integration_tests',
-    for (final app in applicationPaths.entries) '${app.key}_v2': app.value,
-  };
   final suites = suitePaths.keys.toSet();
   if (registry.keys.toSet().difference(suites).isNotEmpty ||
       registry.length != suites.length ||
@@ -268,7 +270,12 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
     ..createSync(recursive: true);
   final summaries = <String, dynamic>{};
   final selected = applicationPaths.containsKey(suite) ? '${suite}_v2' : suite;
-  for (final name in selected == null ? registry.keys : [selected]) {
+  // An already running demo server cannot also be an empty platform fixture.
+  // Rust orchestration starts Admin separately and validates all four reports.
+  final targets = selected == null
+      ? integrationSuites.where((name) => validateOnly || name != 'admin')
+      : [selected];
+  for (final name in targets) {
     if (!registry.containsKey(name)) throw ArgumentError('Unknown suite');
     final log = File(p.join(directory.path, '$name.jsonl')),
         metadata = File(p.join(directory.path, '$name.run.json')),
@@ -398,6 +405,7 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
     final tests = row['tests'] as List;
     sanitized[name] = {
       'passed': row['ok'] == true,
+      'scenarios': [for (final test in tests) test['id']],
       'counts': {
         'total': tests.length,
         'passed': tests.where((test) => test['status'] == 'passed').length,
@@ -412,6 +420,7 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
     'role': 'mobile',
     'commit': await run(['git', 'rev-parse', 'HEAD'], quiet: true),
     'backendCommit': checkClient()['backendCommit'],
+    'schemaFingerprint': checkClient()['schemaFingerprint'],
     'clientChecksum': digest(
       File(p.join(root, '.generated/client.json')).readAsBytesSync(),
     ),

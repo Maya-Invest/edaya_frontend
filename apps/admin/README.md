@@ -1,6 +1,6 @@
 # EDaya Admin for Flutter Web
 
-This workspace application runs alongside the SvelteKit Admin. It has no native release targets. The existing Admin deployment and the Staff app remain independent.
+Admin ships as Flutter Web and uses the workspace Dart client. Live integration tests need only this workspace and the Rust backend.
 
 ## Prepare the client
 
@@ -29,15 +29,14 @@ Local debug defaults to `http://localhost:9999`. Release defaults to `https://ap
 
 ## Verify
 
-Prepare the sibling Staff checkout using the frontend README and the same Rust checkout as mobile. Include `bun repo generate setup` so Bun can resolve the SvelteKit aliases in the wizard helpers. Install Chromium with `apps/webapp/node_modules/.bin/playwright install chromium` from the frontend root. The runner uses the same Playwright version, scenario manifest, onboarding wizard helpers and authenticator helper as Staff.
+Run `dart run edaya_repo:repo test rust admin` for all 24 live scenarios. The runner starts the Rust platform fixture on 127.0.0.1:14987, exercises production Flutter widgets, sessions and API calls, then verifies the scenario registry. It saves sanitized results in `.ci-evidence/integration/admin.json`. The full `test rust` command also runs API, Guardian and Teacher. The commands below include the separate browser release check.
 
-The complete workspace check also runs Apple tooling tests. Put Ruby 3.3 on the path and install the locked gems with `(cd tooling/apple && bundle install)` once. For a focused check, run `(cd apps/admin && flutter test --no-pub)`.
+The complete workspace check also runs Apple tooling tests. Put Ruby 3.3 on the path and install the locked gems with `(cd tooling/apple && bundle install)` once. For a focused check, run `(cd apps/admin && flutter test --no-pub --exclude-tags integration)`.
 
-Set `EDAYA_FRONTEND_ROOT` or `EDAYA_RUST_ROOT` for non-default checkout paths. From the Flutter workspace root, run the following on a stable source tree.
+Set `EDAYA_RUST_ROOT` for non-default checkout paths. From the Flutter workspace root, run the following on a stable source tree.
 
 ```sh
 dart run melos run verify
-dart run edaya_repo:repo test rust
 dart run edaya_repo:repo test rust admin
 cd apps/admin
 npm ci --ignore-scripts
@@ -52,7 +51,7 @@ The release check opens the same build twice in Chromium. It verifies Skwasm sel
 
 ## Web release fonts
 
-Use `dart tool/build_web.dart` from `apps/admin` for releases. CI and the isolated Rust suite use this command too. It builds with `--wasm`, bundles both renderers locally and packages full WOFF2 versions of Inter 400/500/600/700 and Poppins 600. The script updates Flutter's font and asset manifests, retains both OFL notices and leaves Material Icons alone. Flutter's default Roboto family points to the same local Inter Regular file. Text outside the bundled fonts' coverage may still trigger an engine fallback. Debug runs and native apps keep the shared TTFs.
+Use `dart tool/build_web.dart` from `apps/admin` for releases. CI uses this command too. It builds with `--wasm`, bundles both renderers locally and packages full WOFF2 versions of Inter 400/500/600/700 and Poppins 600. The script updates Flutter's font and asset manifests, retains both OFL notices and leaves Material Icons alone. Flutter's default Roboto family points to the same local Inter Regular file. Text outside the bundled fonts' coverage may still trigger an engine fallback. Debug runs and native apps keep the shared TTFs.
 
 The committed WOFF2 files live under `assets/fonts`. The build checks the source and encoded file hashes. When the shared fonts change, refresh these files from `apps/admin` using an isolated Python environment and commit the refreshed checksums with the fonts.
 
@@ -62,11 +61,18 @@ python3 -m venv /tmp/edaya-fonts
 /tmp/edaya-fonts/bin/python tool/encode_fonts.py
 ```
 
-## Isolated browser suite
+## Optional browser review
 
-The Admin suite uses a disposable Rust Worker on 14987, a locally compiled web app on 14176 and Staff on 14177. The browser suite controls real synthetic sessions, including MFA, creation invitations, ownership transfers and temporary access. It checks the delivered Rust link before following it. No external email provider or live API credentials are needed. Leave the three ports free. If 14176 is occupied, set `EDAYA_ADMIN_TEST_PORT=14174` for the Rust browser suite. The production build is a separate final step because the browser suite compiles a release configured for the local Worker.
+For the browser-only checks and screenshot gallery, start a fresh Admin Worker from the Rust checkout with `cargo xtask serve --label admin --port 14987`. Install the local browser dependencies as above. From `apps/admin` run
 
-Open [the offline visual review](tool/review.html) after a passing browser run. The page uses only the local captures from that run. Check `.ci-evidence/admin/results.json` for the completion flag, browser version, Rust commit, contract hash and scenario outcomes. A failed run can leave older images in the same ignored directory.
+```sh
+dart tool/build_web.dart --output=build/browser --dart-define=PRODUCTION=false --dart-define=API_URL=http://127.0.0.1:14987
+bun tool/browser.ts
+```
+
+The script serves the local build on port 14176. It checks reloads, storage, concurrent edits, key handling and 240 visual captures. Stop the Worker after the review.
+
+Open [the offline visual review](tool/review.html) after a passing browser run. The page uses only the local captures from that run. Check `.ci-evidence/admin/results.json` for the completion flag, browser version and scenario outcomes. A failed run can leave older images in the same ignored directory.
 
 ## Architecture
 

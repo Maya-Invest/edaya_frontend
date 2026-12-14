@@ -125,5 +125,31 @@
     "teacher-v2.messaging.start",
     "teacher-v2.discipline.register",
     "teacher-v2.navigation.sheets"
+  ],
+  "admin": [
+    "admin.login",
+    "admin.operator",
+    "admin.settings",
+    "admin.conflict",
+    "admin.organization",
+    "admin.invite",
+    "admin.resend",
+    "admin.integration",
+    "admin.support",
+    "admin.diagnostics",
+    "admin.delivery",
+    "admin.activity",
+    "admin.ownership",
+    "admin.consent",
+    "admin.reader",
+    "admin.deactivation",
+    "admin.denied",
+    "admin.registration",
+    "admin.phone",
+    "admin.theme",
+    "admin.preset",
+    "admin.responsive",
+    "admin.authenticator",
+    "admin.recovery"
   ]
 }

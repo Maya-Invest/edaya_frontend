@@ -77,8 +77,9 @@ jobs:
   integration_admin:
     needs: [fingerprint, rust]
     if: inputs.mode != 'branch' && fromJSON(needs.fingerprint.outputs.plan).apps.admin.check
-    uses: ./.github/workflows/_integration_admin.yml
+    uses: ./.github/workflows/_integration_app.yml
     with:
+      app: admin
       plan: ${{ needs.fingerprint.outputs.plan }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

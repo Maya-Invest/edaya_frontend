@@ -16,6 +16,7 @@ env:
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
   MOBILE_APP: ${{ inputs.app }}
+  SUITE: ${{ inputs.app == 'admin' && 'admin' || format('{0}_v2', inputs.app) }}
 jobs:
   integration:
     runs-on: ubuntu-24.04
@@ -54,24 +55,20 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
       - name: Run isolated Rust Worker
         env:
-          SUITE: ${{ inputs.app }}_v2
           EDAYA_RUST_ROOT: ${{ github.workspace }}/.ci/rust
           EDAYA_FIXTURE_TOOL: ${{ github.workspace }}/.ci/rust/target/debug/xtask
           CARGO_MANIFEST_DIR: ${{ github.workspace }}/.ci/rust/tooling/xtask
           EDAYA_RUST_REUSE_BUILD: '1'
-          EDAYA_FRONTEND_ROOT: ${{ github.workspace }}/.ci/staff
           COMPATIBILITY_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
         run: dart run edaya_repo:repo test rust "$SUITE"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: failure()
         with:
-          name: diagnostics-${{ inputs.app }}_v2-${{ github.run_id }}-${{ github.run_attempt }}
+          name: diagnostics-${{ env.SUITE }}-${{ github.run_id }}-${{ github.run_attempt }}
           include-hidden-files: true
           path: |
-            .ci-evidence/admin/results.json
             .ci-evidence/integration/*.json
-            .integration-results/*.summary.json
       - uses: ./.github/actions/stage
         with:
-          stage: integration_${{ inputs.app }}_v2
+          stage: integration_${{ env.SUITE }}
           scope: ${{ inputs.app }}

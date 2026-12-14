@@ -123,7 +123,6 @@ Map<String, String> stageFiles(String stage, String target, bool release) {
       target,
       release,
     ),
-    'integration_admin' => ['.ci-evidence/admin/results.json'],
     _
         when stage.startsWith('integration_') &&
             integrationSuites.contains(stage.substring(12)) =>
@@ -228,6 +227,24 @@ void checkIntegration(
   }
   final result = suites[suite];
   final counts = result?['counts'];
+  requireEqual(
+    results['schemaFingerprint'],
+    input['schemaFingerprint'],
+    'integration schema',
+  );
+  final required =
+      (jsonFile(p.join(root, 'tooling/integration_tests/scenarios.json'))[suite]
+              as List)
+          .cast<String>();
+  final ids = result?['scenarios'];
+  if (ids is! List ||
+      ids.length != required.length ||
+      !ids.toSet().containsAll(required) ||
+      counts?['total'] != required.length) {
+    throw StateError(
+      'Integration scenarios differ from the registry for $suite',
+    );
+  }
   if (result?['passed'] != true ||
       counts?['total'] is! int ||
       counts['total'] <= 0 ||
@@ -245,18 +262,6 @@ void validateStage(
   requireEqual(record['inputs'], input, '$stage inputs');
   requireEqual(record['stage'], stage, 'stage name');
   requireEqual(record['files'], files, '$stage evidence files');
-}
-
-void checkAdmin(Json results, Json input) {
-  requireEqual(results['ok'], true, 'Admin browser completion');
-  requireEqual(results['backend'], input['backendCommit'], 'Admin backend');
-  requireEqual(results['schema'], input['schemaFingerprint'], 'Admin schema');
-  final rows = results['scenarios'] as List;
-  if (rows.length != 24 ||
-      rows.map((r) => r['id']).toSet().length != 24 ||
-      rows.any((r) => r['status'] != 'passed')) {
-    throw StateError('Incomplete Admin scenarios');
-  }
 }
 
 Future<void> finalize(String target) async {
@@ -287,9 +292,7 @@ Future<void> finalize(String target) async {
       web = webDigest(target, webFiles());
       requireEqual(record['webDigest'], web, 'verified web payload');
     }
-    if (stage == 'integration_admin') {
-      checkAdmin(jsonFile(p.join(root, files.keys.single)), input);
-    } else if (stage.startsWith('integration_')) {
+    if (stage.startsWith('integration_')) {
       checkIntegration(
         jsonFile(p.join(root, files.keys.single)),
         input,

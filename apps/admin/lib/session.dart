@@ -200,7 +200,9 @@ class AdminSession extends LevitController with LevitTasksMixin {
       final ticket = ++generation;
       _actor.value = null;
       _state.value = Admission.loading;
-      auth.clearCredentials();
+      // The browser restores its HttpOnly cookie. On the VM, getSession needs
+      // the renewal credential returned by the real sign-in flow.
+      if (edayaHttpUsesBrowserCredentials) auth.clearCredentials();
       try {
         final session = await auth.getSession();
         if (ticket != generation || isClosed || task.isCancelled) return;
