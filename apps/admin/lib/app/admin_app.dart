@@ -36,6 +36,10 @@ class AdminApp extends LScopedView<AdminRouter> {
             );
       return base.copyWith(
         colorScheme: colors,
+        // Poppins lacks symbols such as ● in dynamic dialog titles.
+        textTheme: base.textTheme.apply(
+          fontFamilyFallback: const [EdayaTokens.bodyFont],
+        ),
         scaffoldBackgroundColor: branded
             ? base.scaffoldBackgroundColor
             : colors.surfaceContainerLow,

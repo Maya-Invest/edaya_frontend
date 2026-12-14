@@ -32,7 +32,7 @@ Publishers recheck the current branch head and receipts after restoring qualifie
 
 Configure the account ID variable `CLOUDFLARE_ACCOUNT_ID` and an environment secret `CLOUDFLARE_API_TOKEN` scoped to Worker version reads, asset uploads, deployment and the corresponding custom domains. Verify DNS, TLS and HTTP-to-HTTPS redirect for both hosts. Apply the environment's Rust origin configuration before first sign-in. Admin uses a dedicated static SPA Worker. Developer endpoints and preview URLs stay disabled.
 
-The compiled release is checked offline and by a Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. After a change, the publisher verifies the active version, deep-link shell and JavaScript on the destination. Admin browser integration builds its own loopback-only app in a separate job.
+The [Admin web build](../../apps/admin/README.md#web-release-fonts) packages Skwasm, the CanvasKit fallback and local WOFF2 fonts. Chromium checks both renderers offline before the Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. After a change, the publisher verifies the active version, deep-link shell, JavaScript, Wasm entry point and font manifest on the destination. Admin browser integration builds its own loopback-only app in a separate job.
 
 ## Native release credentials
 

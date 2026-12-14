@@ -44,7 +44,9 @@ bool runtimeFile(String path, String platform) {
   if (RegExp(r'^(android|ios|web|macos|linux|windows)/').hasMatch(local)) {
     return local.startsWith('$platform/');
   }
-  if (local.startsWith('tool/')) return local == 'tool/worker.mjs';
+  if (local.startsWith('tool/')) {
+    return local == 'tool/worker.mjs' || local == 'tool/build_web.dart';
+  }
   return !['analysis_options.yaml', '.metadata', '.gitignore'].contains(local);
 }
 

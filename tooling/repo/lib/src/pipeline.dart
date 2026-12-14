@@ -90,7 +90,14 @@ Map<String, String> webFiles() {
     throw StateError('Unexpected web symlink');
   }
   final manifest = hashes(dir.path);
-  for (final name in ['index.html', 'main.dart.js', 'flutter_bootstrap.js']) {
+  for (final name in [
+    'index.html',
+    'main.dart.js',
+    'main.dart.wasm',
+    'main.dart.mjs',
+    'flutter_bootstrap.js',
+    'assets/FontManifest.json',
+  ]) {
     if (!manifest.containsKey(name)) {
       throw StateError('Missing web asset $name');
     }

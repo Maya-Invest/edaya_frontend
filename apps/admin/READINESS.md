@@ -10,7 +10,7 @@ Tested on 13 December 2026 against the sibling Rust checkout. See [setup and com
 | Flutter | 3.44.9 |
 | Browser | Playwright Chromium 136.0.7103.25 |
 
-## Verification
+## Initial verification
 
 | Local check | Outcome |
 |---|---|
@@ -46,12 +46,27 @@ The Admin runner checks the prepared client and the Worker’s reported schema b
 
 Staff accepts the school-creation link captured from the Rust delivery fixture and completes onboarding. The original owner changes school preferences, initiates transfer and the recipient accepts the delivered ownership URL. The new owner grants and revokes access, replies to support while suspended and regains normal access after reactivation. Both applications use separate origins. Only local fixture identities are used.
 
-## Release artifact
+## Initial release artifact
 
 This run used `apps/admin/build/production` and `apps/admin/build/staging` for the offline checks. The production `main.dart.js` SHA-256 was `d0ffb6c229e1b0c31383a5d4fbc05e1b4213719570515742612f9f8912c5b685`. The Rust suite writes its loopback-only bundle to `apps/admin/build/web`. The build reported a missing optional CupertinoIcons font. Admin uses Material icons and the reviewed screens showed the expected icons. Flutter also tried to load a Roboto fallback from Google Fonts. The browser tests blocked that request and confirmed the bundled Inter and Poppins assets load.
+
+## Skwasm and WOFF2 verification
+
+The [current release build](README.md#web-release-fonts) defaults to Skwasm on compatible clients and includes CanvasKit. The offline Chromium check exercised both paths on each of the production and staging builds. Neither path requested external fonts during sign-in, job listing or the retry dialog. The production Cloudflare dry run preserved all 83 files. Workspace verification passed, including 36 Admin tests and the Apple release checks.
+
+Two earlier browser runs failed while Playwright read sign-in response bodies. After the runner began reading those bodies immediately, all 24 Rust fixture journeys passed. The run produced 240 distinct PNG files at the expected viewport widths.
+
+| Local comparison | Earlier build | Updated build |
+|---|---:|---:|
+| Fonts including Material Icons | 758,768 bytes | 522,468 bytes |
+| Cold sign-in transfer | 4,123,600 bytes with CanvasKit | 3,360,013 bytes with Skwasm |
+
+These are response body sizes on loopback with gzip for compressible files and WOFF2 served directly. The font change alone saved 236,300 bytes. Both runs used synthetic API data. Cache policy and compression may differ in production.
+
+Across four renderer, language and viewport combinations, all eight sign-in and jobs screenshots matched the earlier versions. All four retry dialogs changed. The French desktop heading previously showed a missing glyph in `École ● Œuvre – Noël`. Inter now supplies the circle missing from Poppins. The check covers the bundled character sets. Other scripts may still need Flutter's network fallback.
 
 ## Boundaries
 
 The Rust Admin fixture has terms enforcement off. A Flutter widget test supplies an enforced document and checks the submitted acceptance version and locale. API switching exercises preference handling with the external host blocked. Neither staging nor production received a test request. Staff ownership and consent remain Staff workflows. This migration leaves native targets, deployment configuration and SvelteKit intact.
 
-Local results and screenshots are ignored by Git. Rerun the browser command to regenerate them from a fresh fixture. The release build must be generated separately after testing because the test build selects the local API.
+Local results and screenshots are ignored by Git. Rerun the browser command to regenerate them from a fresh fixture. Keep the release build separate from the browser suite's loopback build in `build/web`.

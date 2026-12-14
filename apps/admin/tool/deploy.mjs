@@ -40,7 +40,10 @@ async function api(path, allowMissing = false) {
 }
 
 async function smoke(host, manifest) {
-  for (const path of ['/users', '/flutter_bootstrap.js', '/main.dart.js']) {
+  for (const path of [
+    '/users', '/flutter_bootstrap.js', '/main.dart.js',
+    '/main.dart.mjs', '/main.dart.wasm', '/assets/FontManifest.json',
+  ]) {
     // Node fetch rewrites Sec-Fetch-Mode to 'cors'. The SPA fallback must
     // receive a navigation request, while missing scripts must return errors.
     const response = await new Promise((accept, reject) => {
@@ -51,6 +54,8 @@ async function smoke(host, manifest) {
     const file = path === '/users' ? '/index.html' : path
     const hash = createHash('sha256')
     for await (const chunk of response) hash.update(chunk)
+    if (path.endsWith('.wasm') && response.headers['content-type']?.split(';')[0] !== 'application/wasm')
+      throw Error('Unexpected Wasm content type for ' + path)
     if (response.statusCode !== 200 || hash.digest('hex') !== manifest['.release/admin/web' + file])
       throw Error('Unexpected response from Admin ' + path)
   }

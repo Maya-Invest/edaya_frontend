@@ -102,14 +102,8 @@ Future<void> main(List<String> args) async {
     case 'build-web':
       final dir = '$root/apps/admin';
       await run([
-        'flutter',
-        'build',
-        'web',
-        '--no-pub',
-        '--release',
-        '--no-web-resources-cdn',
-        '--no-wasm-dry-run',
-        '--pwa-strategy=none',
+        'dart',
+        'tool/build_web.dart',
         '--dart-define=API_URL=${adminUrl(target)}',
         '--dart-define=PRODUCTION=${target == "production"}',
       ], cwd: dir);

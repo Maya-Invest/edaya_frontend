@@ -186,11 +186,10 @@ async function login(p, email, route = '/') {
   await wait(450)
 
   await fill(p, 'Email address', email)
-  const sent = p.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/otp/start'),
-  )
-  await click(p, 'Continue')
-  const { challenge } = await (await sent).json()
+  const [{ challenge }] = await Promise.all([
+    postJson(p, '/otp/start'),
+    click(p, 'Continue'),
+  ])
   const code = await (
     await p.request.post(api + '/auth/edaya/testing/otp', {
       data: { challenge },
@@ -220,15 +219,26 @@ async function press(p, name, i = 0) {
   await button(p, name, i).click()
   await wait(220)
 }
+// Read the body as soon as it arrives. Chromium can discard it while
+// the test waits for a button animation or the next Flutter route.
+async function postJson(p, path, timeout = 20000) {
+  const response = await p.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith(path),
+    { timeout },
+  )
+  assert.equal(response.status(), 200, path)
+  return response.json()
+}
 async function submitJson(p, path, btn = 'Confirm') {
-  return submit(p, path, btn, 200, true)
+  const [result] = await Promise.all([postJson(p, path), press(p, btn)])
+  await wait(200)
+  return result
 }
 async function submit(
   p,
   path,
   btn = 'Confirm',
   status = 200,
-  readBody = false,
 ) {
   const [response] = await Promise.all([
     p.waitForResponse(
@@ -237,11 +247,7 @@ async function submit(
     press(p, btn),
   ])
   assert.equal(response.status(), status, path)
-  // The browser may release a completed response on navigation. Read only
-  // when a subsequent assertion actually needs the body.
-  const result = readBody ? await response.json() : undefined
   await wait(200)
-  return result
 }
 async function seed(email) {
   const ctx = await browser.newContext()
@@ -776,18 +782,17 @@ async function mfa(p) {
   let recovery = '',
     replacement = ''
   for (const recovering of [false, true]) {
-    const enrolling = p.waitForResponse(
-      (r) =>
-        r.request().method() === 'POST' && r.url().endsWith('/totp/enroll'),
-      { timeout: 30000 },
-    )
-    await login(p, 'admin@edaya.test')
-    if (recovering) {
-      await press(p, 'Use a recovery code')
-      await fill(p, 'Recovery code', recovery)
-      await press(p, 'Continue')
-    }
-    const { secret } = await (await enrolling).json()
+    const [{ secret }] = await Promise.all([
+      postJson(p, '/totp/enroll', 30000),
+      (async () => {
+        await login(p, 'admin@edaya.test')
+        if (recovering) {
+          await press(p, 'Use a recovery code')
+          await fill(p, 'Recovery code', recovery)
+          await press(p, 'Continue')
+        }
+      })(),
+    ])
     assert(secret)
     replacement = secret
     await visible(p, 'Add this secret to your authenticator')

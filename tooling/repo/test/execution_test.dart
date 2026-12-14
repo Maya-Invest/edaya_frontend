@@ -103,6 +103,8 @@ void main() {
   test(
     'test changes and unrelated platform files do not affect native outputs',
     () {
+      expect(runtimeFile('apps/admin/tool/build_web.dart', 'web'), true);
+      expect(runtimeFile('apps/admin/tool/release-check.ts', 'web'), false);
       expect(runtimeFile('apps/teacher/ios/App.swift', 'android'), false);
       expect(runtimeFile('apps/teacher/ios/App.swift', 'ios'), true);
       expect(

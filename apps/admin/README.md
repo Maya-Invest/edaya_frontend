@@ -42,13 +42,27 @@ dart run edaya_repo:repo test rust admin
 cd apps/admin
 npm ci --ignore-scripts
 node_modules/.bin/playwright install chromium
-flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --pwa-strategy=none
+dart tool/build_web.dart
 bun tool/release-check.ts
 ```
 
-For staging, add `--dart-define=PRODUCTION=false` to the build and run `TARGET=staging bun tool/release-check.ts`. See [CI setup](../../docs/reference/ci-setup.md#admin-web) for Worker configuration.
+For staging, add `--dart-define=PRODUCTION=false` to the build and run `TARGET=staging bun tool/release-check.ts`. To keep builds separate, use `--output=build/staging` and set `ADMIN_BUILD="$PWD/build/staging"` for the check. See [CI setup](../../docs/reference/ci-setup.md#admin-web) for Worker configuration.
 
-The last command opens the release with Playwright interception and synthetic account responses. It verifies the production API origin, deep-link return URL, bundled fonts and disabled development controls offline. It also checks that retrying a failed background job keeps the original request ID.
+The release check opens the same build twice in Chromium. It verifies Skwasm selection, then forces CanvasKit through Flutter's loader in the test. Playwright intercepts all traffic and supplies synthetic accounts. Both runs verify the API origin, deep-link return URL, local fonts, disabled development controls and stable retry IDs after a failed job request.
+
+## Web release fonts
+
+Use `dart tool/build_web.dart` from `apps/admin` for releases. CI and the isolated Rust suite use this command too. It builds with `--wasm`, bundles both renderers locally and packages full WOFF2 versions of Inter 400/500/600/700 and Poppins 600. The script updates Flutter's font and asset manifests, retains both OFL notices and leaves Material Icons alone. Flutter's default Roboto family points to the same local Inter Regular file. Text outside the bundled fonts' coverage may still trigger an engine fallback. Debug runs and native apps keep the shared TTFs.
+
+The committed WOFF2 files live under `assets/fonts`. The build checks the source and encoded file hashes. When the shared fonts change, refresh these files from `apps/admin` using an isolated Python environment and commit the refreshed checksums with the fonts.
+
+```sh
+python3 -m venv /tmp/edaya-fonts
+/tmp/edaya-fonts/bin/pip install fonttools==4.69.1 brotli==1.2.1
+/tmp/edaya-fonts/bin/python tool/encode_fonts.py
+```
+
+## Isolated browser suite
 
 The Admin suite uses a disposable Rust Worker on 14987, a locally compiled web app on 14176 and Staff on 14177. The browser suite controls real synthetic sessions, including MFA, creation invitations, ownership transfers and temporary access. It checks the delivered Rust link before following it. No external email provider or live API credentials are needed. Leave the three ports free. If 14176 is occupied, set `EDAYA_ADMIN_TEST_PORT=14174` for the Rust browser suite. The production build is a separate final step because the browser suite compiles a release configured for the local Worker.
 

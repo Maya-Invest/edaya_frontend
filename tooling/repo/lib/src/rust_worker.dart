@@ -39,13 +39,8 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
   if (admin) {
     checkClient();
     await run([
-      'flutter',
-      'build',
-      'web',
-      '--release',
-      '--no-pub',
-      '--no-web-resources-cdn',
-      '--no-wasm-dry-run',
+      'dart',
+      'tool/build_web.dart',
       '--dart-define=PRODUCTION=false',
       '--dart-define=API_URL=http://127.0.0.1:14987',
     ], cwd: p.join(root, 'apps/admin'));

@@ -6,14 +6,25 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 const staging = process.env.TARGET === 'staging'
 const build = process.env.ADMIN_BUILD || resolve(import.meta.dir, '../build/web')
-const bundle = await Bun.file(resolve(build, 'main.dart.js')).text()
-for (const marker of ['edaya-admin-web', 'edaya-inspect-unmount', 'EDAYA_LEVIT_TOKEN', 'ws://127.0.0.1:19210/ws']) {
-  assert(!bundle.includes(marker), 'Inspection code in release bundle')
+for (const file of ['main.dart.js', 'main.dart.mjs', 'main.dart.wasm']) {
+  const bundle = Buffer.from(await Bun.file(resolve(build, file)).arrayBuffer())
+  for (const marker of ['edaya-admin-web', 'edaya-inspect-unmount', 'EDAYA_LEVIT_TOKEN', 'ws://127.0.0.1:19210/ws']) {
+    assert(!bundle.includes(marker), 'Inspection code in ' + file)
+  }
 }
 const origin = 'http://127.0.0.1:14176'
 const api = staging ? 'https://staging.api-rs.edayaplus.com' : 'https://api-rs.edayaplus.com'
+const expectedFonts = [
+  'Inter-Regular.woff2', 'Inter-Medium.woff2', 'Inter-SemiBold.woff2',
+  'Inter-Bold.woff2', 'Poppins-SemiBold.woff2',
+]
+const fontDir = resolve(build, 'assets/packages/edaya_shared/assets/fonts')
+for (const name of ['Inter-OFL.txt', 'Poppins-OFL.txt']) {
+  assert(await Bun.file(resolve(fontDir, name)).exists(), 'Missing ' + name)
+}
 const browser = await chromium.launch({ headless: true })
-try {
+async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
+  console.log('Checking', renderer)
   const page = await browser.newPage({ serviceWorkers: 'block' })
   page.setDefaultTimeout(12000)
   let signedIn = false
@@ -21,18 +32,25 @@ try {
     id: 'example-job',
     schoolId: 'example-school',
     updatedAt: '2026-12-10T08:00:00.000Z',
-    kind: 'Example job',
+    kind: 'École ● Œuvre – Noël',
     status: 'failed',
     retryable: true,
     attempts: 1,
   }
   const retries: { requestId: string }[] = []
   const fonts = new Set<string>()
+  const runtimeAssets = new Set<string>()
   const seen = new Set<string>()
   const unexpected = new Set<string>()
+  page.on('console', message => {
+    if (/invalid font|font data|failed to parse font|Could not find a set of Noto/i.test(message.text())) {
+      unexpected.add(message.text())
+    }
+  })
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (url.origin === origin) {
+      runtimeAssets.add(url.pathname)
       if (
         url.pathname.startsWith('/assets/packages/edaya_shared/assets/fonts/')
       ) {
@@ -40,6 +58,17 @@ try {
       }
       const file = resolve(build, '.' + url.pathname)
       if (!file.startsWith(build + '/')) return route.abort()
+      if (renderer === 'canvaskit' && url.pathname === '/flutter_bootstrap.js') {
+        // Force Flutter's JS fallback even when Chromium supports WasmGC.
+        const source = await Bun.file(file).text()
+        return route.fulfill({
+          contentType: 'application/javascript',
+          body: source.replace(
+            '_flutter.loader.load();',
+            '_flutter.loader.load({config:{renderer:"canvaskit"}});',
+          ),
+        })
+      }
       return route.fulfill({
         path: ['/users', '/operations'].includes(url.pathname)
           ? resolve(build, 'index.html')
@@ -53,20 +82,14 @@ try {
         'content-type, accept, authorization, x-actor-kind',
       'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     }
-    // CanvasKit may try its default Roboto fallback even when the app
-    // supplies its own fonts. Keep it offline and check our font assets.
-    if (
-      url.origin === 'https://fonts.gstatic.com' &&
-      url.pathname.endsWith('.woff2')
-    ) {
-      return route.abort()
-    }
     if (url.origin !== api) {
       unexpected.add(url.origin)
       return route.abort()
     }
     if (route.request().method() === 'OPTIONS')
       return route.fulfill({ status: 204, headers })
+    if (route.request().headers()['x-edaya-client'] === 'native')
+      unexpected.add('native authentication from a browser')
     seen.add(url.pathname)
     switch (url.pathname) {
       case '/auth/edaya/access-token':
@@ -136,7 +159,16 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/users')
   assert.equal(await page.getByRole('button', { name: 'API settings' }).count(), staging ? 1 : 0)
   assert.equal(await page.getByRole('button', { name: 'Enter test code' }).count(), 0)
-  assert(fonts.has('Inter-Regular.ttf') && fonts.has('Poppins-SemiBold.ttf'))
+  assert.deepEqual(fonts, new Set(expectedFonts))
+  if (renderer === 'skwasm') {
+    assert(runtimeAssets.has('/main.dart.wasm'))
+    assert([...runtimeAssets].some(path => /\/skwasm[^/]*\.wasm$/.test(path)))
+    assert(!runtimeAssets.has('/main.dart.js'), 'Unexpected CanvasKit fallback')
+  } else {
+    assert(runtimeAssets.has('/main.dart.js'))
+    assert([...runtimeAssets].some(path => path.endsWith('/canvaskit.wasm')))
+    assert(!runtimeAssets.has('/main.dart.wasm'), 'Expected JavaScript fallback')
+  }
   assert.deepEqual([...unexpected], [])
   assert.deepEqual([...seen].sort(), [
     '/auth/edaya/methods',
@@ -179,6 +211,11 @@ try {
   })
   assert.deepEqual([...unexpected], [])
   console.log('PASS offline job retry with a stable request ID after HTTP 503')
+  await page.close()
+}
+try {
+  await checkRelease('skwasm')
+  await checkRelease('canvaskit')
 } finally {
   await browser.close()
 }
