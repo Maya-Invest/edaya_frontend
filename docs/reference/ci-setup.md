@@ -13,9 +13,9 @@ The four entry points call `_pipeline.yml`. Check jobs can read prepared inputs.
 
 The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the matching Rust branch and fall back to dev. A PR tests the merge commit. Manual validation can specify revisions. A missing change baseline expands the scope to every app.
 
-Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. Grant **Contents: Read-only** on `Maya-Invest/edaya_backend_rust` for the gate and preparation, plus `Maya-Invest/edaya_frontend` and `Maya-Invest/edaya_backend` for Admin integration. If the gate reports HTTP 404 for an existing Rust ref such as `dev`, check that the token includes the Rust repository. A token scoped to selected repositories may predate it. After updating access, rerun all jobs on the affected branch tip.
+Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. Grant **Contents: Read-only** on `Maya-Invest/edaya_backend_rust` for the gate and preparation, plus `Maya-Invest/edaya_frontend` for Admin integration. If the gate reports HTTP 404 for an existing Rust ref such as `dev`, check that the token includes the Rust repository. A token scoped to selected repositories may predate it. After updating access, rerun all jobs on the affected branch tip.
 
-Flutter preparation generates and freezes one client and lockfile. In parallel, full runs package one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Only Admin integration checks out the pinned Staff harness and its TypeScript client generator. The generator contract must match Rust. Every live test uses an isolated Rust Worker.
+Flutter preparation generates and freezes one client and lockfile. In parallel, full runs package one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Only Admin integration checks out the pinned Staff harness and its TypeScript client generator. Staff and Dart generate their bindings from the same Rust checkout. Every live test uses an isolated Rust Worker.
 
 Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Branch and PR runs produce one check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
@@ -174,7 +174,7 @@ dart run edaya_repo:repo ci integration
 dart run edaya_repo:repo test rust admin
 ```
 
-Dart generates school and authentication contracts from the acquired backend's tracked OpenAPI definition into ignored `packages/edaya_api_client/lib/src/generated`. Handwritten runtime code, generator and generator test fixtures remain tracked. Generated binding metadata is in `.generated/client-bindings.json`. A clean checkout must run preparation before application analysis, tests or builds. Bun is needed only when running backend integration services/tools.
+Dart generates school and authentication contracts from the Rust repository’s `contracts/openapi.json` into ignored `packages/edaya_api_client/lib/src/generated`. Handwritten runtime code, generator and generator test fixtures remain tracked. Generated binding metadata is in `.generated/client-bindings.json`. A clean checkout must run preparation before application analysis, tests or builds. Bun is needed only when running backend integration services/tools.
 
 The `api`, `guardian_v2` and `teacher_v2` integration suites are mandatory. Their machine-event gate rejects empty/incomplete discovery, missing or duplicate scenarios, skips, runner errors, stale results and unmapped routes. JSON output is sanitized. Run `dart run edaya_repo:repo ci validate-integration` to validate existing results without executing suites.
 

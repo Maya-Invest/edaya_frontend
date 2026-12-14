@@ -41,7 +41,7 @@ EDAYA_ACADEMIC_YEAR_ID=2025-ci \
 dart run edaya_repo:repo test integration
 ```
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. In both apps, tap Enter test code to fill the field, then tap Verify. Teacher debug builds enable discovery by default and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. In both apps, tap Enter test code to fill the field, then tap Verify. Teacher debug builds enable discovery by default and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 ## What these tests do not cover
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:edaya_repo/src/client.dart';
 import 'package:edaya_repo/src/pipeline.dart';
 import 'package:edaya_repo/src/execution.dart';
 import 'package:edaya_repo/src/runtime.dart';
@@ -14,6 +15,72 @@ YamlMap workflow(String name) =>
         as YamlMap;
 
 void main() {
+  test('Admin runs Staff and Flutter against the same pinned Rust input', () {
+    final steps =
+        workflow('_integration_admin')['jobs']['integration']['steps']
+            as YamlList;
+    final sources = <String, dynamic>{
+      for (final step in steps)
+        if (step['with']?['repository'] != null)
+          step['with']['repository'] as String: step['with'],
+    };
+    expect(
+      sources.keys,
+      unorderedEquals([
+        'Maya-Invest/edaya_backend_rust',
+        'Maya-Invest/edaya_frontend',
+      ]),
+    );
+    expect(
+      sources['Maya-Invest/edaya_backend_rust']['ref'],
+      r'${{ env.CI_BACKEND_SHA }}',
+    );
+    expect(
+      sources['Maya-Invest/edaya_frontend']['ref'],
+      matches(RegExp(r'^[a-f0-9]{40}$')),
+    );
+    final staff = steps.singleWhere(
+      (step) => step['working-directory'] == '.ci/staff',
+    );
+    expect(
+      staff['run'],
+      contains(r'generate client "$TARGET" --backend-root ../rust'),
+    );
+    for (final file in files(p.join(root, '.github/workflows'))) {
+      expect(
+        file.readAsStringSync(),
+        isNot(matches(RegExp(r'edaya_backend\b|staff-client'))),
+        reason: file.path,
+      );
+    }
+  });
+
+  test(
+    'client inputs require the Rust schema and track contract and lock changes',
+    () {
+      final dir = Directory.systemTemp.createTempSync('mobile-client-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final sha = 'a' * 40;
+      final lock = File(p.join(dir.path, 'Cargo.lock'))
+        ..writeAsStringSync('first');
+      final schema = File(p.join(dir.path, 'contracts/openapi.json'));
+      expect(
+        () => clientInputs(dir.path, sha),
+        throwsA(isA<FileSystemException>()),
+      );
+      schema.parent.createSync();
+      schema.writeAsStringSync('{"openapi":"3.0.0"}');
+      final original = clientInputs(dir.path, sha);
+      expect(clientInputs(dir.path, sha).key, original.key);
+      expect(clientInputs(dir.path, 'b' * 40).key, isNot(original.key));
+      schema.writeAsStringSync('{"openapi":"3.1.0"}');
+      final edited = clientInputs(dir.path, sha);
+      expect(edited.key, isNot(original.key));
+      lock.writeAsStringSync('second');
+      expect(clientInputs(dir.path, sha).key, isNot(edited.key));
+    },
+  );
+
   test('staging and public Flutter builds select the correct API and lock', () {
     expect(releaseDartDefines('staging'), [
       '--dart-define=API_URL=https://staging.api.edayaplus.com',

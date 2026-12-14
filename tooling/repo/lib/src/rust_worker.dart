@@ -20,9 +20,7 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
   if (Platform.environment['CI'] == 'true') {
     await verifyBackend(backend);
   }
-  final expected = jsonFile(
-    p.join(root, '.generated/client.json'),
-  )['schemaFingerprint'];
+  final expected = checkClient()['schemaFingerprint'];
   if (digest(
         File(p.join(backend, 'contracts/openapi.json')).readAsBytesSync(),
       ) !=
@@ -37,7 +35,6 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
     );
   }
   if (admin) {
-    checkClient();
     await run([
       'dart',
       'tool/build_web.dart',

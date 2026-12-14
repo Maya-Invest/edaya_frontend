@@ -12,7 +12,7 @@ dart run edaya_repo:repo generate client staging --backend-root ../edaya_backend
 dart run edaya_repo:repo check
 ```
 
-Client preparation also accepts the original backend checkout. Only matching OpenAPI fingerprints may run against a Rust fixture. Generated files live in ignored directories.
+Client preparation reads `contracts/openapi.json` from the Rust checkout. Only matching OpenAPI fingerprints may run against a Rust fixture. Generated files live in ignored directories.
 
 ## Run locally
 

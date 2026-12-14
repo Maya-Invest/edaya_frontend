@@ -138,14 +138,14 @@ App-specific code (routes, feature controllers, extra `SessionStorage` keys, pus
 
 ### `edaya_api_client`
 
-Mirrors the TypeScript `@edaya/api-client` package:
+The mobile repository owns the Dart client and generator.
 
 - `Transport` abstraction for HTTP
 - `createSchoolClient()` with generated entity/command/query bindings
 - `HttpTransport` for origin-pinned Bearer requests against the API
 - Typed `EffectiveGrantsResponse` for `/core/authorization/effective-grants`
 
-Bindings are generated from one immutable backend checkout, including school and authentication routes. Preparation is required before analysis or builds on a clean checkout:
+Bindings are generated from `contracts/openapi.json` in one immutable Rust checkout, including school and authentication routes. Preparation is required before analysis or builds on a clean checkout:
 
 ```sh
 flutter pub get
@@ -237,7 +237,7 @@ Guardian and Teacher read `b=1` for Rust and `b=0` for TypeScript on invitation 
 
 ### Dev credentials
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 | App | Email define | Default |
 |-----|--------------|---------|
@@ -303,14 +303,14 @@ Shared integration tests live in `tooling/integration_tests`. They use `edaya_au
 
 **PR CI** pins the Rust commit, prepares its Dart client and starts independent fixtures for API, Guardian, Teacher and Admin. See [CI setup](docs/reference/ci-setup.md) for the required read-only checkout permissions and release destinations.
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 ```bash
-# With local API on :9999 and demo teacher seeded
-dart run edaya_repo:repo test integration
+# Isolated Rust fixtures for API, Guardian and Teacher
+dart run edaya_repo:repo test rust
 
 # Or run only the API suite
-dart run edaya_repo:repo test integration api
+dart run edaya_repo:repo test rust api
 ```
 
 Environment variables:

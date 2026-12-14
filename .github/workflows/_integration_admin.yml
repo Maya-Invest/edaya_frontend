@@ -54,23 +54,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Maya-Invest/edaya_frontend
-          ref: e75cc52aa0340ae965d4fc8be63cc636f89074ee
+          ref: 375e821aaf5e7adcd7d450d944ad8e44a872c8ae
           path: .ci/staff
-          token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-          persist-credentials: false
-      # Staff needs its TypeScript client generator. All runtime traffic goes to Rust.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: Maya-Invest/edaya_backend
-          ref: 07e67fb1ed5ebb9687b84d6f15fc4a3573117117
-          path: .ci/staff-client
           token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
           persist-credentials: false
       - name: Prepare pinned Staff test support
         working-directory: .ci/staff
         run: |
-          cmp ../staff-client/tooling/repo/fixtures/openapi.json ../rust/contracts/openapi.json
-          bun repo generate client staging --backend-root ../staff-client
+          bun repo generate client "$TARGET" --backend-root ../rust
+          cmp .generated/api-client/src/openapi.json ../rust/contracts/openapi.json
           bun install --frozen-lockfile --ignore-scripts
           apps/webapp/node_modules/.bin/playwright install --with-deps chromium
       - name: Run isolated Rust Worker

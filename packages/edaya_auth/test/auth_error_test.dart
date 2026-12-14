@@ -7,7 +7,7 @@ void main() {
       normalizeAuthErrorMessage(
         'Aborted(). Build with -sASSERTIONS for more info.',
       ),
-      contains('bun repo seed'),
+      contains('cargo xtask seed local'),
     );
   });
 
