@@ -46,7 +46,10 @@ Future<Map<String, dynamic>> acquireClient(
       )).isNotEmpty) {
     throw StateError('Client acquisition requires a clean backend checkout');
   }
-  final spec = p.join(backend, 'tooling/repo/fixtures/openapi.json');
+  final rustSpec = p.join(backend, 'contracts/openapi.json');
+  final spec = File(rustSpec).existsSync()
+      ? rustSpec
+      : p.join(backend, 'tooling/repo/fixtures/openapi.json');
   final specDigest = digest(File(spec).readAsBytesSync());
   final generator = p.join(
     root,
@@ -181,10 +184,7 @@ Map<String, dynamic> checkClient() {
   return record;
 }
 
-Future<void> verifyBackend(
-  String backend, {
-  bool allowModified = false,
-}) async {
+Future<void> verifyBackend(String backend, {bool allowModified = false}) async {
   final record = checkClient();
   if (await run(['git', 'rev-parse', 'HEAD'], cwd: backend, quiet: true) !=
           record['backendCommit'] ||

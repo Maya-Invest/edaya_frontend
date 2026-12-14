@@ -12,110 +12,15 @@ permissions:
   actions: read
   deployments: read
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('validation-{0}-{1}', github.ref, inputs.target) }}
+  group: pr_validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  preparation:
-    uses: ./.github/workflows/_prepare.yml
+  pipeline:
+    uses: ./.github/workflows/_pipeline.yml
     with:
+      mode: pr
       target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
       source_ref: ${{ inputs.source_ref || github.sha }}
-      match_backend_branch: ${{ github.event_name == 'pull_request' }}
-      backend_ref: ${{ github.event_name == 'pull_request' && github.head_ref || inputs.backend_ref }}
+      backend_ref: ${{ inputs.backend_ref }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  quality:
-    needs: preparation
-    uses: ./.github/workflows/_quality_check.yml
-    with:
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-  unit:
-    needs: preparation
-    uses: ./.github/workflows/_unit_test.yml
-    with:
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-  android_guardian:
-    name: Build Guardian Android
-    needs: preparation
-    uses: ./.github/workflows/_build_android.yml
-    with:
-      app: guardian
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-  android_teacher:
-    name: Build Teacher Android
-    needs: preparation
-    uses: ./.github/workflows/_build_android.yml
-    with:
-      app: teacher
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-  ios_guardian:
-    name: Build Guardian iOS
-    needs: preparation
-    uses: ./.github/workflows/_build_ios.yml
-    with:
-      app: guardian
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-  ios_teacher:
-    name: Build Teacher iOS
-    needs: preparation
-    uses: ./.github/workflows/_build_ios.yml
-    with:
-      app: teacher
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-  integration_api:
-    name: API integration
-    needs: [preparation, quality, unit]
-    uses: ./.github/workflows/_integration_test.yml
-    with:
-      suite: api
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-      baseline_sha: ${{ github.event.pull_request.base.sha || '' }}
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  integration_guardian_v2:
-    name: Guardian integration
-    needs: [preparation, quality, unit]
-    uses: ./.github/workflows/_integration_test.yml
-    with:
-      suite: guardian_v2
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-      baseline_sha: ${{ github.event.pull_request.base.sha || '' }}
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  integration_teacher_v2:
-    name: Teacher integration
-    needs: [preparation, quality, unit]
-    uses: ./.github/workflows/_integration_test.yml
-    with:
-      suite: teacher_v2
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-      baseline_sha: ${{ github.event.pull_request.base.sha || '' }}
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  qualification:
-    if: always()
-    needs: [preparation, quality, unit, android_guardian, android_teacher, ios_guardian, ios_teacher, integration_api, integration_guardian_v2, integration_teacher_v2]
-    uses: ./.github/workflows/_finalize.yml
-    with:
-      target: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' && 'production' || 'staging') || inputs.target }}
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-      job_results: ${{ toJSON(needs) }}

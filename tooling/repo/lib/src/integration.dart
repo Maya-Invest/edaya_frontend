@@ -176,8 +176,13 @@ String sourceFingerprint() {
 
 const widgetEvidencePath = '.ci-evidence/widget-contracts.json';
 
-Future<void> runUnitTests() async {
-  final evidence = File(p.join(root, widgetEvidencePath));
+Future<void> runUnitTests({String? app}) async {
+  final evidence = File(
+    p.join(
+      root,
+      app == null ? widgetEvidencePath : '.ci-evidence/widgets-$app.json',
+    ),
+  );
   if (evidence.existsSync()) evidence.deleteSync();
   final fingerprint = sourceFingerprint();
   final contracts = jsonFile(
@@ -187,13 +192,28 @@ Future<void> runUnitTests() async {
     p.join(root, 'tooling/integration_tests/scenarios.json'),
   );
   final logs = {
-    for (final app in applicationPaths.entries)
-      '${app.key}_v2': File(p.join(root, app.value, 'build/unit-events.jsonl')),
+    for (final entry in applicationPaths.entries)
+      if (app == null || entry.key == app)
+        '${entry.key}_v2': File(
+          p.join(root, entry.value, 'build/unit-events.jsonl'),
+        ),
   };
   for (final file in logs.values) {
     if (file.existsSync()) file.deleteSync();
   }
-  await run(['dart', 'run', 'melos', 'run', 'test']);
+  if (app == null) {
+    await run(['dart', 'run', 'melos', 'run', 'test']);
+  } else {
+    await run([
+      'flutter',
+      'test',
+      '--no-pub',
+      '--file-reporter',
+      'json:build/unit-events.jsonl',
+      '--exclude-tags',
+      'integration || staging || design-review',
+    ], cwd: p.join(root, 'apps', app));
+  }
   final results = <String, dynamic>{};
   for (final entry in logs.entries) {
     final suite = entry.key;
@@ -217,8 +237,9 @@ Future<void> runUnitTests() async {
     if (problems.isNotEmpty) throw StateError('$suite: ${problems.join(', ')}');
     results[suite] = {'scenarios': unitIds, 'routes': routes};
   }
-  if (fingerprint != sourceFingerprint())
+  if (fingerprint != sourceFingerprint()) {
     throw StateError('Source changed during unit tests');
+  }
   writeJson(evidence.path, {'fingerprint': fingerprint, 'apps': results});
 }
 

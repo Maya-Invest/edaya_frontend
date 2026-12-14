@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:edaya_repo/src/pipeline.dart';
-import 'package:edaya_repo/src/integration.dart';
+import 'package:edaya_repo/src/execution.dart';
 import 'package:edaya_repo/src/runtime.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -35,27 +35,6 @@ void main() {
       expect(() => backend.matchingBranch('feature', ''), throwsStateError);
     },
   );
-  test('all direct prerequisites must succeed', () {
-    final jobs = {
-      for (final key in ['preparation', ...stages]) key: {'result': 'success'},
-    };
-    requireSuccessfulJobs(jobs);
-    for (final key in jobs.keys) {
-      for (final result in ['skipped', 'failure', 'cancelled']) {
-        expect(
-          () => requireSuccessfulJobs({
-            ...jobs,
-            key: {'result': result},
-          }),
-          throwsStateError,
-        );
-      }
-      expect(
-        () => requireSuccessfulJobs({...jobs}..remove(key)),
-        throwsStateError,
-      );
-    }
-  });
   test(
     'each fixture report must match its assigned suite and pinned inputs',
     () {
@@ -135,188 +114,124 @@ void main() {
       throwsStateError,
     );
   });
-  test(
-    'testing and live releases share one queue and accept only their assigned branch',
-    () {
-      for (final (name, branch, target) in [
-        ('deploy_testing', 'staging', 'staging'),
-        ('deploy_live', 'main', 'production'),
-      ]) {
-        final caller = workflow(name);
-        expect(
-          caller['on'].keys,
-          unorderedEquals(['push', 'workflow_dispatch']),
-        );
-        expect(caller['on']['push']['branches'], [branch]);
-        expect(caller['concurrency'], {
-          'group': 'mobile-store-release',
-          'queue': 'max',
-        });
-        final jobs = caller['jobs'] as YamlMap;
-        final live = target == 'production';
-        final upload = live ? 'app_store_upload' : 'testflight';
-        expect(
-          jobs.keys,
-          unorderedEquals([
-            'qualification',
-            'google_play',
-            upload,
-            if (live) 'app_review',
-          ]),
-        );
-        final qualify = jobs['qualification'];
-        expect(qualify['permissions']['contents'], 'write');
-        expect(qualify['if'], "github.ref == 'refs/heads/$branch'");
-        expect(qualify['uses'], './.github/workflows/_qualify_release.yml');
-        expect(qualify['with'], {'target': target});
-        expect(
-          (qualify['secrets'] as YamlMap).keys,
-          unorderedEquals([
-            'BACKEND_CHECKOUT_TOKEN',
-            'ANDROID_SIGNING_BUNDLE',
-            'IOS_SIGNING_BUNDLE',
-          ]),
-        );
-        final play = jobs['google_play'];
-        expect(play['needs'], 'qualification');
-        expect(play['uses'], './.github/workflows/_publish_play.yml');
-        expect(play['with']['target'], target);
-        expect((play['secrets'] as YamlMap).keys, [
-          'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON',
-        ]);
-        final apple = jobs[upload];
-        expect(apple['needs'], 'qualification');
-        expect(apple['environment'], target);
-        expect(apple['env']['TARGET'], target);
-        expect(apple['strategy']['matrix']['app'], ['guardian', 'teacher']);
-        expect(apple['strategy']['fail-fast'], isFalse);
-        final steps = apple['steps'] as YamlList;
-        expect(
-          steps.map((s) => s['uses']),
-          contains('./.github/actions/upload-ios'),
-        );
-        expect(
-          steps
-              .where((s) => s['run'] == 'bundle exec fastlane ios check_review')
-              .length,
-          live ? 1 : 0,
-        );
-        if (live) {
-          final review = jobs['app_review'];
-          expect(review['needs'], upload);
-          expect(review['environment'], 'production');
-          expect(review['strategy'], apple['strategy']);
-          final reviewSteps = review['steps'] as YamlList;
-          expect(
-            reviewSteps.map((s) => s['run']),
-            contains('bundle exec fastlane ios submit'),
-          );
-          final downloads = reviewSteps.where(
-            (s) =>
-                s['uses'].toString().startsWith('actions/download-artifact@'),
-          );
-          expect(
-            downloads.map((s) => s['with']['name']),
-            unorderedEquals([
-              r'prepared-${{ github.run_id }}-${{ github.run_attempt }}',
-              r'qualified-${{ github.run_id }}-${{ github.run_attempt }}',
-              r'receipts-ios-${{ matrix.app }}-upload-${{ github.run_id }}-${{ github.run_attempt }}',
-            ]),
-          );
+  test('exactly four entry points delegate to the same pipeline', () {
+    final entries = <String>[];
+    for (final file in files(p.join(root, '.github/workflows'))) {
+      final name = p.basenameWithoutExtension(file.path);
+      final triggers = (workflow(name)['on'] as YamlMap).keys;
+      if (name.startsWith('_')) {
+        expect(triggers, ['workflow_call'], reason: name);
+      } else {
+        entries.add(name);
+        final job = workflow(name)['jobs']['pipeline'];
+        expect(job['uses'], './.github/workflows/_pipeline.yml');
+        if (!name.startsWith('deploy_')) {
+          expect(job['secrets'].keys, ['BACKEND_CHECKOUT_TOKEN']);
+          expect(workflow(name)['concurrency']['cancel-in-progress'], true);
         }
       }
-    },
-  );
+    }
+    expect(
+      entries,
+      unorderedEquals([
+        'branch_check',
+        'pr_validation',
+        'deploy_testing',
+        'deploy_live',
+      ]),
+    );
+    for (final (name, branch, target) in [
+      ('deploy_testing', 'staging', 'staging'),
+      ('deploy_live', 'main', 'production'),
+    ]) {
+      final caller = workflow(name);
+      expect(caller['on'].keys, unorderedEquals(['push', 'workflow_dispatch']));
+      expect(caller['on']['push']['branches'], [branch]);
+      expect(caller['jobs']['pipeline']['with']['target'], target);
+      expect(caller.containsKey('concurrency'), false);
+    }
+  });
   test(
-    'qualification gates every build and integration suite and scopes signing secrets',
+    'common tests and application builds are parallel with isolated qualification',
     () {
-      final branch = workflow('branch_check')['jobs'] as YamlMap;
-      expect(branch.keys, unorderedEquals(['preparation', 'quality', 'unit']));
-      expect(branch['preparation']['with']['match_backend_branch'], isTrue);
-      for (final name in ['pr_validation', '_qualify_release']) {
-        final caller = workflow(name);
-        final jobs = caller['jobs'] as YamlMap;
+      final jobs = workflow('_pipeline')['jobs'] as YamlMap;
+      expect(
+        jobs['report']['needs'],
+        unorderedEquals(jobs.keys.where((k) => k != 'report')),
+      );
+      expect(jobs['rust']['needs'], ['gate']);
+      expect(jobs['prepare']['needs'], ['gate']);
+      expect(jobs['reserve']['if'], contains('.reserve'));
+      expect(workflow('_reserve_store_build')['concurrency']['queue'], 'max');
+      for (final app in destinations.keys) {
+        expect(jobs[app]['needs'], isNot(contains('quality')));
+        expect(jobs[app]['needs'], isNot(contains('rust')));
         expect(
-          jobs.keys,
-          unorderedEquals([
-            if (name == '_qualify_release') 'reserve_build',
-            'preparation',
-            ...stages,
-            'qualification',
-          ]),
+          jobs['integration_$app']['needs'],
+          unorderedEquals(['fingerprint', 'rust']),
         );
-        for (final stage in ['quality', 'unit', ...nativeStages.keys]) {
-          expect(jobs[stage]['needs'], 'preparation');
-        }
-        for (final suite in integrationSuites) {
-          final job = jobs['integration_$suite'];
-          expect(job['uses'], './.github/workflows/_integration_test.yml');
-          expect(job['with']['suite'], suite);
-          expect(job['needs'], ['preparation', 'quality', 'unit']);
-        }
-        expect(jobs['qualification']['if'], 'always()');
+        final needs = jobs['qualify_$app']['needs'];
+        expect(
+          needs,
+          containsAll(['api', 'quality', 'unit', app, 'integration_$app']),
+        );
         expect(
           jobs['qualification']['needs'],
-          unorderedEquals(['preparation', ...stages]),
+          containsAll([app, 'integration_$app']),
         );
-        if (name == '_qualify_release') {
-          expect(caller['on'].keys, ['workflow_call']);
-          expect(jobs['reserve_build']['permissions'], {
-            'contents': 'write',
-            'actions': 'read',
-          });
-          for (final entry in jobs.entries.where(
-            (e) => e.key != 'reserve_build',
-          )) {
-            expect(entry.value['with']['target'], r'${{ inputs.target }}');
-          }
-          expect(jobs['preparation']['needs'], 'reserve_build');
-          expect(
-            jobs['preparation']['with']['store_build'],
-            r'${{ needs.reserve_build.outputs.store_build }}',
-          );
-          expect(
-            jobs['preparation']['with']['source_ref'],
-            r'${{ github.sha }}',
-          );
+        for (final other in destinations.keys.where((x) => x != app)) {
+          expect(needs, isNot(contains(other)));
+          expect(needs, isNot(contains('integration_$other')));
         }
-        for (final entry in nativeStages.entries) {
-          final build = entry.value;
-          final app = build.app;
-          final platform = build.platform;
-          final android = platform == 'android';
-          final job = jobs[entry.key];
-          expect(job['uses'], './.github/workflows/_build_$platform.yml');
-          expect(job['with']['app'], app);
-          if (name == 'pr_validation') {
-            expect(job['secrets'], isNull);
-          } else {
-            expect((job['secrets'] as YamlMap).keys, [
-              android ? 'ANDROID_SIGNING_BUNDLE' : 'IOS_SIGNING_BUNDLE',
+        final tasks = workflow('_app_$app')['jobs'];
+        for (final task in ['quality', 'unit']) {
+          expect(tasks[task]['with']['app'], app);
+          expect(tasks[task]['secrets'], isNull);
+        }
+        for (final platform in destinations[app]!) {
+          expect(
+            tasks[platform]['uses'],
+            './.github/workflows/_build_$platform.yml',
+          );
+          final publish = jobs['publish_${platform}_$app'];
+          expect(publish['needs'], contains('qualify_$app'));
+          expect(publish['if'], contains('.build.$platform'));
+          if (platform != 'web') {
+            expect(tasks[platform]['secrets'].keys, [
+              '${platform.toUpperCase()}_SIGNING_BUNDLE',
             ]);
           }
         }
       }
     },
   );
-  test('Play commits both apps only after both edits have been prepared', () {
-    final jobs = workflow('_publish_play')['jobs'] as YamlMap;
-    expect(jobs.keys, unorderedEquals(['prepare', 'publish']));
-    expect(jobs['prepare']['needs'], isNull);
-    expect(jobs['publish']['needs'], 'prepare');
-    for (final id in ['prepare', 'publish']) {
-      final job = jobs[id];
-      expect(job['strategy']['matrix']['app'], ['guardian', 'teacher']);
-      expect(job['strategy']['fail-fast'], isFalse);
-      expect(job['environment'], r'${{ inputs.target }}');
-      final commands = (job['steps'] as YamlList)
-          .map((s) => s['run'])
-          .whereType<String>();
-      expect(commands, [
-        'dart run edaya_repo:play "\$TARGET" ${id == 'prepare' ? 'prepare' : 'commit'}',
-      ]);
-    }
-  });
+  test(
+    'one critical section per conflicting destination, never a cross-app matrix',
+    () {
+      for (final name in [
+        '_publish_play',
+        '_upload_testflight',
+        '_deploy_cloudflare',
+      ]) {
+        final caller = workflow(name);
+        expect(caller['concurrency']['queue'], 'max');
+        expect(
+          caller['concurrency']['group'],
+          contains(name == '_deploy_cloudflare' ? 'target' : 'inputs.app'),
+        );
+        final job = caller['jobs']['publish'];
+        expect(job['strategy'], isNull);
+        expect(job['steps'].map((s) => s['id']), contains('guard'));
+      }
+      final review = workflow('_upload_testflight')['jobs']['review'];
+      expect(review['needs'], ['publish']);
+      expect(review['if'], contains('production'));
+      expect(
+        workflow('_submit_app_review')['jobs']['submit']['environment'],
+        'production',
+      );
+    },
+  );
   test(
     'release stage files and validation evidence are unique to their app and platform',
     () {

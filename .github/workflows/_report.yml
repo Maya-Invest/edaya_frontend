@@ -1,0 +1,22 @@
+name: Execution summary
+on:
+  workflow_call:
+    inputs:
+      mode: {type: string, required: true}
+      results: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: always()
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node .github/scripts/report.mjs
+        env:
+          RESULTS: ${{ inputs.results }}
+          MODE: ${{ inputs.mode }}

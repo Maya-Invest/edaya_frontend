@@ -14,7 +14,7 @@ import 'package:edaya_repo/src/smoke.dart';
 const commandHelp = '''Usage: dart run edaya_repo:repo <command>
 check                       Prepared client and brand integrity
  test unit|tooling|integration [api|guardian_v2|teacher_v2]
- test rust [api|guardian_v2|teacher_v2]
+ test rust [api|guardian_v2|teacher_v2|admin]
  test rust-benchmark
  build staging|production   Signed APK/AAB artifacts
  generate client [staging|production] [--ref REF | --backend-root PATH]
@@ -245,7 +245,16 @@ Future<void> execute(List<String> args) async {
             runtime,
             hashes(p.join(root, 'tooling/repo/lib')),
             digest(File(p.join(root, 'pubspec.lock')).readAsBytesSync()),
-            digest(File(p.join(backend, 'bun.lock')).readAsBytesSync()),
+            digest(
+              File(
+                p.join(
+                  backend,
+                  File(p.join(backend, 'Cargo.lock')).existsSync()
+                      ? 'Cargo.lock'
+                      : 'bun.lock',
+                ),
+              ).readAsBytesSync(),
+            ),
           ]),
         ),
       );
@@ -328,40 +337,7 @@ Future<void> execute(List<String> args) async {
         throw ArgumentError('Expected one of ${integrationSuites.join(', ')}');
       }
       checkClient();
-      final backend = p.absolute(
-        Platform.environment['BACKEND_ROOT'] ??
-            p.join(root, '.ci/edaya_backend'),
-      );
-      final allowModified =
-          Platform.environment['BACKEND_ROOT'] != null &&
-          Platform.environment['CI'] != 'true';
-      await verifyBackend(backend, allowModified: allowModified);
-      await run([
-        'bun',
-        'install',
-        '--frozen-lockfile',
-        '--ignore-scripts',
-      ], cwd: backend);
-      await run(
-        [
-          'bun',
-          '--no-env-file',
-          'tooling/repo/ops/main.ts',
-          'ci',
-          'fixture',
-          root,
-          '--',
-          'dart',
-          'run',
-          'edaya_repo:repo',
-          'test',
-          'integration',
-          ...rest,
-        ],
-        cwd: backend,
-        env: {'EDAYA_FIXTURE_SEED': 'true'},
-        timeout: const Duration(minutes: 100),
-      );
+      await rustWorker(suite: rest.firstOrNull);
       return;
     }
     if (name == 'qualify') {

@@ -69,3 +69,7 @@ tooling/apple/vendor/
 tooling/apple/fastlane/report.xml
 tooling/apple/fastlane/README.md
 tooling/apple/fastlane/Preview.html
+
+# Admin web deployment tools
+apps/admin/node_modules/
+apps/admin/.cloudflare/

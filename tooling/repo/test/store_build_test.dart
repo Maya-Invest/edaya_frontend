@@ -20,7 +20,7 @@ case "$*" in
   'run download 4 --repo example/mobile --name prepared-4-2 --dir '*)
     mkdir -p "$9/.ci-evidence"
     echo '{"runId":"4","attempt":"2","release":true,"storeBuild":21697882}' > "$9/.ci-evidence/prepared.json" ;;
-  *'/git/ref/heads/main --jq .object.sha') echo "$TIP" ;;
+  *"/git/ref/heads/$GITHUB_REF_NAME --jq .object.sha") echo "$TIP" ;;
   *'--method POST repos/example/mobile/git/refs -f ref=refs/tags/mobile-store-build/'*)
     [[ "$9" == "sha=$GITHUB_SHA" && -z "$REJECT_WRITE" ]] || exit 1
     echo "${7##*/}" >> "$STATE/tags" ;;
@@ -78,6 +78,8 @@ esac
           'attempt=$attempt',
         ]);
       }
+      expect((await reserve('staging', 1, stale: true)).exitCode, isNot(0));
+      expect(output.readAsStringSync(), isEmpty);
       expect((await reserve('main', 3, stale: true)).exitCode, isNot(0));
       expect(output.readAsStringSync(), isEmpty);
       expect(

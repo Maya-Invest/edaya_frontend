@@ -4,17 +4,22 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'integration.dart';
+import 'client.dart';
 import 'runtime.dart';
 
 /// Run the normal client suites against independent loopback Rust Workers.
 Future<void> rustWorker({String? suite, bool benchmark = false}) async {
-  if (suite != null && !integrationSuites.contains(suite)) {
-    throw ArgumentError('Expected one of $integrationSuites');
+  final admin = suite == 'admin';
+  if (suite != null && !admin && !integrationSuites.contains(suite)) {
+    throw ArgumentError('Expected one of $integrationSuites or admin');
   }
   final backend = p.absolute(
     Platform.environment['EDAYA_RUST_ROOT'] ??
         p.join(root, '../edaya_backend_rust'),
   );
+  if (Platform.environment['CI'] == 'true') {
+    await verifyBackend(backend);
+  }
   final expected = jsonFile(
     p.join(root, '.generated/client.json'),
   )['schemaFingerprint'];
@@ -31,6 +36,20 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
       timeout: const Duration(hours: 1),
     );
   }
+  if (admin) {
+    checkClient();
+    await run([
+      'flutter',
+      'build',
+      'web',
+      '--release',
+      '--no-pub',
+      '--no-web-resources-cdn',
+      '--no-wasm-dry-run',
+      '--dart-define=PRODUCTION=false',
+      '--dart-define=API_URL=http://127.0.0.1:14987',
+    ], cwd: p.join(root, 'apps/admin'));
+  }
   final failed = <String>[];
   for (final name
       in benchmark
@@ -38,14 +57,19 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
           : suite == null
           ? integrationSuites
           : [suite]) {
-    final port = benchmark ? 14991 : 14988 + integrationSuites.indexOf(name);
-    final server = await Process.start('cargo', [
-      'xtask',
+    final port = admin
+        ? 14987
+        : benchmark
+        ? 14991
+        : 14988 + integrationSuites.indexOf(name);
+    final fixtureTool = Platform.environment['EDAYA_FIXTURE_TOOL'];
+    final server = await Process.start(fixtureTool ?? 'cargo', [
+      if (fixtureTool == null) 'xtask',
       'serve',
       '--reuse-build',
-      '--demo',
+      if (!admin) '--demo',
       '--label',
-      'mobile-$name',
+      admin ? 'admin' : 'mobile-$name',
       '--port',
       '$port',
     ], workingDirectory: backend);
@@ -72,6 +96,13 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
       final env = {
         ...Platform.environment,
         'EDAYA_API_URL': ready['url'] as String,
+        if (admin) 'EDAYA_SCHEMA': expected as String,
+        if (admin)
+          'EDAYA_RUST_COMMIT': await run(
+            ['git', 'rev-parse', 'HEAD'],
+            cwd: backend,
+            quiet: true,
+          ),
         'EDAYA_TEST_OTP_FILE': ready['otp'] as String,
         'EDAYA_TEST_CLOCK_FILE': ready['clock'] as String,
         'EDAYA_TEST_POLICY_FILE': ready['policy'] as String,
@@ -87,8 +118,10 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
         env.remove(key);
       }
       final client = await Process.start(
-        Platform.resolvedExecutable,
-        benchmark
+        admin ? 'bun' : Platform.resolvedExecutable,
+        admin
+            ? ['apps/admin/tool/browser.ts']
+            : benchmark
             ? ['run', 'tooling/integration_tests/bin/rust_benchmark.dart']
             : ['run', 'edaya_repo:repo', 'test', 'integration', name],
         workingDirectory: root,
@@ -96,6 +129,15 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
         includeParentEnvironment: false,
         mode: ProcessStartMode.inheritStdio,
       );
+      if (admin) {
+        for (final signal in [ProcessSignal.sigint, ProcessSignal.sigterm]) {
+          signals.add(
+            signal.watch().listen((_) {
+              client.kill();
+            }),
+          );
+        }
+      }
       if (await client.exitCode != 0) failed.add(name);
     } finally {
       for (final sub in signals) {

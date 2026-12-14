@@ -2,6 +2,8 @@
 
 Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.invertase.dev/) and [pub workspaces](https://dart.dev/tools/pub/workspaces).
 
+[EDaya Admin for Flutter Web](apps/admin/README.md) runs in this workspace alongside the existing SvelteKit Admin. Its [local Rust qualification](apps/admin/READINESS.md) uses a separate browser command and has no native deployment target.
+
 ## Inspect a demo with Levit
 
 Only the debug entry points in `apps/*/lib/main_inspect.dart` attach
@@ -64,7 +66,7 @@ Remove Android forwarding with `adb -s DEVICE_ID reverse --remove tcp:19210`.
 
 ## Releases
 
-Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
+[Admin Web](docs/reference/ci-setup.md#admin-web) deploys to its own Cloudflare Worker. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
 
 ## Layout
 
@@ -295,7 +297,7 @@ Both commands build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1
 
 Shared integration tests live in `tooling/integration_tests`. They use `edaya_auth` + `edaya_api_client` against a running API (local seed or staging).
 
-**PR CI** resolves one backend destination commit, generates both contracts, starts that exact backend and runs API, guardian and teacher integrations. `BACKEND_CHECKOUT_TOKEN` needs backend contents:read. See [CI setup](docs/reference/ci-setup.md).
+**PR CI** pins the Rust commit, prepares its Dart client and starts independent fixtures for API, Guardian, Teacher and Admin. See [CI setup](docs/reference/ci-setup.md) for the required read-only checkout permissions and release destinations.
 
 Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 

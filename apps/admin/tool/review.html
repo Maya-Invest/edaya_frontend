@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EDaya Admin · Local visual review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        1rem system-ui,
+        sans-serif;
+      color: #18263a;
+      background: #e8eff7;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      background: white;
+      padding: 1rem 4%;
+      border-bottom: 1px solid #cfdaea;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 1.1rem;
+      margin: 0 auto 0 0;
+    }
+    select {
+      font: inherit;
+      padding: 0.45rem;
+      border-radius: 0.4rem;
+      border: 1px solid #748098;
+      color: inherit;
+      background: white;
+    }
+    main {
+      padding: 0 4% 3rem;
+    }
+    section {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+      align-items: start;
+    }
+    figure {
+      margin: 0;
+    }
+    figcaption {
+      margin: 0.8rem 0;
+      font-weight: 600;
+    }
+    img {
+      width: 100%;
+      max-width: var(--width);
+      display: block;
+      border: 1px solid #cfdaea;
+      border-radius: 0.4rem;
+    }
+    a:focus-visible {
+      outline: 3px solid #205ee4;
+    }
+  </style>
+  <header>
+    <h1>EDaya Admin · Chromium</h1>
+    <select aria-label="Page" id="page"></select>
+    <select aria-label="Language" id="language">
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+    </select>
+    <select aria-label="Appearance" id="appearance">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </header>
+  <main>
+    <p>
+      Local fixture data only. Select a capture to see it at full resolution.
+    </p>
+    <section aria-live="polite" id="results"></section>
+  </main>
+  <script>
+    const pages = {
+      overview: 'Overview',
+      login: 'Sign in',
+      directory: 'Schools and organizations',
+      invitations: 'Creation invitations',
+      operators: 'Operators',
+      integrations: 'Integrations',
+      settings: 'Platform settings',
+      'school-settings': 'School defaults and limits',
+      support: 'Support cases',
+      grants: 'Temporary access',
+      operations: 'Notification history',
+      jobs: 'Background work',
+      diagnostics: 'Account diagnostics',
+      activity: 'Admin activity',
+      account: 'My account',
+    }
+    const [page, language, appearance] = document.querySelectorAll('select')
+    for (const [key, title] of Object.entries(pages))
+      page.add(new Option(title, key))
+    function render() {
+      const results = document.getElementById('results')
+      results.replaceChildren()
+      for (const width of [1440, 1179, 768, 390]) {
+        const figure = document.createElement('figure')
+        const caption = document.createElement('figcaption')
+        caption.textContent = width + ' px'
+        const link = document.createElement('a')
+        const image = document.createElement('img')
+        image.src =
+          '../../../.ci-evidence/admin/' +
+          [page.value, language.value, appearance.value, width].join('-') +
+          '.png'
+        image.style.setProperty('--width', width + 'px')
+        image.alt =
+          pages[page.value] +
+          ' at ' +
+          width +
+          ' px. Run the Admin browser suite to generate this capture.'
+        link.href = image.src
+        link.append(image)
+        figure.append(caption, link)
+        results.append(figure)
+      }
+    }
+    document.addEventListener('change', render)
+    render()
+  </script>
+</html>

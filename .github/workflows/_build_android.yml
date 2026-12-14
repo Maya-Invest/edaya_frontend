@@ -2,6 +2,8 @@ name: _Android build
 on:
   workflow_call:
     inputs:
+      plan: {type: string, required: true}
+      store_build: {type: string, default: ''}
       app: {type: string, required: true}
       target: {type: string, required: true}
       source_sha: {type: string, required: true}
@@ -19,6 +21,8 @@ jobs:
     environment: ${{ inputs.release_mode && inputs.target || '' }}
     timeout-minutes: 180
     env:
+      CI_PLAN: ${{ inputs.plan }}
+      EDAYA_STORE_BUILD: ${{ inputs.store_build }}
       MOBILE_APP: ${{ inputs.app }}
       CI: 'true'
       TARGET: ${{ inputs.target }}
@@ -58,4 +62,5 @@ jobs:
         run: dart run edaya_repo:repo ci signing-cleanup
       - uses: ./.github/actions/stage
         with:
+          scope: ${{ inputs.app }}
           stage: android_${{ inputs.app }}

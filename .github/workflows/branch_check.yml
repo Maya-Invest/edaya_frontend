@@ -1,4 +1,4 @@
-name: branche_check
+name: Branch check
 on:
   push:
     branches-ignore: [main, staging]
@@ -7,29 +7,14 @@ permissions:
   actions: read
   deployments: read
 concurrency:
-  group: branch-${{ github.ref }}
+  group: branch_check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  preparation:
-    uses: ./.github/workflows/_prepare.yml
+  pipeline:
+    uses: ./.github/workflows/_pipeline.yml
     with:
+      mode: branch
       target: staging
       source_ref: ${{ github.sha }}
-      match_backend_branch: true
-      backend_ref: ${{ github.ref_name }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  quality:
-    needs: preparation
-    uses: ./.github/workflows/_quality_check.yml
-    with:
-      target: staging
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}
-  unit:
-    needs: preparation
-    uses: ./.github/workflows/_unit_test.yml
-    with:
-      target: staging
-      source_sha: ${{ needs.preparation.outputs.source_sha }}
-      backend_sha: ${{ needs.preparation.outputs.backend_sha }}

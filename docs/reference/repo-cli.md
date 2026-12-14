@@ -13,9 +13,13 @@ dart run edaya_repo:repo ci verify
 dart run edaya_repo:repo ci integration
 ```
 
-Dart generates school and authentication contracts from the acquired backend's tracked OpenAPI definition into ignored `packages/edaya_api_client/lib/src/generated`. Handwritten runtime code, generator and generator test fixtures remain tracked. Generated binding metadata is in `.generated/client-bindings.json`. A clean checkout must run preparation before application analysis, tests or builds. Bun is needed only when running backend integration services/tools.
+Dart generates school, platform and authentication contracts from the acquired backend's tracked OpenAPI definition into ignored `packages/edaya_api_client/lib/src/generated`. Handwritten runtime code, generator and generator test fixtures remain tracked. Generated binding metadata is in `.generated/client-bindings.json`. A clean checkout must run preparation before application analysis, tests or builds. Bun is needed only when running backend integration services/tools.
 
 The `api`, `guardian_v2` and `teacher_v2` integration suites are mandatory. Their machine-event gate rejects empty/incomplete discovery, missing or duplicate scenarios, skips, runner errors, stale results and unmapped routes. JSON output is sanitized. Run `dart run edaya_repo:repo ci validate-integration` to validate existing results without executing suites.
+
+## Admin Web
+
+Use `dart run edaya_repo:repo generate client staging --backend-root ../edaya_backend_rust` to prepare the ignored client from the sibling Rust contract. The existing checkout workflow still supports the original backend fixture. Run `dart run edaya_repo:repo test rust admin` separately to build Admin, run the Chromium and Staff journeys, and write local evidence. See [Admin setup](../../apps/admin/README.md) for prerequisites and ports. The default Rust command retains the API, Guardian and Teacher suites.
 
 ## Android releases
 
@@ -31,7 +35,7 @@ Brand tokens, galleries, design review, keystore setup and SVG/native icon gener
 Usage: dart run edaya_repo:repo <command>
 check                       Prepared client and brand integrity
  test unit|tooling|integration [api|guardian_v2|teacher_v2]
- test rust [api|guardian_v2|teacher_v2]
+ test rust [api|guardian_v2|teacher_v2|admin]
  test rust-benchmark
  build staging|production   Signed APK/AAB artifacts
  generate client [staging|production] [--ref REF | --backend-root PATH]

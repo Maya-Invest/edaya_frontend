@@ -1,0 +1,9 @@
+{
+  "name": "edaya-webadmin-dart",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "cf": "1.1.0",
+    "playwright": "1.52.0"
+  }
+}

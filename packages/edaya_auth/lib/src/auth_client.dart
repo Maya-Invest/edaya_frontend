@@ -441,10 +441,22 @@ class AuthClient {
   }
 
   Future<AuthResult<bool>> authenticatorEnabled() async {
+    final result = await security();
+    return result.error != null
+        ? AuthResult.failure(result.error!)
+        : AuthResult.success(result.data!.totpEnabled);
+  }
+
+  Future<AuthResult<contract.AuthSecurity>> security() async {
     final response = await _send('POST', '/edaya/security', {});
     final body = _decodeBody(response);
     if (response.statusCode >= 400) return AuthResult.failure(_readError(body));
-    return AuthResult.success((body as Map)['totpEnabled'] == true);
+    return AuthResult.success(
+      contract.AuthSecurity(
+        totpEnabled: (body as Map)['totpEnabled'] == true,
+        totpRequired: body['totpRequired'] == true,
+      ),
+    );
   }
 
   Future<AuthResult<List<Map<String, dynamic>>>> identifiers() async {
@@ -863,7 +875,7 @@ class AuthClient {
     final headers = <String, String>{
       'Accept': 'application/json',
       if (!edayaHttpUsesBrowserCredentials) 'x-edaya-client': 'native',
-      'Origin': _origin,
+      if (!edayaHttpUsesBrowserCredentials) 'Origin': _origin,
       if (method != 'GET' && method != 'HEAD')
         'Content-Type': 'application/json',
     };

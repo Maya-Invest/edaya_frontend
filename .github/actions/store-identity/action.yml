@@ -1,0 +1,7 @@
+name: Bind reserved store build
+description: Add the release number only to the native job's restored copy.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: node .github/scripts/publication.mjs bind

@@ -47,3 +47,9 @@ runs:
       with:
         path: ${{ steps.flutter.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.pub.outputs.cache-primary-key }}
+    - name: Report cache reuse
+      shell: bash
+      env:
+        SDK_HIT: ${{ steps.sdk.outputs.cache-hit }}
+        PUB_HIT: ${{ steps.pub.outputs.cache-hit }}
+      run: echo "Flutter SDK cache hit \`${SDK_HIT:-false}\`, Pub cache hit \`${PUB_HIT:-false}\`" >> "$GITHUB_STEP_SUMMARY"

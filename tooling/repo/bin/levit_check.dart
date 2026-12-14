@@ -4,7 +4,7 @@ import 'package:yaml/yaml.dart';
 
 /// Native plugin discovery can silently skip a directory-only analysis.
 /// Include a known violation and require its diagnostic in the same run.
-Future<void> main() async {
+Future<void> main(List<String> paths) async {
   final config = loadYaml(File('analysis_options.yaml').readAsStringSync());
   final diagnostics =
       config['plugins']['levit_lints']['diagnostics'] as YamlMap;
@@ -12,11 +12,15 @@ Future<void> main() async {
   if (rules.length != 10 || diagnostics.values.any((value) => value != true)) {
     throw StateError('Enable all ten Levit 0.1 rules.');
   }
-  for (final path in [
-    'apps/guardian',
-    'apps/teacher',
-    'packages/edaya_shared',
-  ]) {
+  for (final path
+      in paths.isNotEmpty
+          ? paths
+          : [
+              'apps/admin',
+              'apps/guardian',
+              'apps/teacher',
+              'packages/edaya_shared',
+            ]) {
     final temp = Directory(path).createTempSync('levit_check_');
     try {
       final probe = File('${temp.path}/probe.dart')

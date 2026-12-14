@@ -1,0 +1,373 @@
+part of 'main.dart';
+
+extension Directory on WorkspaceState {
+  Future<Json> directoryData() async {
+    if (tab == 'invitations') return client.listCreationInvitations(paging);
+    final allowed = can('ORGANIZATION_READ');
+    final query = {
+      ...paging,
+      if (q.containsKey('organization'))
+        'organizationId': q['organization'] == '' ? null : q['organization'],
+      if (['active', 'suspended'].contains(q['access']))
+        'active': q['access'] == 'active',
+    };
+    final orgQuery = q['orgQuery'],
+        orgOffset = math.max(0, int.tryParse(q['orgOffset'] ?? '') ?? 0);
+    final result = can('SCHOOL_READ')
+        ? await (allowed
+              ? client.listSchoolsWithOrganizations(query)
+              : client.listSchools(query))
+        : <String, dynamic>{'items': <Json>[]};
+    if (allowed && mounted && widget.user == s.actor) {
+      result['organizations'] = rows(
+        await client.listOrganizations({
+          'limit': 26,
+          'offset': orgOffset,
+          'search': ?orgQuery,
+        }),
+      );
+    }
+    return result;
+  }
+
+  List<Widget> directory(Json data) {
+    final orgs = (data['organizations'] as List? ?? []).cast<Json>();
+    final skip = math.max(0, int.tryParse(q['orgOffset'] ?? '') ?? 0);
+    return [
+      row([
+        tabs({
+          if (can('SCHOOL_READ') || can('ORGANIZATION_READ'))
+            'schools': t('Schools', 'Écoles'),
+          if (can('INVITATION_READ'))
+            'invitations': t('Creation invitations', 'Invitations de création'),
+        }),
+        if (can('INVITATION_MANAGE'))
+          action(
+            t('Invite by email', 'Inviter par courriel'),
+            invite,
+            primary: true,
+          ),
+      ]),
+      if (tab == 'invitations') ...[
+        search(),
+        table(
+          data,
+          [
+            t('Recipient', 'Destinataire'),
+            t('Status', 'État'),
+            t('Delivery', 'Livraison'),
+            t('Expires', 'Expiration'),
+            t('Actions', 'Actions'),
+          ],
+          (r) => [
+            Text(r['email']),
+            badge(r['expired'] == true ? 'expired' : r['status']),
+            badge(r['delivery']),
+            Text(timestamp(r['expiresAt'])),
+            row([
+              view(r),
+              if (r['status'] == 'pending' && can('INVITATION_MANAGE'))
+                for (final a in ['resend', 'revoke'])
+                  action(
+                    a == 'resend'
+                        ? t('Resend', 'Renvoyer')
+                        : t('Revoke', 'Révoquer'),
+                    () => changeInvitation(r, a),
+                  ),
+            ]),
+          ],
+        ),
+      ] else ...[
+        if (can('ORGANIZATION_READ'))
+          Panel(
+            children: [
+              row([
+                heading(t('Organizations', 'Organisations')),
+                if (can('ORGANIZATION_MANAGE'))
+                  action(
+                    t('Add organization', 'Ajouter une organisation'),
+                    () => organization(),
+                  ),
+              ]),
+              row([
+                SizedBox(
+                  width: 260,
+                  child: TextFormField(
+                    initialValue: q['orgQuery'],
+                    decoration: InputDecoration(
+                      labelText: t(
+                        'Find organization',
+                        'Rechercher une organisation',
+                      ),
+                    ),
+                    onFieldSubmitted: (v) => go({
+                      'orgQuery': v.isEmpty ? null : v,
+                      'orgOffset': null,
+                    }),
+                  ),
+                ),
+                if (skip > 0)
+                  action(
+                    t('Previous', 'Précédent'),
+                    () => go({'orgOffset': '${math.max(0, skip - 25)}'}),
+                  ),
+                if (orgs.length > 25)
+                  action(
+                    t('Next', 'Suivant'),
+                    () => go({'orgOffset': '${skip + 25}'}),
+                  ),
+              ]),
+              row([
+                for (final org in <Json>[
+                  {'name': t('All schools', 'Toutes les écoles')},
+                  {'id': '', 'name': t('Unassigned', 'Sans organisation')},
+                  ...orgs.take(25),
+                ])
+                  InputChip(
+                    label: Text(
+                      '${org['name']}${org['archived'] == true ? ' · ${t("Archived", "Archivée")}' : ''}',
+                    ),
+                    selected: q['organization'] == org['id'],
+                    onPressed: () =>
+                        go({'organization': org['id'], 'offset': null}),
+                    deleteIcon: const Icon(Icons.edit_outlined),
+                    deleteButtonTooltipMessage: t('Edit', 'Modifier'),
+                    onDeleted:
+                        org['revision'] != null && can('ORGANIZATION_MANAGE')
+                        ? () => organization(org)
+                        : null,
+                  ),
+              ]),
+            ],
+          ),
+        if (can('SCHOOL_READ')) ...[
+          search(
+            extra: [
+              SizedBox(
+                width: 205,
+                child: choice(
+                  t('School access', 'Accès à l’école'),
+                  q['access'] ?? '',
+                  {
+                    '': t('All', 'Tous'),
+                    'active': label(s, 'active'),
+                    'suspended': label(s, 'suspended'),
+                  },
+                  (v) => go({'access': v == '' ? null : v, 'offset': null}),
+                ),
+              ),
+            ],
+          ),
+          table(
+            data,
+            [
+              t('School', 'École'),
+              t('Access', 'Accès'),
+              t('Onboarding', 'Configuration'),
+              t('Actions', 'Actions'),
+            ],
+            (r) => [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    r['name'],
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    [
+                      r['city'],
+                      r['country'],
+                      r['organization']?['name'],
+                    ].whereType<String>().join(' · '),
+                  ),
+                ],
+              ),
+              badge(r['policy']['active'] == true ? 'active' : 'suspended'),
+              badge(
+                r['onboardingCompleted'] == true ? 'completed' : 'in-progress',
+              ),
+              row([
+                view(r),
+                if (can('SCHOOL_MANAGE'))
+                  action(
+                    t('Manage access', 'Gérer l’accès'),
+                    () => school(r, orgs),
+                  ),
+              ]),
+            ],
+          ),
+        ],
+      ],
+    ];
+  }
+
+  Future<void> organization([Json? r]) async {
+    final id = r?['id'] ?? uuid();
+    await edit(
+      'organization',
+      t('Organization', 'Organisation'),
+      'ORGANIZATION_MANAGE',
+      (d) => [
+        d.field('name', t('Name', 'Nom')),
+        d.field('email', t('Email', 'Courriel'), optional: true),
+        d.field('phone', t('Phone', 'Téléphone'), optional: true),
+        d.field('address', t('Address', 'Adresse'), optional: true),
+        d.check(
+          'archived',
+          t('Archive this organization', 'Archiver cette organisation'),
+        ),
+      ],
+      (d) => {
+        'id': id,
+        'revision': r?['revision'] ?? 0,
+        'organization': {
+          'name': d.getString('name'),
+          'archived': d.values['archived'] ?? false,
+          for (final key in ['email', 'phone', 'address'])
+            key: d.getString(key).isEmpty ? null : d.getString(key),
+        },
+      },
+      client.saveOrganization,
+      initial: r ?? {},
+      submit: t('Save', 'Enregistrer'),
+    );
+  }
+
+  Future<void> school(Json r, List<Json> orgs) async {
+    final policy = r['policy'];
+    await edit(
+      'school.update',
+      r['name'],
+      'SCHOOL_MANAGE',
+      (d) => [
+        d.check('active', t('School access active', 'Accès à l’école actif')),
+        if (can('ORGANIZATION_READ'))
+          d.select('organizationId', t('Organization', 'Organisation'), {
+            '': t('No organization', 'Aucune organisation'),
+            if (policy['organizationId'] != null)
+              policy['organizationId']:
+                  r['organization']?['name'] ?? policy['organizationId'],
+            for (final o in orgs.take(25))
+              if (o['archived'] != true) o['id']: o['name'],
+          }),
+        d.field('reason', t('Reason', 'Motif')),
+      ],
+      (d) => {
+        'schoolId': r['id'],
+        'revision': r['revision'],
+        'active': d.values['active'],
+        'organizationId': d.getString('organizationId').isEmpty
+            ? null
+            : d.getString('organizationId'),
+        'reason': d.getString('reason'),
+      },
+      client.updateSchool,
+      initial: {
+        'active': policy['active'],
+        'organizationId': policy['organizationId'],
+      },
+    );
+  }
+
+  Future<void> invite() async {
+    final result = await edit(
+      'invitation.issue',
+      t('Invite by email', 'Inviter par courriel'),
+      'INVITATION_MANAGE',
+      (d) => [
+        d.field('email', t('Recipient email', 'Courriel du destinataire')),
+        d.select('locale', t('Language', 'Langue'), {
+          'fr': 'Français',
+          'en': 'English',
+        }),
+      ],
+      (d) => d.values,
+      client.issueCreationInvitation,
+      initial: {'locale': s.locale},
+      submit: t('Send email', 'Envoyer le courriel'),
+    );
+    if (result != null && can('INVITATION_READ')) {
+      go({'tab': 'invitations'}, clear: true);
+    }
+  }
+
+  Future<void> changeInvitation(Json r, String a) async {
+    await edit(
+      'invitation.$a',
+      a == 'resend'
+          ? t('Resend invitation', 'Renvoyer l’invitation')
+          : t('Revoke invitation', 'Révoquer l’invitation'),
+      'INVITATION_MANAGE',
+      (d) => [Text(r['email'])],
+      (d) => {'id': r['id'], 'revision': r['revision'], 'action': a},
+      client.actCreationInvitation,
+    );
+  }
+
+  List<Widget> operators(Json data) => [
+    search(
+      extra: [
+        if (can('USER_MANAGE'))
+          action(
+            t('Add operator', 'Ajouter un opérateur'),
+            () => operator(),
+            primary: true,
+          ),
+      ],
+    ),
+    table(
+      data,
+      [
+        t('Email', 'Courriel'),
+        t('Status', 'État'),
+        t('Permissions', 'Autorisations'),
+        'Actions',
+      ],
+      (r) => [
+        Text(r['email']),
+        badge(r['isActive'] ? 'active' : 'inactive'),
+        Text('${r['permissions'].length}'),
+        row([
+          view(r),
+          if (can('USER_MANAGE'))
+            action(t('Edit access', 'Modifier les accès'), () => operator(r)),
+        ]),
+      ],
+      paginate: false,
+    ),
+  ];
+  Future<void> operator([Json? r]) async {
+    await edit(
+      'operator',
+      r == null ? t('Add operator', 'Ajouter un opérateur') : r['email'],
+      'USER_MANAGE',
+      (d) => [
+        if (r == null)
+          d.field(
+            'email',
+            t('Verified account email', 'Courriel du compte vérifié'),
+          )
+        else ...[
+          d.check('active', t('Active operator', 'Opérateur actif')),
+          d.field('reason', t('Reason', 'Motif')),
+        ],
+        d.multi(
+          'permissions',
+          t('Permissions', 'Autorisations'),
+          permissionLabels.keys,
+        ),
+      ],
+      (d) => {
+        if (r != null) ...{'id': r['id'], 'revision': r['revision']},
+        ...d.values,
+      },
+      r == null ? client.create : client.updateOperator,
+      initial: {
+        'permissions': r?['permissions'] ?? <String>[],
+        if (r != null) 'active': r['isActive'],
+      },
+      submit: t('Save access', 'Enregistrer les accès'),
+    );
+  }
+}

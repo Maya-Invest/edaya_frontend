@@ -2,7 +2,7 @@
 
 `dart run edaya_repo:repo test integration` runs the API, guardian and teacher suites independently and aggregates JSON outcomes. `dart run edaya_repo:repo ci validate-integration` validates their current artifacts. CI runs each suite in a separate job against its own disposable seeded stack. Each job saves diagnostics and a sanitized `.ci-evidence/integration/<suite>.json` report. Qualification requires matching evidence for all three suites. A failed child never prevents the other local suites from executing.
 
-Run these commands from the repository root with an owned, disposable seeded local API and its private OTP capture configured. The runner enables `EDAYA_INTEGRATION_TESTS=1` automatically. Pass `api`, `guardian_v2` or `teacher_v2` after `test integration` to run one suite. Run `ci integration` to provision the fixture and execute all three suites, or append one suite ID to reproduce its CI job.
+Run these commands from the repository root with an owned, disposable seeded local API and its private OTP capture configured. The runner enables `EDAYA_INTEGRATION_TESTS=1` automatically. Pass `api`, `guardian_v2` or `teacher_v2` after `test integration` to run one suite. Run `dart run edaya_repo:repo ci integration` to provision disposable Rust Workers for all three suites, or append one suite ID to reproduce its CI job. Run `dart run edaya_repo:repo test rust admin` for the isolated browser suite. See [Admin setup](../../apps/admin/README.md).
 
 For individual API tests, use the native test runner from `tooling/integration_tests`:
 

@@ -18,6 +18,11 @@ runs:
         ruby-version: '3.3'
         bundler-cache: true
         working-directory: tooling/apple
+    - name: Recheck the source before uploading
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: node .github/scripts/publication.mjs confirm
     - name: Upload IPA and wait for processing
       shell: bash
       working-directory: tooling/apple

@@ -10,6 +10,10 @@ Visual tokens follow **EDAYA 1.0.0** (`packages/edaya_shared/design-system/token
 
 ---
 
+### Admin Web
+
+Admin uses the shared brand, palette, typography and accessibility rules. Its platform workspace uses a persistent grouped sidebar from 1024 logical pixels and a drawer below that width. Tables adapt to the available content width and show labelled records on compact screens. Keep operator identity separate from school, academic year and profile context. In the optional Default palette, Material supplies the color scheme and the shared typography and logo remain. Review the [Admin browser captures](../../apps/admin/READINESS.md) in English and French at 390, 768, 1179 and 1440 logical pixels.
+
 ## 1. Brand character
 
 Guardian is a **family companion** for school life — not a staff data terminal.

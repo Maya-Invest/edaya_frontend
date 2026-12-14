@@ -1,48 +1,54 @@
-# Independent verification and releases
+# Flutter CI and releases
 
-Each repository verifies and releases its own revision. Backend changes do not require synchronized consumer source changes, client package publication, or release manifests in sibling repositories. Cloudflare application deployments remain; no container publication is configured.
+The four entry points call `_pipeline.yml`. Check jobs can read prepared inputs. Only the matching release branch can reserve store numbers or publish.
 
-| Entry point | Trigger | Stages |
+| Entry point | Trigger | Qualification |
 | --- | --- | --- |
-| `branch_check.yml` | Push outside staging/main | Prepare once, then quality and unit in parallel |
-| `pr_validation.yml` | PR into staging/main or manual validation | Prepare → quality, unit and four independent builds (Guardian and Teacher on Android and iOS). API, Guardian and Teacher integration jobs run in parallel after quality and unit. **Full validation** requires all ten upstream jobs. |
-| `deploy_testing.yml` | Push or manual dispatch on `staging` | Fully qualify and sign both apps with the staging API, then deploy to Play internal testing and TestFlight |
-| `deploy_live.yml` | Push or manual dispatch on `main` | Fully qualify and sign both apps with the production API, then submit to Google Play production and Apple App Review |
+| `branch_check.yml` | Push outside staging and main | Shared checks and affected app analysis and tests. A documentation-only push ends at the gate and report. |
+| `pr_validation.yml` | PR into staging or main, manual validation | Full validation of all applications, isolated Rust integrations, unsigned native builds and an offline Admin browser check |
+| `deploy_testing.yml` | Staging push or dispatch on staging | Independent releases to the staging Worker, Google Play internal and TestFlight |
+| `deploy_live.yml` | Main push or dispatch on main | Independent releases to the production Worker, Play production review and App Review |
 
-For branch pushes and PRs, prepare uses a matching backend branch (PR head branch), falling back to backend `dev` only if that branch is absent. PRs validate the proposed merge commit. Manual validation allows explicit revisions. Releases use the selected branch SHA and its matching backend destination. Manual release accepts no revision override.
+## Execution and recovery
 
-All stages restore the frozen client and lockfile for the same run and attempt. Signing credentials are passed to release build jobs only. Finalization checks source, backend, target, job results and artifact checksums. The publishers restore the qualified binaries, verify their checksums and submit them without rebuilding. Re-run all jobs to qualify a new attempt. Each publisher downloads its own app/platform artifact. Both Play edits must pass before either commit. Production App Review submissions wait for both TestFlight uploads and eligibility checks. Staging and production deployments share a queue because their Play edits target the same packages.
+The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the matching Rust branch and fall back to dev. A PR tests the merge commit. Manual validation can specify revisions. A missing change baseline expands the scope to every app.
 
-Linux preparation and the Guardian macOS release build seed the pinned Flutter SDK and lockfile-keyed Pub cache on release branches. PRs can restore their base branch caches. Android reuses Gradle User Home and enables task-output caching for validation builds. iOS reuses each app's Swift package downloads keyed by the Flutter SDK, Xcode build, app package pins and Pub lock. Signed binaries and qualification evidence are transferred as same-attempt artifacts.
+Flutter preparation generates and freezes one client and lockfile. In parallel, full runs package one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Only Admin integration checks out the pinned Staff harness and its TypeScript client generator. The generator contract must match Rust. Every live test uses an isolated Rust Worker.
 
-## Remaining configuration for Guardian v2 and Teacher v2
+Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Branch and PR runs produce one check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
-Staging successfully produced both signed Android APKs on November 14, 2026. [Staging run](https://github.com/Maya-Invest/edaya_mobile/actions/runs/43574671877)
+The execution plan records the selection and previous receipts. Native decisions use reachable runtime packages, platform files, configuration and pinned tools. For configuration held outside Git, increment the matching repository variable when a change affects the delivered app. The variables are `GUARDIAN_ANDROID_CONFIG_REVISION`, `GUARDIAN_IOS_CONFIG_REVISION`, `TEACHER_ANDROID_CONFIG_REVISION` and `TEACHER_IOS_CONFIG_REVISION`. Never put secrets in revision values.
 
-### Branches and credentials
+Publication records a dedicated GitHub deployment task per environment, app and platform after delivery. **The first run includes every destination without a receipt.** An inaccessible history blocks the decision. Each app and store shares a publication lock across environments. Each Worker has its own lock.
 
-| Branch | Backend source and compiled API | Store destination for both apps |
-| --- | --- | --- |
-| `staging` | Backend `staging`, `https://staging.api.edayaplus.com` | Google Play internal testing and internal TestFlight. Signed Android APKs are also available as artifacts. |
-| `main` | Backend `main`, `https://api.edayaplus.com` | Fresh production builds sent to Google Play production review and Apple App Review. |
+Publishers recheck the current branch head and receipts after restoring qualified artifacts. A higher native build already published from either branch blocks an obsolete allocation. Retry by rerunning all jobs on the current branch tip. Each attempt restores only its own qualified binaries. A completed Play release remains unchanged when retrying Apple. A production iOS release counts as delivered after App Review submission. A retry after a successful upload and failed submission allocates a new iOS build.
 
-Production qualification requires the integration fixture command in backend `main`. The backend maintainer must land the fixture tooling there before the first production qualification. Merging into mobile `main` starts the production workflow. Both deployment workflows call `_qualify_release.yml` to build and qualify the exact signed binaries. Each then starts Google Play and Apple delivery in parallel. Testing ends when the internal Play edits are committed and TestFlight processes the uploads. Live checks both processed Apple builds for review eligibility before either submission.
+## Admin Web
+
+| Target | Cloudflare Worker | Domain | Rust API |
+| --- | --- | --- | --- |
+| Staging | `edaya-webadmin-dart-staging` | `staging.admin-dart.edayaplus.com` | `https://staging.api-rs.edayaplus.com` |
+| Production | `edaya-webadmin-dart` | `admin-dart.edayaplus.com` | `https://api-rs.edayaplus.com` |
+
+Configure the account ID variable `CLOUDFLARE_ACCOUNT_ID` and an environment secret `CLOUDFLARE_API_TOKEN` scoped to Worker version reads, asset uploads, deployment and the corresponding custom domains. Verify DNS, TLS and HTTP-to-HTTPS redirect for both hosts. Apply the environment's Rust origin configuration before first sign-in. Admin uses a dedicated static SPA Worker. Developer endpoints and preview URLs stay disabled.
+
+The compiled release is checked offline and by a Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. After a change, the publisher verifies the active version, deep-link shell and JavaScript on the destination. Admin browser integration builds its own loopback-only app in a separate job.
+
+## Native release credentials
+
+Keep existing platform registrations, signing identities, store tracks and approvals. Native staging uses `https://staging.api.edayaplus.com`, and production uses `https://api.edayaplus.com`. Production ignores saved API overrides.
 
 | Actions secret | Purpose |
 | --- | --- |
-| `BACKEND_CHECKOUT_TOKEN` | Read backend contents for qualification. Configured at repository scope. |
-| `ANDROID_SIGNING_BUNDLE` | Upload keys, signing properties and matching Firebase configuration for both Android apps. Configured. |
-| `IOS_SIGNING_BUNDLE` | Distribution certificate, password and both App Store profiles. Configured. |
-| `APP_STORE_CONNECT_API_KEY_JSON` | Team key for both apps. Configured. Production review requires App Manager access. |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Full Google service-account key for both apps. Still required as of November 14, 2026. |
-
-Repository secrets apply to both release jobs. Where environment secrets are available, configure testing credentials in `staging` and public-release credentials in `production`. Restrict production to `main` where supported. With a shared Play account, grant it both testing and production release permissions. The optional repository variable `PLAY_VERSION_CODE_BASE` defaults to `1000000` and must be consistent across branches. Staging artifacts set `PRODUCTION=false` to enable API switching at login. Public store builds set `PRODUCTION=true` and ignore saved endpoint overrides. [Actions secrets](https://github.com/Maya-Invest/edaya_mobile/settings/secrets/actions)
+| `BACKEND_CHECKOUT_TOKEN` | Read contents of Maya-Invest/edaya_backend_rust, Maya-Invest/edaya_frontend and Maya-Invest/edaya_backend |
+| `ANDROID_SIGNING_BUNDLE` | Upload keys, signing properties and Firebase configuration |
+| `IOS_SIGNING_BUNDLE` | Distribution certificate and App Store profiles |
+| `APP_STORE_CONNECT_API_KEY_JSON` | TestFlight and App Review |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play track publication |
 
 ### Store build counter
 
-Testing and live share the `mobile-store-release` queue. Each release reserves the highest `mobile-store-build/<number>` Git tag plus one by creating a tag on the release commit. Both apps and both platforms read the reserved `storeBuild` from the same prepared artifact. PR and branch checks skip allocation. A failed release keeps its number, and rerunning all jobs at the branch tip reserves the next one.
-
-At cutover, use the counter workflow on both release branches for subsequent releases. The first reservation reads `storeBuild` from the latest completed testing or live release’s prepared artifact. If that artifact is unavailable, create a `mobile-store-build/<last-storeBuild>` tag on the corresponding release commit using the highest verified prior value across both branches. For a repository with no previous store builds, use `mobile-store-build/0`. Keep the reservation tags so the counter survives artifact expiry.
+Only runs with a changed native destination reserve a build. A short shared queue creates the next `mobile-store-build/<number>` tag. All changed native targets use that number. Failed releases keep their reservation. Preserve all tags and the same `PLAY_VERSION_CODE_BASE` across branches. Before migrating a repository without tags, seed the highest verified previous store build if the latest historical prepared artifact has expired.
 
 ### Upload the signing bundles
 
@@ -132,13 +138,21 @@ Store accounts, highest uploaded versions and production push delivery still nee
 
 Release workflows proceed automatically after successful qualification. Deployment retains its configured GitHub environment approvals and protections. No additional repository opt-in variable is required.
 
-Deploy the backend tooling changes to the destination branches before consumers qualify against those branches: consumer integration uses the backend's typed fixture command. Configure branch protection to require **qualification / Full validation** from the PR workflow (confirm the exact displayed check name on the first rehearsal). Remove obsolete coordinator/publication checks only after that required check succeeds. GitHub may display the caller workflow name as an additional prefix.
+The report checks for missing, failed, cancelled or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 
-Bun remains pinned to 1.3.14, Flutter to 3.44.8. Ubuntu CI and macOS development use native Git, archive tools and PostgreSQL binaries where needed. Validators are downloaded at pinned versions and verified against committed SHA-256 checksums. Dart owns the main repository operations. Fastlane handles Apple signing and store delivery.
+CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the Apple release bundle are pinned.
 
 ## Release evidence
 
 `.ci-evidence/qualification.json` records source identity and mandatory outcomes. `.release/<app>/manifest.json` records source commit, environment, tool version, API fingerprint, artifact hashes and status. Consumer evidence includes backend commit and generated-client checksums. Evidence is an output; it does not pin another repository's future release. Private fixtures are disposable and logs are sanitized before they become retained evidence.
+
+## Measuring CI
+
+Use a read-only GitHub CLI session and run `node .github/scripts/timings.mjs B1 B2 B3 B4 B5 -- C1 C2 C3 C4 C5` with completed run IDs. Choose equivalent target, workload, SDK, runner and cache conditions. Keep full releases, incremental releases and check runs in separate comparisons. The script rejects retries, failed runs and incomplete job lists.
+
+The report gives median and p95 seconds from creation to final qualification and completion. Runner, macOS, setup and publication time sum job or step durations, including overlapping work. Cache step counts describe visible steps only. Use the SDK and Pub hit indicators in job summaries to distinguish warm runs. Count actual deployments from the destination receipts and Worker versions.
+
+Five successful legacy staging runs (`49117713517`, `48642780306`, `44455101496`, `44255412572`, `44006957482`) took a median of 13 min 11 s to qualify and 24 min 14 s to finish. Their p95 values were 18 min 52 s and 39 min 16 s respectively. These runs covered the two native apps. Report Admin separately when comparing a full three-app run.
 
 ## Backend input
 
@@ -146,18 +160,17 @@ Production resolves backend `main`; staging resolves backend `staging`. Resolve 
 
 Local preparation defaults to staging. `--ref <branch-or-commit>` is an explicit local override. `--backend-root <clean-checkout>` accepts an already resolved checkout. Release CI selects the destination branch. Branch checks and PRs match the feature branch, with a fallback to dev. Manual validation accepts an explicit override. Integrations verify the backend checkout still equals the prepared client's commit and has no tracked edits before starting services.
 
-`BACKEND_CHECKOUT_TOKEN` needs read-only contents access to `Maya-Invest/edaya_backend`. It is used only for source checkout. Package-registry credentials and write permissions are no longer needed. Cache identities include backend SHA, generator/runtime inputs and relevant lockfiles; invalid checksum entries are rebuilt. Generated inputs are transferred with qualification artifacts and checked again before release.
-
 ## Mobile commands
 
 ```sh
 flutter pub get
 # The workspace includes tooling/repo.
-dart run edaya_repo:repo generate client staging
+dart run edaya_repo:repo generate client staging --backend-root ../edaya_backend_rust
 flutter pub get --enforce-lockfile
 dart run edaya_repo:repo check
 dart run edaya_repo:repo ci verify
 dart run edaya_repo:repo ci integration
+dart run edaya_repo:repo test rust admin
 ```
 
 Dart generates school and authentication contracts from the acquired backend's tracked OpenAPI definition into ignored `packages/edaya_api_client/lib/src/generated`. Handwritten runtime code, generator and generator test fixtures remain tracked. Generated binding metadata is in `.generated/client-bindings.json`. A clean checkout must run preparation before application analysis, tests or builds. Bun is needed only when running backend integration services/tools.
