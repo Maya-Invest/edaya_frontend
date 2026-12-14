@@ -13,6 +13,8 @@ The four entry points call `_pipeline.yml`. Check jobs can read prepared inputs.
 
 The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the matching Rust branch and fall back to dev. A PR tests the merge commit. Manual validation can specify revisions. A missing change baseline expands the scope to every app.
 
+Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. Grant **Contents: Read-only** on `Maya-Invest/edaya_backend_rust` for the gate and preparation, plus `Maya-Invest/edaya_frontend` and `Maya-Invest/edaya_backend` for Admin integration. If the gate reports HTTP 404 for an existing Rust ref such as `dev`, check that the token includes the Rust repository. A token scoped to selected repositories may predate it. After updating access, rerun all jobs on the affected branch tip.
+
 Flutter preparation generates and freezes one client and lockfile. In parallel, full runs package one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Only Admin integration checks out the pinned Staff harness and its TypeScript client generator. The generator contract must match Rust. Every live test uses an isolated Rust Worker.
 
 Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Branch and PR runs produce one check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
@@ -40,7 +42,6 @@ Keep existing platform registrations, signing identities, store tracks and appro
 
 | Actions secret | Purpose |
 | --- | --- |
-| `BACKEND_CHECKOUT_TOKEN` | Read contents of Maya-Invest/edaya_backend_rust, Maya-Invest/edaya_frontend and Maya-Invest/edaya_backend |
 | `ANDROID_SIGNING_BUNDLE` | Upload keys, signing properties and Firebase configuration |
 | `IOS_SIGNING_BUNDLE` | Distribution certificate and App Store profiles |
 | `APP_STORE_CONNECT_API_KEY_JSON` | TestFlight and App Review |

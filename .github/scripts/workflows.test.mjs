@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { affected, validateTarget } from './gate.mjs'
+import { affected, rustRevision, validateTarget } from './gate.mjs'
 import { bindStoreBuild, guard, latest } from './publication.mjs'
 import { validate } from './report.mjs'
 import { measure, summarize } from './timings.mjs'
@@ -46,6 +46,30 @@ test('change scope expands on shared files, unknown changes and missing history'
   assert.deepEqual(affected(['docs/reference/setup.md']), [])
   for (const paths of [undefined, [], ['packages/edaya_auth/lib/auth.dart'], ['pubspec.lock'], ['.github/workflows/_pipeline.yml']])
     assert.deepEqual(affected(paths), apps)
+})
+test('a missing matching Rust branch falls back to dev and pins its commit', async () => {
+  const sha = 'a'.repeat(40)
+  for (const status of [404, 422]) {
+    const refs = []
+    const result = await rustRevision('feature/admin', true, 'test-token', async (url, options) => {
+      assert.equal(options.headers.Authorization, 'Bearer test-token')
+      refs.push(url.split('/').at(-1))
+      return refs.length === 1 ? {status} : {ok: true, json: async () => ({sha})}
+    })
+    assert.deepEqual(refs, ['feature%2Fadmin', 'dev'])
+    assert.equal(result, sha)
+  }
+})
+test('an inaccessible Rust fallback identifies the repository, final ref and required secret', async () => {
+  await assert.rejects(rustRevision('feature/admin', true, 'test-token', async () => ({status: 404})),
+    /"dev" in Maya-Invest\/edaya_backend_rust.*404.*BACKEND_CHECKOUT_TOKEN/)
+  await assert.rejects(rustRevision('dev', true, ''), /BACKEND_CHECKOUT_TOKEN is required/)
+})
+test('authorization errors and explicit Rust refs never select a substitute', async () => {
+  for (const [match, status] of [[true, 403], [false, 404], [false, 422]]) {
+    const request = async () => ({status})
+    await assert.rejects(rustRevision('staging', match, 'test-token', request), /ref "staging"/)
+  }
 })
 test('manual and automatic releases are confined to their own branch tip', () => {
   validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'push')

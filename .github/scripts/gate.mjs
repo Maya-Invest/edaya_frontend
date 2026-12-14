@@ -25,12 +25,21 @@ export function validateTarget(mode, target, ref, sha, source, event) {
     throw Error('Release source or destination mismatch')
 }
 
-async function rustRevision(ref, allowFallback) {
-  const response = await fetch('https://api.github.com/repos/Maya-Invest/edaya_backend_rust/commits/' + encodeURIComponent(ref), {
-    headers: { Authorization: 'Bearer ' + process.env.BACKEND_CHECKOUT_TOKEN, Accept: 'application/vnd.github+json' }
+const rustRepo = 'Maya-Invest/edaya_backend_rust'
+
+export async function rustRevision(ref, allowFallback, token, request = fetch) {
+  if (!token) throw Error('BACKEND_CHECKOUT_TOKEN is required to read ' + rustRepo)
+  const response = await request('https://api.github.com/repos/' + rustRepo + '/commits/' + encodeURIComponent(ref), {
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
   })
-  if (allowFallback && [404, 422].includes(response.status)) return rustRevision('dev', false)
-  if (!response.ok) throw Error('Rust revision lookup failed (HTTP ' + response.status + ')')
+  if (allowFallback && ref !== 'dev' && [404, 422].includes(response.status))
+    return rustRevision('dev', false, token, request)
+  if (!response.ok) {
+    const hint = [401, 403, 404].includes(response.status)
+      ? '. Verify the ref exists and BACKEND_CHECKOUT_TOKEN can read repository contents.'
+      : ''
+    throw Error(`Cannot resolve ref ${JSON.stringify(ref)} in ${rustRepo} (HTTP ${response.status})${hint}`)
+  }
   const { sha } = await response.json()
   if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Invalid Rust revision')
   return sha
@@ -51,7 +60,7 @@ async function gate(env) {
   const match = mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch'
   const ref = match ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME) :
     (env.BACKEND_REF || (target === 'production' ? 'main' : 'staging'))
-  const backend = docs ? '' : await rustRevision(ref, match)
+  const backend = docs ? '' : await rustRevision(ref, match, env.BACKEND_CHECKOUT_TOKEN)
   const ctx = { mode, target, source, backend, selected, docs, run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT }
   appendFileSync(env.GITHUB_OUTPUT, 'ctx=' + JSON.stringify(ctx) + '\n')
   appendFileSync(env.GITHUB_STEP_SUMMARY, 'Mode `' + mode + '` • target `' + target + '` • affected ' +
