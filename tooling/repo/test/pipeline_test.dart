@@ -152,6 +152,50 @@ void main() {
     }
   });
   test(
+    'only release callers forward Cloudflare credentials to Admin publication',
+    () {
+      const token = 'CLOUDFLARE_API_TOKEN';
+      const reference = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
+      for (final entry in ['deploy_testing', 'deploy_live']) {
+        expect(
+          workflow(entry)['jobs']['pipeline']['secrets'][token],
+          reference,
+        );
+      }
+      final pipeline = workflow('_pipeline');
+      expect(
+        pipeline['on']['workflow_call']['secrets'][token]['required'],
+        false,
+      );
+      final jobs = pipeline['jobs'] as YamlMap;
+      for (final name in jobs.keys) {
+        final secrets = jobs[name]['secrets'];
+        if (name == 'publish_web_admin') {
+          expect(secrets, {token: reference});
+        } else {
+          expect(secrets?[token], isNull, reason: name.toString());
+        }
+      }
+      final deploy = workflow('_deploy_cloudflare');
+      expect(deploy['on']['workflow_call']['secrets'][token]['required'], true);
+      final publish = deploy['jobs']['publish'];
+      expect(publish['if'], contains("context.mode == 'release'"));
+      expect(
+        publish['environment'],
+        r'${{ fromJSON(inputs.plan).context.target }}',
+      );
+      final step = (publish['steps'] as YamlList).singleWhere(
+        (step) => step['env']?[token] != null,
+      );
+      expect(step['if'], "steps.guard.outputs.publish == 'true'");
+      expect(step['env'][token], reference);
+      expect(
+        step['env']['CLOUDFLARE_ACCOUNT_ID'],
+        r'${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
+      );
+    },
+  );
+  test(
     'common tests and application builds are parallel with isolated qualification',
     () {
       final jobs = workflow('_pipeline')['jobs'] as YamlMap;

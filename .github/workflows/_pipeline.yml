@@ -8,6 +8,7 @@ on:
       backend_ref: {type: string, default: ''}
     secrets:
       BACKEND_CHECKOUT_TOKEN: {required: true}
+      CLOUDFLARE_API_TOKEN: {required: false}
       ANDROID_SIGNING_BUNDLE: {required: false}
       IOS_SIGNING_BUNDLE: {required: false}
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: {required: false}
@@ -108,6 +109,8 @@ jobs:
     uses: ./.github/workflows/_deploy_cloudflare.yml
     with:
       plan: ${{ needs.fingerprint.outputs.plan }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   guardian:
     needs: [fingerprint, reserve]
     if: >-
