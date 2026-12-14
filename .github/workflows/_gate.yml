@@ -2,7 +2,7 @@ name: Execution gate
 on:
   workflow_call:
     inputs:
-      app: {type: string, default: ''}
+      app: {type: string, required: true}
       source_ref: {type: string, default: ''}
       backend_ref: {type: string, default: ''}
       mode: {type: string, required: true}
@@ -31,6 +31,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           TARGET: ${{ inputs.target }}
           APP: ${{ inputs.app }}
+          SOURCE_REF: ${{ inputs.source_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           BACKEND_REF: ${{ inputs.backend_ref }}
           BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

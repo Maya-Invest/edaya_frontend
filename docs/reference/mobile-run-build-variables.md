@@ -46,11 +46,11 @@ These inputs are read by the repository tools or GitHub Actions on the build hos
 | Input | Source or default | Purpose |
 |---|---|---|
 | `target` / `TARGET` | CLI positional argument or workflow input, `staging` or `production`. Manual validation defaults to `staging`. | Selects the API, lock flag and release destination. Deployments from `staging` use staging, deployments from `main` use production. A PR validation build uses the target of its base branch. |
-| `release_mode` / `RELEASE_MODE` | Reusable workflows default to `false`. Both deployment workflows set `true`. | Chooses distribution signing, artifact qualification and release handling. Both native validation and signed builds compile with Flutter `--release`. |
+| `release_mode` / `RELEASE_MODE` | Reusable workflows default to `false`. The app workflow sets `true` only for a release on its matching branch. | Chooses distribution signing, artifact qualification and release handling. Both native validation and signed builds compile with Flutter `--release`. |
 | `app` / `MOBILE_APP` | CI sets `guardian` or `teacher` per job. The build tools default to both when omitted. | Selects the app to build. For direct Flutter commands the working directory selects the app. |
 | `source_ref`, `backend_ref` / `BACKEND_REF`, `match_backend_branch` / `MATCH_BRANCH` | Manual validation accepts optional revisions. Mobile defaults to the triggering SHA. Release backend defaults to `staging` or `main`. | Branch and PR checks enable branch matching, falling back to backend `dev` if the requested branch is absent. Locally, client generation accepts `--ref` or `--backend-root`. |
 | `source_sha` / `CI_SOURCE_SHA`, `backend_sha` / `CI_BACKEND_SHA` | Resolved during preparation | Pin the mobile source, generated bindings and backend used by subsequent jobs. |
-| `store_build` / `EDAYA_STORE_BUILD`, `reservation_attempt` | CI reserves the next shared `mobile-store-build/` tag and binds it to the workflow attempt. | Supplies the build number for both apps and platforms. Android adds the Play base. iOS encodes the counter as three numeric components. |
+| `store_build` / `EDAYA_STORE_BUILD`, `reservation_attempt` | CI reserves the next shared `mobile-store-build/` tag and binds it to the workflow attempt. | Supplies one build number for the changed platforms in this app run. Android adds the Play base. iOS encodes the counter as three numeric components. |
 | `PLAY_VERSION_CODE_BASE` | GitHub repository variable, default `1000000` | Android version code is the base plus the reserved build. Local Android builds without CI numbering use the app's pubspec version. |
 | `EDAYA_RELEASE_SEQUENCE`, `GITHUB_RUN_NUMBER`, `GITHUB_RUN_ATTEMPT` | Legacy fallback when the reserved counter is absent | The explicit sequence overrides the run number. Android uses `base + sequence × 100 + attempt` on this CI path. Apple uses its legacy three-part encoding. |
 | `--build-name`, `--build-number` | Direct Flutter builds start from the app pubspec, currently `0.0.0+1` for both. The signed pipeline supplies `--build-number`. | Android consumes the Flutter version name/code. iOS reads `FLUTTER_BUILD_NAME` and `FLUTTER_BUILD_NUMBER` from generated build settings. |
@@ -62,7 +62,7 @@ These inputs are read by the repository tools or GitHub Actions on the build hos
 | `APP_STORE_CONNECT_API_KEY_JSON` | GitHub Actions secret for Apple publication | Authenticates TestFlight uploads and App Review operations. |
 | `BACKEND_CHECKOUT_TOKEN` | GitHub Actions secret for private backend checkout | Resolves the backend revision and reads the source used for client generation and integration fixtures. |
 
-Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [Guardian validation](../../.github/workflows/guardian.yml), [Teacher validation](../../.github/workflows/teacher.yml), [workspace validation](../../.github/workflows/pr_validation.yml) and [CI setup](ci-setup.md).
+Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [Guardian validation](../../.github/workflows/guardian.yml), [Teacher validation](../../.github/workflows/teacher.yml), [common checks](../../.github/workflows/common.yml) and [CI setup](ci-setup.md).
 
 ### Workflow-managed variables
 

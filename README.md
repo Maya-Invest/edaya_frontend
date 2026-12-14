@@ -303,7 +303,7 @@ Both commands build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1
 
 Shared integration tests live in `tooling/integration_tests`. They use `edaya_auth` + `edaya_api_client` against a running API (local seed or staging).
 
-**PR CI** selects affected apps and platforms, pins one Rust commit and shares the prepared Dart client. Selected integration suites each restore a private copy of the same Rust fixture. Use the Admin, Guardian or Teacher workflow to validate one app manually. See [CI setup](docs/reference/ci-setup.md) for the required read-only checkout permissions and release destinations.
+**PR CI** starts independent workflows for affected apps. Each run pins its own Rust commit and prepares its client and any required fixture. Shared checks run separately. Use the Admin, Guardian or Teacher workflow to validate one app manually. See [CI setup](docs/reference/ci-setup.md) for the required read-only checkout permissions and release destinations.
 
 Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 

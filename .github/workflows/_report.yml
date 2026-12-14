@@ -2,7 +2,7 @@ name: Execution summary
 on:
   workflow_call:
     inputs:
-      mode: {type: string, required: true}
+      app: {type: string, required: true}
       results: {type: string, required: true}
 permissions:
   contents: read
@@ -19,4 +19,4 @@ jobs:
       - run: node .github/scripts/report.mjs
         env:
           RESULTS: ${{ inputs.results }}
-          MODE: ${{ inputs.mode }}
+          APP: ${{ inputs.app }}

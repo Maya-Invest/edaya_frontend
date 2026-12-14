@@ -40,7 +40,7 @@ jobs:
       - name: Validate mandatory stages and checksums
         run: dart run edaya_repo:repo ci finalize "$TARGET"
       - name: Verify signed IPA and provisioning record for this application
-        if: fromJSON(inputs.plan).apps[inputs.app].build.ios == true
+        if: env.RELEASE_MODE == 'true' && fromJSON(inputs.plan).apps[inputs.app].build.ios == true
         run: ruby -r ./tooling/apple/release.rb -e 'AppleRelease.signed_ipas(AppleRelease.release_inputs)'
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

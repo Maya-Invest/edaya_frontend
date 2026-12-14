@@ -2,14 +2,20 @@ name: Shared preparation
 on:
   workflow_call:
     inputs:
-      app: {type: string, default: ''}
-      mode: {type: string, required: true}
+      app: {type: string, required: true}
+      release: {type: boolean, default: false}
       target: {type: string, required: true}
       source_ref: {type: string, default: ''}
       backend_ref: {type: string, default: ''}
     secrets:
       BACKEND_CHECKOUT_TOKEN: {required: true}
     outputs:
+      # Release authority comes from the caller event, never a checked-out script.
+      release:
+        value: >-
+          ${{ inputs.app != 'common' && (github.event_name == 'push' || inputs.release) &&
+              (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+              inputs.source_ref == '' && inputs.backend_ref == '' && 'true' || 'false' }}
       ctx:
         value: ${{ jobs.gate.outputs.ctx }}
       plan:
@@ -25,9 +31,15 @@ jobs:
     uses: ./.github/workflows/_gate.yml
     with:
       app: ${{ inputs.app }}
-      mode: ${{ inputs.mode }}
-      target: ${{ inputs.target }}
-      source_ref: ${{ inputs.source_ref }}
+      mode: >-
+        ${{ (inputs.release || (github.event_name == 'push' &&
+            (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'))) &&
+            (inputs.app == 'common' && 'pr' || 'release') ||
+            (github.event_name == 'push' && 'branch' || 'pr') }}
+      target: >-
+        ${{ github.event_name == 'workflow_dispatch' && !inputs.release && inputs.target ||
+            (github.base_ref || github.ref_name) == 'main' && 'production' || 'staging' }}
+      source_ref: ${{ inputs.source_ref || github.sha }}
       backend_ref: ${{ inputs.backend_ref }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

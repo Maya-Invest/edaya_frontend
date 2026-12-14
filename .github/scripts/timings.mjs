@@ -12,7 +12,7 @@ export function measure(run, jobs) {
   const active = jobs.filter(j => j.conclusion === 'success')
   const steps = active.flatMap(j => j.steps || [])
   const qualified = active.filter(j => /Full validation|qualify_(admin|guardian|teacher)|qualification \/ qualification/i.test(j.name))
-  const publishing = active.filter(j => /TestFlight|App Review|Google Play|publish_(android|ios|web)_/i.test(j.name))
+  const publishing = active.filter(j => /TestFlight|App Review|Google Play|publish_(android|ios|web)(_| |$)/i.test(j.name))
   const start = time(run.created_at)
   const end = time(run.updated_at)
   if (!qualified.length) throw Error('No qualification timestamps for ' + run.id)

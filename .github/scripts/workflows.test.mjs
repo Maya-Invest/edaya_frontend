@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { changedPaths, impact, rustRevision, validateTarget } from './gate.mjs'
-import { bindStoreBuild, guard, latest } from './publication.mjs'
+import { bindStoreBuild, destinationsFor, guard, latest } from './publication.mjs'
 import { validate } from './report.mjs'
 import { measure, summarize } from './timings.mjs'
 import { liveDigest, publishAdmin, servingVersion } from '../../apps/admin/tool/deploy.mjs'
@@ -31,8 +31,8 @@ test('timings separate overlapping work, qualification and publication', () => {
   const jobs = [
     job('pipeline / qualify_admin / qualification', 2, 10),
     job('pipeline / publish_web_admin / publish', 11, 18),
-    job('pipeline / qualify_teacher / qualification', 3, 22),
-    job('pipeline / publish_ios_teacher / publish', 24, 54, 'macos-15'),
+    job('qualification / qualification', 3, 22),
+    job('publish_ios / publish', 24, 54, 'macos-15'),
   ]
   const metrics = measure(run, jobs)
   assert.equal(metrics.qualification, 22)
@@ -68,8 +68,8 @@ test('selection unions paths and accounts for the trigger and destination', () =
   assert.deepEqual(impact(['packages/edaya_shared/test/widget_test.dart']).selected, [])
   for (const mode of ['pr','branch','release']) assert.equal(impact(['README.md'],{mode}).docs,true)
   assert.deepEqual(impact(undefined, {app:'teacher'}).tasks, {teacher:['android','integration','ios','verify']})
-  assert.throws(() => impact(undefined, {app:'admin',mode:'release'}))
-  for (const paths of [undefined, [], ['packages/edaya_auth/lib/auth.dart'], ['pubspec.lock'], ['.github/workflows/_pipeline.yml']]) {
+  assert.throws(() => impact(undefined, {app:'unknown'}))
+  for (const paths of [undefined, [], ['packages/edaya_auth/lib/auth.dart'], ['pubspec.lock'], ['.github/workflows/_shared.yml']]) {
     assert.deepEqual(impact(paths).selected, apps)
     assert.equal(impact(paths).api, true)
     assert.equal(impact(paths).common, true)
@@ -116,7 +116,7 @@ test('missing publication history is distinct from a failed or mismatched lookup
   await assert.rejects(latest(payload.key,'staging',async()=>{throw Error('403')}))
 })
 test('a competing successful upload skips publication under the store lock', async () => {
-  const plan = {context:{ mode:'release', target:'staging', source:'tip' },
+  const plan = {context:{ app:'teacher', mode:'release', target:'staging', source:'tip' },
     apps:{teacher:{build:{android:true}, hashes:{android:payload.input}}}}
   const api = async path => path.startsWith('git/') ? {object:{sha:'tip'}} :
     path.includes('environment=production') ? [{...prior,environment:'production',payload:{...payload,build:125}}] : [prior]
@@ -124,6 +124,7 @@ test('a competing successful upload skips publication under the store lock', asy
   plan.apps.teacher.hashes.android='d'.repeat(64)
   await assert.rejects(guard(payload.key,plan,api,'124'),/Obsolete/)
   assert.equal(await guard(payload.key,plan,api,'126'),true)
+  await assert.rejects(guard(payload.key, {...plan, context:{...plan.context, app:'guardian'}}, api,'126'),/ineligible/)
   plan.context.source='stale'
   await assert.rejects(guard(payload.key,plan,api,'126'),/Superseded/)
 })
@@ -158,35 +159,6 @@ test('Admin deploys once, checks an unchanged site, and recovers after a rollbac
   await assert.rejects(publishAdmin('staging',report,{...ops,lookup:async()=>{throw Error('403')}}))
   assert.deepEqual([uploads, checks], [2, 3])
 })
-test('planned skips are allowed, unexpected job omissions or failures are rejected',()=>{
-  const context={mode:'release',backend:'rust-sha',...impact(['apps/admin/lib/main.dart'],{mode:'release'})}
-  const plan={context,reserve:false,common:true,api:true,rust:true,previous:{},apps:{admin:{check:true,verify:true,integration:true,hashes:{web:'web'},build:{web:true}}}}
-  for (const app of ['guardian','teacher']) {
-    plan.apps[app]={check:false,verify:false,integration:false,reason:'published',build:{android:false,ios:false},hashes:{}}
-    for (const platform of ['android','ios']) {
-      const key=platform+'_'+app
-      plan.previous[key]={input:key}
-      plan.apps[app].hashes[platform]=key
-    }
-  }
-  const results={}
-  for (const name of ['shared','quality','unit','api','admin','qualify_admin','publish_web_admin'])
-    results[name]={result:'success'}
-  for (const name of ['reserve','qualification','guardian','teacher','qualify_guardian','qualify_teacher','publish_android_teacher','publish_ios_teacher','publish_android_guardian','publish_ios_guardian'])
-    results[name]={result:'skipped'}
-  results.shared.outputs={ctx:JSON.stringify(context),rust:context.backend,plan:JSON.stringify(plan)}
-  validate(results,'release')
-  for(const name of ['quality','api','qualify_admin','publish_web_admin'])
-    for(const result of ['skipped','failure','cancelled',undefined])
-      assert.throws(()=>validate({...results,[name]:{result}},'release'))
-  results.shared.outputs.rust='another-sha'
-  assert.throws(()=>validate(results,'release'),/Mismatched shared preparation/)
-  results.shared.outputs.rust=context.backend
-  delete plan.previous.ios_guardian
-  results.shared.outputs.plan=JSON.stringify(plan)
-  assert.throws(()=>validate(results,'release'),/Unverified exclusion/)
-})
-
 test('the diff includes both sides of cross-app moves and preserves legal filenames', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'mobile-gate-'))
   t.after(() => rmSync(cwd, {recursive:true, force:true}))
@@ -204,34 +176,51 @@ test('the diff includes both sides of cross-app moves and preserves legal filena
   assert.deepEqual(impact(paths).selected, ['guardian','teacher'])
   assert.equal(changedPaths('0'.repeat(40),'HEAD',cwd), undefined)
 })
-test('documentation-only checks always report and cannot schedule extra work', () => {
-  for (const mode of ['branch','pr','release']) {
-    const ctx = JSON.stringify({mode,...impact(['docs/setup.md'],{mode})})
-    const shared = {result:'success',outputs:{ctx}}
-    validate({shared,admin:{result:'skipped'}},mode)
-    assert.throws(() => validate({shared,admin:{result:'success'}},mode))
-  }
-})
-test('a platform-only PR needs its app and qualification but no other jobs', () => {
-  const context = {mode:'pr',backend:'rust',...impact(['apps/teacher/ios/Runner/App.swift'])}
-  const plan = {context,common:false,api:false,rust:false,reserve:false,apps:{}}
-  const results = {shared:{result:'success',outputs:{ctx:JSON.stringify(context)}},
-    qualification:{result:'success'}}
-  const skip = {result:'skipped'}
-  for (const name of ['reserve','quality','unit','api']) results[name] = skip
+test('diff, fallback and release history remain within a single workflow', () => {
   for (const app of apps) {
-    const check = app === 'teacher'
-    const build = app === 'admin' ? {web:false} : {ios:check,android:false}
-    plan.apps[app] = {check,verify:false,integration:false,build}
-    results[app] = check ? {result:'success'} : skip
-    results['qualify_'+app] = skip
-    for (const platform of Object.keys(build)) results['publish_'+platform+'_'+app] = skip
+    const foreign = apps.find(other => other !== app)
+    const paths = ['apps/' + foreign + '/lib/main.dart', 'apps/' + app + '/test/a.dart']
+    for (const mode of ['pr', 'branch', 'release']) {
+      assert.deepEqual(impact(paths, {app,mode}).tasks, {[app]: ['verify']})
+      assert.deepEqual(impact(undefined, {app,mode}).selected, [app])
+      assert.deepEqual(impact(['pubspec.lock'], {app,mode}).selected, [app])
+      assert.equal(impact(paths.slice(0,1), {app,mode}).docs,true)
+    }
+    assert.deepEqual(destinationsFor(app), app === 'admin' ? ['web_admin'] : ['android_'+app,'ios_'+app])
   }
-  results.shared.outputs.plan = JSON.stringify(plan)
-  validate(results,'pr')
-  assert.throws(() => validate({...results,teacher:skip},'pr'))
-  assert.throws(() => validate({...results,api:{result:'success'}},'pr'))
+  assert.throws(() => destinationsFor('common'))
+  assert.throws(() => impact(undefined,{app:'common',mode:'release'}))
+  assert.deepEqual(impact(['pubspec.lock'], {app:'common'}).selected, [])
+})
+test('an Admin release checks every prerequisite and only its own jobs', () => {
+  const context = {mode:'release', backend:'rust', ...impact(['apps/admin/lib/main.dart'],{app:'admin',mode:'release'})}
+  const admin = {check:true,verify:true,integration:true,hashes:{web:'input'},build:{web:true}}
+  const plan = {context,reserve:false,common:true,api:true,rust:true,previous:{},apps:{admin}}
+  const results = {}
+  for (const job of ['prepare','quality','unit','release_checks','integration','web','browser','qualification','publish_web'])
+    results[job] = {result:'success'}
+  results.prepare.outputs = {ctx:JSON.stringify(context),rust:context.backend,release:'true',plan:JSON.stringify(plan)}
+  validate(results,'admin')
+  assert.throws(() => validate(results,'teacher'))
+  for (const job of Object.keys(results))
+    for (const result of ['skipped','failure','cancelled',undefined])
+      assert.throws(() => validate({...results,[job]:{result}},'admin'))
+  results.prepare.outputs.rust = 'other'
+  assert.throws(() => validate(results,'admin'))
+})
+test('a Teacher iOS PR needs no Android, web, store or other application work', () => {
+  const context = {mode:'pr',backend:'rust',...impact(['apps/teacher/ios/Runner/App.swift'],{app:'teacher'})}
+  const teacher = {check:true,verify:false,integration:false,build:{ios:true,android:false},hashes:{ios:'a',android:'b'}}
+  const plan = {context,common:false,api:false,rust:false,reserve:false,apps:{teacher}}
+  const results = {prepare:{result:'success',outputs:{ctx:JSON.stringify(context),plan:JSON.stringify(plan),release:'false'}},
+    qualification:{result:'success'},ios:{result:'success'}}
+  const skip = {result:'skipped'}
+  for (const job of ['reserve','quality','unit','release_checks','integration','android','publish_ios','publish_android'])
+    results[job] = skip
+  validate(results,'teacher')
+  assert.throws(() => validate({...results,ios:skip},'teacher'))
+  assert.throws(() => validate({...results,android:{result:'success'}},'teacher'))
   plan.apps.teacher.build.ios = false
-  results.shared.outputs.plan = JSON.stringify(plan)
-  assert.throws(() => validate(results,'pr'), /Invalid build scope/)
+  results.prepare.outputs.plan = JSON.stringify(plan)
+  assert.throws(() => validate(results,'teacher'),/Invalid build scope/)
 })

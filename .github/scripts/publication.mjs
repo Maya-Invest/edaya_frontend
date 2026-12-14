@@ -14,6 +14,12 @@ async function github(path, body) {
   return response.json()
 }
 
+export function destinationsFor(app) {
+  const keys = targets.filter(key => key.endsWith('_' + app))
+  if (!keys.length) throw Error('Unknown release application')
+  return keys
+}
+
 export async function latest(key, target, api = github) {
   if (!targets.includes(key) || !['staging', 'production'].includes(target)) throw Error('Unknown publication destination')
   const task = 'flutter-' + key
@@ -33,7 +39,7 @@ export async function guard(key, plan, api = github, storeBuild = env.EDAYA_STOR
   const { context, apps } = plan
   const [platform, app] = key.split('_')
   const branch = context.target === 'production' ? 'main' : 'staging'
-  if (context.mode !== 'release' || !apps[app].build[platform] ||
+  if (context.mode !== 'release' || context.app !== app || !apps[app].build[platform] ||
       (await api('git/ref/heads/' + branch)).object.sha !== context.source)
     throw Error('Superseded or ineligible release')
   const prior = await latest(key, context.target, api)
@@ -64,14 +70,15 @@ export function bindStoreBuild(input, context, number) {
 async function run() {
   const [, , command] = process.argv
   if (command === 'history') {
-    const rows = await Promise.all(targets.map(async key => [key, await latest(key, env.TARGET)]))
+    const keys = destinationsFor(JSON.parse(env.CI_CONTEXT).app)
+    const rows = await Promise.all(keys.map(async key => [key, await latest(key, env.TARGET)]))
     writeFileSync('.ci-evidence/history.json', JSON.stringify(Object.fromEntries(rows)))
     return
   }
   const plan = JSON.parse(env.CI_PLAN)
   const { context } = plan
   const key = env.PLATFORM + '_' + env.MOBILE_APP
-  if (context.run !== env.GITHUB_RUN_ID || context.attempt !== env.GITHUB_RUN_ATTEMPT ||
+  if (context.app !== env.MOBILE_APP || context.run !== env.GITHUB_RUN_ID || context.attempt !== env.GITHUB_RUN_ATTEMPT ||
       context.source !== env.GITHUB_SHA || context.target !== env.TARGET || context.mode !== 'release' ||
       env.GITHUB_REF !== 'refs/heads/' + (env.TARGET === 'production' ? 'main' : 'staging'))
     throw Error('Wrong publication identity')

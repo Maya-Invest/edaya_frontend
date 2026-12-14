@@ -20,7 +20,11 @@ Future<void> main(List<String> args) async {
       final history = ctx['mode'] == 'release'
           ? jsonFile('.ci-evidence/history.json')
           : <String, dynamic>{};
-      final plan = planFor(ctx, await inputHashes(target), history);
+      final plan = planFor(
+        ctx,
+        await inputHashes(target, ctx['app'] as String),
+        history,
+      );
       final encoded = jsonEncode(plan);
       writeJson('.ci-evidence/execution-plan.json', plan);
       if (env['GITHUB_OUTPUT'] != null) {

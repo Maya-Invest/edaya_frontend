@@ -50,7 +50,10 @@ bool runtimeFile(String path, String platform) {
   return !['analysis_options.yaml', '.metadata', '.gitignore'].contains(local);
 }
 
-Future<Json> inputHashes(String target) async {
+Future<Json> inputHashes(String target, String app) async {
+  if (app == 'common') return {};
+  final platforms = destinations[app];
+  if (platforms == null) throw StateError('Unknown application $app');
   final packages =
       jsonFile(p.join(root, '.dart_tool/package_graph.json'))['packages']
           as List;
@@ -72,10 +75,10 @@ Future<Json> inputHashes(String target) async {
           '--others',
           '--exclude-standard',
           '--',
-          'apps',
+          'apps/$app',
           'packages',
           'branding',
-          'tooling/apple',
+          if (app != 'admin') 'tooling/apple',
         ], quiet: true)).split('\x00').where((path) => path.isNotEmpty).toList()
         ..sort();
   final cache = <String, String>{};
@@ -84,44 +87,42 @@ Future<Json> inputHashes(String target) async {
     () => digest(File(p.join(root, path)).readAsBytesSync()),
   );
   final client = checkClient();
-  final inputs = <String, dynamic>{};
-  for (final entry in destinations.entries) {
-    final app = entry.key;
-    final dir = 'apps/$app';
-    final name =
-        loadYaml(
-              File(p.join(root, dir, 'pubspec.yaml')).readAsStringSync(),
-            )['name']
-            as String;
-    final deps = reachable(name, graph).toList()..sort();
-    final selected = paths
-        .where(
-          (path) =>
-              path.startsWith('$dir/') ||
-              (path.startsWith('packages/') &&
-                  deps.contains(path.split('/')[1])) ||
-              path.startsWith('branding/'),
-        )
-        .toList();
-    final base = {
-      'target': target,
-      'app': app,
-      'defines': app == 'admin'
-          ? [adminUrl(target), target == 'production']
-          : releaseDartDefines(target),
-      'dependencies': {for (final dep in deps) dep: lock[dep]},
-      'override': loadYaml(
-        File(p.join(root, 'pubspec.yaml')).readAsStringSync(),
-      )['dependency_overrides'],
-      'client': client['artifacts'],
-      'sdk': hash('.github/actions/flutter/action.yml'),
-    };
-    inputs[app] = {
+  final dir = 'apps/$app';
+  final name =
+      loadYaml(
+            File(p.join(root, dir, 'pubspec.yaml')).readAsStringSync(),
+          )['name']
+          as String;
+  final deps = reachable(name, graph).toList()..sort();
+  final selected = paths
+      .where(
+        (path) =>
+            path.startsWith('$dir/') ||
+            (path.startsWith('packages/') &&
+                deps.contains(path.split('/')[1])) ||
+            path.startsWith('branding/'),
+      )
+      .toList();
+  final base = {
+    'target': target,
+    'app': app,
+    'defines': app == 'admin'
+        ? [adminUrl(target), target == 'production']
+        : releaseDartDefines(target),
+    'dependencies': {for (final dep in deps) dep: lock[dep]},
+    'override': loadYaml(
+      File(p.join(root, 'pubspec.yaml')).readAsStringSync(),
+    )['dependency_overrides'],
+    'client': client['artifacts'],
+    'sdk': hash('.github/actions/flutter/action.yml'),
+  };
+  return {
+    app: {
       'source': fingerprint([
         base,
         {for (final path in selected) path: hash(path)},
       ]),
-      for (final platform in entry.value)
+      for (final platform in platforms)
         platform: fingerprint([
           base,
           platform,
@@ -148,130 +149,130 @@ Future<Json> inputHashes(String target) async {
               path: hash(path),
           },
         ]),
-    };
-  }
-  return inputs;
+    },
+  };
 }
 
 Json planFor(Json context, Json hashes, Json receipts) {
   final mode = context['mode'];
+  final app = context['app'] as String;
+  final tasks = context['tasks'] as Json;
+  final selected = (context['selected'] as List).cast<String>();
   if (!['release', 'pr', 'branch'].contains(mode)) {
     throw ArgumentError('Invalid mode');
   }
-  final apps = <String, dynamic>{};
-  final selected = (context['selected'] as List).cast<String>();
-  final tasks = context['tasks'] as Json;
-  if (selected.any((app) => !destinations.containsKey(app)) ||
-      tasks.keys.any((app) => !selected.contains(app))) {
-    throw StateError('Invalid application selection');
-  }
-  var reserve = false;
-  var common = context['common'] as bool;
-  var api = mode != 'branch' && context['api'] == true;
-  var rust = false;
-  for (final entry in destinations.entries) {
-    final app = entry.key;
-    final affected = selected.contains(app);
-    final requested = affected
-        ? (tasks[app] as List).cast<String>()
-        : <String>[];
-    if (affected &&
-        (requested.isEmpty ||
-            requested.any(
-              (task) =>
-                  !['verify', 'integration', ...entry.value].contains(task),
-            ))) {
-      throw StateError('Invalid tasks for $app');
+  if (app == 'common') {
+    if (mode == 'release' ||
+        tasks.isNotEmpty ||
+        selected.isNotEmpty ||
+        receipts.isNotEmpty ||
+        hashes.isNotEmpty) {
+      throw StateError('Shared checks cannot contain application tasks');
     }
-    final build = <String, bool>{};
-    for (final platform in entry.value) {
-      final previous = receipts['${platform}_$app'];
-      final candidate = hashes[app][platform];
-      if (candidate is! String || candidate.isEmpty) {
-        throw StateError('Missing $app $platform fingerprint');
-      }
-      // Retry missing or stale deliveries even if a later push touched another
-      // app. An affected Worker must also be compared with the live deployment.
-      build[platform] = switch (mode) {
-        'pr' => requested.contains(platform),
-        'release' =>
-          previous?['input'] != candidate ||
-              (platform == 'web' && requested.contains(platform)),
-        _ => false,
-      };
-    }
-    final publishing = mode == 'release' && build.containsValue(true);
-    if (publishing) {
-      common = api = true;
-      if (app != 'admin') reserve = true;
-    }
-    final integration =
-        publishing || (mode != 'branch' && requested.contains('integration'));
-    final verify =
-        publishing ||
-        requested.contains('verify') ||
-        (affected && mode == 'branch');
-    final check = verify || integration || build.containsValue(true);
-    rust = rust || integration;
-    apps[app] = {
-      'check': check,
-      'verify': verify,
-      'integration': integration,
-      'build': build,
-      'hashes': hashes[app],
-      'reason': check
-          ? 'required'
-          : mode == 'release'
-          ? 'published'
-          : 'outside-change',
+    final api = mode != 'branch' && context['api'] == true;
+    return {
+      'context': context,
+      'apps': <String, dynamic>{},
+      'common': true,
+      'api': api,
+      'rust': api,
+      'reserve': false,
+      'previous': receipts,
     };
   }
+  final platforms = destinations[app];
+  if (platforms == null ||
+      selected.length != 1 ||
+      selected.single != app ||
+      tasks.length != 1 ||
+      !tasks.containsKey(app) ||
+      hashes.length != 1 ||
+      !hashes.containsKey(app) ||
+      receipts.keys.any(
+        (key) => !platforms.any((platform) => key == '${platform}_$app'),
+      )) {
+    throw StateError('Inconsistent workflow scope for $app');
+  }
+  final requested = (tasks[app] as List).cast<String>();
+  if (requested.isEmpty ||
+      requested.any(
+        (task) => !['verify', 'integration', ...platforms].contains(task),
+      )) {
+    throw StateError('Invalid tasks for $app');
+  }
+  final build = <String, bool>{};
+  for (final platform in platforms) {
+    final previous = receipts['${platform}_$app'];
+    final candidate = hashes[app][platform];
+    if (candidate is! String || candidate.isEmpty) {
+      throw StateError('Missing $app $platform fingerprint');
+    }
+    // Reconcile only this app's deliveries. An affected Worker must also
+    // be compared with the live deployment after a possible rollback.
+    build[platform] = switch (mode) {
+      'pr' => requested.contains(platform),
+      'release' =>
+        previous?['input'] != candidate ||
+            (platform == 'web' && requested.contains(platform)),
+      _ => false,
+    };
+  }
+  final publishing = mode == 'release' && build.containsValue(true);
+  final integration =
+      publishing || (mode != 'branch' && requested.contains('integration'));
+  final verify = publishing || requested.contains('verify') || mode == 'branch';
+  final check = verify || integration || build.containsValue(true);
   return {
     'context': context,
-    'apps': apps,
-    'common': common,
-    'api': api,
-    'rust': api || rust,
-    'reserve': reserve,
+    'apps': {
+      app: {
+        'check': check,
+        'verify': verify,
+        'integration': integration,
+        'build': build,
+        'hashes': hashes[app],
+      },
+    },
+    'common': publishing,
+    'api': publishing,
+    'rust': integration,
+    'reserve': publishing && app != 'admin',
     'previous': receipts,
   };
 }
 
-List<String> requiredStages(Json plan, String scope) {
-  final mode = plan['context']['mode'];
-  if (scope != 'all' &&
-      (mode != 'release' || plan['apps'][scope]?['check'] != true)) {
-    throw StateError('Cannot qualify $scope');
-  }
-  if (scope == 'all' && mode == 'release') {
-    throw StateError('Releases qualify per application');
-  }
+void validatePlan(Json plan) {
   final hashes = {
-    for (final key in destinations.keys) key: plan['apps'][key]['hashes'],
+    for (final row in (plan['apps'] as Json).entries)
+      row.key: row.value['hashes'],
   };
   final expected = planFor(plan['context'], hashes, plan['previous']);
   if (fingerprint(expected) != fingerprint(plan)) {
     throw StateError('Inconsistent application or platform selection');
   }
+}
+
+List<String> requiredStages(Json plan, String scope) {
+  validatePlan(plan);
+  final app = plan['context']['app'] as String;
+  if (scope != app) throw StateError('Cannot qualify $scope from $app');
   final required = [
     if (plan['common'] == true) ...['quality_common', 'unit_common'],
     if (plan['api'] == true) 'integration_api',
   ];
-  for (final entry in destinations.entries) {
-    final app = entry.key;
-    if (scope != 'all' && scope != app) continue;
-    final row = plan['apps'][app];
-    if (row['verify'] == true) required.addAll(['quality_$app', 'unit_$app']);
-    if (row['integration'] == true) {
-      required.add(
-        app == 'admin' ? 'integration_admin' : 'integration_${app}_v2',
-      );
-    }
-    for (final platform in entry.value) {
-      if (row['build'][platform] == true) {
-        required.add('${platform}_$app');
-        if (platform == 'web') required.add('test_web');
-      }
+  if (app == 'common') return required;
+  final row = plan['apps'][app];
+  if (row['check'] != true) throw StateError('No tasks to qualify for $app');
+  if (row['verify'] == true) required.addAll(['quality_$app', 'unit_$app']);
+  if (row['integration'] == true) {
+    required.add(
+      app == 'admin' ? 'integration_admin' : 'integration_${app}_v2',
+    );
+  }
+  for (final platform in destinations[app]!) {
+    if (row['build'][platform] == true) {
+      required.add('${platform}_$app');
+      if (platform == 'web') required.add('test_web');
     }
   }
   return required;

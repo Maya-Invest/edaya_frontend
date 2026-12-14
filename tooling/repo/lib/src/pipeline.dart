@@ -153,14 +153,7 @@ Json executionPlan(Json input) {
     requireEqual(ctx[entry.key], input[entry.value], entry.key);
   }
   requireEqual(ctx['mode'] == 'release', input['release'], 'execution mode');
-  final hashes = {
-    for (final key in destinations.keys) key: plan['apps'][key]['hashes'],
-  };
-  requireEqual(
-    plan,
-    planFor(ctx, hashes, plan['previous'] as Json),
-    'execution plan',
-  );
+  validatePlan(plan);
   return plan;
 }
 
@@ -267,7 +260,7 @@ void validateStage(
 Future<void> finalize(String target) async {
   final input = await verifyPrepared(target);
   final plan = executionPlan(input);
-  final app = Platform.environment['MOBILE_APP'] ?? 'all';
+  final app = Platform.environment['MOBILE_APP'] ?? 'common';
   final required = requiredStages(plan, app);
   final needsNumber =
       input['release'] == true && required.any(nativeStages.containsKey);

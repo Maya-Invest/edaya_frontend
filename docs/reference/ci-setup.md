@@ -1,32 +1,36 @@
 # Flutter CI and releases
 
-Each app has one workflow entry in GitHub Actions. Choose [Admin](../../.github/workflows/admin.yml), [Guardian](../../.github/workflows/guardian.yml) or [Teacher](../../.github/workflows/teacher.yml) to validate just that app, including its Flutter integration and every supported build. Manual validation accepts a target, mobile revision and Rust revision. It cannot sign store builds or publish.
+[Admin](../../.github/workflows/admin.yml), [Guardian](../../.github/workflows/guardian.yml) and [Teacher](../../.github/workflows/teacher.yml) each listen for pushes, pull requests and manual dispatch. GitHub applies each workflow's path filters before creating a run. A change under `apps/teacher/` starts Teacher alone. A change to both native apps starts two separate runs. Admin contains web jobs only. Native workflows have no web build, browser check or Cloudflare deployment.
 
-Automatic runs use the existing event workflows to keep one preparation per run and separate deployment credentials from validation. They call `_pipeline.yml`, which prepares the inputs once with `_shared.yml` and calls the selected app entries with that plan. Each entry delegates its jobs to `_app.yml`. The final report checks the selection and job outcomes. Keep the aggregate PR report as the required check since individual jobs can be skipped.
+Each run pins its own Rust commit, prepares its own client and restores artifacts from that run and attempt. The existing shared analysis, unit and API jobs run in [Common](../../.github/workflows/common.yml) for shared inputs. A publishing app also runs the required shared checks locally within its own release so its evidence matches its source, backend and attempt. Shared changes can therefore repeat preparation across runs.
 
-| Event workflow | Trigger | Work |
-| --- | --- | --- |
-| `branch_check.yml` | Push outside staging and main | Analysis and unit tests for the affected scopes |
-| `pr_validation.yml` | PR into staging or main | Affected checks, integrations and unsigned builds |
-| `pr_validation.yml` | Manual dispatch | Full workspace validation including both native platforms |
-| `deploy_testing.yml` | Staging push or dispatch on staging | Qualify and deliver to the staging Worker, Google Play internal and TestFlight |
-| `deploy_live.yml` | Main push or dispatch on main | Qualify and deliver to the production Worker, Play production review and App Review |
+| Trigger | Work in each matching app |
+| --- | --- |
+| Push outside staging and main | Analysis and unit tests |
+| PR into staging or main | Affected checks, integrations and unsigned builds |
+| Push to staging | Qualify changed deliveries for the staging Worker, Google Play internal or TestFlight |
+| Push to main | Qualify changed deliveries for the production Worker, Play production review or App Review |
+| Manual dispatch | Validate the selected app, including all its supported builds. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
+
+For a release retry, choose the affected app in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. A manual run defaults to validation. Common cannot publish.
+
+The old aggregate PR report is retired. Avoid making every app report a mandatory check on every PR. GitHub can leave a [path-filtered required check pending](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
 ## Change selection
 
-Pushes compare the previous tip with the new one. PRs compare the base SHA with the tested merge commit. The [gate](../../.github/scripts/gate.mjs) combines the work for every path, including both sides of a rename. Documentation-only changes stop after the gate and report. Missing history, empty diffs, unrecognized shared paths and workspace lockfile changes expand coverage to all apps within the trigger's limits.
+Pushes compare the previous tip with the new one. PRs compare the base SHA with the tested merge commit. The [gate](../../.github/scripts/gate.mjs) examines both sides of renames and limits the result to the current entry. Missing history expands validation within that app only. Documentation-only changes skip app workflows. Each app report verifies that the jobs selected by the plan actually succeeded.
 
-| PR change | Jobs after preparation |
+| PR change | Work |
 | --- | --- |
 | Admin Dart code | Admin analysis, unit tests, Flutter integration, web build and offline browser check |
 | Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
 | App Android or iOS directory | Only that app's matching platform build |
 | Apple or Android build tooling | Shared checks and the matching platform for both native apps |
 | App unit tests or integration tests | Analysis and unit tests, or the corresponding integration suite, respectively |
-| Shared runtime packages | Shared checks, API verification and all three apps on every supported platform |
+| Shared runtime packages | Shared checks and independent runs for every consuming app |
 | Shared package tests | Shared checks only |
 
-Release planning reconciles the current build inputs with successful delivery receipts. It retries a missing or stale destination even when the most recent push touched another app. An affected Admin web build also checks the active Worker for rollbacks. Every publication requires shared checks, the API suite, app verification and integration, and evidence for each planned build. Only a native delivery reserves a store number.
+Release planning reads only the current app's receipts. It retries missing or stale deliveries for that app. An affected Admin web build also checks the active Worker for rollbacks. Every publication requires shared checks, the API suite, app verification and integration, and evidence for each planned build. Only a native delivery reserves a store number.
 
 ## Execution and recovery
 
@@ -36,11 +40,11 @@ Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. G
 
 Flutter preparation generates and freezes one client and lockfile. When any integration is selected, the run packages one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The browser release smoke test uses the Playwright version locked in `apps/admin`.
 
-Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Branch and PR runs produce one check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
+Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Each app has a separate check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
 The execution plan records the selection and previous receipts. Native decisions use reachable runtime packages, platform files, configuration and pinned tools. For configuration held outside Git, increment the matching repository variable when a change affects the delivered app. The variables are `GUARDIAN_ANDROID_CONFIG_REVISION`, `GUARDIAN_IOS_CONFIG_REVISION`, `TEACHER_ANDROID_CONFIG_REVISION` and `TEACHER_IOS_CONFIG_REVISION`. Never put secrets in revision values.
 
-Publication records a dedicated GitHub deployment task per environment, app and platform after delivery. **The first run includes every destination without a receipt.** An inaccessible history blocks the decision. Each app and store shares a publication lock across environments. Each Worker has its own lock.
+Publication records a dedicated GitHub deployment task per environment, app and platform after delivery. **The first release of an app includes each of its destinations without a receipt.** An inaccessible history blocks the decision. Each app and store shares a publication lock across environments. Each Worker has its own lock.
 
 Publishers recheck the current branch head and receipts after restoring qualified artifacts. A higher native build already published from either branch blocks an obsolete allocation. Retry by rerunning all jobs on the current branch tip. Each attempt restores only its own qualified binaries. A completed Play release remains unchanged when retrying Apple. A production iOS release counts as delivered after App Review submission. A retry after a successful upload and failed submission allocates a new iOS build.
 
@@ -68,7 +72,7 @@ Keep existing platform registrations, signing identities, store tracks and appro
 
 ### Store build counter
 
-Only runs with a changed native destination reserve a build. A short shared queue creates the next `mobile-store-build/<number>` tag. All changed native targets use that number. Failed releases keep their reservation. Preserve all tags and the same `PLAY_VERSION_CODE_BASE` across branches. Before migrating a repository without tags, seed the highest verified previous store build if the latest historical prepared artifact has expired.
+Only runs with a changed native destination reserve a build. A short shared queue creates the next `mobile-store-build/<number>` tag. Changed platforms in the same app run use that number. Concurrent Guardian and Teacher releases reserve distinct numbers. Failed releases keep their reservation. Preserve all tags and the same `PLAY_VERSION_CODE_BASE` across branches. Before migrating a repository without tags, seed the highest verified previous store build if the latest historical prepared artifact has expired.
 
 ### Upload the signing bundles
 

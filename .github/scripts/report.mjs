@@ -1,80 +1,63 @@
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-// Validate the outer graph independently of GitHub's skipped-job propagation.
-export function validate(results, mode) {
+// A skipped reusable workflow can leave a green run. Verify the exact graph
+// for this entry independently of the qualification artifact.
+export function validate(results, app) {
   function requireJob(name, wanted = true) {
     if (results[name]?.result !== (wanted ? 'success' : 'skipped'))
       throw Error('Unexpected result for ' + name)
   }
-  requireJob('shared')
-  const {ctx, plan: encoded, rust} = results.shared.outputs
+  requireJob('prepare')
+  const {ctx, plan: encoded, rust, release} = results.prepare.outputs
   const context = JSON.parse(ctx)
-  if (context.mode !== mode) throw Error('Mismatched execution mode')
+  const {mode, selected, tasks} = context
+  if (context.app !== app || (release === 'true') !== (mode === 'release'))
+    throw Error('Mismatched workflow identity')
   if (context.docs) {
-    if (context.selected.length || context.common || context.api || encoded || rust) throw Error('Invalid docs scope')
-    for (const name of Object.keys(results)) if (name !== 'shared') requireJob(name, false)
+    if (selected.length || encoded || rust) throw Error('Invalid empty selection')
+    for (const name of Object.keys(results)) if (name !== 'prepare') requireJob(name, false)
     return
   }
   const plan = JSON.parse(encoded)
-  if (JSON.stringify(plan.context) !== JSON.stringify(context)) throw Error('Mismatched gate and plan')
-  let common = context.common, api = context.api, fixture = false, nativeRequired = false
-  requireJob('qualification', mode !== 'release')
-  for (const app of ['admin', 'guardian', 'teacher']) {
-    const row = plan.apps[app]
-    const tasks = context.tasks[app] || []
-    if (context.selected.includes(app) !== (tasks.length > 0)) throw Error('Invalid selection for ' + app)
-    let building = false
-    for (const platform of app === 'admin' ? ['web'] : ['android', 'ios']) {
-      const key = platform + '_' + app
-      const build = row.build[platform]
-      if (mode === 'release') {
-        const input = row.hashes[platform]
-        const required = plan.previous[key]?.input !== input || (platform === 'web' && tasks.includes('web'))
-        if (!input || build !== required) throw Error('Unverified exclusion or extra build for ' + key)
-      } else if (build !== (mode === 'pr' && tasks.includes(platform))) {
-        throw Error('Invalid build scope for ' + key)
-      }
-      building ||= build
-      requireJob('publish_' + key, mode === 'release' && build)
-    }
-    const publishing = mode === 'release' && building
-    if (publishing) {
-      common = api = true
-      if (app !== 'admin') nativeRequired = true
-    }
-    const verify = publishing || tasks.includes('verify')
-    const integration = publishing || (mode !== 'branch' && tasks.includes('integration'))
-    const check = verify || integration || building
-    if (row.check !== check || row.verify !== verify || row.integration !== integration)
-      throw Error('Incomplete application scope for ' + app)
-    fixture ||= integration
-    requireJob(app, check)
-    requireJob('qualify_' + app, check && mode === 'release')
+  if (JSON.stringify(plan.context) !== JSON.stringify(context) ||
+      selected.length !== 1 || selected[0] !== app || Object.keys(plan.apps).length !== 1 || !plan.apps[app])
+    throw Error('Mismatched application scope')
+  const row = plan.apps[app]
+  let building = false
+  for (const platform of app === 'admin' ? ['web'] : ['android', 'ios']) {
+    const key = platform + '_' + app
+    const input = row.hashes[platform]
+    const build = mode === 'release'
+      ? plan.previous[key]?.input !== input || (platform === 'web' && tasks[app].includes(platform))
+      : mode === 'pr' && tasks[app].includes(platform)
+    if (!input || row.build[platform] !== build) throw Error('Invalid build scope for ' + key)
+    building ||= build
+    requireJob(platform, build)
+    if (platform === 'web') requireJob('browser', build)
+    requireJob('publish_' + platform, mode === 'release' && build)
   }
-  fixture ||= api
-  if (plan.common !== common || plan.api !== api || plan.rust !== fixture ||
-      (rust || '') !== (fixture ? context.backend : '')) throw Error('Mismatched shared preparation')
-  for (const name of ['quality', 'unit']) requireJob(name, common)
-  requireJob('api', api)
-  if (plan.reserve !== nativeRequired) throw Error('Mismatched native reservation')
-  requireJob('reserve', nativeRequired)
+  const publishing = mode === 'release' && building
+  const verify = publishing || mode === 'branch' || tasks[app].includes('verify')
+  const integration = publishing || (mode !== 'branch' && tasks[app].includes('integration'))
+  const check = verify || integration || building
+  const reserve = publishing && app !== 'admin'
+  if (row.check !== check || row.verify !== verify || row.integration !== integration ||
+      plan.common !== publishing || plan.api !== publishing || plan.reserve !== reserve ||
+      plan.rust !== integration || (rust || '') !== (integration ? context.backend : ''))
+    throw Error('Mismatched preparation or verification plan')
+  if (app !== 'admin') requireJob('reserve', reserve)
+  requireJob('release_checks', publishing)
+  requireJob('quality', verify)
+  requireJob('unit', verify)
+  requireJob('integration', integration)
+  requireJob('qualification', check)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const results = JSON.parse(process.env.RESULTS)
-  const summary = ['## Flutter CI', '', '| Task | Result |', '|---|---|']
+  const summary = ['## ' + process.env.APP + ' CI', '', '| Task | Result |', '|---|---|']
   for (const [name, job] of Object.entries(results)) summary.push('| ' + name + ' | ' + job.result + ' |')
-  if (results.shared?.outputs?.plan) {
-    const plan = JSON.parse(results.shared.outputs.plan)
-    summary.push('', '### Planned work', '', '| App | Analysis and unit tests | Rust integration | Builds |',
-      '|---|---|---|---|')
-    for (const [name, app] of Object.entries(plan.apps)) {
-      const targets = Object.keys(app.build).filter(p => app.build[p])
-      summary.push('| ' + [name, app.verify ? 'yes' : 'no', app.integration ? 'yes' : 'no',
-        targets.join(', ') || 'none'].join(' | ') + ' |')
-    }
-  }
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')
-  validate(results, process.env.MODE)
+  validate(results, process.env.APP)
 }

@@ -24,10 +24,9 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
     common = api = true
     for (const name of apps) runtime(name)
   }
-  if (app) {
-    if (!apps.includes(app) || mode !== 'pr') throw Error('Invalid manual application')
-    runtime(app)
-  } else if (!paths?.length) full()
+  if (app && ![...apps, 'common'].includes(app)) throw Error('Invalid workflow scope')
+  if (app === 'common' && mode === 'release') throw Error('Checks cannot publish')
+  if (!paths?.length) full()
   else for (const path of paths) {
     if (/^(docs\/|spec\/levit\/|store-screenshots\/|[^/]+\.md$|android-signing\/README\.md$|(?:apps|packages|tooling)\/[^/]+\/(?:docs\/|[^/]+\.md$))/.test(path)) continue
     const workflow = /^\.github\/workflows\/([a-z_]+)\.yml$/.exec(path)?.[1]
@@ -87,13 +86,17 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       break
     }
   }
-  const selected = apps.filter(name => tasks[name].size)
+  // Intersect the complete diff with this entry before resolving Rust or
+  // reading receipts. Another app can never enter this run, even on a retry.
+  const selected = apps.filter(name => (!app || app === name) && tasks[name].size)
+  if (app && app !== 'common') common = api = false
+  if (app === 'common') common = true
   if (mode === 'branch') {
     api = false
     for (const name of selected) tasks[name] = new Set(['verify'])
   }
   return {
-    selected, common, api, docs: !common && !selected.length,
+    app, selected, common, api, docs: !common && !selected.length,
     tasks: Object.fromEntries(selected.map(name => [name, [...tasks[name]].sort()])),
   }
 }
@@ -138,15 +141,18 @@ async function gate(env) {
   const { MODE: mode, TARGET: target } = env
   const source = git('rev-parse', 'HEAD')
   validateTarget(mode, target, env.GITHUB_REF, env.GITHUB_SHA, source, env.GITHUB_EVENT_NAME)
+  if (mode === 'release' && (env.BACKEND_REF || env.SOURCE_REF !== env.GITHUB_SHA))
+    throw Error('Release runs cannot override revisions')
   const selection = impact(changedPaths(env.BASE_SHA, source), { mode, target, app: env.APP })
   const { selected, docs } = selection
-  const match = mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch'
+  const match = mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch' &&
+    !(env.GITHUB_EVENT_NAME === 'push' && ['main', 'staging'].includes(env.GITHUB_REF_NAME))
   const ref = match ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME) :
     (env.BACKEND_REF || (target === 'production' ? 'main' : 'staging'))
   const backend = docs ? '' : await rustRevision(ref, match, env.BACKEND_CHECKOUT_TOKEN)
   const ctx = { mode, target, source, backend, ...selection, run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT }
   appendFileSync(env.GITHUB_OUTPUT, 'ctx=' + JSON.stringify(ctx) + '\n')
   appendFileSync(env.GITHUB_STEP_SUMMARY, 'Mode `' + mode + '` • target `' + target + '` • affected ' +
-    (selected.join(', ') || (docs ? 'documentation only' : 'shared checks only')) + '\n\nMobile `' + source + '`, Rust `' + backend + '`\n')
+    (selected.join(', ') || (docs ? 'no matching work' : 'shared checks only')) + '\n\nMobile `' + source + '`, Rust `' + backend + '`\n')
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await gate(process.env)
