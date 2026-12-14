@@ -29,7 +29,7 @@ Local debug defaults to `http://localhost:9999`. Release defaults to `https://ap
 
 ## Verify
 
-Prepare the sibling Staff checkout using the frontend README. It needs its generated client and workspace dependencies. Install Chromium with `apps/webapp/node_modules/.bin/playwright install chromium` from the frontend root. The runner uses the same Playwright version, scenario manifest, onboarding wizard helpers and authenticator helper as Staff.
+Prepare the sibling Staff checkout using the frontend README and the same Rust checkout as mobile. Include `bun repo generate setup` so Bun can resolve the SvelteKit aliases in the wizard helpers. Install Chromium with `apps/webapp/node_modules/.bin/playwright install chromium` from the frontend root. The runner uses the same Playwright version, scenario manifest, onboarding wizard helpers and authenticator helper as Staff.
 
 The complete workspace check also runs Apple tooling tests. Put Ruby 3.3 on the path and install the locked gems with `(cd tooling/apple && bundle install)` once. For a focused check, run `(cd apps/admin && flutter test --no-pub)`.
 

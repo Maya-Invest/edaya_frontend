@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Maya-Invest/edaya_frontend
-          ref: 375e821aaf5e7adcd7d450d944ad8e44a872c8ae
+          ref: 64ab52799e880d41e25fb2afe31a9eae3d2b0f2f
           path: .ci/staff
           token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
           persist-credentials: false
@@ -64,6 +64,8 @@ jobs:
           bun repo generate client "$TARGET" --backend-root ../rust
           cmp .generated/api-client/src/openapi.json ../rust/contracts/openapi.json
           bun install --frozen-lockfile --ignore-scripts
+          # Bun resolves Staff's $lib imports before the Vite server generates its aliases.
+          (cd apps/webapp && node_modules/.bin/svelte-kit sync)
           apps/webapp/node_modules/.bin/playwright install --with-deps chromium
       - name: Run isolated Rust Worker
         env:

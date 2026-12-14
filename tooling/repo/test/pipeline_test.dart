@@ -46,6 +46,7 @@ void main() {
       staff['run'],
       contains(r'generate client "$TARGET" --backend-root ../rust'),
     );
+    expect(staff['run'], contains('svelte-kit sync'));
     for (final file in files(p.join(root, '.github/workflows'))) {
       expect(
         file.readAsStringSync(),
