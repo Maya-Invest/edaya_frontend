@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 
-import { chromium } from 'playwright'
+import { chromium, type Locator } from 'playwright'
 const staging = process.env.TARGET === 'staging'
 const build = process.env.ADMIN_BUILD || resolve(import.meta.dir, '../build/web')
 for (const file of ['main.dart.js', 'main.dart.mjs', 'main.dart.wasm']) {
@@ -22,7 +22,11 @@ const fontDir = resolve(build, 'assets/packages/edaya_shared/assets/fonts')
 for (const name of ['Inter-OFL.txt', 'Poppins-OFL.txt']) {
   assert(await Bun.file(resolve(fontDir, name)).exists(), 'Missing ' + name)
 }
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({
+  headless: true,
+  // Use Chromium's software WebGL implementation on GPU-less CI hosts.
+  args: process.env.CI === 'true' ? ['--use-gl=angle', '--use-angle=swiftshader'] : [],
+})
 async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   console.log('Checking', renderer)
   const page = await browser.newPage({ serviceWorkers: 'block' })
@@ -42,6 +46,13 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   const runtimeAssets = new Set<string>()
   const seen = new Set<string>()
   const unexpected = new Set<string>()
+  page.on('pageerror', error => {
+    console.error(renderer, error.message)
+    unexpected.add('uncaught browser exception')
+  })
+  page.on('requestfailed', request => {
+    console.error(renderer, new URL(request.url()).pathname, request.failure()?.errorText)
+  })
   page.on('console', message => {
     if (/invalid font|font data|failed to parse font|Could not find a set of Noto/i.test(message.text())) {
       unexpected.add(message.text())
@@ -153,8 +164,25 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
     if (production) localStorage.setItem('edaya:api-target', 'staging')
     localStorage.setItem('edaya-admin-locale', 'en')
   }, !staging)
-  await page.goto(origin + '/users')
-  await page.getByRole('textbox', { name: 'Email address' }).waitFor()
+  // Each full navigation starts Flutter, loads the renderer and constructs
+  // the semantics tree. Keep the shorter timeout for subsequent interactions.
+  async function boot(path: string, ready: Locator) {
+    const started = Date.now()
+    try {
+      await page.goto(origin + path, { timeout: 60000 })
+      await ready.waitFor({ state: 'visible', timeout: 60000 })
+      console.log(renderer, path, 'ready in', Date.now() - started, 'ms')
+    } catch (error) {
+      console.error(renderer, 'startup failed', {
+        path: new URL(page.url()).pathname,
+        assets: [...runtimeAssets].filter(asset => /\.(wasm|m?js)$/.test(asset)),
+        api: [...seen],
+        unexpected: [...unexpected],
+      })
+      throw error
+    }
+  }
+  await boot('/users', page.getByRole('textbox', { name: 'Email address' }))
   assert.equal(new URL(page.url()).pathname, '/login')
   assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/users')
   assert.equal(await page.getByRole('button', { name: 'API settings' }).count(), staging ? 1 : 0)
@@ -181,14 +209,14 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   // The real Admin fixture starts without retryable jobs. Exercise the
   // compiled editor against a transient transport failure in isolation.
   signedIn = true
-  await page.goto(origin + '/operations?tab=jobs')
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true })
+  await boot('/operations?tab=jobs', button('Retry'))
   await button('Retry').click()
-  await page.getByRole('textbox', { name: 'Reason' }).click()
-  await page.waitForTimeout(180)
-  await page.keyboard.insertText('Recover local job')
-  await page.waitForTimeout(160)
+  const reason = page.getByRole('textbox', { name: 'Reason' })
+  await reason.click()
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Reason')
+  await reason.fill('Recover local job')
   await button('Confirm').click()
   const visible = (name: string) =>
     page

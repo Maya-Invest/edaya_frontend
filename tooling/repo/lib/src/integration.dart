@@ -13,6 +13,22 @@ final suitePaths = {
 String suiteEvidencePath(String suite) =>
     '.ci-evidence/integration/$suite.json';
 
+// Only emit registry IDs and runner outcomes. Flutter error messages and
+// widget dumps can contain account data, OTPs and recovery credentials.
+Map<String, String> scenarioFailures(
+  Map<String, dynamic> report,
+  List<String> required,
+) {
+  final outcomes = <String, String>{for (final id in required) id: 'missing'};
+  for (final test in report['tests'] as List) {
+    final id = test['id'];
+    if (id is String && outcomes.containsKey(id)) {
+      outcomes[id] = outcomes[id] == 'missing' ? test['status'] : 'duplicate';
+    }
+  }
+  return outcomes..removeWhere((_, status) => status == 'passed');
+}
+
 Map<String, dynamic> evaluate(
   Iterable<String> lines,
   int exitCode,
@@ -388,6 +404,15 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
       problems.add('missing, incomplete, or stale execution metadata');
     }
     report['ok'] = problems.isEmpty;
+    if (problems.isNotEmpty) {
+      final failures = scenarioFailures(
+        report,
+        (registry[name] as List).cast<String>(),
+      );
+      report['failures'] = failures;
+      stderr.writeln('$name: ${problems.join(', ')}');
+      failures.forEach((id, status) => stderr.writeln('[$id] $status'));
+    }
     summaries[name] = report;
     stdout.writeln('$name: ${report['ok'] == true ? 'PASS' : 'FAIL'}');
   }
@@ -405,6 +430,8 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
     final tests = row['tests'] as List;
     sanitized[name] = {
       'passed': row['ok'] == true,
+      if (row['ok'] != true) 'failures': row['failures'],
+      if (row['ok'] != true) 'problems': row['problems'],
       'scenarios': [for (final test in tests) test['id']],
       'counts': {
         'total': tests.length,

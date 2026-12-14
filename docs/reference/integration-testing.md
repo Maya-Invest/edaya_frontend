@@ -2,6 +2,8 @@
 
 Run `dart run edaya_repo:repo test rust` or `dart run edaya_repo:repo ci integration` to provision separate Rust Workers for `api`, `guardian_v2`, `teacher_v2` and `admin`. Append a suite ID to run it alone. The first three use demo data. Admin uses a disposable platform fixture on loopback port 14987. Each CI job emits sanitized evidence under `.ci-evidence/integration/`. Run `dart run edaya_repo:repo ci validate-integration` to validate all four saved runs against the current sources.
 
+Guardian checks a real school certificate. The Rust fixture uses Chromium to render the PDF. After installing the Worker dependencies, run `tooling/cloudflare/node_modules/.bin/playwright install chromium` from the Rust checkout. CI installs this browser and its system libraries in the Guardian job. Failed runs list scenario IDs and outcomes in the job log and the sanitized report.
+
 For a manually managed demo Worker, `dart run edaya_repo:repo test integration` retains the three demo suites. The worker runner sets `EDAYA_INTEGRATION_TESTS=1` and passes the private capture and clock paths to the test process. See [Admin setup](../../apps/admin/README.md) for optional web checks.
 
 For individual API tests, use the native test runner from `tooling/integration_tests`:

@@ -32,6 +32,28 @@ void main() {
     },
   );
 
+  test('Guardian installs the Rust PDF renderer before running the suite', () {
+    final steps =
+        workflow('_integration_app')['jobs']['integration']['steps']
+            as YamlList;
+    final install = steps.singleWhere(
+      (step) =>
+          step['run'] ==
+          'node_modules/.bin/playwright install --with-deps chromium',
+    );
+    expect(install['if'], "inputs.app == 'guardian'");
+    expect(install['working-directory'], '.ci/rust/tooling/cloudflare');
+    final index = steps.indexOf(install);
+    expect(
+      steps.take(index).map((step) => step['run']),
+      contains(contains('bun install --frozen-lockfile')),
+    );
+    expect(
+      steps.skip(index + 1).map((step) => step['run']),
+      contains(contains('test rust')),
+    );
+  });
+
   test('mobile automation only reads Rust as an external EDaya repository', () {
     for (final file in files(p.join(root, '.github'))) {
       if (!RegExp(r'\.(ya?ml|m?js|ts|sh)$').hasMatch(file.path)) continue;

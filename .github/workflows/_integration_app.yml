@@ -53,6 +53,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$CI_BACKEND_SHA"
           cd tooling/cloudflare
           bun install --frozen-lockfile --ignore-scripts
+      - name: Install Chromium for Guardian certificate PDFs
+        if: inputs.app == 'guardian'
+        working-directory: .ci/rust/tooling/cloudflare
+        run: node_modules/.bin/playwright install --with-deps chromium
       - name: Run isolated Rust Worker
         env:
           EDAYA_RUST_ROOT: ${{ github.workspace }}/.ci/rust

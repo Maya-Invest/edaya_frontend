@@ -44,6 +44,28 @@ void main() {
     jsonEncode({'type': 'done', 'success': true}),
   ];
   const required = ['teacher.roster.read'];
+  test('failure diagnostics identify scenarios without exposing test data', () {
+    final report = evaluate(
+      [
+        ...events(result: 'failure'),
+        jsonEncode({'type': 'error', 'error': 'private account data'}),
+      ],
+      1,
+      required,
+    );
+    expect(scenarioFailures(report, [...required, 'not.run']), {
+      'teacher.roster.read': 'failed',
+      'not.run': 'missing',
+    });
+    expect(
+      scenarioFailures(evaluate(events(), 0, required), required),
+      isEmpty,
+    );
+    expect(
+      scenarioFailures(evaluate(events(skipped: true), 0, required), required),
+      {'teacher.roster.read': 'skipped'},
+    );
+  });
   test(
     'accepts complete real execution',
     () => expect(evaluate(events(), 0, required)['ok'], isTrue),

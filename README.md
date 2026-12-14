@@ -292,6 +292,8 @@ melos exec --scope=edaya_auth -- flutter test
 
 Prepare the generated mobile client and install the Worker tools in a sibling `edaya_backend_rust` checkout. Set `EDAYA_RUST_ROOT` to use a different checkout. The schema fingerprint must match the prepared client.
 
+Before running Guardian, [install Chromium from the Rust checkout](docs/reference/integration-testing.md) so the Worker can render school certificates.
+
 - `dart run edaya_repo:repo test rust` runs API, Guardian, Teacher and Admin against separate Rust Workers. Append `api`, `guardian_v2`, `teacher_v2` or `admin` to run one suite.
 - `dart run edaya_repo:repo test rust-benchmark` measures Teacher and Guardian requests through the Dart client. Set `MOBILE_SAMPLES` to change the default of 40 rounds. Results go to `.ci-evidence/rust-mobile.json`.
 
@@ -306,7 +308,7 @@ Shared integration tests live in `tooling/integration_tests`. They use `edaya_au
 Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 ```bash
-# Isolated Rust fixtures for API, Guardian and Teacher
+# Isolated Rust fixtures for API, Guardian, Teacher and Admin
 dart run edaya_repo:repo test rust
 
 # Or run only the API suite
