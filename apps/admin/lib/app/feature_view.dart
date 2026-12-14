@@ -1,178 +1,81 @@
-part of 'main.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
+import 'package:go_router/go_router.dart';
+import '../session.dart';
+import '../routing/routes.dart';
+import '../shared/widgets/components.dart';
+import '../shared/localization/labels.dart';
+import '../shared/editors/editor.dart';
+import '../stub.dart' if (dart.library.js_interop) '../browser.dart' as browser;
+import 'workspace_controller.dart';
 
-class Workspace extends StatefulWidget {
-  const Workspace({
-    super.key,
-    required this.uri,
-    required this.user,
-    required this.session,
-  });
-  final Uri uri;
-  final Operator user;
-  final AdminSession session;
+class FeaturePage<C extends FeatureController> extends StatefulWidget {
+  const FeaturePage(this.controller, this.location, this.view, {super.key});
+  final C controller;
+  final AdminLocation location;
+  final FeatureView<C> Function() view;
   @override
-  State<Workspace> createState() => WorkspaceState();
+  // The injected constructor creates a fresh feature-specific State.
+  // ignore: no_logic_in_create_state
+  FeatureView<C> createState() => view();
 }
 
-class WorkspaceState extends State<Workspace> {
-  AdminSession get s => widget.session;
-  api.PlatformClient get client => s.client;
-  bool can(String key) => widget.user.can(key);
+/// Only Flutter overlay and focus handles live here. The route scope owns
+/// all data and tasks, even while an overlay borrows the page's scope.
+abstract class FeatureView<C extends FeatureController>
+    extends State<FeaturePage<C>> {
+  C get controller => widget.controller;
+  AdminSession get s => controller.workspace.session;
+  Operator get user => controller.workspace.user;
+  AdminLocation get location => widget.location;
+  Uri get uri => location.uri;
+  bool can(String key) => user.can(key);
   String t(String en, String fr) => s.t(en, fr);
-  String get path => widget.uri.path;
-  Map<String, String> get q => widget.uri.queryParameters;
-  String get tab => switch (path) {
-    '/tenants' =>
-      can('INVITATION_READ') &&
-              (q['tab'] == 'invitations' ||
-                  !can('SCHOOL_READ') && !can('ORGANIZATION_READ'))
-          ? 'invitations'
-          : 'schools',
-    '/support' => q['tab'] == 'access' ? 'access' : 'cases',
-    '/settings' => q['tab'] == 'schools' ? 'schools' : 'platform',
-    '/operations' =>
-      q['tab'] ??
-          (can('NOTIFICATION_LOG_READ')
-              ? 'notifications'
-              : can('OPERATIONS_READ')
-              ? 'jobs'
-              : 'accounts'),
-    _ => '',
-  };
-  int get offset => math.max(0, int.tryParse(q['offset'] ?? '') ?? 0);
-  Json get paging => {
-    'limit': 25,
-    'offset': offset,
-    if (q['q']?.trim().isNotEmpty == true) 'search': q['q']!.trim(),
-  };
-  int days = 7;
-  int revision = 0;
-  String? opened;
-  BuildContext? modal;
-  Json? inspected;
-  bool auditPending = false;
-  late Future<Json> pending;
-  @override
-  void initState() {
-    super.initState();
-    pending = load();
-  }
-
-  @override
-  void didUpdateWidget(Workspace oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.uri == widget.uri) return;
-    String key(Uri uri) => Uri(
-      queryParameters: {...uri.queryParameters}
-        ..removeWhere(
-          (k, _) => [
-            'detail',
-            'delivery',
-            'operator',
-            'modal',
-            'modalTarget',
-          ].contains(k),
-        ),
-    ).toString();
-    if (key(oldWidget.uri) != key(widget.uri)) {
-      revision++;
-      pending = load();
-      inspected = null;
-    }
-    if (opened != selection && modal?.mounted == true) {
-      final previous = modal!;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (previous.mounted) Navigator.of(previous).pop();
-      });
-    }
-  }
-
-  String? get selection =>
-      q['detail'] ??
-      q['operator'] ??
-      q['delivery'] ??
-      (q['modal'] == 'edit-settings' ? q['modalTarget'] : null);
-  Future<Json> load() async {
-    switch (path) {
-      case '/':
-        return overviewData();
-      case '/tenants':
-        return directoryData();
-      case '/users':
-        return {
-          'items': (await client.list())
-              .where(
-                (u) => u.email.toLowerCase().contains(
-                  (q['q'] ?? '').toLowerCase(),
-                ),
-              )
-              .toList(),
-        };
-      case '/settings':
-        return client.getSettings({});
-      case '/integrations':
-        return client.listIntegrations({
-          ...paging,
-          if (q['schoolId']?.isNotEmpty == true) 'schoolId': q['schoolId'],
-        });
-      case '/support':
-        return tab == 'cases'
-            ? client.listSupportCases({
-                ...paging,
-                'unresolved': q['unresolved'] == 'true',
-              })
-            : client.listSupportGrants(paging);
-      case '/operations':
-        if (tab == 'notifications' && can('NOTIFICATION_LOG_READ')) {
-          return client.listNotificationDeliveries({
-            'limit': 25,
-            'offset': offset,
-            ...filters(q, tab),
-          });
-        }
-        if (tab == 'jobs' && can('OPERATIONS_READ')) {
-          return client.listOperations({...paging, ...filters(q, tab)});
-        }
-        return {};
-      case '/activity':
-        return client.listActivity({...paging, ...filters(q, 'activity')});
-      case '/account':
-        final result = await s.auth.security();
-        if (result.error != null) throw result.error!;
-        return result.data!.toJson();
-    }
-    return {};
-  }
-
-  void updateWorkspace(VoidCallback update) => setState(update);
-  void refresh() {
-    if (mounted && s.actor == widget.user) {
-      setState(() {
-        revision++;
-        pending = load();
-      });
-    }
-  }
-
+  String get path => location.path;
+  String get tab => location.tab;
+  Map<String, String> get q => location.q;
+  int get offset => location.offset;
+  String? get selection => location.selection;
+  bool get active => mounted && controller.current;
+  List<Widget> content(Json data);
+  void refresh() => unawaited(controller.refresh());
   void go(Map<String, String?> changes, {bool clear = false}) {
-    final params = clear ? <String, String>{} : {...q};
-    for (final e in changes.entries) {
-      if (e.value == null) {
-        params.remove(e.key);
-      } else {
-        params[e.key] = e.value!;
-      }
+    if (active) context.go(location.change(changes, clear: clear).toString());
+  }
+
+  Object? _opening;
+  BuildContext? modal;
+  ModalRoute<dynamic>? _dialogRoute;
+  @override
+  void didUpdateWidget(FeaturePage<C> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.location.selection != selection) {
+      _opening = null;
+      _dismissOverlay();
+      controller.taskEngine.cancel('selection');
     }
-    context.go(
-      Uri(
-        path: path,
-        queryParameters: params.isEmpty ? null : params,
-      ).toString(),
-    );
+  }
+
+  void _dismissOverlay() {
+    final route = _dialogRoute;
+    if (route == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route.isActive) route.navigator?.removeRoute(route);
+    });
+  }
+
+  @override
+  void dispose() {
+    _opening = null;
+    _dismissOverlay();
+    super.dispose();
   }
 
   Future<T?> dialog<T>(Widget child, {bool dismissible = true}) async {
-    if (!mounted || s.actor != widget.user) return null;
+    if (!active) return null;
+    BuildContext? openedContext;
     final previous = FocusManager.instance.primaryFocus;
     // Browser accessibility mode can move DOM focus to the body while the
     // semantics tree for a new route is being installed.
@@ -191,9 +94,10 @@ class WorkspaceState extends State<Workspace> {
         context: context,
         barrierDismissible: dismissible,
         builder: (ctx) {
-          modal = ctx;
+          modal = openedContext = ctx;
+          _dialogRoute = ModalRoute.of(ctx);
           return LWatch(() {
-            if (s.actor != widget.user) {
+            if (!active) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (ctx.mounted) Navigator.pop(ctx);
               });
@@ -205,7 +109,10 @@ class WorkspaceState extends State<Workspace> {
       );
     } finally {
       stopListening();
-      modal = null;
+      if (identical(modal, openedContext)) {
+        modal = null;
+        _dialogRoute = null;
+      }
       if (mounted &&
           previous?.context?.mounted == true &&
           previous!.canRequestFocus) {
@@ -240,57 +147,41 @@ class WorkspaceState extends State<Workspace> {
     );
   }
 
+  Future<void> showSelected(Json data, String id) async {
+    final row = rows(data).where((r) => r['id'] == id).firstOrNull;
+    if (row != null) {
+      await details(
+        '${row['name'] ?? row['email'] ?? row['subject'] ?? row['clientId'] ?? row['action'] ?? t('Details', 'Détails')}',
+        row,
+        note: row['sparkManaged'] == true
+            ? t(
+                'Credential changes and policy controls are blocked for Spark.',
+                'Les modifications des accès et règles Spark sont bloquées.',
+              )
+            : null,
+      );
+    } else {
+      notify(t('Record unavailable', 'Enregistrement indisponible'));
+    }
+  }
+
   Future<void> openSelection(Json data, String id) async {
-    if (!mounted || selection != id || opened != null) return;
-    opened = id;
+    if (!active || selection != id || _opening != null) return;
+    final handle = _opening = Object();
     try {
-      if (path == '/settings') {
-        if (can('SETTINGS_MANAGE')) await editSettings(data, id);
-      } else if (path == '/operations' &&
-          tab == 'notifications' &&
-          can('NOTIFICATION_LOG_READ')) {
-        final result = await client.inspectNotificationDelivery({
-          'deliveryId': id,
-          if (q['schoolId'] != null) 'schoolId': q['schoolId'],
-        });
-        if (mounted && selection == id) {
-          await details(t('Delivery details', 'Détails de l’envoi'), result);
-        }
-      } else {
-        final row = rows(data).where((r) => r['id'] == id).firstOrNull;
-        if (row != null) {
-          await details(
-            '${row['name'] ?? row['email'] ?? row['subject'] ?? row['clientId'] ?? row['action'] ?? t('Details', 'Détails')}',
-            row,
-            note: row['sparkManaged'] == true
-                ? t(
-                    'Credential changes and policy controls are blocked for Spark.',
-                    'Les modifications des accès et règles Spark sont bloquées.',
-                  )
-                : null,
-          );
-        } else {
-          notify(t('Record unavailable', 'Enregistrement indisponible'));
-        }
-      }
+      await showSelected(data, id);
     } catch (e) {
-      notify(message(s, e));
+      if (identical(handle, _opening)) notify(message(s, e));
     } finally {
-      opened = null;
-      if (mounted && s.actor == widget.user && selection == id) {
-        go({
-          'detail': null,
-          'operator': null,
-          'delivery': null,
-          'modal': null,
-          'modalTarget': null,
-        });
+      if (mounted && identical(handle, _opening) && active && selection == id) {
+        _opening = null;
+        Router.neglect(context, () => context.go(location.listUri.toString()));
       }
     }
   }
 
   void notify(String text) {
-    if (mounted && s.actor == widget.user) {
+    if (active) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
     }
   }
@@ -310,7 +201,7 @@ class WorkspaceState extends State<Workspace> {
     if (!can(permission)) return null;
     final result = await dialog<Json>(
       Editor(
-        owner: this,
+        owner: controller,
         title: title,
         permission: permission,
         fields: fields,
@@ -322,7 +213,7 @@ class WorkspaceState extends State<Workspace> {
         submit: submit ?? t('Confirm', 'Confirmer'),
       ),
     );
-    if (!mounted || s.actor != widget.user || result == null) return null;
+    if (!active || result == null) return null;
     if (reload) refresh();
     return result;
   }
@@ -521,31 +412,6 @@ class WorkspaceState extends State<Workspace> {
     );
   }
 
-  List<Widget> content(Json data) => switch (path) {
-    '/' => overview(data),
-    '/tenants' => directory(data),
-    '/users' => operators(data),
-    '/settings' => settings(data),
-    '/integrations' => integrations(data),
-    '/support' => support(data),
-    '/operations' => operations(data),
-    '/activity' => activity(data),
-    _ => [
-      Panel(
-        children: [
-          heading(widget.user.email),
-          Text(
-            '${t('Authenticator enabled', 'Application d’authentification activée')} · ${label(s, data['totpEnabled'])}',
-          ),
-          Text(
-            '${t('Authenticator required', 'Application d’authentification obligatoire')} · ${label(s, data['totpRequired'])}',
-          ),
-          row(preferences(s)),
-          ApiSettings(s),
-        ],
-      ),
-    ],
-  };
   @override
   Widget build(BuildContext context) {
     final item = menu.firstWhere((i) => i.$1 == path);
@@ -577,34 +443,36 @@ class WorkspaceState extends State<Workspace> {
                     ),
                   ],
                 ),
-                FutureBuilder<Json>(
-                  future: pending,
-                  builder: (ctx, snap) {
-                    if (snap.connectionState != ConnectionState.done) {
-                      return const LinearProgressIndicator();
-                    }
-                    if (snap.hasError) {
-                      return Panel(
-                        children: [
-                          problem(ctx, message(s, snap.error!)),
-                          action(t('Retry', 'Réessayer'), refresh),
-                        ],
-                      );
-                    }
-                    final data = snap.requireData;
-                    final id = selection;
-                    if (id != null && opened == null) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        openSelection(data, id);
-                      });
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 18,
-                      children: content(data),
+
+                LWatch(() {
+                  final status = controller.result.value;
+                  if (status is LxError<Json>) {
+                    return Panel(
+                      children: [
+                        problem(context, message(s, status.error)),
+                        action(t('Retry', 'Réessayer'), refresh),
+                      ],
                     );
-                  },
-                ),
+                  }
+                  if (status is! LxSuccess<Json>) {
+                    return const LinearProgressIndicator();
+                  }
+                  final data = status.value;
+                  final id = selection;
+                  if (id != null && _opening == null) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (active &&
+                          identical(controller.result.value, status)) {
+                        unawaited(openSelection(data, id));
+                      }
+                    });
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 18,
+                    children: content(data),
+                  );
+                }),
               ],
             ),
           ),

@@ -1,8 +1,23 @@
-part of 'main.dart';
+import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/tasks.dart';
+import '../../session.dart';
+import '../../app/workspace_controller.dart';
+import '../../app/feature_view.dart';
+import '../../shared/widgets/components.dart';
+import '../../shared/localization/labels.dart';
+import 'dart:math' as math;
 
-extension Directory on WorkspaceState {
-  Future<Json> directoryData() async {
-    if (tab == 'invitations') return client.listCreationInvitations(paging);
+class TenantsController extends FeatureController {
+  TenantsController(super.workspace, super.location, this.client);
+  final api.PlatformDirectory client;
+  api.PlatformInvitations get invitations => workspace.session.client;
+  @override
+  Future<Json> read(LevitTaskContext task) async {
+    if (tab == 'invitations') {
+      return invitations.listCreationInvitations(paging);
+    }
     final allowed = can('ORGANIZATION_READ');
     final query = {
       ...paging,
@@ -18,19 +33,22 @@ extension Directory on WorkspaceState {
               ? client.listSchoolsWithOrganizations(query)
               : client.listSchools(query))
         : <String, dynamic>{'items': <Json>[]};
-    if (allowed && mounted && widget.user == s.actor) {
-      result['organizations'] = rows(
-        await client.listOrganizations({
-          'limit': 26,
-          'offset': orgOffset,
-          'search': ?orgQuery,
-        }),
-      );
+    if (allowed && current && !task.isCancelled) {
+      final organizations = (await client.listOrganizations({
+        'limit': 26,
+        'offset': orgOffset,
+        'search': ?orgQuery,
+      })).items;
+      return {...result, "organizations": organizations};
     }
     return result;
   }
+}
 
-  List<Widget> directory(Json data) {
+class TenantsView extends FeatureView<TenantsController> {
+  api.PlatformDirectory get client => controller.client;
+  @override
+  List<Widget> content(Json data) {
     final orgs = (data['organizations'] as List? ?? []).cast<Json>();
     final skip = math.max(0, int.tryParse(q['orgOffset'] ?? '') ?? 0);
     return [
@@ -283,7 +301,7 @@ extension Directory on WorkspaceState {
         }),
       ],
       (d) => d.values,
-      client.issueCreationInvitation,
+      controller.invitations.issueCreationInvitation,
       initial: {'locale': s.locale},
       submit: t('Send email', 'Envoyer le courriel'),
     );
@@ -301,73 +319,7 @@ extension Directory on WorkspaceState {
       'INVITATION_MANAGE',
       (d) => [Text(r['email'])],
       (d) => {'id': r['id'], 'revision': r['revision'], 'action': a},
-      client.actCreationInvitation,
-    );
-  }
-
-  List<Widget> operators(Json data) => [
-    search(
-      extra: [
-        if (can('USER_MANAGE'))
-          action(
-            t('Add operator', 'Ajouter un opérateur'),
-            () => operator(),
-            primary: true,
-          ),
-      ],
-    ),
-    table(
-      data,
-      [
-        t('Email', 'Courriel'),
-        t('Status', 'État'),
-        t('Permissions', 'Autorisations'),
-        'Actions',
-      ],
-      (r) => [
-        Text(r['email']),
-        badge(r['isActive'] ? 'active' : 'inactive'),
-        Text('${r['permissions'].length}'),
-        row([
-          view(r),
-          if (can('USER_MANAGE'))
-            action(t('Edit access', 'Modifier les accès'), () => operator(r)),
-        ]),
-      ],
-      paginate: false,
-    ),
-  ];
-  Future<void> operator([Json? r]) async {
-    await edit(
-      'operator',
-      r == null ? t('Add operator', 'Ajouter un opérateur') : r['email'],
-      'USER_MANAGE',
-      (d) => [
-        if (r == null)
-          d.field(
-            'email',
-            t('Verified account email', 'Courriel du compte vérifié'),
-          )
-        else ...[
-          d.check('active', t('Active operator', 'Opérateur actif')),
-          d.field('reason', t('Reason', 'Motif')),
-        ],
-        d.multi(
-          'permissions',
-          t('Permissions', 'Autorisations'),
-          permissionLabels.keys,
-        ),
-      ],
-      (d) => {
-        if (r != null) ...{'id': r['id'], 'revision': r['revision']},
-        ...d.values,
-      },
-      r == null ? client.create : client.updateOperator,
-      initial: {
-        'permissions': r?['permissions'] ?? <String>[],
-        if (r != null) 'active': r['isActive'],
-      },
-      submit: t('Save access', 'Enregistrer les accès'),
+      controller.invitations.actCreationInvitation,
     );
   }
 }

@@ -50,13 +50,41 @@ For staging, add `--dart-define=PRODUCTION=false` to the build and run `TARGET=s
 
 The last command opens the release with Playwright interception and synthetic account responses. It verifies the production API origin, deep-link return URL, bundled fonts and disabled development controls offline. It also checks that retrying a failed background job keeps the original request ID.
 
-The Admin suite uses a disposable Rust Worker on 14987, a locally compiled web app on 14176 and Staff on 14177. The browser suite controls real synthetic sessions, including MFA, creation invitations, ownership transfers and temporary access. It checks the delivered Rust link before following it. No external email provider or live API credentials are needed. Leave the three ports free. The production build is a separate final step because the browser suite compiles a release configured for the local Worker.
+The Admin suite uses a disposable Rust Worker on 14987, a locally compiled web app on 14176 and Staff on 14177. The browser suite controls real synthetic sessions, including MFA, creation invitations, ownership transfers and temporary access. It checks the delivered Rust link before following it. No external email provider or live API credentials are needed. Leave the three ports free. If 14176 is occupied, set `EDAYA_ADMIN_TEST_PORT=14174` for the Rust browser suite. The production build is a separate final step because the browser suite compiles a release configured for the local Worker.
 
 Open [the offline visual review](tool/review.html) after a passing browser run. The page uses only the local captures from that run. Check `.ci-evidence/admin/results.json` for the completion flag, browser version, Rust commit, contract hash and scenario outcomes. A failed run can leave older images in the same ignored directory.
 
 ## Architecture
 
-The Levit scope owns the account client, operator admission and preferences. The router restores browser paths, applies permission checks, and separates operator access from ordinary sign-in. The platform client uses generated methods and dedicated service interfaces. Session changes discard the authorized workspace. Editors keep drafts and retry identities local to one operation. Settings editors merge only fields in the current section into a revisioned snapshot.
+GoRouter owns the login page and a persistent authenticated shell. Admission changes refresh the router. The shell mounts a workspace only for an admitted operator, and routes check permissions before constructing controllers. `AdminLocation` parses the existing URLs. Changing the applied query replaces the feature scope. Opening a detail or settings modal borrows the current list and keeps the same page owner.
+
+Levit owns the session, preferences, router, workspace and route controllers. Each editor and lookup owns a child scope. Controllers use latest-only reads, private reactive results and joined submissions. Validate the admission generation after I/O. Keep drafts and retry identifiers local to one operation, preserve the identifier across uncertain retries and merge only the active settings section into its revisioned snapshot. Keep Flutter focus, DOM listeners and overlay dismissal in the view.
+
+## Inspect Admin lifetimes
+
+Run the local audit from the mobile root after preparing Flutter, the generated client and Admin Playwright dependencies described above.
+
+```sh
+bun test apps/admin/tool/levit-inventory.test.ts
+sh apps/admin/tool/levit-check.sh
+```
+
+The audit compares controller ownership and listener counts across ten visits to each page. It fails if tasks, controllers or reactive variables remain after unmount. It compiles a private debug target, runs a separate MCP relay on loopback port 19211, and intercepts API calls in Chromium with synthetic responses. It does not require a running backend or an editor MCP connection. Its temporary credential and build are deleted on exit. Review the sanitized summary in `.ci-evidence/admin/levit/results.json`. CI runs the deterministic lifecycle tests alongside regular Admin tests.
+
+For interactive inspection, start a disposable local Rust Admin fixture on `http://127.0.0.1:14987` with synthetic accounts. The Flutter app must use `http://127.0.0.1:14176`. Keep the regular Rust Admin suite stopped while using those ports.
+
+1. Use one stdio client per relay. The EDaya workspace's project-local Codex server is `edaya_levit`. In a fresh checkout, configure a trusted project's `.codex/config.toml` with command `sh` and the absolute path to `tooling/levit-mcp.sh` as its only argument. VS Code can start the existing `edaya-levit` server instead.
+2. Start **Admin Web · Levit DevTools + MCP** from VS Code or run the following in `apps/admin` after the relay creates its private token file.
+
+```sh
+flutter run -d chrome --debug -t lib/main_inspect.dart \
+  --web-hostname=127.0.0.1 --web-port=14176 \
+  --dart-define=ADMIN_INSPECT=true --dart-define=API_URL=http://127.0.0.1:14987 \
+  --dart-define-from-file=../../.dart_tool/edaya-levit.json
+```
+
+3. Select the connected `edaya-admin-web` session from `list_sessions`. Inspect live owners with `inspect_scope_tree` and `inspect_reactive_graph`. Use `inspect_dependencies` to trace unexpected listeners. Check `diagnose_runtime`, `inspect_task_tree` and `query_timeline` with category `custom` to distinguish completed executions from pending work.
+4. Compare equivalent settled screens. Expect no owner from a prior admission, no unowned reactives, no listener growth, and no active work after leaving a feature. Incomplete telemetry cannot establish cleanup. Close the inspected tab and stop the relay when finished. Keep the debug bundle and token private. Normal builds never import the inspection entry point.
 
 See the [local readiness report](READINESS.md) for coverage and evidence locations.
 

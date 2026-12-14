@@ -40,7 +40,8 @@ AuthClient account() => AuthClient(
 );
 
 class Fixture implements Transport {
-  Fixture({this.permissions, this.admit});
+  Fixture({this.permissions, this.admit, this.lookup});
+  final Future<Json>? lookup;
   final List<String>? permissions;
   final Future<Json> Function()? admit;
   final paths = <String>[];
@@ -53,6 +54,9 @@ class Fixture implements Transport {
     paths.add(path);
     expect(options!.headers, {'X-Actor-Kind': 'platform'});
     if (path.endsWith('/me') && admit != null) return await admit!() as T;
+    if (path.endsWith('/schools/lookup') && lookup != null) {
+      return await lookup! as T;
+    }
     final Object data = switch (path) {
       '/core/platform/me' => identity(permissions),
       '/core/platform-users' => [

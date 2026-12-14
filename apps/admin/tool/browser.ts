@@ -11,7 +11,9 @@ const { chromium } = await import(
   resolve(staff, 'node_modules/playwright/index.mjs')
 )
 const api = process.env.EDAYA_API_URL
-const base = 'http://127.0.0.1:14176',
+const port = Number(process.env.EDAYA_ADMIN_TEST_PORT ?? 14176)
+assert([14176, 14174].includes(port), 'Expected a local Admin fixture port')
+const base = 'http://127.0.0.1:' + port,
   school = 'http://127.0.0.1:14177'
 assert.equal(api, 'http://127.0.0.1:14987')
 const expected = (
@@ -38,7 +40,7 @@ const captures: string[] = []
 const build = resolve(root, 'apps/admin/build/web')
 const web = Bun.serve({
   hostname: '127.0.0.1',
-  port: 14176,
+  port,
   async fetch(req) {
     const path = resolve(build, '.' + new URL(req.url).pathname)
     const asset = Bun.file(path)
@@ -211,7 +213,9 @@ async function login(p, email, route = '/') {
 }
 
 const button = (p, name, i = 0) =>
-  p.getByRole('button', { name, exact: true }).nth(i)
+  p.getByRole('button', { name, exact: true })
+    .or(p.getByRole('link', { name, exact: true }))
+    .nth(i)
 async function press(p, name, i = 0) {
   await button(p, name, i).click()
   await wait(220)
@@ -348,7 +352,9 @@ async function invite(p, email) {
 let p
 try {
   browser = await chromium.launch({ headless: true })
-  for (let i = 0; i < 100; i++) {
+  // A cold SvelteKit build can take longer than the original 20 s window.
+  const deadline = Date.now() + 120_000
+  for (;;) {
     if (vite.exitCode !== null)
       throw new Error('Staff development server exited')
     if (
@@ -357,7 +363,7 @@ try {
         .catch(() => false)
     )
       break
-    if (i === 99) throw new Error('Staff startup timeout')
+    if (Date.now() > deadline) throw new Error('Staff startup timeout')
     await wait(200)
   }
   p = await open()
@@ -540,7 +546,6 @@ async function onboarding(admin) {
   } = await import(
     resolve(staff, 'tests/integration/onboarding/support/wizard.ts')
   )
-  const base = school
   await press(admin, 'Schools & Organizations')
   const email = 'invited-school-owner@edaya.test'
   await invite(admin, email)
@@ -562,12 +567,12 @@ async function onboarding(admin) {
   await clickCreateSchoolAndWaitForProvision(page)
   await openDashboardButton(page).click()
   await page.waitForURL(/\/dashboard/, { timeout: 30000 })
-  await admin.goto('http://127.0.0.1:14176/integrations?q=edaya-spark')
+  await admin.goto(base + '/integrations?q=edaya-spark')
   await visible(admin, /edaya-spark/)
   await press(admin, 'View')
   await visible(admin, /Credential changes and policy controls/)
   await press(admin, 'Close')
-  await page.goto(`${base}/school/administration`)
+  await page.goto(`${school}/school/administration`)
   await page
     .getByRole('heading', {
       name: /School administration|Administration de l’école/i,
@@ -624,16 +629,16 @@ async function onboarding(admin) {
     })
     .click()
   await accepted.waitForURL(/\/dashboard/, { timeout: 30000 })
-  await accepted.goto(`${base}/school/administration?tab=ownership`)
+  await accepted.goto(`${school}/school/administration?tab=ownership`)
   await accepted
     .getByRole('button', {
       name: /Invite a new owner|Inviter un nouveau propriétaire/i,
     })
     .waitFor()
   record('invited-school-onboarding-preferences-accepted-transfer')
-  await consent(accepted, admin, school)
+  await consent(accepted, admin)
 }
-async function consent(owner, admin, base) {
+async function consent(owner, admin) {
   const subject = 'Owner consent browser case'
   const saveOwner = async (path: string) => {
     const response = owner.waitForResponse(
@@ -648,7 +653,7 @@ async function consent(owner, admin, base) {
     await owner.getByRole('dialog').waitFor({ state: 'hidden' })
     return result.json()
   }
-  await owner.goto(`${base}/school/administration?tab=support`)
+  await owner.goto(`${school}/school/administration?tab=support`)
   await owner
     .getByRole('button', {
       name: /Open support case|Ouvrir un dossier d’assistance/i,
@@ -661,7 +666,7 @@ async function consent(owner, admin, base) {
   const supportCase = await saveOwner(
     '/core/school-administration/support/create',
   )
-  await admin.goto('http://127.0.0.1:14176/support?q=Owner%20consent')
+  await admin.goto(base + '/support?q=Owner%20consent')
   await visible(admin, subject)
   await press(admin, 'Request access')
   await admin.getByRole('checkbox', { name: 'School summary' }).click()
@@ -682,7 +687,7 @@ async function consent(owner, admin, base) {
   await admin.reload()
   await visible(admin, 'Revoked')
   assert.equal(await button(admin, 'School summary').count(), 0)
-  await admin.goto('http://127.0.0.1:14176/tenants?q=Invited')
+  await admin.goto(base + '/tenants?q=Invited')
   const setActive = async () => {
     await press(admin, 'Manage access')
     await admin.getByRole('checkbox', { name: 'School access active' }).click()
@@ -692,7 +697,7 @@ async function consent(owner, admin, base) {
   await setActive()
   await visible(admin, 'Suspended')
   await owner.goto(
-    `${base}/support?schoolId=${encodeURIComponent(supportCase.schoolId)}`,
+    `${school}/support?schoolId=${encodeURIComponent(supportCase.schoolId)}`,
   )
   await owner
     .getByText(/School access is suspended|L’accès à l’école est suspendu/)
@@ -704,7 +709,7 @@ async function consent(owner, admin, base) {
     .fill('Owner can request assistance while suspended')
   await saveOwner('/core/school-administration/support/reply')
   await setActive()
-  await owner.goto(`${base}/school/administration?tab=preferences`)
+  await owner.goto(`${school}/school/administration?tab=preferences`)
   await owner
     .getByRole('button', { name: /Edit preferences|Modifier les préférences/ })
     .waitFor()

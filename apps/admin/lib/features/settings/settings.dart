@@ -1,4 +1,12 @@
-part of 'main.dart';
+import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/tasks.dart';
+import '../../session.dart';
+import '../../app/workspace_controller.dart';
+import '../../app/feature_view.dart';
+import '../../shared/widgets/components.dart';
+import '../../shared/localization/labels.dart';
 
 const settingsSections = <Json>[
   {
@@ -243,11 +251,28 @@ Json mergeSettings(Json snapshot, Json draft, Json section) {
   return settings;
 }
 
-extension Settings on WorkspaceState {
+class SettingsController extends FeatureController {
+  SettingsController(super.workspace, super.location, this.client);
+  final api.PlatformSettings client;
+
+  @override
+  Future<Json> read(LevitTaskContext task) async {
+    return client.getSettings({});
+  }
+}
+
+class SettingsView extends FeatureView<SettingsController> {
+  api.PlatformSettings get client => controller.client;
+  @override
+  Future<void> showSelected(Json data, String id) async {
+    if (can('SETTINGS_MANAGE')) await editSettings(data, id);
+  }
+
   String translated(dynamic pair) => t(pair[0], pair[1]);
   Iterable<Json> get sections =>
       settingsSections.where((section) => section['tab'] == tab);
-  List<Widget> settings(Json data) => [
+  @override
+  List<Widget> content(Json data) => [
     tabs({
       'platform': t(
         'Platform administration',

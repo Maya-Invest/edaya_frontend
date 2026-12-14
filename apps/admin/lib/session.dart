@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'stub.dart' if (dart.library.js_interop) 'browser.dart' as browser;
 
+const privateTask = LevitTaskMetadata(sensitive: true);
 typedef Json = PlatformJson;
 const production = bool.fromEnvironment(
   'PRODUCTION',
@@ -41,7 +42,8 @@ String preference(String key, Iterable<String> options, String fallback) {
   return fallback;
 }
 
-String get target => production
+const inspecting = bool.fromEnvironment('ADMIN_INSPECT');
+String get target => production || inspecting
     ? 'configured'
     : preference(targetKey, targets.keys, 'configured');
 String safeReturn(String? raw) {
@@ -129,28 +131,9 @@ class Mutation {
 
 enum Admission { loading, anonymous, restricted, ready, error }
 
-class AdminSession extends LevitController {
-  AdminSession(this.auth, {Transport? transport}) {
-    client = PlatformClient(
-      _Guard(
-        transport ??
-            HttpTransport(
-              baseUrl: auth.baseUrl,
-              client: auth.businessHttpClient,
-              getAccessToken: auth.getAccessToken,
-              invalidateAccessToken: auth.invalidateAccessToken,
-            ),
-        restore,
-        () => generation,
-      ),
-    );
-  }
-  final AuthClient auth;
-  late final PlatformClient client;
-  final _state = LxVar(Admission.loading);
-  Admission get status => _state.value;
-  final _actor = LxVar<Operator?>(null, isSensitive: true);
-  Operator? get actor => _actor.value;
+// Constructed inside the session factory so Levit links these sources to
+// the same application lifetime, including in isolated test scopes.
+class AdminPreferences {
   final _locale = LxVar(preference('edaya-admin-locale', ['fr', 'en'], 'fr'));
   final _mode = LxVar(
     preference('edaya-admin-theme', ['system', 'light', 'dark'], 'system'),
@@ -176,42 +159,73 @@ class AdminSession extends LevitController {
       browser.writePreference('edaya-admin-$key', value);
     } catch (_) {}
   }
+}
 
+class AdminSession extends LevitController with LevitTasksMixin {
+  AdminSession(this.auth, {Transport? transport}) {
+    client = PlatformClient(
+      _Guard(
+        transport ??
+            HttpTransport(
+              baseUrl: auth.baseUrl,
+              client: auth.businessHttpClient,
+              getAccessToken: auth.getAccessToken,
+              invalidateAccessToken: auth.invalidateAccessToken,
+            ),
+        restore,
+        () => generation,
+      ),
+    );
+  }
+  final AuthClient auth;
+  late final PlatformClient client;
+  final _state = LxVar(Admission.loading);
+  Admission get status => _state.value;
+  final _actor = LxVar<Operator?>(null, isSensitive: true);
+  Operator? get actor => _actor.value;
+  final preferences = AdminPreferences();
+  String get locale => preferences.locale;
+  String get mode => preferences.mode;
+  String get palette => preferences.palette;
+  String t(String en, String fr) => preferences.t(en, fr);
+  void select(String key, String value) => preferences.select(key, value);
+  LxReadable<Admission> get admission => _state.asReadable;
+  LxReadable<Operator?> get operator => _actor.asReadable;
+  bool Function()? allowNavigation;
   int generation = 0;
-  bool _checking = false;
+  bool _signingOut = false;
   Future<void> restore() async {
-    if (_checking) return;
-    _checking = true;
-    final ticket = ++generation;
-    _actor.value = null;
-    _state.value = Admission.loading;
-    auth.clearCredentials();
-    try {
-      final session = await auth.getSession();
-      if (ticket != generation) return;
-      if (session.error != null) throw session.error!;
-      if (session.data == null) {
-        _state.value = Admission.anonymous;
-        return;
+    if (isClosed || _signingOut) return;
+    await runJoin<void>('admission', (task) async {
+      final ticket = ++generation;
+      _actor.value = null;
+      _state.value = Admission.loading;
+      auth.clearCredentials();
+      try {
+        final session = await auth.getSession();
+        if (ticket != generation || isClosed || task.isCancelled) return;
+        if (session.error != null) throw session.error!;
+        if (session.data == null) {
+          _state.value = Admission.anonymous;
+          return;
+        }
+        final user = Operator.fromResponse(await client.me());
+        if (ticket != generation || isClosed || task.isCancelled) return;
+        _actor.value = user;
+        _state.value = Admission.ready;
+      } catch (e) {
+        if (ticket == generation && !isClosed && !task.isCancelled) {
+          _state.value = e is ApiError && [401, 403].contains(e.status)
+              ? Admission.restricted
+              : Admission.error;
+        }
       }
-      final user = Operator.fromResponse(await client.me());
-      if (ticket != generation) return;
-      _actor.value = user;
-      _state.value = Admission.ready;
-    } catch (e) {
-      if (ticket == generation) {
-        _state.value = e is ApiError && [401, 403].contains(e.status)
-            ? Admission.restricted
-            : Admission.error;
-      }
-    } finally {
-      if (ticket == generation) _checking = false;
-    }
+    }, metadata: privateTask);
   }
 
-  Future<bool> logout() async {
+  Future<bool> logout() => runJoin<bool>('logout', (task) async {
+    _signingOut = true;
     generation++;
-    _checking = false;
     _actor.value = null;
     _state.value = Admission.loading;
     try {
@@ -219,9 +233,11 @@ class AdminSession extends LevitController {
     } catch (_) {
       return false;
     } finally {
-      _state.value = Admission.anonymous;
+      auth.clearCredentials();
+      _signingOut = false;
+      if (!isClosed) _state.value = Admission.anonymous;
     }
-  }
+  }, metadata: privateTask);
 
   @override
   Future<void> onClose() async {

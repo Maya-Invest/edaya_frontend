@@ -6,6 +6,10 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 const staging = process.env.TARGET === 'staging'
 const build = process.env.ADMIN_BUILD || resolve(import.meta.dir, '../build/web')
+const bundle = await Bun.file(resolve(build, 'main.dart.js')).text()
+for (const marker of ['edaya-admin-web', 'edaya-inspect-unmount', 'EDAYA_LEVIT_TOKEN', 'ws://127.0.0.1:19210/ws']) {
+  assert(!bundle.includes(marker), 'Inspection code in release bundle')
+}
 const origin = 'http://127.0.0.1:14176'
 const api = staging ? 'https://staging.api-rs.edayaplus.com' : 'https://api-rs.edayaplus.com'
 const browser = await chromium.launch({ headless: true })

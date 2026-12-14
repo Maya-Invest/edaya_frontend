@@ -22,7 +22,10 @@ dependencies:
   http: ^1.6.0
   intl: any
   levit_flutter: ^0.1.1
+  url_launcher: ^6.3.2
   web: ^1.1.1
+  levit_devtools: ^0.1.1
+  levit_monitor: ^0.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

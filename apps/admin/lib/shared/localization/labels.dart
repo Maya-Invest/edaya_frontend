@@ -1,4 +1,5 @@
-part of 'main.dart';
+import 'package:intl/intl.dart';
+import '../../session.dart';
 
 const permissionLabels = {
   'PLATFORM_USER_READ': ('View operators', 'Consulter les opérateurs'),

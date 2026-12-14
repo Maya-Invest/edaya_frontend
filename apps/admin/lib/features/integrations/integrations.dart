@@ -1,12 +1,41 @@
-part of 'main.dart';
+import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/tasks.dart';
+import '../../session.dart';
+import '../../app/workspace_controller.dart';
+import '../../app/feature_view.dart';
+import '../../shared/widgets/components.dart';
+import '../../shared/editors/editor.dart';
+import '../../shared/lookup/school_lookup.dart';
 
-extension Integrations on WorkspaceState {
-  List<Widget> integrations(Json data) => [
+class IntegrationsController extends FeatureController {
+  IntegrationsController(super.workspace, super.location, this.client);
+  final api.PlatformIntegrations client;
+  Future<List<Json>?> catalog() => runLatestOrNull('catalog', (task) async {
+    final result = await client.permissionCatalog();
+    task.throwIfCancelled();
+    return result.items;
+  }, metadata: privateTask);
+
+  @override
+  Future<Json> read(LevitTaskContext task) async {
+    return client.listIntegrations({
+      ...paging,
+      if (q['schoolId']?.isNotEmpty == true) 'schoolId': q['schoolId'],
+    });
+  }
+}
+
+class IntegrationsView extends FeatureView<IntegrationsController> {
+  api.PlatformIntegrations get client => controller.client;
+  @override
+  List<Widget> content(Json data) => [
     search(
       extra: [
         SizedBox(
           width: 300,
-          child: SchoolLookup(client, t('School', 'École'), (id) {
+          child: SchoolLookup(s.client, t('School', 'École'), (id) {
             if (id != '') go({'schoolId': id, 'offset': null});
           }),
         ),
@@ -71,17 +100,17 @@ extension Integrations on WorkspaceState {
       'rotate': service.rotateIntegration,
       'revoke': service.revokeIntegration,
     }[intent]!;
-    final ticket = revision;
     List<Json> catalog = [];
     if (configure) {
       try {
-        catalog = (await service.permissionCatalog()).items;
+        final result = await controller.catalog();
+        if (!active || result == null) return;
+        catalog = result;
       } catch (e) {
         notify(message(s, e));
         return;
       }
     }
-    if (!mounted || ticket != revision || s.actor != widget.user) return;
     final expires = DateTime.tryParse(
       r?['expiresAt'] ?? '',
     )?.toLocal().toIso8601String().substring(0, 16);
@@ -110,9 +139,12 @@ extension Integrations on WorkspaceState {
             t('Access', 'Accès'),
             {'read': t('Read', 'Lecture'), 'write': t('Write', 'Écriture')},
             after: () {
-              d.values['actionScopes'] = (d.values['actionScopes'] as List)
-                  .where((p) => scopes(d).contains(p))
-                  .toList();
+              d.change(
+                'actionScopes',
+                (d.values['actionScopes'] as List)
+                    .where((p) => scopes(d).contains(p))
+                    .toList(),
+              );
             },
           ),
           d.field(

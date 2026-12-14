@@ -2,6 +2,22 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Admin Web · Levit DevTools + MCP",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/admin",
+      "program": "${workspaceFolder}/apps/admin/lib/main_inspect.dart",
+      "flutterMode": "debug",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--web-hostname=127.0.0.1",
+        "--web-port=14176",
+        "--dart-define=ADMIN_INSPECT=true",
+        "--dart-define=API_URL=http://127.0.0.1:14987",
+        "--dart-define-from-file=${workspaceFolder}/.dart_tool/edaya-levit.json"
+      ]
+    },
+    {
       "name": "Teacher v2 · Full review data (iPad)",
       "type": "dart",
       "request": "launch",

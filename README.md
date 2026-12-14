@@ -4,9 +4,13 @@ Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.i
 
 [EDaya Admin for Flutter Web](apps/admin/README.md) runs in this workspace alongside the existing SvelteKit Admin. Its [local Rust qualification](apps/admin/READINESS.md) uses a separate browser command and has no native deployment target.
 
-## Inspect a demo with Levit
+## Inspect Admin Web with Levit
 
-Only the debug entry points in `apps/*/lib/main_inspect.dart` attach
+The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) covers the dedicated local Web entry point, the shared MCP launcher and the repeatable lifecycle audit. Only use synthetic fixture data.
+
+## Inspect a mobile demo with Levit
+
+The Guardian and Teacher debug entry points in `apps/*/lib/main_inspect.dart` attach
 [DevTools](https://pub.dev/packages/levit_devtools/versions/0.1.1) and optional
 [MCP](https://pub.dev/packages/levit_mcp/versions/0.1.1) telemetry.
 They start or resume the device's ordinary offline demo. Use synthetic data

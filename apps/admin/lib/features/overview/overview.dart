@@ -1,7 +1,28 @@
-part of 'main.dart';
+import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
+import '../../session.dart';
+import '../../app/workspace_controller.dart';
+import '../../app/feature_view.dart';
+import '../../routing/routes.dart';
+import '../../shared/widgets/components.dart';
+import '../../shared/localization/labels.dart';
+import 'dart:math' as math;
+import 'package:go_router/go_router.dart';
 
-extension Overview on WorkspaceState {
-  Future<Json> overviewData() async {
+class OverviewController extends FeatureController {
+  OverviewController(super.workspace, super.location, this.client);
+  final api.PlatformOverview client;
+
+  final _days = LxVar(7);
+  int get days => _days.value;
+  void changeDays(int next) {
+    _days.value = next;
+    refresh();
+  }
+
+  @override
+  Future<Json> read(LevitTaskContext task) async {
     final activity = can('ANALYTICS_READ');
     final attention = [
       'SCHOOL_READ',
@@ -21,8 +42,14 @@ extension Overview on WorkspaceState {
     ]);
     return {for (final result in responses) ...result};
   }
+}
 
-  List<Widget> overview(Json data) {
+class OverviewView extends FeatureView<OverviewController> {
+  api.PlatformOverview get client => controller.client;
+
+  int get days => controller.days;
+  @override
+  List<Widget> content(Json data) {
     final metrics = data['metrics'],
         attention = data['attention'],
         trend = data['trend'];
@@ -71,7 +98,7 @@ extension Overview on WorkspaceState {
     ];
     final cohort = metrics?['invitationCohort'];
     return [
-      Text('${t('Signed in as', 'Connecté en tant que')} ${widget.user.email}'),
+      Text('${t('Signed in as', 'Connecté en tant que')} ${user.email}'),
       if (stats.isNotEmpty) ...[
         row([
           heading(t('Needs attention', 'À surveiller')),
@@ -86,8 +113,7 @@ extension Overview on WorkspaceState {
                   '30': t('Last 30 days', '30 derniers jours'),
                 },
                 (v) {
-                  days = int.parse(v);
-                  refresh();
+                  controller.changeDays(int.parse(v));
                 },
               ),
             ),
@@ -249,7 +275,7 @@ extension Overview on WorkspaceState {
       ] else
         row([
           for (final item in menu.skip(1))
-            if (allowed(item, widget.user))
+            if (allowed(item, user))
               action(t(item.$2, item.$3), () => context.go(item.$1)),
         ]),
     ];
