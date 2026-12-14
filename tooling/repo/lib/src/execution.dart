@@ -159,43 +159,79 @@ Json planFor(Json context, Json hashes, Json receipts) {
     throw ArgumentError('Invalid mode');
   }
   final apps = <String, dynamic>{};
+  final selected = (context['selected'] as List).cast<String>();
+  final tasks = context['tasks'] as Json;
+  if (selected.any((app) => !destinations.containsKey(app)) ||
+      tasks.keys.any((app) => !selected.contains(app))) {
+    throw StateError('Invalid application selection');
+  }
   var reserve = false;
+  var common = context['common'] as bool;
+  var api = mode != 'branch' && context['api'] == true;
+  var rust = false;
   for (final entry in destinations.entries) {
     final app = entry.key;
-    final affected = (context['selected'] as List).contains(app);
-    final changed = <String, bool>{};
+    final affected = selected.contains(app);
+    final requested = affected
+        ? (tasks[app] as List).cast<String>()
+        : <String>[];
+    if (affected &&
+        (requested.isEmpty ||
+            requested.any(
+              (task) =>
+                  !['verify', 'integration', ...entry.value].contains(task),
+            ))) {
+      throw StateError('Invalid tasks for $app');
+    }
+    final build = <String, bool>{};
     for (final platform in entry.value) {
       final previous = receipts['${platform}_$app'];
       final candidate = hashes[app][platform];
       if (candidate is! String || candidate.isEmpty) {
         throw StateError('Missing $app $platform fingerprint');
       }
-      // Affected Admin builds are compared with the serving Worker, including
-      // after a rollback. A receipt alone cannot establish the live version.
-      changed[platform] =
-          mode == 'pr' ||
-          (mode == 'release' &&
-              (previous?['input'] != candidate ||
-                  (platform == 'web' && affected)));
-      if (platform != 'web' && mode == 'release' && changed[platform]!) {
-        reserve = true;
-      }
+      // Retry missing or stale deliveries even if a later push touched another
+      // app. An affected Worker must also be compared with the live deployment.
+      build[platform] = switch (mode) {
+        'pr' => requested.contains(platform),
+        'release' =>
+          previous?['input'] != candidate ||
+              (platform == 'web' && requested.contains(platform)),
+        _ => false,
+      };
     }
-    final check = mode == 'pr' || affected || changed.containsValue(true);
+    final publishing = mode == 'release' && build.containsValue(true);
+    if (publishing) {
+      common = api = true;
+      if (app != 'admin') reserve = true;
+    }
+    final integration =
+        publishing || (mode != 'branch' && requested.contains('integration'));
+    final verify =
+        publishing ||
+        requested.contains('verify') ||
+        (affected && mode == 'branch');
+    final check = verify || integration || build.containsValue(true);
+    rust = rust || integration;
     apps[app] = {
       'check': check,
-      'build': changed,
+      'verify': verify,
+      'integration': integration,
+      'build': build,
       'hashes': hashes[app],
       'reason': check
           ? 'required'
-          : mode == 'branch'
-          ? 'outside-change'
-          : 'published',
+          : mode == 'release'
+          ? 'published'
+          : 'outside-change',
     };
   }
   return {
     'context': context,
     'apps': apps,
+    'common': common,
+    'api': api,
+    'rust': api || rust,
     'reserve': reserve,
     'previous': receipts,
   };
@@ -210,37 +246,31 @@ List<String> requiredStages(Json plan, String scope) {
   if (scope == 'all' && mode == 'release') {
     throw StateError('Releases qualify per application');
   }
+  final hashes = {
+    for (final key in destinations.keys) key: plan['apps'][key]['hashes'],
+  };
+  final expected = planFor(plan['context'], hashes, plan['previous']);
+  if (fingerprint(expected) != fingerprint(plan)) {
+    throw StateError('Inconsistent application or platform selection');
+  }
   final required = [
-    'quality_common',
-    'unit_common',
-    if (mode != 'branch') 'integration_api',
+    if (plan['common'] == true) ...['quality_common', 'unit_common'],
+    if (plan['api'] == true) 'integration_api',
   ];
   for (final entry in destinations.entries) {
     final app = entry.key;
     if (scope != 'all' && scope != app) continue;
     final row = plan['apps'][app];
-    if (row['check'] != true) {
-      if (mode != 'branch' ||
-          row['reason'] != 'outside-change' ||
-          (plan['context']['selected'] as List).contains(app)) {
-        throw StateError('Missing required app $app');
-      }
-      continue;
+    if (row['verify'] == true) required.addAll(['quality_$app', 'unit_$app']);
+    if (row['integration'] == true) {
+      required.add(
+        app == 'admin' ? 'integration_admin' : 'integration_${app}_v2',
+      );
     }
-    required.addAll(['quality_$app', 'unit_$app']);
-    if (mode == 'branch') continue;
-    required.add(
-      app == 'admin' ? 'integration_admin' : 'integration_${app}_v2',
-    );
     for (final platform in entry.value) {
       if (row['build'][platform] == true) {
         required.add('${platform}_$app');
         if (platform == 'web') required.add('test_web');
-      } else if (mode == 'pr' ||
-          row['hashes'][platform] == null ||
-          plan['previous']['${platform}_$app']?['input'] !=
-              row['hashes'][platform]) {
-        throw StateError('Unverified exclusion $app/$platform');
       }
     }
   }

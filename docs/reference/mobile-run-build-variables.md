@@ -62,7 +62,7 @@ These inputs are read by the repository tools or GitHub Actions on the build hos
 | `APP_STORE_CONNECT_API_KEY_JSON` | GitHub Actions secret for Apple publication | Authenticates TestFlight uploads and App Review operations. |
 | `BACKEND_CHECKOUT_TOKEN` | GitHub Actions secret for private backend checkout | Resolves the backend revision and reads the source used for client generation and integration fixtures. |
 
-Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [manual validation workflow](../../.github/workflows/pr_validation.yml) and [CI setup](ci-setup.md).
+Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [Guardian validation](../../.github/workflows/guardian.yml), [Teacher validation](../../.github/workflows/teacher.yml), [workspace validation](../../.github/workflows/pr_validation.yml) and [CI setup](ci-setup.md).
 
 ### Workflow-managed variables
 

@@ -18,9 +18,9 @@ void main() {
   test(
     'Admin uses the shared Flutter job with only the pinned Rust fixture',
     () {
-      final job = workflow('_pipeline')['jobs']['integration_admin'];
+      final job = workflow('_app')['jobs']['integration'];
       expect(job['uses'], './.github/workflows/_integration_app.yml');
-      expect(job['with']['app'], 'admin');
+      expect(workflow('admin')['jobs']['tasks']['with']['app'], 'admin');
       final runner = workflow('_integration_app');
       final steps = runner['jobs']['integration']['steps'] as YamlList;
       final source = steps.singleWhere(
@@ -239,14 +239,14 @@ void main() {
       throwsStateError,
     );
   });
-  test('exactly four entry points delegate to the same pipeline', () {
+  test('automatic triggers delegate once and separate release permissions', () {
     final entries = <String>[];
     for (final file in files(p.join(root, '.github/workflows'))) {
       final name = p.basenameWithoutExtension(file.path);
       final triggers = (workflow(name)['on'] as YamlMap).keys;
       if (name.startsWith('_')) {
         expect(triggers, ['workflow_call'], reason: name);
-      } else {
+      } else if (!destinations.containsKey(name)) {
         entries.add(name);
         final job = workflow(name)['jobs']['pipeline'];
         expect(job['uses'], './.github/workflows/_pipeline.yml');
@@ -320,60 +320,72 @@ void main() {
       );
     },
   );
-  test(
-    'common tests and application builds are parallel with isolated qualification',
-    () {
-      final jobs = workflow('_pipeline')['jobs'] as YamlMap;
+  test('one automatic preparation and one manual entry per app', () {
+    final jobs = workflow('_pipeline')['jobs'] as YamlMap;
+    expect(
+      jobs['report']['needs'],
+      unorderedEquals(jobs.keys.where((k) => k != 'report')),
+    );
+    expect(jobs['shared']['uses'], './.github/workflows/_shared.yml');
+    final shared = workflow('_shared')['jobs'];
+    expect(shared['prepare']['needs'], ['gate']);
+    expect(shared['rust']['if'], contains('.rust'));
+    expect(shared['fingerprint']['needs'], ['gate', 'prepare']);
+    for (final task in ['unit', 'quality', 'api']) {
+      expect(jobs[task]['if'], contains(task == 'api' ? '.api' : '.common'));
+    }
+    expect(jobs['reserve']['if'], contains('.reserve'));
+    expect(workflow('_reserve_store_build')['concurrency']['queue'], 'max');
+    final tasks = workflow('_app')['jobs'];
+    for (final task in ['quality', 'unit', 'integration']) {
+      expect(tasks[task]['with']['app'], r'${{ inputs.app }}');
       expect(
-        jobs['report']['needs'],
-        unorderedEquals(jobs.keys.where((k) => k != 'report')),
+        tasks[task]['if'],
+        contains(task == 'integration' ? '.integration' : '.verify'),
       );
-      expect(jobs['rust']['needs'], ['gate']);
-      expect(jobs['prepare']['needs'], ['gate']);
-      expect(jobs['reserve']['if'], contains('.reserve'));
-      expect(workflow('_reserve_store_build')['concurrency']['queue'], 'max');
-      for (final app in destinations.keys) {
-        expect(jobs[app]['needs'], isNot(contains('quality')));
-        expect(jobs[app]['needs'], isNot(contains('rust')));
+      if (task != 'integration') expect(tasks[task]['secrets'], isNull);
+    }
+    expect(tasks['browser']['needs'], ['web']);
+    for (final app in destinations.keys) {
+      expect(jobs[app]['uses'], './.github/workflows/$app.yml');
+      expect(jobs[app]['if'], contains('.apps.$app.check'));
+      expect(jobs[app]['needs'], contains('shared'));
+      final entry = workflow(app);
+      expect(
+        entry['on'].keys,
+        unorderedEquals(['workflow_dispatch', 'workflow_call']),
+      );
+      expect(entry['permissions']['contents'], 'read');
+      final stages = entry['jobs'];
+      expect(stages['prepare']['if'], "inputs.plan == ''");
+      expect(stages['prepare']['with']['app'], app);
+      expect(stages['prepare']['with']['mode'], 'pr');
+      expect(stages['tasks']['uses'], './.github/workflows/_app.yml');
+      expect(stages['tasks']['with']['app'], app);
+      expect(stages['qualification']['if'], "inputs.plan == ''");
+      final needs = jobs['qualify_$app']['needs'];
+      expect(needs, containsAll(['api', 'quality', 'unit', app]));
+      expect(jobs['qualification']['needs'], contains(app));
+      for (final other in destinations.keys.where((x) => x != app)) {
+        expect(needs, isNot(contains(other)));
+      }
+      for (final platform in destinations[app]!) {
         expect(
-          jobs['integration_$app']['needs'],
-          unorderedEquals(['fingerprint', 'rust']),
+          tasks[platform]['uses'],
+          './.github/workflows/_build_$platform.yml',
         );
-        final needs = jobs['qualify_$app']['needs'];
-        expect(
-          needs,
-          containsAll(['api', 'quality', 'unit', app, 'integration_$app']),
-        );
-        expect(
-          jobs['qualification']['needs'],
-          containsAll([app, 'integration_$app']),
-        );
-        for (final other in destinations.keys.where((x) => x != app)) {
-          expect(needs, isNot(contains(other)));
-          expect(needs, isNot(contains('integration_$other')));
-        }
-        final tasks = workflow('_app_$app')['jobs'];
-        for (final task in ['quality', 'unit']) {
-          expect(tasks[task]['with']['app'], app);
-          expect(tasks[task]['secrets'], isNull);
-        }
-        for (final platform in destinations[app]!) {
-          expect(
-            tasks[platform]['uses'],
-            './.github/workflows/_build_$platform.yml',
-          );
-          final publish = jobs['publish_${platform}_$app'];
-          expect(publish['needs'], contains('qualify_$app'));
-          expect(publish['if'], contains('.build.$platform'));
-          if (platform != 'web') {
-            expect(tasks[platform]['secrets'].keys, [
-              '${platform.toUpperCase()}_SIGNING_BUNDLE',
-            ]);
-          }
+        expect(tasks[platform]['if'], contains('.build.$platform'));
+        final publish = jobs['publish_${platform}_$app'];
+        expect(publish['needs'], contains('qualify_$app'));
+        expect(publish['if'], contains('.build.$platform'));
+        if (platform != 'web') {
+          expect(tasks[platform]['secrets'].keys, [
+            '${platform.toUpperCase()}_SIGNING_BUNDLE',
+          ]);
         }
       }
-    },
-  );
+    }
+  });
   test(
     'one critical section per conflicting destination, never a cross-app matrix',
     () {

@@ -27,6 +27,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: fromJSON(inputs.plan).common || fromJSON(inputs.plan).api
         with:
           pattern: stage-common-*-${{ github.run_id }}-${{ github.run_attempt }}
           path: .

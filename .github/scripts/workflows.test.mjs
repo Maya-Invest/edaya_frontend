@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { affected, rustRevision, validateTarget } from './gate.mjs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { changedPaths, impact, rustRevision, validateTarget } from './gate.mjs'
 import { bindStoreBuild, guard, latest } from './publication.mjs'
 import { validate } from './report.mjs'
 import { measure, summarize } from './timings.mjs'
@@ -40,12 +44,36 @@ test('timings separate overlapping work, qualification and publication', () => {
   assert.throws(() => summarize([metrics]))
   assert.deepEqual(summarize([3, 9, 2, 1, 4].map(total => ({total}))).total, {median: 3, p95: 9})
 })
-test('change scope expands on shared files, unknown changes and missing history', () => {
-  assert.deepEqual(affected(['apps/admin/lib/main.dart', 'README.md']), ['admin'])
-  assert.deepEqual(affected(['apps/teacher/test/grading.dart']), ['teacher'])
-  assert.deepEqual(affected(['docs/reference/setup.md']), [])
-  for (const paths of [undefined, [], ['packages/edaya_auth/lib/auth.dart'], ['pubspec.lock'], ['.github/workflows/_pipeline.yml']])
-    assert.deepEqual(affected(paths), apps)
+test('selection unions paths and accounts for the trigger and destination', () => {
+  const dart = ['apps/guardian/lib/screens/home.dart']
+  assert.deepEqual(impact(dart).tasks, {guardian: ['android','integration','verify']})
+  assert.deepEqual(impact(dart, {mode:'branch'}).tasks, {guardian:['verify']})
+  assert.deepEqual(impact(dart, {target:'production'}).tasks.guardian, ['android','integration','ios','verify'])
+  assert.deepEqual(impact(['apps/guardian/lib/firebase_options.dart']).tasks.guardian, ['android','integration','ios','verify'])
+  assert.deepEqual(impact(['apps/teacher/ios/Runner/a.swift','apps/admin/test/integration/a.dart',
+    'apps/guardian/test/home.dart','docs/a.md']).tasks,
+    {admin:['integration'],guardian:['verify'],teacher:['ios']})
+  assert.deepEqual(impact(['tooling/apple/release.rb']).tasks, {guardian:['ios'],teacher:['ios']})
+  assert.deepEqual(impact(['apps/guardian/android/app/build.gradle']).tasks, {guardian:['android']})
+  assert.deepEqual(impact(['apps/admin/tool/release-check.ts']).tasks, {admin:['web']})
+  assert.deepEqual(impact(['tooling/integration_tests/lib/src/config/integration_config.dart']).selected, apps)
+  assert.deepEqual(impact(['.github/workflows/_integration_api.yml']).selected, [])
+  assert.deepEqual(impact(['.github/workflows/_integration_app.yml']).tasks,
+    {admin:['integration'], guardian:['integration'], teacher:['integration']})
+  assert.deepEqual(impact(['.github/workflows/_build_android.yml']).tasks,
+    {guardian:['android'], teacher:['android']})
+  assert.deepEqual(impact(['tooling/flutter_integration/route_inventory.dart']).tasks,
+    {admin:['verify'], guardian:['verify'], teacher:['verify']})
+  assert.equal(impact(['packages/edaya_shared/test/widget_test.dart']).docs, false)
+  assert.deepEqual(impact(['packages/edaya_shared/test/widget_test.dart']).selected, [])
+  for (const mode of ['pr','branch','release']) assert.equal(impact(['README.md'],{mode}).docs,true)
+  assert.deepEqual(impact(undefined, {app:'teacher'}).tasks, {teacher:['android','integration','ios','verify']})
+  assert.throws(() => impact(undefined, {app:'admin',mode:'release'}))
+  for (const paths of [undefined, [], ['packages/edaya_auth/lib/auth.dart'], ['pubspec.lock'], ['.github/workflows/_pipeline.yml']]) {
+    assert.deepEqual(impact(paths).selected, apps)
+    assert.equal(impact(paths).api, true)
+    assert.equal(impact(paths).common, true)
+  }
 })
 test('a missing matching Rust branch falls back to dev and pins its commit', async () => {
   const sha = 'a'.repeat(40)
@@ -131,10 +159,10 @@ test('Admin deploys once, checks an unchanged site, and recovers after a rollbac
   assert.deepEqual([uploads, checks], [2, 3])
 })
 test('planned skips are allowed, unexpected job omissions or failures are rejected',()=>{
-  const context={mode:'release',selected:['admin']}
-  const plan={context,reserve:false,previous:{},apps:{admin:{check:true,build:{web:true}}}}
+  const context={mode:'release',backend:'rust-sha',...impact(['apps/admin/lib/main.dart'],{mode:'release'})}
+  const plan={context,reserve:false,common:true,api:true,rust:true,previous:{},apps:{admin:{check:true,verify:true,integration:true,hashes:{web:'web'},build:{web:true}}}}
   for (const app of ['guardian','teacher']) {
-    plan.apps[app]={check:false,reason:'published',build:{android:false,ios:false},hashes:{}}
+    plan.apps[app]={check:false,verify:false,integration:false,reason:'published',build:{android:false,ios:false},hashes:{}}
     for (const platform of ['android','ios']) {
       const key=platform+'_'+app
       plan.previous[key]={input:key}
@@ -142,17 +170,68 @@ test('planned skips are allowed, unexpected job omissions or failures are reject
     }
   }
   const results={}
-  for (const name of ['gate','prepare','fingerprint','quality','unit','rust','api','admin','integration_admin','qualify_admin','publish_web_admin'])
+  for (const name of ['shared','quality','unit','api','admin','qualify_admin','publish_web_admin'])
     results[name]={result:'success'}
-  for (const name of ['reserve','qualification','guardian','teacher','integration_guardian','integration_teacher','qualify_guardian','qualify_teacher','publish_android_teacher','publish_ios_teacher','publish_android_guardian','publish_ios_guardian'])
+  for (const name of ['reserve','qualification','guardian','teacher','qualify_guardian','qualify_teacher','publish_android_teacher','publish_ios_teacher','publish_android_guardian','publish_ios_guardian'])
     results[name]={result:'skipped'}
-  results.gate.outputs={ctx:JSON.stringify(context)}
-  results.fingerprint.outputs={plan:JSON.stringify(plan)}
+  results.shared.outputs={ctx:JSON.stringify(context),rust:context.backend,plan:JSON.stringify(plan)}
   validate(results,'release')
-  for(const name of ['quality','api','integration_admin','qualify_admin','publish_web_admin'])
+  for(const name of ['quality','api','qualify_admin','publish_web_admin'])
     for(const result of ['skipped','failure','cancelled',undefined])
       assert.throws(()=>validate({...results,[name]:{result}},'release'))
+  results.shared.outputs.rust='another-sha'
+  assert.throws(()=>validate(results,'release'),/Mismatched shared preparation/)
+  results.shared.outputs.rust=context.backend
   delete plan.previous.ios_guardian
-  results.fingerprint.outputs.plan=JSON.stringify(plan)
+  results.shared.outputs.plan=JSON.stringify(plan)
   assert.throws(()=>validate(results,'release'),/Unverified exclusion/)
+})
+
+test('the diff includes both sides of cross-app moves and preserves legal filenames', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'mobile-gate-'))
+  t.after(() => rmSync(cwd, {recursive:true, force:true}))
+  const git = (...args) => execFileSync('git', args, {cwd, encoding:'utf8'}).trim()
+  git('init', '-q')
+  for (const app of ['guardian','teacher']) mkdirSync(join(cwd, 'apps', app, 'lib'), {recursive:true})
+  const before = 'apps/guardian/lib/first.dart'
+  const after = 'apps/teacher/lib/line\nbreak.dart'
+  writeFileSync(join(cwd, before), 'example')
+  git('add','apps')
+  const base = git('write-tree')
+  git('mv',before,after)
+  const paths = changedPaths(base, git('write-tree'), cwd)
+  assert.deepEqual(paths, [before,after])
+  assert.deepEqual(impact(paths).selected, ['guardian','teacher'])
+  assert.equal(changedPaths('0'.repeat(40),'HEAD',cwd), undefined)
+})
+test('documentation-only checks always report and cannot schedule extra work', () => {
+  for (const mode of ['branch','pr','release']) {
+    const ctx = JSON.stringify({mode,...impact(['docs/setup.md'],{mode})})
+    const shared = {result:'success',outputs:{ctx}}
+    validate({shared,admin:{result:'skipped'}},mode)
+    assert.throws(() => validate({shared,admin:{result:'success'}},mode))
+  }
+})
+test('a platform-only PR needs its app and qualification but no other jobs', () => {
+  const context = {mode:'pr',backend:'rust',...impact(['apps/teacher/ios/Runner/App.swift'])}
+  const plan = {context,common:false,api:false,rust:false,reserve:false,apps:{}}
+  const results = {shared:{result:'success',outputs:{ctx:JSON.stringify(context)}},
+    qualification:{result:'success'}}
+  const skip = {result:'skipped'}
+  for (const name of ['reserve','quality','unit','api']) results[name] = skip
+  for (const app of apps) {
+    const check = app === 'teacher'
+    const build = app === 'admin' ? {web:false} : {ios:check,android:false}
+    plan.apps[app] = {check,verify:false,integration:false,build}
+    results[app] = check ? {result:'success'} : skip
+    results['qualify_'+app] = skip
+    for (const platform of Object.keys(build)) results['publish_'+platform+'_'+app] = skip
+  }
+  results.shared.outputs.plan = JSON.stringify(plan)
+  validate(results,'pr')
+  assert.throws(() => validate({...results,teacher:skip},'pr'))
+  assert.throws(() => validate({...results,api:{result:'success'}},'pr'))
+  plan.apps.teacher.build.ios = false
+  results.shared.outputs.plan = JSON.stringify(plan)
+  assert.throws(() => validate(results,'pr'), /Invalid build scope/)
 })

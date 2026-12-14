@@ -1,21 +1,40 @@
 # Flutter CI and releases
 
-The four entry points call `_pipeline.yml`. Check jobs can read prepared inputs. Only the matching release branch can reserve store numbers or publish.
+Each app has one workflow entry in GitHub Actions. Choose [Admin](../../.github/workflows/admin.yml), [Guardian](../../.github/workflows/guardian.yml) or [Teacher](../../.github/workflows/teacher.yml) to validate just that app, including its Flutter integration and every supported build. Manual validation accepts a target, mobile revision and Rust revision. It cannot sign store builds or publish.
 
-| Entry point | Trigger | Qualification |
+Automatic runs use the existing event workflows to keep one preparation per run and separate deployment credentials from validation. They call `_pipeline.yml`, which prepares the inputs once with `_shared.yml` and calls the selected app entries with that plan. Each entry delegates its jobs to `_app.yml`. The final report checks the selection and job outcomes. Keep the aggregate PR report as the required check since individual jobs can be skipped.
+
+| Event workflow | Trigger | Work |
 | --- | --- | --- |
-| `branch_check.yml` | Push outside staging and main | Shared checks and affected app analysis and tests. A documentation-only push ends at the gate and report. |
-| `pr_validation.yml` | PR into staging or main, manual validation | Full validation of all applications, isolated Rust integrations, unsigned native builds and an offline Admin browser check |
-| `deploy_testing.yml` | Staging push or dispatch on staging | Independent releases to the staging Worker, Google Play internal and TestFlight |
-| `deploy_live.yml` | Main push or dispatch on main | Independent releases to the production Worker, Play production review and App Review |
+| `branch_check.yml` | Push outside staging and main | Analysis and unit tests for the affected scopes |
+| `pr_validation.yml` | PR into staging or main | Affected checks, integrations and unsigned builds |
+| `pr_validation.yml` | Manual dispatch | Full workspace validation including both native platforms |
+| `deploy_testing.yml` | Staging push or dispatch on staging | Qualify and deliver to the staging Worker, Google Play internal and TestFlight |
+| `deploy_live.yml` | Main push or dispatch on main | Qualify and deliver to the production Worker, Play production review and App Review |
+
+## Change selection
+
+Pushes compare the previous tip with the new one. PRs compare the base SHA with the tested merge commit. The [gate](../../.github/scripts/gate.mjs) combines the work for every path, including both sides of a rename. Documentation-only changes stop after the gate and report. Missing history, empty diffs, unrecognized shared paths and workspace lockfile changes expand coverage to all apps within the trigger's limits.
+
+| PR change | Jobs after preparation |
+| --- | --- |
+| Admin Dart code | Admin analysis, unit tests, Flutter integration, web build and offline browser check |
+| Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
+| App Android or iOS directory | Only that app's matching platform build |
+| Apple or Android build tooling | Shared checks and the matching platform for both native apps |
+| App unit tests or integration tests | Analysis and unit tests, or the corresponding integration suite, respectively |
+| Shared runtime packages | Shared checks, API verification and all three apps on every supported platform |
+| Shared package tests | Shared checks only |
+
+Release planning reconciles the current build inputs with successful delivery receipts. It retries a missing or stale destination even when the most recent push touched another app. An affected Admin web build also checks the active Worker for rollbacks. Every publication requires shared checks, the API suite, app verification and integration, and evidence for each planned build. Only a native delivery reserves a store number.
 
 ## Execution and recovery
 
-The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the matching Rust branch and fall back to dev. A PR tests the merge commit. Manual validation can specify revisions. A missing change baseline expands the scope to every app.
+The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the matching Rust branch and fall back to dev. Manual validation uses the target branch unless a revision is specified.
 
 Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. Grant **Contents: Read-only** on `Maya-Invest/edaya_backend_rust` for the gate, preparation and all integration jobs. If the gate reports HTTP 404 for an existing Rust ref such as `dev`, check that the token includes the Rust repository. A token scoped to selected repositories may predate it. After updating access, rerun all jobs on the affected branch tip.
 
-Flutter preparation generates and freezes one client and lockfile. In parallel, full runs package one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The browser release smoke test uses the Playwright version locked in `apps/admin`.
+Flutter preparation generates and freezes one client and lockfile. When any integration is selected, the run packages one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The browser release smoke test uses the Playwright version locked in `apps/admin`.
 
 Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Branch and PR runs produce one check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
@@ -34,7 +53,7 @@ Publishers recheck the current branch head and receipts after restoring qualifie
 
 Configure the account ID variable `CLOUDFLARE_ACCOUNT_ID` and an environment secret `CLOUDFLARE_API_TOKEN` scoped to Worker version reads, asset uploads, deployment and the corresponding custom domains. Verify DNS, TLS and HTTP-to-HTTPS redirect for both hosts. Apply the environment's Rust origin configuration before first sign-in. Admin uses a dedicated static SPA Worker. Developer endpoints and preview URLs stay disabled.
 
-The [Admin web build](../../apps/admin/README.md#web-release-fonts) packages Skwasm, the CanvasKit fallback and local WOFF2 fonts. Chromium checks both renderers offline before the Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. After a change, the publisher verifies the active version, deep-link shell, JavaScript, Wasm entry point and font manifest on the destination. Admin browser integration builds its own loopback-only app in a separate job.
+The [Admin web build](../../apps/admin/README.md#web-release-fonts) packages Skwasm, the CanvasKit fallback and local WOFF2 fonts. Chromium checks both renderers offline before the Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. After a change, the publisher verifies the active version, deep-link shell, JavaScript, Wasm entry point and font manifest on the destination. Admin Flutter integration uses the pinned Rust fixture independently of this browser check.
 
 ## Native release credentials
 

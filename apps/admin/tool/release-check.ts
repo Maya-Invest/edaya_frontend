@@ -29,7 +29,11 @@ const browser = await chromium.launch({
 })
 async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   console.log('Checking', renderer)
-  const page = await browser.newPage({ serviceWorkers: 'block' })
+  // Flutter parses navigator.languages before reading the Admin preference.
+  // A headless runner can supply "C", which Intl.Locale rejects.
+  const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
+  const languages = await page.evaluate(() => navigator.languages)
+  assert.equal(languages[0], 'en-US', `Unexpected Chromium languages: ${languages.join(', ')}`)
   page.setDefaultTimeout(12000)
   let signedIn = false
   const job = {
@@ -215,8 +219,9 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   await button('Retry').click()
   const reason = page.getByRole('textbox', { name: 'Reason' })
   await reason.click()
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Reason')
-  await reason.fill('Recover local job')
+  // DOM focus arrives before Flutter connects its input listener. Flutter
+  // switches autocorrect from off to on when it activates this text field.
+  await reason.and(page.locator(':focus[autocorrect="on"]')).fill('Recover local job')
   await button('Confirm').click()
   const visible = (name: string) =>
     page

@@ -5,6 +5,9 @@ on:
       ctx: {type: string, required: true}
     secrets:
       BACKEND_CHECKOUT_TOKEN: {required: true}
+    outputs:
+      revision:
+        value: ${{ jobs.fixture.outputs.revision }}
 permissions:
   contents: read
   actions: read
@@ -16,6 +19,8 @@ env:
   CI_CONTEXT: ${{ inputs.ctx }}
 jobs:
   fixture:
+    outputs:
+      revision: ${{ steps.package.outputs.revision }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -51,9 +56,11 @@ jobs:
           key: rust-fixtures-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ env.CI_BACKEND_SHA }}
           restore-keys: rust-fixtures-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
       - name: Package fixture CLI and local Worker
+        id: package
         run: |
           cargo xtask build fixtures
           git rev-parse HEAD > fixture-revision
+          echo "revision=$(cat fixture-revision)" >> "$GITHUB_OUTPUT"
           tar -czf "$RUNNER_TEMP/fixture.tar.gz" fixture-revision target/debug/xtask .local/worker
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

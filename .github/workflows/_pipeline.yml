@@ -14,8 +14,8 @@ on:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: {required: false}
       APP_STORE_CONNECT_API_KEY_JSON: {required: false}
 jobs:
-  gate:
-    uses: ./.github/workflows/_gate.yml
+  shared:
+    uses: ./.github/workflows/_shared.yml
     with:
       mode: ${{ inputs.mode }}
       target: ${{ inputs.target }}
@@ -23,278 +23,225 @@ jobs:
       backend_ref: ${{ inputs.backend_ref }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  prepare:
-    needs: [gate]
-    if: ${{ !fromJSON(needs.gate.outputs.ctx).docs }}
-    uses: ./.github/workflows/_prepare.yml
-    with:
-      ctx: ${{ needs.gate.outputs.ctx }}
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  rust:
-    needs: [gate]
-    if: inputs.mode != 'branch'
-    uses: ./.github/workflows/_prepare_rust.yml
-    with:
-      ctx: ${{ needs.gate.outputs.ctx }}
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  fingerprint:
-    needs: [gate, prepare]
-    uses: ./.github/workflows/_fingerprint.yml
-    with:
-      ctx: ${{ needs.gate.outputs.ctx }}
   reserve:
-    needs: [fingerprint]
-    if: inputs.mode == 'release' && fromJSON(needs.fingerprint.outputs.plan).reserve
+    needs: [shared]
+    if: needs.shared.outputs.plan != '' && inputs.mode == 'release' && fromJSON(needs.shared.outputs.plan).reserve
     uses: ./.github/workflows/_reserve_store_build.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
   quality:
-    needs: [fingerprint]
+    needs: [shared]
+    if: needs.shared.outputs.plan != '' && fromJSON(needs.shared.outputs.plan).common
     uses: ./.github/workflows/_quality_common.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
   unit:
-    needs: [fingerprint]
+    needs: [shared]
+    if: needs.shared.outputs.plan != '' && fromJSON(needs.shared.outputs.plan).common
     uses: ./.github/workflows/_unit_common.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
   api:
-    needs: [fingerprint, rust]
-    if: inputs.mode != 'branch'
+    needs: [shared]
+    if: needs.shared.outputs.plan != '' && fromJSON(needs.shared.outputs.plan).api
     uses: ./.github/workflows/_integration_api.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   admin:
-    needs: [fingerprint]
-    if: fromJSON(needs.fingerprint.outputs.plan).apps.admin.check
-    uses: ./.github/workflows/_app_admin.yml
+    needs: [shared]
+    if: needs.shared.outputs.plan != '' && fromJSON(needs.shared.outputs.plan).apps.admin.check
+    uses: ./.github/workflows/admin.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
-  integration_admin:
-    needs: [fingerprint, rust]
-    if: inputs.mode != 'branch' && fromJSON(needs.fingerprint.outputs.plan).apps.admin.check
-    uses: ./.github/workflows/_integration_app.yml
-    with:
-      app: admin
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   qualify_admin:
-    needs: [fingerprint, quality, unit, api, admin, integration_admin]
+    needs: [shared, quality, unit, api, admin]
     if: >-
       always() &&
       !cancelled() &&
       inputs.mode == 'release' &&
-      needs.fingerprint.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.admin.check &&
-      needs.quality.result == 'success' &&
-      needs.unit.result == 'success' &&
-      needs.api.result == 'success' &&
+      needs.shared.result == 'success' &&
+      needs.shared.outputs.plan != '' &&
+      fromJSON(needs.shared.outputs.plan).apps.admin.check &&
       needs.admin.result == 'success' &&
-      needs.integration_admin.result == 'success'
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
     uses: ./.github/workflows/_qualify_app.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       app: admin
   publish_web_admin:
-    needs: [fingerprint, qualify_admin]
+    needs: [shared, qualify_admin]
     if: >-
       always() &&
       !cancelled() &&
       needs.qualify_admin.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.admin.build.web
+      fromJSON(needs.shared.outputs.plan).apps.admin.build.web
     uses: ./.github/workflows/_deploy_cloudflare.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   guardian:
-    needs: [fingerprint, reserve]
+    needs: [shared, reserve]
     if: >-
       always() &&
       !cancelled() &&
-      needs.fingerprint.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.guardian.check &&
-      (needs.reserve.result == 'success' || !fromJSON(needs.fingerprint.outputs.plan).reserve)
-    uses: ./.github/workflows/_app_guardian.yml
+      needs.shared.result == 'success' &&
+      needs.shared.outputs.plan != '' && fromJSON(needs.shared.outputs.plan).apps.guardian.check &&
+      (needs.reserve.result == 'success' || !fromJSON(needs.shared.outputs.plan).reserve)
+    uses: ./.github/workflows/guardian.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
       ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
       IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
-  integration_guardian:
-    needs: [fingerprint, rust]
-    if: inputs.mode != 'branch' && fromJSON(needs.fingerprint.outputs.plan).apps.guardian.check
-    uses: ./.github/workflows/_integration_app.yml
-    with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
-      app: guardian
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   qualify_guardian:
-    needs: [fingerprint, quality, unit, api, guardian, integration_guardian, reserve]
+    needs: [shared, quality, unit, api, guardian, reserve]
     if: >-
       always() &&
       !cancelled() &&
       inputs.mode == 'release' &&
-      needs.fingerprint.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.guardian.check &&
-      needs.quality.result == 'success' &&
-      needs.unit.result == 'success' &&
-      needs.api.result == 'success' &&
+      needs.shared.result == 'success' &&
+      needs.shared.outputs.plan != '' &&
+      fromJSON(needs.shared.outputs.plan).apps.guardian.check &&
       needs.guardian.result == 'success' &&
-      needs.integration_guardian.result == 'success'
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
     uses: ./.github/workflows/_qualify_app.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       app: guardian
-      store_build: ${{ (fromJSON(needs.fingerprint.outputs.plan).apps.guardian.build.android || fromJSON(needs.fingerprint.outputs.plan).apps.guardian.build.ios) && needs.reserve.outputs.store_build || '' }}
+      store_build: ${{ (fromJSON(needs.shared.outputs.plan).apps.guardian.build.android || fromJSON(needs.shared.outputs.plan).apps.guardian.build.ios) && needs.reserve.outputs.store_build || '' }}
   publish_android_guardian:
-    needs: [fingerprint, qualify_guardian, reserve]
+    needs: [shared, qualify_guardian, reserve]
     if: >-
       always() &&
       !cancelled() &&
       needs.qualify_guardian.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.guardian.build.android
+      fromJSON(needs.shared.outputs.plan).apps.guardian.build.android
     uses: ./.github/workflows/_publish_play.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       app: guardian
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
   publish_ios_guardian:
-    needs: [fingerprint, qualify_guardian, reserve]
+    needs: [shared, qualify_guardian, reserve]
     if: >-
       always() &&
       !cancelled() &&
       needs.qualify_guardian.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.guardian.build.ios
+      fromJSON(needs.shared.outputs.plan).apps.guardian.build.ios
     uses: ./.github/workflows/_upload_testflight.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       app: guardian
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
       APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
   teacher:
-    needs: [fingerprint, reserve]
+    needs: [shared, reserve]
     if: >-
       always() &&
       !cancelled() &&
-      needs.fingerprint.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.teacher.check &&
-      (needs.reserve.result == 'success' || !fromJSON(needs.fingerprint.outputs.plan).reserve)
-    uses: ./.github/workflows/_app_teacher.yml
+      needs.shared.result == 'success' &&
+      needs.shared.outputs.plan != '' && fromJSON(needs.shared.outputs.plan).apps.teacher.check &&
+      (needs.reserve.result == 'success' || !fromJSON(needs.shared.outputs.plan).reserve)
+    uses: ./.github/workflows/teacher.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
       ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
       IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
-  integration_teacher:
-    needs: [fingerprint, rust]
-    if: inputs.mode != 'branch' && fromJSON(needs.fingerprint.outputs.plan).apps.teacher.check
-    uses: ./.github/workflows/_integration_app.yml
-    with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
-      app: teacher
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   qualify_teacher:
-    needs: [fingerprint, quality, unit, api, teacher, integration_teacher, reserve]
+    needs: [shared, quality, unit, api, teacher, reserve]
     if: >-
       always() &&
       !cancelled() &&
       inputs.mode == 'release' &&
-      needs.fingerprint.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.teacher.check &&
-      needs.quality.result == 'success' &&
-      needs.unit.result == 'success' &&
-      needs.api.result == 'success' &&
+      needs.shared.result == 'success' &&
+      needs.shared.outputs.plan != '' &&
+      fromJSON(needs.shared.outputs.plan).apps.teacher.check &&
       needs.teacher.result == 'success' &&
-      needs.integration_teacher.result == 'success'
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
     uses: ./.github/workflows/_qualify_app.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       app: teacher
-      store_build: ${{ (fromJSON(needs.fingerprint.outputs.plan).apps.teacher.build.android || fromJSON(needs.fingerprint.outputs.plan).apps.teacher.build.ios) && needs.reserve.outputs.store_build || '' }}
+      store_build: ${{ (fromJSON(needs.shared.outputs.plan).apps.teacher.build.android || fromJSON(needs.shared.outputs.plan).apps.teacher.build.ios) && needs.reserve.outputs.store_build || '' }}
   publish_android_teacher:
-    needs: [fingerprint, qualify_teacher, reserve]
+    needs: [shared, qualify_teacher, reserve]
     if: >-
       always() &&
       !cancelled() &&
       needs.qualify_teacher.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.teacher.build.android
+      fromJSON(needs.shared.outputs.plan).apps.teacher.build.android
     uses: ./.github/workflows/_publish_play.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       app: teacher
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
   publish_ios_teacher:
-    needs: [fingerprint, qualify_teacher, reserve]
+    needs: [shared, qualify_teacher, reserve]
     if: >-
       always() &&
       !cancelled() &&
       needs.qualify_teacher.result == 'success' &&
-      fromJSON(needs.fingerprint.outputs.plan).apps.teacher.build.ios
+      fromJSON(needs.shared.outputs.plan).apps.teacher.build.ios
     uses: ./.github/workflows/_upload_testflight.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
       app: teacher
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
       APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
   qualification:
     needs:
-      - fingerprint
+      - shared
       - quality
       - unit
       - api
       - admin
       - guardian
       - teacher
-      - integration_admin
-      - integration_guardian
-      - integration_teacher
     if: >-
       always() &&
       !cancelled() &&
       inputs.mode != 'release' &&
-      needs.fingerprint.result == 'success' &&
+      needs.shared.result == 'success' &&
+      needs.shared.outputs.plan != '' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     uses: ./.github/workflows/_qualify_check.yml
     with:
-      plan: ${{ needs.fingerprint.outputs.plan }}
+      plan: ${{ needs.shared.outputs.plan }}
   report:
     needs:
-      - gate
-      - prepare
-      - rust
-      - fingerprint
+      - shared
       - reserve
       - quality
       - unit
       - api
       - admin
-      - integration_admin
       - qualify_admin
       - publish_web_admin
       - guardian
-      - integration_guardian
       - qualify_guardian
       - publish_android_guardian
       - publish_ios_guardian
       - teacher
-      - integration_teacher
       - qualify_teacher
       - publish_android_teacher
       - publish_ios_teacher

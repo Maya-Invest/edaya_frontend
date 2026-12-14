@@ -1,0 +1,47 @@
+name: Admin
+on:
+  workflow_dispatch:
+    inputs:
+      target: {type: choice, options: [staging, production], default: staging}
+      source_ref: {type: string, description: Optional mobile revision}
+      backend_ref: {type: string, description: Optional backend revision}
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+jobs:
+  # Automatic runs already have a plan and run-scoped artifacts.
+  prepare:
+    if: inputs.plan == ''
+    uses: ./.github/workflows/_shared.yml
+    with:
+      app: admin
+      mode: pr
+      target: ${{ inputs.target }}
+      source_ref: ${{ inputs.source_ref || github.sha }}
+      backend_ref: ${{ inputs.backend_ref }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  tasks:
+    needs: [prepare]
+    if: >-
+      !cancelled() &&
+      (inputs.plan != '' || needs.prepare.result == 'success') &&
+      fromJSON(inputs.plan || needs.prepare.outputs.plan).apps.admin.check
+    uses: ./.github/workflows/_app.yml
+    with:
+      app: admin
+      plan: ${{ inputs.plan || needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  qualification:
+    needs: [prepare, tasks]
+    if: inputs.plan == ''
+    uses: ./.github/workflows/_qualify_check.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}

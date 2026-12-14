@@ -2,19 +2,108 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-const apps = ['admin', 'guardian', 'teacher']
+const nativeApps = ['guardian', 'teacher']
+const apps = ['admin', ...nativeApps]
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
-export function affected(paths) {
-  if (!paths?.length) return apps
-  const selected = new Set()
-  for (const file of paths) {
-    if (/^(docs\/|[^/]+\.md$|apps\/[^/]+\/[^/]+\.md$)/.test(file)) continue
-    const app = /^apps\/(admin|guardian|teacher)\//.exec(file)?.[1]
-    if (!app) return apps
-    selected.add(app)
+// Keep the gate output bounded even for large PRs. Combine changes by union,
+// including both sides of a rename. Only recognized paths can narrow coverage.
+export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}) {
+  const tasks = Object.fromEntries(apps.map(name => [name, new Set()]))
+  let common = false, api = false
+  const add = (name, ...jobs) => jobs.forEach(job => tasks[name].add(job))
+  function runtime(name, native = true) {
+    add(name, 'verify', 'integration')
+    if (name === 'admin') add(name, 'web')
+    else {
+      add(name, 'android')
+      if (native || target === 'production') add(name, 'ios')
+    }
   }
-  return [...selected].sort()
+  function full() {
+    common = api = true
+    for (const name of apps) runtime(name)
+  }
+  if (app) {
+    if (!apps.includes(app) || mode !== 'pr') throw Error('Invalid manual application')
+    runtime(app)
+  } else if (!paths?.length) full()
+  else for (const path of paths) {
+    if (/^(docs\/|spec\/levit\/|store-screenshots\/|[^/]+\.md$|android-signing\/README\.md$|(?:apps|packages|tooling)\/[^/]+\/(?:docs\/|[^/]+\.md$))/.test(path)) continue
+    const workflow = /^\.github\/workflows\/([a-z_]+)\.yml$/.exec(path)?.[1]
+    const match = /^apps\/(admin|guardian|teacher)\/(.+)$/s.exec(path)
+    if (match) {
+      const [, name, file] = match
+      if (/^(test\/integration\/|integration_test\/|test_driver\/)/.test(file)) add(name, 'integration')
+      else if (/^(test\/|analysis_options\.yaml$)/.test(file)) add(name, 'verify')
+      else if (name === 'admin' && /^(web\/|tool\/|package(-lock)?\.json|cloudflare\.config\.ts)/.test(file)) add(name, 'web')
+      else if (name !== 'admin' && /^(android|ios)\//.test(file)) add(name, file.split('/')[0])
+      else {
+        const portable = /^(lib|assets)\//.test(file)
+        const bridge = /firebase|push|platform|native|plugin|channel|notification|permission|storage|camera|file_picker/i.test(file)
+        runtime(name, !portable || bridge)
+      }
+    } else if (/^tooling\/(apple|repo)\/test\/|^packages\/[^/]+\/test\/|^\.github\/scripts\/[^/]+\.test\.mjs$/.test(path)) {
+      common = true
+    } else if (path.startsWith('tooling/apple/') || path.startsWith('.github/actions/upload-ios/') ||
+        ['_build_ios', '_upload_testflight', '_submit_app_review'].includes(workflow)) {
+      common = true
+      for (const name of nativeApps) add(name, 'ios')
+    } else if (path.startsWith('android-signing/') || /^tooling\/repo\/lib\/src\/(android|play)\.dart$/.test(path) ||
+        ['_build_android', '_publish_play'].includes(workflow)) {
+      common = true
+      for (const name of nativeApps) add(name, 'android')
+    } else if (['_build_web', '_test_web_release', '_deploy_cloudflare'].includes(workflow)) {
+      common = true
+      add('admin', 'web')
+    } else if (/^tooling\/integration_tests\//.test(path)) {
+      common = api = true
+      if (/\/(features|scenarios)\.json$/.test(path)) {
+        for (const name of apps) add(name, 'verify', 'integration')
+      } else if (!path.startsWith('tooling/integration_tests/test/')) {
+        for (const name of apps) add(name, 'integration')
+      }
+    } else if (path === 'tooling/flutter_integration/route_inventory.dart') {
+      for (const name of apps) add(name, 'verify')
+    } else if (path === 'tooling/flutter_integration/levit_fixtures.dart') {
+      for (const name of nativeApps) add(name, 'verify', 'integration')
+    } else if (apps.includes(workflow)) {
+      common = true
+      runtime(workflow)
+    } else if (['_integration_app', '_integration_api', '_prepare_rust'].includes(workflow) ||
+        path === 'tooling/repo/lib/src/rust_worker.dart') {
+      common = true
+      if (workflow !== '_integration_app') api = true
+      if (workflow !== '_integration_api') {
+        for (const name of apps) add(name, 'integration')
+      }
+    } else if (['_quality_common', '_unit_common', '_quality_app', '_unit_app'].includes(workflow)) {
+      common = true
+      if (workflow.endsWith('_app')) {
+        for (const name of apps) add(name, 'verify')
+      }
+    } else {
+      full()
+      break
+    }
+  }
+  const selected = apps.filter(name => tasks[name].size)
+  if (mode === 'branch') {
+    api = false
+    for (const name of selected) tasks[name] = new Set(['verify'])
+  }
+  return {
+    selected, common, api, docs: !common && !selected.length,
+    tasks: Object.fromEntries(selected.map(name => [name, [...tasks[name]].sort()])),
+  }
+}
+
+export function changedPaths(base, source, cwd = process.cwd()) {
+  if (!/^[a-f0-9]{40}$/.test(base) || /^0+$/.test(base)) return
+  try {
+    return execFileSync('git', ['diff', '--no-renames', '--name-only', '-z', base, source, '--'],
+      { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).split('\0').filter(Boolean)
+  } catch { /* Missing history must expand coverage. */ }
 }
 
 export function validateTarget(mode, target, ref, sha, source, event) {
@@ -49,21 +138,15 @@ async function gate(env) {
   const { MODE: mode, TARGET: target } = env
   const source = git('rev-parse', 'HEAD')
   validateTarget(mode, target, env.GITHUB_REF, env.GITHUB_SHA, source, env.GITHUB_EVENT_NAME)
-  let paths
-  if (mode !== 'pr' && /^[a-f0-9]{40}$/.test(env.BASE_SHA)) {
-    try {
-      paths = git('diff', '--name-only', '--no-renames', '-z', env.BASE_SHA, source, '--').split('\0').filter(Boolean)
-    } catch { /* Missing history must expand coverage. */ }
-  }
-  const selected = affected(paths)
-  const docs = mode === 'branch' && !selected.length
+  const selection = impact(changedPaths(env.BASE_SHA, source), { mode, target, app: env.APP })
+  const { selected, docs } = selection
   const match = mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch'
   const ref = match ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME) :
     (env.BACKEND_REF || (target === 'production' ? 'main' : 'staging'))
   const backend = docs ? '' : await rustRevision(ref, match, env.BACKEND_CHECKOUT_TOKEN)
-  const ctx = { mode, target, source, backend, selected, docs, run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT }
+  const ctx = { mode, target, source, backend, ...selection, run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT }
   appendFileSync(env.GITHUB_OUTPUT, 'ctx=' + JSON.stringify(ctx) + '\n')
   appendFileSync(env.GITHUB_STEP_SUMMARY, 'Mode `' + mode + '` • target `' + target + '` • affected ' +
-    (selected.join(', ') || 'documentation only') + '\n\nMobile `' + source + '`, Rust `' + backend + '`\n')
+    (selected.join(', ') || (docs ? 'documentation only' : 'shared checks only')) + '\n\nMobile `' + source + '`, Rust `' + backend + '`\n')
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await gate(process.env)

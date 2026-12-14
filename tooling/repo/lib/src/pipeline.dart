@@ -308,7 +308,7 @@ Future<void> finalize(String target) async {
     'webDigest': ?web,
     'checks': {
       'verification': true,
-      'integration': plan['context']['mode'] != 'branch',
+      'integration': required.any((stage) => stage.startsWith('integration_')),
     },
     'artifacts': artifacts,
   });

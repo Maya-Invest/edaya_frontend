@@ -17,7 +17,16 @@ void main() {
     List<String> selected = const [],
     List<String> changed = const [],
   }) => planFor(
-    {'mode': 'release', 'selected': selected},
+    {
+      'mode': 'release',
+      'selected': selected,
+      'tasks': {
+        for (final app in selected)
+          app: ['verify', 'integration', ...destinations[app]!],
+      },
+      'common': selected.isNotEmpty,
+      'api': selected.isNotEmpty,
+    },
     hashes,
     {...previous}..removeWhere((k, v) => changed.contains(k)),
   );
@@ -72,32 +81,78 @@ void main() {
       expect(release()['apps']['admin']['check'], false);
     },
   );
-  test('PR verifies every task, branch verifies just affected apps', () {
-    final context = {
-      'mode': 'pr',
+  Json check(List<String> tasks, {String mode = 'pr'}) => planFor(
+    {
+      'mode': mode,
       'selected': ['teacher'],
-    };
-    final pr = planFor(context, hashes, {});
+      'tasks': {'teacher': tasks},
+      'common': false,
+      'api': false,
+    },
+    hashes,
+    {},
+  );
+  test('PR evidence matches only the affected app and platforms', () {
+    final pr = check(['verify', 'integration', 'android']);
     expect(pr['reserve'], false);
-    expect(
-      requiredStages(pr, 'all'),
-      containsAll([
-        'ios_guardian',
-        'android_teacher',
-        'test_web',
-        'integration_admin',
-        'quality_admin',
-      ]),
-    );
-    pr['apps']['teacher']['check'] = false;
-    expect(() => requiredStages(pr, 'all'), throwsStateError);
-    final branch = planFor({...context, 'mode': 'branch'}, hashes, {});
-    expect(requiredStages(branch, 'all'), [
-      'quality_common',
-      'unit_common',
+    expect(pr['rust'], true);
+    expect(requiredStages(pr, 'all'), [
       'quality_teacher',
       'unit_teacher',
+      'integration_teacher_v2',
+      'android_teacher',
     ]);
+    pr['apps']['teacher']['check'] = false;
+    expect(() => requiredStages(pr, 'all'), throwsStateError);
+    final ios = check(['ios']);
+    expect(ios['rust'], false);
+    expect(requiredStages(ios, 'all'), ['ios_teacher']);
+    ios['apps']['teacher']['build']['ios'] = false;
+    expect(() => requiredStages(ios, 'all'), throwsStateError);
+    expect(requiredStages(check(['integration']), 'all'), [
+      'integration_teacher_v2',
+    ]);
+  });
+  test('branch and unit-only PRs omit fixtures and platform builds', () {
+    for (final plan in [
+      check(['verify']),
+      check(['verify', 'integration', 'ios'], mode: 'branch'),
+    ]) {
+      expect(plan['rust'], false);
+      expect(requiredStages(plan, 'all'), ['quality_teacher', 'unit_teacher']);
+    }
+  });
+  test('shared tests can run without any app or Rust fixture', () {
+    final plan = planFor(
+      {
+        'mode': 'pr',
+        'common': true,
+        'api': false,
+        'selected': [],
+        'tasks': <String, dynamic>{},
+      },
+      hashes,
+      {},
+    );
+    expect(plan['rust'], false);
+    expect(requiredStages(plan, 'all'), ['quality_common', 'unit_common']);
+  });
+  test('test-only release push does not redeploy the live Worker', () {
+    final plan = planFor(
+      {
+        'mode': 'release',
+        'common': false,
+        'api': false,
+        'selected': ['admin'],
+        'tasks': {
+          'admin': ['verify'],
+        },
+      },
+      hashes,
+      previous,
+    );
+    expect(plan['rust'], false);
+    expect(requiredStages(plan, 'admin'), ['quality_admin', 'unit_admin']);
   });
   test(
     'test changes and unrelated platform files do not affect native outputs',
