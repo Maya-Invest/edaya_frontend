@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r051](live.md#audit-r051)
+
 Search, create, edit, delete, grant templates and binding impact preview. Separate a preview from effective authority.
 
 **Requires** [S001](access-and-workspace.md#s001) App shell
@@ -47,6 +49,8 @@ Search, create, edit, delete, grant templates and binding impact preview. Separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r051d](live.md#audit-r051d)
+
 Read one profile, inspect mixed scopes, check affected assignments and return to the same search.
 
 **Requires** [R051](staff-and-access.md#r051) `/configuration/permission-profiles`
@@ -74,6 +78,8 @@ Read one profile, inspect mixed scopes, check affected assignments and return to
 **Verified** · Page · [Evidence](evidence/R097.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r097](live.md#audit-r097)
 
 Search, sort, filter, load more, invite, create and recover partially created accounts.
 
@@ -109,6 +115,8 @@ Search, sort, filter, load more, invite, create and recover partially created ac
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r101](live.md#audit-r101)
+
 Personal and employment information, descriptive role, edit, invitation status and protected fields.
 
 **Requires** [R097](staff-and-access.md#r097) `/school/staff`
@@ -139,6 +147,8 @@ Personal and employment information, descriptive role, edit, invitation status a
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r098](live.md#audit-r098)
+
 Keep query keys and select the staff profile for a bare staff ID.
 
 **Requires** [R101](staff-and-access.md#r101) `/school/staff/[id]/profile`
@@ -164,6 +174,8 @@ Keep query keys and select the staff profile for a bare staff ID.
 **Verified** · Tab · [Evidence](evidence/R100.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r100](live.md#audit-r100)
 
 Profile binding, manual assignments, resource selections, impact, effective access and eligible reorder with boundaries and rollback.
 
@@ -197,6 +209,8 @@ Profile binding, manual assignments, resource selections, impact, effective acce
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r099](live.md#audit-r099)
+
 Move to Permissions with the original query, or to Staff when the ID is absent.
 
 **Requires** [R100](staff-and-access.md#r100) `/school/staff/[id]/permissions` · [R097](staff-and-access.md#r097) `/school/staff`
@@ -223,6 +237,8 @@ Move to Permissions with the original query, or to Staff when the ID is absent.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r055](live.md#audit-r055)
+
 Move to the Staff directory with the source search parameters.
 
 **Requires** [R097](staff-and-access.md#r097) `/school/staff`
@@ -244,6 +260,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Redirect · [Evidence](evidence/R055D.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r055d](live.md#audit-r055d)
 
 Retain staff identity and query through the canonical default tab.
 
@@ -269,6 +287,8 @@ Retain staff identity and query through the canonical default tab.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r053](live.md#audit-r053)
+
 Open the Staff directory. Keep the obsolete role matrix unavailable.
 
 **Requires** [R097](staff-and-access.md#r097) `/school/staff`
@@ -290,6 +310,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Redirect · [Evidence](evidence/R053D.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r053d](live.md#audit-r053d)
 
 Verify that the supplied value is treated as a staff ID by the loader. Check profile versus Permissions landing against the contract.
 
@@ -314,6 +336,8 @@ Verify that the supplied value is treated as a staff ID by the loader. Check pro
 **Verified** · Tab · [Evidence](evidence/R059.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [class-access](live.md#class-access)
 
 Class-level staff bindings, permissions and independent add or remove outcomes for the selected year.
 
@@ -349,6 +373,8 @@ Class-level staff bindings, permissions and independent add or remove outcomes f
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r036](live.md#audit-r036)
+
 Test empty, record, profile and assignments tails. Preserve filters and identifiers through the structure redirect.
 
 **Requires** [R057](academic-structure.md#r057) `/configuration/structure/classes` · [R058](academic-structure.md#r058) `/configuration/structure/classes/[id]` · [R059](staff-and-access.md#r059) `/configuration/structure/classes/[id]/assignments` · [R060](academic-structure.md#r060) `/configuration/structure/classes/[id]/profile`
@@ -372,6 +398,8 @@ Test empty, record, profile and assignments tails. Preserve filters and identifi
 **Verified** · Page · [Evidence](evidence/R082.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [support](live.md#support) · [ownership](live.md#ownership)
 
 Owner and school access controls, restricted actions, confirmation and fresh grants. Distinguish Support and platform roles.
 

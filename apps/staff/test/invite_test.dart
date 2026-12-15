@@ -27,6 +27,10 @@ class Fixture {
   final completions = <Json>[];
   final tokens = <String>[];
   Completer<void>? hold;
+  late final SettingsController settings;
+  final requestedLanguages = <String>[];
+  final termsDelays = <String, Completer<void>>{};
+  bool termsUnavailable = false;
   bool registerTerms = false;
   bool enroll = false;
   bool failTerms = false;
@@ -75,6 +79,10 @@ class Fixture {
             if (enroll) 'recoveryCodes': ['fixture-code'],
           });
         case '/auth/edaya/terms':
+          final locale = request.url.queryParameters['locale']!;
+          requestedLanguages.add(locale);
+          await termsDelays[locale]?.future;
+          if (termsUnavailable) return reply({}, 503);
           return reply({
             'enforced': registerTerms,
             'document': registerTerms
@@ -104,7 +112,7 @@ class Fixture {
   Future<InviteController> mount({String address = path}) async {
     final scope = LevitTestScope();
     addTearDown(scope.close);
-    final settings = scope.put(SettingsController.new);
+    settings = scope.put(SettingsController.new);
     final session = scope.put(() => StaffSession(auth()));
     final controller = scope.put(
       () => InviteController(
@@ -188,6 +196,41 @@ void main() {
       expect(f.completions, isEmpty);
     },
   );
+  test(
+    'a late terms document never replaces the selected language or its consent',
+    () async {
+      final f = Fixture()
+        ..action = 'register'
+        ..registerTerms = true
+        ..termsDelays['fr'] = Completer<void>();
+      final c = await f.mount();
+      expect(c.terms.isLoading, isTrue);
+      c.confirm(true);
+      f.settings.selectLanguage('en');
+      await Future<void>.delayed(Duration.zero);
+      expect(c.terms.valueOrNull?.document?.locale, 'en');
+      c.agree(true);
+      expect(c.canSubmit, isTrue);
+      f.termsDelays.remove('fr')!.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.terms.valueOrNull?.document?.locale, 'en');
+      expect(c.canSubmit, isTrue);
+      f.termsUnavailable = true;
+      f.settings.selectLanguage('fr');
+      await Future<void>.delayed(Duration.zero);
+      expect(c.agreed, isFalse);
+      expect(c.terms, isA<LxError<AuthTerms>>());
+      expect(c.canSubmit, isFalse);
+      f.termsUnavailable = false;
+      await c.loadTerms();
+      expect(c.terms.valueOrNull?.document?.locale, 'fr');
+      expect(c.canSubmit, isFalse);
+      c.agree(true);
+      expect(c.canSubmit, isTrue);
+      expect(f.requestedLanguages, ['fr', 'en', 'fr', 'fr']);
+    },
+  );
+
   test(
     'registration gates versioned terms and keeps the same request through enrollment',
     () async {

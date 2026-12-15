@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r078](live.md#audit-r078)
+
 Categories, creation, exact currency, installments, percentages and due dates.
 
 **Requires** [R035](school-and-reference-data.md#r035) `/configuration/academic` · [R060](academic-structure.md#r060) `/configuration/structure/classes/[id]/profile`
@@ -48,6 +50,8 @@ Categories, creation, exact currency, installments, percentages and due dates.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [fee-retry](live.md#fee-retry)
+
 Edit, archive, activate, assign to eligible pupils and recover failed billing with no duplicate charge.
 
 **Requires** [R078](fees-and-payments.md#r078) `/finance/fees` · [R106](guardians-and-students.md#r106) `/school/students/[id]/enrollments`
@@ -77,6 +81,8 @@ Edit, archive, activate, assign to eligible pupils and recover failed billing wi
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r073](live.md#audit-r073)
+
 The loader opens Fees. Reconcile the older QA reference to Billing against the actual redirect.
 
 **Requires** [R078](fees-and-payments.md#r078) `/finance/fees`
@@ -100,6 +106,8 @@ The loader opens Fees. Reconcile the older QA reference to Billing against the a
 **Verified** · Page · [Evidence](evidence/R074.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r074](live.md#audit-r074)
 
 Student and class filters, balances, paging, assignment and refresh after a new charge.
 
@@ -136,6 +144,8 @@ Student and class filters, balances, paging, assignment and refresh after a new 
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r075](live.md#audit-r075)
+
 Amounts, debt, payment, allocation, waiver, adjustment and cancellation. Reconcile uncertain results before retrying.
 
 **Requires** [R074](fees-and-payments.md#r074) `/finance/billing`
@@ -168,6 +178,8 @@ Amounts, debt, payment, allocation, waiver, adjustment and cancellation. Reconci
 **Verified** · Page · [Evidence](evidence/R080.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r080](live.md#audit-r080)
 
 Search and filter payments, register, reverse, refund and retain receipt, currency and idempotency context.
 
@@ -208,6 +220,8 @@ Search and filter payments, register, reverse, refund and retain receipt, curren
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r077](live.md#audit-r077)
+
 Allocate and unallocate against a charge, check remaining balances, and preserve drawer state.
 
 **Requires** [R075](fees-and-payments.md#r075) `/finance/billing/[id]` · [R080](fees-and-payments.md#r080) `/finance/payment`
@@ -236,6 +250,8 @@ Allocate and unallocate against a charge, check remaining balances, and preserve
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r076](live.md#audit-r076)
+
 Ordered ledger events, reasons, version and permission-sensitive details for the same charge.
 
 **Requires** [R075](fees-and-payments.md#r075) `/finance/billing/[id]` · [R080](fees-and-payments.md#r080) `/finance/payment`
@@ -263,6 +279,8 @@ Ordered ledger events, reasons, version and permission-sensitive details for the
 **Verified** · Tab · [Evidence](evidence/R107.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r107](live.md#audit-r107)
 
 Pupil obligations, transactions, receipts and exact balances. Distinguish unknown, forbidden and zero.
 
@@ -293,6 +311,8 @@ Pupil obligations, transactions, receipts and exact balances. Distinguish unknow
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r018](live.md#audit-r018)
+
 Enforce class and pupil scope for the same charges, balances, receipts and actions.
 
 **Requires** [R021](guardians-and-students.md#r021) `/classes/[classId]/students/[id]/profile` · [R107](fees-and-payments.md#r107) `/school/students/[id]/finances`
@@ -322,6 +342,8 @@ Enforce class and pupil scope for the same charges, balances, receipts and actio
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r070](live.md#audit-r070)
+
 Authorized discrepancies, filters, reconciliation results and explicit corrective actions with safe retry.
 
 **Requires** [R077](fees-and-payments.md#r077) `/finance/billing/[id]/payments` · [R076](fees-and-payments.md#r076) `/finance/billing/[id]/history`
@@ -348,6 +370,8 @@ Authorized discrepancies, filters, reconciliation results and explicit correctiv
 **Verified** · Redirect · [Evidence](evidence/R081.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r081](live.md#audit-r081)
 
 Redirect to finance checks under Tools with the entire query.
 

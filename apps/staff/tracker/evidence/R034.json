@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "After the redirect, owner opened profile and dismissed it via Escape."
-  }
+  },
+  "seededChecks": ["audit-r034"]
 }

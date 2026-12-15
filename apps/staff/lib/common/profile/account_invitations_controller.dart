@@ -97,7 +97,7 @@ class AccountInvitationsController extends ReadController<Invitations> {
   }
 
   @override
-  Future<Invitations> read() async {
+  Future<Invitations> read(LevitTaskContext task) async {
     final rows = await work.client.accountInvitations.listAll({
       'kind': kind,
       'targetId': id,

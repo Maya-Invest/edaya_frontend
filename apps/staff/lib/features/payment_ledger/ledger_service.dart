@@ -32,14 +32,14 @@ class LedgerService {
     Json query, {
     int offset = 0,
     int limit = 50,
+    Future<void>? abortTrigger,
   }) async {
     if (!readable) throw ApiError(403, null);
-    final response = await client.runQuery('get-finance-payments-page', {
-      ...query,
-      ...fees.context,
-      'offset': offset,
-      'limit': limit,
-    });
+    final response = await client.runQueryWithAbort(
+      'get-finance-payments-page',
+      {...query, ...fees.context, 'offset': offset, 'limit': limit},
+      abortTrigger: abortTrigger,
+    );
     final list = rows(response['rows']);
     final total = response['total'] as int;
     final ids = <String>{};
@@ -78,15 +78,24 @@ class LedgerService {
       row['kind'] == 'receipt' &&
       row['status'] == 'recorded' &&
       billing.scoped('PAYMENT_REVERSE', row);
-  Future<ReversalData> reversal(String id, bool Function() active) async {
+  Future<ReversalData> reversal(
+    String id,
+    bool Function() active, {
+    Future<void>? abortTrigger,
+  }) async {
     if (id.isEmpty || !work.can('PAYMENT_REVERSE')) throw ApiError(403, null);
-    final payment = (await page({'paymentId': id}, limit: 1)).rows.firstOrNull;
+    final payment = (await page(
+      {'paymentId': id},
+      limit: 1,
+      abortTrigger: abortTrigger,
+    )).rows.firstOrNull;
     if (payment == null) throw ApiError(404, null);
     if (!active() || !canReverse(payment)) throw ApiError(403, null);
-    final summary = await client.runQuery('get-student-finance-summary', {
-      'studentId': payment['studentId'],
-      'academicYearId': work.yearId,
-    });
+    final summary = await client.runQueryWithAbort(
+      'get-student-finance-summary',
+      {'studentId': payment['studentId'], 'academicYearId': work.yearId},
+      abortTrigger: abortTrigger,
+    );
     for (final key in [
       'studentId',
       'academicYearId',
@@ -100,7 +109,10 @@ class LedgerService {
     final available = summary['available']['amount'] as int;
     final applied = <Json>[];
     if (active() && payment['hasActiveAllocations'] == true) {
-      final history = await billing.history(payment);
+      final history = await billing.history(
+        payment,
+        abortTrigger: abortTrigger,
+      );
       applied.addAll(billing.settled(history, paymentId: id));
     }
     return (payment: payment, available: available, active: applied);
@@ -123,7 +135,11 @@ class LedgerService {
     }
   }
 
-  Future<List<Json>> students(bool refund, bool Function() active) async {
+  Future<List<Json>> students(
+    bool refund,
+    bool Function() active, {
+    Future<void>? abortTrigger,
+  }) async {
     final permission = refund ? 'PAYMENT_REVERSE' : 'PAYMENT_RECORD';
     if (!readable || !work.can(permission)) throw ApiError(403, null);
     final directory = <String, Json>{};
@@ -133,7 +149,7 @@ class LedgerService {
           'sort': 'name',
           'offset': directory.length,
           'limit': 100,
-        });
+        }, abortTrigger: abortTrigger);
         final part = rows(result['rows']);
         for (final row in part) {
           final id = row['id'] as String;

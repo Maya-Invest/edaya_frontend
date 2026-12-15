@@ -33,5 +33,6 @@
     "otherSourceActions": "Thirty student entries support scored, absent and exempt designations, changed counts, mark validation, local saves and recorded states. Related profiles maintain back history. The preview also includes four viewport presets, local edits, two confirmation outcomes, attendance, delayed forms, keyboard hints, nine read states and brand samples. Sample edits disappear on scope exit."
   },
   "scenarios": {},
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["audit-r123"]
 }

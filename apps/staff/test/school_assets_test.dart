@@ -240,6 +240,63 @@ void main() {
       expect(f.calls, isEmpty);
     },
   );
+  testWidgets(
+    'a scoped preview retries once and hides bytes on workspace change',
+    (tester) async {
+      final f = _Fixture()..url = 'https://invalid.test/image';
+      f.school.remove('stampAttachmentId');
+      final lifecycle = LevitScopeLifecycleController();
+      await tester.pumpWidget(
+        LScope(
+          lifecycle: lifecycle,
+          configure: (scope) {
+            scope.put<StaffSession>(() => f.session = _Session(f.auth, f.work));
+          },
+          child: MaterialApp(
+            theme: edayaWebTheme(dark: false),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: SchoolAssets(
+                  work: f.work,
+                  school: f.school,
+                  editing: true,
+                  save: f.save,
+                  refresh: f.refresh,
+                  onBusy: f.busy.add,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final retry = find.byTooltip('Retry preview');
+      final preview = tester
+          .element(retry)
+          .levit
+          .find<AssetPreviewController>();
+      expect(f.calls, hasLength(1));
+      expect(f.transfers, isEmpty);
+      f.url = '${_Fixture.origin}/core/files/memory/link';
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(find.byType(Image), findsOneWidget);
+      expect(preview.image, orderedEquals(f.file!.bytes));
+      expect(f.calls, hasLength(2));
+      expect(f.transfers, hasLength(1));
+      f.session.active = null;
+      expect(preview.image, isNull);
+      preview.load();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await closeScopeLifecycleInTest(
+        lifecycle,
+        pump: tester.pump,
+        runAsync: tester.runAsync,
+      );
+      expect(preview.isDisposed, isTrue);
+      expect(f.calls, hasLength(2));
+    },
+  );
   test(
     'only present branding assets can be published, removal needs confirmation',
     () async {

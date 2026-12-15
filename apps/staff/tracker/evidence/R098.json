@@ -40,5 +40,6 @@
     "create": "The canonical staff route receives create without rendering a legacy form.",
     "delete": "The canonical profile verifies management and protected member checks before showing deletion.",
     "edit-profile": "The redirect test preserves edit-profile and the original search term."
-  }
+  },
+  "seededChecks": ["audit-r098"]
 }

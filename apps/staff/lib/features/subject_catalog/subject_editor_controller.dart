@@ -174,7 +174,7 @@ class SubjectEditorController extends ReadController<EditorOptions> {
   }
 
   @override
-  Future<EditorOptions> read() async {
+  Future<EditorOptions> read(LevitTaskContext task) async {
     if (!creating && !editing) {
       return (
         disciplines: const <CatalogEntry>[],

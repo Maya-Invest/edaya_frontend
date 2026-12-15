@@ -58,5 +58,6 @@
     "report-comments": "Direct report-comments with a colon-separated subject ID cleared only that section and included the original version. Published snapshots display static text.",
     "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
     "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
-  }
+  },
+  "seededChecks": ["reports"]
 }

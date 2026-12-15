@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Opened Mon profil from the canonical page after redirect. Escape preserved q=test. See .ci-evidence/staff/R046/flutter-account.png."
-  }
+  },
+  "seededChecks": ["audit-r046"]
 }

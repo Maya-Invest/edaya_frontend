@@ -143,7 +143,7 @@ class GradeLevelsController extends ReadController<LevelCatalog>
   }
 
   @override
-  Future<LevelCatalog> read() async {
+  Future<LevelCatalog> read(LevitTaskContext task) async {
     final query = {'schoolId': work.schoolId};
     final results = await Future.wait([
       work.client.gradeLevels.listAll(query),

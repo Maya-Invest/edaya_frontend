@@ -116,17 +116,20 @@ class ChargeController extends ReadController<ChargeData> {
   }
 
   @override
-  Future<ChargeData> read() async {
+  Future<ChargeData> read(LevitTaskContext task) async {
     final row = await service.detail(id);
+    task.throwIfCancelled();
     if (!active) throw StateError('Stale charge');
     final enrollment = await service.enrollment(row);
+    task.throwIfCancelled();
     if (!active) throw StateError('Stale charge');
     final open =
         row['remaining'] > 0 ||
-        (await service.page({
-              'studentId': row['studentId'],
-              'due': 'outstanding',
-            }, limit: 1)).total >
+        (await service.page(
+              {'studentId': row['studentId'], 'due': 'outstanding'},
+              limit: 1,
+              abortTrigger: task.cancelled,
+            )).total >
             0;
     return (charge: row, accepted: enrollment, open: open);
   }

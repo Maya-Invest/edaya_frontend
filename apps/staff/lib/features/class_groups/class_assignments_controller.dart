@@ -122,7 +122,7 @@ class ClassAssignmentsController extends ReadController<ClassAssignmentData> {
   }
 
   @override
-  Future<ClassAssignmentData> read() async {
+  Future<ClassAssignmentData> read(LevitTaskContext task) async {
     final api = work.client;
     final (records, members) = await (
       api.staffAssignments.listAll({
@@ -171,6 +171,7 @@ class ClassAssignmentsController extends ReadController<ClassAssignmentData> {
           permissions.add(row['permission']);
         }
       }
+      task.throwIfCancelled();
       if (canLoad) {
         _member.value = target?['staffId'];
         responsibility.text = target?['responsibility'] ?? '';

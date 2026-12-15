@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
@@ -23,7 +24,7 @@ class SessionAttendanceController extends ReadController<String> {
       !shell.route.denied &&
       shell.router.address.path.endsWith('/attendance');
   @override
-  Future<String> read() async {
+  Future<String> read(LevitTaskContext task) async {
     if (!active) {
       throw ApiError(403, null);
     }
@@ -48,6 +49,7 @@ class SessionAttendanceController extends ReadController<String> {
         cls['id'] != group) {
       throw ApiError(403, null);
     }
+    task.throwIfCancelled();
     _grade = cls['gradeLevelId'];
     if (!writer.readable(group)) throw ApiError(403, null);
     return cls['attendanceMode'] as String;

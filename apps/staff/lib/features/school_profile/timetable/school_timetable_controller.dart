@@ -69,7 +69,6 @@ class SchoolTimetableController extends LevitController with LevitTasksMixin {
 
   bool get current =>
       !isClosed &&
-      !isClosing &&
       scope?.isClosing != true &&
       identical(session.work, work) &&
       session.account?.id == work.account.id &&

@@ -29,7 +29,7 @@
     "visualImprovement": "Single vertical page with one subject, no duplicated chapter names, one entry per lesson. Date action opens authorized lesson review.",
     "impeccable": "Inspected at 360px and desktop. Bounded log entries and term picker with ordinary text for notes. Empty export prerequisites explained.",
     "emil": "Inline picker and independent retry, immediate lesson navigation with no layered popup.",
-    "behaviorAndAccessParity": "Rust get-class-logbook 200. The note saved in the lesson appeared in the correct subject. Tests cover foreign class exclusion and chapter title de-duplication. Period-specific export uses scoped request payload with no live document issuance.",
+    "behaviorAndAccessParity": "Rust get-class-logbook 200. The note saved in the lesson appeared in the correct subject. Tests cover foreign class exclusion and chapter title de-duplication. Rust issued the period-specific logbook export. Its authenticated download contained PDF data.",
     "otherSourceActions": "Live View lesson opened the exact session, with explicit validation review followed by Cancel. R033 handles edits and corrections."
   },
   "scenarios": {
@@ -41,5 +41,6 @@
     "delete": "Legacy class deletion is rejected by Rust. The page explains catalog ownership and offers confirmed class withdrawal with revision checks.",
     "edit-subject": "The shared grade editor handles subject changes. Catalog controller tests confirm return to teaching after cancel or save.",
     "subject-roster": "Authorized optional offering, active student picker, revision-based annual selection and no foreign subject operations verified in teaching_roster_test.dart. Shared enrollment suite covers mixed choices and period behavior."
-  }
+  },
+  "seededChecks": ["lesson"]
 }

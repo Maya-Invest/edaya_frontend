@@ -45,5 +45,6 @@
     "edit-level": "Catalog logbook clears overlay and task keys before progression. See R066 for edit-level.",
     "edit-subject": "Catalog logbook clears overlay and task keys before progression. See R066 for edit-subject.",
     "level-grading": "Catalog logbook clears overlay and task keys before progression. See R066 for level-grading."
-  }
+  },
+  "seededChecks": ["audit-r065"]
 }

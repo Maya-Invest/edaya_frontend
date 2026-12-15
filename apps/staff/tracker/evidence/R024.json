@@ -41,5 +41,6 @@
   },
   "modalActions": {
     "account-profile": "The account shortcut opens with the Change photo action. See flutter-account.png."
-  }
+  },
+  "seededChecks": ["lesson"]
 }

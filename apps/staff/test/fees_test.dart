@@ -294,8 +294,12 @@ void main() {
       );
       expect(f.list.csv, hasLength(502));
       expect(f.list.limit, 50);
+      final next = find.text(f.list.matched[50].name, skipOffstage: false);
+      expect(next, findsNothing);
       f.list.more();
+      await tester.pump();
       expect(f.list.limit, 100);
+      expect(next, findsOneWidget);
       f.list.view(f.list.matched.first);
       await tester.pumpAndSettle();
       expect(f.list.item?.id, 'f1');

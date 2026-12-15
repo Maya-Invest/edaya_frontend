@@ -27,7 +27,8 @@ class LedgerController extends ReadController<LedgerPageData>
   bool get canLoad => service.readable;
   bool get active => current && canLoad && uri.path == '/finance/payment';
   @override
-  Future<LedgerPageData> read() => service.page(query);
+  Future<LedgerPageData> read(LevitTaskContext task) =>
+      service.page(query, abortTrigger: task.cancelled);
   late final search = own(TextEditingController(text: value('q')));
   late final scroll = own(ScrollController());
   final _open = LxVar(<String>{}, isSensitive: true);
@@ -250,7 +251,11 @@ class PayeeController extends ReadController<List<Json>> {
   bool get refund => mode == LedgerAction.refund;
   bool get active => current && list.action == mode && list.allowed(mode);
   @override
-  Future<List<Json>> read() => list.service.students(refund, () => active);
+  Future<List<Json>> read(LevitTaskContext task) =>
+      list.service.students(refund, () {
+        task.throwIfCancelled();
+        return active;
+      }, abortTrigger: task.cancelled);
   final _query = LxVar('', isSensitive: true);
   final _limit = LxVar(15);
   late final search = own(TextEditingController());
@@ -310,7 +315,11 @@ class ReverseController extends FinanceEditor<ReversalData> {
   @override
   Map<String, String> initial() => {'release': 'no'};
   @override
-  Future<ReversalData> read() => list.service.reversal(id, () => active);
+  Future<ReversalData> read(LevitTaskContext task) => list.service.reversal(
+    id,
+    () => !task.isCancelled && active,
+    abortTrigger: task.cancelled,
+  );
   bool get mayRelease =>
       data != null &&
       data!.active.isNotEmpty &&

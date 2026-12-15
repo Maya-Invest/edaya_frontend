@@ -62,11 +62,14 @@ class ChargeActionController extends FinanceEditor<List<Json>>
               rows(preview!['allocations']).isNotEmpty &&
               !checking);
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     if (!active) throw StateError('Inactive draft');
     if (applying) unawaited(check());
     if (!releasing) return [];
-    final history = await service.history(charge.charge);
+    final history = await service.history(
+      charge.charge,
+      abortTrigger: task.cancelled,
+    );
     return service.settled(history, chargeId: charge.id);
   }
 

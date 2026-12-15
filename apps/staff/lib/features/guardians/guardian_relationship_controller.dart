@@ -17,7 +17,6 @@ class GuardianRelationshipController extends LevitController
   final Json? link;
   late final _uri = profile.directory.shell.router.address;
   bool get active =>
-      !isClosing &&
       !isClosed &&
       profile.manage &&
       _uri == profile.directory.shell.router.address;

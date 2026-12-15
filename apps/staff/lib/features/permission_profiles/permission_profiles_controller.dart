@@ -37,7 +37,6 @@ class PermissionProfilesController extends ReadController<PermissionCatalog>
   @override
   bool get current =>
       super.current &&
-      !isClosing &&
       session.account?.id == work.account.id &&
       canLoad &&
       WorkspaceNavigation.resolve(uri)?.link ==
@@ -59,7 +58,7 @@ class PermissionProfilesController extends ReadController<PermissionCatalog>
   }
 
   @override
-  Future<PermissionCatalog> read() => api.load();
+  Future<PermissionCatalog> read(LevitTaskContext task) => api.load();
 
   List<PermissionProfile> get matches {
     final all = data?.profiles.values ?? const <PermissionProfile>[];

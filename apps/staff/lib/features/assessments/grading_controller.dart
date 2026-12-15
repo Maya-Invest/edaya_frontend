@@ -18,11 +18,14 @@ class GradingController extends ReadController<MarksReview> {
   bool get canLoad => detail.active && detail.tab == 'grading';
   bool get active => current && canLoad;
   @override
-  Future<MarksReview> read() async {
+  Future<MarksReview> read(LevitTaskContext task) =>
+      review(abortTrigger: task.cancelled);
+
+  Future<MarksReview> review({Future<void>? abortTrigger}) async {
     final value = MarksReview(
       await work.client.getAssessmentMarksReview({
         'assessmentId': detail.item.id,
-      }),
+      }, abortTrigger: abortTrigger),
     );
     if (value.id != detail.item.id ||
         value.assessment['classGroupId'] != page.group ||
@@ -246,7 +249,7 @@ class GradeEntryController extends LevitController {
   Future<bool> _check() async {
     final confirmed = _verification!;
     try {
-      final next = await owner.read();
+      final next = await owner.review();
       if (!active) return false;
       _verification = null;
       if (!next.follows(confirmed.before, confirmed.result)) {

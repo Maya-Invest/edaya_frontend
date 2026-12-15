@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -30,7 +31,9 @@ class StaffController extends DirectoryController with DirectoryActions {
     shell.router.open(query.address(changes: {'modal': 'create'}));
   }
 
-  void dismiss() => shell.router.replaceQuery(query.address(id:selected).replace(path:shell.router.address.path));
+  void dismiss() => shell.router.replaceQuery(
+    query.address(id: selected).replace(path: shell.router.address.path),
+  );
   void opened(String id) =>
       shell.router.replace(query.address(id: id).toString());
   void backToProfile() => shell.router.open(query.address(id: selected));
@@ -76,8 +79,12 @@ class StaffController extends DirectoryController with DirectoryActions {
   }
 
   @override
-  Future<DirectoryData> fetch(Json input) async {
-    final response = await work.client.getStaffDirectory(input);
+  Future<DirectoryData> fetch(Json input, LevitTaskContext task) async {
+    final response = await work.client.getStaffDirectory(
+      input,
+      abortTrigger: task.cancelled,
+    );
+    task.throwIfCancelled();
     final page = unpack(response, 'staff');
     final records = StaffRecords(work.schoolId, response);
     final people = page.records.map(records.member).toList();

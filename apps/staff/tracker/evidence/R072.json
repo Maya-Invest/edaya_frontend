@@ -42,5 +42,6 @@
   },
   "modalActions": {
     "account-profile": "Shared shell account modal opens in a bounded panel. Verified the account deep link from dashboard."
-  }
+  },
+  "seededChecks": ["dashboard"]
 }

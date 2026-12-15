@@ -75,7 +75,7 @@ class SchoolAdministrationController extends ReadController<AdminData> {
         body: body,
       );
   @override
-  Future<AdminData> read() async {
+  Future<AdminData> read(LevitTaskContext task) async {
     final selected = tab;
     final context = await request('support/context');
     if (context['schoolId'] != work.schoolId || !active || tab != selected) {
@@ -162,7 +162,6 @@ class AdminEditorController extends LevitController with LevitTasksMixin {
   AdminAction get action => target.action;
   bool get active =>
       !isClosed &&
-      !isClosing &&
       page.editing == target &&
       page.data == snapshot &&
       page.permits(action, target.row);

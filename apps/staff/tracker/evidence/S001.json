@@ -48,5 +48,6 @@
     "web.scenario.0194": "An educator requesting /finance/billing saw an explicit denied state and navigated back to Dashboard. No finance request. The older redirect expectation differs from current Svelte. flutter-educator-denied.png.",
     "web.scenario.0195": "Profile photo action was available to the principal and absent for the educator. Compared flutter-profile-direct.png with flutter-educator-profile.png. Nested page CRUD belongs to each route."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["years"]
 }

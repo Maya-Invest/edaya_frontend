@@ -71,7 +71,7 @@ class RegisterController extends ReadController<AttendanceCall> {
       !busy &&
       (creating ? complete : _changes.value.isNotEmpty && (!bulk || complete));
   @override
-  Future<AttendanceCall> read() async {
+  Future<AttendanceCall> read(LevitTaskContext task) async {
     if (!active) {
       throw ApiError(403, null);
     }
@@ -223,7 +223,7 @@ class AttendanceReviewController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final row = await work.client.attendance.get(record);
     if (!active ||
         row['schoolId'] != work.schoolId ||
@@ -232,6 +232,7 @@ class AttendanceReviewController extends ReadController<Json> {
         row['id'] != record) {
       throw ApiError(403, null);
     }
+    task.throwIfCancelled();
     reason.text = row['reason'] ?? '';
     notes.text = row['notes'] ?? '';
     return row;

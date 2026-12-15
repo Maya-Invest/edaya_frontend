@@ -59,10 +59,10 @@ class ChargeActivityController extends ReadController<ChargeActivityData> {
   }
 
   @override
-  Future<ChargeActivityData> read() async {
+  Future<ChargeActivityData> read(LevitTaskContext task) async {
     final history = charge['accountId'] == null
         ? <String, dynamic>{'payments': <Json>[], 'allocations': <Json>[]}
-        : await owner.service.history(charge);
+        : await owner.service.history(charge, abortTrigger: task.cancelled);
     final byId = {for (final p in rows(history['payments'])) p['id']: p};
     final effect = owner.service.settled(history, chargeId: owner.id);
     final live = effect.map((row) => row['id']).toSet();

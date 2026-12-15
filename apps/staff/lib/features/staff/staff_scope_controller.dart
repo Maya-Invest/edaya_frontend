@@ -38,7 +38,7 @@ class StaffScopeController extends LevitController with LevitTimeMixin {
   String? get grade => _grade.value;
   String? get group => _class.value;
   String? get subject => _subject.value;
-  bool get active => !isClosing && !isClosed && page.assign;
+  bool get active => !isClosed && page.assign;
   bool get loading => _loading.value;
   bool get failed => _failed.value;
   bool get more => _more.value;

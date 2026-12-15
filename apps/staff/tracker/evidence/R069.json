@@ -54,5 +54,6 @@
     "account-profile": "Opened My profile over execution, dismissed with Escape. The batch and execution query were preserved. R069/flutter-{profile,return}.png.",
     "generate-timetable": "Task under Tools with class selection, per-subject overrides, preferred slots, solver rules, school defaults, review and results. Two live runs for Trial Group followed by the timetable link.",
     "import": "Legacy modal and current resumable URL open an inline task. CSV upload, template, validation, row review, approval, interrupted execution, reports and reopening verified in Chromium."
-  }
+  },
+  "seededChecks": ["audit-r069"]
 }

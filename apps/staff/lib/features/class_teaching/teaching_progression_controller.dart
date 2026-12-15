@@ -46,7 +46,7 @@ class TeachingProgressionController
   int get ongoing =>
       data!.where((chapter) => chapter.status == 'in_progress').length;
   @override
-  Future<List<TaughtChapter>> read() async {
+  Future<List<TaughtChapter>> read(LevitTaskContext task) async {
     final (chapters, links) = await (
       work.client.subjectMatters.listAll({'subjectId': item.subjectId}),
       work.client.classSubjectMatters.listAll({'classSubjectId': item.id}),

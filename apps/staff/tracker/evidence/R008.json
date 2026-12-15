@@ -48,5 +48,6 @@
     "reject-correction": "R009 requires a reason and expected version.",
     "withdraw-correction": "R009 validates withdrawal separately from approval.",
     "submit-marks": "R009 explicit confirmation sends the two revisions and a stable request ID."
-  }
+  },
+  "seededChecks": ["grading"]
 }

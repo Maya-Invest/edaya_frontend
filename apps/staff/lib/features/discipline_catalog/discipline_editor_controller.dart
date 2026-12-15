@@ -19,11 +19,7 @@ class DisciplineEditorController extends LevitController with LevitTasksMixin {
   bool get deleting => target.task == DisciplineTask.delete;
   bool get creating => target.task == DisciplineTask.create;
   bool get current =>
-      !isClosed &&
-      !isClosing &&
-      page.here &&
-      page.manage &&
-      page.target == target;
+      !isClosed && page.here && page.manage && page.target == target;
   late final String _id = target.item?['id'] ?? 'disc-${newUuid()}';
   static const keys = [
     'name',
@@ -169,7 +165,7 @@ class DisciplineEditorController extends LevitController with LevitTasksMixin {
           unawaited(page.session.restore());
         }
       } finally {
-        if (!isClosed && !isClosing) _saving.value = false;
+        if (!isClosed) _saving.value = false;
       }
     }, metadata: privateTask);
   }

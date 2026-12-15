@@ -7,6 +7,7 @@ import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/services/table_preferences.dart';
 import 'package:edaya_staff/services/csv.dart';
 import 'directory_controller.dart';
+import '../controllers/latest_read.dart';
 import 'grid_fields.dart';
 
 /// Supply all data columns in display order. Name and View remain available
@@ -104,20 +105,24 @@ mixin DirectoryActions on DirectoryController {
       if (selected) {
         records.addAll(_checked.value ?? {});
       } else {
-        int offset = 0;
-        while (true) {
-          final page = await fetch(queryAtStart.request(offset));
-          if (!current || !work.can(kind.permission)) return;
-          final before = records.length;
-          for (final row in page.records) {
-            records[row['id']] = row;
+        final complete = await latestRead<bool>('export', (task) async {
+          int offset = 0;
+          while (true) {
+            final page = await fetch(queryAtStart.request(offset), task);
+            task.throwIfCancelled();
+            if (!current || !work.can(kind.permission)) return false;
+            final before = records.length;
+            for (final row in page.records) {
+              records[row['id']] = row;
+            }
+            offset += page.records.length;
+            if (offset >= page.total) return true;
+            if (records.length == before) {
+              throw const FormatException('Non-advancing page');
+            }
           }
-          offset += page.records.length;
-          if (offset >= page.total) break;
-          if (records.length == before) {
-            throw const FormatException('Non-advancing page');
-          }
-        }
+        });
+        if (complete != true) return;
       }
       if (records.isEmpty || !current) return;
       downloadCsv('${kind.name}${selected ? '-selected' : ''}.csv', [

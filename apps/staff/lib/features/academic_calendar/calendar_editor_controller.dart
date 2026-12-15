@@ -45,7 +45,6 @@ class CalendarEditorController extends LevitController {
   bool get unspecified => _initial.type == null;
   bool get current =>
       !isClosed &&
-      !isClosing &&
       scope?.isClosing != true &&
       parent.current &&
       parent.target == target;

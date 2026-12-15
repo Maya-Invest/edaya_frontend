@@ -42,5 +42,6 @@
   "modalActions": {
     "account-profile": "Opening ?modal=account-profile retained the directory under the bounded account panel in flutter-account-profile-list.png.",
     "create": "Exercised toolbar Add teacher, direct URL and save on isolated Rust. Read-only creation query declined in widget test."
-  }
+  },
+  "seededChecks": ["audit-r113"]
 }

@@ -58,5 +58,6 @@
     "report-comments": "Inherited report-comments belongs to R111, outside the Svelte finance tab. No editor is opened by a finance query.",
     "subject-selection": "Inherited subject-selection belongs to R106, outside the Svelte finance tab. No editor is opened by a finance query.",
     "void-document": "Inherited void-document belongs to R105, outside the Svelte finance tab. No editor is opened by a finance query."
-  }
+  },
+  "seededChecks": ["audit-r107"]
 }

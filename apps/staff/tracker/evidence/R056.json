@@ -42,5 +42,6 @@
     "delete-level": "R056 retains the delete intent. R061 protected a class-bearing grade and deleted only a new disposable level.",
     "edit-level": "R056 retains the edit query. R061 editor updated a new disposable grade.",
     "level-grading": "Route forwards the alias handled and tested on R061, opening the same grade editor."
-  }
+  },
+  "seededChecks": ["audit-r056"]
 }

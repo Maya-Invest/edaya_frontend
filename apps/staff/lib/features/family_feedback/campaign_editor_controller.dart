@@ -214,10 +214,10 @@ class CampaignEditorController extends ReadController<Json>
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final response = await work.client.getStaffFeedbackOptions({
       'academicYearId': work.yearId,
-    });
+    }, abortTrigger: task.cancelled);
     if (!current) return response;
     final templates = rows(response['templates']);
     _template.value ??=

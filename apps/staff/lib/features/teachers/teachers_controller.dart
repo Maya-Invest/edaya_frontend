@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'dart:async';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
@@ -88,9 +89,13 @@ class TeachersController extends DirectoryController with DirectoryActions {
   }
 
   @override
-  Future<DirectoryData> fetch(Json input) async {
+  Future<DirectoryData> fetch(Json input, LevitTaskContext task) async {
     final api = work.client;
-    final result = await api.getTeacherDirectory(input);
+    final result = await api.getTeacherDirectory(
+      input,
+      abortTrigger: task.cancelled,
+    );
+    task.throwIfCancelled();
     final page = unpack(result, 'teachers');
     final byId = <String, Json>{};
     for (final row in page.records) {

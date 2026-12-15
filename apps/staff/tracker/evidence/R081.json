@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Handled by S001 after the destination resolves."
-  }
+  },
+  "seededChecks": ["audit-r081"]
 }

@@ -42,5 +42,6 @@
     "delete-level": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for delete-level.",
     "edit-level": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for edit-level.",
     "level-grading": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for level-grading."
-  }
+  },
+  "seededChecks": ["audit-r067d"]
 }

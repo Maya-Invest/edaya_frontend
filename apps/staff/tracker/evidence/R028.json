@@ -40,5 +40,6 @@
     "delete": "Legacy class deletion is rejected by Rust. The page explains catalog ownership and offers confirmed class withdrawal with revision checks.",
     "edit-subject": "The shared grade editor handles subject changes. Catalog controller tests confirm return to teaching after cancel or save.",
     "subject-roster": "Authorized optional offering, active student picker, revision-based annual selection and no foreign subject operations verified in teaching_roster_test.dart. Shared enrollment suite covers mixed choices and period behavior."
-  }
+  },
+  "seededChecks": ["intake"]
 }

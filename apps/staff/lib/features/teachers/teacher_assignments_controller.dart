@@ -43,7 +43,7 @@ abstract class AssignmentsList extends ReadController<TeacherAssignmentsData> {
   }
 
   @override
-  Future<TeacherAssignmentsData> read() async {
+  Future<TeacherAssignmentsData> read(LevitTaskContext task) async {
     final api = work.client;
     final context = {'academicYearId': work.yearId, 'schoolId': work.schoolId};
     final (rows, groups, staff) = await (

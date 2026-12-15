@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Account remains available through the shared shell on the resolved correction route, with the same bounded profile panel checked from dashboard."
-  }
+  },
+  "seededChecks": ["grading"]
 }

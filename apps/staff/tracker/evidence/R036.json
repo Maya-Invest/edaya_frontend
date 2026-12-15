@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Direct ?modal=account-profile on the alias opened the inherited bounded account panel, .ci-evidence/staff/R059/flutter-account-small.png."
-  }
+  },
+  "seededChecks": ["audit-r036"]
 }

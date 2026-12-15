@@ -48,5 +48,6 @@
     "delete-level": "Deletion required confirmation, succeeded on the synthetic grade and stayed blocked on a class-bearing grade. Mock subject association rejection retained the form.",
     "edit-level": "Edit direct and in-app paths passed. Grading-only grants render locked fields as text.",
     "level-grading": "Legacy alias opened edit. Selected a scale during grade creation and passed explicit modalStep=confirm before Rust accepted grading."
-  }
+  },
+  "seededChecks": ["audit-r061"]
 }

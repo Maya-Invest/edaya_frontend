@@ -11,6 +11,8 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
   @override
   Widget buildView(BuildContext context, IncidentEditorController controller) {
     final c = controller, t = context.t, l = context.labels.label;
+    final locked = c.locked;
+    final classes = c.page.classes;
     Widget input(
       TextEditingController field,
       String title, {
@@ -20,7 +22,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
       controller: field,
       minLines: lines,
       maxLines: lines == 1 ? 1 : 8,
-      readOnly: c.locked,
+      readOnly: locked,
       onChanged: c.change,
       keyboardType: date ? TextInputType.datetime : null,
       decoration: InputDecoration(
@@ -35,7 +37,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
     ) => LayoutBuilder(
       builder: (context, box) => DropdownMenu<String>(
         width: box.maxWidth,
-        enabled: !c.locked,
+        enabled: !locked,
         enableFilter: true,
         requestFocusOnTap: true,
         label: Text(t('Élève', 'Student')),
@@ -46,8 +48,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
               value: p['id'],
               label: [
                 name(p),
-                if (c.page.classes[p['classId']] != null)
-                  c.page.classes[p['classId']],
+                if (classes[p['classId']] != null) classes[p['classId']],
                 if (p['identifier'] != null) p['identifier'],
               ].join(' · '),
             ),
@@ -69,7 +70,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                onPressed: c.locked ? null : () => c.remove(draft),
+                onPressed: locked ? null : () => c.remove(draft),
                 child: Text(t('Retirer', 'Remove')),
               ),
             ),
@@ -83,7 +84,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
               t('Rôle', 'Role'),
               draft['role'],
               {for (final role in eventRoles) role: l(role)},
-              c.locked ? null : (v) => c.update(draft, 'role', v),
+              locked ? null : (v) => c.update(draft, 'role', v),
             ),
             input(c.notes[key]!, 'Notes', lines: 2),
           ] else ...[
@@ -94,7 +95,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
             t('Mesure disciplinaire', 'Disciplinary action'),
             draft['sanction'],
             c.data!.sanctions,
-            c.locked ? null : (v) => c.update(draft, 'sanction', v),
+            locked ? null : (v) => c.update(draft, 'sanction', v),
             empty: t('Aucune', 'None'),
           ),
           if (draft['sanction'] != null) ...[
@@ -128,7 +129,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton(
-                      onPressed: c.locked ? null : c.add,
+                      onPressed: locked ? null : c.add,
                       child: Text(t('Ajouter un élève', 'Add student')),
                     ),
                   ),
@@ -152,7 +153,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
                     input(c.title, t('Titre', 'Title')),
                     _pick(t('Type', 'Type'), c.kind, {
                       for (final k in incidentKinds) k: l(k),
-                    }, c.locked ? null : c.chooseKind),
+                    }, locked ? null : c.chooseKind),
                     input(c.description, t('Détails', 'Details'), lines: 4),
                     if (c.selected == null) ...[
                       input(c.date, 'Date', date: true),
@@ -190,7 +191,7 @@ class _IncidentEditor extends LScopedView<IncidentEditorController> {
                                 c.lesson!: t('Accès restreint', 'Restricted'),
                               ...c.lessons,
                             },
-                            c.locked ? null : c.chooseLesson,
+                            locked ? null : c.chooseLesson,
                             empty: t('Aucune', 'None'),
                           ),
                         if (c.more)

@@ -58,14 +58,18 @@ class BillingService {
     }
   }
 
-  Future<Charges> page(Json query, {int offset = 0, int limit = 50}) async {
+  Future<Charges> page(
+    Json query, {
+    int offset = 0,
+    int limit = 50,
+    Future<void>? abortTrigger,
+  }) async {
     if (!readable) throw ApiError(403, null);
-    final response = await client.runQuery('get-finance-billing-page', {
-      ...query,
-      ...fees.context,
-      'offset': offset,
-      'limit': limit,
-    });
+    final response = await client.runQueryWithAbort(
+      'get-finance-billing-page',
+      {...query, ...fees.context, 'offset': offset, 'limit': limit},
+      abortTrigger: abortTrigger,
+    );
     final list = rows(response['rows']);
     final seen = <String>{};
     for (final row in list) {
@@ -81,12 +85,21 @@ class BillingService {
     return (total: total, rows: list);
   }
 
-  Future<List<Json>> all(Json query, bool Function() active) async {
+  Future<List<Json>> all(
+    Json query,
+    bool Function() active, {
+    Future<void>? abortTrigger,
+  }) async {
     final list = <Json>[];
     final seen = <String>{};
     int? total;
     while (active()) {
-      final next = await page(query, offset: list.length, limit: 100);
+      final next = await page(
+        query,
+        offset: list.length,
+        limit: 100,
+        abortTrigger: abortTrigger,
+      );
       total ??= next.total;
       if (total != next.total || next.rows.any((row) => !seen.add(row['id']))) {
         throw const FormatException('Charge list changed');
@@ -123,15 +136,17 @@ class BillingService {
     return row;
   }
 
-  Future<Json> history(Json charge) async {
+  Future<Json> history(Json charge, {Future<void>? abortTrigger}) async {
     if (!readable ||
         !scoped('PAYMENT_READ', charge) ||
         charge['accountId'] == null) {
       throw ApiError(403, null);
     }
-    final reply = await client.runQuery('get-payment-settlement-history', {
-      'accountId': charge['accountId'],
-    });
+    final reply = await client.runQueryWithAbort(
+      'get-payment-settlement-history',
+      {'accountId': charge['accountId']},
+      abortTrigger: abortTrigger,
+    );
     for (final key in [
       'accountId',
       'academicYearId',
@@ -246,18 +261,23 @@ class BillingService {
 
   Future<({List<Json> charges, String? account, int available})> paymentData(
     Json student,
-    bool Function() active,
-  ) async {
+    bool Function() active, {
+    Future<void>? abortTrigger,
+  }) async {
     if (!readable || !scoped('PAYMENT_RECORD', student)) {
       throw ApiError(403, null);
     }
     final id = student['studentId'];
-    final charges = await all({'studentId': id, 'due': 'outstanding'}, active);
+    final charges = await all(
+      {'studentId': id, 'due': 'outstanding'},
+      active,
+      abortTrigger: abortTrigger,
+    );
     if (!active()) throw StateError('Stale student');
-    final data = await client.runQuery('get-student-finance-summary', {
+    final data = await client.runQueryWithAbort('get-student-finance-summary', {
       'studentId': id,
       'academicYearId': work.yearId,
-    });
+    }, abortTrigger: abortTrigger);
     if (data['studentId'] != id ||
         data['academicYearId'] != work.yearId ||
         data['currency'] != fees.currency.currency ||

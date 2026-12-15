@@ -36,5 +36,6 @@
     "auth.2740649c": "auth_browser.mjs rendered all four identities in the debug loopback build, confirmed full names, selected one, returned and checked there was no authentication write.",
     "auth.d01a4f27": "Selected the owner after clearing the previous session. Explicit Send code and verification reached Students navigation on live isolated Rust."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["audit-r129"]
 }

@@ -42,5 +42,6 @@
     "create": "The Staff directory owns the inline creation action and the successful handoff into this profile. The profile variant uses the same editor.",
     "delete": "Explicit inline confirmation removed a disposable account. The owner and current actor cannot enter this action.",
     "edit-profile": "The form updates name, identifier, phone, email and descriptive role. It excludes access and ownership fields. See R101/flutter-staff-edited.png."
-  }
+  },
+  "seededChecks": ["audit-r101"]
 }

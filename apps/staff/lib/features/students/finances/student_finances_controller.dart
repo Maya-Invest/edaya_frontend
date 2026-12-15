@@ -94,14 +94,16 @@ class StudentFinancesController extends ReadController<StudentBalance> {
   }
 
   @override
-  Future<StudentBalance> read() async {
+  Future<StudentBalance> read(LevitTaskContext task) async {
     if (!canLoad) throw ApiError(403, null);
     if (!money.supported) throw const FormatException('Missing currency');
     final query = {'studentId': profile.id, 'academicYearId': work.yearId};
-    final summary = await work.client.runQuery(
+    final summary = await work.client.runQueryWithAbort(
       'get-student-finance-summary',
       query,
+      abortTrigger: task.cancelled,
     );
+    task.throwIfCancelled();
     if (!canLoad) throw StateError('Student changed');
     _check(summary);
     int value(String key) {
@@ -121,7 +123,10 @@ class StudentFinancesController extends ReadController<StudentBalance> {
     final moves = <AccountMovement>[];
     if (account == null) {
       // Rust creates an account on first payment, even when earlier charges exist.
-      charges = await _billing.all({'studentId': profile.id}, () => canLoad);
+      charges = await _billing.all({'studentId': profile.id}, () {
+        task.throwIfCancelled();
+        return canLoad;
+      }, abortTrigger: task.cancelled);
       if (available != 0 ||
           charges.any(
             (c) =>
@@ -132,9 +137,10 @@ class StudentFinancesController extends ReadController<StudentBalance> {
         throw const FormatException('Wrong unpaid charge');
       }
     } else {
-      final statement = await work.client.runQuery(
+      final statement = await work.client.runQueryWithAbort(
         'get-student-account-statement',
         query,
+        abortTrigger: task.cancelled,
       );
       _check(statement);
       if (statement['accountId'] != account ||

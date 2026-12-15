@@ -33,5 +33,6 @@
     "otherSourceActions": "Local Flutter path routing covers the hosting alias and fragment-only handoff. No production hosting change made."
   },
   "scenarios": {},
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["audit-r125"]
 }

@@ -39,5 +39,6 @@
   },
   "modalActions": {
     "account-profile": "Direct landing with ?modal=account-profile&ref=1 opened the overlay at academic-disciplines. Escape kept ref=1. flutter-profile.png."
-  }
+  },
+  "seededChecks": ["audit-r043"]
 }

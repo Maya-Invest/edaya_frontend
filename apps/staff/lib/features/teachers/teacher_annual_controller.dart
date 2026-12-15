@@ -56,7 +56,7 @@ class TeacherAnnualController extends ReadController<AnnualData>
   }
 
   @override
-  Future<AnnualData> read() async {
+  Future<AnnualData> read(LevitTaskContext task) async {
     final id = profile.id, school = work.schoolId, year = work.yearId;
     if (year == null || !active) throw ApiError(403, null);
     final results = await Future.wait([
@@ -67,6 +67,7 @@ class TeacherAnnualController extends ReadController<AnnualData>
       }),
       work.client.academicDisciplines.listAll({'schoolId': school}),
     ]);
+    task.throwIfCancelled();
     final record = results.first
         .where(
           (r) =>

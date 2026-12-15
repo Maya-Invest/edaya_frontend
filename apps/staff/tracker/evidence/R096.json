@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Opened My profile and escaped without losing the search term or teacher filter."
-  }
+  },
+  "seededChecks": ["audit-r096"]
 }

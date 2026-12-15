@@ -49,5 +49,6 @@
     "account-profile": "Opened and dismissed Mon profil with active class filter preserved.",
     "create": "Direct and toolbar create, cancel and register/enroll retry covered by Chromium and students_test.dart.",
     "subject-selection": "Selected single-class synthetic roster via UI and opened empty offerings. Tests cover mixed class rejection and period/revision participation writes."
-  }
+  },
+  "seededChecks": ["intake"]
 }

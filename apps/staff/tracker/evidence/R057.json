@@ -45,5 +45,6 @@
     "delete-level": "Direct delete-level resolved to Details and blocked deletion of the class-bearing level.",
     "edit-level": "Classes edit-level resolved the grade editor on Details.",
     "level-grading": "Classes level-grading normalized to edit-level on Details."
-  }
+  },
+  "seededChecks": ["audit-r057"]
 }

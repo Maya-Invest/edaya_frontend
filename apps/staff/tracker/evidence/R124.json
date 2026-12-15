@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Playwright opened /school/students?q=abc&modal=account-profile&modalTab=security and confirmed Escape restored /school/students?q=abc. The underlying workspace route remains a separate milestone."
-  }
+  },
+  "seededChecks": ["audit-r124"]
 }

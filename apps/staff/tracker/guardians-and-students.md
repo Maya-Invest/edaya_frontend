@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r093](live.md#audit-r093)
+
 Filters, matching totals, search, create and invitation flow with parent grants.
 
 **Requires** [S001](access-and-workspace.md#s001) App shell · [R127](access-and-workspace.md#r127) `/invite/[role]/[token]`
@@ -46,6 +48,8 @@ Filters, matching totals, search, create and invitation flow with parent grants.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r094](live.md#audit-r094)
+
 Contact changes, linked pupils, priorities, relationship commands, removal and invitation state. Exercise return from a pupil.
 
 **Requires** [R093](guardians-and-students.md#r093) `/school/guardians`
@@ -76,6 +80,8 @@ Contact changes, linked pupils, priorities, relationship commands, removal and i
 **Verified** · Page · [Evidence](evidence/R102.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [intake](live.md#intake)
 
 Student query, filters, photo review, columns, selection, pagination, export, creation, subject selection and bulk outcomes.
 
@@ -117,6 +123,8 @@ Student query, filters, photo review, columns, selection, pagination, export, cr
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [profile](live.md#profile) · [portrait-review](live.md#portrait-review)
+
 Visible IDs, correction, photos, personal and annual details, health grants, status, notes and guardian links. Retain list state.
 
 **Requires** [R102](guardians-and-students.md#r102) `/school/students` · [R094](guardians-and-students.md#r094) `/school/guardians/[id]`
@@ -156,6 +164,8 @@ Visible IDs, correction, photos, personal and annual details, health grants, sta
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [profile](live.md#profile)
+
 Preserve the list query and open the school student profile by ID.
 
 **Requires** [R110](guardians-and-students.md#r110) `/school/students/[id]/profile`
@@ -183,6 +193,8 @@ Preserve the list query and open the school student profile by ID.
 **Verified** · Tab · [Evidence](evidence/R106.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [intake](live.md#intake)
 
 Placement history, class changes, subject choices, progression and prior schooling across years.
 
@@ -213,6 +225,8 @@ Placement history, class changes, subject choices, progression and prior schooli
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [documents](live.md#documents) · [reports](live.md#reports)
+
 Issued history, generation, download, invalidation and missing file behavior.
 
 **Requires** [R110](guardians-and-students.md#r110) `/school/students/[id]/profile` · [R054](school-and-reference-data.md#r054) `/configuration/school`
@@ -242,6 +256,8 @@ Issued history, generation, download, invalidation and missing file behavior.
 **Verified** · Page · [Evidence](evidence/R013.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [intake](live.md#intake) · [cards](live.md#cards)
 
 Class-constrained search, filters, totals, create and export. Keep class context independent of the school directory.
 
@@ -278,6 +294,8 @@ Class-constrained search, filters, totals, create and export. Keep class context
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r003](live.md#audit-r003)
+
 Resolve the requested class to its roster, including an inaccessible or stale class.
 
 **Requires** [R013](guardians-and-students.md#r013) `/classes/[classId]/students`
@@ -301,6 +319,8 @@ Resolve the requested class to its roster, including an inaccessible or stale cl
 **Verified** · Tab · [Evidence](evidence/R021.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [profile](live.md#profile) · [portrait-review](live.md#portrait-review)
 
 Recheck class scope for personal facts, health, guardian return, notes, status and photos. Restore the roster.
 
@@ -332,6 +352,8 @@ Recheck class scope for personal facts, health, guardian return, notes, status a
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [profile](live.md#profile)
+
 Keep class ID, student ID and search through the default profile redirect.
 
 **Requires** [R021](guardians-and-students.md#r021) `/classes/[classId]/students/[id]/profile`
@@ -359,6 +381,8 @@ Keep class ID, student ID and search through the default profile redirect.
 **Verified** · Tab · [Evidence](evidence/R017.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [intake](live.md#intake)
 
 Reuse placement history, progression and optional subjects. Verify roster return after a transfer.
 
@@ -388,6 +412,8 @@ Reuse placement history, progression and optional subjects. Verify roster return
 **Verified** · Tab · [Evidence](evidence/R016.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [documents](live.md#documents) · [reports](live.md#reports)
 
 Class-bound document issue, download and cancellation with independent authority.
 

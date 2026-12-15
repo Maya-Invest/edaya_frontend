@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'finance_editor.dart';
 
-Widget entryForm<T>(
+Widget entryForm<T extends Object>(
   BuildContext context,
   FinanceEditor<T> c, {
   required String title,

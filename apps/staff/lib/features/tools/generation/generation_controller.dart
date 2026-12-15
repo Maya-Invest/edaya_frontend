@@ -13,6 +13,7 @@ import 'package:edaya_staff/features/school_profile/timetable/school_timetable_c
     show ScheduleRule, Span;
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/utilities.dart';
 import 'generation_service.dart';
 
 const workloadKeys = ['periodsPerWeek', 'minPeriodSpan', 'maxPeriodSpan'];
@@ -31,7 +32,8 @@ enum GenerationIssue {
 
 String _date(Object? s) => (s as String? ?? '').split('T').first;
 
-class GenerationController extends ReadController<PlanningData> {
+class GenerationController extends ReadController<PlanningData>
+    with LevitTimeMixin {
   GenerationController(this.shell, Workspace work, this.close)
     : super(shell.session, work);
   final AppShellController shell;
@@ -83,7 +85,6 @@ class GenerationController extends ReadController<PlanningData> {
   bool get stale =>
       const ['success', 'error'].contains(uri.queryParameters['taskStep']) &&
       setup;
-  Timer? _timer;
   final _elapsed = LxVar(0);
   int get elapsed => _elapsed.value;
   bool get noTeachers => subjects.every((s) => s['teacher'] == '');
@@ -178,7 +179,6 @@ class GenerationController extends ReadController<PlanningData> {
   void onInit() {
     super.onInit();
     own(searchField);
-    own(() => _timer?.cancel());
     own(
       shell.router.guardExit((next) async {
         if (!canLoad || _here(next)) return true;
@@ -201,9 +201,10 @@ class GenerationController extends ReadController<PlanningData> {
   }
 
   @override
-  Future<PlanningData> read() async {
+  Future<PlanningData> read(LevitTaskContext task) async {
     final input = await service.load();
     if (!canLoad) throw ApiError(403, null);
+    task.throwIfCancelled();
     final school = input.school;
     if (!SchoolDates.ordered(yearStart, yearEnd)) {
       throw const FormatException('Academic year');
@@ -447,7 +448,7 @@ class GenerationController extends ReadController<PlanningData> {
     final ids = {..._selected.value};
     _elapsed.value = 0;
     final clock = Stopwatch()..start();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    startInterval('elapsed', const Duration(seconds: 1), (timer) {
       if (!canLoad) {
         timer.cancel();
         return;
@@ -490,9 +491,11 @@ class GenerationController extends ReadController<PlanningData> {
       };
       _location('error', panel);
     } finally {
-      _timer?.cancel();
-      if (current) _busy.value = false;
-      _review.value = false;
+      cancelTimer('elapsed');
+      if (current) {
+        _busy.value = false;
+        _review.value = false;
+      }
     }
   }
 

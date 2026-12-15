@@ -38,5 +38,6 @@
   },
   "modalActions": {
     "account-profile": "Opened My profile above an unread message. Escape returned without marking it."
-  }
+  },
+  "seededChecks": ["audit-r001d"]
 }

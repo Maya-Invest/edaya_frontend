@@ -43,5 +43,6 @@
     "account-profile": "Opened My profile in place. Escape returned to the same page.",
     "phone-policy": "Edited the invitation WhatsApp method and verified after reload. Unavailable methods permit removal of existing selections only.",
     "school-language": "Changed Français to English, checked persistence and simulated a stale save against real Rust."
-  }
+  },
+  "seededChecks": ["audit-r041"]
 }

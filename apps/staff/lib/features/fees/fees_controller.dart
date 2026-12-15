@@ -16,7 +16,7 @@ class FeesController extends ReadController<List<Fee>> with LevitTimeMixin {
   @override
   bool get canLoad => service.canRead;
   @override
-  Future<List<Fee>> read() => service.list();
+  Future<List<Fee>> read(LevitTaskContext task) => service.list();
   Uri get uri => shell.router.address;
   bool get active =>
       current &&
@@ -246,5 +246,5 @@ class FinanceSummaryController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() => page.service.summary(feeId);
+  Future<Json> read(LevitTaskContext task) => page.service.summary(feeId);
 }

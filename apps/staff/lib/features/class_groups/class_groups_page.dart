@@ -65,6 +65,9 @@ class _ClassList extends LScopedView<ClassGroupsController> {
       return _Profile(group, key: ValueKey((group.id, c.assignments)));
     }
     final rows = c.matches;
+    final showCount = c.visible('count');
+    final showAttendance = c.visible('attendance');
+    final counts = showCount ? c.counts : const <String, int>{};
     final count = t('Élèves', 'Students');
     final attendance = t('Présences', 'Attendance');
     final name = t('Classe', 'Class');
@@ -147,12 +150,12 @@ class _ClassList extends LScopedView<ClassGroupsController> {
                 spacing: Desk.inset,
                 children: [
                   Expanded(flex: 4, child: title),
-                  if (c.visible('count')) Expanded(flex: 2, child: size),
-                  if (c.visible('attendance')) Expanded(flex: 3, child: mode),
+                  if (showCount) Expanded(flex: 2, child: size),
+                  if (showAttendance) Expanded(flex: 3, child: mode),
                 ],
               );
               Widget row(ClassGroup group) {
-                final value = c.count(group)?.toString() ?? '—';
+                final value = counts[group.id]?.toString() ?? '—';
                 final mode = group.daily
                     ? t('Par jour', 'Daily')
                     : t('Par séance', 'Per session');
@@ -169,9 +172,8 @@ class _ClassList extends LScopedView<ClassGroupsController> {
                           children: [
                             title,
                             DeskGroup([
-                              if (c.visible('count')) Text('$count · $value'),
-                              if (c.visible('attendance'))
-                                Text('$attendance · $mode'),
+                              if (showCount) Text('$count · $value'),
+                              if (showAttendance) Text('$attendance · $mode'),
                             ]),
                           ],
                         )

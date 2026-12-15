@@ -26,8 +26,10 @@ abstract class ReviewController extends ReadController<Json> {
 class AudienceController extends ReviewController {
   AudienceController(super.detail);
   @override
-  Future<Json> read() =>
-      work.client.previewFamilyFeedbackAudience({'campaignId': detail.id});
+  Future<Json> read(LevitTaskContext task) =>
+      work.client.previewFamilyFeedbackAudience({
+        'campaignId': detail.id,
+      }, abortTrigger: task.cancelled);
 }
 
 class ResultsController extends ReviewController {
@@ -41,10 +43,10 @@ class ResultsController extends ReviewController {
         'archived',
       }.contains(detail.data?['status']);
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final result = await work.client.getFamilyFeedbackAggregateReview({
       'campaignId': detail.id,
-    });
+    }, abortTrigger: task.cancelled);
     if (result['campaignId'] != detail.id) {
       throw const FormatException('Wrong campaign');
     }
@@ -95,10 +97,11 @@ class ModerationController extends ReviewController {
   }
 
   @override
-  Future<Json> read() => work.client.listFamilyFeedbackComments({
-    'campaignId': detail.id,
-    'targetId': selected,
-  });
+  Future<Json> read(LevitTaskContext task) =>
+      work.client.listFamilyFeedbackComments({
+        'campaignId': detail.id,
+        'targetId': selected,
+      }, abortTrigger: task.cancelled);
 }
 
 class ThemeController extends LevitController {

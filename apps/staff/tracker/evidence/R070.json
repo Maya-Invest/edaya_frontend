@@ -38,5 +38,6 @@
   },
   "modalActions": {
     "account-profile": "S001 retains profile ownership on the destination."
-  }
+  },
+  "seededChecks": ["audit-r070"]
 }

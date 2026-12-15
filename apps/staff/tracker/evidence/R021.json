@@ -30,7 +30,7 @@
     "impeccable": "Impeccable changed-file detector [] and rendered review. Adjusted tab wrap so profile and enrollment stay together on the phone.",
     "emil": "No backdrop transitions. Keyboard dismissal and guard against unintended exits. New profile keeps directory instance alive while excluding list from focus and semantics.",
     "behaviorAndAccessParity": "Class-scoped detail query, deep-linked status editor and class-preserving enrollment and close transitions verified on 14983. Class roster tests reject out-of-scope payloads. Shared profile actions tested under R110.",
-    "otherSourceActions": "Profile photo preview and publication use shared PersonPortrait. Pending review preserves expectedVersion. Human identifier correction sends current value and requestId separately. No live file upload or rejection was submitted."
+    "otherSourceActions": "Profile photo preview and publication use shared PersonPortrait. Pending review preserves expectedVersion. Human identifier correction sends current value and requestId separately. The separate profile and portrait-review checks cover live uploads and a guardian-visible rejection in the disposable school."
   },
   "scenarios": {
     "web.scenario.0092": "Profile tab is active with one guardian, class, picture, notes and health.",
@@ -59,5 +59,6 @@
     "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
     "subject-selection": "R013 and R017 share the scoped participation controller. Revision and placement are tested under R106.",
     "void-document": "Owned by R016 document tab. Not mounted here."
-  }
+  },
+  "seededChecks": ["profile", "portrait-review"]
 }

@@ -35,5 +35,6 @@
   "scenarios": {},
   "modalActions": {
     "account-profile": "The mapping retains the incoming query for the shared account surface."
-  }
+  },
+  "seededChecks": ["audit-r055"]
 }

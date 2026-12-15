@@ -118,7 +118,7 @@ class GradeLevelEditorController extends ReadController<LevelSetup> {
   }
 
   @override
-  Future<LevelSetup> read() async {
+  Future<LevelSetup> read(LevitTaskContext task) async {
     final fresh = level == null || !grading
         ? level
         : await page.fetchLevel(_id);
@@ -142,6 +142,7 @@ class GradeLevelEditorController extends ReadController<LevelSetup> {
         }
       }
     }
+    task.throwIfCancelled();
     if (active) {
       _scale.value = scales.where((s) => s.id == policy?.scale.id).firstOrNull;
     }

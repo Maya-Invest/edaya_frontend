@@ -35,5 +35,6 @@
   "scenarios": {},
   "modalActions": {
     "account-profile": "The original roles loader drops query parameters. Open the account surface from the destination menu."
-  }
+  },
+  "seededChecks": ["audit-r053"]
 }

@@ -8,6 +8,7 @@ import 'package:edaya_staff/common/models/school_dates.dart';
 import 'package:edaya_staff/services/staff_session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/utilities.dart';
 
 import '../tools_controller.dart';
 import 'import_kind.dart';
@@ -30,7 +31,8 @@ typedef ImportSettings = ({String year, String mode, String date});
 typedef ReviewChoices = ({String row, String field, List<Json> options});
 typedef FieldChange = ({String field, String? old, String? next});
 
-class ImportController extends LevitController with LevitTasksMixin {
+class ImportController extends LevitController
+    with LevitTasksMixin, LevitTimeMixin {
   ImportController(
     this.tools,
     this.batchId,
@@ -60,12 +62,10 @@ class ImportController extends LevitController with LevitTasksMixin {
   late final _settings = own(LxVar(_baseline, isSensitive: true));
   late final dateInput = own(TextEditingController());
   late final scroll = own(ScrollController());
-  Timer? _poll;
 
   ImportDetail? get data => _detail.value;
   bool get active =>
       !isClosed &&
-      !isClosing &&
       tools.active &&
       tools.current?.task == importTask &&
       tools.current?.batch == batchId &&
@@ -136,12 +136,6 @@ class ImportController extends LevitController with LevitTasksMixin {
       });
     }
     unawaited(refresh());
-  }
-
-  @override
-  Future<void> onClose() async {
-    _poll?.cancel();
-    await super.onClose();
   }
 
   Future<bool> _exit(Uri next) async {
@@ -228,9 +222,9 @@ class ImportController extends LevitController with LevitTasksMixin {
   }
 
   void _schedule() {
-    _poll?.cancel();
+    cancelTimer('poll');
     if (active && data?.running == true) {
-      _poll = Timer(const Duration(seconds: 3), () {
+      debounce('poll', const Duration(seconds: 3), () {
         if (active) {
           unawaited(refresh(progress: true));
         }
@@ -245,7 +239,7 @@ class ImportController extends LevitController with LevitTasksMixin {
     bool download = false,
   }) async {
     if (!active || busy) return;
-    _poll?.cancel();
+    cancelTimer('poll');
     _busy.value = true;
     _error.value = null;
     try {

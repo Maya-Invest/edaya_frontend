@@ -19,11 +19,7 @@ class StaffPermissionEditorController extends LevitController {
   bool get removing => mode == 'delete-permission' || mode == 'remove-profile';
   bool get defaults => mode == 'default-scopes';
   bool get active =>
-      !isClosing &&
-      !isClosed &&
-      page.manage &&
-      page.mode == mode &&
-      page.target == target;
+      !isClosed && page.manage && page.mode == mode && page.target == target;
   late final data = page.data!;
   late final original = manual ? page.manual(target) : page.binding(target);
   late final id = original?['id'] ?? newUuid();
@@ -259,7 +255,7 @@ class StaffPermissionEditorController extends LevitController {
     } catch (error) {
       if (active) _failure.value = error is ApiError ? error.status : 0;
     } finally {
-      if (!isClosed && !isClosing) _busy.value = false;
+      if (!isClosed) _busy.value = false;
     }
   }
 }

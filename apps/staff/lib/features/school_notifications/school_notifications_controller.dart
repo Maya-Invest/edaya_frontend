@@ -99,8 +99,11 @@ class SchoolNotificationsController extends ReadController<Json>
   }
 
   @override
-  Future<Json> read() async {
-    final config = await work.client.getSchoolNotificationConfiguration({});
+  Future<Json> read(LevitTaskContext task) async {
+    final config = await work.client.getSchoolNotificationConfiguration(
+      {},
+      abortTrigger: task.cancelled,
+    );
     if (config['settings']?['schoolId'] != work.schoolId) {
       throw const FormatException('School settings mismatch');
     }

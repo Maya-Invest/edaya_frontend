@@ -62,7 +62,7 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
                 label: Text(t('Ajouter un niveau', 'Add grade level')),
               )
             : null,
-        body: result(context, c, (_) {
+        body: result(context, c, (data) {
           if (c.action != null) {
             return DeskGroup([
               Text(
@@ -92,7 +92,7 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
               ]);
             }
             return Text(
-              c.levels.isEmpty
+              data.levels.isEmpty
                   ? t(
                       'Aucun niveau pour cette école.',
                       'No grade levels in this school.',
@@ -152,7 +152,7 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
                           menuMaxHeight: Desk.maxForm,
                           onChanged: c.select,
                           items: [
-                            for (final item in c.levels)
+                            for (final item in data.levels)
                               DropdownMenuItem(
                                 value: item,
                                 child: Text(

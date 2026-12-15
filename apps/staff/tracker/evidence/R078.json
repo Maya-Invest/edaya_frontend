@@ -47,5 +47,6 @@
     "edit": "Editor saved the new price and short name, rejects archived and wrong target requests in fees_test.dart.",
     "archive": "Archive required confirmation, Rust changed status to archived. Edit was unavailable until activation.",
     "activate": "Activation restored active status after confirmation. Concurrent submissions joined and stale workspace replies were ignored in fees_test.dart."
-  }
+  },
+  "seededChecks": ["audit-r078"]
 }

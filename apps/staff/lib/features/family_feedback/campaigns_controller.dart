@@ -129,7 +129,7 @@ class CampaignsController extends ReadController<CampaignHistory>
   }
 
   @override
-  Future<CampaignHistory> read() {
+  Future<CampaignHistory> read(LevitTaskContext task) {
     _generation++;
     _more.value = false;
     _issue.value = null;

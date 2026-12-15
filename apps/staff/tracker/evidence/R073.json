@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "No modal forwarded. The account control remains available at R078 through S001."
-  }
+  },
+  "seededChecks": ["audit-r073"]
 }

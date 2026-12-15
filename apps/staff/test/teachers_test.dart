@@ -85,7 +85,7 @@ class TeacherFixture extends Fixture {
     responses['/core/queries/list-document-issuances'] = (_) async => [
       for (final status in ['ready', 'failed', 'other'])
         {
-          ...ctx,
+          'academicYearId': 'y',
           ...template,
           'id': status,
           'sourceId': status == 'other' ? 'unknown' : 'w',
@@ -561,6 +561,10 @@ void main() {
           .levit
           .find<TeacherDocumentsController>();
       expect(c.data!.history.length, 2);
+      final issued = c.data!.history.first;
+      expect(c.owns({...issued, 'schoolId': 'another'}), false);
+      expect(c.owns({...issued, 'templateKey': 'class-timetable.v1'}), false);
+      expect(c.owns({...issued, 'academicYearId': 'older'}), false);
       expect(c.canVoid(c.data!.history.first), false);
       c.submit('fr');
       c.submit('fr');

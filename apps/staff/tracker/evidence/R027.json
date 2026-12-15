@@ -45,5 +45,6 @@
     "add-chapter": "Selected Add chapter from class. Rust resolved the correct grade and subject, R027/flutter-create.png.",
     "edit-chapter": "Restricted menu opens catalog editor with correct grade, modal target and return. Covered by teaching_progression_test.dart.",
     "delete-chapter": "Explicit grade-wide delete confirmation handled by R066. Read-only grants and forged chapter IDs blocked."
-  }
+  },
+  "seededChecks": ["audit-r027"]
 }

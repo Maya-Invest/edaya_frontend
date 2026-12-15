@@ -50,5 +50,6 @@
     "edit-year": "Entered a short name, saved the freshly loaded year and checked the 200 response. See flutter-edit-year.png.",
     "publish-period": "Published Autumn and checked isPublished on reload. See flutter-{publish-period,published-period}.png.",
     "publish-year": "Published the draft after archiving its predecessor. Rust returned published after reload. See flutter-{publish-year,lifecycle-reloaded}.png."
-  }
+  },
+  "seededChecks": ["audit-r035"]
 }

@@ -2,5 +2,9 @@
   "id": "J07",
   "contract": "b3df0bb3ad01b7b9",
   "confirmed": true,
-  "result": "scheduling_journey_test.dart drives one synthetic assignment through the scoped teacher editor, opens the class lesson, confirms both an availability conflict and another event at the same time, moves the lesson to Wednesday, then compares ID, class, start and end across both agendas and opens the same lesson from the teacher page. The isolated transport supplied the shared calendar. R029 and R032 separately confirmed a real Rust move, R121 confirmed the empty teacher view, and 7 Rust SQLite timetable tests passed including shared teacher collisions and closures."
+  "result": "A new teacher was assigned and scheduled on a disposable Rust school. The editor showed a class collision and teacher unavailability. Both agendas agreed on the moved lesson. A separate read confirmed cancellation.",
+  "seededChecks": [
+    "scheduling"
+  ],
+  "initialReview": "scheduling_journey_test.dart drives one synthetic assignment through the scoped teacher editor, opens the class lesson, confirms both an availability conflict and another event at the same time, moves the lesson to Wednesday, then compares ID, class, start and end across both agendas and opens the same lesson from the teacher page. The isolated transport supplied the shared calendar. R029 and R032 separately confirmed a real Rust move, R121 confirmed the empty teacher view, and 7 Rust SQLite timetable tests passed including shared teacher collisions and closures."
 }

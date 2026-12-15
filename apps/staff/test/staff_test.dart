@@ -597,20 +597,37 @@ void main() {
       expect(grid.directory, same(directory));
       expect(grid.scope, isNot(same(directory.scope)));
       directory.search('pending');
-      directory.open(directory.data!.records.single);
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 300));
-      final contact = tester.element(find.text('Awa Bamba')).levit;
-      final profile = contact.find<ProfileController>();
-      final links = contact.find<ContactsController>();
-      expect(links.profile, same(profile));
-      expect(links.scope, isNot(same(profile.scope)));
-      expect(directory.query.fields.containsKey('q'), isFalse);
-      directory.closeProfile();
-      await tester.pumpAndSettle();
-      expect(links.isClosed, isTrue);
-      expect(profile.isClosed, isTrue);
-      expect(grid.isClosed, isFalse);
+      final owner = directory.scope!;
+      final children = owner
+          .describe()
+          .ownedChildren
+          .map((child) => child.id)
+          .toSet();
+      final opened = <int>{};
+      for (var attempt = 0; attempt < 3; attempt++) {
+        directory.open(directory.data!.records.single);
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 300));
+        final contact = tester.element(find.text('Awa Bamba')).levit;
+        final profile = contact.find<ProfileController>();
+        final links = contact.find<ContactsController>();
+        expect(opened.add(profile.scope!.describe().id), isTrue);
+        expect(links.profile, same(profile));
+        expect(links.scope, isNot(same(profile.scope)));
+        expect(directory.query.fields.containsKey('q'), isFalse);
+        directory.closeProfile();
+        await tester.pumpAndSettle();
+        expect(links.isDisposed, isTrue);
+        expect(profile.isDisposed, isTrue);
+        expect(grid.isClosed, isFalse);
+        expect(students(tester), same(directory));
+        final after = owner.describe();
+        expect(after.pendingInitializations, 0);
+        expect(
+          after.ownedChildren.map((child) => child.id),
+          unorderedEquals(children),
+        );
+      }
       expect(fixture.directoryReads, 1);
       await shell.session.restore();
       await tester.pumpAndSettle();

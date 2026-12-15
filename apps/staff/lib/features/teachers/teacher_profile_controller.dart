@@ -37,8 +37,9 @@ class TeacherProfileController extends ProfileController
           .firstOrNull?['assignments'] ??
       data?['assignmentCount'];
   @override
-  Future<Json> read() async {
-    final record = await super.read();
+  Future<Json> read(LevitTaskContext task) async {
+    final record = await super.read(task);
+    task.throwIfCancelled();
     if (!active) throw ApiError(403, null);
     if (page.data?.records.any((r) => r['id'] == id) == true ||
         work.yearId == null) {

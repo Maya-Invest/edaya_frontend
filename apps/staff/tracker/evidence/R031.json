@@ -44,8 +44,9 @@
     "attendance-review": "Scoped register only accepts the official record matching this occurrence and pupil. Review payload uses lessonSessionId for lessons and attendanceId for daily sheets.",
     "reschedule": "Move and drag share a date and time confirmation. Chromium reschedule-occurrence 200, 08:00 to 08:15 on the isolated synthetic lesson.",
     "edit-event": "Details-only edit verified. The refreshed list shows QA Algebra 024 after Save.",
-    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. Mock transport validates one cancel command.",
+    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. The seeded scheduling check also confirmed cancellation with a new Rust read.",
     "session-attendance": "Single student action wrote a partial draft in session_attendance_test.dart.",
     "session-logbook": "The lesson tab opens SessionLogbook, validated under R033. Synthetic tests cover workflow, locked correction and nonlesson rejection."
-  }
+  },
+  "seededChecks": ["lesson"]
 }

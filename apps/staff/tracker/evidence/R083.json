@@ -42,5 +42,6 @@
   "modalActions": {
     "account-profile": "Opened My profile then escaped, preserving ?status=draft.",
     "create": "New announcement and direct modal key both render the same page. Save opens the new identifier."
-  }
+  },
+  "seededChecks": ["audit-r083"]
 }

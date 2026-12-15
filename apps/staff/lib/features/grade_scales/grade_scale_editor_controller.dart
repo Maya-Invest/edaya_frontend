@@ -23,8 +23,7 @@ class GradeScaleEditorController extends LevitController with LevitTasksMixin {
   GradeScale? get scale => target.scale;
   GradeInterval? get interval => target.interval;
   ScaleAction get action => target.action;
-  bool get current =>
-      !isClosed && !isClosing && page.here && page.target == target;
+  bool get current => !isClosed && page.here && page.target == target;
   bool get fixedMinimum => action.metadata
       ? scale?.intervals.isNotEmpty == true
       : scale!.anchored(interval);
@@ -242,7 +241,7 @@ class GradeScaleEditorController extends LevitController with LevitTasksMixin {
           unawaited(page.session.restore());
         }
       } finally {
-        if (!isClosed && !isClosing) _saving.value = false;
+        if (!isClosed) _saving.value = false;
       }
     }, metadata: privateTask);
   }

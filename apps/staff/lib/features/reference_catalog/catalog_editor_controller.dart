@@ -21,7 +21,6 @@ class CatalogEditorController extends LevitController with LevitTasksMixin {
   bool get hasStatus => !page.kind.categories;
   bool get _current =>
       !isClosed &&
-      !isClosing &&
       page.current &&
       page.shell.route.milestone?.id == page.kind.id &&
       page.target == target;
@@ -153,7 +152,7 @@ class CatalogEditorController extends LevitController with LevitTasksMixin {
           unawaited(page.session.restore());
         }
       } finally {
-        if (!isClosed && !isClosing) _saving.value = false;
+        if (!isClosed) _saving.value = false;
       }
     }, metadata: privateTask);
   }

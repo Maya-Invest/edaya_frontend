@@ -1,12 +1,14 @@
 # Staff migration tracker
 
-[Review procedure](guide.md) · [Verification notes](verification.md) · [Route plan](plan.txt) · [Cross-route journeys](journeys.md) · [Flutter structure](../spec.md) · [Source review](../../../docs/reference/staff-pre-port.md)
+[Seeded Rust validation](live.md) · [Review procedure](guide.md) · [Verification notes](verification.md) · [Route plan](plan.txt) · [Cross-route journeys](journeys.md) · [Flutter structure](../spec.md) · [Source review](../../../docs/reference/staff-pre-port.md)
 
 **143 / 143 routes verified** · Shell verified · 17 / 17 journeys verified
 
+**[Seeded Rust checks](live.md)** · 112 / 112 passed across 143 reopened routes and the shared shell. Each route links to its live checks and original review.
+
 131 Svelte page directories produce 143 addresses. 12 optional endings have separate milestones for the base URL and the URL with a parameter. S001 covers shared behavior across authenticated routes. The plan includes 267 direct dependencies, 442 QA checks (416 registered and 26 auth or onboarding) and 51 modal families.
 
-All five steps are recorded for each route and the shell. See the [verification notes](verification.md) for test boundaries.
+All five steps are recorded for each route and the shell. Every assigned [seeded workflow](live.md) passed. See the [verification notes](verification.md) for test boundaries.
 
 ## Work by area
 

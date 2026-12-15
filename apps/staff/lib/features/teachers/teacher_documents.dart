@@ -92,8 +92,8 @@ class TeacherDocuments extends LScopedView<TeacherDocumentsController> {
               Text(
                 c.noTimetable
                     ? t(
-                        'Publiez un emploi du temps pour cet enseignant avant de générer le PDF.',
-                        'Publish a timetable for this teacher before generating the PDF.',
+                        'Générez un emploi du temps avec au moins un cours attribué à cet enseignant.',
+                        'Generate a timetable with at least one lesson assigned to this teacher.',
                       )
                     : t(
                         'Demande impossible. Vérifiez les données et réessayez.',

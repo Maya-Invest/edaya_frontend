@@ -97,10 +97,12 @@ class ClassEditorController extends ReadController<Map<String, String>> {
             daily ||
             staffId != null;
   @override
-  Future<Map<String, String>> read() async {
+  Future<Map<String, String>> read(LevitTaskContext task) async {
     final staff = await classCoordinators(work);
+    task.throwIfCancelled();
     if (active && manageTeacher) {
       final people = await homeroomTeachers(work, group!, editing: true);
+      task.throwIfCancelled();
       if (active) {
         _teachers = people;
         _initialTeacher = people.assignments.firstOrNull?['teacherId'];

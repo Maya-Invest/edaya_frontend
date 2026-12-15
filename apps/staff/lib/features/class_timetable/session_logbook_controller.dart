@@ -48,7 +48,7 @@ class SessionLogbookController extends ReadController<LessonBook> {
       event.offering != null &&
       page.canLog(event);
   @override
-  Future<LessonBook> read() async {
+  Future<LessonBook> read(LevitTaskContext task) async {
     final subject = page.data!.subjectIds[event.offering];
     if (subject == null) throw ApiError(404, null);
     final book = await ClassLogbook.read(
@@ -86,7 +86,8 @@ class SessionLogbookController extends ReadController<LessonBook> {
     _busy.value = true;
     _status.value = null;
     try {
-      await work.client.validateTeacherLogbook({
+      // Rust returns TeacherWorkflowStateListResponse even for a single lesson.
+      await work.client.runListCommand('validate-teacher-logbook', {
         'requestId': _request ??= newUuid(),
         'lessonSessionIds': [event.id],
       });
@@ -168,16 +169,17 @@ class LogbookEditorController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final response = await work.client.getTeacherWorkflowState({
       'proposal': initial,
-    });
+    }, abortTrigger: task.cancelled);
     if (!canLoad) throw ApiError(403, null);
     final Json official = response['official'];
     if (official['workflow'] != 'logbook' ||
         official['targetId'] != book.event.id) {
       throw ApiError(403, null);
     }
+    task.throwIfCancelled();
     _pending = rows(
       response['corrections'] ?? [],
     ).where((r) => r['status'] == 'pending').firstOrNull;

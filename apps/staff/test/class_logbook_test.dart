@@ -87,6 +87,11 @@ class BookFixture extends ScheduleFixture {
       responses['/core/commands/$cmd'] = (r) async {
         writes.add((cmd, jsonDecode(r.body)));
         if (fail) throw StateError('simulated connection failure');
+        if (cmd == 'validate-teacher-logbook') {
+          return [
+            {'lessonSessionId': 'lesson', 'locked': true},
+          ];
+        }
         return {};
       };
     }
@@ -130,6 +135,7 @@ void main() {
     await t.pumpAndSettle();
     expect(f.writes.single.$1, 'validate-teacher-logbook');
     expect(f.writes.single.$2['lessonSessionIds'], ['lesson']);
+    expect(c.status, EntryStatus.validated);
     await f.close(t);
   });
   for (final mode in ['save', 'request', 'revise']) {
@@ -154,8 +160,9 @@ void main() {
         expect(c.ready, mode != 'request');
         c.reason('Corrected');
         c.content('New');
-        c.include('chapter', true);
-        c.change('chapter', done: true, text: 'done');
+        expect(book.data!.chapters, {'link': 'Fractions'});
+        c.include('link', true);
+        c.change('link', done: true, text: 'done');
         f.fail = true;
         await c.save();
         await t.pumpAndSettle();
@@ -176,7 +183,7 @@ void main() {
         expect(note.content, 'New');
         expect(note.extras, ['Goals', 'Task']);
         expect(body['proposal']['progress'], [
-          {'matterId': 'chapter', 'completed': true, 'notes': 'done'},
+          {'matterId': 'link', 'completed': true, 'notes': 'done'},
         ]);
         await f.close(t);
       },

@@ -44,5 +44,6 @@
     "edit-level": "The selected grade opened in details with q intact and its existing name, cycle, order and scale.",
     "edit-subject": "Opened the edit form via the row menu. Saved name, optional status and 3 periods per week with spans 1–2. Rust returned 200. See flutter-{edit,edited}.png.",
     "level-grading": "Redirected to details with edit-level and preserved search. Confirmed scale selection."
-  }
+  },
+  "seededChecks": ["audit-r064"]
 }

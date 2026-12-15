@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Alias drops modal and profile state, then S001 owns fresh account actions."
-  }
+  },
+  "seededChecks": ["audit-r052d"]
 }

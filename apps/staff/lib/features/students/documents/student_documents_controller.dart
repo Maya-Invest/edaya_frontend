@@ -7,6 +7,7 @@ import 'package:edaya_staff/common/widgets/discard_changes.dart';
 import 'package:edaya_staff/services/document_download.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/utilities.dart';
 import '../profile/student_profile_controller.dart';
 
 typedef StudentDocumentsData = ({
@@ -29,7 +30,8 @@ const generateKeys = {
 };
 const convocationFields = ['recipient', 'date', 'location', 'reason'];
 
-class StudentDocumentsController extends ReadController<StudentDocumentsData> {
+class StudentDocumentsController extends ReadController<StudentDocumentsData>
+    with LevitTimeMixin {
   StudentDocumentsController(this.profile)
     : super(profile.session, profile.work);
   final StudentProfileController profile;
@@ -156,7 +158,6 @@ class StudentDocumentsController extends ReadController<StudentDocumentsData> {
     if (!busy) profile.open(null);
   }
 
-  Timer? _poll;
   bool _done = false;
   @override
   void onInit() {
@@ -184,12 +185,6 @@ class StudentDocumentsController extends ReadController<StudentDocumentsData> {
     );
   }
 
-  @override
-  Future<void> onClose() async {
-    _poll?.cancel();
-    await super.onClose();
-  }
-
   Future<List<Json>> _list(String key, Json body) async {
     final response = await work.client.requestRoute<Object?>(
       'POST',
@@ -214,8 +209,8 @@ class StudentDocumentsController extends ReadController<StudentDocumentsData> {
   }
 
   @override
-  Future<StudentDocumentsData> read() async {
-    _poll?.cancel();
+  Future<StudentDocumentsData> read(LevitTaskContext task) async {
+    cancelTimer('poll');
     final query = {'studentId': id, 'academicYearId': work.yearId};
     final (templates, history, placements, currency) = await (
       _list('list-document-templates', {}),
@@ -225,6 +220,7 @@ class StudentDocumentsController extends ReadController<StudentDocumentsData> {
           : Future.value(<Json>[]),
       _currency(query),
     ).wait;
+    task.throwIfCancelled();
     final owned =
         history
             .where(
@@ -239,7 +235,7 @@ class StudentDocumentsController extends ReadController<StudentDocumentsData> {
         !form &&
         !annual &&
         owned.any((r) => {'requested', 'rendering'}.contains(r['status']))) {
-      _poll = Timer(const Duration(seconds: 5), () {
+      debounce('poll', const Duration(seconds: 5), () {
         if (active && !busy && !form && !annual) unawaited(refresh());
       });
     }

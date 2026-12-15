@@ -1,18 +1,20 @@
 import 'dart:async';
 import 'package:edaya_staff/services/document_download.dart';
+import 'package:edaya_staff/router/workspace_navigation.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/controllers/read_controller.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/models/uuid.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/utilities.dart';
 import 'teacher_form.dart';
 import 'teacher_profile_controller.dart';
 
 typedef DocumentData = ({Map<String, Json> templates, List<Json> history});
 
 class TeacherDocumentsController extends ReadController<DocumentData>
-    with TeacherForm {
+    with LevitTimeMixin, TeacherForm {
   TeacherDocumentsController(this.profile)
     : super(profile.session, profile.work);
   @override
@@ -43,7 +45,10 @@ class TeacherDocumentsController extends ReadController<DocumentData>
       profile.permitted &&
       profile.tab == 'documents' &&
       work.can('TIMETABLE_READ');
-  bool get planning => active && work.can('TIMETABLE_MANAGE');
+  bool get planning =>
+      active &&
+      work.can('TIMETABLE_MANAGE') &&
+      WorkspaceLink.tools.allows(work.can);
   bool get generating => profile.action == 'generate-document';
   bool get hasTemplate => data?.templates[template] != null;
   bool get voiding => profile.action == 'void-document' && target != null;
@@ -55,15 +60,26 @@ class TeacherDocumentsController extends ReadController<DocumentData>
       const {'ready', 'failed'}.contains(row['status']);
   bool canDownload(Json row) =>
       const {'ready', 'preview'}.contains(row['status']);
+  // The bound school client scopes Rust projections which omit schoolId.
   bool owns(Json r) =>
-      r['schoolId'] == work.schoolId &&
+      (r['schoolId'] == null || r['schoolId'] == work.schoolId) &&
+      r['templateKey'] == template &&
       r['sourceId'] == profile.id &&
       r['academicYearId'] == work.yearId;
   String title(String key, String language) =>
       data?.templates[key]?['titles']?[language] ?? key;
   void plan() {
     if (planning && !busy) {
-      profile.page.shell.router.open(Uri(path: '/configuration/tools'));
+      profile.page.shell.router.open(
+        Uri(
+          path: '/configuration/tools',
+          queryParameters: const {
+            'task': 'generate-timetable',
+            'taskStep': 'setup',
+            'taskPanel': 'subjects',
+          },
+        ),
+      );
     }
   }
 
@@ -86,16 +102,9 @@ class TeacherDocumentsController extends ReadController<DocumentData>
     return rows(response is Json ? response['items'] : response);
   }
 
-  Timer? _poll;
   @override
-  Future<void> onClose() async {
-    _poll?.cancel();
-    await super.onClose();
-  }
-
-  @override
-  Future<DocumentData> read() async {
-    _poll?.cancel();
+  Future<DocumentData> read(LevitTaskContext task) async {
+    cancelTimer('poll');
     final (templates, history) = await (
       _list('list-document-templates', {}),
       _list('list-document-issuances', {
@@ -103,6 +112,7 @@ class TeacherDocumentsController extends ReadController<DocumentData>
         'academicYearId': work.yearId,
       }),
     ).wait;
+    task.throwIfCancelled();
     final owned = history.where(owns).toList();
     if (active &&
         canLoad &&
@@ -111,7 +121,7 @@ class TeacherDocumentsController extends ReadController<DocumentData>
         owned.any(
           (row) => const {'requested', 'rendering'}.contains(row['status']),
         )) {
-      _poll = Timer(const Duration(seconds: 5), () {
+      debounce('poll', const Duration(seconds: 5), () {
         if (active && canLoad && !busy) unawaited(refresh());
       });
     }

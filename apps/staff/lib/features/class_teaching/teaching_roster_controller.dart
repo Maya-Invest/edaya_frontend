@@ -140,7 +140,7 @@ class TeachingRosterController extends ReadController<SubjectRoster>
   }
 
   @override
-  Future<SubjectRoster> read() async {
+  Future<SubjectRoster> read(LevitTaskContext task) async {
     _ids.value = {};
     if (!canLoad) throw ApiError(403, null);
     if (instant == null) throw ApiError(400, null);
@@ -152,7 +152,7 @@ class TeachingRosterController extends ReadController<SubjectRoster>
     final roster = await work.client.getClassSubjectRoster({
       'classSubjectId': item.id,
       'at': instant!.toIso8601String(),
-    });
+    }, abortTrigger: task.cancelled);
     if (roster['classSubjectId'] != null &&
         roster['classSubjectId'] != item.id) {
       throw ApiError(403, null);

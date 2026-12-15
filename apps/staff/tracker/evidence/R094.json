@@ -44,5 +44,6 @@
     "delete": "Explicit confirmation submits removeGuardian once. A disposable unlinked guardian was removed and the directory refreshed. See flutter-delete.png.",
     "edit-profile": "Updated a disposable guardian, reloaded the profile and verified the new occupation. See flutter-edited.png.",
     "guardian-relationship": "The link editor uses modalTarget to distinguish new and existing pupils. Seeded a disposable student, enrolled them, linked them and changed the primary flag. See flutter-{linked,relationship,updated-link}.png."
-  }
+  },
+  "seededChecks": ["audit-r094"]
 }

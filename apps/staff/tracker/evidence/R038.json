@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "After resolving the bare alias, owner opened the profile at phone width then dismissed it via Escape."
-  }
+  },
+  "seededChecks": ["audit-r038"]
 }

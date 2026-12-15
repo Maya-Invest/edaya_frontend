@@ -6,10 +6,9 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { staffButton } from './browser_controls.mjs'
 import { requestSchoolCreationInvitation } from '../../../../edaya_frontend/apps/webapp/tests/integration/support/api-provision.ts'
+import { api, replay, serveBundle } from './auth_bundle.mjs'
 
 const origin = 'http://127.0.0.1:14177'
-const api = 'http://127.0.0.1:14985'
-const build = resolve(import.meta.dir, '../build/auth')
 const output = resolve(import.meta.dir, '../../../.ci-evidence/staff/R130')
 mkdirSync(output, { recursive: true })
 process.env.API_URL = api
@@ -54,9 +53,7 @@ try {
       return route.continue()
     }
     if(url.origin!==origin) return route.abort()
-    const file = resolve(build,request.isNavigationRequest()?'index.html':'.'+url.pathname)
-    if (!file.startsWith(build+'/')) return route.abort()
-    return route.fulfill({path:file})
+    return serveBundle(route, url)
   })
   const button = name => staffButton(page, name)
   const text = pattern=>page.getByText(pattern).or(page.getByLabel(pattern)).first()
@@ -79,7 +76,9 @@ try {
   await shot('invitation-required')
   await page.goto(origin+'/')
   await text(/Invitation required/).waitFor()
-  await page.goto(origin+'/invite/school-creation/link#token='+encodeURIComponent(token))
+  const prefix = replay ? '/account_linking' : '/invite'
+  await page.goto(origin + prefix + '/school-creation/link#token=' + encodeURIComponent(token))
+  await page.waitForURL(url => url.pathname === '/invite/school-creation/link')
   await button('Accept invitation').click()
   await page.waitForURL(/onboarding\?step=1$/)
   await page.goto(origin+'/onboarding?step=4')

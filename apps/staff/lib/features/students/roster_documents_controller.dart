@@ -20,7 +20,6 @@ class RosterDocumentsController extends LevitController {
   final _batches = <String, String>{};
   bool get active =>
       !isClosed &&
-      !isClosing &&
       directory.here &&
       directory.selected == null &&
       directory.classId != null &&
@@ -104,7 +103,7 @@ class RosterDocumentsController extends LevitController {
     } catch (_) {
       if (valid()) _failed.value = true;
     } finally {
-      if (!isClosed && !isClosing) _busy.value = false;
+      if (!isClosed) _busy.value = false;
     }
   }
 }

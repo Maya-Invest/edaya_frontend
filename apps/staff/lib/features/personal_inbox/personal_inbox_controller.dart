@@ -134,7 +134,7 @@ class PersonalInboxController extends PagedRecordsController
   }
 
   @override
-  Future<RecordPage> fetchPage(int offset) async {
+  Future<RecordPage> fetchPage(int offset, LevitTaskContext task) async {
     final q = records.query(filters);
     final limit = offset == 0 ? _batch : inboxBatch;
     // Preserve ApiError for ReadController's session and permission handling.
@@ -185,7 +185,7 @@ class InboxMessageController extends ReadController<Json> {
           .whereType<SchoolGrantScope>()
           .isNotEmpty;
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final existing = inbox.data?.items
         .where((row) => row['id'] == id)
         .firstOrNull;

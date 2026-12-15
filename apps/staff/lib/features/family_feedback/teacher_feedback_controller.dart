@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/controllers/read_controller.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -23,11 +24,11 @@ class TeacherFeedbackController extends ReadController<List<Json>> {
       teacher.tab == 'family-feedback' &&
       work.can('FAMILY_FEEDBACK_CAMPAIGN_READ');
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     final response = await work.client.getStaffFeedbackTeacherTargets({
       'teacherId': teacher.id,
       'academicYearId': work.yearId,
-    });
+    }, abortTrigger: task.cancelled);
     return rows(response['items'])
         .where(
           (r) =>

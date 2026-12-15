@@ -50,5 +50,6 @@
     "onboarding.10429f00": "Explicit Open dashboard reached /dashboard and a full reload restored authorized navigation.",
     "onboarding.f3b74639": "Direct request for step=4 on a new setup returned to step=1."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["audit-r130"]
 }

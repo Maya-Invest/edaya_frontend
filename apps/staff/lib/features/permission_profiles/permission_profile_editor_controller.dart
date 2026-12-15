@@ -22,7 +22,6 @@ class PermissionProfileEditorController extends LevitController
   bool get deleting => target.action == ProfileAction.delete;
   bool get current =>
       !isClosed &&
-      !isClosing &&
       scope?.isClosing != true &&
       page.manage &&
       page.target == target;
@@ -237,7 +236,7 @@ class PermissionProfileEditorController extends LevitController
           };
         }
       } finally {
-        if (!isClosed && !isClosing) _busy.value = false;
+        if (!isClosed) _busy.value = false;
       }
     }, metadata: privateTask);
   }

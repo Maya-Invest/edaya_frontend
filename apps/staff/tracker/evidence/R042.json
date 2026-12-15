@@ -41,5 +41,6 @@
     "edit": "Verified deep link, Cancel, Save and the invitation restriction.",
     "phone-policy": "Direct detail phone-policy query opened shared settings. Cancel returned to the event.",
     "school-language": "Direct detail school-language query opened the editor. Cancel returned to the event."
-  }
+  },
+  "seededChecks": ["audit-r042"]
 }

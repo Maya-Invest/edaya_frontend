@@ -147,7 +147,7 @@ class SubjectSelectionController extends ReadController<Participation> {
   }
 
   @override
-  Future<Participation> read() async {
+  Future<Participation> read(LevitTaskContext task) async {
     schoolToday(work);
     final pages = <Json>[];
     for (var i = 0; i < students.length; i += 4) {
@@ -158,7 +158,7 @@ class SubjectSelectionController extends ReadController<Participation> {
             final row = await work.client.getStudentSubjectEnrollments({
               'studentId': student['id'],
               'academicYearId': work.yearId,
-            });
+            }, abortTrigger: task.cancelled);
             if (profile != null) {
               final placements = rows(row['placements']).where(
                 (p) =>

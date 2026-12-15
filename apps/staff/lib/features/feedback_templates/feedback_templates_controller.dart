@@ -83,7 +83,7 @@ class FeedbackTemplatesController extends ReadController<List<Json>>
   }
 
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     // The Rust list returns an array. The generated query wrapper expects a map.
     final result = await work.client.requestRoute<List<dynamic>>(
       'POST',
@@ -193,11 +193,7 @@ class FeedbackEditorController extends LevitController with LevitTasksMixin {
   bool get saving => _saving.value;
   bool get archive => target.mode == TemplateAction.archive;
   bool get active =>
-      !isClosed &&
-      !isClosing &&
-      parent.active &&
-      parent.manage &&
-      parent.target == target;
+      !isClosed && parent.active && parent.manage && parent.target == target;
   final _revision = LxVar(0);
   late final String _original;
   bool _saved = false;

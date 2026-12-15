@@ -30,7 +30,7 @@
     "impeccable": "Admin typography, aligned columns, single-column narrow view, text summaries, and inset discard dialog. Inspected English light and French dark on desktop and mobile, including narrow upload and timetable links. See flutter-fr-dark{,-mobile}.png.",
     "emil": "Escape on a dirty field offered keep or discard and preserved text. Focus returned to the section, repeated query keys survived. Checked stable period selection geometry and the same route after closing the account overlay.",
     "behaviorAndAccessParity": "Owner saved and reloaded all three field groups, timetable and an official image. The educator opening the identity link was denied before any school read. Structure reader gets text and export without edit controls. Source timetable defaults, signed private image previews, identity validation and nullable contacts retained.",
-    "otherSourceActions": "Downloaded school-settings.csv with all 11 original headers, French accents, comma and quoted name after reload. The source currently places year creation and publication in R035. Its separate milestone remains open."
+    "otherSourceActions": "Downloaded school-settings.csv with all 11 original headers, French accents, comma and quoted name after reload. The source currently places year creation and publication in R035. R035 records the verified year and period lifecycle."
   },
   "scenarios": {
     "web.scenario.0142": "Changed all three field groups on a disposable R130 school, refreshed and checked exported UTF-8 CSV. See flutter-{identity,issuing,location-saved}.png.",
@@ -45,5 +45,6 @@
     "location": "Verified direct link, Escape, dirty discard, 2-letter error and lowercase xof saved as XOF. flutter-{location-320,discard,invalid-currency,location-saved}.png.",
     "assets": "Rust fixture rejected an empty upload locally, completed two signed uploads, publication, reload, private restoration and removal. Confirmed cancellation with Escape, preview isolation and private stamp/signature controls. flutter-assets-{before,validation,private,public,confirmation,narrow,restored}.png.",
     "timetable-settings": "Rust 14984 switched weekly to flexible with Monday periods 1 and 11, saved, verified reload, cleared and returned to defaults. Cancel retained edits before final reset. flutter-timetable-{desktop,mobile,period,saved,reloaded,discard}.png."
-  }
+  },
+  "seededChecks": ["audit-r054"]
 }

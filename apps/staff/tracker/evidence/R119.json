@@ -50,5 +50,6 @@
     "generate-document": "R117 document preparation is separate.",
     "remove-annual-profile": "R120 profile tab only.",
     "void-document": "R117 checks the issuance ID and grant on Documents only."
-  }
+  },
+  "seededChecks": ["audit-r119"]
 }

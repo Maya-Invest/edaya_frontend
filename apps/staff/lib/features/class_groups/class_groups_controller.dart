@@ -52,7 +52,6 @@ class ClassGroupsController extends LevitController with LevitTimeMixin {
   Uri get uri => page.uri;
   bool get here =>
       !isClosed &&
-      !isClosing &&
       page.here &&
       page.classes &&
       page.tab == StructureTab.classes &&
@@ -81,8 +80,9 @@ class ClassGroupsController extends LevitController with LevitTimeMixin {
     return data != null && identical(data.work, page.work) ? data : null;
   }
 
-  int? count(ClassGroup group) =>
-      shell?.activeEnrollmentCountsByClass[group.id];
+  Map<String, int> get counts =>
+      shell?.activeEnrollmentCountsByClass ?? const {};
+  int? count(ClassGroup group) => counts[group.id];
   late final _groups = lxComputed(() {
     final raw = page.data?.classes ?? const <Json>[];
     return raw

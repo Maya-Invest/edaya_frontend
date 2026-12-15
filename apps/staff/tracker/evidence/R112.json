@@ -38,5 +38,6 @@
   },
   "modalActions": {
     "account-profile": "The inherited account panel opened at 360px over the canonical hub. Alias removes unsupported modal fields."
-  }
+  },
+  "seededChecks": ["audit-r112"]
 }

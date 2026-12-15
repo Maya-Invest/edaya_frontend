@@ -27,7 +27,7 @@
   "compare": {
     "impeccable": "Reviewed Admin components and rendered Chromium captures at 1366px and 360px. Staff-only impeccable detect --json --changed returned [].",
     "emil": "Inline edits and instant checkbox feedback instead of overlays, no route-entry motion. No Chrome overflow or exceptions. Large-type tests include 320px.",
-    "behaviorAndAccessParity": "Rust 14983 read checks with synthetic ci-6b. Attendance writes tested only with in-memory Flutter fixtures, as automatic approval declined modifying the seeded records.",
+    "behaviorAndAccessParity": "Rust 14983 read checks with synthetic ci-6b. The original write tests used in-memory fixtures. The daily check on a separate Rust school saved, submitted, corrected and reloaded attendance in both pupil histories.",
     "otherSourceActions": "Same class grant and mode checks, with ATTENDANCE_VALIDATE on official corrections and review. Absent or foreign dates stay unavailable. Shell account action inherited.",
     "beforeAfter": "Svelte .ci-evidence/staff/R005/svelte-mobile.png splits Modifier and Pointer mid-word. flutter-{desktop,mobile}.png opens 18 September from ci-6b with two of six marked.",
     "visualImprovement": "One date heads the page, the unmarked-only action is explicit, and statuses are direct wrapping choices beside or below each pupil. Reviewed facts appear as text."
@@ -40,5 +40,6 @@
     "account-profile": "S001 account menu is present on desktop and mobile.",
     "record-attendance": "Opened targeted draft via modalTarget=s, marked late and preserved draft notes.",
     "attendance-review": "Loaded official mark by target. Empty reason refused and trimmed review payload verified."
-  }
+  },
+  "seededChecks": ["daily"]
 }

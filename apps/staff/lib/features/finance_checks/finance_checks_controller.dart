@@ -83,13 +83,14 @@ class FinanceChecksController extends ReadController<Checks> {
   }
 
   @override
-  Future<Checks> read() async {
+  Future<Checks> read(LevitTaskContext task) async {
     if (!canLoad) throw ApiError(403, null);
     if (!money.supported) throw const FormatException('Missing currency');
-    final response = await work.client.runQuery('get-finance-reconciliation', {
-      'schoolId': work.schoolId,
-      'academicYearId': ?work.yearId,
-    });
+    final response = await work.client.runQueryWithAbort(
+      'get-finance-reconciliation',
+      {'schoolId': work.schoolId, 'academicYearId': ?work.yearId},
+      abortTrigger: task.cancelled,
+    );
     if (response['schoolId'] != work.schoolId ||
         response['academicYearId'] != work.yearId) {
       throw const FormatException('Wrong scope');

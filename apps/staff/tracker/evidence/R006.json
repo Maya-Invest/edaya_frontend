@@ -35,12 +35,13 @@
   "scenarios": {
     "web.scenario.0110": "Selected Homework. URL changed to kind=homework with exactly two matching items in term 1.",
     "web.scenario.0111": "Create opened with assigned subjects, class, type, title, dates and attachments. Fixture verified the homework deadline and class subject.",
-    "web.scenario.0112": "Row menu showed Edit and Delete. Synthetic transport verifies stale refusal, edit and removal after confirmation.",
+    "web.scenario.0112": "Row menu showed Edit and Delete. Isolated tests cover stale refusal. A real homework assessment was edited and removed after confirmation in the grading check.",
     "web.scenario.0220": "Direct URL loaded the Rust class and three matching assignments in term 3.",
     "web.scenario.0378": "Class navigation includes Assessments for the selected class."
   },
   "modalActions": {
     "account-profile": "S001 controls the shell overlay and return, retaining active class context.",
     "create": "Inline editor. Visual check of empty/disabled Save, fixture validation and exact creation payload."
-  }
+  },
+  "seededChecks": ["grading"]
 }

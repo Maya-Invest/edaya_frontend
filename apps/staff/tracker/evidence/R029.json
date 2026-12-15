@@ -29,7 +29,7 @@
     "visualImprovement": "Seven days remain legible at desktop and phone width. The year picker and week heading are one control. No horizontal calendar clipping or full-screen wizard.",
     "impeccable": "DeskPage and responsive DeskPanel week, times before titles, medium date labels, separate closure and overlap states. Wrapped commands work at 360px.",
     "emil": "Long press or keyboard move both review the date before submission. Guarded discard, inline errors, disabled duplicate submission and button-based cancellation.",
-    "behaviorAndAccessParity": "Current class and year, closure and homework mapping, room, subject and instructor context, annual schedules, one-off lessons, quiz path, moves and export requests. Real saves succeeded on a dedicated empty class. PDF command tests use synthetic transport only.",
+    "behaviorAndAccessParity": "Current class and year, closure and homework mapping, room, subject and instructor context, annual schedules, one-off lessons, quiz path, moves and export requests. Real saves succeeded on a dedicated empty class. The documents check issued and downloaded the class timetable from Rust.",
     "otherSourceActions": "Session attendance and logbook are linked and verified in their own milestones. Recurring materialization, conflicting slots, permission denial and cancellation use isolated tests. No changes to shared classes."
   },
   "scenarios": {
@@ -46,8 +46,9 @@
     "attendance-review": "AttendanceRegister owns review permissions and actions in R031.",
     "reschedule": "Move and drag share a date and time confirmation. Chromium reschedule-occurrence 200, 08:00 to 08:15 on the isolated synthetic lesson.",
     "edit-event": "Details-only edit verified. The refreshed list shows QA Algebra 024 after Save.",
-    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. Mock transport validates one cancel command.",
+    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. The seeded scheduling check also confirmed cancellation with a new Rust read.",
     "session-attendance": "SessionAttendance under the selected lesson, class and session key. R031 owns register verification.",
     "session-logbook": "The lesson tab opens SessionLogbook, validated under R033. Synthetic tests cover workflow, locked correction and nonlesson rejection."
-  }
+  },
+  "seededChecks": ["scheduling", "documents"]
 }

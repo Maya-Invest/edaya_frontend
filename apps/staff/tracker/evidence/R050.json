@@ -43,5 +43,6 @@
     "delete-period-def": "Opened the renamed test slot, selected Delete and confirmed. Rust returned 200. Reload showed no matching slot. See flutter-delete.png.",
     "period-def": "Drew a 07:05–07:25 break, moved it to Tuesday, resized to 07:30, rejected overlap and renamed. Confirmed Rust changes after reload. See flutter-{draw,created,conflict}.png.",
     "period-def-wizard": "Opened on mobile and desktop. Verified overlap disclosure on the current year and six persisted slots on the empty year. Tests cover partial batch and invalid step handling."
-  }
+  },
+  "seededChecks": ["audit-r050"]
 }

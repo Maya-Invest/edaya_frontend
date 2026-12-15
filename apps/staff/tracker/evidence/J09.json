@@ -2,5 +2,9 @@
   "id": "J09",
   "contract": "dbff43dcc7e339a0",
   "confirmed": true,
-  "result": "lesson_records_journey_test.dart follows the same lesson through a session attendance submission, the locked logbook, a reasoned correction request and the review queue. The original and replacement notes both rendered, with one shared session ID and one request. It also checked canceled attendance and non-lesson denial. Session, logbook and correction tests cover daily mode, ownership, conflicts, unsupported routes and retry. This cross-feature transport used isolated synthetic data. Separate Rust browser checks in R031 returned six pupils and R033 saved the QA lesson note that R026 then displayed."
+  "result": "The same lesson, attendance, class-specific chapter and logbook were saved and validated in Rust. After the teacher submitted a revision and staff approved it, the official notes changed. The full class and period-filtered PDF exports both downloaded. Cancelled and assessment sessions denied attendance.",
+  "seededChecks": [
+    "lesson"
+  ],
+  "initialReview": "lesson_records_journey_test.dart follows the same lesson through a session attendance submission, the locked logbook, a reasoned correction request and the review queue. The original and replacement notes both rendered, with one shared session ID and one request. It also checked canceled attendance and non-lesson denial. Session, logbook and correction tests cover daily mode, ownership, conflicts, unsupported routes and retry. This cross-feature transport used isolated synthetic data. Separate Rust browser checks in R031 returned six pupils and R033 saved the QA lesson note that R026 then displayed."
 }

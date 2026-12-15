@@ -159,7 +159,7 @@ class SampleEditorController extends LevitController with LevitTimeMixin {
 
   Future<void> close(Future<bool> Function() confirm) async {
     if (!_dirty.value || await confirm()) {
-      if (!isClosed && !isClosing) parent.close(saved: saved);
+      if (!isClosed) parent.close(saved: saved);
     }
   }
 }

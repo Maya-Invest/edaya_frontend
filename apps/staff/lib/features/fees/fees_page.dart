@@ -304,6 +304,7 @@ class _FeeList extends LView<FeesController> {
     final l = context.labels;
     final t = l.t;
     final n = items.length;
+    final limit = c.limit;
     return LayoutBuilder(
       builder: (context, box) {
         final wide = Desk.showGrid(
@@ -420,7 +421,7 @@ class _FeeList extends LView<FeesController> {
                 child: row(null),
               ),
             const Divider(height: 1),
-            for (final item in items.take(c.limit)) ...[
+            for (final item in items.take(limit)) ...[
               row(item),
               const Divider(height: 1),
             ],
@@ -432,7 +433,7 @@ class _FeeList extends LView<FeesController> {
                     : t('$n résultats', '$n results'),
                 style: context.type.bodySmall,
               ),
-              if (n > c.limit)
+              if (n > limit)
                 TextButton(
                   onPressed: c.more,
                   child: Text(t('Afficher la suite', 'Show more')),

@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "My profile opened above the inspected delivery and dismissed without altering its recipient filter or either ref query value."
-  }
+  },
+  "seededChecks": ["audit-r040d"]
 }

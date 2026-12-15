@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r069](live.md#audit-r069)
+
 Validate and resume each of the ten import types, row reports, partial failures and idempotent retries. Test timetable generation and regeneration for selected classes.
 
 **Requires** [R102](guardians-and-students.md#r102) `/school/students` · [R093](guardians-and-students.md#r093) `/school/guardians` · [R097](staff-and-access.md#r097) `/school/staff` · [R113](teachers-and-assignments.md#r113) `/school/teachers` · [R057](academic-structure.md#r057) `/configuration/structure/classes` · [R063](academic-structure.md#r063) `/configuration/structure/subjects` · [R066](academic-structure.md#r066) `/configuration/structure/subjects/[id]/progression` · [R071](teachers-and-assignments.md#r071) `/configuration/tools/teacher-assignments` · [R074](fees-and-payments.md#r074) `/finance/billing` · [R080](fees-and-payments.md#r080) `/finance/payment` · [R029](teaching-and-timetable.md#r029) `/classes/[classId]/timetable`
@@ -56,6 +58,8 @@ Validate and resume each of the ten import types, row reports, partial failures 
 **Verified** · Page · [Evidence](evidence/R072.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [dashboard](live.md#dashboard)
 
 Period, timestamp, counts, calendar, class risk, portraits and each authorized action link. Verify absent data separately from zero.
 

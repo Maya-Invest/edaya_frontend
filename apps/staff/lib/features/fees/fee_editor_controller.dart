@@ -63,7 +63,7 @@ class FeeEditorController extends ReadController<BillingOptions> {
   @override
   bool get canLoad => form || hasAuto;
   @override
-  Future<BillingOptions> read() => page.service.options();
+  Future<BillingOptions> read(LevitTaskContext task) => page.service.options();
   @override
   void onInit() {
     final record = fee;

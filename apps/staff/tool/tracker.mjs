@@ -191,7 +191,7 @@ export function graph() {
 }
 
 const proof = id => 'evidence/' + id + '.json'
-const complete = row => row.progress === 5
+const complete = row => row.progress === 5 && !row.reopened
 const emptyFields = keys => Object.fromEntries(keys.map(k => [k, '']))
 export function template(row) {
   const { id, title, needs, scope, url, qa, nav, modals } = row
@@ -250,13 +250,87 @@ function loadProgress({ rows, journeys, byId }) {
     row.started = existsSync(path)
     const record = row.started ? JSON.parse(read(path)) : template(row)
     validateProof(row, record, byId)
+    row.seededChecks = record.seededChecks ?? []
     row.progress = record.confirmedThrough ?? (record.confirmed ? 5 : 0)
     row.blocker = record.blocker?.trim()
     row.waiting = row.needs.filter(id => !complete(byId.get(id)))
   }
 }
 
-const status = row => complete(row) ? 'Verified' : row.blocker ? 'Blocked' :
+// Keep historical review completion separate from validation against a real worker.
+// A reopened validation must not erase the ordered migration history.
+export function applyLiveChecks(ctx, checks) {
+  const rows = [...ctx.rows, ...ctx.journeys]
+  const lookup = new Map(rows.map(r => [r.id, r]))
+  unique(checks.map(c => c.key), 'live check')
+  for (const r of rows) r.checks = []
+  for (const check of checks) {
+    assert(/^[a-z0-9-]+$/.test(check.key), 'Invalid live check key')
+    requireText(check.task, check.key + '.task')
+    const ids = check.ids.split(' ')
+    unique(ids, 'live target')
+    for (const id of ids) {
+      assert(lookup.has(id), 'Unknown live target ' + id)
+      lookup.get(id).checks.push(check)
+    }
+    if (check.result) {
+      for (const field of ['worker', 'action', 'readback', 'evidence']) requireText(check.result[field], check.key + '.' + field)
+      assert(/^1498[0234]$/.test(check.result.worker), 'Expected a disposable worker')
+      assert(/^tool\/live\/[a-z-]+\.mjs$/.test(check.result.evidence) &&
+        existsSync(resolve(base, '..', check.result.evidence)), 'Missing validation script')
+    }
+  }
+  for (const row of rows) {
+    assert.deepEqual(row.checks.map(c => c.key).sort(), [...row.seededChecks].sort(),
+      'Reconcile seededChecks for ' + row.id)
+    if (row.url && row.progress === 5) {
+      assert(row.checks.length > 0, 'Missing seeded validation for ' + row.id)
+    }
+    row.reopened = row.checks.some(c => !c.result)
+    if (!row.url) {
+      row.waiting = row.needs.filter(id => !complete(lookup.get(id)))
+      if (row.waiting.length) row.reopened = true
+    }
+  }
+}
+
+// The shared navigation suite must actually exercise each referenced address.
+export function validateRouteChecks(ctx, cases) {
+  for (const id of Object.keys(cases)) {
+    assert(ctx.byId.get(id)?.url, 'Unknown route case ' + id)
+  }
+  for (const row of ctx.rows) {
+    if (!row.checks.some(c => c.result?.evidence === 'tool/live/routes.mjs')) continue
+    const entry = cases[row.id]
+    assert(Array.isArray(entry) && entry.length === 3, 'Missing route case ' + row.id)
+    const [input, destination, marker] = entry
+    for (const value of [input, destination, marker]) requireText(value, row.id)
+    assert(input.startsWith('/') && destination.startsWith('/') &&
+      !input.startsWith('//') && !destination.startsWith('//'), 'Expected a local path ' + row.id)
+    const parts = input.split('?')[0].split('/')
+    const pattern = row.url.split('/')
+    assert(pattern.every((part, i) => part.startsWith('[...') ||
+      (part.startsWith('[') ? !!parts[i] : part === parts[i])) &&
+      (parts.length === pattern.length || pattern.at(-1).startsWith('[...')),
+      'Wrong route case ' + row.id)
+  }
+}
+
+function liveReport(ctx, checks) {
+  const out = ['# Seeded Rust validation', '', '[Tracker](README.md) · [Review procedure](guide.md)', '',
+    checks.filter(c => c.result).length + ' / ' + checks.length + ' checks passed. [Replay the browser tests](../tool/live/README.md).', '',
+    'Each check reopens every linked milestone until there is a recorded action and independent result on a disposable Rust worker. A journey also waits for its routes. The prior comparison evidence remains available.', '']
+  for (const c of checks) {
+    const refs = c.ids.split(' ').map(id => id.startsWith('J') ? '[' + id + '](journeys.md#' + id.toLowerCase() + ')' : link(ctx.byId.get(id)))
+    out.push('## ' + c.key, '', refs.join(' · '), '', c.task, '')
+    if (!c.result) out.push('**Reopened** ' + (c.note || 'Awaiting seeded validation.'), '')
+    else out.push('**Passed on Rust ' + c.result.worker + '** · [Test](../' + c.result.evidence + ')', '', c.result.action, '', c.result.readback, '')
+  }
+  return out
+}
+
+const liveLinks = row => row.checks.map(c => '[' + c.key + '](live.md#' + c.key + ')').join(' · ')
+const status = row => row.reopened ? 'Reopened' : complete(row) ? 'Verified' : row.blocker ? 'Blocked' :
   row.waiting.length ? 'Waiting' : row.started ? 'In review' : 'Ready'
 const label = r => r.id === 'S001' ? 'App shell' : code(r.url)
 const badges = row => stageNames.map((name, i) => (row.progress > i ? '✓ ' : '○ ') + name).join(' · ')
@@ -274,8 +348,8 @@ function details(ctx, group) {
   for (const row of ctx.rows.filter(r => r.group === group)) {
     const { id, title, order, kind, scope, needs, unlocks, entries, layouts, qa, nav, modals, journeys } = row
     out.push('## ' + id, '', '### ' + order + '. ' + title + ' · ' + label(row), '',
-      '**' + status(row) + '** · ' + kind + (pilot.has(id) && !complete(row) ? ' · Pilot exists, recheck coverage' : '') + ' · ' + evidence(row), '',
-      badges(row), '', scope, '', '**Requires** ' + list(ctx, needs), '',
+      '**' + status(row) + '** · ' + kind + (pilot.has(id) && row.progress < 5 ? ' · Pilot exists, recheck coverage' : '') + ' · ' + evidence(row), '',
+      badges(row), '', ...(row.checks.length ? ['**Seeded Rust** ' + liveLinks(row), ''] : []), scope, '', '**Requires** ' + list(ctx, needs), '',
       '**Unlocks** ' + list(ctx, unlocks), '')
     if (row.blocker) out.push('**Blocked by** ' + escape(row.blocker), '')
     if (journeys.length) out.push('**Journeys** ' + journeys.map(j => '[' + j + '](journeys.md#' + j.toLowerCase() + ')').join(' · '), '')
@@ -298,13 +372,15 @@ function journeyPage(ctx) {
   const out = ['# Cross-route journeys', '', '[Implementation order](README.md) · [Review procedure](guide.md)', '',
     'These checks cover interactions between completed routes. Each requires all the listed milestones and its own observed result.', '']
   for (const row of ctx.journeys) out.push('## ' + row.id, '', '**' + row.title + '** · ' + status(row) + ' · ' + evidence(row), '',
-    row.scope, '', list(ctx, row.needs), '')
+    row.scope, '', ...(row.checks.length ? ['**Seeded Rust** ' + liveLinks(row), ''] : []), list(ctx, row.needs), '')
   return out
 }
 
 function index(ctx, groups) {
   const { inv, rows, registered, journeys } = ctx
   const count = rows.length - 1
+  const audited = rows.filter(row => row.url !== '(app)' && row.checks.length)
+  const checks = [...new Set([...rows, ...journeys].flatMap(row => row.checks))]
   const cases = rows.flatMap(r => r.qa).length
   const links = rows.flatMap(r => r.needs).length
   const ready = r => !complete(r) && !r.waiting.length && !r.blocker
@@ -313,14 +389,16 @@ function index(ctx, groups) {
     ...journeys.filter(ready).map(r => '[' + r.id + '](journeys.md#' + r.id.toLowerCase() + ') ' + r.title),
   ]
   const out = ['# Staff migration tracker', '',
-    '[Review procedure](guide.md) · [Verification notes](verification.md) · [Route plan](plan.txt) · [Cross-route journeys](journeys.md) · [Flutter structure](../spec.md) · [Source review](../../../docs/reference/staff-pre-port.md)', '',
+    '[Seeded Rust validation](live.md) · [Review procedure](guide.md) · [Verification notes](verification.md) · [Route plan](plan.txt) · [Cross-route journeys](journeys.md) · [Flutter structure](../spec.md) · [Source review](../../../docs/reference/staff-pre-port.md)', '',
     '**' + rows.filter(r => r.url !== '(app)' && complete(r)).length + ' / ' + count + ' routes verified** · Shell ' + status(ctx.byId.get('S001')).toLowerCase() +
       ' · ' + journeys.filter(complete).length + ' / ' + journeys.length + ' journeys verified', '',
+    '**[Seeded Rust checks](live.md)** · ' + checks.filter(c => c.result).length + ' / ' + checks.length +
+      ' passed across ' + audited.length + ' reopened routes and the shared shell. Each route links to its live checks and original review.', '',
     inv.pages.size + ' Svelte page directories produce ' + count + ' addresses. ' + (count - inv.pages.size) +
       ' optional endings have separate milestones for the base URL and the URL with a parameter. S001 covers shared behavior across authenticated routes. The plan includes ' +
       links + ' direct dependencies, ' + cases + ' QA checks (' + registered + ' registered and ' + (cases - registered) + ' auth or onboarding) and ' + ROUTE_MODAL_CATALOG.length + ' modal families.', '',
     rows.every(complete) && journeys.every(complete)
-      ? 'All five steps are recorded for each route and the shell. See the [verification notes](verification.md) for test boundaries.'
+      ? 'All five steps are recorded for each route and the shell. Every assigned [seeded workflow](live.md) passed. See the [verification notes](verification.md) for test boundaries.'
       : '**Available now** ' + (available.join(' · ') || 'None'), '',
     '## Work by area', '', 'Each area links to every route assigned to it. Only the explicit prerequisites in the order below block implementation.', '',
     '| Area | Verified | Milestones |', '|---|---:|---|']
@@ -332,7 +410,7 @@ function index(ctx, groups) {
     'Select an ID for its scope, prerequisite URLs, routes it unlocks, Svelte files, navigation grants, modal actions and QA scenarios. A dash in Requires means no prerequisites.', '',
     '| Order | ID | Route | Work | Requires | State | Assess | Fix plan | Placement | Build | Compare |',
     '|---:|---|---|---|---|---|:---:|:---:|:---:|:---:|:---:|')
-  for (const r of rows) out.push('| ' + [r.order, link(r), label(r), r.title + (pilot.has(r.id) && !complete(r) ? ' · pilot' : ''),
+  for (const r of rows) out.push('| ' + [r.order, link(r), label(r), r.title + (pilot.has(r.id) && r.progress < 5 ? ' · pilot' : ''),
     r.needs.map(d => link(ctx.byId.get(d))).join(' ') || '—', status(r),
     ...stageNames.map((_, i) => i < r.progress ? '✓' : '○')].join(' | ') + ' |')
   return out
@@ -356,9 +434,12 @@ function main([command = '--check', id]) {
     writeFileSync(join(base, proof(id)), record, { flag: 'wx' })
   } else assert(['--write', '--check'].includes(command), 'Expected --check, --write, --start ID, --route ID or --template ID')
   loadProgress(ctx)
+  const checks = JSON.parse(read(join(base, 'live.json')))
+  applyLiveChecks(ctx, checks)
+  validateRouteChecks(ctx, JSON.parse(read(resolve(base, '../tool/live/routes.json'))))
   const groups = [...new Set(rows.map(r => r.group))]
   unique(groups.map(file), 'area file')
-  const docs = new Map([['README.md', index(ctx, groups)], ['journeys.md', journeyPage(ctx)]])
+  const docs = new Map([['live.md', liveReport(ctx, checks)], ['README.md', index(ctx, groups)], ['journeys.md', journeyPage(ctx)]])
   for (const group of groups) docs.set(file(group), details(ctx, group))
   const stale = []
   for (const [name, body] of docs) {

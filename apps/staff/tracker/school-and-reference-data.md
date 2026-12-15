@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r054](live.md#audit-r054)
+
 Identity, issuing details, branding slots, profile sections, year creation and publishing. Keep upload failures isolated.
 
 **Requires** [S001](access-and-workspace.md#s001) App shell
@@ -45,6 +47,8 @@ Identity, issuing details, branding slots, profile sections, year creation and p
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r035](live.md#audit-r035)
+
 Year selection, period definitions, date validation, publishing and locked state. Distinguish school dates from clock instants.
 
 **Requires** [R054](school-and-reference-data.md#r054) `/configuration/school`
@@ -77,6 +81,8 @@ Year selection, period definitions, date validation, publishing and locked state
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r050](live.md#audit-r050)
+
 Period slots, breaks, collisions, keyboard editing and rollback. Check existing session dependencies.
 
 **Requires** [R035](school-and-reference-data.md#r035) `/configuration/academic`
@@ -107,6 +113,8 @@ Period slots, breaks, collisions, keyboard editing and rollback. Check existing 
 **Verified** · Page · [Evidence](evidence/R039.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r039](live.md#audit-r039)
 
 Intervals, derived limits, draft lookup, referenced scales, edit and removal safeguards.
 
@@ -142,6 +150,8 @@ Intervals, derived limits, draft lookup, referenced scales, edit and removal saf
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r046](live.md#audit-r046)
+
 Move to the grading scale list with the original query.
 
 **Requires** [R039](school-and-reference-data.md#r039) `/configuration/grade-scales`
@@ -165,6 +175,8 @@ Move to the grading scale list with the original query.
 **Verified** · Page · [Evidence](evidence/R044.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r044](live.md#audit-r044)
 
 List, create, edit and delete with catalog grants and in-use errors.
 
@@ -191,6 +203,8 @@ List, create, edit and delete with catalog grants and in-use errors.
 **Verified** · Page · [Evidence](evidence/R047.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r047](live.md#audit-r047)
 
 Maintain status options and preserve existing student placements on blocked deletion.
 
@@ -220,6 +234,8 @@ Maintain status options and preserve existing student placements on blocked dele
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r048](live.md#audit-r048)
+
 Maintain descriptive roles separately from actual access rights. Check in-use deletion and read-only staff access.
 
 **Requires** [S001](access-and-workspace.md#s001) App shell
@@ -245,6 +261,8 @@ Maintain descriptive roles separately from actual access rights. Check in-use de
 **Verified** · Page · [Evidence](evidence/R045.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r045](live.md#audit-r045)
 
 Kinds, measures, filtering, validation and protected entries. Keep academic disciplines separate.
 
@@ -278,6 +296,8 @@ Kinds, measures, filtering, validation and protected entries. Keep academic disc
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r049](live.md#audit-r049)
+
 Manage names, dependencies and referenced categories with correct grants.
 
 **Requires** [S001](access-and-workspace.md#s001) App shell
@@ -306,6 +326,8 @@ Manage names, dependencies and referenced categories with correct grants.
 **Verified** · Page · [Evidence](evidence/R043.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r043](live.md#audit-r043)
 
 Select the first permitted catalog in source order, retain the query and handle no permitted destination.
 

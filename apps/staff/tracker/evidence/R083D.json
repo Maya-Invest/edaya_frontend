@@ -50,5 +50,6 @@
     "delete": "Removed the disposable Svelte-created draft and returned to the now-empty filtered list.",
     "edit": "Saved edited draft. Published edit links fail closed.",
     "publish": "Only one synthetic self delivery. History showed exact sent and read timestamps."
-  }
+  },
+  "seededChecks": ["audit-r083d"]
 }

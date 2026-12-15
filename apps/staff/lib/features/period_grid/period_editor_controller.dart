@@ -61,7 +61,6 @@ class PeriodEditorController extends LevitController {
   bool get dirty => _dirty.value && !_saved;
   bool get current =>
       !isClosed &&
-      !isClosing &&
       scope?.isClosing != true &&
       grid.editable &&
       grid.target == target;

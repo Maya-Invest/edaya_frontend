@@ -59,5 +59,6 @@
     "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
     "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
     "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
-  }
+  },
+  "seededChecks": ["incident"]
 }

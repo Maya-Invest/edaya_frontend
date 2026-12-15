@@ -60,20 +60,22 @@ class ClassLogbook {
       'classSubjectId': offering,
     });
     List<Json> list(String key) => rows(response[key] ?? []);
-    final chapters = <String, String>{
+    final titles = <String, String>{
       for (final row in list('subjectMattersRaw'))
         if (row['subjectId'] == subject) row['id']: row['name'],
     };
-    final links = <String, String>{
+    // A Rust logbook proposal addresses a chapter link for this class,
+    // not the generic subject matter shared by the entire grade.
+    final chapters = <String, String>{
       for (final row in list('classSubjectMattersRaw'))
         if (row['classSubjectId'] == offering &&
-            chapters.containsKey(row['subjectMatterId']))
-          row['id']: row['subjectMatterId'],
+            titles.containsKey(row['subjectMatterId']))
+          row['id']: titles[row['subjectMatterId']]!,
     };
     final items = <String, List<Json>>{};
     for (final row in list('classSubjectProgressRaw')) {
-      final id = links[row['classSubjectMatterId']];
-      if (id == null) continue;
+      final id = row['classSubjectMatterId'];
+      if (!chapters.containsKey(id)) continue;
       (items[row['lessonSessionId']] ??= []).add({
         'matterId': id,
         'title': chapters[id],
@@ -111,7 +113,7 @@ class TeachingLogbookController extends ReadController<ClassLogbook> {
       page.selected == item &&
       page.data!.group.allows('CLASS_LOGBOOK_READ', subject: item.subjectId);
   @override
-  Future<ClassLogbook> read() =>
+  Future<ClassLogbook> read(LevitTaskContext task) =>
       ClassLogbook.read(work, page.classId, item.id, item.subjectId);
   List<Json> get periods => work.catalog['periods'] == null ? [] : work.periods;
   Json? get period => periods

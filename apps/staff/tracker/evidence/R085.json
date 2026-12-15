@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Workspace account action remains available. The shared route panel was verified on the dashboard. Correction decisions are inline and never stack a modal."
-  }
+  },
+  "seededChecks": ["daily", "lesson", "incident", "grading"]
 }

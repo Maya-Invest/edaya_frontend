@@ -44,5 +44,6 @@
     "create": "Inline. Zero severity failed locally, then a valid reward saved once. flutter-{invalid,form,created}.png.",
     "edit": "Row menu used modalTarget, discard kept the draft and save persisted a new severity of 3. flutter-{edit,discard,saved}.png.",
     "delete": "Checked cancel, simulated protected result, successful remove and reload. flutter-{delete,protected,deleted,empty}.png."
-  }
+  },
+  "seededChecks": ["audit-r045"]
 }

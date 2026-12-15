@@ -135,7 +135,7 @@ class FeeAssignmentController extends ReadController<Candidates> {
   }
 
   @override
-  Future<Candidates> read() async {
+  Future<Candidates> read(LevitTaskContext task) async {
     if (!active || !work.can('STUDENT_READ')) throw ApiError(403, null);
     final result = <String, Json>{};
     while (active) {
@@ -143,7 +143,7 @@ class FeeAssignmentController extends ReadController<Candidates> {
         'limit': 100,
         'offset': result.length,
         'sort': 'name',
-      });
+      }, abortTrigger: task.cancelled);
       final part = rows(response['rows']);
       for (final s in part) {
         final id = s['id'] as String;

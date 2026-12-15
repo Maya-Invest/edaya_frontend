@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Shared header account menu as exercised in R102."
-  }
+  },
+  "seededChecks": ["audit-r003"]
 }

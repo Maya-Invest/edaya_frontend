@@ -45,5 +45,6 @@
     "edit": "Direct and clicked edit changed title on Rust.",
     "resolve": "Direct and clicked resolve opened participant outcomes. Verified note and resolved status.",
     "delete": "Clicked delete, inspected inline confirmation and cancelled."
-  }
+  },
+  "seededChecks": ["incident"]
 }

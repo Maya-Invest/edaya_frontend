@@ -35,5 +35,6 @@
   "scenarios": {
     "web.invitation.teacher.link": "Public landing in French and English and login exit verified in Chromium. The tokenless route made zero claim requests. A teacher invitation for a disposable school on Rust 14985 reached the mobile handoff, with one successful verify and no completion requests. See invite-flutter-rust-teacher.png. No external app opened."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["audit-r126"]
 }

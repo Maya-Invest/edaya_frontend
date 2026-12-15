@@ -62,7 +62,7 @@ class DailyAttendanceController extends ReadController<Json> {
   final _requests = <String, String>{};
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     if (!active) throw ApiError(403, null);
     final api = work.client;
     final cls =
@@ -77,11 +77,12 @@ class DailyAttendanceController extends ReadController<Json> {
         cls['schoolId'] != work.schoolId) {
       throw ApiError(403, null);
     }
+    task.throwIfCancelled();
     _grade = cls['gradeLevelId'];
     if (!writer.allowed('ATTENDANCE_READ', group)) throw ApiError(403, null);
     final result = await api.getClassAttendanceOverview({
       'classGroupId': group,
-    });
+    }, abortTrigger: task.cancelled);
     final days = <Json>[];
     for (final row in rows(result['days'])) {
       final day = (row['date'] as String).split('T').first;

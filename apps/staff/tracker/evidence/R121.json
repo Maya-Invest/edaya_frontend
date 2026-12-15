@@ -48,7 +48,8 @@
     "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
     "form": "Assignments tab owns creation and editing in R115. Other tabs do not mount this form.",
     "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
-    "generate-document": "Mocked browser transport accepted one issue for current teacher and year. Shared download verification produced a browser PDF fixture.",
-    "void-document": "Synthetic ready row with reason accepted once in Chromium. Voided state hid both actions."
-  }
+    "generate-document": "The scoped Rust history showed the teacher timetable as ready. The authenticated browser download returned PDF data.",
+    "void-document": "Rust stored the exact void reason and timestamp. Voided state hid both actions."
+  },
+  "seededChecks": ["scheduling", "documents"]
 }

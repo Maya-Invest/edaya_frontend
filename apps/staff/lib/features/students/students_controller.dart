@@ -212,7 +212,7 @@ class StudentsController extends DirectoryController with DirectoryActions {
   }
 
   @override
-  Future<DirectoryData> fetch(Json input) async {
+  Future<DirectoryData> fetch(Json input, LevitTaskContext task) async {
     final group = classId;
     if (group != null && !work.can('STUDENT_READ')) {
       throw ApiError(403, null);
@@ -225,7 +225,13 @@ class StudentsController extends DirectoryController with DirectoryActions {
         'periodId': ?periodId,
       },
     };
-    final page = unpack(await work.client.getStudentDirectory(request), 'rows');
+    final page = unpack(
+      await work.client.getStudentDirectory(
+        request,
+        abortTrigger: task.cancelled,
+      ),
+      'rows',
+    );
     if (group != null && page.records.any((row) => row['classId'] != group)) {
       throw ApiError(403, null);
     }
@@ -234,6 +240,7 @@ class StudentsController extends DirectoryController with DirectoryActions {
     )) {
       throw ApiError(403, null);
     }
+    task.throwIfCancelled();
     if (!current) return page;
     return (
       records: await studentColumns(work, [

@@ -43,5 +43,6 @@
     "create": "Opened ?modal=create directly in Chromium. Save unavailable before name input. Created Langues via configureSubjectCategory. See .ci-evidence/staff/R049/flutter-create.png.",
     "edit": "Opened row menu and verified ?modal=edit and modalTarget before saving Langues II. See .ci-evidence/staff/R049/flutter-edit.png and flutter-updated.png.",
     "delete": "The confirmation identified Langues II. Only the temporary row was deleted. Rust re-read showed an empty catalog. See .ci-evidence/staff/R049/flutter-delete.png."
-  }
+  },
+  "seededChecks": ["audit-r049"]
 }

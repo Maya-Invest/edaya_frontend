@@ -29,7 +29,7 @@
     "visualImprovement": "Mobile Svelte crops all columns after the name. The Flutter roster shows grades, attendance, actions and status without sideways scrolling. Seven students have one class heading and a single result count. Registration leaves class and save controls fully visible.",
     "impeccable": "Rendered compact and desktop Admin controls and signed-in shell reviewed. Impeccable changed-file detector returned [] on this batch.",
     "emil": "Scoped roster state stays mounted behind profile; no overlapping drawer transitions. Chromium reported no overflow. Tests cover class-specific retry and registration at 320px double text scale.",
-    "behaviorAndAccessParity": "Rust roster filter returned seven rows, q=Kon returned one, period in request and view=class-roster. Mock tests rejected foreign records and replayed only failed student cards. No official batch was issued on live data.",
+    "behaviorAndAccessParity": "Rust roster filter returned seven rows, q=Kon returned one, period in request and view=class-roster. Mock tests rejected foreign records and replayed only failed student cards. A fresh Rust batch subsequently issued one roster, accepted the pupil with a portrait, then retried only the second pupil after portrait approval. Both cards reached ready.",
     "otherSourceActions": "Header period and roster issuance, optional subjects via shared selection and scoped student create. Rust directory requires STUDENT_READ in addition to accessible class. Existing school-wide profile and registration command coverage applies."
   },
   "scenarios": {
@@ -44,5 +44,6 @@
     "account-profile": "Shared signed-in menu as exercised under R102.",
     "create": "Current class defaults and submit pipeline from R102. Compact form captured.",
     "subject-selection": "Same StudentsController and revision handling as R102, restricted to current roster and selected class."
-  }
+  },
+  "seededChecks": ["intake", "cards"]
 }

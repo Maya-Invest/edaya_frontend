@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Shared modal query survives mapping. The resulting R100 account panel was browser checked in flutter-account.png."
-  }
+  },
+  "seededChecks": ["audit-r099"]
 }

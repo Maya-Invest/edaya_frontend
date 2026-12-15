@@ -38,6 +38,7 @@ class GuardianProfilePage extends LScopedView<GuardianProfileController> {
         return GuardianRelationship(c.targetedLink);
       }
     }
+    final preferred = c.preferred;
     Widget facts(Json row, List<String> keys) => LayoutBuilder(
       builder: (context, box) {
         final half =
@@ -55,7 +56,7 @@ class GuardianProfilePage extends LScopedView<GuardianProfileController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        key == c.preferred &&
+                        key == preferred &&
                                 row['phone'] != null &&
                                 row['email'] != null
                             ? '${label(key)} · ${t('préféré', 'preferred')}'

@@ -46,5 +46,6 @@
     "create": "Inline form validates year and times before submission.",
     "edit": "Targeted form edits linked records and updates scope.",
     "delete": "Inline confirmation before a permitted removal."
-  }
+  },
+  "seededChecks": ["calendar"]
 }

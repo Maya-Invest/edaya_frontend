@@ -120,7 +120,7 @@ class ReportController extends ReadController<ReportData> {
   }
 
   @override
-  Future<ReportData> read() async {
+  Future<ReportData> read(LevitTaskContext task) async {
     final api = work.client;
     final ids = periods.map((v) => v['id']).toSet();
     final group = detail ? await ClassContext.load(work, classId!) : null;
@@ -452,7 +452,7 @@ class ReportCommentsController extends LevitController {
     if (!active || busy || !dirty || issue == 'stale') return;
     final api = owner.work.client;
     final Json data = {
-      'resultId': row['id'],
+      'id': row['id'],
       'expectedVersion': row['version'],
       if (homeroom)
         'teacherComment': inputs['home']!.text.trim()

@@ -109,7 +109,7 @@ class StudentEditorController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     if (!active) throw ApiError(403, null);
     final api = work.client;
     final query = {'studentId': id, 'schoolId': work.schoolId};
@@ -141,6 +141,7 @@ class StudentEditorController extends ReadController<Json> {
       case 'change-class':
         final history = await profile.history();
         if (!active) throw ApiError(403, null);
+        task.throwIfCancelled();
         final activeRow = history
             .where(
               (e) =>
@@ -177,7 +178,7 @@ class StudentEditorController extends ReadController<Json> {
           final r = await api.getStudentNotesWithAuthors({
             'studentId': id,
             'includeAuthors': false,
-          });
+          }, abortTrigger: task.cancelled);
           initial =
               profile
                   .checked(r['notes'])
@@ -206,7 +207,9 @@ class StudentEditorController extends ReadController<Json> {
         options = {'decision': 'approve'};
       case 'link-guardian':
       case 'guardian-relationship':
-        final result = await api.getStudentContacts({'studentId': id});
+        final result = await api.getStudentContacts({
+          'studentId': id,
+        }, abortTrigger: task.cancelled);
         final links = profile.checked(result['links']);
         final edited = mode == 'guardian-relationship';
         final existing = edited
@@ -227,7 +230,8 @@ class StudentEditorController extends ReadController<Json> {
             final page = await api.getGuardianDirectory({
               'offset': offset,
               'limit': 100,
-            });
+            }, abortTrigger: task.cancelled);
+            task.throwIfCancelled();
             final people = rows(page['guardiansRaw']);
             guardians.addAll(
               people.where(
@@ -262,6 +266,7 @@ class StudentEditorController extends ReadController<Json> {
         keys = linkDetails.skip(1).toList();
     }
     if (!active) throw ApiError(403, null);
+    task.throwIfCancelled();
     for (final key in keys) {
       fields[key] = own(TextEditingController(text: initial[key]));
     }

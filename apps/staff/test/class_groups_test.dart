@@ -180,8 +180,12 @@ void main() {
       );
       final c = list(tester);
       expect(c.matches.length, 2);
+      final counts = find.textContaining(RegExp(r'^Students(?: ·|$)'));
+      expect(counts, findsWidgets);
       c.toggle('count');
+      await tester.pump();
       expect(c.visible('count'), isFalse);
+      expect(counts, findsNothing);
       c.submit('6th A');
       await tester.pumpAndSettle();
       expect(f.router.address.queryParameters['levelQ'], 'Mid');

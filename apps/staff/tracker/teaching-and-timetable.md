@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [lesson](live.md#lesson)
+
 Search and offer subjects, enable or disable participation and check class-specific assignment grants.
 
 **Requires** [R013](guardians-and-students.md#r013) `/classes/[classId]/students` · [R115](teachers-and-assignments.md#r115) `/school/teachers/[id]/assignments` · [R063](academic-structure.md#r063) `/configuration/structure/subjects`
@@ -43,6 +45,8 @@ Search and offer subjects, enable or disable participation and check class-speci
 **Verified** · Tab · [Evidence](evidence/R027.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r027](live.md#audit-r027)
 
 Chapter creation, updates, deletion and completion for a taught subject. Keep class progress distinct from the catalog.
 
@@ -76,6 +80,8 @@ Chapter creation, updates, deletion and completion for a taught subject. Keep cl
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r025](live.md#audit-r025)
+
 Route the teaching ID to progression without losing class or filters.
 
 **Requires** [R027](teaching-and-timetable.md#r027) `/classes/[classId]/teaching/[id]/progression`
@@ -101,6 +107,8 @@ Route the teaching ID to progression without losing class or filters.
 **Verified** · Tab · [Evidence](evidence/R028.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [intake](live.md#intake)
 
 Resolve participating students, optional subject choices and scoped roster changes.
 
@@ -129,6 +137,8 @@ Resolve participating students, optional subject choices and scoped roster chang
 **Verified** · Tab · [Evidence](evidence/R026.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [lesson](live.md#lesson)
 
 Dated entries, authorized changes, correction requests, conflict handling and independent retry.
 
@@ -159,6 +169,8 @@ Dated entries, authorized changes, correction requests, conflict handling and in
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r023](live.md#audit-r023)
+
 Forward to the same class teaching list with the complete query.
 
 **Requires** [R024](teaching-and-timetable.md#r024) `/classes/[classId]/teaching`
@@ -180,6 +192,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Redirect · [Evidence](evidence/R023D.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r023d](live.md#audit-r023d)
 
 Open the specified class subject progression with search intact.
 
@@ -204,6 +218,8 @@ Open the specified class subject progression with search intact.
 **Verified** · Page · [Evidence](evidence/R029.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [scheduling](live.md#scheduling) · [documents](live.md#documents)
 
 Week paging, planning, create schedule, move, edit, cancel, collisions, teacher availability, timezone and revision conflicts.
 
@@ -238,6 +254,8 @@ Week paging, planning, create schedule, move, edit, cancel, collisions, teacher 
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [scheduling](live.md#scheduling)
+
 Resolve occurrence identity, type, participants, location and permitted rescheduling commands.
 
 **Requires** [R029](teaching-and-timetable.md#r029) `/classes/[classId]/timetable`
@@ -267,6 +285,8 @@ Resolve occurrence identity, type, participants, location and permitted reschedu
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [scheduling](live.md#scheduling)
+
 Preserve the occurrence ID and query when opening details.
 
 **Requires** [R032](teaching-and-timetable.md#r032) `/classes/[classId]/timetable/[id]/details`
@@ -292,6 +312,8 @@ Preserve the occurrence ID and query when opening details.
 **Verified** · Tab · [Evidence](evidence/R033.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [lesson](live.md#lesson)
 
 Lesson-only entries, subject context, review, correction and pending revision. Verify non-lesson denial.
 
@@ -321,6 +343,8 @@ Lesson-only entries, subject context, review, correction and pending revision. V
 **Verified** · Tab · [Evidence](evidence/R121.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [scheduling](live.md#scheduling) · [documents](live.md#documents)
 
 Single agenda scroller, correct teacher, week, date boundaries and links to class sessions.
 

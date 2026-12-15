@@ -38,7 +38,6 @@ class SupportController extends LevitController
   bool get signedIn => _account != null;
   bool get current =>
       !isClosed &&
-      !isClosing &&
       identical(_account, session.account) &&
       (workspace == null
           ? router.showSupport

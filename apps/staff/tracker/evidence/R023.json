@@ -35,5 +35,6 @@
   "scenarios": {},
   "modalActions": {
     "account-profile": "Preserves query for R024 shortcut. R024/flutter-account.png verifies destination."
-  }
+  },
+  "seededChecks": ["audit-r023"]
 }

@@ -40,5 +40,6 @@
     "create": "Opened ?modal=create directly in Chromium. Save unavailable before name input. Created Bibliothécaire via configureStaffRole. See .ci-evidence/staff/R048/flutter-create.png.",
     "edit": "Opened row menu and verified ?modal=edit and modalTarget before saving Bibliothécaire II. See .ci-evidence/staff/R048/flutter-edit.png and flutter-updated.png.",
     "delete": "The confirmation identified Bibliothécaire II. Only the temporary row was deleted. Rust re-read showed an empty catalog. See .ci-evidence/staff/R048/flutter-delete.png."
-  }
+  },
+  "seededChecks": ["audit-r048"]
 }

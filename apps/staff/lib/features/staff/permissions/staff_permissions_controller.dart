@@ -91,7 +91,7 @@ class StaffPermissionsController extends ReadController<AccessSnapshot> {
     'academicYearId': work.yearId,
   };
   @override
-  Future<AccessSnapshot> read() async {
+  Future<AccessSnapshot> read(LevitTaskContext task) async {
     final api = work.client;
     final (catalog, defaults, profiles, effective, manual) = await (
       StaffAccess.load(work),

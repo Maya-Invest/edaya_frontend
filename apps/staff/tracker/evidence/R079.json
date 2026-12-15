@@ -43,5 +43,6 @@
     "assign-fee": "Single and class-filtered batch succeeded, disabled grants and archived fee deep links denied in fees_test.dart.",
     "edit": "R078 browser saved new price and short name without changing existing terms.",
     "retry-billing": "Confirmation gates on a failed run owned by the fee. fees_test.dart checks retry after a lost reply reused its request id and denied options did not submit. Rust billing::finance_automatic_billing_recovers_and_skips_duplicate_candidates confirmed a single charge."
-  }
+  },
+  "seededChecks": ["fee-retry"]
 }

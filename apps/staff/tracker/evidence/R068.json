@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "This prefix preserves incoming query keys. R063 and R066 exercised the shared profile panel and Escape return."
-  }
+  },
+  "seededChecks": ["audit-r068"]
 }

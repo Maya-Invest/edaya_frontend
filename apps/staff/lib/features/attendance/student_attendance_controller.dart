@@ -52,9 +52,11 @@ class StudentAttendanceController extends ReadController<Json> {
   List<Json> get items => rows(data?['items'] ?? const []);
   bool get more => data?['nextCursor'] != null;
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     if (!active) throw ApiError(403, null);
-    return work.client.getStudentAttendanceHistory({'studentId': profile.id});
+    return work.client.getStudentAttendanceHistory({
+      'studentId': profile.id,
+    }, abortTrigger: task.cancelled);
   }
 
   Future<void> loadMore() async {

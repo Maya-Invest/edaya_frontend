@@ -122,7 +122,7 @@ class StudentGradesController extends ReadController<Json> {
         'cursor': ?cursor,
       });
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     if (!active) throw ApiError(403, null);
     final key = subject;
     final page = await _fetch(key);

@@ -98,11 +98,11 @@ class StaffProfileController extends ProfileController {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final result = await work.client.getStaffProfile({
       'staffId': id,
       'schoolId': work.schoolId,
-    });
+    }, abortTrigger: task.cancelled);
     final profile = result['profile'] as Json?;
     if (profile == null || profile['staff'] == null) throw ApiError(404, null);
     final row = StaffRecords(

@@ -32,7 +32,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
   late final scroll = own(ScrollController());
   late final heading = own(FocusNode(skipTraversal: true));
   String? get email => session.account?.email;
-  bool get _active => !isClosed && !isClosing && session.setup == draft;
+  bool get _active => !isClosed && session.setup == draft;
   bool get needsInvitation =>
       !draft.pendingInvitation && session.work == null && !draft.committed;
   SetupPhase get phase => _phase.value;

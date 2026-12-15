@@ -22,14 +22,14 @@
   },
   "build": {
     "implementation": "TeacherDocuments and scoped TeacherDocumentsController load history and templates, expand audit details, poll pending rows, generate, retry, void and request same-origin PDF transfers through the authenticated Rust client.",
-    "testResults": "Live Rust list 200 and missing generated timetable 409. 40 combined timetable, teacher and logbook tests passed. Browser exercise used an intercepted synthetic document transport for the successful path. No live issuance or real PDF generation was verified."
+    "testResults": "Live Rust list 200 and missing generated timetable 409. 40 combined timetable, teacher and logbook tests passed. Browser exercise used an intercepted synthetic document transport for the successful path. The subsequent documents check verified real teacher issuance, PDF download and voiding on Rust."
   },
   "compare": {
     "beforeAfter": "Compared R113/svelte-documents.png and flutter-documents.png plus R117/flutter-mock-issued, mock-void and mock-voided. Inline action, one empty message, lifecycle and audit facts instead of stacked modals.",
     "visualImprovement": "Status and number readable at a glance. Voided copy no longer exposes download or void buttons. Reason is editable only during confirmation.",
     "impeccable": "DeskPage and grouped teacher tabs. Compact wrapping and focused reason field, ordinary text instead of disabled controls.",
     "emil": "Single action at a time, clear inline failure and guarded edits. Chromium synthetic transport recorded exactly one issue, grant, download and void.",
-    "behaviorAndAccessParity": "Correct teacher, school, selected year and timetable read permission. DOCUMENT_VOID gates reason. Rust empty state verified. Positive path verified through synthetic transport only. Browser downloaded teacher-mock-tt.pdf from the scoped in-memory transfer fixture. No assertion of live PDF contents.",
+    "behaviorAndAccessParity": "The school-scoped Rust projection can omit schoolId. Flutter rejects explicit mismatches and checks the teacher, template and year. DOCUMENT_VOID gates the reason. The live PDF and void history passed on the dedicated teacher fixture.",
     "otherSourceActions": "Teacher and annual actions retain their own scopes. A missing generated timetable leads to guidance instead of a blank error."
   },
   "scenarios": {
@@ -49,7 +49,10 @@
     "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
     "form": "Assignments tab owns creation and editing in R115. Other tabs do not mount this form.",
     "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
-    "generate-document": "Mocked browser transport accepted one issue for current teacher and year. Shared download verification produced a browser PDF fixture.",
-    "void-document": "Synthetic ready row with reason accepted once in Chromium. Voided state hid both actions."
-  }
+    "generate-document": "The scoped Rust history showed the teacher timetable as ready. The authenticated browser download returned PDF data.",
+    "void-document": "Rust stored the exact void reason and timestamp. Voided state hid both actions."
+  },
+  "seededChecks": [
+    "documents"
+  ]
 }

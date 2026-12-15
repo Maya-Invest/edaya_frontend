@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -47,8 +48,11 @@ class GuardiansController extends DirectoryController with DirectoryActions {
   };
 
   @override
-  Future<DirectoryData> fetch(Json input) async {
-    final result = await work.client.getGuardianDirectory(input);
+  Future<DirectoryData> fetch(Json input, LevitTaskContext task) async {
+    final result = await work.client.getGuardianDirectory(
+      input,
+      abortTrigger: task.cancelled,
+    );
     final page = unpack(result, 'guardiansRaw');
     if (page.records.any((r) => r['schoolId'] != work.schoolId)) {
       throw ApiError(403, null);

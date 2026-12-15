@@ -40,5 +40,6 @@
     "create": "Opened ?modal=create directly in Chromium. Save unavailable before name input. Created Admis via configurePlacementStatus. See .ci-evidence/staff/R047/flutter-create.png.",
     "edit": "Opened row menu and verified ?modal=edit and modalTarget before saving Admis II. See .ci-evidence/staff/R047/flutter-edit.png and flutter-updated.png.",
     "delete": "The confirmation identified Admis II. Only the temporary row was deleted. Rust re-read showed an empty catalog. See .ci-evidence/staff/R047/flutter-delete.png."
-  }
+  },
+  "seededChecks": ["audit-r047"]
 }

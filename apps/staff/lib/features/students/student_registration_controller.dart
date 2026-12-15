@@ -60,7 +60,7 @@ class StudentRegistrationController
   bool _done = false;
 
   @override
-  Future<Map<String, String>> read() async {
+  Future<Map<String, String>> read(LevitTaskContext task) async {
     if (work.yearId == null) return {};
     final classes = await work.client.classGroups.listAll({
       'schoolId': work.schoolId,

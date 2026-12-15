@@ -49,5 +49,6 @@
     "theme": "R090 scoped editor confirmed Mathematics as selected and saved themes on Rust 200. Disabled for nonmoderators.",
     "publish": "R091 requires a closed unpurged campaign, publish permission and confirmation.",
     "archive": "R091 archive validated against the cancelled campaign. Removed lifecycle actions after success."
-  }
+  },
+  "seededChecks": ["audit-r091"]
 }

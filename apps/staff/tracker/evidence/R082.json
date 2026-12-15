@@ -22,7 +22,7 @@
   },
   "build": {
     "implementation": "SchoolAdministrationPage, SchoolAdministrationController and AdminEditorController in features/school_administration with DeskTabs. Added workspace mode to the existing SupportController and SchoolSupport for shared case and grant handling.",
-    "testResults": "16 administration, support and navigation tests passed. Dart analysis clean. Tests exercise non-owner ability to save toggles without notification fields, owner-only controls, support school pinning, resend and revoke revisions, network retry keys, 409 retention, platform locks and 320 px at 200%. Ownership writes tested only with synthetic transport."
+    "testResults": "16 administration, support and navigation tests passed. Dart analysis clean. Tests exercise non-owner ability to save toggles without notification fields, owner-only controls, support school pinning, resend and revoke revisions, network retry keys, 409 retention, platform locks and 320 px at 200%. The ownership check also created, resent and revoked a local invitation through Rust."
   },
   "compare": {
     "beforeAfter": "See .ci-evidence/staff/R082/svelte-mobile.png vs flutter-{mobile,channels,invite,support}.png. At 360 px the redundant tab description is gone and preferences plus channel state fit in one viewport. The locked SMS value is explained in the channel editor.",
@@ -38,5 +38,6 @@
   },
   "modalActions": {
     "account-profile": "My profile opened on Support. Escape preserved ?tab=support."
-  }
+  },
+  "seededChecks": ["support", "ownership"]
 }

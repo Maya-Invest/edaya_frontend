@@ -35,5 +35,6 @@
   "scenarios": {
     "web.administration.support.direct": "Chromium loaded /support anonymously and after isolated Rust sign-in. Verified Cocody case list, opened and replied to a case, returned to list, switched to Central and checked the selected schoolId URL and empty list."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["support"]
 }

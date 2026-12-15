@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/scoped_dialog.dart';
 import 'package:edaya_shared/passwordless.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/preferences.dart';
@@ -26,7 +27,7 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
   }
 
   Future<bool> _discard(BuildContext context) async =>
-      await showLevitDialog<bool>(
+      await showStaffDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           scrollable: true,

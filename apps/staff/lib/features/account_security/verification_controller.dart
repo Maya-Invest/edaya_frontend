@@ -70,7 +70,6 @@ class VerificationController extends LevitController
   late final OtpDeliveryState delivery;
   bool get active =>
       !isClosed &&
-      !isClosing &&
       owner.current &&
       owner.step == (enrollment ? SecurityStep.enroll : SecurityStep.link);
   bool get ready =>

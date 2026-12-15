@@ -37,7 +37,6 @@ class AcademicCalendarController extends LevitController
   final _error = LxVar<CalendarIssue?>(null);
 
   bool get current =>
-      !isClosing &&
       !isClosed &&
       scope?.isClosing != true &&
       shell.current &&

@@ -35,5 +35,6 @@
   "scenarios": {},
   "modalActions": {
     "account-profile": "S001 controls the shell overlay and return, retaining active class context."
-  }
+  },
+  "seededChecks": ["grading"]
 }

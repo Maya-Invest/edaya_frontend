@@ -47,5 +47,6 @@
     "delete-permission": "Expanded individual permissions, removed the inactive grant and confirmed no individual permissions remained.",
     "edit-profile": "Shared R101 identity editor is reached through Profile and the existing guarded deep link.",
     "remove-profile": "Confirmed the selected Coordination profile in flutter-remove-profile.png. Removing it restored the original ordered list."
-  }
+  },
+  "seededChecks": ["audit-r100"]
 }

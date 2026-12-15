@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r002](live.md#audit-r002)
+
 Profile and notifications query, personal preferences, independent saves and return to the invoking URL.
 
 **Requires** [S001](access-and-workspace.md#s001) App shell · [R124](access-and-workspace.md#r124) `/account/security`
@@ -39,6 +41,8 @@ Profile and notifications query, personal preferences, independent saves and ret
 **Verified** · Page · [Evidence](evidence/R041.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r041](live.md#audit-r041)
 
 School notification rules, templates, status, channel settings and authorized edits.
 
@@ -74,6 +78,8 @@ School notification rules, templates, status, channel settings and authorized ed
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r042](live.md#audit-r042)
+
 Selected key, channel content, placeholders, validation, edit and return.
 
 **Requires** [R041](notifications-and-communications.md#r041) `/configuration/notifications`
@@ -102,6 +108,8 @@ Selected key, channel content, placeholders, validation, edit and return.
 **Verified** · Page · [Evidence](evidence/R040.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r040](live.md#audit-r040)
 
 Filter masked delivery history, distinguish accepted and delivered and check log grants.
 
@@ -132,6 +140,8 @@ Filter masked delivery history, distinguish accepted and delivered and check log
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r040d](live.md#audit-r040d)
+
 Inspect one masked attempt and outcome without resending or exposing a secret.
 
 **Requires** [R040](notifications-and-communications.md#r040) `/configuration/notification-log`
@@ -157,6 +167,8 @@ Inspect one masked attempt and outcome without resending or exposing a secret.
 **Verified** · Page · [Evidence](evidence/R001.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r001](live.md#audit-r001)
 
 Personal items, unread count, selection, mark read and refresh independent of other queues.
 
@@ -189,6 +201,8 @@ Personal items, unread count, selection, mark read and refresh independent of ot
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r001d](live.md#audit-r001d)
+
 Read a delivery, retain filters and restore focus. Verify the correct recipient and read transition.
 
 **Requires** [R001](notifications-and-communications.md#r001) `/account/inbox`
@@ -215,6 +229,8 @@ Read a delivery, retain filters and restore focus. Verify the correct recipient 
 **Verified** · Page · [Evidence](evidence/R096.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r096](live.md#audit-r096)
 
 Separate conversation queue, unread counts, filters and teacher review grants.
 
@@ -244,6 +260,8 @@ Separate conversation queue, unread counts, filters and teacher review grants.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r096d](live.md#audit-r096d)
+
 Thread, sender identity, reply, submission failure, read boundaries and return.
 
 **Requires** [R096](notifications-and-communications.md#r096) `/school/messages`
@@ -272,6 +290,8 @@ Thread, sender identity, reply, submission failure, read boundaries and return.
 **Verified** · Page · [Evidence](evidence/R083.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r083](live.md#audit-r083)
 
 Filter by status and audience. Create announcements with distinct author and reader permissions.
 
@@ -307,6 +327,8 @@ Filter by status and audience. Create announcements with distinct author and rea
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r083d](live.md#audit-r083d)
+
 Edit content, select and remove recipients, publish, archive and delete with confirmed outcomes.
 
 **Requires** [R083](notifications-and-communications.md#r083) `/school/announcements`
@@ -341,6 +363,8 @@ Edit content, select and remove recipients, publish, archive and delete with con
 **Verified** · Page · [Evidence](evidence/R084.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [calendar](live.md#calendar)
 
 Month navigation, spans, locations, type filters, create, edit and delete. Check current grouping before changing the calendar.
 

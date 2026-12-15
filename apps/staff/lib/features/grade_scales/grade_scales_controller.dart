@@ -84,7 +84,7 @@ class GradeScalesController extends ReadController<List<GradeScale>>
   }
 
   @override
-  Future<List<GradeScale>> read() async {
+  Future<List<GradeScale>> read(LevitTaskContext task) async {
     final raw = await work.client.gradeScales.listAll({
       'schoolId': work.schoolId,
     });

@@ -39,5 +39,6 @@
   "modalActions": {
     "account-profile": "My profile opened on a school conversation, Escape preserved type=school&ref=x&ref=y.",
     "reply": "Local guardian and school test users completed a round trip. Rust accepted one updated reply after conflict and resolved the thread."
-  }
+  },
+  "seededChecks": ["audit-r096d"]
 }

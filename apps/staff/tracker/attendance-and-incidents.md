@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [daily](live.md#daily)
+
 Daily-mode availability, completion filters, selected date, class and justified status.
 
 **Requires** [R013](guardians-and-students.md#r013) `/classes/[classId]/students` · [R035](school-and-reference-data.md#r035) `/configuration/academic`
@@ -43,6 +45,8 @@ Daily-mode availability, completion filters, selected date, class and justified 
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [daily](live.md#daily)
+
 Open the dated roster, reconcile drafts, mark and review entries, and retry only failed changes.
 
 **Requires** [R004](attendance-and-incidents.md#r004) `/classes/[classId]/attendance`
@@ -72,6 +76,8 @@ Open the dated roster, reconcile drafts, mark and review entries, and retry only
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [lesson](live.md#lesson)
+
 Match the occurrence roster and attendance mode. Save roll call separately from a single correction or review.
 
 **Requires** [R032](teaching-and-timetable.md#r032) `/classes/[classId]/timetable/[id]/details` · [R028](teaching-and-timetable.md#r028) `/classes/[classId]/teaching/[id]/students`
@@ -100,6 +106,8 @@ Match the occurrence roster and attendance mode. Save roll call separately from 
 **Verified** · Tab · [Evidence](evidence/R104.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [daily](live.md#daily)
 
 Dated absences, justifications, corrections and decision history. Respect both attendance modes.
 
@@ -131,6 +139,8 @@ Dated absences, justifications, corrections and decision history. Respect both a
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [daily](live.md#daily)
+
 Filter to the class and check date, absence entry, decisions and return to the roster.
 
 **Requires** [R021](guardians-and-students.md#r021) `/classes/[classId]/students/[id]/profile` · [R104](attendance-and-incidents.md#r104) `/school/students/[id]/attendance`
@@ -159,6 +169,8 @@ Filter to the class and check date, absence entry, decisions and return to the r
 **Verified** · Page · [Evidence](evidence/R086.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [incident](live.md#incident)
 
 Search and filter involvement, open and create incidents under the school discipline grants.
 
@@ -194,6 +206,8 @@ Search and filter involvement, open and create incidents under the school discip
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [incident](live.md#incident)
+
 Participants, takeover, measures, editing, resolution, deletion and required reasons with revision handling.
 
 **Requires** [R086](attendance-and-incidents.md#r086) `/school/events`
@@ -226,6 +240,8 @@ Participants, takeover, measures, editing, resolution, deletion and required rea
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [incident](live.md#incident)
+
 Pupil involvement, incident creation, measures and confidential details for the permitted subject.
 
 **Requires** [R110](guardians-and-students.md#r110) `/school/students/[id]/profile` · [R086D](attendance-and-incidents.md#r086d) `/school/events/[id]`
@@ -255,6 +271,8 @@ Pupil involvement, incident creation, measures and confidential details for the 
 **Verified** · Tab · [Evidence](evidence/R020.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [incident](live.md#incident)
 
 Scope involvement and incident creation to the selected class and pupil.
 

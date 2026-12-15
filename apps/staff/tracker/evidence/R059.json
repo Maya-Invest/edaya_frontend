@@ -47,5 +47,6 @@
     "level-grading": "Inherited class path grade alias tested in R057, opening grade editing on Details.",
     "form": "Verified active member picker, eligibility, name, edit and corrected responsibility in the inline editor.",
     "delete-assignment": "Verified the exact staff and role in the confirmation and removed a disposable assignment on Rust."
-  }
+  },
+  "seededChecks": ["class-access"]
 }

@@ -21,7 +21,6 @@ class GuardianEditorController extends LevitController {
   late final _uri = directory.shell.router.address;
   bool get active =>
       !isClosed &&
-      !isClosing &&
       directory.current &&
       directory.shell.router.address == _uri &&
       directory.work

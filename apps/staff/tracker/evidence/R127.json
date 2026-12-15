@@ -36,5 +36,6 @@
     "auth.927e9ced": "Invalid claim returned HTTP 400 on Rust. A duplicate issuer was blocked before any claim request. See invite-flutter-rust-{issuer,invalid}.png. Expired claim blocked in a controller test.",
     "auth.641b7ce6": "Playwright and Rust 14985 exercised signup with a confirmed contact at 375px and acceptance after passwordlessApiLogin at 1280px. See invite-flutter-rust-{register,register-setup,accept,onboarding}.png and invite-flutter-rust-teacher.png. Live school creation invitation acceptance reached R130. The teacher handoff stopped before external apps."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["invitation"]
 }

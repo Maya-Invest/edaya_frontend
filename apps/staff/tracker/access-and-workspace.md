@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r128](live.md#audit-r128)
+
 Email and phone, OTP delivery and expiry, enrollment, recovery, eligible registration, terms, outage and portal rejection.
 
 **Requires** None
@@ -40,6 +42,8 @@ Email and phone, OTP delivery and expiry, enrollment, recovery, eligible registr
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r129](live.md#audit-r129)
+
 Check the development switch and disabled redirect. Verify actual prefill behavior against the older picker scenarios. Keep shortcuts out of release.
 
 **Requires** [R128](access-and-workspace.md#r128) `/login`
@@ -62,6 +66,8 @@ Check the development switch and disabled redirect. Verify actual prefill behavi
 **Verified** · Page · [Evidence](evidence/R124.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r124](live.md#audit-r124)
 
 Allow access without a school. Verify identifiers, unlink confirmation, MFA, recovery codes and return to the originating account section.
 
@@ -89,6 +95,8 @@ Allow access without a school. Verify identifiers, unlink confirmation, MFA, rec
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r126](live.md#audit-r126)
+
 Show instructions for a missing link and language choice. Test the sign-in exit. Token acceptance belongs to the addressed invitation.
 
 **Requires** [R128](access-and-workspace.md#r128) `/login`
@@ -112,6 +120,8 @@ Show instructions for a missing link and language choice. Test the sign-in exit.
 **Verified** · Page · [Evidence](evidence/R127.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [invitation](live.md#invitation)
 
 Preserve role, token and issuer through authentication, explicit acceptance, invalid or revoked claims and retry. Reject a non-Rust issuer before sending a secret.
 
@@ -138,6 +148,8 @@ Preserve role, token and issuer through authentication, explicit acceptance, inv
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r125](live.md#audit-r125)
+
 Check hosted and local redirects. Encode role and token, retain the allowed issuer, redact secrets and avoid accepting on navigation.
 
 **Requires** [R127](access-and-workspace.md#r127) `/invite/[role]/[token]`
@@ -159,6 +171,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Page · [Evidence](evidence/R130.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r130](live.md#audit-r130)
 
 School, Structure, Staff and Review. Verify step ceilings, saved drafts, term dates, invite validation, provisioning and resumption of the same attempt.
 
@@ -199,6 +213,8 @@ School, Structure, Staff and Review. Verify step ceilings, saved drafts, term da
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r122](live.md#audit-r122)
+
 Restore once, send anonymous users to login, finish authenticated routing, retry failures and discard late responses.
 
 **Requires** [R128](access-and-workspace.md#r128) `/login` · [R130](access-and-workspace.md#r130) `/onboarding`
@@ -222,6 +238,8 @@ Restore once, send anonymous users to login, finish authenticated routing, retry
 **Verified** · Shell · [Evidence](evidence/S001.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [years](live.md#years)
 
 Check guarded navigation, account profile query and return, locale, theme, school and year, denied links, workspace disposal, dirty work, expired access, logout and the shared error view.
 
@@ -260,6 +278,8 @@ Check guarded navigation, account profile query and return, locale, theme, schoo
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [support](live.md#support)
+
 Check account help, allowed support actions and recovery outside a school workspace. Keep school administration separate.
 
 **Requires** [R128](access-and-workspace.md#r128) `/login`
@@ -283,6 +303,8 @@ Check account help, allowed support actions and recovery outside a school worksp
 **Verified** · Dev · [Evidence](evidence/R123.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r123](live.md#audit-r123)
 
 Inventory the dev fixtures. Reuse Admin pack equivalents. Verify the release guard and absence of sample actions or navigation.
 

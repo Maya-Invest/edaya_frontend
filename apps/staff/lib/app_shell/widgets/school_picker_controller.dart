@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_staff/services/staff_session.dart';
-import 'package:edaya_api_client/edaya_api_client.dart';
+import 'package:edaya_staff/common/controllers/latest_read.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
 import 'package:edaya_staff/common/models/record.dart';
 
@@ -41,31 +42,36 @@ class SchoolPickerController extends LevitController with LevitTasksMixin {
     unawaited(preview(active.member));
   }
 
+  int _revision = 0;
   Future<void> preview(Membership next) async {
-    _member.value = next;
-    chooseYear(null);
-    _years.value = LxWaiting();
-    await runLatestOrNull<void>('years', (task) async {
-      try {
+    if (isClosed || active != session.work || !active.members.contains(next)) {
+      return;
+    }
+    final revision = ++_revision;
+    bool valid() =>
+        revision == _revision && !isClosed && active == session.work;
+    Levit.batch(() {
+      _member.value = next;
+      chooseYear(null);
+      _years.value = LxWaiting();
+    });
+    try {
+      final options = await latestRead<List<Json>>('years', (task) async {
         final catalog = await session.client(next).getAcademicContext({
           'schoolId': next.school,
-        });
-        if (task.isCancelled || isClosed || active != session.work) return;
-        final options = yearsFor(catalog, next);
-        chooseYear(
-          options
-                  .where(
-                    (y) => y['id'] == active.yearId && active.member == next,
-                  )
-                  .firstOrNull?['id'] ??
-              options.singleOrNull?['id'],
-        );
+        }, abortTrigger: task.cancelled);
+        return yearsFor(catalog, next);
+      });
+      if (options == null || !valid()) return;
+      final match = options
+          .where((y) => y['id'] == active.yearId && active.member == next)
+          .firstOrNull;
+      Levit.batch(() {
+        chooseYear(match?['id'] ?? options.singleOrNull?['id']);
         _years.value = LxSuccess(options);
-      } catch (e, st) {
-        if (!task.isCancelled && !isClosed && session.work == active) {
-          _years.value = LxError(e, st);
-        }
-      }
-    }, metadata: privateTask);
+      });
+    } catch (e, st) {
+      if (valid()) _years.value = LxError(e, st);
+    }
   }
 }

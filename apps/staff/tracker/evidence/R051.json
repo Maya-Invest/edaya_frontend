@@ -45,5 +45,6 @@
     "create": "Direct and toolbar launches use one inline editor. Confirmed short name, description and filtered assignment selection with Rust.",
     "edit": "A list URL targeting an existing ID loaded its values, and cancel preserved repeated query parameters in permission_profiles_test.dart. The shared save is exercised in R051D.",
     "delete": "Valid modalTarget displayed the inline confirmation, invalid target returned to the list with no write. The same controller removed the disposable profile in R051D."
-  }
+  },
+  "seededChecks": ["audit-r051"]
 }

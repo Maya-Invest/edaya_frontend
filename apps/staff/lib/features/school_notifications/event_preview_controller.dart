@@ -19,8 +19,7 @@ class EventPreviewController extends LevitController with LevitTasksMixin {
   String get channel => _channel.value;
   String get locale => _locale.value;
   LxStatus<Json> get status => _state.value;
-  bool get current =>
-      !isClosed && !isClosing && parent.active && parent.selected == event;
+  bool get current => !isClosed && parent.active && parent.selected == event;
   @override
   void onInit() {
     super.onInit();

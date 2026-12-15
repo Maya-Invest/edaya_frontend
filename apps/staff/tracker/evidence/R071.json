@@ -41,5 +41,6 @@
   "modalActions": {
     "account-profile": "The inherited account panel opened at 360px over the canonical hub. Alias removes unsupported modal fields.",
     "create": "Direct query and visible Add open the same inline editor. Live keyboard class and teacher selection plus multiple subjects verified."
-  }
+  },
+  "seededChecks": ["audit-r071"]
 }

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/scoped_dialog.dart';
 import 'package:edaya_shared/design.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -176,7 +177,7 @@ void _edit(
 ]) => c.edit(
   action,
   target,
-  () => showLevitDialog<bool>(
+  () => showStaffDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _Editor(action, target),

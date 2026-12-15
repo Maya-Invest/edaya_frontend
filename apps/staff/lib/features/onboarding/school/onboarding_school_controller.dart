@@ -234,7 +234,7 @@ class OnboardingSchoolController extends LevitController {
     Future<DateTime?> Function(DateTime?) show,
   ) async {
     final picked = await show(SchoolCalendar.parse(_date(key)));
-    if (picked == null || isClosed || isClosing) return;
+    if (picked == null || isClosed) return;
     field(key).text = _display(SchoolCalendar.iso(picked));
     edit(key);
   }
@@ -319,7 +319,7 @@ class OnboardingSchoolController extends LevitController {
       final first = focus(invalid.keys.first);
       first.requestFocus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!isClosed && !isClosing && first.context != null) {
+        if (!isClosed && first.context != null) {
           Scrollable.ensureVisible(first.context!, alignment: 0.25);
         }
       });

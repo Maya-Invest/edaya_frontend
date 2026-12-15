@@ -101,7 +101,7 @@ class SubjectCatalogController extends ReadController<SubjectCatalog>
   @override
   bool get canLoad => here && parent.subjects && service.readable;
   @override
-  Future<SubjectCatalog> read() => service.read();
+  Future<SubjectCatalog> read(LevitTaskContext task) => service.read();
   bool get manage => here && service.manage;
   bool get configure => here && service.configure;
   bool get inspect => here && service.inspect;

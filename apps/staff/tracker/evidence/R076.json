@@ -44,5 +44,6 @@
     "payment": "Confirmed record-payment command, visible paid amount, retry identity and no-allocation authority fallback.",
     "unallocate": "Released the selected settle entry without reversing the payment, verified by the updated available credit.",
     "waive": "Blank optional amount waived the full remaining balance. Rust 200 and flutter-reduced.png."
-  }
+  },
+  "seededChecks": ["audit-r076"]
 }

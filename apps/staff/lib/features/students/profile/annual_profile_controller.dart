@@ -57,7 +57,7 @@ class AnnualProfileController extends ReadController<AnnualProfile> {
   }
 
   @override
-  Future<AnnualProfile> read() async {
+  Future<AnnualProfile> read(LevitTaskContext task) async {
     final rows = profile.checked(
       await work.client.studentAcademicYearProfiles.listAll({
         'schoolId': work.schoolId,
@@ -73,6 +73,7 @@ class AnnualProfileController extends ReadController<AnnualProfile> {
       'schoolId': work.schoolId,
     });
     final row = rows.firstOrNull;
+    task.throwIfCancelled();
     if (current && canLoad) {
       _status.value = row?['placementStatusId'];
       _repeating.value = row?['isRepeating'];
@@ -146,11 +147,11 @@ class StudentParticipationController extends ReadController<Json> {
       profile.can('ENROLLMENT_READ') &&
       work.yearId != null;
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final result = await work.client.getStudentSubjectEnrollments({
       'studentId': profile.id,
       'academicYearId': work.yearId,
-    });
+    }, abortTrigger: task.cancelled);
     if (result['studentId'] != profile.id ||
         result['schoolId'] != null && result['schoolId'] != work.schoolId) {
       throw ApiError(403, null);

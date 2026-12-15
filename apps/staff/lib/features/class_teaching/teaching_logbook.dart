@@ -122,8 +122,8 @@ List<Widget> lessonContents(BuildContext context, LessonEntry entry) {
   return [
     if (entry.progress.isEmpty && note.content.isEmpty && note.extras.isEmpty)
       Text(t('Aucune note pour cette séance.', 'No notes for this lesson.')),
-    if (note.content.isNotEmpty) SelectableText(note.content),
-    for (final text in note.extras) SelectableText(text),
+    if (note.content.isNotEmpty) SelectionArea(child: Text(note.content)),
+    for (final text in note.extras) SelectionArea(child: Text(text)),
     for (final row in entry.progress)
       Text(
         [

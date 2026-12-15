@@ -131,7 +131,7 @@ class ClassReportsController extends ReadController<ReportRoster> {
         'cursor': ?cursor,
       });
   @override
-  Future<ReportRoster> read() async {
+  Future<ReportRoster> read(LevitTaskContext task) async {
     final scope = await ClassContext.load(work, group);
     if (!scope.allows('REPORT_CARD_READ')) throw ApiError(403, null);
     final page = await _page();

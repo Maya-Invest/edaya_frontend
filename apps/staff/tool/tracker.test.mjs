@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { graph, inventory, readPlan, sortGraph, template, validateProof } from './tracker.mjs'
+import { applyLiveChecks, validateRouteChecks, graph, inventory, readPlan, sortGraph, template, validateProof } from './tracker.mjs'
 
 test('route groups, dual entries, optional IDs and independent list pages', () => {
   const { pages, result } = inventory([
@@ -101,4 +101,77 @@ test('a journey requires the whole path and independent evidence', () => {
   expect(check).toThrow('Missing evidence')
   record.result = 'Paired journey, recorded outcome'
   check()
+})
+
+function validation() {
+  const route = { id: 'R1', url: '/fee', progress: 5, seededChecks: ['save', 'retry'] }
+  const journey = { id: 'J1', needs: ['R1'], progress: 5, seededChecks: [] }
+  const result = { worker: '14980', action: 'Saved', readback: 'One record', evidence: 'tool/live/recovery.mjs' }
+  const checks = ['save', 'retry'].map(key => ({ key, ids: 'R1', task: key, result: { ...result } }))
+  const apply = () => applyLiveChecks({ rows: [route], journeys: [journey] }, checks)
+  return { route, journey, checks, apply }
+}
+
+test('one unfinished live action reopens the route and its journey without losing the original review', () => {
+  const { route, journey, checks, apply } = validation()
+  const proof = checks[1].result
+  delete checks[1].result
+  apply()
+  expect(route.progress).toBe(5)
+  expect(route.reopened).toBe(true)
+  expect(journey.reopened).toBe(true)
+  expect(journey.waiting).toEqual(['R1'])
+  checks[1].result = proof
+  apply()
+  expect(route.reopened).toBe(false)
+  expect(journey.reopened).toBe(false)
+  expect(journey.waiting).toEqual([])
+})
+
+test('live validation requires both sides of the mapping and unique, known targets', () => {
+  const { checks, apply } = validation()
+  checks[1].ids = 'R2'
+  expect(apply).toThrow('Unknown live target')
+  checks[1].ids = 'R1 R1'
+  expect(apply).toThrow('Duplicate live target')
+  checks[1].key = 'save'
+  expect(apply).toThrow('Duplicate live check')
+  checks.pop()
+  expect(apply).toThrow('Reconcile seededChecks')
+})
+
+test('reject incomplete live records, preview workers and missing or unsafe script references', () => {
+  const { checks, apply } = validation()
+  const result = checks[0].result
+  for (const field of Object.keys(result)) {
+    checks[0].result = { ...result, [field]: 'pending' }
+    expect(apply).toThrow('Missing evidence')
+  }
+  checks[0].result = { ...result, worker: '14981' }
+  expect(apply).toThrow('disposable worker')
+  for (const evidence of ['tool/live/../tracker.mjs', 'tool/live/unknown.mjs', 'tool/live/']) {
+    checks[0].result = { ...result, evidence }
+    expect(apply).toThrow('Missing validation script')
+  }
+})
+
+test('a complete migration record alone cannot close a route', () => {
+  const { apply, route, checks } = validation()
+  route.seededChecks = []
+  checks.length = 0
+  expect(apply).toThrow('Missing seeded validation')
+})
+
+test('the browser manifest must exercise the assigned route and name an expected result', () => {
+  const row = { id: 'R1', url: '/school/[id]', checks: [
+    { result: { evidence: 'tool/live/routes.mjs' } },
+  ] }
+  const catalog = { rows: [row], byId: new Map([['R1', row]]) }
+  const check = data => validateRouteChecks(catalog, data)
+  expect(() => check({})).toThrow('Missing route case')
+  expect(() => check({ R2: [] })).toThrow('Unknown route case')
+  expect(() => check({ R1: ['/other/23', '/school/23', 'Name'] })).toThrow('Wrong route case')
+  expect(() => check({ R1: ['/school/23', '//host', 'Name'] })).toThrow('local path')
+  expect(() => check({ R1: ['/school/23', '/school/23', ''] })).toThrow('Missing evidence')
+  check({ R1: ['/school/23?tab=1', '/school/23', 'Name'] })
 })

@@ -63,7 +63,7 @@ class PaymentController extends FinanceEditor<PaymentData> {
   }
 
   @override
-  Future<PaymentData> read() async {
+  Future<PaymentData> read(LevitTaskContext task) async {
     if (!active) throw StateError('Inactive payment');
     if (refund) {
       return (
@@ -72,7 +72,10 @@ class PaymentController extends FinanceEditor<PaymentData> {
         available: student['availableCredit'] as int,
       );
     }
-    final result = await service.paymentData(student, () => active);
+    final result = await service.paymentData(student, () {
+      task.throwIfCancelled();
+      return active;
+    }, abortTrigger: task.cancelled);
     if (chargeId != null &&
         !result.charges.any(
           (c) => c['id'] == chargeId && c['remaining'] == student['remaining'],

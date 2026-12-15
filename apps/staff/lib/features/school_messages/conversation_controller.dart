@@ -130,11 +130,12 @@ class ConversationController extends ReadController<Thread> {
   }
 
   @override
-  Future<Thread> read() async {
+  Future<Thread> read(LevitTaskContext task) async {
     final generation = ++_generation;
     _loading.value = false;
     _issue.value = null;
     final next = await _get();
+    task.throwIfCancelled();
     if (!active || generation != _generation) return next;
     final row = next.conversation;
     if (reply) _version ??= row['version'];

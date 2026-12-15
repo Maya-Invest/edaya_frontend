@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
@@ -171,7 +172,7 @@ class StudentProfileController extends ProfileController {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final group = directory.classId;
     if (group != null && !work.forStudent('STUDENT_READ', id, group)) {
       throw ApiError(403, null);
@@ -183,7 +184,7 @@ class StudentProfileController extends ProfileController {
           'classGroupId': group,
           'periodId': (directory as StudentsController).periodId ?? '',
         },
-    });
+    }, abortTrigger: task.cancelled);
     final Json? p = response['profile'];
     if (p == null) throw ApiError(404, null);
     final Json student = p['student'];
@@ -254,7 +255,7 @@ class StudentSectionController extends ReadController<List<Json>> {
     StudentSection.history => 'ENROLLMENT_READ',
   });
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     final api = work.client;
     final query = {'studentId': profile.id, 'schoolId': work.schoolId};
     switch (section) {
@@ -264,7 +265,7 @@ class StudentSectionController extends ReadController<List<Json>> {
         final result = await api.getStudentNotesWithAuthors({
           'studentId': profile.id,
           'includeAuthors': work.can('STAFF_READ') && work.yearId != null,
-        });
+        }, abortTrigger: task.cancelled);
         final authors = {
           for (final a in rows(result['authors'] ?? []))
             if (a['schoolId'] == work.schoolId) a['id']: name(a),

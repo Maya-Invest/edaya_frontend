@@ -22,14 +22,14 @@
   },
   "build": {
     "implementation": "TeacherProfilePage with scoped profile, identity, portrait, annual profile, invitation and quick login controllers. The header holds a single name. Authorization checks guard the URL and writes.",
-    "testResults": "13 teacher tests passed including correction, profile photo command, restricted grants, yearly validation, narrow 200% type and synthetic quick login request deduplication. Local Rust verified contact, inactive/active, annual write and removal, invitation and deletion. Quick login issuance tested via fake transport only to avoid changing any demo credentials."
+    "testResults": "13 teacher tests passed including correction, profile photo command, restricted grants, yearly validation, narrow 200% type and synthetic quick login request deduplication. Local Rust verified contact, inactive/active, annual write and removal, invitation and deletion. A separate QA teacher received an active quick login via the local test mailbox."
   },
   "compare": {
     "beforeAfter": "Compared .ci-evidence/staff/R113/svelte-profile.png, svelte-profile-small.png and svelte-edit-small.png with flutter-profile.png, flutter-profile-small.png, flutter-edit-small.png and flutter-invited.png.",
     "visualImprovement": "One readable identity block replaces the drawer, repeated name and boxed display fields. Unset details share a single short line. The inline form has a clear exit.",
     "impeccable": "Confirmed heading hierarchy, compact contact text, status contrast and wrapping tabs on desktop and phone. Linked and invitation-pending states read separately.",
     "emil": "Checked correction focus, keyboard return, invite state update and identity continuity through annual save and removal.",
-    "behaviorAndAccessParity": "Directory filters and selected teacher survive edits. Confirmed distinct grants for contact, status, account and annual controls. Opening a profile never issues a login code. The issuance flow uses the bound Rust client and was exercised on a fake transport only.",
+    "behaviorAndAccessParity": "Directory filters and selected teacher survive edits. Confirmed distinct grants for contact, status, account and annual controls. Opening a profile never issues a login code. The teacher-login check also exercised the bound Rust client for a new synthetic teacher.",
     "otherSourceActions": "Portrait delegates to the tested shared upload widget. Invitation status and account history share AccountInvitations. Sibling tabs have separate milestones and grant checks."
   },
   "scenarios": {
@@ -50,5 +50,6 @@
     "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
     "generate-document": "R117 only. Verified the document preparation view on the documents tab in flutter-generate.png.",
     "void-document": "R117 only for authorized status and issuance ID. Other tabs cannot trigger a void."
-  }
+  },
+  "seededChecks": ["teacher-login"]
 }

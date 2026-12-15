@@ -42,9 +42,10 @@ class FeeRunsController extends ReadController<List<Json>> with LevitTimeMixin {
   }
 
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     final options = await page.service.options();
     final runs = await page.service.runs(fee.id);
+    task.throwIfCancelled();
     if (active) {
       _options.value = options;
       _schedule();

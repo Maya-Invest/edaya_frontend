@@ -15,6 +15,8 @@ Deployment is separate. The Flutter app has no automatic production rollout.
 
 ## Run the Staff app
 
+[Replay the seeded Rust checks](tool/live/README.md) to verify persisted workflows in disposable schools. The [validation report](tracker/live.md) links the results to individual milestones.
+
 Use the Flutter SDK selected for this workspace. From the mobile root run the source inventory and unit tests.
 
 ```sh

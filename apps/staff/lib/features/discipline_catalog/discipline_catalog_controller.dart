@@ -55,7 +55,7 @@ class DisciplineCatalogController extends ReadController<List<Json>>
   List<Json> get matches => _matches.value;
 
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     final actions = await work.client.disciplinaryActions.listAll({
       'schoolId': work.schoolId,
     });

@@ -42,5 +42,6 @@
     "edit-level": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for edit-level.",
     "edit-subject": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for edit-subject.",
     "level-grading": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for level-grading."
-  }
+  },
+  "seededChecks": ["audit-r067"]
 }

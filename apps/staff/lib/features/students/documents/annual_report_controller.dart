@@ -81,7 +81,7 @@ class AnnualReportController extends ReadController<List<Json>> {
   }
 
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     final ids = periods.map((p) => p['id']).toSet();
     if (ids.isEmpty) return [];
     final result = profile.checked(
@@ -146,12 +146,15 @@ class AnnualReportController extends ReadController<List<Json>> {
       (r['pendingAssessmentIds'] as List? ?? []).isEmpty &&
       (r['pendingCorrectionIds'] as List? ?? []).isEmpty;
   Json? period(String? id) => periods.where((p) => p['id'] == id).firstOrNull;
+  bool _publishedPeriod(Json? row) =>
+      row?['isPublished'] ?? (row?['status'] == 'published');
+
   Json? eligible(String id) {
     final p = period(id), t = period(target);
     if (p == null ||
         t == null ||
         id == target ||
-        p['status'] != 'published' ||
+        !_publishedPeriod(p) ||
         p['startDate'].compareTo(t['startDate']) < 0 ||
         p['endDate'].compareTo(t['endDate']) > 0) {
       return null;
@@ -169,6 +172,7 @@ class AnnualReportController extends ReadController<List<Json>> {
     );
     if (results.length != 1 ||
         results.single['aggregation'] != null ||
+        results.single['revisedDraft'] != null ||
         !fresh(results.single)) {
       return null;
     }
@@ -201,7 +205,7 @@ class AnnualReportController extends ReadController<List<Json>> {
     if (!valid ||
         !matches ||
         !fresh(review!) ||
-        period(target)?['status'] != 'published') {
+        !_publishedPeriod(period(target))) {
       return false;
     }
     final versions = rows(review!['aggregation']['sourceReportVersions'] ?? []);

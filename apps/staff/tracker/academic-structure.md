@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r061](live.md#audit-r061)
+
 Selected gradeLevel, grading policy, create, edit, delete and stale selection. Reconcile model links with the current Subjects behavior.
 
 **Requires** [R035](school-and-reference-data.md#r035) `/configuration/academic` · [R039](school-and-reference-data.md#r039) `/configuration/grade-scales`
@@ -47,6 +49,8 @@ Selected gradeLevel, grading policy, create, edit, delete and stale selection. R
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r056](live.md#audit-r056)
+
 Forward the complete query to structure details.
 
 **Requires** [R061](academic-structure.md#r061) `/configuration/structure/details`
@@ -76,6 +80,8 @@ Forward the complete query to structure details.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r034](live.md#audit-r034)
+
 Open structure details with the source default and revalidate grants.
 
 **Requires** [R061](academic-structure.md#r061) `/configuration/structure/details`
@@ -100,6 +106,8 @@ Open structure details with the source default and revalidate grants.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r038](live.md#audit-r038)
+
 Resolve empty and nested tails. Decode the level and translate create, edit, delete and grading modal keys.
 
 **Requires** [R061](academic-structure.md#r061) `/configuration/structure/details`
@@ -123,6 +131,8 @@ Resolve empty and nested tails. Decode the level and translate create, edit, del
 **Verified** · Page · [Evidence](evidence/R057.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r057](live.md#audit-r057)
 
 Selected level, school year, filters, creation, attendance mode and empty states.
 
@@ -157,6 +167,8 @@ Selected level, school year, filters, creation, attendance mode and empty states
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r060](live.md#audit-r060)
+
 Edit class information, validate capacity and warn on attendance-mode changes without discarding records.
 
 **Requires** [R057](academic-structure.md#r057) `/configuration/structure/classes`
@@ -189,6 +201,8 @@ Edit class information, validate capacity and warn on attendance-mode changes wi
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r058](live.md#audit-r058)
+
 Forward the class identifier to its profile, preserving the query.
 
 **Requires** [R060](academic-structure.md#r060) `/configuration/structure/classes/[id]/profile`
@@ -216,6 +230,8 @@ Forward the class identifier to its profile, preserving the query.
 **Verified** · Page · [Evidence](evidence/R063.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r063](live.md#audit-r063)
 
 Scope by level, manage subjects, group modules, preserve report configuration, ordering and dependency checks.
 
@@ -259,6 +275,8 @@ Scope by level, manage subjects, group modules, preserve report configuration, o
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r066](live.md#audit-r066)
+
 Read and manage chapters for the selected subject with correct catalog authority and retry.
 
 **Requires** [R063](academic-structure.md#r063) `/configuration/structure/subjects`
@@ -293,6 +311,8 @@ Read and manage chapters for the selected subject with correct catalog authority
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r064](live.md#audit-r064)
+
 Preserve the query and open the selected subject progression.
 
 **Requires** [R066](academic-structure.md#r066) `/configuration/structure/subjects/[id]/progression`
@@ -320,6 +340,8 @@ Preserve the query and open the selected subject progression.
 **Verified** · Tab · [Evidence](evidence/R065.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r065](live.md#audit-r065)
 
 Redirect catalog subjects to progression. Keep eligible non-catalog logbooks and their return context.
 
@@ -350,6 +372,8 @@ Redirect catalog subjects to progression. Keep eligible non-catalog logbooks and
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r067](live.md#audit-r067)
+
 Bootstrap the session, retain trimmed search, and handle the missing level.
 
 **Requires** [R063](academic-structure.md#r063) `/configuration/structure/subjects` · [R128](access-and-workspace.md#r128) `/login`
@@ -375,6 +399,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Redirect · [Evidence](evidence/R067D.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r067d](live.md#audit-r067d)
 
 Resolve encoded ID or name to gradeLevel. Omit unknown levels and discard unrelated query keys.
 
@@ -403,6 +429,8 @@ Resolve encoded ID or name to gradeLevel. Omit unknown levels and discard unrela
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r068](live.md#audit-r068)
+
 Map the empty path, record, progression, logbook and level tails to the structure URLs with query preservation.
 
 **Requires** [R063](academic-structure.md#r063) `/configuration/structure/subjects` · [R064](academic-structure.md#r064) `/configuration/structure/subjects/[id]` · [R065](academic-structure.md#r065) `/configuration/structure/subjects/[id]/logbook` · [R066](academic-structure.md#r066) `/configuration/structure/subjects/[id]/progression` · [R067](academic-structure.md#r067) `/configuration/structure/subjects/level` · [R067D](academic-structure.md#r067d) `/configuration/structure/subjects/level/[level]`
@@ -427,6 +455,8 @@ Map the empty path, record, progression, logbook and level tails to the structur
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r052](live.md#audit-r052)
+
 Route to Subjects with gradeLevel only. Track the difference from the older models specification.
 
 **Requires** [R063](academic-structure.md#r063) `/configuration/structure/subjects`
@@ -448,6 +478,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Redirect · [Evidence](evidence/R052D.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r052d](live.md#audit-r052d)
 
 Check a supplied model ID and the actual gradeLevel-only redirect. Never infer a model editor.
 
@@ -472,6 +504,8 @@ Check a supplied model ID and the actual gradeLevel-only redirect. Never infer a
 **Verified** · Redirect · [Evidence](evidence/R062.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r062](live.md#audit-r062)
 
 Test empty and nested report-card tails, retain only gradeLevel and reconcile the source redirect to Subjects.
 

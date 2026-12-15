@@ -30,8 +30,7 @@ class AccountSecurityController extends LevitController with LevitTasksMixin {
   final StaffSession _session;
   final StaffRouter _router;
   final AuthUser account;
-  bool get current =>
-      !isClosed && !isClosing && identical(_session.account, account);
+  bool get current => !isClosed && identical(_session.account, account);
   final _access = LxVar<LxStatus<AccountAccess>>(
     LxWaiting(),
     isSensitive: true,

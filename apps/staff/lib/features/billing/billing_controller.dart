@@ -99,8 +99,9 @@ class BillingController extends ReadController<BillingData>
       data != null && data!.charges.total > data!.charges.rows.length;
   void toggle() => _open.value = !expanded;
   @override
-  Future<BillingData> read() async {
-    final page = await service.page(query);
+  Future<BillingData> read(LevitTaskContext task) async {
+    final page = await service.page(query, abortTrigger: task.cancelled);
+    task.throwIfCancelled();
     final fees = await service.catalog();
     return (charges: page, fees: fees);
   }

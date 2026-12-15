@@ -58,5 +58,6 @@
     "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
     "subject-selection": "R013 and R017 share the scoped participation controller. Revision and placement are tested under R106.",
     "void-document": "Owned by R016 document tab. Not mounted here."
-  }
+  },
+  "seededChecks": ["incident"]
 }

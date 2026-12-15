@@ -21,10 +21,7 @@ mixin TeacherForm on LevitController {
   bool _committed = false;
   late final _uri = profile.formRouter.address;
   bool get active =>
-      !isClosed &&
-      !isClosing &&
-      profile.permitted &&
-      profile.formRouter.address == _uri;
+      !isClosed && profile.permitted && profile.formRouter.address == _uri;
   @override
   void onInit() {
     super.onInit();

@@ -42,5 +42,6 @@
     "archive": "Confirmed Autumn feedback archive. Hidden until Show archived, then read-only with no Edit or Archive.",
     "create": "Created two questions and reordered before saving. Verified Rust returned both in new order.",
     "edit": "Changed title, removed description, set default, saved and reloaded. Both questions retained."
-  }
+  },
+  "seededChecks": ["audit-r037"]
 }

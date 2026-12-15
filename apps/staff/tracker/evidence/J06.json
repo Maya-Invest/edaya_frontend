@@ -2,5 +2,6 @@
   "id": "J06",
   "contract": "421eb8d4b10a2285",
   "confirmed": true,
-  "result": "R102 registered and enrolled Trial Synthetic against local Rust, then R106 and R017 read participation and R028 verified historical teaching rosters. Re-ran 25 tests in students, class_roster, student_profile, teaching_roster and dashboard suites. Covered enrollment retry, preserved completed optional periods and target-only assignments, explicit approval of dropped subjects, active-year transfer without touching prior-year placements, and refreshing the previous class while retaining its search. A regression test caught a stale class profile risk, now closed on successful move."
+  "result": "R102 registered and enrolled Trial Synthetic against local Rust, then R106 and R017 read participation and R028 verified historical teaching rosters. Re-ran 25 tests in students, class_roster, student_profile, teaching_roster and dashboard suites. Covered enrollment retry, preserved completed optional periods and target-only assignments, explicit approval of dropped subjects, active-year transfer without touching prior-year placements, and refreshing the previous class while retaining its search. A regression test caught a stale class profile risk, now closed on successful move.",
+  "seededChecks": ["intake"]
 }

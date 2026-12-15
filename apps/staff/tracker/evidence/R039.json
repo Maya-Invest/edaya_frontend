@@ -47,5 +47,6 @@
     "delete": "Confirmed deletion of the unused temporary scale. Refresh left Sur 20 unchanged. See flutter-delete.png.",
     "delete-interval": "Removed the second threshold and verified restored range 0 to 20. See flutter-delete-interval.png.",
     "edit-interval": "Updated HIGH to HIGH2 through a scale/interval modalTarget. See flutter-edit-interval.png."
-  }
+  },
+  "seededChecks": ["audit-r039"]
 }

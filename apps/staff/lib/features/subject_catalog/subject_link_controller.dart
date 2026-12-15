@@ -51,7 +51,7 @@ class SubjectLinkController extends ReadController<String> {
           work.can('ACADEMIC_PROGRAM_MANAGE')) &&
       id.isNotEmpty;
   @override
-  Future<String> read() async {
+  Future<String> read(LevitTaskContext task) async {
     if (!canLoad) throw ApiError(403, null);
     final row = await work.client.subjects.get(id);
     final key = row['gradeLevelId'];

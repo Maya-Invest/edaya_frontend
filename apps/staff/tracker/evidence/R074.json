@@ -43,5 +43,6 @@
   "modalActions": {
     "account-profile": "Delegated to the tested S001 shell panel in the workspace. Billing query excludes profile keys.",
     "assign-fee": "Direct editor and live pupil assignment verified in flutter-assign.png and flutter-assigned.png."
-  }
+  },
+  "seededChecks": ["audit-r074"]
 }

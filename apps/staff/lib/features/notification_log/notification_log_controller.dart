@@ -161,9 +161,10 @@ class NotificationLogController extends PagedRecordsController
   }
 
   @override
-  Future<RecordPage> fetchPage(int offset) async {
+  Future<RecordPage> fetchPage(int offset, LevitTaskContext task) async {
     final response = await work.client.listNotificationDeliveries(
       query.request(offset),
+      abortTrigger: task.cancelled,
     );
     final next = response['nextOffset'] as int?;
     final items = rows(response['items']);
@@ -187,10 +188,10 @@ class DeliveryController extends ReadController<Json> {
   @override
   bool get canLoad => log.active && log.selected == id;
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final response = await work.client.getNotificationDeliveryInspection({
       'deliveryId': id,
-    });
+    }, abortTrigger: task.cancelled);
     final delivery = response['delivery'];
     if (delivery?['id'] != id || delivery?['schoolId'] != work.schoolId) {
       throw const FormatException('Invalid delivery');

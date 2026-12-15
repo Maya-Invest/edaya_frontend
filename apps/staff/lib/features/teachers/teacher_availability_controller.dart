@@ -33,7 +33,7 @@ class TeacherAvailabilityController extends ReadController<List<Json>> {
   bool get busy => _busy.value;
   bool get failed => _failed.value;
   @override
-  Future<List<Json>> read() async {
+  Future<List<Json>> read(LevitTaskContext task) async {
     final list = await work.client.teacherUnavailabilities.listAll({
       'teacherId': profile.id,
       'academicYearId': work.yearId,

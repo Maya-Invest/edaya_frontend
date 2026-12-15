@@ -69,7 +69,7 @@ class SubjectLevelController extends ReadController<Uri> {
   }
 
   @override
-  Future<Uri> read() async {
+  Future<Uri> read(LevitTaskContext task) async {
     final levels = source.pathSegments.length < 5
         ? const <Json>[]
         : await work.client.gradeLevels.listAll({'schoolId': work.schoolId});

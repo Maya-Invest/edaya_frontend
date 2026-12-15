@@ -74,7 +74,7 @@ class StaffRouter extends LevitController {
         if (_exitChecks.contains(check) && !await check(next)) {
           return const Block.stop();
         }
-        if (isClosed || isClosing) return const Block.stop();
+        if (isClosed) return const Block.stop();
       }
       return const Allow();
     } finally {

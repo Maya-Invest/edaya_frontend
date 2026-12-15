@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/scoped_dialog.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
@@ -194,7 +195,7 @@ class SchoolAssets extends LScopedView<SchoolAssetsController> {
 
   Future<bool> _confirm(BuildContext context, String label) async {
     final t = context.t;
-    return await showLevitDialog<bool>(
+    return await showStaffDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
             scrollable: true,

@@ -139,8 +139,10 @@ class CampaignDetailController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() async {
-    final row = await work.client.getFamilyFeedbackCampaign({'id': id});
+  Future<Json> read(LevitTaskContext task) async {
+    final row = await work.client.getFamilyFeedbackCampaign({
+      'id': id,
+    }, abortTrigger: task.cancelled);
     if (row['id'] != id || row['academicYearId'] != work.yearId) {
       throw const FormatException('Different campaign');
     }

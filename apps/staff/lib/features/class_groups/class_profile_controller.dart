@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/controllers/read_controller.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -115,7 +116,7 @@ class ClassProfileController extends ReadController<ProfilePeople> {
   }
 
   @override
-  Future<ProfilePeople> read() async {
+  Future<ProfilePeople> read(LevitTaskContext task) async {
     final staff = await classCoordinators(work, active: false);
     final teachers = await homeroomTeachers(work, group);
     final now = DateTime.now();

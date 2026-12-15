@@ -42,5 +42,6 @@
   "modalActions": {
     "account-profile": "S001 controls the shell overlay and return, never a campaign command.",
     "create": "Inline from the list and direct link. Preview for two classes reflected 10 eligible students and 70 planned responses."
-  }
+  },
+  "seededChecks": ["audit-r087"]
 }

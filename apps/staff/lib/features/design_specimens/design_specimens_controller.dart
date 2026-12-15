@@ -107,7 +107,7 @@ class DesignSpecimensController extends LevitController {
     final selected = await open(
       input != null && input.year >= 0 && input.year <= 9999 ? input : null,
     );
-    if (selected != null && !isClosed && !isClosing) {
+    if (selected != null && !isClosed) {
       dates[index].text = selected.toIso8601String().substring(0, 10);
     }
   }

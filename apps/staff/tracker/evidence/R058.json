@@ -43,5 +43,6 @@
     "edit": "Deep-linked owner edit and in-app edit exercised. Read-only route test guards denied updates.",
     "edit-level": "Inherited class path edit-level handling tested in R057, redirecting to grade details.",
     "level-grading": "Inherited class path grade alias tested in R057, opening grade editing on Details."
-  }
+  },
+  "seededChecks": ["audit-r058"]
 }

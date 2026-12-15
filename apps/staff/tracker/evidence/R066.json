@@ -49,5 +49,6 @@
     "add-chapter": "Form opened via button and cold URL. Verified order defaults, validation and successful save.",
     "edit-chapter": "Row menu opened the target. Renamed on Rust and re-read after reload.",
     "delete-chapter": "Confirmed from row menu. remove-subject-matter returned 200 and list no longer contained the entry."
-  }
+  },
+  "seededChecks": ["audit-r066"]
 }

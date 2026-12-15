@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/profile/profile_controller.dart';
@@ -25,8 +26,10 @@ class ContactsController extends ReadController<List<Json>> {
   }
 
   @override
-  Future<List<Json>> read() async {
-    final data = await work.client.getStudentContacts({'studentId': id});
+  Future<List<Json>> read(LevitTaskContext task) async {
+    final data = await work.client.getStudentContacts({
+      'studentId': id,
+    }, abortTrigger: task.cancelled);
     final related = rows(data['links'])
         .where((link) => link['studentId'] == id)
         .where(

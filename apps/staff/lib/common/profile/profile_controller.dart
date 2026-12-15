@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:flutter/widgets.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -79,17 +80,21 @@ class ProfileController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final api = work.client;
     final Json record;
     switch (kind) {
       case Destination.students:
-        final data = await api.getStudentProfile({'studentId': id});
+        final data = await api.getStudentProfile({
+          'studentId': id,
+        }, abortTrigger: task.cancelled);
         final profile = data['profile'];
         if (profile == null) throw ApiError(404, null);
         record = {...profile['student'] as Json, 'classId': profile['classId']};
       case Destination.guardians:
-        final data = await api.getGuardianProfile({'guardianId': id});
+        final data = await api.getGuardianProfile({
+          'guardianId': id,
+        }, abortTrigger: task.cancelled);
         record = data['guardian'] as Json;
       case Destination.teachers:
         record = await api.teachers.get(id);
@@ -97,7 +102,7 @@ class ProfileController extends ReadController<Json> {
         final data = await api.getStaffProfile({
           'staffId': id,
           'schoolId': work.schoolId,
-        });
+        }, abortTrigger: task.cancelled);
         record = data['profile']['staff'] as Json;
       case Destination.dashboard:
         throw StateError('Unexpected profile');

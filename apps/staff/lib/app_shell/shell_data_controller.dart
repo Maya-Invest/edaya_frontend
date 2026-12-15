@@ -74,7 +74,6 @@ class ShellDataController extends LevitController
 
   final _messages = LxVar<int?>(null, isSensitive: true);
   bool get current =>
-      !isClosing &&
       !isClosed &&
       identical(session.work, work) &&
       work.grants.kind == 'staff' &&
@@ -263,7 +262,7 @@ class ShellDataController extends LevitController
   }
 
   void grantsChanged() {
-    if (isClosing || isClosed) return;
+    if (isClosed) return;
     cancelTimer(_poll);
     taskEngine.cancelAll();
     _messages.value = null;

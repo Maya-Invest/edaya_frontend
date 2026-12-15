@@ -268,6 +268,8 @@ class _List extends LView<BillingController> {
     final t = l.t;
     final money = c.service.fees.currency;
     final n = data.total;
+    final busy = c.busy;
+    final hasMore = c.hasMore;
     if (n == 0) return Text(t('Aucune facture.', 'No invoices found.'));
     final caption = n == 1
         ? t('1 facture', '1 invoice')
@@ -421,9 +423,9 @@ class _List extends LView<BillingController> {
               ),
               const Divider(height: 1),
             ],
-            if (c.hasMore)
+            if (hasMore)
               TextButton(
-                onPressed: c.busy ? null : c.more,
+                onPressed: busy ? null : c.more,
                 child: Text(t('Afficher la suite', 'Show more')),
               ),
           ],

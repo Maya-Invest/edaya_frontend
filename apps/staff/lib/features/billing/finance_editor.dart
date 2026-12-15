@@ -14,7 +14,7 @@ enum EntryIssue { denied, invalid, conflict, uncertain }
 
 /// A route-owned draft. A lost response keeps the exact Rust command ID
 /// and body until an authoritative response can be obtained.
-abstract class FinanceEditor<T> extends ReadController<T> {
+abstract class FinanceEditor<T extends Object> extends ReadController<T> {
   FinanceEditor(this.shell, this.confirm, this.cancel, this.saved)
     : super(shell.session, shell.work);
   final AppShellController shell;

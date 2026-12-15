@@ -115,7 +115,7 @@ class IncidentEditorController extends ReadController<IncidentChoices>
   }
 
   @override
-  Future<IncidentChoices> read() async {
+  Future<IncidentChoices> read(LevitTaskContext task) async {
     final students = <Json>[];
     if (selected == null && !edit && canAdd) {
       var offset = 0;
@@ -123,7 +123,7 @@ class IncidentEditorController extends ReadController<IncidentChoices>
         final result = await work.client.getStudentDirectory({
           'offset': offset,
           'limit': 100,
-        });
+        }, abortTrigger: task.cancelled);
         final pageRows = rows(result['rows']);
         students.addAll(
           pageRows.where(

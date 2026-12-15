@@ -63,7 +63,8 @@ class ClassTimetableController extends ReadController<Timetable>
       work.yearId != null &&
       work.can('TIMETABLE_READ');
   @override
-  Future<Timetable> read() => Timetable.load(work, classId, period);
+  Future<Timetable> read(LevitTaskContext task) =>
+      Timetable.load(work, classId, period);
   TimetableEvent? get selected => data?.byId(record ?? params['modalTarget']);
   bool get manage =>
       canLoad &&

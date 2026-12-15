@@ -196,7 +196,7 @@ class SchoolMessagesController extends ReadController<ConversationPage>
   }
 
   @override
-  Future<ConversationPage> read() async {
+  Future<ConversationPage> read(LevitTaskContext task) async {
     final generation = ++_generation;
     final f = filters;
     _loading.value = false;
@@ -206,6 +206,7 @@ class SchoolMessagesController extends ReadController<ConversationPage>
     late ConversationPage page;
     do {
       page = await _load(f, offset, (_count - offset).clamp(1, 100));
+      task.throwIfCancelled();
       if (!active || generation != _generation) {
         throw StateError('Queue changed');
       }

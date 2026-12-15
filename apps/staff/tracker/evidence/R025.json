@@ -40,5 +40,6 @@
     "delete": "Former class deletion rejected by Rust. Shared header shows protected catalog guidance and separate confirmed withdrawal.",
     "edit-subject": "R027/flutter-editor-link opens existing grade editor. Cancel returned to class progression with q=math, flutter-editor-return.png.",
     "subject-roster": "Shared subject header routes to Students where the optional enrollment editor is permission checked under R028."
-  }
+  },
+  "seededChecks": ["audit-r025"]
 }

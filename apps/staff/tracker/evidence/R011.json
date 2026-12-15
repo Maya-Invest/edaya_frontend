@@ -42,5 +42,6 @@
   },
   "modalActions": {
     "account-profile": "S001 controls the shell overlay and return, retaining the selected report scope."
-  }
+  },
+  "seededChecks": ["reports"]
 }

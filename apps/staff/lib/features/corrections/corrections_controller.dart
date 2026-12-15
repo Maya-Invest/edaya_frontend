@@ -206,7 +206,7 @@ class CorrectionsController extends ReadController<CorrectionRead>
   }
 
   @override
-  Future<CorrectionRead> read() async {
+  Future<CorrectionRead> read(LevitTaskContext task) async {
     if (!active) throw ApiError(403, null);
     final generation = ++_generation, key = _listKey, target = id;
     _more.value = false;
@@ -217,12 +217,15 @@ class CorrectionsController extends ReadController<CorrectionRead>
     }
     final selected = target == null
         ? null
-        : await work.client.getTeacherCorrection({'correctionId': target});
+        : await work.client.getTeacherCorrection({
+            'correctionId': target,
+          }, abortTrigger: task.cancelled);
     if (selected != null &&
         (selected['correction']['id'] != target ||
             selected['correction']['schoolId'] != work.schoolId)) {
       throw ApiError(403, null);
     }
+    task.throwIfCancelled();
     if (active && generation == _generation) _cache = batch;
     return (batch: batch, detail: selected);
   }

@@ -40,7 +40,7 @@ class TeacherAssessmentsController extends ReadController<List<TeacherGroup>> {
   }
 
   @override
-  Future<List<TeacherGroup>> read() async {
+  Future<List<TeacherGroup>> read(LevitTaskContext task) async {
     final api = work.client, year = work.yearId, term = period;
     final assignments = await api.teacherAssignments.listAll({
       'teacherId': profile.id,

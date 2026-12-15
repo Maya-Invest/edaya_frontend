@@ -51,7 +51,7 @@ class ReferenceCatalogController extends ReadController<List<CatalogEntry>>
   bool get canLoad => kind.canRead(work);
   bool get manage => kind.canManage(work);
   @override
-  Future<List<CatalogEntry>> read() => api.load();
+  Future<List<CatalogEntry>> read(LevitTaskContext task) => api.load();
 
   @override
   void onInit() {

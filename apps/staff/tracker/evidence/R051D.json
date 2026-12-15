@@ -40,5 +40,6 @@
     "create": "A detail URL with create and a stale modalTarget opened a blank creation editor, removed the target and returned to the same filtered detail on cancel in permission_profiles_test.dart.",
     "edit": "Two Rust previews produced one confirmed edit. Changing the description invalidated the first preview. Updated permissions rendered in detail. See flutter-{impact,updated}.png.",
     "delete": "Cancellation produced no delete. Confirming once issued one Rust entity delete, returned to the filtered list and remained absent on reload. See flutter-{remove,deleted}.png."
-  }
+  },
+  "seededChecks": ["audit-r051d"]
 }

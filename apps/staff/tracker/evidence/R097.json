@@ -42,5 +42,6 @@
   "modalActions": {
     "account-profile": "Opening ?modal=account-profile preserved /school/staff. See flutter-account-profile-list.png.",
     "create": "Inline creation uses registerStaffMember. The editor prevents duplicate registration and retries an optional binding separately."
-  }
+  },
+  "seededChecks": ["audit-r097"]
 }

@@ -39,5 +39,6 @@
     "auth.37898642": "The current signup link retained the identifier. login_test.dart checks discovery enabled and disabled. onboarding_browser.mjs completed signup and reached invitation guidance.",
     "auth.90233791": "Blocked discovery and terms together. Single connectivity message and successful Retry observed in auth_browser.mjs."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["audit-r128"]
 }

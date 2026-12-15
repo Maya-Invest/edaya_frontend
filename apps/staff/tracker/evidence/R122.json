@@ -35,5 +35,6 @@
   "scenarios": {
     "auth.aa654eaf": "Chromium at / with a clean cookie jar landed at /login, exposed Create an account, and reached the portal guidance. The same URL with an authorized session reached /dashboard."
   },
-  "modalActions": {}
+  "modalActions": {},
+  "seededChecks": ["audit-r122"]
 }

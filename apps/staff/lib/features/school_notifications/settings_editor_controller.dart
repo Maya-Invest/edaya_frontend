@@ -27,7 +27,6 @@ class SettingsEditorController extends LevitController with LevitTasksMixin {
   SettingsFailure? get error => _error.value;
   bool get current =>
       !isClosed &&
-      !isClosing &&
       parent.active &&
       parent.editor == mode &&
       parent.selected == event;
@@ -204,7 +203,7 @@ class SettingsEditorController extends LevitController with LevitTasksMixin {
           unawaited(parent.session.restore());
         }
       } finally {
-        if (!isClosed && !isClosing) _saving.value = false;
+        if (!isClosed) _saving.value = false;
       }
     }, metadata: privateTask);
   }

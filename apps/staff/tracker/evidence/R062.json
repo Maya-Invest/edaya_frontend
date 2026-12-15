@@ -39,5 +39,6 @@
     "delete-level": "delete-level is not forwarded by the report link, confirmed parameter stripping. R061 owns fresh level actions.",
     "edit-level": "edit-level is not forwarded by the report link, confirmed parameter stripping. R061 owns fresh level actions.",
     "level-grading": "level-grading is not forwarded by the report link, confirmed parameter stripping. R061 owns fresh level actions."
-  }
+  },
+  "seededChecks": ["audit-r062"]
 }

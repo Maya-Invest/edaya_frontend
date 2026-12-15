@@ -136,7 +136,6 @@ class PersonPortraitController extends LevitController {
   bool get dirty => _preview.value != null;
   Uint8List? get image => _preview.value ?? _image.value;
   bool get current =>
-      !isClosing &&
       !isClosed &&
       directory.current &&
       directory.selected == (relatedTo ?? person['id']) &&

@@ -9,6 +9,7 @@ import 'package:edaya_staff/services/staff_session.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/utilities.dart';
 
 import 'invite_stub.dart'
     if (dart.library.js_interop) 'invite_browser.dart'
@@ -87,13 +88,19 @@ class InviteController extends LevitController with LevitTasksMixin {
   final SettingsController _settings;
   final void Function(String path) _replace;
   AuthClient get _auth => _session.auth;
-  bool get _active => !isClosing && !isClosed && scope?.isClosing != true;
+  bool get _active => !isClosed && scope?.isClosing != true;
   final _busy = LxVar(false);
   final _error = LxVar<InviteError?>(null);
   final _review = LxVar<Json?>(null, isSensitive: true);
   final _action = LxVar<InviteAction?>(null, isSensitive: true);
   final _contact = LxVar(false);
-  final _terms = LxVar<LxStatus<AuthTerms>>(LxWaiting());
+  // Only the public terms document is keyed. Claims and acceptance stay
+  // private to this controller and never enter the map or its task labels.
+  late final _terms = lxAsyncMap<String, AuthTerms>((locale, task) async {
+    final result = await _auth.getTerms(locale: locale);
+    task.throwIfCancelled();
+    return result.data ?? (throw StateError('Terms unavailable'));
+  }, maxInactiveEntries: 2);
   final _agreed = LxVar(false);
   final _secret = LxVar<String?>(null, isSensitive: true);
   final _factor = LxVar('', isSensitive: true);
@@ -119,7 +126,11 @@ class InviteController extends LevitController with LevitTasksMixin {
   bool get handoff => role == InviteRole.teacher || role == InviteRole.guardian;
   bool get registering => !handoff && action == InviteAction.register;
   bool get confirmed => _contact.value;
-  LxStatus<AuthTerms> get terms => _terms.value;
+  LxStatus<AuthTerms> get terms {
+    final locale = _settings.language;
+    return _terms.containsKey(locale) ? _terms[locale] : LxWaiting<AuthTerms>();
+  }
+
   bool get agreed => _agreed.value;
   String? get secret => _secret.value;
   bool get signIn => _signIn.value;
@@ -166,22 +177,14 @@ class InviteController extends LevitController with LevitTasksMixin {
   void goToLogin() => _replace('/login');
 
   Future<void> loadTerms() async {
+    if (!_active || !registering) return;
     _agreed.value = false;
-    _terms.value = LxWaiting();
-    final locale = _settings.language;
-    await runLatestOrNull<void>('terms', (task) async {
-      final result = await _auth.getTerms(locale: locale);
-      if (!_active ||
-          task.isCancelled ||
-          locale != _settings.language ||
-          !registering) {
-        return;
-      }
-      final value = result.data;
-      _terms.value = value == null
-          ? LxError(StateError('Terms unavailable'), StackTrace.current)
-          : LxSuccess(value);
-    }, metadata: privateTask);
+    try {
+      await _terms.refresh(_settings.language);
+    } catch (_) {
+      // The entry exposes the failure to the retry UI. Only a fresh
+      // LxSuccess for the selected language can authorize acceptance.
+    }
   }
 
   Future<void> verify() => _run(_verify);

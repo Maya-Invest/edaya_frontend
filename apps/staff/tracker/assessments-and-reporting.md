@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [grading](live.md#grading)
+
 Filter by type and term, distinguish homework, create assessments and keep locked periods read-only.
 
 **Requires** [R024](teaching-and-timetable.md#r024) `/classes/[classId]/teaching` · [R028](teaching-and-timetable.md#r028) `/classes/[classId]/teaching/[id]/students` · [R035](school-and-reference-data.md#r035) `/configuration/academic` · [R039](school-and-reference-data.md#r039) `/configuration/grade-scales`
@@ -46,6 +48,8 @@ Filter by type and term, distinguish homework, create assessments and keep locke
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [grading](live.md#grading)
+
 Metadata, attachments, edit and delete, grading policy and stale record handling.
 
 **Requires** [R006](assessments-and-reporting.md#r006) `/classes/[classId]/evaluations`
@@ -75,6 +79,8 @@ Metadata, attachments, edit and delete, grading policy and stale record handling
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [grading](live.md#grading)
+
 Route a bare evaluation to Details with the class context and query.
 
 **Requires** [R008](assessments-and-reporting.md#r008) `/classes/[classId]/evaluations/[id]/details`
@@ -101,6 +107,8 @@ Route a bare evaluation to Details with the class context and query.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [grading](live.md#grading)
+
 Use the permanent class evaluation redirect and verify filter behavior.
 
 **Requires** [R006](assessments-and-reporting.md#r006) `/classes/[classId]/evaluations`
@@ -122,6 +130,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Redirect · [Evidence](evidence/R010D.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [grading](live.md#grading)
 
 Preserve assessment identity through the permanent redirect and default Details tab.
 
@@ -146,6 +156,8 @@ Preserve assessment identity through the permanent redirect and default Details 
 **Verified** · Tab · [Evidence](evidence/R009.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [grading](live.md#grading)
 
 Keyboard entry, scale validation, draft versus official values, submission, corrections, withdrawal and partial batch results.
 
@@ -176,6 +188,8 @@ Keyboard entry, scale validation, draft versus official values, submission, corr
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [grading](live.md#grading)
+
 Teacher-specific periods, assigned assessments, submission and grading access.
 
 **Requires** [R120](teachers-and-assignments.md#r120) `/school/teachers/[id]/profile` · [R006](assessments-and-reporting.md#r006) `/classes/[classId]/evaluations` · [R009](assessments-and-reporting.md#r009) `/classes/[classId]/evaluations/[id]/grading`
@@ -202,6 +216,8 @@ Teacher-specific periods, assigned assessments, submission and grading access.
 **Verified** · Tab · [Evidence](evidence/R108.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [grading](live.md#grading)
 
 Recorded marks, units, terms and missing values with grade-specific grants.
 
@@ -232,6 +248,8 @@ Recorded marks, units, terms and missing values with grade-specific grants.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [grading](live.md#grading)
+
 Grade history within the class and term. Preserve roster return and denied states.
 
 **Requires** [R021](guardians-and-students.md#r021) `/classes/[classId]/students/[id]/profile` · [R108](assessments-and-reporting.md#r108) `/school/students/[id]/grades`
@@ -260,6 +278,8 @@ Grade history within the class and term. Preserve roster return and denied state
 **Verified** · Page · [Evidence](evidence/R011.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [reports](live.md#reports)
 
 Filter versions, generate per student or class, review, publish and export with revision guards.
 
@@ -294,6 +314,8 @@ Filter versions, generate per student or class, review, publish and export with 
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [reports](live.md#reports)
+
 Selected result, comments, review, publication, version and export. Keep frozen values intact.
 
 **Requires** [R011](assessments-and-reporting.md#r011) `/classes/[classId]/report-cards`
@@ -322,6 +344,8 @@ Selected result, comments, review, publication, version and export. Keep frozen 
 **Verified** · Tab · [Evidence](evidence/R111.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [reports](live.md#reports)
 
 Annual and period snapshots, generation, comments, publication and document access by version.
 
@@ -352,6 +376,8 @@ Annual and period snapshots, generation, comments, publication and document acce
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [reports](live.md#reports)
+
 Verify class-bound period, annual result, versions, comments, publication and export.
 
 **Requires** [R021](guardians-and-students.md#r021) `/classes/[classId]/students/[id]/profile` · [R111](assessments-and-reporting.md#r111) `/school/students/[id]/report-card`
@@ -381,6 +407,8 @@ Verify class-bound period, annual result, versions, comments, publication and ex
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [daily](live.md#daily) · [lesson](live.md#lesson) · [incident](live.md#incident) · [grading](live.md#grading)
+
 Independent queues, counts, filters, correction ID, old values, reasons and allowed decisions for every supported workflow.
 
 **Requires** [R009](assessments-and-reporting.md#r009) `/classes/[classId]/evaluations/[id]/grading` · [R005](attendance-and-incidents.md#r005) `/classes/[classId]/attendance/[id]` · [R031](attendance-and-incidents.md#r031) `/classes/[classId]/timetable/[id]/attendance` · [R026](teaching-and-timetable.md#r026) `/classes/[classId]/teaching/[id]/logbook` · [R033](teaching-and-timetable.md#r033) `/classes/[classId]/timetable/[id]/logbook` · [R086D](attendance-and-incidents.md#r086d) `/school/events/[id]` · [R012](assessments-and-reporting.md#r012) `/classes/[classId]/report-cards/[id]`
@@ -408,6 +436,8 @@ Independent queues, counts, filters, correction ID, old values, reasons and allo
 **Verified** · Redirect · [Evidence](evidence/R095.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [grading](live.md#grading)
 
 Force workflow=grades while retaining other filters. Check loader behavior before any page component mounts.
 

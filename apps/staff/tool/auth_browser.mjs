@@ -4,10 +4,9 @@ import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { staffButton } from './browser_controls.mjs'
+import { api, serveBundle } from './auth_bundle.mjs'
 
 const origin = 'http://127.0.0.1:14177'
-const api = 'http://127.0.0.1:14985'
-const build = resolve(import.meta.dir, '../build/auth')
 const output = resolve(import.meta.dir, '../../../.ci-evidence/staff/auth')
 mkdirSync(output, { recursive: true })
 const browser = await chromium.launch()
@@ -34,9 +33,7 @@ try {
       return route.continue()
     }
     if (url.origin !== origin) return route.abort()
-    const file = resolve(build, request.isNavigationRequest() ? 'index.html' : '.' + url.pathname)
-    if (!file.startsWith(build + '/')) return route.abort()
-    return route.fulfill({ path: file })
+    return serveBundle(route, url)
   })
 
   await page.addInitScript(() => localStorage.setItem('edaya-staff-language', location.search.includes('lang=fr')?'fr':'en'))

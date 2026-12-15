@@ -42,5 +42,6 @@
   "modalActions": {
     "account-profile": "Shared S001 profile action available from school header.",
     "create": "Direct ?modal=create verified. Student lookup, classification, title, detail and civil date remain editable. Shared creation command verified via R109."
-  }
+  },
+  "seededChecks": ["incident"]
 }

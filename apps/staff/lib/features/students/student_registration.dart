@@ -26,6 +26,8 @@ class StudentRegistration extends LScopedView<StudentRegistrationController> {
     final c = controller;
     final t = context.t;
     final labels = context.labels;
+    final saving = c.saving;
+    final errors = c.errors;
     final issue = switch (c.issue) {
       StudentRegistrationIssue.denied => t('Accès refusé.', 'Access denied.'),
       StudentRegistrationIssue.duplicate => t(
@@ -48,7 +50,7 @@ class StudentRegistration extends LScopedView<StudentRegistrationController> {
       return TextField(
         autofocus: key == 'firstName',
         controller: c.fields[key],
-        readOnly: c.saving,
+        readOnly: saving,
         onChanged: (_) => c.changed(key),
         keyboardType: calendar ? TextInputType.datetime : null,
         maxLength: key == 'identifier' ? 20 : null,
@@ -59,7 +61,7 @@ class StudentRegistration extends LScopedView<StudentRegistrationController> {
               ? IconButton(
                   tooltip: t('Calendrier', 'Calendar'),
                   icon: const Icon(Icons.calendar_month_outlined),
-                  onPressed: c.saving
+                  onPressed: saving
                       ? null
                       : () async {
                           final date = await showDatePicker(
@@ -73,7 +75,7 @@ class StudentRegistration extends LScopedView<StudentRegistrationController> {
                 )
               : null,
           errorMaxLines: 3,
-          errorText: !c.errors.contains(key)
+          errorText: !errors.contains(key)
               ? null
               : calendar
               ? dateHint
@@ -114,7 +116,7 @@ class StudentRegistration extends LScopedView<StudentRegistrationController> {
           isExpanded: true,
           isDense: true,
           menuMaxHeight: Desk.maxForm,
-          onChanged: c.saving ? null : callback,
+          onChanged: saving ? null : callback,
           items: [
             for (final entry in options.entries)
               DropdownMenuItem(
@@ -212,10 +214,10 @@ class StudentRegistration extends LScopedView<StudentRegistrationController> {
                       style: TextStyle(color: context.colors.error),
                     ),
                   ),
-                if (c.saving) const LinearProgressIndicator(),
+                if (saving) const LinearProgressIndicator(),
                 DeskGroup([
                   TextButton(
-                    onPressed: c.saving ? null : c.close,
+                    onPressed: saving ? null : c.close,
                     child: Text(t('Annuler', 'Cancel')),
                   ),
                   FilledButton(

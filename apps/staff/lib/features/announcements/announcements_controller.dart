@@ -101,7 +101,7 @@ class AnnouncementsController extends ReadController<List<Json>>
   }
 
   @override
-  Future<List<Json>> read() => records.load();
+  Future<List<Json>> read(LevitTaskContext task) => records.load();
   @override
   void onInit() {
     super.onInit();
@@ -250,7 +250,8 @@ class AudienceNamesController extends ReadController<Map<PersonRef, String>> {
   final AnnouncementsController page;
   final Json row;
   @override
-  Future<Map<PersonRef, String>> read() => page.records.labels(audience(row));
+  Future<Map<PersonRef, String>> read(LevitTaskContext task) =>
+      page.records.labels(audience(row));
   String? label(Json target) =>
       labelFor(data ?? {}, target['targetKind'], target['targetId']);
 }
@@ -263,5 +264,5 @@ class DeliveryHistoryController extends ReadController<List<Json>> {
   @override
   bool get canLoad => page.active && page.history && page.selected == id;
   @override
-  Future<List<Json>> read() => page.records.deliveries(id);
+  Future<List<Json>> read(LevitTaskContext task) => page.records.deliveries(id);
 }

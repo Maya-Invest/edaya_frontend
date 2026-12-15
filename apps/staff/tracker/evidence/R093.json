@@ -42,5 +42,6 @@
   "modalActions": {
     "account-profile": "The shared account surface was opened via ?modal=account-profile. See flutter-account-profile.png and the account profile regression tests.",
     "create": "Creation opens on its own route within the shell, keeps filters and submits registerGuardian. See flutter-create.png and flutter-created.png."
-  }
+  },
+  "seededChecks": ["audit-r093"]
 }

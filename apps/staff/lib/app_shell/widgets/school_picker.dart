@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/scoped_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -9,20 +10,11 @@ import 'package:edaya_staff/app_shell/widgets/school_picker_controller.dart';
 class SchoolPicker extends LScopedView<SchoolPickerController> {
   const SchoolPicker({super.key});
 
-  static Future<SchoolSelection?> show(BuildContext context) async {
-    // A Levit dialog borrows the workspace scope until its overlay is removed.
-    // Navigator.pop returns the choice before the exit transition finishes.
-    Future<SchoolSelection?>? dismissed;
-    final choice = await showLevitDialog<SchoolSelection>(
-      context: context,
-      builder: (dialogContext) {
-        dismissed = ModalRoute.of<SchoolSelection>(dialogContext)!.completed;
-        return const SchoolPicker();
-      },
-    );
-    await dismissed;
-    return choice;
-  }
+  static Future<SchoolSelection?> show(BuildContext context) =>
+      showStaffDialog<SchoolSelection>(
+        context: context,
+        builder: (_) => const SchoolPicker(),
+      );
 
   @override
   void onConfigureScope(LevitScope scope) {

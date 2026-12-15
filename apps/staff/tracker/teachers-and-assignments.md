@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r113](live.md#audit-r113)
+
 Search, facets, sorting, paging, creation and invitation. Preserve the separate teacher query and staff grants.
 
 **Requires** [R048](school-and-reference-data.md#r048) `/configuration/other/staff-roles` · [R127](access-and-workspace.md#r127) `/invite/[role]/[token]`
@@ -46,6 +48,8 @@ Search, facets, sorting, paging, creation and invitation. Preserve the separate 
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [teacher-login](live.md#teacher-login)
+
 Identity, annual information, correction and account state for the selected year.
 
 **Requires** [R113](teachers-and-assignments.md#r113) `/school/teachers`
@@ -75,6 +79,8 @@ Identity, annual information, correction and account state for the selected year
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r114](live.md#audit-r114)
+
 Keep filters and open the teacher profile for a bare ID.
 
 **Requires** [R120](teachers-and-assignments.md#r120) `/school/teachers/[id]/profile`
@@ -100,6 +106,8 @@ Keep filters and open the teacher profile for a bare ID.
 **Verified** · Tab · [Evidence](evidence/R115.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r115](live.md#audit-r115)
 
 Create and remove subject and class appointments with correct scope, collisions and list refresh.
 
@@ -134,6 +142,8 @@ Create and remove subject and class appointments with correct scope, collisions 
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r116](live.md#audit-r116)
+
 Unavailable intervals, overlap validation and changes against the weekly grid.
 
 **Requires** [R120](teachers-and-assignments.md#r120) `/school/teachers/[id]/profile` · [R050](school-and-reference-data.md#r050) `/configuration/period-grid`
@@ -162,6 +172,8 @@ Unavailable intervals, overlap validation and changes against the weekly grid.
 **Verified** · Tab · [Evidence](evidence/R117.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [documents](live.md#documents)
 
 History, generation, download, void, issuance state and audit reasons.
 
@@ -193,6 +205,8 @@ History, generation, download, void, issuance state and audit reasons.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r071](live.md#audit-r071)
+
 Teacher and class filters, search, year, grant-specific mutations and invalidation of both perspectives.
 
 **Requires** [R115](teachers-and-assignments.md#r115) `/school/teachers/[id]/assignments` · [R059](staff-and-access.md#r059) `/configuration/structure/classes/[id]/assignments`
@@ -223,6 +237,8 @@ Teacher and class filters, search, year, grant-specific mutations and invalidati
 **Verified** · Redirect · [Evidence](evidence/R112.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r112](live.md#audit-r112)
 
 Move to the Tools assignment hub. Retain only non-empty q, class and teacher.
 

@@ -21,10 +21,7 @@ class StaffEditorController extends LevitController {
   late final Json original = profile?.data ?? {};
   late final String id = profile?.id ?? newUuid();
   bool get active =>
-      !isClosing &&
-      !isClosed &&
-      page.manage &&
-      page.shell.router.address == uri;
+      !isClosed && page.manage && page.shell.router.address == uri;
   bool get canAssign => creating && page.assign;
   late final fields = {
     for (final key in ['firstName', 'lastName', 'identifier', 'email', 'phone'])

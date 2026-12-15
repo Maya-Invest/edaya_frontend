@@ -253,7 +253,7 @@ class IncidentsController extends ReadController<IncidentData>
   }
 
   @override
-  Future<IncidentData> read() async {
+  Future<IncidentData> read(LevitTaskContext task) async {
     final api = work.client, selected = id;
     final records = selected == null
         ? await api.incidents.listAll({'schoolId': work.schoolId})
@@ -314,7 +314,9 @@ class IncidentsController extends ReadController<IncidentData>
     }
     final sanctions = <Json>[];
     if (selected != null && active) {
-      final result = await api.getIncidentSanctions({'incidentId': selected});
+      final result = await api.getIncidentSanctions({
+        'incidentId': selected,
+      }, abortTrigger: task.cancelled);
       final actions = {
         for (final a in rows(result['actions']))
           if (a['schoolId'] == null || a['schoolId'] == work.schoolId)

@@ -37,5 +37,6 @@
   },
   "modalActions": {
     "account-profile": "Account shortcut verified at the same class subject under R028/flutter-account.png."
-  }
+  },
+  "seededChecks": ["audit-r023d"]
 }

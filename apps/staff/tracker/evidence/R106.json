@@ -30,7 +30,7 @@
     "impeccable": "Impeccable changed-file detector [] and rendered review. Adjusted tab wrap so profile and enrollment stay together on the phone.",
     "emil": "No backdrop transitions. Keyboard dismissal and guard against unintended exits. New profile keeps directory instance alive while excluding list from focus and semantics.",
     "behaviorAndAccessParity": "Independent permission tests for annual data versus placements, scoped year save/remove, direct enrollment return and single student subject revision. Live all-year placements, annual save and confirmed deletion succeeded.",
-    "otherSourceActions": "Profile photo preview and publication use shared PersonPortrait. Pending review preserves expectedVersion. Human identifier correction sends current value and requestId separately. No live file upload or rejection was submitted."
+    "otherSourceActions": "Profile photo preview and publication use shared PersonPortrait. Pending review preserves expectedVersion. Human identifier correction sends current value and requestId separately. The separate profile and portrait-review checks cover live uploads and a guardian-visible rejection in the disposable school."
   },
   "scenarios": {
     "web.scenario.0039": "Live active placement, class, year, effective date and status shown in history at phone and desktop widths.",
@@ -58,5 +58,6 @@
     "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
     "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
     "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
-  }
+  },
+  "seededChecks": ["intake"]
 }

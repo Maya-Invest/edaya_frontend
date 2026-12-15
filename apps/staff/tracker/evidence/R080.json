@@ -49,5 +49,6 @@
     "payment": "Scoped pupil picker and amount editor. Confirmed the refreshed credit transaction.",
     "refund": "Only active positive balances are offered. Refund visible in flutter-refunded.png.",
     "reverse": "Confirmed exact receipt after a reload. Search stayed on Aya after success."
-  }
+  },
+  "seededChecks": ["audit-r080"]
 }

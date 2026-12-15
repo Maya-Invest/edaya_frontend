@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/directory/directory_controller.dart';
@@ -87,8 +88,10 @@ class GuardianProfileController extends ProfileController {
   }
 
   @override
-  Future<Json> read() async {
-    final response = await work.client.getGuardianProfile({'guardianId': id});
+  Future<Json> read(LevitTaskContext task) async {
+    final response = await work.client.getGuardianProfile({
+      'guardianId': id,
+    }, abortTrigger: task.cancelled);
     final guardian = response['guardian'] as Json?;
     if (guardian == null) throw ApiError(404, null);
     if (!active ||

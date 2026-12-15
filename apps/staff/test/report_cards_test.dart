@@ -309,6 +309,8 @@ void main() {
     await c.save();
     await c.save();
     expect(c.issue, 'stale');
+    expect(f.sent.single['id'], 'r');
+    expect(f.sent.single.containsKey('resultId'), isFalse);
     expect(f.sent.single['expectedVersion'], 7);
     expect(c.inputs['home']!.text, 'Revision');
     await f.close(t);
@@ -326,6 +328,8 @@ void main() {
     c.change('');
     await c.save();
     await t.pumpAndSettle();
+    expect(f.sent.single['id'], 'r');
+    expect(f.sent.single.containsKey('resultId'), isFalse);
     expect(f.sent.single['sections'].single, {
       'sectionId': 'subject:math',
       'comment': null,

@@ -39,5 +39,6 @@
   },
   "modalActions": {
     "account-profile": "Real return=profile reached the dashboard profile tab after saving the school delivery settings. Profile photo create, upload, complete and profile publish succeeded against isolated Rust. See flutter-{profile,profile-narrow,photo-result,return}.png."
-  }
+  },
+  "seededChecks": ["audit-r002"]
 }

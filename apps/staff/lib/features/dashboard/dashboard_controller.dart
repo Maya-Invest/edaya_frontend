@@ -123,13 +123,13 @@ class DashboardController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final selected = period;
     final result = await work.client.getSchoolOverview({
       'schoolId': work.schoolId,
       'academicYearId': work.yearId,
       'academicPeriodId': ?selected,
-    });
+    }, abortTrigger: task.cancelled);
     if (result['schoolId'] != work.schoolId ||
         result['academicYearId'] != work.yearId ||
         result['academicPeriodId'] != null &&

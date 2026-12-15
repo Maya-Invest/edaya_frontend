@@ -120,7 +120,7 @@ class SchoolCalendarController extends ReadController<List<SchoolEventGroup>>
   }
 
   @override
-  Future<List<SchoolEventGroup>> read() async {
+  Future<List<SchoolEventGroup>> read(LevitTaskContext task) async {
     if (!active) throw ApiError(403, null);
     if (work.yearId == null) return [];
     final events = await work.client.calendarEvents.listAll({

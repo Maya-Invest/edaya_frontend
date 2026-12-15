@@ -52,5 +52,6 @@
     "delete-assignment": "Verified stale or missing ID refusal, named target and three Rust removals.",
     "generate-document": "R117 only. Verified the document preparation view on the documents tab in flutter-generate.png.",
     "void-document": "R117 only for authorized status and issuance ID. Other tabs cannot trigger a void."
-  }
+  },
+  "seededChecks": ["audit-r115"]
 }

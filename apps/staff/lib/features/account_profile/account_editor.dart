@@ -25,7 +25,6 @@ abstract class AccountEditor extends LevitController with LevitTasksMixin {
   late final api = AccountProfileService(work, session.auth, () => current);
   bool get current =>
       !isClosed &&
-      !isClosing &&
       scope?.isClosing != true &&
       identical(session.work, work) &&
       session.account?.id == work.account.id;

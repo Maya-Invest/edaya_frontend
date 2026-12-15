@@ -12,6 +12,8 @@ Generated from [the plan](plan.txt) and the Svelte sources. Edit evidence separa
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r037](live.md#audit-r037)
+
 Question templates, revision history, editing and in-use rules.
 
 **Requires** [S001](access-and-workspace.md#s001) App shell
@@ -43,6 +45,8 @@ Question templates, revision history, editing and in-use rules.
 **Verified** · Page · [Evidence](evidence/R087.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r087](live.md#audit-r087)
 
 Filter by status, create from a template, check school and campaign authority.
 
@@ -77,6 +81,8 @@ Filter by status, create from a template, check school and campaign authority.
 **Verified** · Tab · [Evidence](evidence/R092.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r092](live.md#audit-r092)
 
 Draft questions, schedule, opening and closing transitions with source eligibility rules.
 
@@ -114,6 +120,8 @@ Draft questions, schedule, opening and closing transitions with source eligibili
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r088](live.md#audit-r088)
+
 Preserve the query and select Setup for a bare campaign ID.
 
 **Requires** [R092](family-feedback.md#r092) `/school/family-feedback/[id]/setup`
@@ -137,6 +145,8 @@ No dedicated QA row. Add a direct URL test and record the source behavior in the
 **Verified** · Tab · [Evidence](evidence/R089.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r089](live.md#audit-r089)
 
 Eligible recipients and targets, snapshots, exclusions and late changes.
 
@@ -166,6 +176,8 @@ Eligible recipients and targets, snapshots, exclusions and late changes.
 **Verified** · Tab · [Evidence](evidence/R090.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r090](live.md#audit-r090)
 
 Themes, comments, moderation outcomes and suppression of protected responses.
 
@@ -197,6 +209,8 @@ Themes, comments, moderation outcomes and suppression of protected responses.
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
 
+**Seeded Rust** [audit-r091](live.md#audit-r091)
+
 Target-specific aggregates, thresholds, retry, publication and access to suppressed results.
 
 **Requires** [R090](family-feedback.md#r090) `/school/family-feedback/[id]/moderation`
@@ -227,6 +241,8 @@ Target-specific aggregates, thresholds, retry, publication and access to suppres
 **Verified** · Tab · [Evidence](evidence/R119.json)
 
 ✓ Assess · ✓ Fix plan · ✓ Placement · ✓ Build · ✓ Compare
+
+**Seeded Rust** [audit-r119](live.md#audit-r119)
 
 Only authorized published results for this teacher, including threshold and unavailable states.
 

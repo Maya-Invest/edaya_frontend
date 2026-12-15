@@ -60,5 +60,6 @@
     "module-members": "Added Orchestra and verified persisted membership after reload.",
     "module-order": "Moved Studio Two above the second group via Move up, saved and reread order. flutter-order.png.",
     "report-settings": "Opened via menu and URL. Verified policy bounds and saved 11.25."
-  }
+  },
+  "seededChecks": ["audit-r063"]
 }

@@ -7,6 +7,7 @@ import 'student_profile_test.dart' show StudentProfileFixture;
 
 class DocumentsFixture extends StudentProfileFixture {
   bool stale = false, published = false;
+  bool revisedSource = false;
   DocumentsFixture() {
     extraGrants.addAll([
       'DOCUMENT_VOID',
@@ -36,7 +37,7 @@ class DocumentsFixture extends StudentProfileFixture {
             'name': key,
             'startDate': '2026-01-01',
             'endDate': key == 'term' ? '2026-04-30' : '2026-12-31',
-            'status': 'published',
+            'isPublished': true,
           },
       ],
     };
@@ -74,6 +75,7 @@ class DocumentsFixture extends StudentProfileFixture {
         'periodId': 'term',
         'status': 'published',
         'version': stale ? 2 : 1,
+        if (revisedSource) 'revisedDraft': {'status': 'draft'},
       },
       {
         'id': 'report',
@@ -204,6 +206,15 @@ void main() {
       expect(c.ready, false);
       expect(c.canPublish, false);
       f.stale = false;
+      await c.refresh();
+      await t.pumpAndSettle();
+      expect(c.ready, true);
+      f.revisedSource = true;
+      await c.refresh();
+      await t.pumpAndSettle();
+      expect(c.canCompute, false);
+      expect(c.canPublish, false);
+      f.revisedSource = false;
       await c.refresh();
       await t.pumpAndSettle();
       expect(c.ready, true);

@@ -36,7 +36,7 @@ class SchoolAssetsController extends LevitController with LevitTasksMixin {
   late final service = SchoolAssetService(
     work,
     session,
-    () => !isClosed && !isClosing && scope?.isClosing != true,
+    () => !isClosed && scope?.isClosing != true,
   );
   final _active = LxVar<SchoolAsset?>(null);
   final _issue = LxVar<(SchoolAsset, AssetIssue)?>(null);
@@ -151,35 +151,22 @@ class SchoolAssetsController extends LevitController with LevitTasksMixin {
   }
 }
 
-class AssetPreviewController extends LevitController with LevitTasksMixin {
+class AssetPreviewController extends LevitController {
   AssetPreviewController(this.asset, this.service);
   final String asset;
   final SchoolAssetService service;
-  final _image = LxVar<LxStatus<Uint8List>>(LxWaiting(), isSensitive: true);
-  Uint8List? get image => switch (_image.value) {
-    LxSuccess<Uint8List>(:final value) => value,
-    _ => null,
-  };
-  bool get loading => _image.value is LxWaiting<Uint8List>;
-  @override
-  void onInit() {
-    super.onInit();
-    unawaited(load());
-  }
 
-  Future<void> load() async {
-    await runLatestOrNull<void>('preview', (task) async {
-      _image.value = LxWaiting();
-      try {
-        final data = await service.preview(asset);
-        if (!task.isCancelled && !isClosed && service.current) {
-          _image.value = LxSuccess(data);
-        }
-      } catch (_) {
-        if (!task.isCancelled && !isClosed && service.current) {
-          _image.value = const LxError(AssetIssue.unavailable);
-        }
-      }
-    }, metadata: privateTask);
+  // The asset ID is a scope argument. An old preview must never become
+  // the next asset's image, including during a failed refresh.
+  late final _image = lxAsyncComputed<Uint8List>(
+    () => service.preview(asset),
+    showWaiting: true,
+    isSensitive: true,
+  );
+
+  Uint8List? get image => service.current ? _image.value.valueOrNull : null;
+  bool get loading => service.current && _image.value.isLoading;
+  void load() {
+    if (!isClosed && service.current) _image.refresh();
   }
 }

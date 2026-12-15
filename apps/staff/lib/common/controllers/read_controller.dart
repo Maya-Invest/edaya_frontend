@@ -5,8 +5,11 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
 import 'package:edaya_staff/services/staff_session.dart';
 
+import 'latest_read.dart';
+
 /// Each instance is scoped to a particular workspace and query or record.
-abstract class ReadController<T> extends LevitController with LevitTasksMixin {
+abstract class ReadController<T extends Object> extends LevitController
+    with LevitTasksMixin {
   ReadController(this.session, this.work);
   final StaffSession session;
   final Workspace work;
@@ -36,22 +39,29 @@ abstract class ReadController<T> extends LevitController with LevitTasksMixin {
   @protected
   void publish(T value) => _state.value = LxSuccess(value);
 
-  Future<T> read();
+  @protected
+  Future<T> read(LevitTaskContext task);
+
+  // The engine handles overlapping runs. The revision also covers a refresh
+  // started after a task settled but before its awaiting caller resumed.
+  int _revision = 0;
+
   Future<void> refresh() async {
     if (!current || !canLoad) return;
+    final revision = ++_revision;
+    bool valid() => revision == _revision && current && canLoad;
     _state.value = LxWaiting();
-    await runLatestOrNull<void>('load', (task) async {
-      try {
-        final value = await read();
-        if (current && !task.isCancelled) publish(value);
-      } catch (error, stack) {
-        if (!current || task.isCancelled) return;
-        if (error is ApiError && error.status == 401) {
-          unawaited(session.restore());
-          return;
-        }
-        _state.value = LxError(error, stack);
+    if (!valid()) return;
+    try {
+      final value = await latestRead<T>('load', read);
+      if (value != null && valid()) publish(value);
+    } catch (error, stack) {
+      if (!valid()) return;
+      if (error is ApiError && error.status == 401) {
+        unawaited(session.restore());
+        return;
       }
-    }, metadata: privateTask);
+      _state.value = LxError(error, stack);
+    }
   }
 }

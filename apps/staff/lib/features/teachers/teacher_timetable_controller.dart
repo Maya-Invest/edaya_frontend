@@ -84,13 +84,13 @@ class TeacherTimetableController extends ReadController<YearAgenda> {
   }
 
   @override
-  Future<YearAgenda> read() async {
+  Future<YearAgenda> read(LevitTaskContext task) async {
     final range = agendaRange(start!, end!, zone);
     final result = await work.client.getTeacherTimetable({
       'teacherId': profile.id,
       'startDate': range.start,
       'endDate': range.end,
-    });
+    }, abortTrigger: task.cancelled);
     if (result['teacherId'] != profile.id) throw ApiError(403, null);
     final byDate = <String, List<Json>>{};
     for (final e in rows(result['events'])) {

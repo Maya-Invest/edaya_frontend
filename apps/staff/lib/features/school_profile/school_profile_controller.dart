@@ -56,7 +56,6 @@ class SchoolProfileController extends LevitController with LevitTasksMixin {
   final _notice = LxVar<ProfileNotice?>(null);
   bool get current =>
       !isClosed &&
-      !isClosing &&
       shell.current &&
       WorkspaceLink.schoolProfile.allows(work.can);
   bool get canEdit => current && work.can('SCHOOL_LIFECYCLE_MANAGE');
@@ -197,7 +196,7 @@ class SchoolProfileController extends LevitController with LevitTasksMixin {
       if (current) _notice.value = ProfileNotice.failed;
       return false;
     } finally {
-      if (!isClosed && !isClosing) _saving.value = false;
+      if (!isClosed) _saving.value = false;
     }
   }
 

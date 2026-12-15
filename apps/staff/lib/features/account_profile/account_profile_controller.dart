@@ -36,7 +36,7 @@ class AccountProfileController extends LevitController {
 
   void _focus() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isClosed && !isClosing && heading.context != null) {
+      if (!isClosed && heading.context != null) {
         heading.requestFocus();
       }
     });
@@ -51,9 +51,7 @@ class AccountProfileController extends LevitController {
   void _update(String? value) {
     final location = _router.location.value;
     final uri = location.uri;
-    if (isClosing ||
-        isClosed ||
-        uri.queryParameters['modal'] != 'account-profile') {
+    if (isClosed || uri.queryParameters['modal'] != 'account-profile') {
       return;
     }
     final fields = Map<String, dynamic>.of(uri.queryParametersAll)

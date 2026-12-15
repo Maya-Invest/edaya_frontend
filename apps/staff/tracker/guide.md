@@ -1,6 +1,6 @@
 # Working on a Staff milestone
 
-Open the [tracker](README.md), select an ID and read its Svelte files, prerequisite routes, actions and journeys. The authored inputs are [plan.txt](plan.txt), [journeys.txt](journeys.txt) and individual records in `evidence/`. The index, area pages and journey report are generated. Regeneration leaves the inputs untouched.
+Open the [tracker](README.md), select an ID and read its Svelte files, prerequisite routes, actions and journeys. The authored inputs are [plan.txt](plan.txt), [journeys.txt](journeys.txt), [live.json](live.json) and individual records in `evidence/`. The index, area pages and journey report are generated. Regeneration leaves the inputs untouched.
 
 ## How to read the order
 
@@ -42,6 +42,15 @@ bun test apps/staff/tool/tracker.test.mjs
 ```
 
 Use `--start J05` for a [journey](journeys.md). Record the observed result, then set `confirmed` to true only after all its listed routes pass. Release review requires every route, the shared shell and every journey. Deployment remains separate.
+
+## Reopen and verify a workflow
+
+Every completed route and the shell must have a seeded check. The five original steps record the migration review. The [seeded validation report](live.md) records the extra checks needed for workflows that previously relied on isolated tests. A route needs both the original review and every assigned live result to count as verified. A journey also waits for all its routes. Reopening a check keeps the earlier evidence intact.
+
+1. Add a workflow key, its exact route and journey IDs, and its task to [live.json](live.json). Reference that key in each linked evidence record’s `seededChecks` array. The checker rejects missing links in either direction. A route using `tool/live/routes.mjs` must also have its concrete input, destination and expected content in [routes.json](../tool/live/routes.json).
+2. Remove the workflow’s `result` when its coverage is in doubt. Keep the key and IDs. Add a short `note` about the missing evidence and run `--write` to show **Reopened** on every affected milestone.
+3. [Run the relevant browser suite](../tool/live/README.md) against a fresh synthetic Rust school. Exercise the action and verify the outcome with a separate read, user session, reload or downloaded file. A mocked transport alone cannot close a live check.
+4. Record `worker`, `action`, `readback` and the replay script path in `result`. Remove the note. Regenerate the tracker and run the checks above. The checker validates references and completeness. It cannot attest to execution or the quality of a result.
 
 ## Coverage boundaries
 

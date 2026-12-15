@@ -60,7 +60,7 @@ class AssessmentsController extends ReadController<AssessmentBook> {
   }
 
   @override
-  Future<AssessmentBook> read() async {
+  Future<AssessmentBook> read(LevitTaskContext task) async {
     final selected = _selection!;
     final target = id;
     final implicit = !uri.queryParameters.containsKey('periodId');

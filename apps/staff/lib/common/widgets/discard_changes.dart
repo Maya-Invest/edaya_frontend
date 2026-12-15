@@ -1,10 +1,10 @@
+import 'package:edaya_staff/common/widgets/scoped_dialog.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
-import 'package:levit_flutter/levit_flutter.dart';
 
 Future<bool> confirmDiscard(BuildContext context) async =>
-    await showLevitDialog<bool>(
+    await showStaffDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         constraints: const BoxConstraints(maxWidth: Desk.maxForm),

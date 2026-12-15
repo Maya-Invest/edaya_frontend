@@ -1,12 +1,10 @@
 import 'dart:async';
-import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:levit_flutter/utilities.dart';
-import 'package:edaya_staff/common/controllers/read_controller.dart';
+import 'package:edaya_staff/common/controllers/paged_records_controller.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
-import 'package:edaya_staff/services/staff_session.dart';
 import 'package:edaya_staff/router/destination.dart';
 import 'package:edaya_staff/router/directory_query.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -17,7 +15,7 @@ typedef DirectoryData = ({List<Json> records, int total});
 
 /// A page owns one directory, including its search, cursor and open menus.
 /// An inspection changes the foreground record, never the list identity.
-abstract class DirectoryController extends ReadController<Batch>
+abstract class DirectoryController extends PagedReadController<Batch>
     with LevitTimeMixin {
   DirectoryController(this.shell, this.kind) : super(shell.session, shell.work);
   final AppShellController shell;
@@ -141,12 +139,13 @@ abstract class DirectoryController extends ReadController<Batch>
     if (_inDirectory) shell.router.open(query.address());
   }
 
-  Future<DirectoryData> fetch(Json input);
+  Future<DirectoryData> fetch(Json input, LevitTaskContext task);
   DirectoryData unpack(Json response, String key) =>
       (records: rows(response[key]), total: response['total'] as int);
 
-  Future<Batch> _page(int offset) async {
-    final response = await fetch(query.request(offset));
+  @override
+  Future<Batch> fetchPage(int offset, LevitTaskContext task) async {
+    final response = await fetch(query.request(offset), task);
     return (
       records: response.records,
       total: response.total,
@@ -154,21 +153,30 @@ abstract class DirectoryController extends ReadController<Batch>
     );
   }
 
-  @override
-  Future<Batch> read() => _page(0);
+  bool get pending => more == Continuation.loading;
+  bool get failed => more == Continuation.failed;
 
-  final _pending = LxVar(false);
-  final _failed = LxVar(false);
-  bool get pending => _pending.value;
-  bool get failed => _failed.value;
-
-  int _revision = 0;
   @override
-  Future<void> refresh() {
-    _revision++;
-    _pending.value = false;
-    _failed.value = false;
-    return super.refresh();
+  bool get canAppend => _inDirectory;
+
+  @override
+  int? nextOffset(Batch batch) =>
+      batch.offset < batch.total ? batch.offset : null;
+
+  @override
+  Batch mergePage(Batch batch, Batch next) {
+    final unique = {
+      for (final record in [...batch.records, ...next.records])
+        record['id'] as String: record,
+    };
+    if (unique.length == batch.records.length && next.total > batch.offset) {
+      throw const FormatException('Non-advancing page');
+    }
+    return (
+      records: unique.values.toList(),
+      total: next.total,
+      offset: next.offset,
+    );
   }
 
   void onScroll(int depth, ScrollMetrics metrics) {
@@ -190,47 +198,5 @@ abstract class DirectoryController extends ReadController<Batch>
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  Future<void> append() async {
-    final batch = data;
-    if (batch == null ||
-        !_inDirectory ||
-        pending ||
-        batch.offset >= batch.total) {
-      return;
-    }
-    final revision = _revision;
-    _pending.value = true;
-    _failed.value = false;
-    await runLatestOrNull<void>('append', (task) async {
-      try {
-        final next = await _page(batch.offset);
-        if (!current || task.isCancelled || _revision != revision) return;
-        final unique = {
-          for (final record in [...batch.records, ...next.records])
-            record['id'] as String: record,
-        };
-        if (unique.length == batch.records.length &&
-            next.total > batch.offset) {
-          throw const FormatException('Non-advancing page');
-        }
-        publish((
-          records: unique.values.toList(),
-          total: next.total,
-          offset: next.offset,
-        ));
-      } catch (error) {
-        if (current && !task.isCancelled && _revision == revision) {
-          if (error is ApiError && [401, 403].contains(error.status)) {
-            unawaited(session.restore());
-            return;
-          }
-          _failed.value = true;
-        }
-      } finally {
-        if (current && !task.isCancelled && _revision == revision) {
-          _pending.value = false;
-        }
-      }
-    }, metadata: privateTask);
-  }
+  Future<void> append() => loadMore();
 }

@@ -5,9 +5,11 @@ import 'package:edaya_staff/common/models/uuid.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/utilities.dart';
 import 'teacher_profile_controller.dart';
 
-class TeacherQuickLoginController extends ReadController<Json> {
+class TeacherQuickLoginController extends ReadController<Json>
+    with LevitTimeMixin {
   TeacherQuickLoginController(this.profile)
     : super(profile.session, profile.work);
   final TeacherProfileController profile;
@@ -15,7 +17,6 @@ class TeacherQuickLoginController extends ReadController<Json> {
   final _identifier = LxVar('', isSensitive: true), _expiry = LxVar('week');
   final _notice = LxVar(''), _code = LxVar('', isSensitive: true);
   String? _request;
-  Timer? _clear;
   int _generation = 0;
   bool get busy => _busy.value;
   bool get open => _open.value;
@@ -60,8 +61,9 @@ class TeacherQuickLoginController extends ReadController<Json> {
   }
 
   @override
-  Future<Json> read() async {
+  Future<Json> read(LevitTaskContext task) async {
     final options = await work.client.requestRoute<Json>('GET', path);
+    task.throwIfCancelled();
     if (!canLoad) return options;
     final list = rows(options['contacts']);
     if (!list.any((c) => c['id'] == identifier)) {
@@ -73,7 +75,7 @@ class TeacherQuickLoginController extends ReadController<Json> {
           'GET',
           '/edaya/testing/capabilities',
         );
-        if (canLoad) {
+        if (!task.isCancelled && canLoad) {
           _canReveal.value = capabilities['teacherQuickCodeReveal'] == true;
         }
       } catch (_) {
@@ -85,7 +87,7 @@ class TeacherQuickLoginController extends ReadController<Json> {
 
   void clear() {
     _generation++;
-    _clear?.cancel();
+    cancelTimer('hide-code');
     if (!isClosed) _code.value = '';
   }
 
@@ -166,7 +168,11 @@ class TeacherQuickLoginController extends ReadController<Json> {
           : end - DateTime.now().millisecondsSinceEpoch;
       if (remaining <= 0) return;
       _code.value = res['code'];
-      _clear = Timer(Duration(milliseconds: remaining.clamp(0, 60000)), clear);
+      debounce(
+        'hide-code',
+        Duration(milliseconds: remaining.clamp(0, 60000)),
+        clear,
+      );
     } catch (_) {
       if (canLoad) _notice.value = 'unavailable';
     } finally {

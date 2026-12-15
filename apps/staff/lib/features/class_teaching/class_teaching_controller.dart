@@ -36,7 +36,7 @@ class ClassTeachingController extends ReadController<TeachingData>
       work.yearId != null &&
       ['ACADEMIC_PROGRAM_READ', 'CLASS_LOGBOOK_READ'].any(work.can);
   @override
-  Future<TeachingData> read() async {
+  Future<TeachingData> read(LevitTaskContext task) async {
     final group = await ClassContext.load(work, classId);
     return (group: group, subjects: await ClassTeachingService(group).load());
   }
