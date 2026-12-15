@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
+import 'android.dart' show buildAndroidArtifact;
 import 'client.dart';
 import 'execution.dart';
 import 'integration.dart';
@@ -373,14 +374,16 @@ Future<void> validationBuild(String platform, String target) async {
         'Validation requires a checkout without distribution signing properties',
       );
     }
-    await run([
-      'flutter',
-      'build',
-      platform == 'ios' ? 'ios' : 'apk',
+    final flags = [
       '--release',
       if (platform == 'ios') ...['--no-pub', '--no-codesign'],
       ...releaseDartDefines(target),
-    ], cwd: cwd);
+    ];
+    if (platform == 'android') {
+      await buildAndroidArtifact('apk', flags, cwd: cwd);
+    } else {
+      await run(['flutter', 'build', 'ios', ...flags], cwd: cwd);
+    }
     final file = platform == 'ios'
         ? 'build/ios/iphoneos/Runner.app/Runner'
         : 'build/app/outputs/flutter-apk/app-release.apk';

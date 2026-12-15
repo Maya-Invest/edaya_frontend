@@ -197,6 +197,57 @@ Map<String, String> signingProperties(String content) {
   return properties;
 }
 
+// Flutter's immediate retry can land in the same Maven Central rate-limit
+// window. Retry only the failed Flutter build, never the publishing job.
+final _mavenRateLimit = RegExp(
+  r"Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^']+'\. Received status code 429\b",
+);
+
+typedef AndroidBuildResult = ({int code, bool interrupted, String output});
+
+Future<void> retryMavenDownloads(
+  Future<AndroidBuildResult> Function(void Function(String) onLine) compile, {
+  Future<void> Function(Duration) wait = Future<void>.delayed,
+}) async {
+  const delays = [60, 120];
+  for (var attempt = 0; ; attempt++) {
+    var throttled = false;
+    final result = await compile((line) {
+      // A subsequent Gradle attempt may fail for an unrelated reason.
+      if (line.contains('Retrying Gradle Build:')) throttled = false;
+      if (_mavenRateLimit.hasMatch(line)) throttled = true;
+    });
+    if (result.interrupted) {
+      throw StateError('flutter interrupted or timed out');
+    }
+    if (result.code == 0) return;
+    if (!throttled || result.code != 1 || attempt >= delays.length) {
+      throw StateError('flutter exited ${result.code}');
+    }
+    // Stagger Guardian and Teacher when they share a runner network.
+    final seconds = delays[attempt] + Random().nextInt(16);
+    stderr.writeln(
+      'Maven Central returned HTTP 429. Retrying Android build in ${seconds}s.',
+    );
+    await wait(Duration(seconds: seconds));
+  }
+}
+
+Future<void> buildAndroidArtifact(
+  String format,
+  List<String> flags, {
+  required String cwd,
+}) async {
+  final command = ['flutter', 'build', format, ...flags];
+  if (Platform.environment['CI'] != 'true') {
+    await run(command, cwd: cwd);
+    return;
+  }
+  await retryMavenDownloads(
+    (onLine) => executeProcess(command, cwd: cwd, onLine: onLine),
+  );
+}
+
 Future<void> androidBuild(String target) async {
   environment(target);
   final selected = Platform.environment['MOBILE_APP'];
@@ -281,12 +332,12 @@ Future<void> androidBuild(String target) async {
         if (versionCode != null) '--build-number=$versionCode',
         ...releaseDartDefines(target),
       ];
-      await run(['flutter', 'build', 'apk', ...common], cwd: cwd);
+      await buildAndroidArtifact('apk', common, cwd: cwd);
       final apk = p.join(cwd, 'build/app/outputs/flutter-apk/app-release.apk');
       final verification = await run([p.join(tools, 'apksigner'), 'verify', '--print-certs', apk], quiet: true);
       final badging = await run([p.join(tools, 'aapt'), 'dump', 'badging', apk], quiet: true);
       verifyApkIdentity(fingerprint, verification, applicationIds[app]!, badging);
-      await run(['flutter', 'build', 'appbundle', ...common], cwd: cwd);
+      await buildAndroidArtifact('appbundle', common, cwd: cwd);
       final bundle = p.join(cwd, 'build/app/outputs/bundle/release/app-release.aab');
       final verified = await run(['jarsigner', '-verify', bundle], quiet: true);
       if (!verified.contains('jar verified.')) {
