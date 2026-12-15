@@ -1,12 +1,16 @@
+import '../design/edaya.dart';
 import 'package:edaya_shared/design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import 'package:url_launcher/link.dart';
+import 'package:flutter/services.dart';
+import 'navigation.dart';
+import 'package:syncfusion_localizations/syncfusion_localizations.dart';
 import '../session.dart';
 import '../routing/routes.dart';
 import '../features/login/login.dart';
+import '../features/login/campus.dart';
 import 'preferences.dart';
 import 'workspace.dart';
 import 'workspace_controller.dart';
@@ -26,44 +30,19 @@ class AdminApp extends LScopedView<AdminRouter> {
     final s = controller.session;
     final router = controller.router;
     final branded = s.palette == 'edaya';
-    ThemeData theme(bool dark) {
-      final base = dark ? AppTheme.dark : AppTheme.light;
-      final colors = branded
-          ? base.colorScheme
-          : ColorScheme.fromSeed(
-              seedColor: Colors.deepPurple,
-              brightness: base.brightness,
-            );
-      return base.copyWith(
-        colorScheme: colors,
-        // Poppins lacks symbols such as ● in dynamic dialog titles.
-        textTheme: base.textTheme.apply(
-          fontFamilyFallback: const [EdayaTokens.bodyFont],
-        ),
-        scaffoldBackgroundColor: branded
-            ? base.scaffoldBackgroundColor
-            : colors.surfaceContainerLow,
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: colors.surface,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: colors.outline),
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
-    }
-
     return MaterialApp.router(
       title: 'EDaya Admin',
       debugShowCheckedModeBanner: false,
       locale: Locale(s.locale),
       supportedLocales: const [Locale('fr'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: theme(false),
-      darkTheme: theme(true),
+      localizationsDelegates: const [
+        ...GlobalMaterialLocalizations.delegates,
+        SfGlobalLocalizations.delegate,
+      ],
+      theme: edayaWebTheme(dark: false, branded: branded),
+      darkTheme: edayaWebTheme(dark: true, branded: branded),
       themeMode: ThemeMode.values.byName(s.mode),
+      themeAnimationDuration: Desk.motion(context, Desk.standard),
       routerConfig: router,
     );
   }
@@ -181,7 +160,9 @@ class Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.levit.find<AdminSession>();
     final theme = Theme.of(context), c = theme.colorScheme;
-    final wide = MediaQuery.sizeOf(context).width >= 1024;
+    final navigation = Desk.navigation(MediaQuery.sizeOf(context));
+    final rail = navigation == DeskNavigation.rail;
+    final persistent = navigation != DeskNavigation.drawer;
     final t = s.t;
     return LWatch(() {
       final user = s.actor, status = s.status;
@@ -212,54 +193,12 @@ class Shell extends StatelessWidget {
           Text('Admin', style: theme.textTheme.titleMedium),
         ],
       );
-      Widget nav(BuildContext ctx) => Material(
-        color: c.surface,
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            children: [
-              Center(child: logo),
-              const SizedBox(height: 18),
-              for (final (index, i) in menu.indexed)
-                if (user != null && allowed(i, user)) ...[
-                  if (index == 0 ||
-                      index >= 5 &&
-                          index < 8 &&
-                          !menu.sublist(5, index).any((m) => allowed(m, user)))
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 16, 8),
-                      child: Text(
-                        (index == 0
-                                ? t('Workspace', 'Espace de travail')
-                                : t('Operations', 'Opérations'))
-                            .toUpperCase(),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          letterSpacing: 1.4,
-                          color: c.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  if (index == 8) const Divider(height: 36),
-                  Link(
-                    uri: Uri.parse(i.$1),
-                    builder: (context, follow) => ListTile(
-                      key: ValueKey(i.$1),
-                      selected: uri.path == i.$1,
-                      selectedTileColor: c.primary,
-                      selectedColor: c.onPrimary,
-                      leading: Icon(i.$4),
-                      title: Text(t(i.$2, i.$3)),
-                      onTap: () {
-                        if (!wide) Navigator.of(ctx).pop();
-                        context.go(i.$1);
-                      },
-                    ),
-                  ),
-                ],
-            ],
-          ),
-        ),
-      );
+      void findPage() {
+        if (ready && ModalRoute.of(context)?.isCurrent == true) {
+          openPageFinder(context, s, user);
+        }
+      }
+
       Widget body;
       if (ready) {
         body = LScope(
@@ -282,81 +221,182 @@ class Shell extends StatelessWidget {
         body = Login(key: ValueKey(s.locale));
       } else if (status == Admission.error || status == Admission.restricted) {
         body = Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                status == Admission.restricted
-                    ? t(
-                        'Platform access required',
-                        'Accès à la plateforme requis',
-                      )
-                    : t('Unable to verify access', 'Vérification impossible'),
-                style: theme.textTheme.titleLarge,
-              ),
-              TextButton(
-                onPressed: s.restore,
-                child: Text(t('Retry', 'Réessayer')),
-              ),
-              ApiSettings(s),
-              TextButton(
-                onPressed: logout,
-                child: Text(t('Sign out', 'Déconnexion')),
-              ),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Desk.section),
+            child: Column(
+              spacing: Desk.related,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  status == Admission.restricted
+                      ? t(
+                          'Platform access required',
+                          'Accès à la plateforme requis',
+                        )
+                      : t('Unable to verify access', 'Vérification impossible'),
+                  style: theme.textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                TextButton(
+                  onPressed: s.restore,
+                  child: Text(t('Retry', 'Réessayer')),
+                ),
+                ApiSettings(s),
+                TextButton(
+                  onPressed: logout,
+                  child: Text(t('Sign out', 'Déconnexion')),
+                ),
+              ],
+            ),
           ),
         );
       } else {
         body = const Center(child: CircularProgressIndicator());
       }
-      return Scaffold(
-        drawer: ready && !wide ? Drawer(child: Builder(builder: nav)) : null,
-        body: Row(
-          children: [
-            if (ready && wide) SizedBox(width: 258, child: nav(context)),
-            Expanded(
-              child: Column(
-                children: [
-                  Material(
-                    color: c.surface,
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
+      if (status == Admission.anonymous && login) {
+        final showCampus =
+            MediaQuery.sizeOf(context).width >= 920 &&
+            MediaQuery.sizeOf(context).height >= 500;
+        return Scaffold(
+          backgroundColor: c.surface,
+          body: Row(
+            children: [
+              if (showCampus) const Expanded(flex: 9, child: Campus()),
+              Expanded(
+                flex: 11,
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                          horizontal: Desk.group,
+                          vertical: Desk.inset,
                         ),
                         child: Row(
                           children: [
-                            if (ready && !wide) const DrawerButton(),
-                            if (!ready) Flexible(child: FittedBox(child: logo)),
-                            if (ready && wide)
+                            if (!showCampus)
                               Expanded(
-                                child: Text(
-                                  user.email,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelLarge,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: FittedBox(child: logo),
                                 ),
                               )
                             else
                               const Spacer(),
+                            if (!showCampus)
+                              const SizedBox(width: Desk.related),
                             ...preferences(s),
-                            if (ready)
-                              IconButton(
-                                tooltip: t('Sign out', 'Déconnexion'),
-                                onPressed: logout,
-                                icon: const Icon(Icons.logout),
-                              ),
                           ],
                         ),
                       ),
-                    ),
+                      Expanded(child: body),
+                    ],
                   ),
-                  Expanded(child: body),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+        );
+      }
+      final compact = MediaQuery.sizeOf(context).width < 680;
+      return CallbackShortcuts(
+        bindings: {
+          if (ready) ...{
+            const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+                findPage,
+            const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+                findPage,
+          },
+        },
+        child: Scaffold(
+          drawer: ready && !persistent
+              ? Drawer(child: AdminNavigation(s, user, uri.path, drawer: true))
+              : null,
+          body: Row(
+            children: [
+              if (ready && persistent)
+                SizedBox(
+                  width: rail ? Desk.rail : Desk.sidebar,
+                  child: AdminNavigation(
+                    s,
+                    user,
+                    uri.path,
+                    drawer: false,
+                    rail: rail,
+                    findPage: findPage,
+                    logout: logout,
+                  ),
+                ),
+              Expanded(
+                child: Column(
+                  children: [
+                    if (!ready || !persistent)
+                      Material(
+                        color: c.surface,
+                        shape: Border(
+                          bottom: BorderSide(color: c.outlineVariant),
+                        ),
+                        child: SafeArea(
+                          bottom: false,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 6 : 24,
+                              vertical: compact ? 6 : 10,
+                            ),
+                            child: Row(
+                              children: [
+                                if (ready) const DrawerButton(),
+                                if (ready &&
+                                    compact &&
+                                    MediaQuery.sizeOf(context).width >= 362)
+                                  const EdayaBrandLogo(
+                                    variant: EdayaLogoVariant.symbol,
+                                  ),
+                                if (!ready)
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FittedBox(child: logo),
+                                    ),
+                                  )
+                                else
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: PageFinderButton(
+                                        findPage,
+                                        t('Find a page', 'Trouver une page'),
+                                      ),
+                                    ),
+                                  ),
+                                ...preferences(s),
+                                if (ready) ...[
+                                  if (!compact)
+                                    Container(
+                                      height: 24,
+                                      width: 1,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      color: c.outlineVariant,
+                                    ),
+                                  IconButton(
+                                    tooltip: t('Sign out', 'Déconnexion'),
+                                    onPressed: logout,
+                                    icon: const Icon(Icons.logout, size: 21),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    Expanded(child: body),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       );
     });

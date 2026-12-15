@@ -1,0 +1,95 @@
+<section id="decisions" hidden>
+<style>
+#decisions{max-width:1000px;margin:auto;overflow-wrap:anywhere}
+#decisions h1{font-size:28px}
+#decisions .section{margin:28px 0 14px}
+#decisions h2{font-size:18px}
+#decisions .identifier{color:var(--primary);display:inline-block;margin-right:10px;font:600 13px Inter,sans-serif}
+#decisions .demoTools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}
+#decisions .demoTools label{display:flex;gap:6px;align-items:center;min-height:40px}
+#decisions .demoTools input{margin:0}
+#decisions .example{display:grid;grid-template-columns:minmax(0,41%) minmax(0,1fr);gap:24px}
+#decisions .panel{border:1px solid var(--divider);border-radius:8px;padding:16px}
+#decisions .panel h3{font-size:16px}
+#decisions .caption{font-size:13px}
+#feedScroll{height:252px;overflow:auto;scrollbar-gutter:stable;outline-offset:1px}
+#examplesList{list-style:none;margin:0;padding:0}
+#examplesList li{display:flex;align-items:center;gap:12px;padding:8px 12px;min-height:52px;flex-wrap:wrap;border-bottom:1px solid var(--divider);font-size:13px}
+#examplesList .id{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#examplesList .tag{margin-left:auto}
+#feedBox{border:1px solid var(--divider)}
+#feedBox .demoTools{padding:6px 12px;border-bottom:1px solid var(--divider);background:var(--navigation)}
+#feedBox .demoTools button{margin-left:auto}
+#loadBar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;flex-wrap:wrap;border-top:1px solid var(--divider);padding:6px 12px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+#loadBar button{font-size:13px;color:var(--primary)}
+#decisionSections{font-size:13px}
+#decisionSections .destinations{display:flex;gap:16px;border-bottom:1px solid var(--divider)}
+#decisionSections button{font-size:inherit;min-height:48px;background:none;padding:8px 0;color:var(--muted);border:0;border-bottom:2px solid transparent;border-radius:0;font-weight:600;text-align:left;white-space:nowrap}
+#decisionSections button[aria-selected=true],#decisionSections button[aria-expanded=true]{color:var(--primary);border-color:var(--primary)}
+#decisionSections .stackTitles button{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;white-space:normal;border-bottom:1px solid var(--divider)}
+#decisionSections .stackTitles h4{margin:0;font:inherit}
+#decisionSections .stackTitles button::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none;margin-right:6px}
+#decisionSections .stackTitles button[aria-expanded=true]::after{transform:rotate(225deg)}
+#decisionSections .sectionBody{padding:16px 0;outline-offset:1px}
+#decisionSections .sectionBody p{font-size:inherit;margin-top:5px}
+#decisionSections button:hover{color:var(--primary)}
+#decisionSections .measure{position:fixed;top:0;left:0;visibility:hidden;width:max-content;pointer-events:none}
+#prefGroup{display:grid;gap:12px;margin:16px 0 0}
+#prefGroup>div{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:13px}
+#prefGroup dd{margin:0;font-weight:600;text-align:right}
+#prefGroup.stacked>div{align-items:stretch;flex-direction:column;gap:4px}
+#prefGroup.stacked dt{font-size:12px;color:var(--muted)}
+#prefGroup.stacked dd{text-align:left}
+#prefGroup.measuring>div{font-size:13px}
+#prefGroup.measuring :is(dd,dt){flex:none;width:max-content;white-space:nowrap;font-size:13px}
+#decisions .mode{margin:0 0 12px;color:var(--muted);font-size:12px}
+#decisions .wide{grid-column:1/-1}
+#decisions .summary{margin:0}
+#decisions .summary div{display:grid;grid-template-columns:minmax(146px,24%) minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--divider);font-size:13px}
+#decisions .summary dt{font-weight:600}
+#decisions .summary dd{margin:0}
+@media(max-width:840px){#decisions .example{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#decisions .summary div{grid-template-columns:minmax(0,1fr);gap:4px}#decisions .panel{padding:12px}}
+</style>
+<h1>Approved Admin patterns</h1>
+<p>All eleven decisions are settled. Try the changes below with sample data. The Screens section shows the earlier Flutter build.</p>
+<div class="section"><div><h2><span class="identifier">D06</span>Infinite loading</h2><p class="caption">Scroll to load more. Simulate a failure to check that retry keeps earlier rows.</p></div></div>
+<div id="feedBox">
+  <div class="demoTools"><strong>Delivery history</strong><label><input type="checkbox" id="feedTotal" checked>Known total</label><label><input type="checkbox" id="failBatch">Fail next batch</label><button id="restartFeed">Restart example</button></div>
+  <div id="feedScroll" role="region" aria-label="Delivery history, scroll for more records" tabindex="0"><ul id="examplesList"></ul></div>
+  <div id="loadBar"><span id="numberLoaded" aria-live="polite" aria-atomic="true"></span><span id="feedState" role="status" aria-atomic="true"></span><button id="feedRetry" hidden>Retry</button></div>
+</div>
+<div class="section"><div><h2>Responsive sections and settings</h2><p class="caption">Try tabs at a wider size or toggle the longest value to reflow the group.</p></div>
+<div class="demoTools"><label><input type="checkbox" id="expandExample">Widen sections</label><label><input type="checkbox" id="longValue" checked>Long preference</label></div></div>
+<div class="example">
+<div class="panel" id="activityPanel">
+<h3><span class="identifier">D07</span>School Activities</h3>
+<p id="sectionMode" class="mode"></p>
+<div id="decisionSections">
+  <div class="destinations" role="tablist" aria-label="School Activities"></div>
+  <div class="stackTitles"></div>
+  <div class="sectionBody" id="demo-notifications" tabindex="0"><strong>Notification delivery history</strong><p>Review delivery status and channels for each school.</p></div>
+  <div class="sectionBody" id="demo-jobs" tabindex="0" hidden><strong>Background work</strong><p>Review queued jobs, attempts and failures.</p></div>
+  <div class="sectionBody" id="demo-accounts" tabindex="0" hidden><strong>Account lookup</strong><p>Use a verified email address to inspect an account across all schools.</p></div>
+</div>
+</div>
+<div class="panel" id="preferencePanel">
+<h3><span class="identifier">D08</span>Preferences</h3>
+<p id="preferenceMode" class="mode"></p>
+<dl id="prefGroup"><div><dt>Language</dt><dd>English</dd></div><div><dt>Theme</dt><dd>EDAYA</dd></div><div><dt>Delivery notices</dt><dd id="preferenceChoice"></dd></div></dl>
+</div>
+</div>
+<div class="section"><h2>Approved rules</h2></div>
+<dl class="summary">
+<div><dt>D01–02 · Filters</dt><dd>Keep primary search visible. Put secondary criteria in one popup with the applied count and reset. Opening the popup leaves the results in place.</dd></div>
+<div><dt>D03 · Identities</dt><dd>Align the first heading and count with the avatar at the 12 px inset. Use a 28 px avatar and an 8 px text gap.</dd></div>
+<div><dt>D04 · Table widths</dt><dd>Check both the 132 px column average and the content minima. Protect long IDs, translated badges, UTC time and permitted actions. Use labelled records if the grid fails either check.</dd></div>
+<div><dt>D05 · Sorting</dt><dd>Sort Requests and Failures independently. Right-align numbers. Put indicators before numeric headings and keep the current direction visible. Show neutral indicators on touch, hover and focus.</dd></div>
+<div><dt>D06 · Infinite loading</dt><dd>Automatically append to grids and compact records. Keep the loaded count, existing rows and scroll position. Show a total only if known. Offer inline retry and announce completion.</dd></div>
+<div><dt>D07 · Sections</dt><dd>When tabs cannot fit one line, use an accordion with exactly the current section open. Keep the route, focus and state.</dd></div>
+<div><dt>D08 · Groups</dt><dd>One long pair stacks every pair in the same group. Keep a 16 px gap for inline pairs. Inspection facts also stack below 480 px.</dd></div>
+<div><dt>D09 · Editors</dt><dd>Use a 48 px minimum outline. Leave 4 px before messages, 12 px between field groups and 24 px between sections. Pin dialog actions with 12 px vertical padding and 8 px gaps.</dd></div>
+<div><dt>D10 · Permissions</dt><dd>Use a dedicated panel for verified account lookup. Omit Actions for a known read-only collection. Keep its position for mixed or unknown later batches.</dd></div>
+<div><dt>D11 · Enlarged text</dt><dd>Drop shortcut hints, decorative icons, redundant language codes and repeated placeholders in order. Preserve controls, labels, values and errors. Check English and French at 200%.</dd></div>
+</dl>
+</section>

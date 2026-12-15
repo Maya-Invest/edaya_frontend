@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -30,24 +31,16 @@ class IntegrationsController extends FeatureController {
 class IntegrationsView extends FeatureView<IntegrationsController> {
   api.PlatformIntegrations get client => controller.client;
   @override
+  Widget? get primaryAction => can('S2S_CLIENT_MANAGE')
+      ? createButton(
+          t('Create integration', 'Créer une intégration'),
+          () => integration('create'),
+        )
+      : null;
+  @override
   List<Widget> content(Json data) => [
-    search(
-      extra: [
-        SizedBox(
-          width: 300,
-          child: SchoolLookup(s.client, t('School', 'École'), (id) {
-            if (id != '') go({'schoolId': id, 'offset': null});
-          }),
-        ),
-        if (can('S2S_CLIENT_MANAGE'))
-          action(
-            t('Create integration', 'Créer une intégration'),
-            () => integration('create'),
-            primary: true,
-          ),
-      ],
-    ),
-    if (q['schoolId'] != null) Text(q['schoolId']!),
+    if (q['schoolId'] != null)
+      Text("${t('School', 'École')} · ${q['schoolId']}"),
     table(
       data,
       [
@@ -58,7 +51,7 @@ class IntegrationsView extends FeatureView<IntegrationsController> {
         'Actions',
       ],
       (r) => [
-        Text("${r['clientId']}\n${r['keyPrefix']}…"),
+        recordIdentity(r['clientId'], "${r['keyPrefix']}…"),
         Text(r['schoolId']),
         badge(
           r['isActive']
@@ -68,20 +61,48 @@ class IntegrationsView extends FeatureView<IntegrationsController> {
               : 'inactive',
         ),
         Text("${r['requestCount']} · ${r['failureCount']}"),
-        row([
-          view(r),
+        recordActions(r, [
           if (can('S2S_CLIENT_MANAGE') &&
               r['revokedAt'] == null &&
               r['sparkManaged'] != true) ...[
-            action(t('Edit', 'Modifier'), () => integration('update', r)),
+            (t('Edit', 'Modifier'), () => integration('update', r)),
             if (r['isActive'])
-              action(
+              (
                 t('Rotate key', 'Renouveler la clé'),
                 () => integration('rotate', r),
               ),
-            action(t('Revoke', 'Révoquer'), () => integration('revoke', r)),
+            (t('Revoke', 'Révoquer'), () => integration('revoke', r)),
           ],
         ]),
+      ],
+      numeric: const {3},
+      tools: search(
+        label: t('Search clients', 'Chercher un client'),
+        caption: 'Client',
+        pairedWidth: Desk.search,
+        extra: [
+          SizedBox(
+            width: Desk.search,
+            child: SchoolLookup(
+              s.client,
+              t('School', 'École'),
+              (id) {
+                if (id != '') go({'schoolId': id, 'offset': null});
+              },
+              hint: t('Search schools', 'Rechercher une école'),
+            ),
+          ),
+        ],
+      ),
+      sortValues: (r) => [
+        r['clientId'],
+        r['schoolId'],
+        r['isActive']
+            ? 'active'
+            : r['revokedAt'] != null
+            ? 'revoked'
+            : 'inactive',
+        r['requestCount'],
       ],
     ),
   ];
@@ -149,7 +170,8 @@ class IntegrationsView extends FeatureView<IntegrationsController> {
           ),
           d.field(
             'expiresAt',
-            '${t('Expires (optional)', 'Expiration (facultative)')} · YYYY-MM-DDTHH:mm',
+            t('Expires (optional)', 'Expiration (facultative)'),
+            helper: t('YYYY-MM-DDTHH:mm', 'AAAA-MM-JJTHH:mm'),
             optional: true,
           ),
           d.multi(

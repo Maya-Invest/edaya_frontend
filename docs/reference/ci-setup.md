@@ -57,7 +57,9 @@ Publishers recheck the current branch head and receipts after restoring qualifie
 
 Configure the account ID variable `CLOUDFLARE_ACCOUNT_ID` and an environment secret `CLOUDFLARE_API_TOKEN` scoped to Worker version reads, asset uploads, deployment and the corresponding custom domains. Verify DNS, TLS and HTTP-to-HTTPS redirect for both hosts. Apply the environment's Rust origin configuration before first sign-in. Admin uses a dedicated static SPA Worker. Developer endpoints and preview URLs stay disabled.
 
-The [Admin web build](../../apps/admin/README.md#web-release-fonts) packages Skwasm, the CanvasKit fallback and local WOFF2 fonts. Chromium checks both renderers offline before the Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. After a change, the publisher verifies the active version, deep-link shell, JavaScript, Wasm entry point and font manifest on the destination. Admin Flutter integration uses the pinned Rust fixture independently of this browser check.
+The [Admin web build](../../apps/admin/README.md#web-release-fonts) packages Skwasm, the CanvasKit fallback and local WOFF2 fonts. Chromium checks both renderers offline before the Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. Admin Flutter integration uses the pinned Rust fixture independently of this browser check.
+
+The publisher checks the live site even when the Worker version is unchanged. A navigation to `/users` must return the qualified `index.html`. If the HTML hash differs, the check removes at most one recognized Cloudflare Web Analytics script immediately before `</body>` and compares the hash again. JavaScript, Wasm and the font manifest must match the qualified files byte for byte.
 
 ## Native release credentials
 

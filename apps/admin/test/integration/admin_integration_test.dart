@@ -516,7 +516,9 @@ void main() {
       );
       await until(tester, find.textContaining('Browser School'));
       for (final width in [1440, 1179, 768, 390]) {
-        tester.view.physicalSize = Size(width.toDouble(), 960);
+        final size = Size(width.toDouble(), 960);
+        tester.view.physicalSize = size;
+        await tester.binding.setSurfaceSize(size);
         for (final locale in ['en', 'fr']) {
           session.select('locale', locale);
           await tester.pumpAndSettle();

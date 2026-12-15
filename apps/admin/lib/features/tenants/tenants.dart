@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -48,26 +49,28 @@ class TenantsController extends FeatureController {
 class TenantsView extends FeatureView<TenantsController> {
   api.PlatformDirectory get client => controller.client;
   @override
+  Widget? get primaryAction => can('INVITATION_MANAGE')
+      ? createButton(t('Invite by email', 'Inviter par courriel'), invite)
+      : null;
+  @override
   List<Widget> content(Json data) {
     final orgs = (data['organizations'] as List? ?? []).cast<Json>();
+    final orgId = q['organization'];
+    final scope = orgId == null
+        ? t('All schools', 'Toutes les écoles')
+        : orgId.isEmpty
+        ? t('Unassigned', 'Sans organisation')
+        : orgs.where((r) => r['id'] == orgId).firstOrNull?['name'] as String? ??
+              orgId;
     final skip = math.max(0, int.tryParse(q['orgOffset'] ?? '') ?? 0);
     return [
-      row([
-        tabs({
-          if (can('SCHOOL_READ') || can('ORGANIZATION_READ'))
-            'schools': t('Schools', 'Écoles'),
-          if (can('INVITATION_READ'))
-            'invitations': t('Creation invitations', 'Invitations de création'),
-        }),
-        if (can('INVITATION_MANAGE'))
-          action(
-            t('Invite by email', 'Inviter par courriel'),
-            invite,
-            primary: true,
-          ),
-      ]),
+      tabs({
+        if (can('SCHOOL_READ') || can('ORGANIZATION_READ'))
+          'schools': t('Schools', 'Écoles'),
+        if (can('INVITATION_READ'))
+          'invitations': t('Creation invitations', 'Invitations de création'),
+      }),
       if (tab == 'invitations') ...[
-        search(),
         table(
           data,
           [
@@ -81,12 +84,11 @@ class TenantsView extends FeatureView<TenantsController> {
             Text(r['email']),
             badge(r['expired'] == true ? 'expired' : r['status']),
             badge(r['delivery']),
-            Text(timestamp(r['expiresAt'])),
-            row([
-              view(r),
+            Text(timestamp(r['expiresAt'], stacked: true)),
+            recordActions(r, [
               if (r['status'] == 'pending' && can('INVITATION_MANAGE'))
                 for (final a in ['resend', 'revoke'])
-                  action(
+                  (
                     a == 'resend'
                         ? t('Resend', 'Renvoyer')
                         : t('Revoke', 'Révoquer'),
@@ -94,47 +96,72 @@ class TenantsView extends FeatureView<TenantsController> {
                   ),
             ]),
           ],
+          tools: search(
+            label: t('Search invitations', 'Chercher une invitation'),
+          ),
+          sortValues: (r) => [
+            r['email'],
+            r['expired'] == true ? 'expired' : r['status'],
+            r['delivery'],
+            r['expiresAt'],
+          ],
         ),
       ] else ...[
         if (can('ORGANIZATION_READ'))
-          Panel(
+          DeskDisclosure(
+            key: PageStorageKey(('organizations', q['orgQuery'], skip)),
+            title: t('Organizations', 'Organisations'),
+            summary: scope,
+            expanded: !can('SCHOOL_READ') || q['orgQuery'] != null || skip > 0,
             children: [
-              row([
-                heading(t('Organizations', 'Organisations')),
-                if (can('ORGANIZATION_MANAGE'))
-                  action(
-                    t('Add organization', 'Ajouter une organisation'),
-                    () => organization(),
-                  ),
-              ]),
-              row([
-                SizedBox(
-                  width: 260,
-                  child: TextFormField(
-                    initialValue: q['orgQuery'],
-                    decoration: InputDecoration(
-                      labelText: t(
-                        'Find organization',
-                        'Rechercher une organisation',
+              LayoutBuilder(
+                builder: (context, box) => row([
+                  SizedBox(
+                    width:
+                        Desk.stackFilters(
+                          box.maxWidth,
+                          MediaQuery.textScalerOf(context),
+                        )
+                        ? box.maxWidth
+                        : Desk.search,
+                    child: TextFormField(
+                      key: const PageStorageKey('organization-search'),
+                      initialValue: q['orgQuery'],
+                      decoration: InputDecoration(
+                        isDense: false,
+                        prefixIcon: const Icon(Icons.search, size: Desk.icon),
+                        labelText: t(
+                          'Find organization',
+                          'Rechercher une organisation',
+                        ),
                       ),
+                      onFieldSubmitted: (v) => go({
+                        'orgQuery': v.isEmpty ? null : v,
+                        'orgOffset': null,
+                      }),
                     ),
-                    onFieldSubmitted: (v) => go({
-                      'orgQuery': v.isEmpty ? null : v,
-                      'orgOffset': null,
-                    }),
                   ),
-                ),
-                if (skip > 0)
-                  action(
-                    t('Previous', 'Précédent'),
-                    () => go({'orgOffset': '${math.max(0, skip - 25)}'}),
-                  ),
-                if (orgs.length > 25)
-                  action(
-                    t('Next', 'Suivant'),
-                    () => go({'orgOffset': '${skip + 25}'}),
-                  ),
-              ]),
+                  if (skip > 0)
+                    action(
+                      t('Previous', 'Précédent'),
+                      () => go({'orgOffset': '${math.max(0, skip - 25)}'}),
+                    ),
+                  if (orgs.length > 25)
+                    action(
+                      t('Next', 'Suivant'),
+                      () => go({'orgOffset': '${skip + 25}'}),
+                    ),
+                  if (can('ORGANIZATION_MANAGE'))
+                    TextButton.icon(
+                      icon: const Icon(Icons.add, size: Desk.icon),
+                      label: Text(
+                        t('Add organization', 'Ajouter une organisation'),
+                      ),
+                      onPressed: () => organization(),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: Desk.related),
               row([
                 for (final org in <Json>[
                   {'name': t('All schools', 'Toutes les écoles')},
@@ -159,23 +186,6 @@ class TenantsView extends FeatureView<TenantsController> {
             ],
           ),
         if (can('SCHOOL_READ')) ...[
-          search(
-            extra: [
-              SizedBox(
-                width: 205,
-                child: choice(
-                  t('School access', 'Accès à l’école'),
-                  q['access'] ?? '',
-                  {
-                    '': t('All', 'Tous'),
-                    'active': label(s, 'active'),
-                    'suspended': label(s, 'suspended'),
-                  },
-                  (v) => go({'access': v == '' ? null : v, 'offset': null}),
-                ),
-              ),
-            ],
-          ),
           table(
             data,
             [
@@ -185,34 +195,46 @@ class TenantsView extends FeatureView<TenantsController> {
               t('Actions', 'Actions'),
             ],
             (r) => [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    r['name'],
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  Text(
-                    [
-                      r['city'],
-                      r['country'],
-                      r['organization']?['name'],
-                    ].whereType<String>().join(' · '),
-                  ),
-                ],
+              recordIdentity(
+                r['name'],
+                [
+                  r['city'],
+                  r['country'],
+                  r['organization']?['name'],
+                ].whereType<String>().join(' · '),
               ),
               badge(r['policy']['active'] == true ? 'active' : 'suspended'),
               badge(
                 r['onboardingCompleted'] == true ? 'completed' : 'in-progress',
               ),
-              row([
-                view(r),
+              recordActions(r, [
                 if (can('SCHOOL_MANAGE'))
-                  action(
-                    t('Manage access', 'Gérer l’accès'),
-                    () => school(r, orgs),
-                  ),
+                  (t('Manage access', 'Gérer l’accès'), () => school(r, orgs)),
               ]),
+            ],
+            tools: search(
+              label: t('Search schools', 'Rechercher une école'),
+              caption: t('School name', 'Nom de l’école'),
+              extra: [
+                SizedBox(
+                  width: Desk.facet,
+                  child: choice(
+                    t('School access', 'Accès à l’école'),
+                    q['access'] ?? '',
+                    {
+                      '': t('All', 'Tous'),
+                      'active': label(s, 'active'),
+                      'suspended': label(s, 'suspended'),
+                    },
+                    (v) => go({'access': v == '' ? null : v, 'offset': null}),
+                  ),
+                ),
+              ],
+            ),
+            sortValues: (r) => [
+              r['name'],
+              r['policy']['active'] == true ? 'active' : 'suspended',
+              r['onboardingCompleted'] == true ? 'completed' : 'in-progress',
             ],
           ),
         ],

@@ -1,14 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { Readable } from 'node:stream'
 import { changedPaths, impact, rustRevision, validateTarget } from './gate.mjs'
 import { bindStoreBuild, destinationsFor, guard, latest } from './publication.mjs'
 import { validate } from './report.mjs'
 import { measure, summarize } from './timings.mjs'
-import { liveDigest, publishAdmin, servingVersion } from '../../apps/admin/tool/deploy.mjs'
+import { liveDigest, publishAdmin, servingVersion, smoke } from '../../apps/admin/tool/deploy.mjs'
 import { worker } from '../../apps/admin/tool/worker.mjs'
 
 const apps = ['admin', 'guardian', 'teacher']
@@ -138,6 +140,39 @@ test('Admin compares the active Worker after a rollback and rejects split traffi
   assert.throws(()=>worker('local'))
   assert.equal(worker('staging').domains[0],'staging.admin-dart.edayaplus.com')
   assert.equal(worker('production').name,'edaya-webadmin-dart')
+})
+test('Admin verifies the exact shell with or without one Cloudflare analytics beacon', async () => {
+  const beacon = '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v123abc" ' +
+    `integrity="sha512-${'A'.repeat(86)}==" data-cf-beacon='{"version":"2024.11.0","token":"abc"}' ` +
+    'crossorigin="anonymous"></script>\n'
+  const shell = '<body>École\n</body>\n'
+  const injected = shell.replace('</body>', beacon + '</body>')
+  const files = {
+    '/index.html': shell, '/flutter_bootstrap.js': 'bootstrap', '/main.dart.js': 'js',
+    '/main.dart.mjs': 'module', '/main.dart.wasm': Buffer.from([0, 255]), '/assets/FontManifest.json': '[]',
+  }
+  const manifest = Object.fromEntries(Object.entries(files).map(([path, body]) =>
+    ['.release/admin/web' + path, createHash('sha256').update(body).digest('hex')]))
+  const check = (html, overrides = {}) => smoke('example.test', manifest, async (_, path) => {
+    const body = path === '/users' ? html : files[path]
+    const type = path === '/users' ? 'text/html; charset=utf-8' : 'application/wasm'
+    const { data = body, status = 200, mime = type } = overrides[path] ?? {}
+    const bytes = Buffer.from(data)
+    return Object.assign(Readable.from([bytes.subarray(0, 20), bytes.subarray(20)]), {
+      statusCode: status, headers: { 'content-type': mime },
+    })
+  })
+  await check(shell)
+  await check(injected)
+  for (const unexpected of [
+    injected.replace('École', 'stale'), injected.replace('cloudflareinsights.com', 'example.test'),
+    injected.replace('type="module"', 'type="module" onload="extra()"'),
+    injected.replace(beacon, beacon + beacon), injected + '<script>extra()</script>',
+  ]) await assert.rejects(check(unexpected), /users SHA-256 mismatch/)
+  await assert.rejects(check(shell, { '/users': { status: 404 } }), /users.*HTTP 404/)
+  await assert.rejects(check(shell, { '/users': { mime: 'text/plain' } }), /users.*text\/plain/)
+  await assert.rejects(check(shell, { '/main.dart.wasm': { mime: 'text/html' } }), /wasm.*text\/html/)
+  await assert.rejects(check(shell, { '/main.dart.js': { data: 'stale' } }), /main.dart.js SHA-256 mismatch/)
 })
 test('Admin deploys once, checks an unchanged site, and recovers after a rollback', async () => {
   const report = {environment:'staging', release:true, application:'admin', webDigest:payload.digest,

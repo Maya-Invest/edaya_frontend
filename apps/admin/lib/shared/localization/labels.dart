@@ -271,9 +271,9 @@ String label(AdminSession s, dynamic value) {
   return text == null ? key : s.t(text.$1, text.$2);
 }
 
-String timestamp(dynamic raw) {
+String timestamp(dynamic raw, {bool stacked = false}) {
   final date = DateTime.tryParse(raw?.toString() ?? '')?.toUtc();
   return date == null
       ? '—'
-      : '${DateFormat('yyyy-MM-dd HH:mm:ss').format(date)} UTC';
+      : '${DateFormat(stacked ? 'yyyy-MM-dd\nHH:mm:ss' : 'yyyy-MM-dd HH:mm:ss').format(date)} UTC';
 }

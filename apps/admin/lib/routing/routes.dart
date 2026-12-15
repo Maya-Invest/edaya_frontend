@@ -134,6 +134,12 @@ List<String> textKeys(String tab) => switch (tab) {
   'jobs' => ['kind', 'failureCode'],
   _ => ['recipientId', 'eventKey'],
 };
+DateTime? filterDate(String value) {
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return null;
+  final date = DateTime.tryParse('${value}T00:00:00Z');
+  return date != null && date.toIso8601String().startsWith(value) ? date : null;
+}
+
 Json filters(Map<String, String> query, String tab) {
   final result = <String, dynamic>{};
   for (final key in ['schoolId', ...textKeys(tab)]) {
@@ -148,9 +154,8 @@ Json filters(Map<String, String> query, String tab) {
   }
   for (final key in ['from', 'to']) {
     final v = query[key] ?? '';
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v)) continue;
-    final date = DateTime.tryParse('${v}T00:00:00Z');
-    if (date == null || !date.toIso8601String().startsWith(v)) continue;
+    final date = filterDate(v);
+    if (date == null) continue;
     final until = DateTime.tryParse(query['until'] ?? '')?.toUtc();
     result[key] = key == 'from'
         ? date.toIso8601String()

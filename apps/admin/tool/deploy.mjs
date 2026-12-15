@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { get } from 'node:https'
+import { buffer } from 'node:stream/consumers'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { worker } from './worker.mjs'
@@ -39,25 +40,52 @@ async function api(path, allowMissing = false) {
   return body.result
 }
 
-async function smoke(host, manifest) {
+// Cloudflare Web Analytics can inject one empty script immediately before
+// </body>. Match only its known attributes and leave every other byte intact.
+const analyticsBeacon = new RegExp([
+  '<script type="module"',
+  String.raw`src="https://static\.cloudflareinsights\.com/beacon\.min\.js/v[a-f0-9]+"`,
+  'integrity="sha512-[A-Za-z0-9+/]{86}=="',
+  String.raw`data-cf-beacon='\{[^'<>]*\}'`,
+  String.raw`crossorigin="anonymous"></script>\n(?=</body>)`,
+].join(' '))
+
+function requestAsset(host, path) {
+  // Node fetch rewrites Sec-Fetch-Mode to 'cors'. The SPA fallback must
+  // receive a navigation request, while missing scripts must return errors.
+  return new Promise((accept, reject) => {
+    get({ hostname: host, path, signal: AbortSignal.timeout(20000),
+      headers: path === '/users' ? { Accept: 'text/html', 'Sec-Fetch-Mode': 'navigate' } : {},
+    }, accept).on('error', reject)
+  })
+}
+
+export async function smoke(host, manifest, request = requestAsset) {
   for (const path of [
     '/users', '/flutter_bootstrap.js', '/main.dart.js',
     '/main.dart.mjs', '/main.dart.wasm', '/assets/FontManifest.json',
   ]) {
-    // Node fetch rewrites Sec-Fetch-Mode to 'cors'. The SPA fallback must
-    // receive a navigation request, while missing scripts must return errors.
-    const response = await new Promise((accept, reject) => {
-      get({ hostname: host, path, signal: AbortSignal.timeout(20000),
-        headers: path === '/users' ? { Accept: 'text/html', 'Sec-Fetch-Mode': 'navigate' } : {},
-      }, accept).on('error', reject)
-    })
+    const response = await request(host, path)
     const file = path === '/users' ? '/index.html' : path
+    const expected = manifest['.release/admin/web' + file]
+    const type = response.headers['content-type']?.split(';')[0].trim().toLowerCase()
+    if (response.statusCode !== 200 || (file === '/index.html' && type !== 'text/html') ||
+        (path.endsWith('.wasm') && type !== 'application/wasm')) {
+      response.destroy()
+      throw Error(`Unexpected Admin ${path} response (HTTP ${response.statusCode}, ${type})`)
+    }
     const hash = createHash('sha256')
-    for await (const chunk of response) hash.update(chunk)
-    if (path.endsWith('.wasm') && response.headers['content-type']?.split(';')[0] !== 'application/wasm')
-      throw Error('Unexpected Wasm content type for ' + path)
-    if (response.statusCode !== 200 || hash.digest('hex') !== manifest['.release/admin/web' + file])
-      throw Error('Unexpected response from Admin ' + path)
+    if (file === '/index.html') {
+      const bytes = await buffer(response)
+      if (createHash('sha256').update(bytes).digest('hex') === expected) continue
+      // Latin-1 maps each byte to one character, preserving the original UTF-8 bytes.
+      hash.update(bytes.toString('latin1').replace(analyticsBeacon, ''), 'latin1')
+    } else {
+      for await (const chunk of response) hash.update(chunk)
+    }
+    const actual = hash.digest('hex')
+    if (actual !== expected)
+      throw Error(`Admin ${path} SHA-256 mismatch (expected ${expected}, received ${actual})`)
   }
 }
 

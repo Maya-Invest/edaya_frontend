@@ -155,7 +155,12 @@ Future<AdminSession> openAdmin(
   double width = 1440,
 }) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = Size(width, 960);
+  // The live binding otherwise lays out at 800 x 600 even when MediaQuery
+  // reports a desktop viewport, so sidebar controls can be outside hit testing.
+  final size = Size(width, 960);
+  tester.view.physicalSize = size;
+  await tester.binding.setSurfaceSize(size);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   late AdminSession session;

@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import '../../session.dart';
@@ -64,7 +65,14 @@ class SchoolLookupController extends LevitController
 }
 
 class SchoolLookup extends LScopedView<SchoolLookupController> {
-  const SchoolLookup(this.directory, this.title, this.select, {super.key});
+  const SchoolLookup(
+    this.directory,
+    this.title,
+    this.select, {
+    super.key,
+    this.hint,
+  });
+  final String? hint;
   final api.PlatformDirectory directory;
   final String title;
   final ValueChanged<String> select;
@@ -75,11 +83,12 @@ class SchoolLookup extends LScopedView<SchoolLookupController> {
 
   @override
   Widget buildView(BuildContext context, SchoolLookupController controller) =>
-      _LookupInput(title, select, controller);
+      _LookupInput(title, select, controller, hint);
 }
 
 class _LookupInput extends StatefulWidget {
-  const _LookupInput(this.title, this.select, this.controller);
+  const _LookupInput(this.title, this.select, this.controller, this.hint);
+  final String? hint;
   final String title;
   final ValueChanged<String> select;
   final SchoolLookupController controller;
@@ -138,9 +147,15 @@ class _LookupInputState extends State<_LookupInput> {
             },
             child: TextFormField(
               controller: text,
+              style: Theme.of(context).textTheme.bodyMedium,
               decoration: InputDecoration(
+                isDense: false,
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: MediaQuery.textScalerOf(context).scale(14) > 16
+                    ? null
+                    : widget.hint,
                 labelText: widget.title,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search, size: Desk.icon),
               ),
               onChanged: lookup,
               onFieldSubmitted: (_) {

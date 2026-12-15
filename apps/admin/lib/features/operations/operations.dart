@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -81,7 +82,6 @@ class OperationsView extends FeatureView<OperationsController>
         ),
     }),
     if (tab == 'notifications' && can('NOTIFICATION_LOG_READ')) ...[
-      filterPanel(tab),
       heading(t('Notification delivery history', 'Historique des envois')),
       table(
         data,
@@ -93,7 +93,7 @@ class OperationsView extends FeatureView<OperationsController>
           'Actions',
         ],
         (r) => [
-          Text("${r['title']}\n${timestamp(r['createdAt'])}"),
+          recordIdentity(r['title'], timestamp(r['createdAt'])),
           Text(r['schoolId'] ?? '—'),
           badge(r['status']),
           Text(
@@ -101,11 +101,21 @@ class OperationsView extends FeatureView<OperationsController>
                 .map((ch) => label(s, ch['channel']))
                 .join(', '),
           ),
-          action(t('Inspect', 'Consulter'), () => go({'delivery': r['id']})),
+          RecordButton(
+            text: t('Inspect', 'Consulter'),
+            select: () => go({'delivery': r['id']}),
+          ),
+        ],
+        tools: filterPanel(tab),
+        expandedTools: filterFields(tab),
+        sortValues: (r) => [
+          r['title'],
+          r['schoolId'],
+          r['status'],
+          (r['channels'] as List).map((ch) => ch['channel']).join(', '),
         ],
       ),
     ] else if (tab == 'jobs' && can('OPERATIONS_READ')) ...[
-      filterPanel(tab),
       table(
         data,
         [
@@ -120,12 +130,11 @@ class OperationsView extends FeatureView<OperationsController>
           Text(r['schoolId'] ?? '—'),
           badge(r['status']),
           Text("${r['attempts']}"),
-          row([
-            view(r),
+          recordActions(r, [
             if (r['retryable'] == true &&
                 r['schoolId'] != null &&
                 can('OPERATIONS_RETRY'))
-              action(
+              (
                 t('Retry', 'Relancer'),
                 () => edit(
                   'retry',
@@ -143,15 +152,42 @@ class OperationsView extends FeatureView<OperationsController>
               ),
           ]),
         ],
+        tools: filterPanel(tab),
+        expandedTools: filterFields(tab),
+        numeric: const {3},
+        sortValues: (r) => [
+          r['kind'],
+          r['schoolId'],
+          r['status'],
+          r['attempts'],
+        ],
       ),
     ] else if (tab == 'accounts' && can('ACCOUNT_READ')) ...[
-      row([
-        action(
-          t('Inspect account', 'Consulter le compte'),
-          inspect,
-          primary: true,
+      Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Desk.maxForm),
+          child: Panel(
+            children: [
+              heading(t('Account lookup', 'Recherche de compte')),
+              Text(
+                t(
+                  'Use a verified email address to inspect an account across all schools.',
+                  'Utilisez une adresse courriel vérifiée pour consulter un compte dans toutes les écoles.',
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: action(
+                  t('Inspect account', 'Consulter le compte'),
+                  inspect,
+                  primary: true,
+                ),
+              ),
+            ],
+          ),
         ),
-      ]),
+      ),
       if (inspected != null)
         Panel(
           children: [

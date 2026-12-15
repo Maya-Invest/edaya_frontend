@@ -1,0 +1,9 @@
+name: material_ui
+description: Flutter 3.44 Material import bridge for the vendored Syncfusion widgets.
+publish_to: none
+environment:
+  sdk: ^3.11.1
+  flutter: '>=3.44.0 <3.47.0'
+dependencies:
+  flutter:
+    sdk: flutter
