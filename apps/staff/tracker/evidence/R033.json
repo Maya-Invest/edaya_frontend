@@ -1,0 +1,51 @@
+{
+  "id": "R033",
+  "url": "/classes/[classId]/timetable/[id]/logbook",
+  "contract": "486ddffcab871db7",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Reviewed SessionLogbookTab, PlanningSessionLogbookModal, application/logbook.ts, session-detail-data.ts and Rust workflow payloads. Live lesson comparison pending QA class setup.",
+    "grantsStatesAndActions": "Lesson-only read, validation under CLASS_LOGBOOK_VALIDATE and edit under CLASS_LOGBOOK_MANAGE. Official version or own pending correction, locked reason and idempotent request ID.",
+    "repetition": "Logbook heading restated inside the detail card. Chapter names also repeat in summary.",
+    "inputsAsLabels": "Keep prior entry as plain text unless actively editing.",
+    "fullScreenPopups": "Editor on top of details drawer. Replace with inline scoped panel and guarded disposal.",
+    "otherFindings": "Editing must preserve additional data inside edayaLogbook envelopes. Never overwrite another author’s pending proposal."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show one session and official entry. Separate validation confirmation, edit, correction reason, revision conflict, independent retry and nonlesson denial."
+  },
+  "placement": {
+    "featureAndFiles": "Shared features/class_teaching lesson logbook models and session logbook under class_timetable.",
+    "controllerAndScopes": "Scoped editor owns proposals, preserved envelope, request identities and dirty guard. ClassTimetableController owns session URL.",
+    "rustOperationsAndGrants": "getClassLogbook and getTeacherWorkflowState, validateTeacherLogbook, saveTeacherLogbook, requestTeacherCorrection, reviseTeacherCorrection. Check lesson and class identity, respective grants, workflow version and pending author."
+  },
+  "build": {
+    "implementation": "SessionLogbookController resolves lesson and chapters. LogbookEditorController owns versioned proposal state, pending correction authorship, envelope preservation, confirmation and retry ID. SessionLogbook renders inline below the shared tabs.",
+    "testResults": "16 combined logbook and class timetable tests passed. Workflow save, correction, revision, retry identity, validation, author refusal, subject scope and assessment denial."
+  },
+  "compare": {
+    "beforeAfter": "R029/svelte-logbook* and R033/flutter-logbook, flutter-editor and flutter-saved. R026/flutter-lesson and flutter-review confirm the phone layout and action. Same synthetic lesson, initially empty.",
+    "visualImprovement": "Replaced duplicate Add actions, heading and full-screen editor with one grouped lesson entry and clear inline review.",
+    "impeccable": "Single time range and title, chapter labels wrap, embedded text entry and confirmation. Checked 360px and desktop.",
+    "emil": "Guarded dismissal, idempotent retry, visible inline validation and save feedback. No nested dialogs.",
+    "behaviorAndAccessParity": "Real Rust get-class-logbook, get-teacher-workflow-state and save-teacher-logbook each returned 200. The saved note then appeared under its subject. Mock tests verify validation, own and foreign pending corrections, versioned request and retry, read-only and quiz exclusion.",
+    "otherSourceActions": "Live review canceled without locking the test lesson. Correction mutations verified with isolated transport only."
+  },
+  "scenarios": {
+    "web.scenario.0104": "Rust saved QA algebra notes for the selected lesson and returned the same note in the subject logbook.",
+    "web.scenario.0237": "Direct lesson logbook, editor and back from subject verified."
+  },
+  "modalActions": {
+    "account-profile": "Shared account shortcut preserved from R024. Workspace profile opens above the same active class.",
+    "new-session": "Chromium selected Mathematics and created one synthetic lesson via save-schedule 200, flutter-new, draft and created.",
+    "create-schedule": "Single-year weekly schedule editor in flutter-recurring. Widget test confirms weekday, dates and materialization.",
+    "attendance": "Lesson attendance targets the same class and active lesson under SessionAttendance. Excludes canceled events.",
+    "attendance-review": "AttendanceRegister owns review permissions and actions in R031.",
+    "reschedule": "Move and drag share a date and time confirmation. Chromium reschedule-occurrence 200, 08:00 to 08:15 on the isolated synthetic lesson.",
+    "edit-event": "Details-only edit verified. The refreshed list shows QA Algebra 024 after Save.",
+    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. Mock transport validates one cancel command.",
+    "session-attendance": "SessionAttendance under the selected lesson, class and session key. R031 owns register verification.",
+    "session-logbook": "Live Rust 200 for workflow-state and save. Mock ownership, stale version, validation and correction coverage in class_logbook_test.dart."
+  }
+}

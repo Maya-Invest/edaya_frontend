@@ -1,0 +1,43 @@
+{
+  "id": "R043",
+  "url": "/configuration/other",
+  "contract": "9d0624e89a01c62e",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b configuration/other/+page.svelte, +layout.svelte and lib/other-config-catalog.ts. Vite 15173 and Rust 14985 owner direct /configuration/other?q=abc&ref=one&ref=two landed on academic-disciplines with that exact search. See .ci-evidence/staff/R043/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Preserve WORKSPACE_ACCESS and shell page gate, then test each allowed subpage in source order. The staff-roles entry also accepts STAFF_READ or STAFF_MANAGE. No API mutation on redirect. Preserve modal query and account return.",
+    "repetition": "The active catalog title repeats above its own heading and the secondary menu consumes a third of the phone viewport.",
+    "inputsAsLabels": "No inputs on the redirect itself. The resulting view uses an editable search field.",
+    "fullScreenPopups": "No popup on redirect. Explicit modal queries belong to the destination.",
+    "otherFindings": "The Svelte empty catalog displays clipped student copy. Reuse the destination’s catalog-specific empty state. A denied link must not render an endless transitional message."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Resolve one authorized target on admission with no intermediate page, no ghost history entry and unmodified query. Check URL, menu, narrow, granted and denied cases."
+  },
+  "placement": {
+    "featureAndFiles": "StaffRouter and WorkspaceNavigation. CatalogSiblings on each of R044, R047, R048, R045, R049 owns navigation between allowed catalogs.",
+    "controllerAndScopes": "Use the existing session scope and GoRouter redirect. No standalone form, record request or extra scope for the landing address.",
+    "rustOperationsAndGrants": "Only active workspace grants drive resolution. No extra backend operations. Each destination checks scoped permissions for its own reads and writes."
+  },
+  "build": {
+    "implementation": "WorkspaceNavigation.catalogs and otherSettings, StaffRouter redirect, sidebar and CatalogSiblings. Other settings resolves using freshly admitted grants, preserving the original query. No landing page writes.",
+    "testResults": "workspace_navigation_test.dart covers absent grants, STAFF_READ only, STAFF_READ with DISCIPLINE_VALIDATE, school validation only and all options, plus repeated query keys, encoding and fragments. Isolated Chromium on Rust 14985 checked dashboard, sidebar, restricted educator, Back/Forward, profile return and direct entry."
+  },
+  "compare": {
+    "beforeAfter": "See .ci-evidence/staff/R043/{svelte,flutter}-{desktop,mobile}.png owner on Cocody and flutter-{catalogs,denied,profile,sidebar}.png.",
+    "visualImprovement": "The landing has no standalone visual surface. At its first destination, one compact switcher preserves links and replaces the repeated title and five-row menu. The narrow empty state names academic disciplines and stays legible.",
+    "impeccable": "Compared the inherited page and switched list at mobile and desktop widths. Secondary navigation uses a labeled Admin control with no duplicated current entry. Destination checks include dark and enlarged text.",
+    "emil": "Escape closed the catalog menu. Browser Back returned to Dashboard, Forward opened the selected first destination directly. The account overlay preserved its query through redirect and close.",
+    "behaviorAndAccessParity": "Exact match to source ordering under the existing shell gate. Direct educator access failed closed without catalog requests. Primary and secondary keys were retained. The full sibling switcher loop loaded all five lists on an isolated Rust server.",
+    "otherSourceActions": "The source uses a replace-state redirect, with no standalone mutations or recovery state. Flutter routes once using admitted grants and leaves the final page responsible for load and retry."
+  },
+  "scenarios": {
+    "web.scenario.0148": "Switch list showed all four other permitted catalogs in the owner view. flutter-catalogs.png.",
+    "web.scenario.0202": "Direct URL selected academic-disciplines and preserved q=abc&ref=one&ref=two, matching Svelte. flutter-desktop.png.",
+    "web.scenario.0393": "Selected Other settings from Dashboard. Back and Forward skipped the transitional address. flutter-sidebar.png."
+  },
+  "modalActions": {
+    "account-profile": "Direct landing with ?modal=account-profile&ref=1 opened the overlay at academic-disciplines. Escape kept ref=1. flutter-profile.png."
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "R101",
+  "url": "/school/staff/[id]/profile",
+  "contract": "55c2adf045148d39",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "StaffDetailHeader, StaffProfileTab, StaffProfileEditModal and .ci-evidence/staff/R097/svelte-profile.png and svelte-profile-small.png from a synthetic school.",
+    "grantsStatesAndActions": "STAFF_READ for the selected record. STAFF_MANAGE for editor, deletion, active switch and portrait. ACCESS_CONTROL_MANAGE for invitation actions. Separate profile and permissions tabs.",
+    "repetition": "Full name, role and department appear in both the header and the body.",
+    "inputsAsLabels": "DrawerField boxes style read-only name, email, role and department like inputs.",
+    "fullScreenPopups": "A drawer covers the narrow screen and hosts edit and delete surfaces.",
+    "otherFindings": "Editing the owner or a legacy role must not silently replace the stored descriptive role. Protected account and ownership fields should never be derived from display labels."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use a single labeled profile with inline edit and explicit removal confirmation. Keep tabs distinct, preserve filters, restore server status on failure and protect owner-only properties."
+  },
+  "placement": {
+    "featureAndFiles": "features/staff/staff_profile_page.dart and staff_profile_controller.dart, reusing the editor, common PersonPortrait and AccountInvitations.",
+    "controllerAndScopes": "StaffProfileController is scoped by staff ID. Child scopes own invitations, photos and edits. Keep the original directory mounted behind the routed page.",
+    "rustOperationsAndGrants": "getStaffProfile under STAFF_READ. Use STAFF_MANAGE for profile changes and removal. ACCESS_CONTROL_MANAGE gates invitations and permissions use their own tab and route milestone."
+  },
+  "build": {
+    "implementation": "StaffProfilePage, StaffProfileController and StaffRecords reuse the routed directory scope, shared photos and invitations. Protected roles and inactive state use plain labels. Authorized status edits roll back on failure.",
+    "testResults": "Targeted analysis clean. Seven staff_members_test.dart checks cover scope validation, assignment retry, status rollback, owner protection, denied direct permission route and 200% editing. Playwright on isolated Rust returned 200 for register, edit, deactivate, reactivate and remove. Counts were one register, one profile edit, two status changes and one deletion."
+  },
+  "compare": {
+    "beforeAfter": "See .ci-evidence/staff/R097/svelte-profile.png and svelte-profile-small.png alongside flutter-profile.png, flutter-profile-small.png, flutter-profile-dark.png and flutter-edit-small.png. R101 contains the separate synthetic mutation sequence.",
+    "visualImprovement": "A single name heading and plain role, department and contact facts replace the repeated input boxes. At 360px Edit wraps below the name. The active switch explains its effect, while protected accounts get plain status text.",
+    "impeccable": "Reviewed phone and desktop composition with English light and French dark palettes. Admin spacing keeps the deletion action apart from daily account actions.",
+    "emil": "Reduced motion and short routed transitions preserve the staff filter. The active selection rolls back to its stored value on rejected writes and prevents repeated toggles during a save.",
+    "behaviorAndAccessParity": "Rust verified the staff-only directory and profile commands with a disposable member. The owner and current actor cannot deactivate or remove themselves. Edit preserves existing custom and protected properties. Invitation actions require ACCESS_CONTROL_MANAGE. Detailed permission administration is separately tracked in R100.",
+    "otherSourceActions": "Classes, subject labels, status, role, department, invitation history and portrait are scoped to the selected member. The profile is independent of the permissions editor. Unauthorized permissions URLs display an access denial and never load that data."
+  },
+  "scenarios": {
+    "web.scenario.0048": "Edited the disposable name then reloaded the profile. Verified active, inactive and reactivated states before deleting that fixture.",
+    "web.scenario.0283": "Canonical /school/staff/[id]/profile opened the requested record and its linked-account state.",
+    "web.scenario.0319": "Direct edit-profile query displayed the selected member in the editor. The widget test checked discard and retained q."
+  },
+  "modalActions": {
+    "account-profile": "Shared account entry preserved the staff record path. See R097/flutter-account.png.",
+    "create": "The Staff directory owns the inline creation action and the successful handoff into this profile. The profile variant uses the same editor.",
+    "delete": "Explicit inline confirmation removed a disposable account. The owner and current actor cannot enter this action.",
+    "edit-profile": "The form updates name, identifier, phone, email and descriptive role. It excludes access and ownership fields. See R101/flutter-staff-edited.png."
+  }
+}

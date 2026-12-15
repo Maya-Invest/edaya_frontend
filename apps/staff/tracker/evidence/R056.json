@@ -1,0 +1,46 @@
+{
+  "id": "R056",
+  "url": "/configuration/structure",
+  "contract": "8c8ee973c59ed89d",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b configuration/structure/+page.ts. Opened as the synthetic owner against isolated Rust 14983. See .ci-evidence/staff/R056/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Structure workspace grants apply on the destination. Preserve the complete query, including levelQ=Six and gradeLevel=ci-gl-6, while forwarding to details.",
+    "repetition": "No redirect content. The duplicate selected level and Details labels occur on the R061 destination.",
+    "inputsAsLabels": "No fields are mounted by this loader. R061 handles read-only values.",
+    "fullScreenPopups": "No independent popup. The destination owns any requested modal.",
+    "otherFindings": "Preserve the complete query, including levelQ=Six and gradeLevel=ci-gl-6, while forwarding to details."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Preserve the complete query, including levelQ=Six and gradeLevel=ci-gl-6, while forwarding to details. Route without a second page. Verify direct load, grants, one destination, account profile, canonicalization and Back/reload."
+  },
+  "placement": {
+    "featureAndFiles": "features/grade_levels/grade_level_links.dart plus StaffRouter and grade level link tests. Preserve the complete query, including levelQ=Six and gradeLevel=ci-gl-6, while forwarding to details.",
+    "controllerAndScopes": "StaffRouter owns the redirect. GradeLevelsPage receives the resulting URI. No extra controller or duplicate mounted surface.",
+    "rustOperationsAndGrants": "Revalidate WorkspaceLink.structure admission before navigation. All Rust reads and writes belong to the destination details scope."
+  },
+  "build": {
+    "implementation": "StaffRouter resolves the grant-checked /configuration/structure entry with gradeLevelRedirect, retains its full query and lands on R061. WorkspaceLink.structure is enabled in the sidebar.",
+    "testResults": "Grade-level tests and isolated Rust Chromium owner check. Sidebar entry reached details, explicit deep link kept gradeLevel=ci-gl-6 and levelQ=Six, with account profile on the resolved route."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte 1b96db6b and Flutter owner captures in .ci-evidence/staff/R056/{svelte,flutter}-{desktop,mobile}.png. Destination tested against Rust 14983.",
+    "visualImprovement": "One grade selector, compact facts, a distinct current grading policy, and an accessible in-page editor replace repeated identity labels and a phone-covering popup.",
+    "impeccable": "Checked responsive target layout at 1366px and 360px with Admin controls and restrained hierarchy. Staff Impeccable detect returned [].",
+    "emil": "Redirect introduces no intermediate screen or custom transition. Chromium verified the account overlay opens and dismisses on the resolved page.",
+    "behaviorAndAccessParity": "Grade-level tests and isolated Rust Chromium owner check. Sidebar entry reached details, explicit deep link kept gradeLevel=ci-gl-6 and levelQ=Six, with account profile on the resolved route. The router checks school structure access before redirecting. The target retains its action-specific grants.",
+    "otherSourceActions": "This entry is redirect-only. R061 covers the canonical page, owner CRUD, year calculation, profile access, stale URL handling and narrow screen."
+  },
+  "scenarios": {
+    "web.scenario.0401": "Chromium resolved R056 to R061 with gradeLevel and levelQ intact.",
+    "web.scenario.0406": "Clicked Structure scolaire in the desktop sidebar and reached the selected grade on the details page."
+  },
+  "modalActions": {
+    "account-profile": "Owner opened and dismissed the account profile after the redirect in Chromium.",
+    "create-level": "R056 keeps the modal query. R061 create-level loaded and created a synthetic level against Rust.",
+    "delete-level": "R056 retains the delete intent. R061 protected a class-bearing grade and deleted only a new disposable level.",
+    "edit-level": "R056 retains the edit query. R061 editor updated a new disposable grade.",
+    "level-grading": "Route forwards the alias handled and tested on R061, opening the same grade editor."
+  }
+}

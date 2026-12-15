@@ -1,0 +1,41 @@
+{
+  "id": "R085",
+  "url": "/school/corrections",
+  "contract": "25dc83368dedd172",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte CorrectionsView and service.ts. Empty queue in .ci-evidence/staff/R085/svelte-{desktop,mobile}.png captured by the parent on the isolated Rust school.",
+    "grantsStatesAndActions": "Any GRADE_VALIDATE, ATTENDANCE_VALIDATE, CLASS_LOGBOOK_VALIDATE, DISCIPLINE_VALIDATE, REPORT_CARD_REVIEW_COMMENTS or REPORT_CARD_PUBLISH. Server allowedActions gate decisions. Initial, empty, error, pending, archived, revisions, reissue and retry.",
+    "repetition": "The all-zero heading, eyebrow and empty-state subtitle repeat the queue state. Class is repeated when there are no students.",
+    "inputsAsLabels": "Search, date filters and rejection reason are genuine fields. Differences and request metadata are static text.",
+    "fullScreenPopups": "The full-height drawer can stack a second form modal for four decisions.",
+    "otherFindings": "Next pending must cross pages. The proposal and prior decisions need version-aware diffs, migrated logbook percentages, impact confirmation and a document retry path."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use a single concise heading with a filtered list. Open the decision in an inline review page with a bounded confirmation region, preserving URL filters, back and next. Cover the five workflow types, permission gates, decision payloads and failed writes using fixture transport."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/corrections/corrections_page.dart, corrections_controller.dart, correction_diff.dart and test/corrections_test.dart.",
+    "controllerAndScopes": "CorrectionsController owns URL, reads, paging and decisions in the route scope keyed by workspace. Levit workers and task generations discard stale reads.",
+    "rustOperationsAndGrants": "Rust listTeacherCorrections, getTeacherCorrection, grade and teacher approve/reject/withdraw, publishReportCommentCorrection and retryDocumentIssuance. Guard list by shell rights and actions by detail rights."
+  },
+  "build": {
+    "implementation": "Scoped CorrectionsController plus queue, inline review and correction_diff.dart. Filtered 25-record pages and versioned decisions use generated Rust operations. Server-provided rights gate actions. Corrections share the source-compatible academic period helper and tab preferences with the dashboard.",
+    "testResults": "13 corrections_test.dart tests passed including legacy routing, ranges, paging retry, deduplication, all eight commands, migrated lesson comparisons, wrong-school detail, suppressed decisions, reason validation and a repeated submit. Combined dashboard, attendance, incident and corrections run passed 32 tests."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte and Flutter in .ci-evidence/staff/R085/{svelte,flutter}-{desktop,mobile}.png. Empty queue read from isolated Rust 14983 returned 200. An intercepted synthetic detail response also exercised the populated comparison at 1366 and 360px in flutter-fixture-*.png.",
+    "visualImprovement": "A single heading and specific empty state replace the repeated count and generic card. Workflow and status stay visible. The student request, two alternatives, consequences and decisions share the reading surface with no nested dialogs.",
+    "impeccable": "Reviewed phone filters and comparison screenshots plus 320px 2× text tests. Replaced a long English browser timezone with a UTC offset. Staff-scoped Impeccable changed-file check returned [].",
+    "emil": "Inline decisions preserve context. Admin disclosure handles reduced motion. Pending commands disable repeat taps. The route worker, active school and response IDs guard against stale detail.",
+    "behaviorAndAccessParity": "Rust list accessible to validation, review or publication roles. Detail rights govern decisions. Fixtures covered all five workflow comparisons, historical proposals, migrated percentages, student changes, impact confirmation, rejection text, retry, report reissue and deduped paging. No decisions were issued against real records.",
+    "otherSourceActions": "Search, workflow, status, class, teacher, student, date range, grade/report period, column preferences, next pending across pages, return to prior detail and filtered list, and archived decision metadata."
+  },
+  "scenarios": {
+    "web.scenario.0248": "Direct Chromium entry rendered the queue, controls and empty state. Expanded the filters. Tested deep-linked review, decision rights and next/back against fixture data."
+  },
+  "modalActions": {
+    "account-profile": "Workspace account action remains available. The shared route panel was verified on the dashboard. Correction decisions are inline and never stack a modal."
+  }
+}

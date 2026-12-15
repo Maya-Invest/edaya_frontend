@@ -1,0 +1,39 @@
+{
+  "id": "R052",
+  "url": "/configuration/report-cards",
+  "contract": "9cdb840d4f083a93",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, configuration/report-cards/[[id]]/+page.ts. Synthetic owner on Vite 15174 and Rust 14984. .ci-evidence/staff/R052/svelte-redirect.png shows Cinquième subjects. Direct report-cards entry dropped q and edit-subject.",
+    "grantsStatesAndActions": "Authenticated structure entry with REPORT_CARD_CONFIGURE. The current Svelte loader forwards only the first gradeLevel value when populated. No model query or write. R063 owns the report settings and module tools.",
+    "repetition": "No alias UI. Destination still shows repeated type badges and an empty category chip, addressed in R063.",
+    "inputsAsLabels": "No fields on this link. R063 replaced the preselected grade input in the destination form.",
+    "fullScreenPopups": "No model popup opens on redirect. Only R063 owns follow-up editors.",
+    "otherFindings": "Earlier docs/specs/feature-architecture-spec.md describes Level Details models and inferred model levels. Current source and browser both forward directly to Subjects."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep the grade selection only. Direct report-cards entry dropped q and edit-subject. Verify the same behavior in Flutter, no editor or unexpected mutation, and normal default selection when no grade is present."
+  },
+  "placement": {
+    "featureAndFiles": "features/subject_catalog/subject_compatibility.dart → reportSubjectLink, routed through router/staff_router.dart.",
+    "controllerAndScopes": "Existing StaffRouter owns normalization. R063 scoped controllers handle the selected grade. No model controller or duplicate page.",
+    "rustOperationsAndGrants": "Respect structure and report configuration permissions. Only R063 makes Rust configuration reads. No model lookup or extra mutation."
+  },
+  "build": {
+    "implementation": "StaffRouter applies reportSubjectLink in subject_catalog/subject_compatibility.dart for authorized report links. The list link removed q and edit-subject.",
+    "testResults": "Dart analyze clean, all 13 subject_catalog_test.dart tests passed including first/empty repeated parameters and no write from stale deep links. Chromium on built Flutter with isolated Rust 14984 selected ci-gl-5 with grade, ci-gl-6 without."
+  },
+  "compare": {
+    "beforeAfter": ".ci-evidence/staff/R052/svelte-redirect.png and flutter-redirect.png both show seven Cinquième subjects. flutter-empty.png shows the default grade. The list link removed q and edit-subject.",
+    "visualImprovement": "No standalone view. Destination groups subjects under modules, omits empty badges and promotes Add subject and Report card.",
+    "impeccable": "Reviewed grade emphasis, headings, search labels, sparse row details and unobstructed actions against Svelte. Responsive and enlarged text checks on R063.",
+    "emil": "Direct router redirect with no interim animation or overlay. Destination supports existing R063 keyboard and reduced motion behavior.",
+    "behaviorAndAccessParity": "Requires structure and report grants, then R063 validates grade scope. The browser reached Subjects with one gradeLevel parameter and no command, stale editor or model read.",
+    "otherSourceActions": "Checked first empty and repeated parameters. The source has no other UI or mutation."
+  },
+  "scenarios": {},
+  "modalActions": {
+    "account-profile": "Alias drops modal and profile state, then S001 owns fresh account actions."
+  }
+}

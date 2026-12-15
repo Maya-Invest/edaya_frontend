@@ -1,0 +1,51 @@
+{
+  "id": "R089",
+  "url": "/school/family-feedback/[id]/audience",
+  "contract": "314336a1a1e4ecae",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Audience · R089/svelte-mobile shows a 35-target projection beside zero opened targets without explaining the difference.",
+    "grantsStatesAndActions": "Preview by campaign ID, preserve snapshot names and progress, require campaign access.",
+    "repetition": "Eligible student count appears three times.",
+    "inputsAsLabels": "Summary tiles mimic input borders.",
+    "fullScreenPopups": "Audience inherits the mobile drawer.",
+    "otherFindings": "R089/svelte-mobile shows a 35-target projection beside zero opened targets without explaining the difference."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Distinguish projected audience and snapshot progress. Wrap class, subject and teacher, show warnings and blockers once and offer retry."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/family_feedback and campaigns_page.dart",
+    "controllerAndScopes": "AudienceController within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Preview by campaign ID, preserve snapshot names and progress, require campaign access."
+  },
+  "build": {
+    "implementation": "AudienceController fetches a fresh forecast and lists assignment snapshots with recorded counts separately.",
+    "testResults": "Focused Flutter suite passed, family_feedback_test.dart and workspace_navigation_test.dart. 21/21 passed. Chromium on the isolated 14982 Rust fixture. Reviewed 360px and desktop snapshots in .ci-evidence/staff/R089."
+  },
+  "compare": {
+    "beforeAfter": "R089/svelte-mobile, Flutter draft with 35 planned targets, and Flutter open coverage for one class, six students, seven assignments.",
+    "visualImprovement": "A single forecast shows the eligible total once. Recorded assignments have a separate heading and preserve long subject names.",
+    "impeccable": "Inspected 360px and desktop. Labels, count, response progress and names wrap as units, no repeated statistic panels.",
+    "emil": "Tab selection loads preview for the current campaign. Retry is explicit. No modal layer on the assignment list.",
+    "behaviorAndAccessParity": "Verified 30 eligible learners and 210 expected responses in the draft, then a seven-target frozen set with 42 possible responses and 0/6 on each assignment.",
+    "otherSourceActions": "Warnings list unassigned subject and class. Blocker codes remain visible and the captured audience stays independent of roster changes."
+  },
+  "scenarios": {
+    "web.scenario.0081": "Compared projected draft and opened snapshots against Rust. Six eligible learners and seven targets yielded 42 response slots.",
+    "web.scenario.0253": "Direct audience and tab navigation retained campaign ID and repeated query values."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, never a campaign command.",
+    "edit": "R092 direct edit loaded campaign fields and updated the title while preserving local times.",
+    "create": "R087 fresh creation opens Setup. ?modal=create remains a new, separate draft.",
+    "schedule": "R092 date check and inline confirmation. Scheduled on Rust 200.",
+    "open": "R092 unconfirmed intent makes no write. Explicit activation returned 200 and created 7 targets.",
+    "close": "R090 explicit closure froze the snapshot and enabled publication.",
+    "cancel": "Scheduled draft cancelled on confirmation. Archive became available.",
+    "theme": "R090 scoped editor confirmed Mathematics as selected and saved themes on Rust 200. Disabled for nonmoderators.",
+    "publish": "R091 requires a closed unpurged campaign, publish permission and confirmation.",
+    "archive": "R091 archive validated against the cancelled campaign. Removed lifecycle actions after success."
+  }
+}

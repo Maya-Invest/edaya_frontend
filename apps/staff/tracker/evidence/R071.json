@@ -1,0 +1,45 @@
+{
+  "id": "R071",
+  "url": "/configuration/tools/teacher-assignments",
+  "contract": "fc1aa63c139ea39a",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "TeacherAssignmentsHubView, TeacherAssignmentHubFormModal, teacher-assignments-hub-data and teacher-assignments-page. Local Svelte .ci-evidence/staff/R071/svelte-list.png, svelte-form.png and svelte-alias.png.",
+    "grantsStatesAndActions": "Search active yearly appointments by teacher, class or subject, filters, teacher link and return to Tools. STAFF_MANAGE for class and multi-subject assignment creation and removal. Rust additionally requires school ACCESS_CONTROL_MANAGE.",
+    "repetition": "The same teacher name and assignment type occupy repeating rows. The subject view includes the type even when obvious.",
+    "inputsAsLabels": "The controls are genuine filters and editing fields. Rows use text.",
+    "fullScreenPopups": "The form dialog adds a second viewport and covers context. A row delete triggers immediately without confirmation.",
+    "otherFindings": "Partial multi-subject writes risk duplication. The primary action collapses into an overflow menu at desktop width."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Group by teacher with a single link. Keep class and teacher filters, URL-backed search, active appointments, visible primary action and inline editor with stable per-subject IDs. Ask for a specific removal confirmation."
+  },
+  "placement": {
+    "featureAndFiles": "features/teachers/hub/teacher_assignment_hub_page.dart and controller. Reuse the yearly assignment loader and editor from R115.",
+    "controllerAndScopes": "Levit TeacherAssignmentHubController owns grouped data, URL filters, active teacher choice and selection. Nested AssignmentEditorController owns draft and progress.",
+    "rustOperationsAndGrants": "STAFF_READ teachers and active assignments, class and subject lists limited to accessible scope. STAFF_MANAGE and school ACCESS_CONTROL_MANAGE for assignTeacher and removeTeacherAssignment."
+  },
+  "build": {
+    "implementation": "features/teachers/hub with scope-owned results and filters. Shared AssignmentsList, TeacherFormHost and AssignmentEditorController support teacher-specific and school-wide context.",
+    "testResults": "21 teacher tests passed, including authorized hub creation, 320px and 200% type, teacher and year restrictions, active-only records, filtered searches, targeted removal and legacy URL handling. Browser verified two subject creations and direct alias. Verified matching search, teacher profile link and two reflected subjects. Removed both test assignments. Commands returned 200 and the live list refreshed without browser exceptions."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R071/svelte-list.png, svelte-alias.png and svelte-form.png against flutter-saved.png, flutter-alias.png, flutter-subjects.png, flutter-remove.png and flutter-small.png.",
+    "visualImprovement": "One teacher link groups assignments and subject names are shown without repeated type labels. The primary action stays visible. Filtered rows suppress the selected teacher and class names in favor of a profile link and distinct subjects.",
+    "impeccable": "Reviewed 1280px and 360px search, stacked filter controls, subject choice and protected removal. The first phone comparison exposed repeated filter values and led to a final label adjustment.",
+    "emil": "Confirmed typed filtering, inline selection, teacher handoff, immediate list refresh and named removal feedback.",
+    "behaviorAndAccessParity": "Tools shell and STAFF_READ, current year only and separate management grants. Tests cover direct filters, stale IDs, duplicates and partial multi-write recovery. Confirmed both appointments in the teacher perspective.",
+    "otherSourceActions": "Back to Tools retains the source target /configuration/tools for R069. The teacher link resolves the profile and its own assignment list."
+  },
+  "scenarios": {
+    "web.scenario.0178": "Filtered by subject and verified class and teacher selections restored from the URL.",
+    "web.scenario.0179": "Two current subjects saved on the disposable owner school, verified in teacher detail and then removed.",
+    "web.scenario.0397": "Opened canonical collection directly, including a clean empty state.",
+    "web.scenario.0399": "Direct create opens the shared assignment editor. Tested a valid and a rejected teacher choice."
+  },
+  "modalActions": {
+    "account-profile": "The inherited account panel opened at 360px over the canonical hub. Alias removes unsupported modal fields.",
+    "create": "Direct query and visible Add open the same inline editor. Live keyboard class and teacher selection plus multiple subjects verified."
+  }
+}

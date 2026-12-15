@@ -1,0 +1,49 @@
+{
+  "id": "R065",
+  "url": "/configuration/structure/subjects/[id]/logbook",
+  "contract": "a16b26d0d469e950",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, subjects/[[id]]/(tabs)/logbook, subjects-queries.ts and detail-navigation.ts. Synthetic owner in Chromium at Svelte 15174 with Rust 14984. See .ci-evidence/staff/R065/svelte-redirect.png.",
+    "grantsStatesAndActions": "After validating a subject in the current school/year, catalog logbook goes to progression with filters, dropping tab, modal and task state. The Rust Subject gradeLevelId is required. The upstream configuration loader also rejects subjects not in a grade and always supplies empty logEntries. Class teaching logbooks are separate routes.",
+    "repetition": "No independent title or data on the forwarding route. Destination review in R063 and R066.",
+    "inputsAsLabels": "No controls belong to the redirect itself.",
+    "fullScreenPopups": "R063 and R066 replace destination overlays with inline editors. The redirect itself adds no popup.",
+    "otherFindings": "The source shows an intermediate drawer while it redirects. Do not invent class logbook records or pass invalid identities into progression."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "After validating a subject in the current school/year, catalog logbook goes to progression with filters, dropping tab, modal and task state. The Rust Subject gradeLevelId is required. The upstream configuration loader also rejects subjects not in a grade and always supplies empty logEntries. Class teaching logbooks are separate routes. Replace the address without a second history entry. Confirm the final state via URL and rendered content."
+  },
+  "placement": {
+    "featureAndFiles": "features/subject_catalog/subject_compatibility.dart in the existing SubjectCatalogPage and AppShellPage.",
+    "controllerAndScopes": "Levit scope keyed by workspace and incoming address. Ignore late results and replace only the current alias.",
+    "rustOperationsAndGrants": "Bound Rust subjects.get, school, year, level, structure and program grants. No writes."
+  },
+  "build": {
+    "implementation": "features/subject_catalog/subject_link_controller.dart validates subject id, active school/year and grade before replacing the logbook address with progression. progressionLink removes modal, tab and task keys.",
+    "testResults": "11/11 subject_catalog_test.dart tests passed. Formatting and Dart analysis clean. Chromium owner with local Rust 14984. Cold /logbook?q=Fran&tab=logbook&task=a&modal=delete&taskTarget=b resolved to /progression?q=Fran and the correct grade. No write, prompt or unavailable class data."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R065/svelte-redirect.png and flutter-redirect.png. Alias has no separate visual surface.",
+    "visualImprovement": "R066 presents the same four chapters inline with no duplicate preview or nested drawer.",
+    "impeccable": "Reviewed destination alignment, read-only metadata, action hierarchy and search context in Chromium. R063/R066 cover compact mobile and dark treatment.",
+    "emil": "No intermediate animation or confirmation required. Address replacement avoids an extra alias page. Alias tests record no writes.",
+    "behaviorAndAccessParity": "Cold /logbook?q=Fran&tab=logbook&task=a&modal=delete&taskTarget=b resolved to /progression?q=Fran and the correct grade. No write, prompt or unavailable class data.",
+    "otherSourceActions": "No eligible non-catalog record in this configuration flow. Rust domain/academics/teaching.rs Subject requires a grade. Svelte subjects-queries.ts rejects missing grades and level-subjects-data.ts returns empty logEntries. Class logbooks belong to teaching."
+  },
+  "scenarios": {
+    "web.scenario.0160": "The selected catalog subject normalized to its own /progression URL, retaining q and resolved grade.",
+    "web.scenario.0209": "Direct navigation displayed French with four chapters. flutter-redirect.png."
+  },
+  "modalActions": {
+    "account-profile": "Catalog logbook clears overlay and task keys before progression. See R066 for account-profile.",
+    "create-level": "Catalog logbook clears overlay and task keys before progression. See R066 for create-level.",
+    "create-subject": "Catalog logbook clears overlay and task keys before progression. See R066 for create-subject.",
+    "delete": "Catalog logbook clears overlay and task keys before progression. See R066 for delete.",
+    "delete-level": "Catalog logbook clears overlay and task keys before progression. See R066 for delete-level.",
+    "edit-level": "Catalog logbook clears overlay and task keys before progression. See R066 for edit-level.",
+    "edit-subject": "Catalog logbook clears overlay and task keys before progression. See R066 for edit-subject.",
+    "level-grading": "Catalog logbook clears overlay and task keys before progression. See R066 for level-grading."
+  }
+}

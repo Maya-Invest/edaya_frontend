@@ -1,0 +1,52 @@
+{
+  "id": "R008",
+  "url": "/classes/[classId]/evaluations/[id]/details",
+  "contract": "196f69051931dd4c",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Assessment details · R008/svelte-mobile has a seven-line subject with unused blank space. Check header, details tab and modal handlers.",
+    "grantsStatesAndActions": "Check both old and new subject grants. Refetch editor context for stale metadata, preserve linked lesson, attachments and explicit clears.",
+    "repetition": "The deadline in the header repeats in the dates section.",
+    "inputsAsLabels": "Assigned and due dates have text-entry borders.",
+    "fullScreenPopups": "Full mobile drawer plus a nested file or edit modal.",
+    "otherFindings": "R008/svelte-mobile has a seven-line subject with unused blank space. Check header, details tab and modal handlers."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Separate heading from wrapped actions. Use plain metadata, attachment rows, inline edit, attach and delete confirmation."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/assessments and assessments_page.dart",
+    "controllerAndScopes": "AssessmentDetailController and scoped editor within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Check both old and new subject grants. Refetch editor context for stale metadata, preserve linked lesson, attachments and explicit clears."
+  },
+  "build": {
+    "implementation": "lib/features/assessments/assessment_detail.dart, assessment_detail_controller.dart and shared assessment editor",
+    "testResults": "Focused Flutter suite passed, assessments_test.dart and workspace_navigation_test.dart. 26 passed. Browser check on a Rust-backed record at 360 and 1280 px."
+  },
+  "compare": {
+    "beforeAfter": "Compared R008/svelte-mobile.png to R008/flutter-mobile.png and the desktop views for the same biology homework.",
+    "visualImprovement": "Full title spans two lines with subject and period below. Assigned date and deadline are distinct text, each shown once.",
+    "impeccable": "Verified the reading order and wrap at 360 px, with bounded actions above the detail tabs.",
+    "emil": "Tab changes keep the assessment title. File edits stay in the workspace and deletion requires confirmation.",
+    "behaviorAndAccessParity": "Attachment-only edits retain original timestamps and file references. Stale edits stop before writing. Locked and restricted sheets refuse direct entry.",
+    "otherSourceActions": "Complete, remove, edit and attach tested with synthetic commands. Rust returned term 3 homework from the legacy address."
+  },
+  "scenarios": {
+    "web.scenario.0113": "Verified the description, assigned and due dates, max 20, coefficient 1, subject and term in Chromium.",
+    "web.scenario.0222": "Legacy deep link reached the canonical Details address and the Grading tab opened for the same assessment."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, retaining active class context.",
+    "attach": "Attachment metadata edit preserves exact source timestamps in assessments_test.dart.",
+    "edit": "R008 scoped edit reloads metadata and refuses changed records.",
+    "delete": "R008 requires explicit confirmation and an unchanged record before removal.",
+    "grade-entry": "R009 matches the task to the assessment or single pupil. Keyboard next, partial retry and revision conflicts covered.",
+    "correct-mark": "R009 selects one result by ID, checks eligibility and requires a reason.",
+    "request-correction": "R009 sends only changed rows with both revisions.",
+    "approve-correction": "R009 requires the allowed action and current correction version.",
+    "reject-correction": "R009 requires a reason and expected version.",
+    "withdraw-correction": "R009 validates withdrawal separately from approval.",
+    "submit-marks": "R009 explicit confirmation sends the two revisions and a stable request ID."
+  }
+}

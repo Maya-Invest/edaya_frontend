@@ -1,0 +1,53 @@
+{
+  "id": "R066",
+  "url": "/configuration/structure/subjects/[id]/progression",
+  "contract": "f8c4c80d633a0244",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, subjects/[[id]]/{+layout,components/SubjectDetailHeader}, progression/SubjectProgressionTab, SubjectFormModal, SubjectMatterFormModal and mutations. Direct synthetic owner on Svelte 15174 + Rust 14984. See .ci-evidence/staff/R066/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Resolve grade from subject id for active school/year. ACADEMIC_PROGRAM_READ or MANAGE inspects ordered chapters. Manage adds, edits and deletes chapters and edits or removes the catalog subject. Report configuration grant controls module choice. Preserve workload and class participation revisions.",
+    "repetition": "The header repeats a summary of the chapters immediately before the full list, as well as a blank avatar and an empty category marker.",
+    "inputsAsLabels": "No disabled input used as a label on the drawer. Edit controls can appear disabled under insufficient grants.",
+    "fullScreenPopups": "The drawer fills the phone. Editing opens a second modal over it. Edit and delete buttons squeeze the title and description into a narrow column.",
+    "otherFindings": "Stale chapter targets need validation. Missing catalog subjects must not fall through to the first level. Chapter and subject removal have distinct outcomes."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show subject metadata once, followed by ordered chapter titles and descriptions. Use responsive inline forms, separate confirmation and compact actions. Resolve stale ids, enforce grants and handle dependent records or stale revisions. Keep return filters, grade context and dirty state."
+  },
+  "placement": {
+    "featureAndFiles": "Reuse features/subject_catalog/ with a route-specific progression view, chapter editor and common subject editor.",
+    "controllerAndScopes": "Resolve the selected subject before shared grade navigation. Level controller reads progression, scoped Levit child owns each editor and validation. StaffRouter owns modal and target.",
+    "rustOperationsAndGrants": "Bound subjects.get, getReportConfiguration, subjectMatters.listAll, configureSubjectMatter, removeSubjectMatter, classSubjects.listAll, updateSubject and removeSubject. Capture participation revisions, report revision and workload. Confirm selected grade, school, year, grant and target before writes."
+  },
+  "build": {
+    "implementation": "features/subject_catalog/subject_link_controller.dart resolves direct subject links first, then GradeLevelsPage and SubjectCatalogController provide the context for subject_progression.dart and subject_editor.dart. Rust requires a school-wide ACADEMIC_PROGRAM_MANAGE grant for chapter commands. Subject edits use grade rights, offering revisions and report membership revisions.",
+    "testResults": "Nine tests in subject_catalog_test.dart passed, including alias, direct chapter deep link with incorrect grade and repeated query, numeric validation, protected read-only links, participation revisions and min/max workload settings. Chromium on Rust 14984 confirmed chapter CRUD and reloads, subject workload and participation changes, deletion conflict on linked data, successful unused optional subject deletion, retained search and shared grade actions. Mobile review prompted a more compact back control."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R066/svelte-{desktop,mobile}.png and flutter-{desktop,mobile,dark,chapter}.png. Same synthetic French subject, four ordered chapters, owner at 1320×940 and 375×850.",
+    "visualImprovement": "The chapter list uses the available width and a compact action menu. On phones a description now fits into one or two lines instead of a sliver beside Edit and Delete. One header includes category, type, coefficient and workload. No repeated chapter previews or blank avatar.",
+    "impeccable": "Reviewed light and dark Admin styling, 375 px and desktop renders and 320 px at 200% text. Clear section hierarchy and plain descriptive text. A compact Back control keeps the subject actions together on phones.",
+    "emil": "Reduced-motion Chromium with direct and repeated navigation. No drawer transitions or nested overlays. Confirmation is inline and no writes are made until Save or Delete. Escape restores the underlying route.",
+    "behaviorAndAccessParity": "Subject and chapter changes hit Rust 14984, including 409 protection for an in-use subject, removing a new optional subject and reloading edited workload. Tests cover missing grants, stale chapter targets, scale-independent numeric checks, repeated queries and class revisions.",
+    "otherSourceActions": "Verified canonical grade selection over a stale incoming grade, account profile return, catalog search restoration after deletion, shared grade actions and missing category handling."
+  },
+  "scenarios": {
+    "web.scenario.0159": "Created Synthetic chapter with weight 1.5, 2 hours and notes. Edited its name, reloaded, confirmed removal and verified absence on a second reload. See flutter-{created,confirm}.png.",
+    "web.scenario.0210": "Owner opened the progression URL and viewed French chapters. Read-only users and invalid targets cannot open a destructive editor in tests.",
+    "web.scenario.0354": "Direct ?modal=add-chapter opened the inline blank form at the resolved level. See flutter-chapter.png and the persisted CRUD check."
+  },
+  "modalActions": {
+    "account-profile": "Opened the bare subject URL with modal=account-profile. Profile appeared and Escape restored Add chapter in dark mode.",
+    "create-level": "Verified the shared blank grade form from the record URL with q retained.",
+    "create-subject": "Verified the shared name/category form directly from the selected subject URL.",
+    "delete": "Opened a confirmation only, with no immediate write. Removing Orchestra II returned 409 for dependencies. A new optional subject could be removed and stayed absent on reload.",
+    "delete-level": "Grade action redirected to details. The level with classes exposed a warning and Back.",
+    "edit-level": "The selected grade opened in details with q intact and its existing name, cycle, order and scale.",
+    "edit-subject": "Opened the edit form via the row menu. Saved name, optional status and 3 periods per week with spans 1–2. Rust returned 200. See flutter-{edit,edited}.png.",
+    "level-grading": "Redirected to details with edit-level and preserved search. Confirmed scale selection.",
+    "add-chapter": "Form opened via button and cold URL. Verified order defaults, validation and successful save.",
+    "edit-chapter": "Row menu opened the target. Renamed on Rust and re-read after reload.",
+    "delete-chapter": "Confirmed from row menu. remove-subject-matter returned 200 and list no longer contained the entry."
+  }
+}

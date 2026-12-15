@@ -1,0 +1,47 @@
+{
+  "id": "R079",
+  "url": "/finance/fees/[feeId]",
+  "contract": "c8850204ad085a3b",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, finance/fees/[feeId]/+page.svelte, FeeDetail, FeeAutoBilling, FeeFormModal, and billing/components/AssignFeeFormModal. .ci-evidence/staff/R079/svelte-detail.png shows Cantine under synthetic owner with Vite 15174 and Rust 14984.",
+    "grantsStatesAndActions": "R078 catalog gates and manage actions. PAYMENT_READ grants fee totals and billing links. PAYMENT_RECORD assigns to one pupil or batch of up to 100 on active fees. Optional amount override and due date. Automation options authorize failed run retries, retain label lookups, run counts and timestamps. Missing or wrong-year ID is unavailable.",
+    "repetition": "Amount appears twice, same category and name appear together and a single Overview tab adds no alternative view. Empty notes use a dash.",
+    "inputsAsLabels": "Fixed fee selection is immutable in assignment. Use the named fee and price as text.",
+    "fullScreenPopups": "Full height drawer opens nested editing and confirmation dialogs. Reserve space for record detail and each editor as routes.",
+    "otherFindings": "Archived fees are offered edit by Svelte but refused by Rust. No broadening the scope of automatic rules if option loading fails."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show one summary, no empty notes or redundant tab, editable routes in context, explicit activation required before edit. Offer one or batch assignment and automatic retry only with matching grants and valid state. Verify one transaction for repeated attempts."
+  },
+  "placement": {
+    "featureAndFiles": "features/fees/fees_page.dart, fees_controller.dart and fees_service.dart with detail, scoped automation runs and shared assignment form.",
+    "controllerAndScopes": "Workspace-owned FeesController selects only an in-year record. Child scope keyed to record owns run reads. Action form owns request id, validated fields, dirty guard and task disposal.",
+    "rustOperationsAndGrants": "catalog-services with academicYearId, get-fee-finance-overview under PAYMENT_READ. get-auto-billing-options, get-fee-auto-billing and retry-auto-billing. Matching PAYMENT_RECORD and active status for enroll-student-in-service and enroll-students-in-service. Preserve request IDs on retry."
+  },
+  "build": {
+    "implementation": "features/fees/fee_detail.dart, fee_runs_controller.dart, fee_assignment controller and view, shared fees_service.dart. Grouped fee values, schedule and historical terms. Scoped Levit forms for manual assignments and run retries, one ID per request and a three-second progress check scoped to the active fee.",
+    "testResults": "All 12 fees_test.dart checks passed, including a 100-pupil ceiling, hidden selections, scoped single and batch, unchanged IDs on lost responses, retry denial and stale navigation. Chromium with fresh Rust 14984 assigned two singles with 16000 XOF override and one batch of two at 14100, confirming four pupils and 60200 XOF total. A separate grade-targeted rule completed with 6 created, 24 skipped. Rust SQLite automatic-billing rollback and retry test passed."
+  },
+  "compare": {
+    "beforeAfter": ".ci-evidence/staff/R079/svelte-detail.png vs flutter-detail.png, same 18000 XOF fee with 162000 billed, 90000 applied and 72000 outstanding. flutter-{fr-dark,fr-mobile,single,batch,auto-criteria,auto-result}.png capture other states.",
+    "visualImprovement": "A dedicated page shows price once. No empty description, one-tab navigation or nested sheets. The assignment form states the chosen fee and amount as ordinary text and keeps filtered selections visible.",
+    "impeccable": "Reviewed French narrow layout with two-column totals and legible installment dates, light desktop and dark detail. Primary assignment and remaining debt are distinct. Named controls fold at 320px with text scaled to 200%.",
+    "emil": "No animation or intermediate overlay. Clear keyboard focus and bounded discard dialog, stable independent overview updates when run counts change.",
+    "behaviorAndAccessParity": "Rust validates school/year, targeted grade and status, retry permission, pupil payment scope and active status. Single assignments navigated to the matching charge id. Batch navigated to billing filtered by fee. R074/R075 own destination content.",
+    "otherSourceActions": "Tested a dated override, exclusion of an already billed pupil on return, class-filtered batch, automatic selection with no placement statuses and no duplicate billing. Failed run path covered by a widget transport fixture plus real Rust SQLite rollback and recovery."
+  },
+  "scenarios": {
+    "web.finance.restructure.3": "Direct /finance/fees/ci-cat-meals rendered the Cantine overview, allowed actions and one pupil. flutter-detail.png.",
+    "web.finance.restructure.8": "?modal=assign-fee opened inline selection with named fee and class filter. A one-pupil override and two-pupil assignment succeeded against the local worker."
+  },
+  "modalActions": {
+    "account-profile": "Shared S001 header owns account actions. The assignment controller uses the shared unsaved-change guard.",
+    "activate": "R078 Rust browser check confirmed reactivation, then Assign fee returned.",
+    "archive": "Confirmed archiving retained the fee and removed assignment and editing.",
+    "assign-fee": "Single and class-filtered batch succeeded, disabled grants and archived fee deep links denied in fees_test.dart.",
+    "edit": "R078 browser saved new price and short name without changing existing terms.",
+    "retry-billing": "Confirmation gates on a failed run owned by the fee. fees_test.dart checks retry after a lost reply reused its request id and denied options did not submit. Rust billing::finance_automatic_billing_recovers_and_skips_duplicate_candidates confirmed a single charge."
+  }
+}

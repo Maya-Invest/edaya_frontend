@@ -1,4 +1,4 @@
-EDAYA mobile uses Levit 0.1.1.
+EDAYA mobile uses Levit 0.2.0.
 
 Initialize with LevitFlutter.ensureInitialized() before runApp. Reactive
 auto-linking is enabled by default. Import levit_flutter.dart for the kit,
@@ -21,3 +21,6 @@ Mark private data isSensitive at construction, including derived values.
 Use own for resources created lazily, subscriptions and Flutter notifiers.
 Provide an explicit disposer for other resources. Delegate lifecycle hooks
 and await asynchronous cleanup. Use LevitTestScope with awaited teardown.
+
+Levit 0.2.0 observes wrappers by identity. Keep each stream wrapper in
+one late final field initialized with lxStream. Never rebuild it in buildView.

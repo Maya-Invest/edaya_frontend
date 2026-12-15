@@ -1,0 +1,41 @@
+{
+  "id": "R040D",
+  "url": "/configuration/notification-log/[id]",
+  "contract": "6f0fa913d0a36ae9",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b NotificationDeliveryDetail, notification-log-paths and page state, .ci-evidence/staff/R040D/svelte-{desktop,mobile}.png. Compared the first delivery request to the same owner's literal ID request on Rust 14985.",
+    "grantsStatesAndActions": "Independent inspection, masked contact policy, summaries, snapshot, channel confirmations, attempts, provider receipts, technical details. Handle denied, not found, retry and return. No send or resend.",
+    "repetition": "Header repeats channel badges from the detailed trail. Email, push and SMS can contain identical text.",
+    "inputsAsLabels": "Read-only facts are text. Use grouped selectable content and no forms.",
+    "fullScreenPopups": "At 360px the drawer covers the viewport including list controls. Replace it with a detail route with a visible return even on failure.",
+    "otherFindings": "Svelte posted 164 characters for the 174-character ID with escaped delimiters. Same owner and same endpoint returned 403 for the altered ID and 200 for the original."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Encode exactly once when building the URL and read the segment once on entry. Test a real ID on click and reload. Distinguish accepted from delivered, group identical content, respect masked fields, keep long identifiers readable and verify empty, expired and failed states."
+  },
+  "placement": {
+    "featureAndFiles": "features/notification_log delivery inspection alongside list. Reuse grouped design pack facts, localized school events and shared read states.",
+    "controllerAndScopes": "A delivery-scoped ReadController loads on ID change. Keep list state alive, close on Escape and restore list position. Check returned school and exact ID.",
+    "rustOperationsAndGrants": "getNotificationDeliveryInspection with deliveryId. Require school NOTIFICATION_LOG_READ and preserve Rust contactsMasked decisions. No client lookup of redacted data."
+  },
+  "build": {
+    "implementation": "Scoped DeliveryController and DeliveryPageView. The browser history adapter preserves escaped path segments. Shared message_text renders inert HTML, grouped with equivalent plain channel text. Technical IDs and WhatsApp values are disclosures.",
+    "testResults": "19 focused checks passed, including masked provider address, rejected identity mismatch, summary-only, receipt, double text size and opaque IDs. Rust 14985 click and reload both 200. Rust 14982 full trail and summary both 200."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte full-width denied screen with .ci-evidence/staff/R040D/flutter-{desktop,mobile,technical,receipt,summary}.png and R040/flutter-{detail-dark,denied-dark}.png.",
+    "visualImprovement": "The original 174-character delivery identifier now resolves. A visible return action stays in the shell on success and failure. A shared email and push body appears once without markup. Long technical fields and nine WhatsApp values stay folded until needed.",
+    "impeccable": "Reviewed English and French light and dark renders on desktop and phone, with plain facts, distinct outcome text, compact metadata and clear section hierarchy. No disabled fact inputs or covering dialog.",
+    "emil": "Tested Escape, explicit return, profile dismissal, reload and opening technical fields. Returning kept the loaded pages and duplicate URL parameters.",
+    "behaviorAndAccessParity": "Real full record preserves provider acceptance and independent delivery receipt. Also checked no-channel and aged-out summary responses, redacted contact fixture, invalid delivery returning 403 and account overlay. No dispatch controls.",
+    "otherSourceActions": "Used original Rust IDs including literal percent escapes. Browser location retained the encoded segment after reload. Scoped controller rejects mismatched response IDs."
+  },
+  "scenarios": {
+    "web.configuration.notification-log.record": "Opened the previously failing attendance row, expanded technical details, reloaded and inspected a full email trail and retained summary on the separate Rust fixture."
+  },
+  "modalActions": {
+    "account-profile": "My profile opened above the inspected delivery and dismissed without altering its recipient filter or either ref query value."
+  }
+}

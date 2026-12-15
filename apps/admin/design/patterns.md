@@ -2,6 +2,8 @@
 
 ## Start with the task
 
+Choose the surface in the [app shell](../../../docs/specs/app-shell-spec.md) before selecting controls. Keep an ordinary row command in its menu. Use inspection for additional facts and related data. Distinguish a single-save editor from a resumable task.
+
 Write one sentence naming the actor, the scope, the decision and the evidence of success. For example, an operator checking a school’s onboarding needs the organization, school name, access and onboarding result together before opening its record. Choose a recipe below. Match an existing route before creating a new layout.
 
 - Name the route, its stable identity key, grants, data owner, translated title and primary task.
@@ -24,7 +26,7 @@ Use DeskSearch for explicit submission and identify the entity in the label. Key
 
 Use AdminGrid for comparable rows. Align the identity heading and record count to the leading edge of the group, including its avatar when present. Align other text headings with their values. Put the human identity first, disambiguation below it and right-align numeric measures. Give Requests and Failures independent sort controls. Use typed sort keys and a deterministic identity for tie breaking. Freeze the identity and reserve 128 for actions when present. Omit the column for collections known to be entirely read-only. Keep it for mixed permissions and unknown future batches. Use the same record object for View and its menu after sorting. Identify sorting of partial results. Keep status labels separate from commands.
 
-Calculate layout from the actual box. A 951 window with a 240 sidebar and two 24 insets leaves 663. Five columns need at least 660. Also check the sum of the [content minima](contracts.md#table-sizing-and-sorting). The six-column Integrations view needs at least 792 and must become labelled records here. At 200% text always use records. Keep names, labels, selection and commands together. Never require horizontal scrolling to discover the only action. Test column changes, long text, removal of the last record and zero results.
+Declare column roles on the directory once. Use DeskGridLayout.fits for the compact switch, DeskDataGrid.directory for the sortable table and DeskGridSummary for both counts. Calculate layout from the actual box. A 951 window with a 240 sidebar and two 24 insets leaves 663. Five columns need at least 660. Also check the sum of the [content minima](contracts.md#table-sizing-and-sorting). The six-column Integrations view needs at least 792 and must become labelled records here. At 200% text always use records. Keep names, labels, selection and commands together. Never require horizontal scrolling to discover the only action. Test column changes, long text, removal of the last record and zero results.
 
 Use [infinite loading](contracts.md#infinite-loading) on every collection. Follow the supplied continuation automatically. Keep rows and focus during append and retry. Preserve the scroll anchor on return from inspection. Prevent requests after exhaustion. Keep the same loading behavior in compact records.
 

@@ -1,0 +1,6 @@
+{
+  "id": "J10",
+  "contract": "7e4130338c34cc4f",
+  "confirmed": true,
+  "result": "grading_journey_test.dart passed in the 33-test focused run. One in-memory pupil across the real Flutter routes. Submitted a mark of 9, proposed 13 and accepted the same correction version in the grades queue. Both grade histories showed 13. Generated, wrote a homeroom comment, reviewed and published the exact three revisions, requested the published PDF, and regenerated for a changed grade. The original published fields stayed unchanged at 13 while Review draft displayed 14. No writes to a seeded class. Five separate SQLite marks tests passed for persisted recalculation, conflicts, rollback and idempotent publication. Rust-backed Chromium reads for R009, R011, R012, R111 and R022 confirmed grade and report states."
+}

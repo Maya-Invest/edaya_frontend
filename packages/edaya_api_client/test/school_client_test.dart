@@ -19,6 +19,17 @@ class RecordingTransport implements Transport {
 }
 
 void main() {
+  test('entity IDs remain a single opaque path segment', () async {
+    const id = 'notice:staff%3A0/a?x=1#à';
+    final transport = RecordingTransport([
+      {'id': id},
+    ]);
+    await createSchoolClient(transport).messageDeliveries.get(id);
+    final url = Uri.parse(transport.requests.single['path'] as String);
+    expect(url.pathSegments, ['core', 'entities', 'message-deliveries', id]);
+    expect(url.hasQuery || url.hasFragment, isFalse);
+  });
+
   for (final pageSize in [50, 500]) {
     test('loads ${pageSize + 1} rows through both consumer pages', () async {
       final first = List.generate(
@@ -245,7 +256,8 @@ void main() {
               'academicYearId': 'year',
               'scopes': [
                 {
-                  'kind': 'subject', 'gradeLevelId': 'grade',
+                  'kind': 'subject',
+                  'gradeLevelId': 'grade',
                   'classGroupId': 'cg-1',
                   'subjectId': 'cs-1',
                 },
@@ -258,8 +270,7 @@ void main() {
       expect(grants.kind, 'teacher');
       expect(grants.grants.single.permission, 'ATTENDANCE_RECORD');
       expect(grants.grants.single.source, GrantSource.relationship);
-      final scope =
-          grants.grants.single.scopes.single as SubjectGrantScope;
+      final scope = grants.grants.single.scopes.single as SubjectGrantScope;
       expect(scope.classGroupId, 'cg-1');
       expect(scope.subjectId, 'cs-1');
       expect(grants.toJson().containsKey('scope'), isFalse);

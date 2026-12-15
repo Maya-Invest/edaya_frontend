@@ -1,0 +1,54 @@
+{
+  "id": "R083D",
+  "url": "/school/announcements/[id]",
+  "contract": "7263fa73a1758344",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b school/announcements [[id]] detail, drawer, recipient picker and route action dialogs. Draft ann-mxot3wvh on disposable Rust 14982, .ci-evidence/staff/R083D/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Draft management covers edit, deletion and audience changes. Nine target kinds, remove confirmation, publish requires targets and Rust send scope, archive after publication. COMMUNICATION_READ gates delivery history. Direct modal keys and account.",
+    "repetition": "The drawer repeats announcement framing and every delivery repeats the subject. The original title takes three lines on a phone.",
+    "inputsAsLabels": "No input acting as a fact. Keep status and priority as text outside the actual editor and filters.",
+    "fullScreenPopups": "The 360 px detail covers the viewport. Additional action dialogs sit on top of that drawer.",
+    "otherFindings": "Delivery rows hide recipient names until expanded. Svelte only gates publication by draft management, but Rust checks separate send permissions."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Let the subject use the full width. Separate body, audience and history. Provide recipient-first rows with expandable delivery details, a draft-only editor, explicit confirmation and permission-aware send and archive controls. Preserve inbox return."
+  },
+  "placement": {
+    "featureAndFiles": "features/announcements with announcements_page, announcements_controller, announcement_records and a scoped action form. Reuse Admin pack, session, read results, CSV and dirty guard.",
+    "controllerAndScopes": "Selected ID and filters remain with AnnouncementsController. Action scope owns fields, recipient search and submission. A nested read controller resolves history on demand.",
+    "rustOperationsAndGrants": "Rust announcementTargets, messageDeliveries, class and person labels. updateAnnouncement, addTarget, removeAnnouncementTarget, publishAnnouncement, archiveAnnouncement, removeAnnouncement. Draft manage, send by class/grade or broadcast, school read for history."
+  },
+  "build": {
+    "implementation": "In-page detail, scoped audience lookup, action form, inline confirmations, recipient search and lazy delivery history in features/announcements. Uses SelectionArea for read-only content. All writes refresh Rust data.",
+    "testResults": "7 focused tests passed including no unauthorized writes, stale links, dependent delete, foreign recipients and high text scale. Chromium on isolated Rust 14982 exercised every mutation including publication only to the same synthetic owner and manual inbox receipt. No outbound channels used."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R083D/svelte-mobile.png and flutter-mobile.png for Préparation des ateliers. Also checked flutter-{confirm,picker,published,read}.png. The same heading occupies one line instead of three at 360 px.",
+    "visualImprovement": "Full-width title, body and status precede actions. History identifies recipients and avoids repeating the same message. Archived notices have no management controls.",
+    "impeccable": "Checked rendered desktop and phone, visual order, return links and accessibility snapshot. Body is plain selectable content. Confirmation identifies the recipient before publication.",
+    "emil": "Observed recipient add and removal toggle publication eligibility, sent to read transition after explicit inbox action and stable return from account. No stacked dialogs.",
+    "behaviorAndAccessParity": "Tested grant combinations and real owner scoped flow. Browser rendered level, class, staff, guardian and student picker choices. Tested school-wide target add and removal without publication. Individual self-addressed delivery appeared with sent and read times.",
+    "otherSourceActions": "Delete requires no targets. Delete confirmed and returned to matching list, archive kept selected read-only record, history on demand and Back to message verified."
+  },
+  "scenarios": {
+    "web.scenario.0071": "Edited Practice review to Library hours and Important. update-announcement returned 200.",
+    "web.scenario.0072": "Added and then removed an entire-school audience. Searched Staff member and selected the synthetic owner.",
+    "web.scenario.0073": "Confirmed recipient removal. Count fell to zero, publish disabled and endpoint returned 200.",
+    "web.scenario.0074": "Published only to self in disposable Rust fixture. History went from Sent to Read after marking in inbox.",
+    "web.scenario.0256": "Direct Svelte-created draft loaded with identical title, content and dates, at desktop and 360px.",
+    "web.scenario.0324": "Direct ?modal=edit loaded original draft. Saved title and priority to Rust.",
+    "web.scenario.0325": "Direct ?modal=add-target showed nine audience choices. Verified searches and selections.",
+    "web.scenario.0326": "Direct ?modal=publish showed title, body and staff recipient before explicit action."
+  },
+  "modalActions": {
+    "account-profile": "My profile opened on the draft and Escape preserved status=draft.",
+    "add-target": "Verified all five entity picker reads and add-target on broadcast and staff member.",
+    "archive": "Archived the synthetic self announcement. Remained read-only with receipt history after reload.",
+    "create": "Direct detail ?modal=create opened an empty draft. Cancel restored the selected announcement.",
+    "delete": "Removed the disposable Svelte-created draft and returned to the now-empty filtered list.",
+    "edit": "Saved edited draft. Published edit links fail closed.",
+    "publish": "Only one synthetic self delivery. History showed exact sent and read timestamps."
+  }
+}

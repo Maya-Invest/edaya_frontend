@@ -360,17 +360,13 @@ abstract class FeatureView<C extends FeatureController>
   List<Json> rows(Json data) => (data['items'] as List? ?? []).cast<Json>();
   Widget recordIdentity(String title, String detail) => Column(
     mainAxisSize: MainAxisSize.min,
+    spacing: Desk.micro,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Tooltip(
         message: title,
         excludeFromSemantics: true,
-        child: Text(
-          title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
       ),
       if (detail.isNotEmpty)
         Tooltip(
@@ -407,11 +403,10 @@ abstract class FeatureView<C extends FeatureController>
 
   Widget table(
     Json data,
-    List<String> columns,
+    List<DeskColumn> columns,
     List<Widget> Function(Json) cells, {
     required List<Object?> Function(Json) sortValues,
     bool paginate = true,
-    Set<int> numeric = const {},
     Widget? tools,
     Widget? expandedTools,
   }) {
@@ -478,16 +473,20 @@ abstract class FeatureView<C extends FeatureController>
         else
           LayoutBuilder(
             builder: (ctx, box) {
-              if (Desk.showGrid(
+              if (DeskGridLayout(
+                columns,
                 box.maxWidth,
-                columns.length,
                 MediaQuery.textScalerOf(ctx),
-              )) {
+              ).fits) {
                 return AdminGrid(
-                  key: ValueKey((data, s.locale, Theme.of(ctx).colorScheme)),
+                  key: ValueKey((
+                    data,
+                    s.locale,
+                    Theme.of(ctx).colorScheme,
+                    columns.length,
+                  )),
                   tools: tools,
                   expandedTools: expandedTools,
-                  numeric: numeric,
                   session: s,
                   columns: columns,
                   records: records,
@@ -513,31 +512,38 @@ abstract class FeatureView<C extends FeatureController>
                           for (final (index, cell) in cells(item).indexed)
                             if (index == 0)
                               DefaultTextStyle.merge(
-                                style: Theme.of(ctx).textTheme.titleMedium,
+                                style: DeskGridCell.style(ctx, identity: true),
                                 child: cell,
                               )
-                            else if (index == columns.length - 1)
+                            else if (columns[index].$2 == DeskField.actions)
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: cell,
                               )
                             else
-                              recordFact(columns[index], cell),
+                              recordFact(
+                                columns[index].$1,
+                                DefaultTextStyle.merge(
+                                  style: DeskGridCell.style(
+                                    ctx,
+                                    numeric:
+                                        columns[index].$2 == DeskField.number,
+                                  ),
+                                  child: cell,
+                                ),
+                              ),
                         ],
                       ),
                     ),
                   ],
                   const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Desk.inset),
-                    child: Text(
-                      resultSummary(
-                        s,
-                        records.length,
-                        paginate && (offset > 0 || hasNext),
-                      ),
-                      style: Theme.of(ctx).textTheme.bodySmall,
+                  DeskGridSummary(
+                    resultSummary(
+                      s,
+                      records.length,
+                      paginate && (offset > 0 || hasNext),
                     ),
+                    compact: true,
                   ),
                 ],
               );

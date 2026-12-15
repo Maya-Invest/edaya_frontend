@@ -1,0 +1,45 @@
+{
+  "id": "R026",
+  "url": "/classes/[classId]/teaching/[id]/logbook",
+  "contract": "ee3a4e171095d0c3",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Reviewed SubjectLogbookTab.svelte, teaching-log-data.ts, readableLogbookNote, Rust logbook response. R028/svelte-logbook.png shows the empty case.",
+    "grantsStatesAndActions": "Class subject entries, chapters and notes, period selector, CLASS_LOGBOOK_READ period-bound PDF request. Session edits and corrections handled by R033.",
+    "repetition": "Chapter names appear in the header and again in the status list. Subject, session and teacher labels also repeat.",
+    "inputsAsLabels": "The selector edits the period. Notes and chapter references should stay ordinary text.",
+    "fullScreenPopups": "Inherited drawer covers mobile page. PDF request feedback must stay inline.",
+    "otherFindings": "Source date formatting is always French and period changes affect only the PDF, not the visible entries."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show dated entries newest first with one name per chapter, period filter matching the PDF, notes and objectives. Keep history empty and load failure distinct. Provide lesson dialog replacement via R033."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_teaching/teaching_logbook.dart and logbook_controller.dart. Shared lesson detail rendering with R033.",
+    "controllerAndScopes": "Subject scope owns logbook data, independent retry, period and export state. Session child owns corrections.",
+    "rustOperationsAndGrants": "getClassLogbook(classGroupId, classSubjectId), requestDocumentIssuance with subject and term. Enforce scoped CLASS_LOGBOOK_READ."
+  },
+  "build": {
+    "implementation": "TeachingLogbookController, ClassLogbook and LessonNote provide subject-scoped joins, term filters, one chapter heading, notes and envelope preservation. Session link opens the class lesson.",
+    "testResults": "16 combined timetable and logbook tests passed. Confirmed subject filtering, disclosure controls, notes, chapter status, own and foreign edits, reason, idempotent save, validation and revision behavior."
+  },
+  "compare": {
+    "beforeAfter": "R028/svelte-logbook and R026/flutter-subject* show the term selector and subject log. Live Rust returned the newly saved lesson note with its date and title.",
+    "visualImprovement": "Single vertical page with one subject, no duplicated chapter names, one entry per lesson. Date action opens authorized lesson review.",
+    "impeccable": "Inspected at 360px and desktop. Bounded log entries and term picker with ordinary text for notes. Empty export prerequisites explained.",
+    "emil": "Inline picker and independent retry, immediate lesson navigation with no layered popup.",
+    "behaviorAndAccessParity": "Rust get-class-logbook 200. The note saved in the lesson appeared in the correct subject. Tests cover foreign class exclusion and chapter title de-duplication. Period-specific export uses scoped request payload with no live document issuance.",
+    "otherSourceActions": "Live View lesson opened the exact session, with explicit validation review followed by Cancel. R033 handles edits and corrections."
+  },
+  "scenarios": {
+    "web.scenario.0109": "R026/flutter-subject and flutter-subject-phone show the dated saved lesson.",
+    "web.scenario.0233": "Direct class and subject route requested only this offering. View lesson matched the saved session."
+  },
+  "modalActions": {
+    "account-profile": "Chromium opened Change photo from roster in flutter-account.png.",
+    "delete": "Legacy class deletion is rejected by Rust. The page explains catalog ownership and offers confirmed class withdrawal with revision checks.",
+    "edit-subject": "The shared grade editor handles subject changes. Catalog controller tests confirm return to teaching after cancel or save.",
+    "subject-roster": "Authorized optional offering, active student picker, revision-based annual selection and no foreign subject operations verified in teaching_roster_test.dart. Shared enrollment suite covers mixed choices and period behavior."
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "R120",
+  "url": "/school/teachers/[id]/profile",
+  "contract": "431b6be6938f4190",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "TeacherProfileTab, TeacherDetailHeader, TeacherProfileEditModal, TeacherQuickLogin and AnnualProfile. Demo 1280px profile and 360px correction in .ci-evidence/staff/R113/svelte-profile.png and svelte-edit-small.png.",
+    "grantsStatesAndActions": "STAFF_READ profile, STAFF_MANAGE changes, portrait, active status and delete. ACCESS_CONTROL_MANAGE annual information, invitations and linked active quick login.",
+    "repetition": "Name and identifier appear twice. Unset annual details consume several rows.",
+    "inputsAsLabels": "Name, ID, email and phone are static text presented inside input-like rectangles. Correction has a locked identifier.",
+    "fullScreenPopups": "The drawer plus edit modal masks the list and fills a narrow viewport.",
+    "otherFindings": "The overflowing tab strip conceals sibling actions and simultaneous scoped changes need stale-write protection."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Present one heading and distinct text facts with one missing-fields line. Annual information and status have independent state. Inline edits, explicit confirmation, preserved context. Only mount privileged operations when permitted."
+  },
+  "placement": {
+    "featureAndFiles": "features/teachers/teacher_profile_page.dart, teacher_profile_controller.dart, teacher_editor.dart, teacher_annual.dart and teacher_quick_login.dart. Shared PersonPortrait and AccountInvitations.",
+    "controllerAndScopes": "TeacherProfileController under TeachersController, then scoped editor, annual and quick login controllers keyed by teacher and academic context.",
+    "rustOperationsAndGrants": "Rust teachers.get, updateTeacherProfile, updateTeacherStatus, removeTeacher, academic year profile list, upsert and removal. STAFF_MANAGE plus Rust-required school ACCESS_CONTROL_MANAGE for identity. ACCESS_CONTROL_MANAGE for annual and account administration."
+  },
+  "build": {
+    "implementation": "TeacherProfilePage with scoped profile, identity, portrait, annual profile, invitation and quick login controllers. The header holds a single name. Authorization checks guard the URL and writes.",
+    "testResults": "13 teacher tests passed including correction, profile photo command, restricted grants, yearly validation, narrow 200% type and synthetic quick login request deduplication. Local Rust verified contact, inactive/active, annual write and removal, invitation and deletion. Quick login issuance tested via fake transport only to avoid changing any demo credentials."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R113/svelte-profile.png, svelte-profile-small.png and svelte-edit-small.png with flutter-profile.png, flutter-profile-small.png, flutter-edit-small.png and flutter-invited.png.",
+    "visualImprovement": "One readable identity block replaces the drawer, repeated name and boxed display fields. Unset details share a single short line. The inline form has a clear exit.",
+    "impeccable": "Confirmed heading hierarchy, compact contact text, status contrast and wrapping tabs on desktop and phone. Linked and invitation-pending states read separately.",
+    "emil": "Checked correction focus, keyboard return, invite state update and identity continuity through annual save and removal.",
+    "behaviorAndAccessParity": "Directory filters and selected teacher survive edits. Confirmed distinct grants for contact, status, account and annual controls. Opening a profile never issues a login code. The issuance flow uses the bound Rust client and was exercised on a fake transport only.",
+    "otherSourceActions": "Portrait delegates to the tested shared upload widget. Invitation status and account history share AccountInvitations. Sibling tabs have separate milestones and grant checks."
+  },
+  "scenarios": {
+    "web.scenario.0053": "Corrected the disposable teacher contact and observed a single Rust update, then toggled status off and back on.",
+    "web.scenario.0261": "Direct profile of Mme Bamba showed the correct identity, email, 10 assignments, current yearly state and linked account."
+  },
+  "modalActions": {
+    "account-profile": "The shared bounded account panel was checked over Teachers in flutter-account-profile-list.png.",
+    "create": "Teacher creation belongs to the enclosing directory R113. Rust creation verified once with and once without invitation.",
+    "delete": "Confirmed removal on the selected disposable teacher only. Rust returned 200. See flutter-row-delete.png.",
+    "edit-profile": "Teacher header and row menu open the same inline correction. Checked cancel and save on Rust, flutter-row-edit.png and flutter-edited.png.",
+    "edit-annual-profile": "Profile-only action. Saved 21 hours in the selected year, flutter-annual-saved.png.",
+    "remove-annual-profile": "Profile-only action. Removed temporary yearly details with explicit confirmation and checked the empty state.",
+    "add-unavailability": "Availability-only editor. Saved the weekly 08:00–09:00 rule on Rust.",
+    "edit-unavailability": "Availability-only targeted edit. Confirmed one-off replacement in flutter-one-off.png.",
+    "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
+    "form": "Assignments tab owns creation and editing in R115. Other tabs do not mount this form.",
+    "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
+    "generate-document": "R117 only. Verified the document preparation view on the documents tab in flutter-generate.png.",
+    "void-document": "R117 only for authorized status and issuance ID. Other tabs cannot trigger a void."
+  }
+}

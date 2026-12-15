@@ -86,11 +86,11 @@ class OperationsView extends FeatureView<OperationsController>
       table(
         data,
         [
-          'Notification',
-          t('School', 'École'),
-          t('Status', 'État'),
-          t('Channels', 'Canaux'),
-          'Actions',
+          ('Notification', DeskField.detail),
+          (t('School', 'École'), DeskField.text),
+          (t('Status', 'État'), DeskField.status),
+          (t('Channels', 'Canaux'), DeskField.text),
+          ('Actions', DeskField.actions),
         ],
         (r) => [
           recordIdentity(r['title'], timestamp(r['createdAt'])),
@@ -119,11 +119,11 @@ class OperationsView extends FeatureView<OperationsController>
       table(
         data,
         [
-          'Type',
-          t('School', 'École'),
-          t('Status', 'État'),
-          t('Attempts', 'Tentatives'),
-          'Actions',
+          ('Type', DeskField.identity),
+          (t('School', 'École'), DeskField.text),
+          (t('Status', 'État'), DeskField.status),
+          (t('Attempts', 'Tentatives'), DeskField.number),
+          ('Actions', DeskField.actions),
         ],
         (r) => [
           Text(r['kind']),
@@ -154,7 +154,6 @@ class OperationsView extends FeatureView<OperationsController>
         ],
         tools: filterPanel(tab),
         expandedTools: filterFields(tab),
-        numeric: const {3},
         sortValues: (r) => [
           r['kind'],
           r['schoolId'],

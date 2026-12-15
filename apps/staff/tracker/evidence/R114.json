@@ -1,0 +1,53 @@
+{
+  "id": "R114",
+  "url": "/school/teachers/[id]",
+  "contract": "781512c620ec0bae",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "[[id]]/+page.ts and .ci-evidence/staff/R113/svelte-R114.png. Bare ID with ?q=Mme opened profile and retained query.",
+    "grantsStatesAndActions": "Teacher route under STAFF_READ redirects once to the same ID and query.",
+    "repetition": "Alias has no separate heading.",
+    "inputsAsLabels": "No alias fields. The target repeats input-styled facts.",
+    "fullScreenPopups": "No redirect dialog. The target opens a drawer.",
+    "otherFindings": "Dropping the query on replacement would strand the user outside the filtered list."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use the same canonical profile surface with intact lookup and action context. Avoid an extra history entry."
+  },
+  "placement": {
+    "featureAndFiles": "Existing router default tab handling and features/teachers/teacher_profile_page.dart.",
+    "controllerAndScopes": "Reuse the canonical TeacherProfileController scope. No alias state.",
+    "rustOperationsAndGrants": "STAFF_READ before the destination teacher read. Alias performs no mutation."
+  },
+  "build": {
+    "implementation": "The shared teacher default-tab redirect preserves the teacher and query before entering TeacherProfilePage.",
+    "testResults": "Direct /school/teachers/ci-t5?q=Mme resolved to /school/teachers/ci-t5/profile?q=Mme in Svelte and Flutter. Widget test confirmed a read-only delete query did not expose a command."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R113/svelte-R114.png and flutter-R114.png for the same teacher and search.",
+    "visualImprovement": "The canonical profile appears directly with a single heading and plain contact facts.",
+    "impeccable": "Checked selected teacher, active tab and readable contact hierarchy after replacement.",
+    "emil": "Immediate canonical arrival without an extra visible panel or intermediate action.",
+    "behaviorAndAccessParity": "Preserved the same teacher and q=Mme. The alias has no independent commands and inherits the protected profile.",
+    "otherSourceActions": "Direct action queries resolve through the normal target grant checks, including a denied delete."
+  },
+  "scenarios": {
+    "web.scenario.0289": "Verified bare ID to profile in Svelte and Flutter, matching teacher and search."
+  },
+  "modalActions": {
+    "account-profile": "The shared bounded account panel was checked over Teachers in flutter-account-profile-list.png.",
+    "create": "Teacher creation belongs to the enclosing directory R113. Rust creation verified once with and once without invitation.",
+    "delete": "Confirmed removal on the selected disposable teacher only. Rust returned 200. See flutter-row-delete.png.",
+    "edit-profile": "Teacher header and row menu open the same inline correction. Checked cancel and save on Rust, flutter-row-edit.png and flutter-edited.png.",
+    "edit-annual-profile": "Profile-only action. Saved 21 hours in the selected year, flutter-annual-saved.png.",
+    "remove-annual-profile": "Profile-only action. Removed temporary yearly details with explicit confirmation and checked the empty state.",
+    "add-unavailability": "Availability-only editor. Saved the weekly 08:00–09:00 rule on Rust.",
+    "edit-unavailability": "Availability-only targeted edit. Confirmed one-off replacement in flutter-one-off.png.",
+    "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
+    "form": "Assignments tab owns creation and editing in R115. Other tabs do not mount this form.",
+    "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
+    "generate-document": "R117 only. Verified the document preparation view on the documents tab in flutter-generate.png.",
+    "void-document": "R117 only for authorized status and issuance ID. Other tabs cannot trigger a void."
+  }
+}

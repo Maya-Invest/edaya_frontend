@@ -4,6 +4,10 @@ Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.i
 
 [EDaya Admin for Flutter Web](apps/admin/README.md) runs live Flutter integration tests against Rust alongside Guardian and Teacher. Browser smoke tests check the web build separately.
 
+## Staff Web
+
+[Staff](apps/staff/README.md) shares the [Admin design pack](apps/admin/DESIGN.md) through [edaya_web_design](packages/edaya_web_design/lib/edaya.dart). Follow the [Staff architecture specification](apps/staff/spec.md) for feature structure and Levit ownership. Use the [route tracker](apps/staff/tracker/README.md) for dependencies and milestone evidence, and the [pre-port review](docs/reference/staff-pre-port.md) for the initial findings. The existing Svelte app remains in service.
+
 ## Inspect Admin Web with Levit
 
 The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) covers the dedicated local Web entry point, the shared MCP launcher and the repeatable lifecycle audit. Only use synthetic fixture data.
@@ -11,8 +15,8 @@ The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) cover
 ## Inspect a mobile demo with Levit
 
 The Guardian and Teacher debug entry points in `apps/*/lib/main_inspect.dart` attach
-[DevTools](https://pub.dev/packages/levit_devtools/versions/0.1.1) and optional
-[MCP](https://pub.dev/packages/levit_mcp/versions/0.1.1) telemetry.
+[DevTools](https://pub.dev/packages/levit_devtools/versions/0.2.0) and optional
+[MCP](https://pub.dev/packages/levit_mcp/versions/0.2.0) telemetry.
 They start or resume the device's ordinary offline demo. Use synthetic data
 only, including photos and drafts. Leaving the demo stops inspection before
 erasing the demo and enabling live sign-in. Restart the inspection launch to

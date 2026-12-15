@@ -1,0 +1,6 @@
+{
+  "id": "J16",
+  "contract": "536ac3f91b831183",
+  "confirmed": true,
+  "result": "R054 verifies the selected school identity. R105 and R016 cover student issuance, school-year constraints and authenticated transfer in school and class views. R117 repeated the teacher lifecycle using an isolated in-browser document transport. One issuance, same-origin download and reasoned void produced a voided row. The real school had no published teacher timetable, so successful teacher rendering on live Rust remains unverified."
+}

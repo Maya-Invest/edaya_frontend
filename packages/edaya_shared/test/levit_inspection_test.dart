@@ -55,6 +55,8 @@ void main() {
       }
 
       try {
+        expect(login.delivery.scope, same(login.scope));
+        expect(login.delivery.scope, isNotNull);
         final status = await LevitDevTools.status();
         expect(status.monitoring, isTrue);
         expect(status.devToolsAttached, isTrue);
@@ -71,6 +73,7 @@ void main() {
         await scope.close();
       }
       await check();
+      expect(login.delivery.isClosed, isTrue);
       expect(secret.isClosed, isTrue);
       expect(
         (LevitMonitor.snapshot!['variables'] as List).cast<Map>().any(

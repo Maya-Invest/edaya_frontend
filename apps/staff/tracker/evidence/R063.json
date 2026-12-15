@@ -1,0 +1,64 @@
+{
+  "id": "R063",
+  "url": "/configuration/structure/subjects",
+  "contract": "b97d4663eba364bb",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, routes/(app)/configuration/structure/subjects, SubjectsList, SubjectCatalogCreateModal, ReportModule{Form,OrderModal}, ReportSettingsForm, module-groups.ts and subject creation. Owner, Svelte 15174 and Rust 14984. See .ci-evidence/staff/R063/svelte-{desktop,mobile,create,create-desktop}.png.",
+    "grantsStatesAndActions": "Grade selector, tab and shared level actions. Search and category URL filters, totals, module sections, ungrouped, drag subjects, module order via drag or buttons, module members, create/edit/delete module and threshold. Catalog or report grants expose the tab. ACADEMIC_PROGRAM_READ/MANAGE allows chapter previews and progression. Manage creates subjects, REPORT_CARD_CONFIGURE controls membership, ordering and settings by grade.",
+    "repetition": "The row repeats an uppercase required badge, multiple tinted markers and a coefficient line. The create description repeats the title.",
+    "inputsAsLabels": "The preselected grade is a disabled dropdown. Rows without inspect rights become disabled buttons.",
+    "fullScreenPopups": "Subject creation occupies nearly the full 375×850 viewport with nested scrolling. Module forms use overlays too.",
+    "otherFindings": "Primary creation is hidden under overflow. Dragging subjects has no keyboard alternative. Rust report configuration lacks categoryName on the fixture, resulting in empty badges and an unusable category filter."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use shared level navigation as grade context, plain read-only rows and inline editors. Resolve category labels from authorized Rust reference rows. Expose primary creation, compact searchable module groups, full totals under filters and a keyboard alternative to dragging. Preserve participation and revision checks. Test stale links, denied and failed writes, empty states and query restoration."
+  },
+  "placement": {
+    "featureAndFiles": "features/subject_catalog/subject_catalog_page.dart, subject_catalog_controller.dart, scoped list, subject and module editors, data and grouping models. Reuse GradeLevelsPage, shared scales and discard dialog.",
+    "controllerAndScopes": "SubjectCatalogPage selects the requested grade via GradeLevelsPage. A child scope keyed by level and year owns configuration, URL filters, writes and drop state. Route targets own separate Levit form controllers and exit guards. Shared parent handles grade actions.",
+    "rustOperationsAndGrants": "Bound getReportConfiguration, subjectMatters, subjectCategories, academicDisciplines, configureSubject, configureReportModules and configureReportSettings. Validate school, year, level and returned record identities. Carry report revision and request id. Recheck active grade permissions at write time."
+  },
+  "build": {
+    "implementation": "AppShellPage → features/subject_catalog/subject_catalog_page.dart. SubjectCatalogController under shared GradeLevelsPage, SubjectEditorController per action, SubjectService and subject_catalog.dart data. Separate editor validation, URL search, keyboard reordering and drag. Category labels resolve from ReferenceCatalogService with imported CI slugs as fallback.",
+    "testResults": "Dart analysis clean. Six subject_catalog_test.dart checks passed including narrowed grants, foreign replies, failed reorder, 200% text at 320px, same-request joins, class mirrors, filtered totals and stale school. Chromium Rust 14984, initially empty category catalog. Created Science via R049 on this disposable worker. Created a subject, saved sum and explicit module weighting and membership. Saved and verified subject moves by menu, module order, 11.25 threshold and removal. Reports retained the subject after module deletion. Cold creation URL, dirty Escape, profile return, localized queries, category persistence and grade selection passed."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R063/svelte-{desktop,mobile,create}.png and flutter-{desktop,mobile,create,category,filtered,preset}.png. Same grade, 7 seeded subjects and two modules, 1320×940 and 375×850. Empty reference catalog required creating a category on the disposable worker via R049 before testing creates.",
+    "visualImprovement": "Visible creation, plain module dividers and a single metadata line per subject. Resolved the blank tinted category labels and repeated uppercase badges. Selected level remains editable in one location. The inline mobile form no longer hides fields beneath a fixed overlay footer.",
+    "impeccable": "Reviewed rendered EDAYA typography, semantic section titles, searchable categories, accessible menus and stacked controls at 375 px. Large-text dark 320 px test wraps the form and grade controls. Colors supplement names and subject type.",
+    "emil": "Reduced-motion Chromium. Dragged French into another module and returned it with the keyboard-accessible menu. Module ordering supports drag and explicit up/down. Escape prompts before dropping edits. Saves wait for Rust confirmation.",
+    "behaviorAndAccessParity": "Owner CRUD and assignment against isolated Rust 14984. Year, grade, category, class mirrors and report revisions checked. Automated stale school, read-only, invalid URL and failed reorder checks. Subject inspection and editing are R066 through the row and menu targets.",
+    "otherSourceActions": "Module-specific Add subject carries modalTarget (flutter-preset.png). Settings reject an invalid grade scale value. Drag and menu moves disabled during filtering. Imported category labels resolve through stable slugs when catalog entries are missing."
+  },
+  "scenarios": {
+    "web.scenario.0156": "Rendered seven subjects, two modules and ungrouped, localized titles and chapter previews. flutter-desktop.png.",
+    "web.scenario.0157": "Chose Cinquième, verified new selected row and subject list. flutter-grade.png.",
+    "web.scenario.0158": "Created Orchestra with coefficient 2 via configure-subject. 200 and persisted after reload. flutter-created.png.",
+    "web.scenario.0164": "Verified explicit weight and coefficient totals including filtering. flutter-filtered.png.",
+    "web.scenario.0165": "Created Studio One, edited to Studio Two, confirmed deletion and verified absence after reload. flutter-delete.png.",
+    "web.scenario.0166": "Added Orchestra by membership, moved out and back, dragged French to another section and returned it via menu. flutter-{members,drag}.png.",
+    "web.scenario.0214": "Cold entry normalized grade and loaded report configuration. Category filter survived reload. flutter-category.png.",
+    "web.scenario.0353": "Direct ?modal=create-subject opened inline. Dirty Escape offered Discard and restored Add subject.",
+    "web.report.modules.module-create": "Saved Studio One in sum mode. Rust returned the updated report scope. flutter-module.png.",
+    "web.report.modules.module-edit": "Renamed Studio One and selected explicit weight 2. Verified on reload. flutter-delete.png.",
+    "web.report.modules.module-members": "Changed Orchestra membership via frontend checkbox. Rust confirmed and Remove from module appeared after reload.",
+    "web.report.modules.module-delete": "Removed Studio Two. Orchestra remained in the ungrouped section after reload.",
+    "web.report.modules.report-settings": "Refused threshold 33. Submitted 11.25 against the 0–20 policy and read back settings.passThreshold from Rust. flutter-settings.png."
+  },
+  "modalActions": {
+    "account-profile": "Opened profile at the catalog URL and Escape returned to Add subject.",
+    "create-level": "URL retained /subjects, opened R061 with blank name, cycle, order and no scale selected.",
+    "create-subject": "Cold link opened the form. Confirmed dirty discard, module preselection and persisted create.",
+    "delete-level": "Forwarded to details and blocked removal of the populated grade with an explicit class warning.",
+    "edit-level": "Forwarded to details and loaded the selected level with scale Sur 20.",
+    "level-grading": "Normalized to edit-level on details with the grade scale selector.",
+    "module-create": "Created Studio One, sum coefficients. See flutter-module.png.",
+    "module-delete": "Confirmed deletion after edits. Rust 200. Subject retained.",
+    "module-edit": "Verified updated name and weight 2 by rereading the group header.",
+    "module-members": "Added Orchestra and verified persisted membership after reload.",
+    "module-order": "Moved Studio Two above the second group via Move up, saved and reread order. flutter-order.png.",
+    "report-settings": "Opened via menu and URL. Verified policy bounds and saved 11.25."
+  }
+}

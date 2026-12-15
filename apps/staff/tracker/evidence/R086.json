@@ -1,0 +1,46 @@
+{
+  "id": "R086",
+  "url": "/school/events",
+  "contract": "189720ee6adace16",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "School EventsList with search by title or participant, class, category, severity, status, CSV and creation. Synthetic local school 14983. .ci-evidence/staff/R086/svelte-{desktop,mobile}.png and create captures.",
+    "grantsStatesAndActions": "DISCIPLINE_READ to list and export, CREATE for entry, MANAGE for editing and removal, VALIDATE for takeover and resolution. Per-participant grants, roles, optional sanctions and date order checks.",
+    "repetition": "Empty state repeats total and no records; student profile adds three more zero counters.",
+    "inputsAsLabels": "Detail summary and repeated date/category/severity look editable. Resolve shows a disabled student picker. Render facts and existing names as plain text.",
+    "fullScreenPopups": "Phone drawer plus nested forms crowd the incident and resolution controls. Dedicated pages or inline forms should keep actions in flow.",
+    "otherFindings": "Recording and attaching a student are separate Rust commands. Protect against duplicate registrations if the second fails. Class-bound lessons and date-only values must not leak across student changes."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show each fact once, including a civil date, concise linked student names, scoped filters and CSV, responsive student lookup and lesson search. Review participants, consequences and notes inline and retain successful partial commands."
+  },
+  "placement": {
+    "featureAndFiles": "features/incidents shared school and student controllers and views, isolated tests. Student profile tabs mount contextual incident records.",
+    "controllerAndScopes": "Levit route owner per workspace, year and record. Editors scope drafts, request IDs and lookups. Resolve and deletion verify grants and current record.",
+    "rustOperationsAndGrants": "Rust incidents, involvements, enrollments, students, lesson options, disciplinary actions and sanctions. Staff grants per incident, command-based creation, edit, takeover, removal, resolution, PDF issuance."
+  },
+  "build": {
+    "implementation": "IncidentsPage and IncidentsController under features/incidents read school or profile records. Scoped IncidentEditorController handles attachment, editing, resolution and sanctions. School routes support filters and CSV, student routes use their selected person.",
+    "testResults": "flutter test --no-pub test/incidents_test.dart passed 4 cases covering filtered read-only data, editing, class-bound lessons, resolution, retrying the second command and scoped document download."
+  },
+  "compare": {
+    "impeccable": "Reviewed compact phone and desktop Chromium captures with Admin typography, neutral borders and labeled controls. Staff-scoped impeccable detect --json --changed returned [].",
+    "emil": "In-flow editing preserves layout and avoids stacked dialogs. Busy state prevents duplicate taps. No page-entry motion and no Chromium exceptions or overflows at 360px or 1366px.",
+    "behaviorAndAccessParity": "Flutter to local Rust 14983. Shared tests cover permission-aware reads and writes, retry of attachment only, lesson scoping, role outcomes, sanctions and PDF. Chromium verified title edit, resolution, profile creation and CSV.",
+    "otherSourceActions": "Scope actions shared with R086D for takeover, resolution and deletion. Verified destructive confirmation and cancel without removing the fixture. Explicit per-command grants and read-only rendering.",
+    "beforeAfter": "Svelte .ci-evidence/staff/R086/svelte-{desktop,mobile}.png and Flutter flutter-{desktop,mobile,create,direct-create}.png. From empty badge and counter repetition to a compact searchable register.",
+    "visualImprovement": "The participant, date and severity now appear once per item. Filters collapse on a phone and CSV follows the results."
+  },
+  "scenarios": {
+    "web.scenario.0084": "School events listed the seeded person and incident with status.",
+    "web.scenario.0085": "Direct ?modal=create verified. Student lookup, classification, title, detail and civil date remain editable. Shared creation command verified via R109.",
+    "web.scenario.0284": "Direct /school/events loaded in Chromium.",
+    "web.scenario.0311": "Direct ?modal=create verified. Student lookup, classification, title, detail and civil date remain editable. Shared creation command verified via R109.",
+    "web.scenario.0374": "School header, menu grant and direct destination loaded in integrated build."
+  },
+  "modalActions": {
+    "account-profile": "Shared S001 profile action available from school header.",
+    "create": "Direct ?modal=create verified. Student lookup, classification, title, detail and civil date remain editable. Shared creation command verified via R109."
+  }
+}

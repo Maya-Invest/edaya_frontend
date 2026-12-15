@@ -1,4 +1,4 @@
-EDAYA mobile lifetime and async guide for Levit 0.1.1
+EDAYA mobile lifetime and async guide for Levit 0.2.0
 
 Registration
 
@@ -85,3 +85,16 @@ For widgets, unmount the subtree and use closeScopeLifecycleInTest for async
 cleanup across Flutter's fake clock. Verify rapid switches, late responses,
 teardown failures and cancelled tasks. Keep the generated API and auth
 transport free of Flutter DI dependencies.
+
+Levit 0.2.0 setup and inspection
+
+A failing synchronous setup hook starts cleanup. Outside the failed owner,
+await the registering scope's waitForInitialization() before checking the
+outcome. Retry lazy bindings through the key or alias. Register failed eager
+bindings and aliases again. Avoid waiting for a scope within its own cleanup.
+
+For local synthetic sessions use the separate inspection entry points.
+With a connected MCP session check list_sessions for any existing baseline.
+Capture your own baseline only when free. Reproduce, await teardown, compare
+the snapshot and clear only your baseline. Check identity changes as well as
+counts. DevTools and MCP share an attachment and maintain separate watches.

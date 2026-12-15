@@ -1,0 +1,41 @@
+{
+  "id": "R081",
+  "url": "/finance/reconciliation",
+  "contract": "92a4e3cb4c00e9fe",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b finance/reconciliation/+page.ts. SvelteKit 307 goes to /configuration/tools/finance-checks plus url.search. Confirmed Chromium owner on local Rust 14984 and Vite 15174 preserved ?status=all&modal=reverse. See .ci-evidence/staff/R081/svelte-checks.png.",
+    "grantsStatesAndActions": "Legacy alias forwards to R070. Require FINANCIAL_REPORT_READ through destination. No mutation or payment action.",
+    "repetition": "No visual surface, only the redirected page. R070 owns the repeated status finding.",
+    "inputsAsLabels": "Redirect renders no fields.",
+    "fullScreenPopups": "Redirect renders no overlay.",
+    "otherFindings": "Preserve repeated filter keys and avoid any automatic transaction dispatch from a copied payment query."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Resolve directly to R070 preserving search and inheriting authorization. Avoid an intermediate page or history loop."
+  },
+  "placement": {
+    "featureAndFiles": "StaffRouter redirect, FinanceChecksPage destination and focused direct-URL tests.",
+    "controllerAndScopes": "No second controller for the alias. The destination creates the normal R070 workspace scope.",
+    "rustOperationsAndGrants": "No alias API. R070 alone checks FINANCIAL_REPORT_READ and executes get-finance-reconciliation with school/year."
+  },
+  "build": {
+    "implementation": "StaffRouter replaces the legacy pathname with the R070 destination and keeps the query, including repeated keys.",
+    "testResults": "finance_checks_test.dart passes in the 36-test finance run. Chromium route with status=all&view=a&view=b&modal=reverse retained both view values and sent no payment command."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R081/svelte-checks.png with flutter-checks.png. Both resolve to R070 with no intermediate page.",
+    "visualImprovement": "The same R070 improvement applies on arrival with single status, count, tables and direct export.",
+    "impeccable": "The alias introduces no duplicate title or popup. Checked the final desktop view.",
+    "emil": "With reduced motion the redirected view loads directly. No payment confirmation appears.",
+    "behaviorAndAccessParity": "Destination enforces report read grant, keeps duplicate parameters and ignores an unrelated reverse action. Checked with Chromium and finance_checks_test.dart.",
+    "otherSourceActions": "Legacy SvelteKit route has no other actions, and export was verified through this entry."
+  },
+  "scenarios": {
+    "web.finance.restructure.6": "Confirmed /configuration/tools/finance-checks, both view values and the resolved Rust report."
+  },
+  "modalActions": {
+    "account-profile": "Handled by S001 after the destination resolves."
+  }
+}

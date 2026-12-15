@@ -1,0 +1,53 @@
+{
+  "id": "R075",
+  "url": "/finance/billing/[id]",
+  "contract": "b7b67694ce44a261",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, finance/billing/[[id]] drawer +layout and components/BillingDetail and action modals. Synthetic owner on Vite 15174 and fresh Rust 14984. .ci-evidence/staff/R075/svelte-detail.png shows a partly paid tuition charge and three installments.",
+    "grantsStatesAndActions": "PAYMENT_READ detail, accepted terms, student credit, original and net, applied and remaining, schedule, adjustment and waiver reasons, links to Payments and History. PAYMENT_RECORD for payment and one-time reductions, PAYMENT_ALLOCATE for applying and unapplying, PAYMENT_CANCEL plus record for cancellation. Keep query and invalid/stale/error states.",
+    "repetition": "Remaining appears in title and totals. Original and net repeat when unchanged. Zero adjustments overwhelm the meaningful values. Accepted terms repeat price and name.",
+    "inputsAsLabels": "Summary is read-only text. Keep immutable values as text in payment and allocation flows.",
+    "fullScreenPopups": "The drawer can become full width on mobile, with a second dialog over the top for each action.",
+    "otherFindings": "Several actions disabled with hover-only explanations. A retried payment must not be duplicated, and allocations require enough remaining balance."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One named detail route with compact totals, changed amounts and reasons only where applicable. Keep installment values and dates scannable. Check action eligibility before opening any editor. Preserve history, validate reason and amount, protect drafts and reconcile uncertain results."
+  },
+  "placement": {
+    "featureAndFiles": "features/billing detail, action controls and service with common FinanceAmount and fee helpers. Connect to persistent route controls for R077 and R076.",
+    "controllerAndScopes": "Use scoped charge controller for id, enrollment and allocations. Editor owns transaction id, amount, date, reasons, exit guard and post-submit refresh. Discard results outside current school, year or record.",
+    "rustOperationsAndGrants": "get-finance-billing-detail with school, year and chargeId. Read accepted terms by enrollment, student-year ledger and scoped allocation data. Respect grant/amount gates for record-payment, allocate, reverse allocation, adjust, waive and cancel."
+  },
+  "build": {
+    "implementation": "ChargeController and ChargeActionController plus FinanceEditor and PaymentController mount one scoped DeskPage per URL action. BillingService validates school, year, pupil, currency, grants, preview, ledger and command responses. Account PDF uses request-document-issuance invoice.v1. Rust services/documents/ledger.rs now resolves a canonical pupil/year source for invoices and reminders before the first payment without writing to the ledger. Activity and history tab bodies are separately tracked in R077 and R076.",
+    "testResults": "24/24 Flutter fee + billing tests. Fixed a Levit registration problem found by direct editor tests. Seven Rust SQLite billing tests pass, including previously failing DOCUMENT_SOURCE_MISSING case with denial checks for currency, school, pupil, year, non-invoice templates and revoked grants. Chromium on local Rust 14984 confirmed payment, allocation, document and reduction commands. A rapid reload interrupted a diagnostic HTTP-body read, with the allocation still returning 200 and its refreshed view captured."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R075/svelte-detail.png with flutter-detail.png, flutter-terms.png, flutter-fr-mobile.png and flutter-fr-payment.png. Dedicated overview and form URLs replace a drawer with nested dialogs.",
+    "visualImprovement": "Prioritize pupil, service and amount due, omit unchanged original prices and unnecessary zero values, group each installment with date and status and keep contract terms available on demand. Payment identifies the pupil once and uses one selectable list and a resulting-credit preview.",
+    "impeccable": "Reviewed English desktop and French mobile layouts plus 320px dark 200% text tests. Removed duplicated targeted charges and repeated single-installment status. Partial installments retain the exact amount already applied. Commands are offered only when eligible.",
+    "emil": "Keyboard entry, focus and reduced-motion Chromium checks. Debounced latest-only previews, confirmed server amounts, dirty guards, form Back and direct-link reload avoid stale actions. Draft and retry keys survive uncertain saves.",
+    "behaviorAndAccessParity": "Synthetic payment returned 200, then reverse-allocation restored 18,000 XOF credit. After reloading the allocate link the targeted preview returned 0 XOF credit and allocate-account-balance succeeded. A second charge was reduced by 150 XOF then waived for the remaining 1,600 XOF. Another unpaid charge was cancelled. Preview bounds, grants, stale history, exact retries and targeted/FIFO/account-only allocation tests passed.",
+    "otherSourceActions": "An invoice.v1 request for all outstanding charges returned 200. The pre-first-receipt case is verified independently by the Rust test charge_documents_before_first_receipt_require_canonical_source_and_permission. R077 and R076 cover the dependent payments and history destinations. Also tested the rebuilt Rust worker in Chromium. Issuing an invoice for a pupil without an account returned 200. See flutter-unpaid-invoice.png."
+  },
+  "scenarios": {
+    "web.scenario.0133": "Recorded 18,000 XOF for a synthetic pupil, Rust 200 and zero due. See flutter-paid.png.",
+    "web.scenario.0134": "Released the whole allocation and reapplied credit to the same fee. See flutter-credit.png and flutter-reapplied.png.",
+    "web.scenario.0244": "Direct tuition detail loaded charge, three installments and accepted terms. See flutter-terms.png.",
+    "web.scenario.0342": "Direct payment editor selected the target charge. See flutter-payment.png and final mobile flutter-fr-payment.png.",
+    "web.scenario.0343": "Reloaded modal=allocate, verified server preview and applied credit. See flutter-allocate.png.",
+    "web.scenario.0344": "Direct modal=unallocate yielded one eligible allocation. See flutter-unallocate.png."
+  },
+  "modalActions": {
+    "account-profile": "Delegates to the verified S001 panel, independently of charge action query names.",
+    "adjust": "150 XOF one-time adjustment with reason and resulting balance preview in flutter-adjust.png. Rust 200.",
+    "allocate": "Preview checked available credit, confirmation returned 200 and refreshed the charge.",
+    "assign-fee": "Inherited R074 list editor uses the same FeeAssignment when invoked from detail. Redirect and grant outcomes covered by fees_test.dart and the R074 browser assignment.",
+    "cancel": "Confirmed an unpaid charge cancellation with reason. Rust 200 and flutter-cancelled.png.",
+    "payment": "Confirmed record-payment command, visible paid amount, retry identity and no-allocation authority fallback.",
+    "unallocate": "Released the selected settle entry without reversing the payment, verified by the updated available credit.",
+    "waive": "Blank optional amount waived the full remaining balance. Rust 200 and flutter-reduced.png."
+  }
+}

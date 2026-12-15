@@ -23,7 +23,11 @@ class AuthSession {
 }
 
 class AuthSessionSnapshot {
-  const AuthSessionSnapshot({required this.session, required this.user});
+  const AuthSessionSnapshot({
+    required this.session,
+    required this.user,
+    this.identifiers = const [],
+  });
 
   factory AuthSessionSnapshot.fromJson(Map<String, dynamic> json) {
     return AuthSessionSnapshot(
@@ -31,9 +35,17 @@ class AuthSessionSnapshot {
         Map<String, dynamic>.from(json['session'] as Map),
       ),
       user: AuthUser.fromJson(Map<String, dynamic>.from(json['user'] as Map)),
+      identifiers: List.unmodifiable([
+        for (final value
+            in json['account']?['identifiers'] as List? ?? const [])
+          Map<String, dynamic>.unmodifiable(value as Map),
+      ]),
     );
   }
 
   final AuthSession session;
   final AuthUser user;
+
+  /// Verified contacts from the same response as the authenticated identity.
+  final List<Map<String, dynamic>> identifiers;
 }

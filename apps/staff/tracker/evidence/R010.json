@@ -1,0 +1,39 @@
+{
+  "id": "R010",
+  "url": "/classes/[classId]/homework",
+  "contract": "450a34cb8c18c775",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Homework compatibility list · Legacy homework/[[id]]/+page.ts uses a permanent redirect without copying queries.",
+    "grantsStatesAndActions": "Gated assessment list request only after redirect.",
+    "repetition": "No independent list to recreate.",
+    "inputsAsLabels": "No form in redirect.",
+    "fullScreenPopups": "Destination creation opens a modal.",
+    "otherFindings": "Legacy homework/[[id]]/+page.ts uses a permanent redirect without copying queries."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Resolve directly to the assessment list without injecting a filter or reusing legacy modal parameters."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/assessments and router/staff_router.dart",
+    "controllerAndScopes": "StaffRouter within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Gated assessment list request only after redirect."
+  },
+  "build": {
+    "implementation": "lib/router/staff_router.dart with the R006 class listing",
+    "testResults": "Focused Flutter suite passed, assessments_test.dart and workspace_navigation_test.dart. Legacy homework list opens class evaluations and clears the old query, including kind."
+  },
+  "compare": {
+    "beforeAfter": "The redirect has no screen. Reviewed R006 mobile and desktop snapshots beside Svelte.",
+    "visualImprovement": "The destination shows each deadline once and fits submissions at phone width.",
+    "impeccable": "Verified the destination spacing and hierarchy in R006/flutter-mobile.png.",
+    "emil": "No intermediate dialog, create or update command. The canonical page retains class context.",
+    "behaviorAndAccessParity": "Legacy homework list opens class evaluations and clears the old query, including kind.",
+    "otherSourceActions": "Only navigation is owned here. Actions belong to the canonical destination and check that page’s grants."
+  },
+  "scenarios": {},
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, retaining active class context."
+  }
+}

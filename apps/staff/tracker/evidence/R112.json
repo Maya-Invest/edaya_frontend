@@ -1,0 +1,42 @@
+{
+  "id": "R112",
+  "url": "/school/teacher-assignments",
+  "contract": "e0044e27bd306a26",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "school/teacher-assignments/+page.ts and teacher-assignments-redirect.ts. Verified alias at .ci-evidence/staff/R071/svelte-alias.png.",
+    "grantsStatesAndActions": "Only the first trimmed nonempty q, class and teacher values survive redirect to the Tools hub. Normal authorization applies.",
+    "repetition": "Redirect has no extra title.",
+    "inputsAsLabels": "No alias fields.",
+    "fullScreenPopups": "Action URLs must not retain modal query parameters.",
+    "otherFindings": "A copied legacy URL can contain stale unsupported actions and filters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Resolve directly to one hub location. Trim and whitelist only the three source filters. Verify empty, unrelated and action fields drop."
+  },
+  "placement": {
+    "featureAndFiles": "StaffRouter and TeacherAssignmentHubPage.",
+    "controllerAndScopes": "No alias state. Canonical controller reads safe search, class and teacher choices.",
+    "rustOperationsAndGrants": "Teacher read gate before loading the hub. No alias writes."
+  },
+  "build": {
+    "implementation": "StaffRouter.teacherHubAddress uses the first value of each safe key, trims whitespace and discards empty entries. The canonical route owns the data.",
+    "testResults": "The alias mapped to a filtered R071 in both Svelte and Flutter. Unrelated parameters and modal=create were discarded. Verified teacher, class and query together."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R071/svelte-alias.png with flutter-alias.png and flutter-small.png. Each opened a two-row filtered result.",
+    "visualImprovement": "The redirected target has one teacher group and a visible primary action. Narrow filters wrap without clipping.",
+    "impeccable": "Checked focus, filter visibility and row clarity in the rendered canonical view.",
+    "emil": "Direct arrival without a second search or unrequested modal.",
+    "behaviorAndAccessParity": "Preserved q, class and teacher while stripping unsupported filters and actions. Normal shell permissions protect both routes.",
+    "otherSourceActions": "No secondary commands on this alias. Verified the explicit teacher link from its destination."
+  },
+  "scenarios": {
+    "web.scenario.0060": "Whitespace trimmed in teacher query. Filters opened the intended teacher and class.",
+    "web.scenario.0398": "Resolved to /configuration/tools/teacher-assignments with safe values only."
+  },
+  "modalActions": {
+    "account-profile": "The inherited account panel opened at 360px over the canonical hub. Alias removes unsupported modal fields."
+  }
+}

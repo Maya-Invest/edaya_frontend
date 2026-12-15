@@ -1,0 +1,44 @@
+{
+  "id": "R005",
+  "url": "/classes/[classId]/attendance/[id]",
+  "contract": "71d35ee6f2693173",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "AttendanceDayDetail on daily:ci-6a:2026-09-18, two of seven marked in Svelte, reviewed against the isolated Rust school. Captures in .ci-evidence/staff/R005/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Read requires attendance access. Class-scoped ATTENDANCE_RECORD to draft or submit. Validation is needed for official corrections and justification decisions. Check loading, permission, empty, unavailable and retry.",
+    "repetition": "Day heading and count echo underlying rows, and each student needs a separate popup to mark.",
+    "inputsAsLabels": "Read-only marks, review decisions and metadata belong in text. Keep inputs exclusive to editing.",
+    "fullScreenPopups": "School list and profile drawers can launch stacked attendance forms. Prefer inline actions and dedicated pages on narrow screens.",
+    "otherFindings": "Attendance calls use a class and date or a lesson key. Do not replay successful official corrections or merge drafts across rosters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Direct dated page with existing marks, single edits, mark remaining present and inline validation. Reconcile drafts against the latest call and reject absent students or mismatched classes."
+  },
+  "placement": {
+    "featureAndFiles": "features/attendance, shared call writer and scope-bound controls, isolated tests and class or student entry points.",
+    "controllerAndScopes": "Levit scope per school, year, class and selected occurrence or student. Controller owns marks, filters, read generation, active grant checks and pending operations.",
+    "rustOperationsAndGrants": "Rust getClassAttendanceOverview, getAttendanceCall, getStudentAttendanceHistory, attendance entity reads, saveAttendanceDraft, submitAttendance, correctAttendanceMark, reviewAttendanceJustification and requestDocumentIssuance. Enforce class mode and grants before writing."
+  },
+  "build": {
+    "implementation": "Scoped DailyAttendanceController and page show the Rust class overview, completion filters, dated PDF issuance and roll call entry. AttendanceRegister and RegisterController share current-roster commands, version checks and partial correction recovery through AttendanceWriter.",
+    "testResults": "flutter test --no-pub test/attendance_test.dart passed 5 cases covering desktop and 320px with large text, class mode, date and completion, document command, duplicates, draft retention, submission, corrections with a failed second write and justification review."
+  },
+  "compare": {
+    "impeccable": "Reviewed Admin components and rendered Chromium captures at 1366px and 360px. Staff-only impeccable detect --json --changed returned [].",
+    "emil": "Inline edits and instant checkbox feedback instead of overlays, no route-entry motion. No Chrome overflow or exceptions. Large-type tests include 320px.",
+    "behaviorAndAccessParity": "Rust 14983 read checks with synthetic ci-6b. Attendance writes tested only with in-memory Flutter fixtures, as automatic approval declined modifying the seeded records.",
+    "otherSourceActions": "Same class grant and mode checks, with ATTENDANCE_VALIDATE on official corrections and review. Absent or foreign dates stay unavailable. Shell account action inherited.",
+    "beforeAfter": "Svelte .ci-evidence/staff/R005/svelte-mobile.png splits Modifier and Pointer mid-word. flutter-{desktop,mobile}.png opens 18 September from ci-6b with two of six marked.",
+    "visualImprovement": "One date heads the page, the unmarked-only action is explicit, and statuses are direct wrapping choices beside or below each pupil. Reviewed facts appear as text."
+  },
+  "scenarios": {
+    "web.scenario.0117": "Draft changed and reloaded, remaining marked present, submitted, reviewed justification, retried only failed correction, all with versioned fixture requests.",
+    "web.scenario.0217": "Direct ci-6b daily:ci-6b:2026-09-18 returned Rust 200 and rendered complete roster at both sizes."
+  },
+  "modalActions": {
+    "account-profile": "S001 account menu is present on desktop and mobile.",
+    "record-attendance": "Opened targeted draft via modalTarget=s, marked late and preserved draft notes.",
+    "attendance-review": "Loaded official mark by target. Empty reason refused and trimmed review payload verified."
+  }
+}

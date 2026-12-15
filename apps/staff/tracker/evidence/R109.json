@@ -1,0 +1,63 @@
+{
+  "id": "R109",
+  "url": "/school/students/[id]/incidents",
+  "contract": "a07bc84612fa250e",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "School StudentIncidentsTab severity summary and linked incident list, PDF and preselected student creation. Synthetic local school 14983. .ci-evidence/staff/R109/svelte-{desktop,mobile}.png and create captures.",
+    "grantsStatesAndActions": "DISCIPLINE_READ to list and export, CREATE for entry, MANAGE for editing and removal, VALIDATE for takeover and resolution. Per-participant grants, roles, optional sanctions and date order checks.",
+    "repetition": "Empty state repeats total and no records; student profile adds three more zero counters.",
+    "inputsAsLabels": "Detail summary and repeated date/category/severity look editable. Resolve shows a disabled student picker. Render facts and existing names as plain text.",
+    "fullScreenPopups": "Phone drawer plus nested forms crowd the incident and resolution controls. Dedicated pages or inline forms should keep actions in flow.",
+    "otherFindings": "Recording and attaching a student are separate Rust commands. Protect against duplicate registrations if the second fails. Class-bound lessons and date-only values must not leak across student changes."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show each fact once, including a civil date, concise linked student names, scoped filters and CSV, responsive student lookup and lesson search. Review participants, consequences and notes inline and retain successful partial commands."
+  },
+  "placement": {
+    "featureAndFiles": "features/incidents shared school and student controllers and views, isolated tests. Student profile tabs mount contextual incident records.",
+    "controllerAndScopes": "Levit route owner per workspace, year and record. Editors scope drafts, request IDs and lookups. Resolve and deletion verify grants and current record.",
+    "rustOperationsAndGrants": "Rust incidents, involvements, enrollments, students, lesson options, disciplinary actions and sanctions. Staff grants per incident, command-based creation, edit, takeover, removal, resolution, PDF issuance."
+  },
+  "build": {
+    "implementation": "IncidentsPage and IncidentsController under features/incidents read school or profile records. Scoped IncidentEditorController handles attachment, editing, resolution and sanctions. School routes support filters and CSV, student routes use their selected person.",
+    "testResults": "flutter test --no-pub test/incidents_test.dart passed 4 cases covering filtered read-only data, editing, class-bound lessons, resolution, retrying the second command and scoped document download."
+  },
+  "compare": {
+    "impeccable": "Reviewed compact phone and desktop Chromium captures with Admin typography, neutral borders and labeled controls. Staff-scoped impeccable detect --json --changed returned [].",
+    "emil": "In-flow editing preserves layout and avoids stacked dialogs. Busy state prevents duplicate taps. No page-entry motion and no Chromium exceptions or overflows at 360px or 1366px.",
+    "behaviorAndAccessParity": "Flutter to local Rust 14983. Shared tests cover permission-aware reads and writes, retry of attachment only, lesson scoping, role outcomes, sanctions and PDF. Chromium verified title edit, resolution, profile creation and CSV.",
+    "otherSourceActions": "Scope actions shared with R086D for takeover, resolution and deletion. Verified destructive confirmation and cancel without removing the fixture. Explicit per-command grants and read-only rendering.",
+    "beforeAfter": "Repeated zero counts in Svelte replaced with one nonempty severity summary. .ci-evidence/staff/R109/flutter-{desktop,mobile,create,saved}.png.",
+    "visualImprovement": "The selected student appears once and the form opens inline without redundant student or class pickers."
+  },
+  "scenarios": {
+    "web.scenario.0036": "Created a second student incident in Rust and saw both records and an updated count.",
+    "web.scenario.0273": "Direct student incidents URL loaded the matching records.",
+    "web.scenario.0317": "Direct ?modal=add-incident entered the scoped form and saved."
+  },
+  "modalActions": {
+    "account-profile": "Shared shell account menu and profile exercised in R102; same header applies to student detail.",
+    "add-absence": "Inherited manifest. Attendance tab R104 owns the absence form; not rendered in source profile or enrollment.",
+    "add-incident": "Student form deep link saved through local Rust, persisted to list.",
+    "annual-report-card": "R105 documents tab owns annual report creation. Verified via the shared issuer.",
+    "change-class": "Direct page loaded in Chromium and tests require explicit acknowledgment before dropping unavailable subjects.",
+    "change-status": "Profile action opens status chooser, inactive write asserted in student_profile_test.dart.",
+    "create": "R102 directory registration is inherited; register plus enrollment verified in Chromium.",
+    "edit-annual-profile": "R106 year action. Chromium changed repeating to No and Rust persisted it.",
+    "edit-health": "Profile-only health editor. Denied role stays out and permitted write covered by tests.",
+    "edit-note": "Selected note category update command exercised in student_profile_test.dart.",
+    "edit-profile": "Deep linked, typed and saved nationality through local Rust on Trial Synthetic.",
+    "enrollment-progression": "Legacy URL is cleared by Svelte StudentEnrollmentDetails and StaffRouter; no standalone editor.",
+    "generate-document": "Documents tab R105 owns issuance. No document action in either source tab.",
+    "guardian-relationship": "Read and updated pickup permission on a targeted guardian in tests.",
+    "link-guardian": "Live guardian picker loads guardiansRaw; scoped link payload tested.",
+    "note": "Created Progress test note via Rust and observed updated profile.",
+    "placement-history": "R106 lists the active class, year, date and status directly, same history is available from profile menu.",
+    "remove-annual-profile": "R106 confirmed removal in place on synthetic student and observed year data clear.",
+    "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
+    "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
+    "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
+  }
+}

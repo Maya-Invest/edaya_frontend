@@ -1,0 +1,42 @@
+{
+  "id": "R070",
+  "url": "/configuration/tools/finance-checks",
+  "contract": "517d1c4e445c0180",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b configuration/tools/finance-checks/+layout.svelte, composition/reconciliation.ts and components/ReconciliationList.svelte, plus lib/api/finance-data.ts. Chromium owner on Vite 15174, disposable Rust 14984. See .ci-evidence/staff/R070/svelte-checks.png.",
+    "grantsStatesAndActions": "School grant FINANCIAL_REPORT_READ for reconciliation. Rust separately scopes charge coverage with OVERDUE_BALANCE_READ. Balanced or unbalanced status, account and charge rows, computed differences, CSV of both sections, data state and retry. No correction or mutation operation exists in this Svelte route or Rust report handler.",
+    "repetition": "Two separate cards say balanced and no discrepancies. Section headings repeat as column labels.",
+    "inputsAsLabels": "No display-only inputs in Svelte. Keep identifiers and numeric values as text.",
+    "fullScreenPopups": "No popup beyond a menu with one export item. Expose the action as an ordinary button.",
+    "otherFindings": "A null response can show both unbalanced and no discrepancies. Raw IDs are truncated and may be hard to identify. Charge coverage varies by grant."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One reconciliation result with checked account and charge counts. Present discrepancies first and allow review of matching entries too. Distinguish empty coverage, errors and verified matches. Search by identifiers, preserve all export rows and permit safe refresh. Never infer a corrective ledger write."
+  },
+  "placement": {
+    "featureAndFiles": "features/finance_checks/finance_checks_page.dart and finance_checks_controller.dart using DeskPage, DeskSearchField, FinanceAmount and staff CSV.",
+    "controllerAndScopes": "An LScopedView binds FinanceChecksController to the workspace. ReadController owns stale response and retry handling. Controller owns query, visibility, pagination and export.",
+    "rustOperationsAndGrants": "get-finance-reconciliation with schoolId and optional academicYearId. Require school-level FINANCIAL_REPORT_READ and trust Rust's OVERDUE_BALANCE_READ scope for charge rows. Validate identity and totals. No balance write."
+  },
+  "build": {
+    "implementation": "FinanceChecksPage binds FinanceChecksController to workspace and year. Validate the Rust report, prioritize discrepancies and provide filtered lists and full CSV. The only network operation is get-finance-reconciliation.",
+    "testResults": "36/36 focused Flutter tests with clean scoped analysis. Browser shows 10 accounts and 27 charges with balanced totals. Tab, pagination, missing grant, wrong scope, invalid data, denial and retry exercised in finance_checks_test.dart. Switched selectable IDs to plain Text after Chromium exposed disabled input semantics."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R070/svelte-checks.png with flutter-checks.png and flutter-fr-mobile.png. Replaced two balanced-state panels and hidden overflow action with status, coverage and an explicit CSV button.",
+    "visualImprovement": "Rows share aligned amount headers at desktop width, with plain identifiers and differentiated actual and recorded amounts. The 390px French view uses individual labels and a wrapped identifier.",
+    "impeccable": "Reviewed both captures and scoped tests. Single status, visible export and meaningful empty and failed states. No input labels or full-screen overlays.",
+    "emil": "Reduced-motion browser checks confirmed stable controls, selected tab and direct response. Status uses both a label and icon. Filter and continuation controls stay within the report.",
+    "behaviorAndAccessParity": "School-level FINANCIAL_REPORT_READ required before reading. Rust controls visibility of charge records. The same full CSV remains available while filtering. No correction command exists in either source.",
+    "otherSourceActions": "Downloaded the report in Chromium. Flutter tests cover malformed, switched, denied and balanced scopes plus a discrepancy, charge filters and pagination."
+  },
+  "scenarios": {
+    "web.finance.restructure.1": "10 accounts and 27 charges visible in Chromium, matched with the dedicated Rust fixture after payment, refund and reversal. Export downloaded successfully.",
+    "web.finance.restructure.2": "Direct link displayed finance checks in English and French. See flutter-checks.png and flutter-fr-mobile.png."
+  },
+  "modalActions": {
+    "account-profile": "S001 retains profile ownership on the destination."
+  }
+}

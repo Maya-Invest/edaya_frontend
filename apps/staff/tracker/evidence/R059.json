@@ -1,0 +1,51 @@
+{
+  "id": "R059",
+  "url": "/configuration/structure/classes/[id]/assignments",
+  "contract": "3d1429b6f53fa80b",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "ClassGroupStaffAssignmentsSection.svelte, classes-page.svelte.ts and class-group-assignments-tab.svelte.ts. Rendered ci-6a on local Rust and Svelte in .ci-evidence/staff/R059/svelte-list.png, svelte-form.png and svelte-delete.png.",
+    "grantsStatesAndActions": "Current grade and class assignments under STAFF_MANAGE, active staff picker, responsibility and class_group-eligible permissions. Rust also requires ACCESS_CONTROL_MANAGE to mutate, plus ACCESS_CONTROL_READ to delete another staff member’s assignment.",
+    "repetition": "The selection tab, section heading and hint repeat the word Assignments. Scope chips repeat class permissions under every choice.",
+    "inputsAsLabels": "Rows use plain text, but the selected staff and locked scope can resemble editable fields.",
+    "fullScreenPopups": "Nested form and confirmation sit over the class drawer. The narrow checkbox viewport is a second scroll area.",
+    "otherFindings": "The clickable edit row is not separately grant-gated. Direct stale targets must not turn into new assignments."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one class header and wrapping tabs. List staff responsibilities and grants as text. Use scoped inline form and named removal confirmation. Check class, year, staff type, target and privilege before saving."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_groups/class_assignments.dart and class_assignments_controller.dart, composed by class_groups_page.dart.",
+    "controllerAndScopes": "ClassGroupsController selects the authorized class. ClassAssignmentsController scoped to the selected class and action owns reads, filters, field state and mutations.",
+    "rustOperationsAndGrants": "Rust staffAssignments, staffMembers and permission-catalog. assignStaff and removeStaffAssignment under STAFF_MANAGE and ACCESS_CONTROL_MANAGE, with active school and year validation."
+  },
+  "build": {
+    "implementation": "Class assignments tab under the existing selected class in class_groups. Levit ClassAssignmentsController owns staff and catalog choices, dirty guard, per-action requests, duplicate protection and scoped removal.",
+    "testResults": "Eight new widget tests passed including four alias journeys. Confirmed active staff, class-group permission pruning, stable retry ID, edit and targeted removal, direct stale links, restricted grants and 320px at 200% type. The 22 existing grade and class tests passed. Rust returned 200 for creation and edit without extra permissions on a disposable non-owner staff member, then 200 on removal. Loaded the live catalog and filtered curriculum permissions. Selection payloads tested through a fake transport. No browser errors."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R059/svelte-list.png, svelte-form.png and svelte-delete.png to flutter-alias.png, flutter-draft.png, flutter-form-small.png, flutter-remove.png and flutter-cleared.png.",
+    "visualImprovement": "The same class and grade remain visible in an inline editor. One staff tab replaces the duplicate heading. Searchable permission labels replace a small independent scrolling list of scope chips.",
+    "impeccable": "Reviewed phone and desktop hierarchy, label density, permission filter and named confirmation. The 360px form retains class context and scrolls with the page.",
+    "emil": "Verified tab selection, keyboard text entry, immediate filter response, duplicate-submit protection, correction and return to the class after removal.",
+    "behaviorAndAccessParity": "Class, year, human staff, school grants and assignable target restrict commands. Direct stale delete and unauthorized form do not mutate. Scoped add, edit, delete and both restricted read paths tested.",
+    "otherSourceActions": "Grade and class controls delegate to the tested structure pages. Verified the inherited account panel on phone."
+  },
+  "scenarios": {
+    "web.scenario.0155": "Created, edited and removed a temporary class assignment in the isolated Rust school. Permission-catalog filtering and stable retry ID exercised separately.",
+    "web.scenario.0200": "Direct class assignment path resolved the correct grade, class and empty account list.",
+    "web.scenario.0352": "Direct ?modal=form on a phone showed active staff, responsibility and permission selection in-page."
+  },
+  "modalActions": {
+    "account-profile": "Direct ?modal=account-profile on the alias opened the inherited bounded account panel, .ci-evidence/staff/R059/flutter-account-small.png.",
+    "create": "R057 shared class editor tested on the parent classes page with a 200 create-class-group response.",
+    "create-level": "Inherited GradeLevelsPage create-level tested in R057 with the Classes tab active.",
+    "delete-level": "Shared grade action normalizes to details, where a class-bearing level cannot be removed. Browser confirmed on R057.",
+    "edit": "Deep-linked owner edit and in-app edit exercised. Read-only route test guards denied updates.",
+    "edit-level": "Inherited class path edit-level handling tested in R057, redirecting to grade details.",
+    "level-grading": "Inherited class path grade alias tested in R057, opening grade editing on Details.",
+    "form": "Verified active member picker, eligibility, name, edit and corrected responsibility in the inline editor.",
+    "delete-assignment": "Verified the exact staff and role in the confirmation and removed a disposable assignment on Rust."
+  }
+}

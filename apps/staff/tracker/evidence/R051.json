@@ -1,0 +1,49 @@
+{
+  "id": "R051",
+  "url": "/configuration/permission-profiles",
+  "contract": "6ce4dd1194cda09e",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b on Vite 15173, Chromium FR 1280×840 and 360×840, disposable Rust 14985 school with owner permissions. .ci-evidence/staff/R051/svelte-{wide,narrow,create,create-small}.png.",
+    "grantsStatesAndActions": "ACCESS_CONTROL_READ or ACCESS_CONTROL_MANAGE. Manager plus valid modal target for mutations. School-wide profiles and bindings with authorization catalog. Name and description search, filtered CSV, create with suggested short name, grouped staff-assignable permissions. Owned modal URLs also support edit and delete.",
+    "repetition": "The eyebrow restates the heading. Each staff total repeats its header and wraps into separate syllables on mobile.",
+    "inputsAsLabels": "No disabled input displays a fact. Preserve read-only values as text.",
+    "fullScreenPopups": "The long creation checklist fills almost the entire 360 px viewport. It hides the short name below all permissions.",
+    "otherFindings": "At 360 px two headings overlap and the description column becomes too narrow. Distinguish no records from no matches."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One heading, aligned totals on desktop and stacked rows at narrow width. Keep search and filtered CSV. Place short name before the searchable permission checklist. Use inline creation and editing. Reject unauthorized or invalid targets before rendering."
+  },
+  "placement": {
+    "featureAndFiles": "features/permission_profiles/permission_profiles_page.dart and permission_profiles_controller.dart share the route, list, detail and focus. permission_profile_editor.dart and permission_profile_editor_controller.dart own creation, edit and removal. permission_profile_service.dart binds only the active school client.",
+    "controllerAndScopes": "PermissionProfilesPage owns a single Levit scope keyed by workspace. A nested editor scope owns the draft, preview and discard guard. Keep URL search, item, modal and modalTarget in StaffRouter. Dispose stale requests and private data on account or school change.",
+    "rustOperationsAndGrants": "Use staffPermissionProfiles and staffPermissionProfileBindings with schoolId, GET /core/authorization/permission-catalog. Management requires ACCESS_CONTROL_MANAGE, configurePermissionProfile with previewOnly for edits, scope/render by academic year, and entity delete. Scope options never confer actual access."
+  },
+  "build": {
+    "implementation": "features/permission_profiles/permission_profiles_page.dart and permission_profiles_controller.dart share the catalog. permission_profile_service.dart validates school, loads all pages, counts distinct staff and expands before and after labels. permission_profile_editor.dart and permission_profile_editor_controller.dart keep the draft scoped to the action and profile. Only staff-assignable permissions are selectable.",
+    "testResults": "All 11 focused permission_profiles_test.dart tests and dart analyze passed. Tests cover permissions, mismatched schools, 320 px at 200%, late previews, 40-item resolution batches, failed delete retry, direct modal targets, search, return focus and export. Chromium on isolated Rust 14985 loaded six profiles, created a test template, exported matching results, verified two impact previews with no extra write, committed the edit, cancelled removal and deleted it once. Confirmed absence after reload."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R051/{svelte,flutter}-{wide,narrow,create,create-small}.png and flutter-fr-{dark,small,create-small}.png for the same six profiles. Browser checks used French dark and English light with reduced motion, 1280 and 360 px.",
+    "visualImprovement": "The 360 px view displays all six profiles with complete descriptions and readable counts in place of colliding headers and split words. One fixed action row remains within reach while filtering grouped choices. The short name is visible before the permissions list.",
+    "impeccable": "Rendered Admin spacing and bundled typography checked against the source. Narrow rows wrap descriptions and counts independently. The editor stays in the workspace. A label explains that template scopes are selected later.",
+    "emil": "Keyboard Escape restored the originating row in widget tests. Chromium Back reopened the same list. Confirmed one focusable action pair, live status, name validation, and no rendering exceptions during search and edit.",
+    "behaviorAndAccessParity": "Only workspace members with ACCESS_CONTROL_READ or ACCESS_CONTROL_MANAGE can load the scoped catalog. Tests confirmed direct unauthorized modal URLs do not grant edits. Rust handled all reads, validation and mutations. Results are applied after a confirmed response, keeping prior data on failure.",
+    "otherSourceActions": "The CSV browser check opened the download and verified its filename and exactly one matching row. Profiles with no permissions and hidden or unrecognized codes remain readable. Short name suggestions stop after a manual override."
+  },
+  "scenarios": {
+    "web.scenario.0173": "Read six synthetic profiles from the school endpoint with permission and unique staff totals. See flutter-wide.png.",
+    "web.scenario.0174": "Browser searched the template description, returned one result and preserved q on detail return. Name search also found the created profile for removal. See flutter-search.png.",
+    "web.scenario.0175": "Created a temporary profile, edited after scope review, cancelled deletion and confirmed once. The record disappeared after reload. See flutter-{created,impact,updated,remove,deleted}.png.",
+    "web.scenario.0198": "Direct catalog URL loaded without an extra mutation. Missing detail ID returned to the filtered list in permission_profiles_test.dart.",
+    "web.scenario.0363": "Direct ?modal=create showed the inline editor. Empty submission required a name. See flutter-{create,required,filtered}.png.",
+    "web.scenario.0394": "From the dashboard, clicking Permission profiles in the Settings sidebar loaded the catalog in Chromium. See flutter-wide.png."
+  },
+  "modalActions": {
+    "account-profile": "Opened the shared overlay from the French dark list URL, closed it and inspected the first profile. See flutter-fr-account.png.",
+    "create": "Direct and toolbar launches use one inline editor. Confirmed short name, description and filtered assignment selection with Rust.",
+    "edit": "A list URL targeting an existing ID loaded its values, and cancel preserved repeated query parameters in permission_profiles_test.dart. The shared save is exercised in R051D.",
+    "delete": "Valid modalTarget displayed the inline confirmation, invalid target returned to the list with no write. The same controller removed the disposable profile in R051D."
+  }
+}

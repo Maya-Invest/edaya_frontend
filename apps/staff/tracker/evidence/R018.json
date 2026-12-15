@@ -1,0 +1,62 @@
+{
+  "id": "R018",
+  "url": "/classes/[classId]/students/[id]/finances",
+  "contract": "04b604ce39614e76",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b classes/[classId]/students/[[id]]/(tabs)/finances/+page.svelte, shared StudentFinanceTab.svelte and student-finance-tab.svelte.ts, application/documents.ts, DocumentPdfButton.svelte. Inspected .ci-evidence/staff/R018/svelte-page.png from Chromium on local Rust 14984 and Vite 15174. Confirmed the same tuition and two entries for ci-s17 in ci-5a.",
+    "grantsStatesAndActions": "Class placement, period, STUDENT_READ and PAYMENT_READ per pupil. Available credit, outstanding, overdue, charge label, status, remaining amount and account statement with signed movements, date and resulting balance. Request account-statement.v1 under FINANCIAL_REPORT_READ, invoice.v1 and payment-reminder.v1 under PAYMENT_READ.",
+    "repetition": "The sole fee and total repeat 300,000 XOF. Empty charge and activity blocks both say no invoices. Every row repeats currency and raw direction next to the sign.",
+    "inputsAsLabels": "No read-only input used for values. Document buttons can appear disabled without indicating why. Keep ordinary text for amounts and statuses.",
+    "fullScreenPopups": "The class roster is obscured by a tall drawer. Retain this as an inline tab, with the profile close action.",
+    "otherFindings": "With 450,000 XOF outstanding the no-account view reports no invoices. Rust returns null for statements before a receipt. Technical strings payment_receipt and allocation_settle leak into both languages. Document buttons imply a direct download even though they issue a request."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show currency once and display one amount for a single charge with its fee name and status. Separate unpaid charges from a genuinely empty activity list. Resolve missing statements via scoped billing rows, localize movement names and identify the balance after each entry. Enable only supported requests with separate grants and visible request status."
+  },
+  "placement": {
+    "featureAndFiles": "features/students/finances/student_finances.dart and student_finances_controller.dart under StudentProfilePage. Reuse FinanceAmount, BillingService, DeskGroup and read result state.",
+    "controllerAndScopes": "StudentFinancesController extends ReadController in an LScopedView child of StudentProfileController. Require a matched class placement and retain the class profile URL. Revalidate the loaded student, workspace, year, currency, grant and request identity.",
+    "rustOperationsAndGrants": "STUDENT_READ via profile. PAYMENT_READ via get-student-finance-summary and get-student-account-statement or get-finance-billing-page for unpersisted accounts. Scoped request-document-issuance for invoices and reminders, FINANCIAL_REPORT_READ for account statement."
+  },
+  "build": {
+    "implementation": "StudentProfileController validates placement against the active class before mounting the shared StudentFinancesController. Roster search remains in DirectoryQuery and payment scope is checked again for every read and request.",
+    "testResults": "44 finance tests passed, including class placement mismatch and independent statement grant. Live Rust invoice request from the class URL returned 200."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R018/svelte-page.png and flutter-page.png. Also inspected flutter-fr-mobile.png.",
+    "visualImprovement": "One amount and one status for the only charge. Readable localized entry names, signed movement and explicit resulting balance. A single document-request group reflects the actual Rust operation.",
+    "impeccable": "Reviewed the 390px French capture, the 320px test with double text and desktop profile. Labels are ordinary text. The selected profile tab remains visible and no overlay covers the directory.",
+    "emil": "With reduced motion, document requests update their own action and selection stays in context. Reopening the tab via the visible chip kept q=Adama. Delayed summaries did not issue a second read after navigation.",
+    "behaviorAndAccessParity": "Verified ci-s17 and ci-s24 within the correct classes. Wrong placement did not fetch finance records. Invoice command returned 200. Both routes showed the same four movements and 18,000 XOF pending canteen fee after reversal.",
+    "otherSourceActions": "The Svelte document component requests issuance. Download remains in Documents. A rapid test reload interrupted an asset fetch after the commands succeeded. A separate navigation run from both profiles passed with no browser errors."
+  },
+  "scenarios": {
+    "web.scenario.0096": "Class roster profile chip opened the matching finance tab. Confirmed credits, billing and movement balances, with identical data after reversal. See .ci-evidence/staff/J11/flutter-class.png.",
+    "web.scenario.0230": "Opened the ci-5a roster URL directly for ci-s17, displaying a 300,000 XOF outstanding balance and two movements."
+  },
+  "modalActions": {
+    "account-profile": "Shared S001 shell panel remains independent from document requests.",
+    "add-absence": "Inherited add-absence belongs to R015, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "add-incident": "Inherited add-incident belongs to R020, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "annual-report-card": "Inherited annual-report-card belongs to R016, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "change-class": "The shared R021 student profile owns change-class. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "change-status": "The shared R021 student profile owns change-status. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "create": "Inherited create belongs to R013, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "edit-annual-profile": "Inherited edit-annual-profile belongs to R017, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "edit-health": "The shared R021 student profile owns edit-health. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "edit-note": "The shared R021 student profile owns edit-note. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "edit-profile": "The shared R021 student profile owns edit-profile. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "enrollment-progression": "Legacy enrollment query is removed by StaffRouter before profile rendering.",
+    "generate-document": "Inherited generate-document belongs to R016, outside the Svelte finance tab. No editor is opened by a finance query. Finance actions use request-document-issuance directly for a live account invoice.",
+    "guardian-relationship": "The shared R021 student profile owns guardian-relationship. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "link-guardian": "The shared R021 student profile owns link-guardian. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "note": "The shared R021 student profile owns note. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "placement-history": "The shared R021 student profile owns placement-history. The finance tab keeps its profile menu and grant filters without mounting another editor.",
+    "remove-annual-profile": "Inherited remove-annual-profile belongs to R017, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "report-comments": "Inherited report-comments belongs to R022, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "subject-selection": "Inherited subject-selection belongs to R017, outside the Svelte finance tab. No editor is opened by a finance query.",
+    "void-document": "Inherited void-document belongs to R016, outside the Svelte finance tab. No editor is opened by a finance query."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "R061",
+  "url": "/configuration/structure/details",
+  "contract": "f3b42c9a10ef0442",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b structure/+layout.svelte, details/+layout.svelte, LevelDetails and GradeLevelFormModal. Isolated Rust 14983 synthetic owner. Bare /configuration/structure/details selected gradeLevel=ci-gl-6, with 2 classes and Sur 20. See .ci-evidence/staff/R061/svelte-{desktop,mobile,create}.png.",
+    "grantsStatesAndActions": "levelQ, selected gradeLevel with fallback, grant-filtered Details/Subjects/Classes, create and delete (SCHOOL_CONFIGURE), details or grading edit (SCHOOL_CONFIGURE or REPORT_CARD_CONFIGURE), year policy and retry (REPORT_CARD_CONFIGURE), class deletion guard. level-grading aliases edit-level. Confirm changed calculations using modalStep=confirm.",
+    "repetition": "Details repeats the tab label, and the current grade appears in the selector and name card. Preserve distinct short name, cycle, order and policy facts.",
+    "inputsAsLabels": "Details uses text. The edit form wraps details in a disabled fieldset for report-only staff. The grading controls can be locked for historical years.",
+    "fullScreenPopups": "The 360×780 create-level form consumes almost the entire screen and pins the footer above the last control.",
+    "otherFindings": "The structure uses Subjects and Classes, with no independent model tab. At ?modal=create, Svelte rendered the level detail, logged a routing error and never opened a form. ?modal=level-grading became edit-level, and missing gradeLevel fell back to ci-gl-6 with levelQ=Six preserved. See .ci-evidence/staff/R061/svelte-{legacy,grading,edit,stale}.png."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one grade identity in the selector and label short name only when distinct. Render fixed grade data and locked grading policy as text with reasons, and use an in-page editor for details and confirmation. Preserve gradeLevel and levelQ, retry, confirmation step, nonempty class guard and safe fallback on a stale grade. Check legacy modal aliases and link tabs only when their destinations are implemented."
+  },
+  "placement": {
+    "featureAndFiles": "features/grade_levels/grade_levels_page.dart plus controller and scoped grade level editor, test/grade_levels_test.dart. Reuse grade_scales/grade_scale.dart and common short name generation.",
+    "controllerAndScopes": "Scope grade selection to the shell workspace and academic year. Own levelQ and gradeLevel navigation on the page. Key the editor by selected grade and year, own the previous revision, separate saved details from pending grading, and protect dirty exit.",
+    "rustOperationsAndGrants": "Read school context, shell counts, gradeLevels.get and gradeScales.listAll from the Rust client. SCHOOL_CONFIGURE for configureGradeLevel and gradeLevels.delete. REPORT_CARD_CONFIGURE for year-scoped configureGrading and retryGrading with expected revision and request ID. Check class associations, scale continuity and academic year before writing."
+  },
+  "build": {
+    "implementation": "GradeLevelsPage, GradeLevelsController and scoped GradeLevelEditorController in lib/features/grade_levels. Staff shell R061 and grade_level_links.dart preserve scope, canonical URLs, compact selector and named tabs. Guarded Rust gradeLevels, classGroups, gradeScales, configureGradeLevel, configureGrading, retryGrading and delete with year and grant checks, recovery after a partial write, polling and dirty exit.",
+    "testResults": "11 tests in test/grade_levels_test.dart passed. Flutter Chromium against the disposable Rust 14983 fixture confirmed new grade creation, editing and deletion, each HTTP 200. Browser review exposed ISO timestamps from get-academic-context; civil-date parsing and test years now include the timestamp payload."
+  },
+  "compare": {
+    "beforeAfter": "Side-by-side synthetic owner Svelte and Flutter in .ci-evidence/staff/R061/{svelte,flutter}-{desktop,mobile,create,grading}.png. Additional Flutter choose, confirm, created, edited, delete, account, blocked and stale images.",
+    "visualImprovement": "Single grade identity and distinct metadata in a compact panel. The mobile edit page keeps shell navigation, labels, grade scale and save visible together. Fixed values use text and a class dependency explains why deletion is unavailable.",
+    "impeccable": "Rendered assessment at 1366×860 and 360×780. In-page editor fits the phone, single primary action per step and clear spacing between facts, calculation and actions. 320px dark large-text tests pass. Staff Impeccable detect returned [].",
+    "emil": "Observed selection to another level and Back, profile Escape, keyboard selection of a scale, explicit calculation review, updating then complete and safe deletion. No custom motion. No Chromium errors during grading CRUD.",
+    "behaviorAndAccessParity": "12 isolated tests include school and year checks, report-only editing, expired year, polling/retry, duplicates, partial save, discard, foreign school, class and subject blockers. Owner created a synthetic level twice, once with a grading policy, edited and deleted only that level each time. Rust configure-grade-level, configure-grading and grade-levels/delete returned 200. Sibling tabs are grant-filtered and enabled as each destination is mounted under R057 and R063.",
+    "otherSourceActions": "Cycle presets, short-name suggestions, next order, scale bounds, saved revisions, stale grade fallback, levelQ, mobile selector and class counts retained. Invalid destructive deep links are cleared before fallback. No accidental creation on the generic create query."
+  },
+  "scenarios": {
+    "web.scenario.0149": "Four grades shown with class counts. Widget test exercised levelQ and ordering, Chromium selected Cinquième then returned to Sixième.",
+    "web.scenario.0150": "Created a synthetic grade in isolated Rust, selected Sur 20 using the keyboard and confirmed recalculation. A separate run also passed without grading.",
+    "web.scenario.0151": "Edited the new grade, saw updated name and completed grading, then deleted only that fixture. Active classes block Delete on Sixième.",
+    "web.scenario.0408": "Canonical details opened as owner and selected ci-gl-6. Stale link retained levelQ=Six and fell back to ci-gl-6.",
+    "web.scenario.0348": "Phone direct link create-level shows all fields, suggested order 5 and scale selector with no full-screen overlay.",
+    "web.scenario.0349": "Phone direct link edit-level selected Sixième with short name, cycle, order and scale.",
+    "web.scenario.0405": "Alias level-grading normalized to edit-level and displayed Sur 20 for the selected year.",
+    "web.scenario.0356": "Generic create query shows ordinary detail as rendered in Svelte and cannot submit a level mutation."
+  },
+  "modalActions": {
+    "account-profile": "Opened owner profile from details and closed it with Escape on desktop.",
+    "create-level": "Owner created a level using an in-page form. Dirty guard, disabled invalid submission and duplicate-save prevention covered by tests.",
+    "delete-level": "Deletion required confirmation, succeeded on the synthetic grade and stayed blocked on a class-bearing grade. Mock subject association rejection retained the form.",
+    "edit-level": "Edit direct and in-app paths passed. Grading-only grants render locked fields as text.",
+    "level-grading": "Legacy alias opened edit. Selected a scale during grade creation and passed explicit modalStep=confirm before Rust accepted grading."
+  }
+}

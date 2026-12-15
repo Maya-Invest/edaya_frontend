@@ -72,4 +72,5 @@ tooling/apple/fastlane/Preview.html
 
 # Admin web deployment tools
 apps/admin/node_modules/
+apps/staff/node_modules/
 apps/admin/.cloudflare/

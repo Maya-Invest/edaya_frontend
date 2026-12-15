@@ -1,0 +1,41 @@
+{
+  "id": "R036",
+  "url": "/configuration/classes/[...path]",
+  "contract": "4879cf9d27038c56",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Legacy /configuration/classes/[...path]/+page.ts redirects through legacyStructureHref. Local screenshot .ci-evidence/staff/R059/svelte-alias.png arrived on /configuration/structure/classes/ci-6a/assignments.",
+    "grantsStatesAndActions": "Preserve the remainder of the path and URL search for the protected structure target.",
+    "repetition": "No alias UI or duplicate navigation.",
+    "inputsAsLabels": "No fields at alias.",
+    "fullScreenPopups": "No alias dialog. Destination opens a drawer.",
+    "otherFindings": "A bare class ID needs the canonical profile redirect after the structure redirect."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Preserve every path segment and filter. Test index, ID, profile and assignments paths against the same class UI."
+  },
+  "placement": {
+    "featureAndFiles": "StaffRouter, Destination and existing class_groups pages.",
+    "controllerAndScopes": "Share destination scopes. No duplicate controller at the alias.",
+    "rustOperationsAndGrants": "No extra calls. Normal guarded class data reads after redirect."
+  },
+  "build": {
+    "implementation": "StaffRouter redirects /configuration/classes and all tails to the matching structure route. R059 and R060 own tab rendering.",
+    "testResults": "Four alias widget cases passed with q and repeated tag values intact. Browser alias landed directly on the matching class staff tab preserving q=6 and canonical grade."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R059/svelte-alias.png and flutter-alias.png, direct class staff tab through the legacy route.",
+    "visualImprovement": "The redirected view keeps grade and class context, one selected tab and a visible Add action.",
+    "impeccable": "Checked selected navigation, tab contrast and short empty state after redirect.",
+    "emil": "Canonical location and class context persisted through subsequent form navigation without a second dialog.",
+    "behaviorAndAccessParity": "Index, ID, profile and assignments routes preserve repeated and named query values. No additional alias data writes.",
+    "otherSourceActions": "Account deep link resolved via the canonical class path and normal shell."
+  },
+  "scenarios": {
+    "web.scenario.0403": "Verified structure redirect, unchanged query values, class ID and tab in Flutter tests and in the assignment browser journey."
+  },
+  "modalActions": {
+    "account-profile": "Direct ?modal=account-profile on the alias opened the inherited bounded account panel, .ci-evidence/staff/R059/flutter-account-small.png."
+  }
+}

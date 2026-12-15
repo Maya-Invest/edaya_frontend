@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  edaya_web_design:
+    path: ../../packages/edaya_web_design
   edaya_api_client:
     path: ../../packages/edaya_api_client
   edaya_auth:
@@ -33,12 +35,12 @@ dependencies:
     path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datepicker
   syncfusion_localizations:
     path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_localizations
-  levit_flutter: ^0.1.1
+  levit_flutter: ^0.2.0
   url_launcher: ^6.3.2
   web: ^1.1.1
-  levit_devtools: ^0.1.1
-  levit_monitor: ^0.1.1
-# The workspace resolves overrides together. Only Admin uses these widgets.
+  levit_devtools: ^0.2.0
+  levit_monitor: ^0.2.0
+# The workspace resolves overrides together. Both web apps use the EDAYA Design Pack.
 dependency_overrides:
   material_ui:
     path: compat/material_ui

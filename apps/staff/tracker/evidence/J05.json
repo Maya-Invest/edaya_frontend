@@ -1,0 +1,6 @@
+{
+  "id": "J05",
+  "contract": "ec82264f6677ecf8",
+  "confirmed": true,
+  "result": "Both Chrome paths, /school/students and /classes/ci-6a/students with q=Kon&sort=name&sortDir=desc&view=list, opened Aminata then Mariam and restored the same student and directory URL with browser Back and Close. Repeated after reloading the guardian page, which treats the guardian as a standalone authorized route once transient origin data is gone. .ci-evidence/staff/J05/flutter-{school,class}-{guardian,reload}.png. staff_test.dart checks untrusted and missing access origins plus linked profiles at 320–1440px. students_test.dart checked offset, restored row focus and multi-selection persistence (6 tests passed)."
+}

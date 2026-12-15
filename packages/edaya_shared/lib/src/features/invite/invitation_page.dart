@@ -430,7 +430,10 @@ class _ClaimFormState extends ScopedEditorState<_ClaimForm, _ClaimFormDraft> {
                             ),
                           ),
                         ),
-                        TermsAcceptance(controller: widget.terms),
+                        TermsAcceptance(
+                          controller: widget.terms,
+                          locale: Localizations.localeOf(context).languageCode,
+                        ),
                       ],
                       if (draft.secret != null) ...[
                         Text(tr.authenticatorSetup),

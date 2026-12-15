@@ -33,4 +33,5 @@ if [ "${#LEVIT_MCP_TOKEN}" -ne 64 ]; then
 fi
 export LEVIT_MCP_TOKEN
 exec dart run levit_mcp:levit_mcp --port 19210 \
-  --allow-web-origin http://127.0.0.1:14176
+  --allow-web-origin http://127.0.0.1:14176 \
+  --allow-web-origin http://127.0.0.1:14177

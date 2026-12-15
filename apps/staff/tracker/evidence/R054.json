@@ -1,0 +1,49 @@
+{
+  "id": "R054",
+  "url": "/configuration/school",
+  "contract": "f45f02339f3d2135",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b configuration/school/+layout.svelte and components/SchoolSettingsView.svelte, owner in seeded Cocody via Vite and Rust 14985. See .ci-evidence/staff/R054/svelte-{desktop,narrow,location,assets}.png.",
+    "grantsStatesAndActions": "SCHOOL_STRUCTURE_READ or SCHOOL_LIFECYCLE_MANAGE opens the page. Lifecycle managers edit identity, issuing contacts, location, four official images and timetable defaults. Export 11 fields as CSV. Files save immediately, including logo and crest visibility.",
+    "repetition": "The same name appears in the school switcher, full name, short name and issuing name. The profile heading also echoes the eyebrow. Asset cards appear again in the dialog.",
+    "inputsAsLabels": "The source reads values as text. Preserve this and show one combined label for identical names. Keep editable fields distinct for all roles of the name.",
+    "fullScreenPopups": "The location modal stays inset at 360px. Long asset and scheduling forms require scrolling. Expand only the active section in place with Save and Cancel.",
+    "otherFindings": "Current page has neither academic year creation nor publish commands, despite an earlier inventory note. Those actions are checked against the academic route R035. Keep other route queries intact, allow keyboard exit and prevent double submissions."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One page title, grouped school names, visible phone and email, inline editing and field errors. Verify authorized and denied deep links, CSV order and escaping, locale, keyboard, retry, asset privacy and period selection. Header updates after a save."
+  },
+  "placement": {
+    "featureAndFiles": "features/school_profile main page and controller with nested assets and timetable smart widgets. Shared browser CSV export. Shell link WorkspaceLink.schoolProfile and route R054.",
+    "controllerAndScopes": "Workspace-owned profile data invalidation. Page scope owns SchoolProfileController, one scoped editor per active query, input controllers disposed on exit. Preserve dirty state through denied navigation.",
+    "rustOperationsAndGrants": "Bound Rust client reads schools.get and period definitions, invokes update-school-configuration, creates and completes issuance uploads or clears a slot. Require matching school and verified lifecycle access for every write. Signature and stamp remain private."
+  },
+  "build": {
+    "implementation": "features/school_profile with SchoolProfilePage, SchoolProfileController and child scopes for field, timetable and asset editors. ShellDataController synchronizes active school name, picker and school metadata. services/csv.dart owns download and quoting.",
+    "testResults": "Four profile tests, six timetable tests and seven asset tests passed. Profile checks covered a denied deep link, read-only at 320px and 200%, a wrong-school response followed by retry, field validation and double submission. Ten shell data and navigation tests passed. Isolated Rust 14985 and 14984 confirmed write, reload, CSV, confirmed discard, image upload and timetable defaults. A simulated 503 on the profile GET led to Retry and a real 200. No rendering errors."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R054/svelte-{desktop,narrow,location,assets,timetable-mobile}.png and flutter-{desktop,mobile,location-320,assets-narrow,timetable-mobile}.png. Cocody school owner in Rust demo with separate disposable write fixture.",
+    "visualImprovement": "Combined identical names. Separated sections with rules, eliminated the duplicate profile heading, and kept related fields and their actions together. At 320px all location controls fit inline with page context. The timetable groups ambiguous period names by day and year.",
+    "impeccable": "Admin typography, aligned columns, single-column narrow view, text summaries, and inset discard dialog. Inspected English light and French dark on desktop and mobile, including narrow upload and timetable links. See flutter-fr-dark{,-mobile}.png.",
+    "emil": "Escape on a dirty field offered keep or discard and preserved text. Focus returned to the section, repeated query keys survived. Checked stable period selection geometry and the same route after closing the account overlay.",
+    "behaviorAndAccessParity": "Owner saved and reloaded all three field groups, timetable and an official image. The educator opening the identity link was denied before any school read. Structure reader gets text and export without edit controls. Source timetable defaults, signed private image previews, identity validation and nullable contacts retained.",
+    "otherSourceActions": "Downloaded school-settings.csv with all 11 original headers, French accents, comma and quoted name after reload. The source currently places year creation and publication in R035. Its separate milestone remains open."
+  },
+  "scenarios": {
+    "web.scenario.0142": "Changed all three field groups on a disposable R130 school, refreshed and checked exported UTF-8 CSV. See flutter-{identity,issuing,location-saved}.png.",
+    "web.scenario.0211": "Loaded Cocody owner direct in Chromium at 1280 and 360px. See flutter-{desktop,mobile}.png.",
+    "web.scenario.0347": "?modal=location opened the editable section, including focus, and kept both unrelated query values. See flutter-{location,location-320,discard}.png.",
+    "web.scenario.0385": "Chose School profile from Dashboard, verified correct workspace and selected sidebar entry. See flutter-sidebar.png."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile from the school page. Escape returned with both query values intact. flutter-account-profile.png.",
+    "identity": "Rejected an empty name, saved different full and short names, verified the updated shell and persistent name. flutter-{required,identity}.png.",
+    "issuing": "Rejected incomplete email, then saved all five official fields. Verified matching reload and download. flutter-{email,issuing}.png.",
+    "location": "Verified direct link, Escape, dirty discard, 2-letter error and lowercase xof saved as XOF. flutter-{location-320,discard,invalid-currency,location-saved}.png.",
+    "assets": "Rust fixture rejected an empty upload locally, completed two signed uploads, publication, reload, private restoration and removal. Confirmed cancellation with Escape, preview isolation and private stamp/signature controls. flutter-assets-{before,validation,private,public,confirmation,narrow,restored}.png.",
+    "timetable-settings": "Rust 14984 switched weekly to flexible with Monday periods 1 and 11, saved, verified reload, cleared and returned to defaults. Cancel retained edits before final reset. flutter-timetable-{desktop,mobile,period,saved,reloaded,discard}.png."
+  }
+}

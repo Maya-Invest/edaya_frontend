@@ -1,0 +1,46 @@
+{
+  "id": "R097",
+  "url": "/school/staff",
+  "contract": "852328bc60d806bd",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "StaffList, StaffCreateModal and application/staff.ts. See .ci-evidence/staff/R097/svelte-{wide,create,create-small}.png from the five-person Rust school.",
+    "grantsStatesAndActions": "STAFF_READ for name and email search, sorting by name, role or class, pagination, column selection and CSV. STAFF_MANAGE for creation, descriptive role and optional account invitation. Additional permission profile binding uses access management and default or custom scopes.",
+    "repetition": "The title, sidebar and footer all count the same staff. The list repeats its name in the eyebrow.",
+    "inputsAsLabels": "Directory cells are text. The creation form uses editable controls.",
+    "fullScreenPopups": "At 360px the form covers nearly the entire window, clipping the permission-profile picker above the footer.",
+    "otherFindings": "A failure after registration can leave a created staff account without its requested profile assignment. A repeated registration would create duplicates."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one list heading, a visible create action and an inline editor. Reuse searchable, sortable, selectable columns and CSV. Keep registration stable, recover a partial result with assignment-only retry, and preserve the created member."
+  },
+  "placement": {
+    "featureAndFiles": "Extend features/staff/staff_controller.dart and staff_page.dart, add staff editor and scope-selection components. Reuse common DirectoryActions.",
+    "controllerAndScopes": "StaffController in the directory scope owns query and selection. A scoped editor owns identity, role and permission drafts and selected scope resources.",
+    "rustOperationsAndGrants": "getStaffDirectory, staffRoles, registerStaffMember and permission catalog/binding commands. Check STAFF_READ, STAFF_MANAGE and ACCESS_CONTROL_READ / ACCESS_CONTROL_MANAGE independently."
+  },
+  "build": {
+    "implementation": "StaffPage and StaffController reuse the directory grid, query, paging, columns, selection and CSV. StaffRecords joins the assignments, homerooms and catalog subjects from the Rust directory. StaffEditorController keeps one registration ID and a separate retry for permission assignment. StaffScopePicker supports classes, students, grades and subjects.",
+    "testResults": "Targeted analyzer passed. Seven staff_members_test.dart checks and four staff_routes_test.dart checks passed. The assignment transport test forces one failed binding, retries successfully and asserts exactly one registration. The reader fixture cannot reach a restricted permissions query."
+  },
+  "compare": {
+    "beforeAfter": "Compared the same five synthetic employees at .ci-evidence/staff/R097/svelte-wide.png and flutter-wide.png, plus svelte-create-small and flutter-create-small. See flutter-{search,columns,selection,dark,selected-class,partial,bound}.png.",
+    "visualImprovement": "The visible create button replaces a clipped action. One heading precedes the sortable table. At 360px all creation fields and the permission profile selection fit in normal page flow. Recovery identifies the failed profile and retains the named class.",
+    "impeccable": "Inspected English desktop and phone layouts and French dark mode. The continuous form keeps controls clear of fixed footers. A 320px test at 200% verifies a readable editor and discard decision.",
+    "emil": "Reduced-motion browser checks showed no render errors. The editor keeps scope selection through a failure and focuses the first field when creating a new person.",
+    "behaviorAndAccessParity": "A disposable owner created a human account, selected a real class, and applied an optional profile. The first apply call was deliberately intercepted as HTTP 503. Retry sent only applyStaffPermissionProfile, which Rust accepted. Verified one registration, preserved labels and a loaded profile. Tests cover blocked access to protected data.",
+    "otherSourceActions": "Filtered by Aka, enabled Email and compared the filtered staff.csv with the selected CSV. The same rows and visible columns were present. The shared grid covers paging, sorting and reset. Creation preserves custom school roles and supports per-grain scopes."
+  },
+  "scenarios": {
+    "web.scenario.0046": "Loaded five records with localized roles and assigned classes, then checked search, extra columns, selection and CSV.",
+    "web.scenario.0047": "Created and edited a disposable record. Separate creation exercised a class-scoped profile and assignment-only retry.",
+    "web.scenario.0280": "Direct navigation displayed the populated Staff directory with the school context.",
+    "web.scenario.0304": "Direct ?modal=create opened the inline staff editor. See flutter-direct.png.",
+    "web.scenario.0368": "The school sidebar marks Staff active and shows the number of accessible employees. Checked English and French."
+  },
+  "modalActions": {
+    "account-profile": "Opening ?modal=account-profile preserved /school/staff. See flutter-account-profile-list.png.",
+    "create": "Inline creation uses registerStaffMember. The editor prevents duplicate registration and retries an optional binding separately."
+  }
+}

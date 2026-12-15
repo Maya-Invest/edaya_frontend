@@ -125,6 +125,11 @@ class _CalendarExampleState extends State<_CalendarExample> {
 }
 
 class _SampleRows extends DataGridSource {
+  static const fields = [
+    ('School', DeskField.identity),
+    ('City', DeskField.text),
+    ('Access', DeskField.status),
+  ];
   static const records = [
     ['École des Lilas', 'Abidjan', 'Active'],
     ['Collège des Palmiers', 'Bouaké', 'Active'],
@@ -143,10 +148,11 @@ class _SampleRows extends DataGridSource {
   @override
   DataGridRowAdapter buildRow(DataGridRow row) => DataGridRowAdapter(
     cells: [
-      for (final c in row.getCells())
-        Container(
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: Desk.inset),
+      for (final (i, c) in row.getCells().indexed)
+        DeskGridCell(
+          field: fields[i].$2,
+          identity: i == 0,
+          detailed: false,
           child: c.columnName == '2'
               ? DeskStatus(
                   c.value,
@@ -177,38 +183,56 @@ class _TableExampleState extends State<_TableExample> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (ctx, box) {
-      if (!Desk.showGrid(box.maxWidth, 3, MediaQuery.textScalerOf(context))) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      final layout = DeskGridLayout(
+        _SampleRows.fields,
+        box.maxWidth,
+        MediaQuery.textScalerOf(ctx),
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (layout.fits)
+            DeskDataGrid.directory(layout: layout, source: source)
+          else ...[
+            const Divider(height: 1),
             for (final r in _SampleRows.records) ...[
-              Text(r[0], style: Theme.of(context).textTheme.titleMedium),
-              Text(r[1]),
-              DeskStatus(
-                r[2],
-                tone: r[2] == 'Active' ? DeskTone.success : DeskTone.danger,
-              ),
-              const Divider(height: Desk.section),
-            ],
-          ],
-        );
-      }
-      return DeskDataGrid(
-        source: source,
-        columns: [
-          for (final (i, title) in ['School', 'City', 'Access'].indexed)
-            GridColumn(
-              columnName: '$i',
-              width: box.maxWidth * (i == 0 ? 0.46 : 0.27),
-              label: Container(
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.symmetric(horizontal: Desk.inset),
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall,
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Desk.inset),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Desk.related,
+                  children: [
+                    Text(r[0], style: DeskGridCell.style(ctx, identity: true)),
+                    for (final i in [1, 2])
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Desk.micro,
+                        children: [
+                          Text(
+                            _SampleRows.fields[i].$1,
+                            style: Theme.of(ctx).textTheme.bodySmall,
+                          ),
+                          if (i == 1)
+                            Text(r[i], style: DeskGridCell.style(ctx))
+                          else
+                            DeskStatus(
+                              r[i],
+                              tone: r[i] == 'Active'
+                                  ? DeskTone.success
+                                  : DeskTone.danger,
+                            ),
+                        ],
+                      ),
+                  ],
                 ),
               ),
-            ),
+              const Divider(height: 1),
+            ],
+          ],
+          DeskGridSummary(
+            '${_SampleRows.records.length} records',
+            compact: !layout.fits,
+          ),
         ],
       );
     },

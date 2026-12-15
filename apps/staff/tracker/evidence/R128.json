@@ -1,0 +1,43 @@
+{
+  "id": "R128",
+  "url": "/login",
+  "contract": "ed41c085dd507eb9",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Frontend 1b96db6b. Anonymous, synthetic Rust demo at 14985 via Vite 15173. See .ci-evidence/staff/auth/svelte-live-{login,narrow,signup}.png at 1440, 320 and 960 px, svelte-login.png for outage.",
+    "grantsStatesAndActions": "LoginPanelHost and SignupPanel share PasswordlessPanel. Restore session, email or CI phone delivery, terms, OTP retry and expiry, explicit eligibility, MFA/recovery, link errors, portal rejection and support/demo exits. Requires verified staff membership and current grants before workspace admission.",
+    "repetition": "Desktop repeats the establishment message on both sides and mounts two forms with duplicate terms reads. Keep one form and one short instruction.",
+    "inputsAsLabels": "No disabled facts observed. Preserve locks only while submitting. Keep the verification destination readable as text.",
+    "fullScreenPopups": "No fullscreen popup in the observed entry states. Constrain terms and keep the flow inline.",
+    "otherFindings": "At 320 px support and demo compete with primary actions. The pilot lacks signup discovery, portal hints and help. Older QA mentions a signup tab while source uses a link. Never port the development API switch."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One campus frame, capability-driven registration switch retaining contact, scoped outage retry, direct portal hints, clean login URL and secondary footer links. Verify primary action by keyboard, OTP success and rejection, 320px wrapping and dark theme."
+  },
+  "placement": {
+    "featureAndFiles": "features/login with shared StaffLoginFrame and passwordless form. AdmissionGate selects public routes before workspace creation. StaffRouter sanitizes login query state.",
+    "controllerAndScopes": "StaffLoginController and OtpDeliveryState in the login page scope. StaffSession holds the account and revalidates access. Keep OTP and proofs out of routes.",
+    "rustOperationsAndGrants": "Rust auth session, methods, terms, request/verify/resend OTP, enrollment, recovery, registration and sign-out. Resolve authorization profiles, academic scope and effective WORKSPACE_ACCESS. Never admit a portal actor."
+  },
+  "build": {
+    "implementation": "apps/staff/lib/features/login, StaffRouter, AdmissionGate, StaffSession and the shared passwordless form, TermsAcceptance and OTP delivery. Rust discovery carries registration capability and connectivity. The OTP panel and terms have scoped ownership.",
+    "testResults": "44 Staff tests and 9 focused shared terms/Levit tests passed. auth_browser.mjs passed on isolated Rust including Support return, OTP rejection and success, reload, root and demo login. onboarding_browser.mjs subsequently verified fresh public account creation and invitation-required admission."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/auth/svelte-live-{login,narrow,signup}.png to flutter-{login,narrow,signup,fr-dark}.png at 1440 and 320. Separate outage and rejection states in flutter-outage.png and flutter-rejected.png.",
+    "visualImprovement": "One headline and explanation, one editable destination and one primary action. The campus illustration stays on wide screens. At 320 px there is room for the portal guidance and account help without competing headings.",
+    "impeccable": "Reviewed Admin layout, light EN, dark FR, 320 px and enlarged text. No disabled field used for the verification destination. One retry appears when terms and discovery are both unavailable.",
+    "emil": "Keyboard submission, focus, clear progress, reduced motion, panel return and explicit OTP verification checked. No automatic challenge on route or picker entry.",
+    "behaviorAndAccessParity": "Live Rust OTP, session reload, Support and demo exits, new account registration and pending admission verified. Widget tests check disabled registration. Verification and recovery use the shared passwordless controller. External SMS delivery is outside the isolated fixture.",
+    "otherSourceActions": "Browser tests cover three portal hints, invalid token notice, stale route keys and signup/signin return. Development API switching excluded by the Rust-only requirement."
+  },
+  "scenarios": {
+    "auth.04faf759": "auth_browser.mjs verified the sign-in page, one terms read, secondary exits, no disabled textbox and cleaned URL.",
+    "auth.ea9c0b75": "Keyboard Enter sent a code. Explicit verification opened the granted workspace and reloading restored it on local Rust.",
+    "auth.106ce7d5": "Submitted a deliberately different test OTP and checked the inline rejection before retry. See flutter-rejected.png.",
+    "auth.37898642": "The current signup link retained the identifier. login_test.dart checks discovery enabled and disabled. onboarding_browser.mjs completed signup and reached invitation guidance.",
+    "auth.90233791": "Blocked discovery and terms together. Single connectivity message and successful Retry observed in auth_browser.mjs."
+  },
+  "modalActions": {}
+}

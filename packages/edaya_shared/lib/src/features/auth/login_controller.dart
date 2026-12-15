@@ -2,13 +2,14 @@ import 'localized_auth_error.dart';
 import 'dart:async';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/utilities.dart';
 import 'package:flutter/widgets.dart';
 import 'otp_delivery_state.dart';
 
 import '../../l10n/l10n_lookup.dart';
 import '../../config/api_base_url_config.dart';
 import '../../config/developer_settings_config.dart';
-import 'app_session_controller.dart';
+import 'login_session.dart';
 
 enum LoginMode {
   enterEmail,
@@ -21,10 +22,11 @@ enum LoginMode {
   saveRecoveryCodes,
 }
 
-class LoginController extends LevitController with LevitReactiveTasksMixin {
+class LoginController extends LevitController
+    with LevitReactiveTasksMixin, LevitTimeMixin {
   LoginController({
     required AuthClient authClient,
-    required AppSessionController session,
+    required LoginSession session,
     required String defaultEmail,
     this.startWithEnrollment = false,
     this.clearInvitation,
@@ -41,28 +43,24 @@ class LoginController extends LevitController with LevitReactiveTasksMixin {
   final bool Function()? resumeInvitationAfterSignIn;
   final _registrationEligible = LxVar(false);
   late final registrationEligible = _registrationEligible.asReadable;
-  Timer? _proofExpiry;
   void _discardProof() {
-    _proofExpiry?.cancel();
+    cancelTimer('registration-proof');
     _authClient.registration = null;
   }
 
   final AuthClient _authClient;
-  final AppSessionController _session;
+  final LoginSession _session;
   final Future<void> Function() _onSignInSuccess;
   final _email = LxVar('', isSensitive: true);
   late final email = _email.asReadable;
   final _otp = LxVar('', isSensitive: true);
   late final otp = _otp.asReadable;
   void changeOtp(String next) => _otp.value = next;
-  final otpText = TextEditingController();
-  late final delivery = OtpDeliveryState(
-    _authClient,
-    input: otpText,
-    onInputChanged: (next) => _otp.value = next,
-    active: () => mode.value == LoginMode.verifyOtp,
-    busy: () => isBusy.value,
+  late final otpText = own(
+    TextEditingController(),
+    dispose: (field) => field.dispose(),
   );
+  late final OtpDeliveryState delivery;
   void _setOtp(String value) {
     _otp.value = value;
     otpText.text = value;
@@ -134,6 +132,14 @@ class LoginController extends LevitController with LevitReactiveTasksMixin {
     _termsLoading.value = false;
   }
 
+  bool get connectionUnavailable => false;
+
+  void retryTerms(String locale) {
+    if (termsLoading.value || isBusy.value) return;
+    if (delivery.discoverySucceeded == false) delivery.discoverMethods();
+    unawaited(loadTerms(locale: locale));
+  }
+
   void syncTermsLocale(String locale) {
     if (!startWithEnrollment && _termsLocale != locale) {
       loadTerms(locale: locale);
@@ -152,19 +158,33 @@ class LoginController extends LevitController with LevitReactiveTasksMixin {
 
     if (!startWithEnrollment) loadTerms();
 
-    delivery.start();
     if (startWithEnrollment) {
       _mode.value = LoginMode.enrollTotp;
       beginEnrollment();
     }
   }
 
+  // Levit attaches the registration after onInit. Register delivery in the
+  // same route scope so its polling and observer end with this login.
+  @override
+  void didAttachToScope(LevitScope scope, {String? key}) {
+    super.didAttachToScope(scope, key: key);
+    delivery = scope.put<OtpDeliveryState>(
+      () => OtpDeliveryState(
+        _authClient,
+        input: otpText,
+        onInputChanged: (next) => _otp.value = next,
+        active: () => mode.value == LoginMode.verifyOtp,
+        busy: () => isBusy.value,
+      ),
+    );
+    delivery.start();
+  }
+
   @override
   Future<void> onClose() async {
     _closed = true;
     _discardProof();
-    await delivery.onClose();
-    otpText.dispose();
     await super.onClose();
   }
 
@@ -485,8 +505,8 @@ class LoginController extends LevitController with LevitReactiveTasksMixin {
       _setOtp('');
       _registrationEligible.value = offer.eligible;
       _mode.value = LoginMode.register;
-      _proofExpiry?.cancel();
-      _proofExpiry = Timer(
+      debounce(
+        'registration-proof',
         Duration(
           milliseconds:
               offer.expiresAt.toInt() - DateTime.now().millisecondsSinceEpoch,

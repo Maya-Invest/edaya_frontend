@@ -1,0 +1,41 @@
+{
+  "id": "R003",
+  "url": "/classes/[classId]",
+  "contract": "b9ad97ed3ce3cc7e",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "classes/[classId]/+page.ts returns a 307 to students and drops query. Chromium 14983, .ci-evidence/staff/R003/svelte-{desktop,mobile}.png on synthetic ci-6a.",
+    "grantsStatesAndActions": "CLASS_READ and STUDENT_READ gated to active class, STUDENT_CREATE for registration. ENROLLMENT_READ and MANAGE for subjects, status and profile controls use the same student checks as R110.",
+    "repetition": "Student count appears above and below a single table. Avoid repeating class on each row.",
+    "inputsAsLabels": "Create uses a real class selector, preserve default class, and render read-only facts as text. Do not offer another class filter within this class scope.",
+    "fullScreenPopups": "Registration covers the phone under fixed buttons. Class profile drawer covers the roster and uses stacked dialogs.",
+    "otherFindings": "At 360px the fixed name column obscures marks and attendance. Class identifer must be path-bound even when the query contains another class. Prevent filtered roster export resubmission on partial failures."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "classes/[classId]/+page.ts returns a 307 to students and drops query. Keep scope and period on every read and return. Reuse dedicated profile and registration pages and compact rows. Issue roster once and retry remaining student cards only."
+  },
+  "placement": {
+    "featureAndFiles": "StudentsPage, StudentsController, DirectoryQuery, class roster controls and document action controller. Reuse profile and annual scopes with scoped Rust reads.",
+    "controllerAndScopes": "Levit route owner scoped by class, workspace and year. Isolate period, selection, retry and enrollment drafts. Reuse guardian profile return context.",
+    "rustOperationsAndGrants": "getStudentDirectory view class-roster, getStudentProfile classScope, getClassRosterMemberIds, requestDocumentIssuance and requestDocumentIssuanceBatch. Student and class checks plus permission-specific editor reads."
+  },
+  "build": {
+    "implementation": "StaffRouter redirects bare class to its roster. Shared shell class selector and DirectoryQuery keep class identity.",
+    "testResults": "Rust-backed Chromium bare class resolved to class students. class_roster_test.dart entry exercised."
+  },
+  "compare": {
+    "beforeAfter": "Synthetic ci-6a class. Svelte vs Flutter 1366×860 and 360×780 .ci-evidence/staff/R013. R003 desktop capture confirms alias.",
+    "visualImprovement": "Mobile Svelte crops all columns after the name. The Flutter roster shows grades, attendance, actions and status without sideways scrolling. Seven students have one class heading and a single result count. Registration leaves class and save controls fully visible.",
+    "impeccable": "Rendered compact and desktop Admin controls and signed-in shell reviewed. Impeccable changed-file detector returned [] on this batch.",
+    "emil": "Scoped roster state stays mounted behind profile; no overlapping drawer transitions. Chromium reported no overflow. Tests cover class-specific retry and registration at 320px double text scale.",
+    "behaviorAndAccessParity": "Rust roster filter returned seven rows, q=Kon returned one, period in request and view=class-roster. Mock tests rejected foreign records and replayed only failed student cards. No official batch was issued on live data.",
+    "otherSourceActions": "Header period and roster issuance, optional subjects via shared selection and scoped student create. Rust directory requires STUDENT_READ in addition to accessible class. Existing school-wide profile and registration command coverage applies."
+  },
+  "scenarios": {
+    "web.scenario.0088": "Bare /classes/ci-6a resolved to /classes/ci-6a/students and displayed seven matches."
+  },
+  "modalActions": {
+    "account-profile": "Shared header account menu as exercised in R102."
+  }
+}

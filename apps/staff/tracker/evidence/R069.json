@@ -1,0 +1,58 @@
+{
+  "id": "R069",
+  "url": "/configuration/tools",
+  "contract": "ebf1c4cea26e0d98",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b configuration/tools/+page.svelte, ToolsHubView.svelte, tools-page.svelte.ts, import-state.svelte.ts, lib/tools-workflow.ts, application/imports.ts, DataImportModal.svelte, ImportRows.svelte, ImportResolution.svelte, SchoolTimetableGenerationModal.svelte, timetable-planning-page.svelte.ts and composition. Chromium on Vite 15174 and dedicated Rust 14984. See .ci-evidence/staff/R069/svelte-{page,import,history,generate,advanced}.png.",
+    "grantsStatesAndActions": "School and type grants for owner batches. Import setup, mode and enrollment date, template and existing data downloads, file upload and replacement, validation, candidate resolution, preview approval, status polling, retry, stop, history and reports. Rust and Svelte now list 14 types, adding academic disciplines, placement statuses, guardian relationships and class offerings to the 10 scenarios. TIMETABLE_MANAGE for date, class, workload, period and solver setup, defaults, generation, errors and results. FINANCIAL_REPORT_READ for reconciliation.",
+    "repetition": "Tools repeats the title and the card description. History repeats its title in the step, heading and label. The same year and session selection appear in several controls. The import card gives incomplete order recommendations.",
+    "inputsAsLabels": "Disabled controls for immutable year, busy forms and current settings blend with the live fields. Render saved settings, filename, revision and counts as text, retaining controls only for changeable choices.",
+    "fullScreenPopups": "Import and generation overlays occupy nearly the whole viewport with nested scroll areas and fixed footers. This hides navigation and the active class.",
+    "otherFindings": "Step, batch, panel and dirty draft ownership are distinct. Legacy modal and step keys need safe canonicalization. Uploaded drafts and executing imports must survive reloads. Avoid confirming a stale digest, uploading a file twice or overwriting the school timetable on mere page load."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use normal routed tasks with one title, visible Back and compact step navigation. Honor existing and legacy links, grants and onboarding year. Separate editable fields from immutable summaries, protect unsaved work, use server-generated CSV and XLSX files and surface failures by row. Require the reviewed revision and digest for explicit execution, recheck status and support reopening, stopping, correction and retry. Generate and regenerate only chosen classes with an explicit range and mode. Preserve manual work. Keep the tools list and reconciliation shortcut available."
+  },
+  "placement": {
+    "featureAndFiles": "features/tools/tools_page.dart and tools_controller.dart for the hub, features/tools/imports for session, uploads and validation, and features/tools/generation for the timetable planner. Reuse R070 and shared Admin desk widgets. Browser-specific file operations live behind conditional imports.",
+    "controllerAndScopes": "ToolsController owns task routing under the active workspace. Separate Levit child scopes own import and generation drafts. Preserve state across local steps, reset on batch or workspace changes, stop polling on disposal and reject stale results. Track busy, conflict and interrupted confirmations in controllers.",
+    "rustOperationsAndGrants": "Rust POST /core/imports/{history,create,settings,submit,validate,detail,status,candidates,resolve,confirm,retry,cancel,template,report,export} on the actor-bound client. Check session owner and per-type grants. TIMETABLE_MANAGE for generation on class subjects, teacher assignments and effective school context. generate-school-timetable plus update-school-configuration for defaults under SCHOOL_LIFECYCLE_MANAGE. R070 requires FINANCIAL_REPORT_READ."
+  },
+  "build": {
+    "implementation": "ToolsPage and ToolsController route import, history, R070 and generation. features/tools/imports includes ImportController, ImportService, file transfer, localization and row review for all 14 kinds. features/tools/generation adds the scoped planner. The route gate mirrors Svelte, while action gates use the relevant Rust authorizations.",
+    "testResults": "Scoped analysis and 9 import tests passed, including grants, stale digest, pagination, candidate selection, double submission, cancellation, disposal, file limits, private rows and source disclosure. Six generation tests and seven Rust SQLite timetable tests passed. Browser against disposable Rust 14984 verified the 14-type partial batch across destination pages and real generation and regeneration. All capture paths below are relative to .ci-evidence/staff/."
+  },
+  "compare": {
+    "beforeAfter": "Compared R069/svelte-{page,import,history,generate,advanced}.png with R069/flutter-{page,import,history,inspect,blocked,planner,planner-review,rules}.png and J15/flutter-{resumed,timetable}.png. The original tall modal and fixed footer leave little useful space on compact screens. Both tasks now use the normal workspace with one scroll area.",
+    "visualImprovement": "One scannable action per row, distinct resume entry and task-local steps. Session information appears once. Static year and selected files use plain text. Only edits receive an input. New records show each value once, with technical codes and source fields available on demand.",
+    "impeccable": "Reviewed actual desktop renders, French execution at 390px and planner at 360px. Step links and counts wrap, class selection stacks above subjects and all errors include text. Shared explanation replaces repeated missing teacher labels. See R069/flutter-{fr-mobile,planner-phone,rules-phone,source}.png.",
+    "emil": "Checked focus and dismissal on the account panel, local task navigation, validation, run progress and history after reload. Planner supports cancellation of inline defaults, preview before execution and repeated generation from reviewed settings. Both workflows give feedback without blocking the workspace with a full-screen dialog.",
+    "behaviorAndAccessParity": "Routed direct and legacy links, type and school grants, owner-only writes, reviewed revision, progress polling, stop and retry, replacement, reports, class selection, defaults and timetable result links. Browser verified actual Rust errors and partial success. Tests cover invalid access, uncertainty, stale review, rapid repeat and navigation during pending work.",
+    "otherSourceActions": "Live batch included academic disciplines, placement statuses, guardian relationships and class offerings beyond the ten original import scenarios. Obtained XLSX templates and CSV reports for all fourteen types. Server marked two superseded rows cancelled. Confirmed file filtering, inspection, source disclosure and a separate finance checks link."
+  },
+  "scenarios": {
+    "web.scenario.0176": "Chromium opened the hub with new import, resume, generation and financial checks available to a school owner. See R069/flutter-page.png.",
+    "web.scenario.0177": "Legacy modal query opened a routed task. Created a batch, chose demo.csv in the browser, uploaded, reviewed and validated one row in Rust. See R069/flutter-{files,validated}.png.",
+    "web.scenario.0180": "Selected only Trial Group. Rust correctly rejected missing teachers. Enabled the per-run option for unassigned lessons and set two Trial Astronomy periods per week. Reviewed and generated 294 placements, zero shortfalls. See J15/flutter-{planner-trial,generation-error,generation-1}.png.",
+    "web.scenario.0181": "Reconfirmed the single-class scope, regenerated and opened R029. Paging all lesson-sessions in Rust returned 294 lessons for 294 distinct start times, including 28 Trial Astronomy sessions. J15/flutter-{generation-2,timetable}.png. Seven Rust SQLite timetable tests also cover protected lessons, collisions and rollback.",
+    "web.scenario.0182": "Downloaded students-v2.csv and students-v2.xlsx, exported existing rows, imported Sana Trial and confirmed class enrollment. The invalid reference was blocked with a readable reason. Downloaded CSV and XLSX reports. J15/flutter-{student,student-enrollment}.png and R069/flutter-{corrections,blocked}.png.",
+    "web.scenario.0183": "Imported Ada Trial then linked Sana via guardian_relationships. Directory and student profile show the connection and relationship. J15/flutter-{guardian,guardian-link}.png.",
+    "web.scenario.0184": "Imported an active secretary and verified Amir Trial in the staff directory. J15/flutter-staff.png.",
+    "web.scenario.0185": "Imported Noel Trial, confirmed in the teachers directory and matched the name on the timetable. J15/flutter-teacher.png.",
+    "web.scenario.0186": "Imported Trial Group in Sixième. R057 showed it with one enrolled pupil and per-session attendance. J15/flutter-group.png.",
+    "web.scenario.0187": "Corrected the missing subject category and replaced the subjects file. R063 showed Trial Astronomy. The class offering was updated. J15/flutter-subject.png.",
+    "web.scenario.0188": "Verified the imported primary teaching assignment in R071 and in R029 for Trial Astronomy. J15/flutter-{teacher-assignment,timetable}.png.",
+    "web.scenario.0189": "R066 showed Trial planets, first in the progression of Trial Astronomy. J15/flutter-chapter.png.",
+    "web.scenario.0190": "Imported a canteen charge against the existing school catalog. The billing entry shows 18,000 XOF, 5,000 paid and 13,000 due. J15/flutter-billing.png.",
+    "web.scenario.0191": "The linked payment imported once. Receipt of 5,000 XOF and corresponding allocation verified in R080 and R107. J15/flutter-{payment,student-ledger}.png.",
+    "web.scenario.0396": "Direct /configuration/tools navigation worked. Reopening the task URL restored the batch and execution results after a reload.",
+    "web.scenario.0400": "Clicked the Tools sidebar item from Finance checks. The URL and heading changed to the hub. R069/flutter-sidebar.png."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile over execution, dismissed with Escape. The batch and execution query were preserved. R069/flutter-{profile,return}.png.",
+    "generate-timetable": "Task under Tools with class selection, per-subject overrides, preferred slots, solver rules, school defaults, review and results. Two live runs for Trial Group followed by the timetable link.",
+    "import": "Legacy modal and current resumable URL open an inline task. CSV upload, template, validation, row review, approval, interrupted execution, reports and reopening verified in Chromium."
+  }
+}

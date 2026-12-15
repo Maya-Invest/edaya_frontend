@@ -8,27 +8,38 @@ import 'otp_delivery_controls.dart';
 import 'terms_acceptance.dart';
 
 /// The complete account authentication flow shared by both branded apps.
-class PasswordlessLoginForm extends StatelessWidget {
+class PasswordlessLoginForm extends LView<LoginController> {
   const PasswordlessLoginForm({
     super.key,
     required this.controller,
     this.subtitle,
+    this.entryTitle,
+    this.keyboardSubmit = false,
     this.teacherQuickLogin = false,
     this.showApiSwitcher = false,
   });
   final LoginController controller;
   final String? subtitle;
+  final String? entryTitle;
+  final bool keyboardSubmit;
   final bool teacherQuickLogin;
   final bool showApiSwitcher;
 
   @override
-  Widget build(BuildContext context) => Column(
+  LoginController Function(BuildContext) get resolver =>
+      (_) => controller;
+  @override
+  List<Object?> get args => [controller];
+  @override
+  Widget buildView(BuildContext context, LoginController controller) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       LWatch(() {
         final mode = controller.mode.value;
         final title = mode == LoginMode.verifyOtp
             ? context.tr.verifyContactTitle
+            : mode == LoginMode.enterEmail && entryTitle != null
+            ? entryTitle!
             : context.tr.signInTitle;
         final description = mode == LoginMode.teacherCode
             ? context.tr.teacherQuickHint
@@ -98,6 +109,9 @@ class PasswordlessLoginForm extends StatelessWidget {
                       : null,
                   helperMaxLines: 3,
                 ),
+                onFieldSubmitted: keyboardSubmit
+                    ? (_) => controller.submit()
+                    : null,
                 onChanged: controller.setEmail,
               ),
               const SizedBox(height: 12),
@@ -184,6 +198,9 @@ class PasswordlessLoginForm extends StatelessWidget {
                       : null,
                   helperMaxLines: 3,
                 ),
+                onFieldSubmitted: keyboardSubmit
+                    ? (_) => controller.submit()
+                    : null,
                 onChanged: (value) => controller.changeOtp(value),
               ),
               const SizedBox(height: 12),
@@ -214,7 +231,10 @@ class PasswordlessLoginForm extends StatelessWidget {
                 (controller.mode.value == LoginMode.register &&
                     controller.registrationEligible.value &&
                     !controller.termsReady)
-            ? TermsAcceptance(controller: controller)
+            ? TermsAcceptance(
+                controller: controller,
+                locale: Localizations.localeOf(context).languageCode,
+              )
             : const SizedBox.shrink(),
       ),
       LWatch(

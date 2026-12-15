@@ -1,0 +1,42 @@
+{
+  "id": "R040",
+  "url": "/configuration/notification-log",
+  "contract": "c28035350765bf3f",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b NotificationDeliveriesList, NotificationLogPageState and notification-log-filters. Cocody owner on Vite 15173 with Rust 14985. .ci-evidence/staff/R040/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "School NOTIFICATION_LOG_READ. Time, event, optional recipient and channels. Source search, event, channel, outcome, recipient and viewer-local date boundaries. Next offset in batches of 50. Keep rows on retry. Detail links, column preferences, sidebar and profile. Read only.",
+    "repetition": "Header repeats the area and count. Six simultaneous deliveries are indistinguishable, especially when channel details are absent.",
+    "inputsAsLabels": "No disabled labels. Keep column choices and filter values editable. Render times and recipients as text.",
+    "fullScreenPopups": "Svelte opens a full-width detail drawer on mobile. Use a route with list return instead.",
+    "otherFindings": "Narrow list hides recipient and channels. Svelte navigation changes percent escapes in delivery identifiers, producing a 403 for an otherwise accessible record."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One count and heading, show recipient and channel outcomes in the narrow layout, distinguish rows with a short reference. Encode IDs as opaque path segments. Keep facets distinct from search, preserve filters across navigation and retry, retain pagination on return."
+  },
+  "placement": {
+    "featureAndFiles": "features/notification_log list, filters and detail. Reuse Admin controls, school event catalog and TablePreferences.",
+    "controllerAndScopes": "NotificationLogController in a workspace-bound page scope owns query, inputs, scroll, visible columns and pages. A keyed inspection child owns only the selected delivery.",
+    "rustOperationsAndGrants": "SchoolClient.listNotificationDeliveries. Require school-level NOTIFICATION_LOG_READ and check school on all rows. Respect server nextOffset."
+  },
+  "build": {
+    "implementation": "features/notification_log. Scoped paginated log with debounce, six facets, column preferences and responsive drill-down. history_address.dart protects encoded path segments when Flutter Web reports a decoded route.",
+    "testResults": "19 focused notification, history and navigation tests passed. Log checks include local daylight saving boundaries, grant denial with zero reads, retry without duplicate rows, stale page rejection and 320px at double text size. Comparing the browser history and filter controls on isolated Rust."
+  },
+  "compare": {
+    "beforeAfter": "Read Svelte desktop and 360px alongside Flutter English light and French dark renders. See .ci-evidence/staff/R040/flutter-{desktop,mobile,mobile-dark,filters,columns,empty}.png.",
+    "visualImprovement": "One count above legible rows. Time, recipient and channel evidence remain visible on phones. Row numbering distinguishes simultaneous events. Filters open inline without a covering sheet.",
+    "impeccable": "Reviewed column alignment, narrow layout, text enlargement and navigation. Status is expressed in text as well as tone and source search remains separate from reset.",
+    "emil": "Checked instant disclosure and close, debounce, post-reload column choice and return from a detail without another list read. Escape returns to the unchanged list.",
+    "behaviorAndAccessParity": "Cocody on 14985 returned six entries. From/To on 2026-12-15 and Guardian preserved all six. Hid Channels, reloaded, confirmed hidden and restored. Reset facets, searched missing, cleared search. Unauthorized fixture issued zero reads. Rust 14982 returned 50 then 11 entries. All 61 remained after inspection.",
+    "otherSourceActions": "Scoped query fixture checked all six facets plus source and pagination. Stale continuation after a filter change could not append. Rejected a mismatched school, retained prior rows and retried the same offset."
+  },
+  "scenarios": {
+    "web.configuration.notification-log.navigation": "Opened directly, verified filters, column persistence, initial, empty and paginated renders with isolated Rust.",
+    "web.configuration.notification-log.sidebar": "Selected Notification history from Dashboard and checked active link and six loaded deliveries."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile over the list, Escape returned to the same URL."
+  }
+}

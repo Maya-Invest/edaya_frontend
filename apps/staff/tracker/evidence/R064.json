@@ -1,0 +1,48 @@
+{
+  "id": "R064",
+  "url": "/configuration/structure/subjects/[id]",
+  "contract": "049ac8a472b87dd2",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, subjects/[[id]]/+page.ts. Chromium Svelte 15174 and Rust 14984 redirected a real catalog subject to /progression with the original search parameter. .ci-evidence/staff/R064/svelte-redirect.png.",
+    "grantsStatesAndActions": "Forward subject id, search and modal parameters to progression. Apply the destination record access checks.",
+    "repetition": "Redirect has no additional content. Repeated chapter names are addressed at R066.",
+    "inputsAsLabels": "No controls on this redirect.",
+    "fullScreenPopups": "No independent popup. R066 owns destination overlays.",
+    "otherFindings": "Preserve existing URL fields and avoid adding an intermediate browser entry."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Normalize the route once and keep subject id and query values including modal and target. Reuse the R066 visual checks."
+  },
+  "placement": {
+    "featureAndFiles": "Shared staff router and R066 subject_catalog destination.",
+    "controllerAndScopes": "Canonical route only. Subject and editor state remain owned by R066 Levit scopes.",
+    "rustOperationsAndGrants": "No additional request for the alias. Destination verifies active workspace, subject grade and grants through the same Rust reads."
+  },
+  "build": {
+    "implementation": "router/staff_router.dart normalizes a bare subject path to its progression path, preserving all query values. SubjectLinkController resolves the grade from Rust and mounts R066.",
+    "testResults": "11 subject_catalog_test.dart checks, clean analysis. Chromium direct record with repeated tags and an incorrect grade normalized the path and grade while retaining both tag values. Checked the account and all inherited editor targets through the bare URL."
+  },
+  "compare": {
+    "beforeAfter": "Both .ci-evidence/staff/R064/{svelte,flutter}-redirect.png show French progression from the bare subject URL. No independent visual surface.",
+    "visualImprovement": "R066 replaces the repeated chapter header and full-screen drawer with a single inline list. No alias-only screen.",
+    "impeccable": "Reviewed the R066 desktop and narrow destination screens including compact actions, keyboard focus and readable descriptions.",
+    "emil": "Single canonical navigation, preserving repeated filters. No modal transition or intermediate user action.",
+    "behaviorAndAccessParity": "Observed the expected progression path and a grade matching the Rust subject. The canonical page handles access, linked actions and return search. No write from the redirect.",
+    "otherSourceActions": "Invalid grade overridden by the subject. Shared level editor aliases forward correctly and retain q."
+  },
+  "scenarios": {
+    "web.scenario.0292": "Chromium went from a bare record with tag=a&tag=b and stale grade to /progression with both tags and the actual grade. The widget test also entered add-chapter directly through the alias."
+  },
+  "modalActions": {
+    "account-profile": "Opened the bare subject URL with modal=account-profile. Profile appeared and Escape restored Add chapter in dark mode.",
+    "create-level": "Verified the shared blank grade form from the record URL with q retained.",
+    "create-subject": "Verified the shared name/category form directly from the selected subject URL.",
+    "delete": "Opened a confirmation only, with no immediate write. Removing Orchestra II returned 409 for dependencies. A new optional subject could be removed and stayed absent on reload.",
+    "delete-level": "Grade action redirected to details. The level with classes exposed a warning and Back.",
+    "edit-level": "The selected grade opened in details with q intact and its existing name, cycle, order and scale.",
+    "edit-subject": "Opened the edit form via the row menu. Saved name, optional status and 3 periods per week with spans 1–2. Rust returned 200. See flutter-{edit,edited}.png.",
+    "level-grading": "Redirected to details with edit-level and preserved search. Confirmed scale selection."
+  }
+}

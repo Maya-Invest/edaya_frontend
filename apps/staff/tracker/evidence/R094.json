@@ -1,0 +1,48 @@
+{
+  "id": "R094",
+  "url": "/school/guardians/[id]",
+  "contract": "9370827cf16f0488",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "GuardianDetail.svelte, GuardianEditModal.svelte, GuardianRelationship and AccountLinkingSection. See .ci-evidence/staff/R094/svelte-{wide,small,edit}.png against Rust demo data.",
+    "grantsStatesAndActions": "PARENT_READ for detail. PARENT_MANAGE for edit, removal, portrait and scoped student relationships. ACCESS_CONTROL_MANAGE for invitation delivery, resend and revoke. Preserve direct links and student return.",
+    "repetition": "Name, phone and email appear twice. Missing profile fields repeat the same placeholder.",
+    "inputsAsLabels": "DrawerField renders a second set of read-only values inside input-shaped boxes.",
+    "fullScreenPopups": "A full-width mobile drawer hosts additional edit and relationship dialogs.",
+    "otherFindings": "At 360px Edit overlaps the name. The pilot exposes only basic read-only facts."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use one responsive Admin page and a single text summary for identity, notifications and contacts. Wrap actions, keep editing inline, protect drafts and require explicit confirmation for removal. Preserve linked students and return to the filtered directory."
+  },
+  "placement": {
+    "featureAndFiles": "features/guardians profile, editor and relationship components with shared profile action widgets for account invitations and portraits. Delegate existing student-origin guardian inspections to this profile.",
+    "controllerAndScopes": "A profile scope owns each selected record, with child scopes for edits, account actions and relationship drafts. Guard all completions against workspace changes.",
+    "rustOperationsAndGrants": "Read getGuardianProfile with PARENT_READ. Use PARENT_MANAGE for updateGuardianProfile, removeGuardian, profile photo upload and guardian link commands with class checks. Gate invitation actions by ACCESS_CONTROL_MANAGE."
+  },
+  "build": {
+    "implementation": "GuardianProfilePage and GuardianProfileController replace the generic guardian inspection. GuardianEditor and GuardianRelationship own their edit state. PersonPortrait and AccountInvitations reuse workspace-bound services and the student directory keeps its original query and scroll position.",
+    "testResults": "Targeted analyzer clean, 43 related Flutter tests passed. A disposable local owner and synthetic enrolled student exercised register, update, remove, invitation send/resend/revoke, photo create/complete/profile update and relationship create/update. All these Rust commands returned HTTP 200."
+  },
+  "compare": {
+    "beforeAfter": "Compared the same two-child demo profile at 1280px and 360px. See .ci-evidence/staff/R094/svelte-{wide,small,edit}.png and flutter-{wide,small,edit,detail-dark}.png.",
+    "visualImprovement": "The summary displays the name and contact values once, identifies the preferred channel, omits empty fields and groups notification choices. At 360px Edit and Close wrap below the full name. Linked pupils appear on the page with portraits, classes and separate flags for each relationship.",
+    "impeccable": "Inspected the light desktop and mobile captures and French dark mode. Contact facts are selectable text. Inline editing eliminates the source overlay collision. Text-scaling tests reached 200% at 320px.",
+    "emil": "Back returns to the originating student and Close to its filtered directory. Disposable browser checks used reduced motion. Controller-owned forms block duplicate writes, preserve unsaved edits and discard obsolete lookup responses.",
+    "behaviorAndAccessParity": "Reader-only deep links cannot start an edit, deletion or relationship action. ACCESS_CONTROL_MANAGE gates account invitation actions separately. A live synthetic owner created and updated a pupil relationship, changed the portrait and issued, resent and revoked a local synthetic invitation. Phone delivery availability uses Rust options. Occupied emergency priorities are rejected by a focused test.",
+    "otherSourceActions": "Verified direct detail reading, read-only relationship flags, class labels, student return through browser Back, explicit removal, invitation history and portrait rotation. The shared account tools remain scoped to the selected record."
+  },
+  "scenarios": {
+    "web.scenario.0044": "Opened the created profile, edited occupation and read it back. Confirmed removal of that unlinked test record with one Rust command.",
+    "web.scenario.0045": "Opened both synthetic linked students on the seeded profile and followed the first student back to its guardian. In a separate school the owner linked an enrolled pupil and updated the primary flag.",
+    "web.scenario.0275": "Direct profile load queried the selected guardian with current-school checks. See flutter-wide.png and flutter-small.png.",
+    "web.scenario.0318": "Direct ?modal=edit-profile loaded the populated editor. Cancellation returned to the same guardian. Flutter tests verified saved preferences and search context."
+  },
+  "modalActions": {
+    "account-profile": "Direct account-profile query kept the guardian route underneath. See flutter-account.png.",
+    "create": "Direct ?modal=create kept the route in the guardian directory and opened the shared inline editor. See flutter-create.png.",
+    "delete": "Explicit confirmation submits removeGuardian once. A disposable unlinked guardian was removed and the directory refreshed. See flutter-delete.png.",
+    "edit-profile": "Updated a disposable guardian, reloaded the profile and verified the new occupation. See flutter-edited.png.",
+    "guardian-relationship": "The link editor uses modalTarget to distinguish new and existing pupils. Seeded a disposable student, enrolled them, linked them and changed the primary flag. See flutter-{linked,relationship,updated-link}.png."
+  }
+}

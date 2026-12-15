@@ -1,0 +1,6 @@
+{
+  "id": "J11",
+  "contract": "6b480902a477e063",
+  "confirmed": true,
+  "result": "Assigned an 18,000 XOF canteen charge to a synthetic pupil through R074 and opened R075 on dedicated Rust 14984. Intercepted and dropped the successful record-payment response after the server returned 200. The visible Retry action sent identical JSON, including the command ID. R077 showed a single receipt, R076 one applied amount, and a fresh R080 query returned exactly one transaction. Reversal stayed unavailable until selecting release of the linked allocation. The authorized reversal returned 200, restored the charge to pending, and R070 showed 10 balanced accounts, 17 charges, zero settlement and zero difference for the new charge. See .ci-evidence/staff/J11/{flutter-unconfirmed,flutter-paid,flutter-insufficient,flutter-release,flutter-restored,flutter-reconciled}.png. R107 and R018 both showed four signed entries, a zero account balance and the restored 18,000 XOF balance due. The school and class profile views matched in a fresh browser run. See flutter-school.png and flutter-class.png in the same folder. R078/R079 assignment origins were exercised in their dedicated comparisons."
+}

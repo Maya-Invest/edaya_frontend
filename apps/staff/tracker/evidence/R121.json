@@ -1,0 +1,54 @@
+{
+  "id": "R121",
+  "url": "/school/teachers/[id]/timetable",
+  "contract": "ccac7fd79818631d",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Compared teacher-timetable.ts and TeacherTimetableTab with rendered R121/svelte-schedule.png and svelte-schedule-phone.png on the isolated owner teacher.",
+    "grantsStatesAndActions": "Teacher read plus TIMETABLE_READ. Academic year query padded to the school zone. Date or legacy week jump, Today, chronological event groups, open lesson or assessment.",
+    "repetition": "Empty year and empty date repeat an absence of events. Header spans much of the phone screen.",
+    "inputsAsLabels": "Date control is genuinely editable. Class, subject and session title should stay text.",
+    "fullScreenPopups": "Phone drawer fills the viewport and crops tabs.",
+    "otherFindings": "Edit button overlaps teacher name. Scrolling to arbitrary dates must not create a nested scroller."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use existing teacher page and chip groups. Jump to authorized teaching days in a bounded date range, navigate dates from keyboard or picker, retain one scroller and no duplicate empty state."
+  },
+  "placement": {
+    "featureAndFiles": "features/teachers/teacher_timetable.dart and teacher_timetable_controller.dart under TeacherProfilePage.",
+    "controllerAndScopes": "Scoped teacher timetable controller owns school dates, year, query normalization and ordered groups. TeacherProfileController owns tabs.",
+    "rustOperationsAndGrants": "getTeacherTimetable for one teacher ID and civil-year UTC range, validate returned teacher ID and route only to authorized lesson or assessment contexts."
+  },
+  "build": {
+    "implementation": "TeacherTimetable and scope query school-local year boundaries, group by local day, normalize legacy week query, filter by teacher and date, page through dates and navigate to typed class event details.",
+    "testResults": "40 combined teacher and timetable tests passed. Confirmed date boundaries in Toronto and Tokyo, legacy URL, class session navigation, grant refusal and wrong teacher rejection."
+  },
+  "compare": {
+    "beforeAfter": "R121/svelte-schedule* and flutter-schedule* for same owner and teacher. No cropped tabs, overlapping edit label or duplicate empty-day message.",
+    "visualImprovement": "Teacher name and editing command wrap at narrow widths. One calendar control and a single empty state, with one scroller for the page.",
+    "impeccable": "Compared 360px and desktop. Named teacher and selected timetable remain obvious. Responsive grouped day sections use Admin components.",
+    "emil": "Date replacement without animation or nested scroll. Legacy week becomes a canonical date. More dates are shown in bounded groups.",
+    "behaviorAndAccessParity": "Live get-teacher-timetable returned 200 and empty year for unassigned synthetic teacher. Fixture tests cover populated school-zone year range, wrong teacher rejection, date jump, lesson navigation and hidden grants.",
+    "otherSourceActions": "Teacher header and documents, assignment and availability editors keep their existing tab-scoped behavior."
+  },
+  "scenarios": {
+    "web.scenario.0056": "R121/flutter-schedule-phone displays all tabs and one empty-state label. Populated dates and class link tested in teacher_timetable_test.dart.",
+    "web.scenario.0264": "Direct ?week=2026-12-15 yielded ?date=2026-12-15 and a 200 from Rust."
+  },
+  "modalActions": {
+    "account-profile": "The shared bounded account panel was checked over Teachers in flutter-account-profile-list.png.",
+    "create": "Teacher creation belongs to the enclosing directory R113. Rust creation verified once with and once without invitation.",
+    "delete": "Confirmed removal on the selected disposable teacher only. Rust returned 200. See flutter-row-delete.png.",
+    "edit-profile": "Teacher header and row menu open the same inline correction. Checked cancel and save on Rust, flutter-row-edit.png and flutter-edited.png.",
+    "edit-annual-profile": "Profile-only action. Saved 21 hours in the selected year, flutter-annual-saved.png.",
+    "remove-annual-profile": "Profile-only action. Removed temporary yearly details with explicit confirmation and checked the empty state.",
+    "add-unavailability": "Availability-only editor. Saved the weekly 08:00–09:00 rule on Rust.",
+    "edit-unavailability": "Availability-only targeted edit. Confirmed one-off replacement in flutter-one-off.png.",
+    "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
+    "form": "Assignments tab owns creation and editing in R115. Other tabs do not mount this form.",
+    "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
+    "generate-document": "Mocked browser transport accepted one issue for current teacher and year. Shared download verification produced a browser PDF fixture.",
+    "void-document": "Synthetic ready row with reason accepted once in Chromium. Voided state hid both actions."
+  }
+}

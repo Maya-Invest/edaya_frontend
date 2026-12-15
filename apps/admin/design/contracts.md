@@ -82,6 +82,28 @@ A list header owns its heading, meaningful result count, search, filter summary 
 
 ### Table sizing and sorting
 
+All directories use the same square grid, one-pixel horizontal dividers and a navigation-colored header. Use Inter throughout. Align every header and value to the same 12 px cell inset. Center content vertically. Keep a 40 px header and a 12 px gap above the count. In compact records, remove the extra horizontal inset and retain identity emphasis, field labels and authorized actions.
+
+| Element | Size and weight | Placement |
+| --- | --- | --- |
+| Column heading | 12 medium | Muted, 16 px sort marker, 4 px label gap |
+| Primary identity | 13 semibold | Leading, with or without a portrait |
+| Supporting text | 12 regular | Muted, 4 below the identity |
+| Value | 13 regular | Leading for text, trailing with tabular figures for numbers |
+| Status | 12 medium | Leading, 8 by 4 padding, 4 between stacked badges |
+| Inspection | 13 medium | Leading under Actions, 48 px target |
+| Result count | 12 regular | Muted, aligned with the identity group |
+
+Choose one density for each directory from its declared roles. Use 52 for standard rows and 72 whenever a column requires supporting text, paired badges, a stacked timestamp or a status with expiry. A short value, an empty detail or a hidden column never changes density. At default scale the current Flutter minima include both insets and space for the sort marker.
+
+| DeskField | Minimum width | Example |
+| --- | --- | --- |
+| identity / person / detail | 160 / 212 / 170 | Recipient, operator, school with city |
+| text / identifier | 116 / 182 | City, long school reference |
+| status / pairedStatus / timedStatus | 116 / 176 / 148 | Access, status and priority, approval with expiry |
+| timestamp / number | 124 / 128 | UTC date and time, attempts |
+| actions | 128 | View and overflow menu |
+
 Use the actual width inside the page gutters. Require both the 132 px average per visible column and the sum of the per-column minima. Include the action column in both calculations only when present. Measure translated headers with sort indicators, the 12 px cell insets and representative long values. Use stable widths for a given layout, locale and text scale. Avoid resizing columns as new batches arrive. Fall back to labelled records when either width check fails or when 14 px text scales above 16 px.
 
 For example, a 951 px window with a 240 px sidebar and two 24 px gutters leaves 663 px. For Support, 177 for the case, 182 for the school, 176 for status and 128 for actions fit the example. Check school-ci-abidjan-plateau-2026-000874 and En attente de l’école with Urgente. Allow two lines for an ID and two vertically arranged badges in a 72 px row. Split a timestamp at the UTC time, keeping time and zone together. If a value still needs shortening, expose the complete value by keyboard and touch and preserve the distinguishing part of the identifier.
@@ -114,7 +136,7 @@ Omit Actions and its width budget only when the complete list is known to have n
 
 The persistent shell exposes only authorized locations. A context selector shows the committed scope until an explicit switch succeeds. Guard dirty work, invalidate stale requests and refresh permissions. A local term or class filter must not silently change the entire workspace. The platform operator shell remains independent.
 
-Use one inspection surface at a time. A wide record drawer can use half the window from 1024 and full width below. Its header contains identity, state, contextual Back, Close and at most two direct safe actions. Put secondary commands in overflow. Related records replace the current inspection with a reversible path. Restore scroll, active tab, source query and focus on return.
+Use one inspection surface at a time. For a record drawer, use half the window from 1024 and full width below. Use the [app shell](../../../docs/specs/app-shell-spec.md) to resolve focus ownership, the previous record and the return destination. Its header contains identity, state, contextual Back, Close and at most two direct safe actions. Put secondary commands in overflow. Related records replace the current inspection with a reversible path. Restore scroll, active tab, source query and focus on return.
 
 ### Facts and preferences
 

@@ -1,0 +1,54 @@
+{
+  "id": "R118",
+  "url": "/school/teachers/[id]/evaluations",
+  "contract": "c3b5236280dbece1",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "TeacherEvaluationsTab.svelte, teacher-evaluations-tab.svelte.ts and R118/svelte-mobile.png · At 360 px, the horizontal tab strip hides the active tab. Names truncate in the drawer.",
+    "grantsStatesAndActions": "STAFF_READ, assignment, class subject and assessment lists limited to the active year, selected term, teacher and granted classes. Open R008 from each assessment, including authorized grading via R009.",
+    "repetition": "Repeated instruction about the class route sits above each result set.",
+    "inputsAsLabels": "Only the period is a selector. Preserve its behavior.",
+    "fullScreenPopups": "The teacher overlay fills the phone viewport.",
+    "otherFindings": "At 360 px, the horizontal tab strip hides the active tab. Names truncate in the drawer."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use the routed teacher page with wrapped tabs, one group per class and subject, full titles, date, type and period. Retain the period on the assessment link."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/assessments and teachers/teacher_profile_page.dart",
+    "controllerAndScopes": "TeacherAssessmentsController scoped beneath TeacherProfileController within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "STAFF_READ, assignment, class subject and assessment lists limited to the active year, selected term, teacher and granted classes. Open R008 from each assessment, including authorized grading via R009."
+  },
+  "build": {
+    "implementation": "lib/features/assessments/teacher_assessments.dart and teacher_assessments_controller.dart in TeacherProfilePage",
+    "testResults": "Focused Flutter suite passed, assessments_test.dart and workspace_navigation_test.dart. 28 passed. Rust list and assignment queries and cross-route link confirmed in Chromium."
+  },
+  "compare": {
+    "beforeAfter": "R118/svelte-mobile and Flutter desktop and phone captures show the same two mathematics assignments for term 3.",
+    "visualImprovement": "The active teacher tab is visible at 360 px. Titles wrap and class headings identify the subject once.",
+    "impeccable": "Reviewed dates, marker, long titles, selected state and wrapping in R118/flutter-mobile.png.",
+    "emil": "Following an item opens its details with the selected term and keyboard-accessible Grading tab.",
+    "behaviorAndAccessParity": "Test rejects inactive assignment, unrelated class and wrong period. Real Rust returned only assigned subjects.",
+    "otherSourceActions": "Teacher actions remain with their original scoped tabs. Grading and publishing follow their separate permissions."
+  },
+  "scenarios": {
+    "web.scenario.0057": "Two assigned mathematics groups with the expected homework and deadlines. Opened the first and verified the named attachment.",
+    "web.scenario.0259": "Direct teacher link with periodId retained term 3 all the way to the class assessment."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, never a assessment command.",
+    "add-unavailability": "R116 only. The assessments tab never opens this editor.",
+    "create": "R113 creates teachers from the directory, outside the target list.",
+    "delete": "R120 owns teacher deletion and confirmation.",
+    "delete-assignment": "R115 validates assignment ID before deletion.",
+    "delete-unavailability": "R116 validates the availability ID.",
+    "edit-annual-profile": "Annual editing belongs to R120.",
+    "edit-profile": "R120 header action remains available on the teacher assessments tab.",
+    "edit-unavailability": "R116 scoped edit only.",
+    "form": "Assignment form lives in R115.",
+    "generate-document": "R117 document preparation is separate.",
+    "remove-annual-profile": "R120 profile tab only.",
+    "void-document": "R117 checks the issuance ID and grant on Documents only."
+  }
+}

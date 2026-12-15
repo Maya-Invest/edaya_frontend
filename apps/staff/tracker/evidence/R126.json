@@ -1,0 +1,39 @@
+{
+  "id": "R126",
+  "url": "/invite",
+  "contract": "7614fc0a44cefb64",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, Vite 15173, fr-FR, public, synthetic local Playwright. .ci-evidence/staff/invite-svelte-entry.png (320).",
+    "grantsStatesAndActions": "Public invitation instructions, language and login link. No membership or command required.",
+    "repetition": "The long title repeats EDaya and join-school wording in the body.",
+    "inputsAsLabels": "The entry has no inputs. Keep instructions as text.",
+    "fullScreenPopups": "No full-screen popup in the inspected state. Keep a public page and bounded terms reading.",
+    "otherFindings": "The small plain text login link has limited target area and weak emphasis on phones."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Shorten the heading, keep one instruction for email, SMS and WhatsApp, and give the login action a full-width target. Check width 320 and enlarged text with both locales."
+  },
+  "placement": {
+    "featureAndFiles": "features/invite/invite_page.dart and invite_controller.dart. Reuse the Admin campus, shared brand, preferences and Staff typography.",
+    "controllerAndScopes": "InvitePage owns InviteController per address. Use StaffRouter for the sign-in exit, SettingsController for language and theme.",
+    "rustOperationsAndGrants": "No Rust invitation API without a token. Existing session restoration and sign-in admission remain separate."
+  },
+  "build": {
+    "implementation": "InvitePage and route-owned InviteController render public help inside StaffLoginFrame and replace the route on sign-in.",
+    "testResults": "flutter test --no-pub test/invite_test.dart passed (7). Dart analysis clean. Playwright on build/auth verified login navigation and no verification for the tokenless page."
+  },
+  "compare": {
+    "beforeAfter": ".ci-evidence/staff/invite-svelte-entry.png vs invite-flutter-entry.png, invite-flutter-entry-en.png and invite-flutter-rust-entry.png (375×812).",
+    "visualImprovement": "Shorter title and a single instruction leave the primary action visible at 320px, with more room than the three-line source heading.",
+    "impeccable": "Reviewed narrow and wide captures, light and dark modes and the shared Admin frame. One CTA, plain text instructions and compact locale controls.",
+    "emil": "Checked keyboard traversal and sign-in interaction with reduced motion. No staged reveal delays the action.",
+    "behaviorAndAccessParity": "Public page retains email, SMS, WhatsApp and login guidance. Token claims handled separately by R127.",
+    "otherSourceActions": "Language and theme use shared settings."
+  },
+  "scenarios": {
+    "web.invitation.teacher.link": "Public landing in French and English and login exit verified in Chromium. The tokenless route made zero claim requests. A teacher invitation for a disposable school on Rust 14985 reached the mobile handoff, with one successful verify and no completion requests. See invite-flutter-rust-teacher.png. No external app opened."
+  },
+  "modalActions": {}
+}

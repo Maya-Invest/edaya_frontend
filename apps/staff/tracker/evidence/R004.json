@@ -1,0 +1,44 @@
+{
+  "id": "R004",
+  "url": "/classes/[classId]/attendance",
+  "contract": "2113a60672290fe1",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "AttendanceList with three dates in ci-6a in Svelte, reviewed against the isolated Rust school. Captures in .ci-evidence/staff/R004/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Read requires attendance access. Class-scoped ATTENDANCE_RECORD to draft or submit. Validation is needed for official corrections and justification decisions. Check loading, permission, empty, unavailable and retry.",
+    "repetition": "Each date repeats Appel du jour twice before the date. Completion is only shown as a fraction.",
+    "inputsAsLabels": "Read-only marks, review decisions and metadata belong in text. Keep inputs exclusive to editing.",
+    "fullScreenPopups": "School list and profile drawers can launch stacked attendance forms. Prefer inline actions and dedicated pages on narrow screens.",
+    "otherFindings": "Attendance calls use a class and date or a lesson key. Do not replay successful official corrections or merge drafts across rosters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Put dates first with one count, a completion filter, per-day PDF action and an inline roll call for eligible daily classes. Recognize canonical and legacy URLs."
+  },
+  "placement": {
+    "featureAndFiles": "features/attendance, shared call writer and scope-bound controls, isolated tests and class or student entry points.",
+    "controllerAndScopes": "Levit scope per school, year, class and selected occurrence or student. Controller owns marks, filters, read generation, active grant checks and pending operations.",
+    "rustOperationsAndGrants": "Rust getClassAttendanceOverview, getAttendanceCall, getStudentAttendanceHistory, attendance entity reads, saveAttendanceDraft, submitAttendance, correctAttendanceMark, reviewAttendanceJustification and requestDocumentIssuance. Enforce class mode and grants before writing."
+  },
+  "build": {
+    "implementation": "Scoped DailyAttendanceController and page show the Rust class overview, completion filters, dated PDF issuance and roll call entry. AttendanceRegister and RegisterController share current-roster commands, version checks and partial correction recovery through AttendanceWriter.",
+    "testResults": "flutter test --no-pub test/attendance_test.dart passed 5 cases covering desktop and 320px with large text, class mode, date and completion, document command, duplicates, draft retention, submission, corrections with a failed second write and justification review."
+  },
+  "compare": {
+    "impeccable": "Reviewed Admin components and rendered Chromium captures at 1366px and 360px. Staff-only impeccable detect --json --changed returned [].",
+    "emil": "Inline edits and instant checkbox feedback instead of overlays, no route-entry motion. No Chrome overflow or exceptions. Large-type tests include 320px.",
+    "behaviorAndAccessParity": "Rust 14983 read checks with synthetic ci-6b. Attendance writes tested only with in-memory Flutter fixtures, as automatic approval declined modifying the seeded records.",
+    "otherSourceActions": "Same class grant and mode checks, with ATTENDANCE_VALIDATE on official corrections and review. Absent or foreign dates stay unavailable. Shell account action inherited.",
+    "beforeAfter": "Svelte Appel du jour appears twice per day. .ci-evidence/staff/R004/svelte-daily.png and flutter-{desktop,mobile,partial,create}.png.",
+    "visualImprovement": "Civil dates lead each row. Compact completion and count, visible PDF and one-tap completion filters replace a drawer and duplicate titles."
+  },
+  "scenarios": {
+    "web.scenario.0115": "Listed 0/6, 2/6 and 6/6 with separate civil days from Rust overview.",
+    "web.scenario.0116": "En cours on mobile retained only 18 September. Tests changed to complete and reset.",
+    "web.scenario.0216": "Direct ci-6b load, new roll call opened the occurrence roster and five tests covered grants, dates and save.",
+    "web.scenario.0379": "Daily classroom navigation gated by ATTENDANCE_READ and daily mode in AppShellController and WorkspaceNavigation."
+  },
+  "modalActions": {
+    "account-profile": "S001 account menu is present on desktop and mobile."
+  }
+}

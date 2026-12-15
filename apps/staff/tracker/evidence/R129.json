@@ -1,0 +1,40 @@
+{
+  "id": "R129",
+  "url": "/login/demo",
+  "contract": "b2b3c5297113538e",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b, routes/login/demo/+page.{svelte,ts}, tooling/web-fixtures/src/demo-login.ts and scenes/demo-account-picker.ts. Anonymous browser, disposable Rust fixture, FR at 1179 and 320 px. Captures in .ci-evidence/staff/R129/svelte-live-{desktop,narrow,selected}.png and svelte-selected.png for outage.",
+    "grantsStatesAndActions": "Development-only picker. Redirect disabled mode to /login. Four staff identities, editable normal OTP panel, account change and sign-in link. Browser cycling all four accounts showed zero authentication POSTs after mounting. Selection grants no access. Svelte also handles fixture loading or failure, API availability and teacher portal guidance.",
+    "repetition": "The heading, subtitle, inner heading and hint repeat the demo selection task. Each row repeats Continue. The same instruction remains after selection.",
+    "inputsAsLabels": "No disabled inputs as labels observed. The identifier is editable and Send code can be temporarily unavailable.",
+    "fullScreenPopups": "Neither picker nor selection uses a full-screen popup. Keep route and in-page selection.",
+    "otherFindings": "At 320 px the first two names truncate. The outage view repeats API availability messages. The source dynamically imports a fixed synthetic staff list. Access role labels never confer grants."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Replace repeated demo instructions and four Continue labels with one heading, a short explanation and full-row actions. Preserve staff-only scope and teacher app guidance. Show every full name and role at 320 px and 200% text. Keep identifier editable, switch identity without stale codes, retain both themes, languages, outage feedback and an explicit exit."
+  },
+  "placement": {
+    "featureAndFiles": "features/demo_login/demo_login_page.dart reuses StaffLoginFrame, LoginConnectionNotice and PasswordlessLoginForm. demo_login_controller.dart holds the four local staff fixtures, demo availability and route actions.",
+    "controllerAndScopes": "DemoLoginPage owns DemoLoginController via LScopedView. Each selection mounts a fresh StaffLoginController in a nested scope keyed by fixture. Returning to the picker disposes the form and OTP observer. No identifier in route state.",
+    "rustOperationsAndGrants": "Gate the route and login link to debug loopback Rust. Compile the fixed synthetic list directly for this build to remove the dynamic import failure state. Selection issues no authentication write. The existing sign-in flow owns method discovery, terms, OTP, session restoration and Staff admission. Redirect disabled routes to /login."
+  },
+  "build": {
+    "implementation": "features/demo_login, StaffLoginFrame, StaffRouter and AdmissionGate. Each picked staff account receives a fresh scoped sign-in controller. Demo URLs resolve only in debug builds with a loopback Rust origin.",
+    "testResults": "Three demo tests and auth_browser.mjs passed. Four identities rendered, choosing and returning produced no writes. Selecting the synthetic owner, sending and verifying an OTP opened the authorized workspace."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R129/svelte-live-{desktop,narrow,selected}.png with .ci-evidence/staff/auth/flutter-demo{,-narrow,-fr-dark,-selected}.png.",
+    "visualImprovement": "Both truncated names now appear in full at 320 px. One instruction and a full-row target replace repeated action labels. The Teacher app hint stays distinct.",
+    "impeccable": "Checked light EN, dark FR, narrow and wide in Chromium. Admin typography, theme and spacing remain consistent with login. No duplicate identifier display.",
+    "emil": "Account changes and return are immediate. Explicit send and verify stay separate. Reduced motion and keyboard access checked with shared form tests.",
+    "behaviorAndAccessParity": "Picker prefills editable email only. Synthetic local Rust authenticated the selected account through the regular OTP flow. Loopback and release checks are implemented in demoLoginEnabled. Unit tests check origin restrictions. Release Chromium opened /login/demo and reached the regular /login form at 1280×840. Playwright fulfilled anonymous Rust session, methods and terms requests locally, blocking all external network traffic. See .ci-evidence/staff/R123/flutter-release-demo.png.",
+    "otherSourceActions": "Fixture list bundled to remove runtime loading failures. Portal guidance, unavailable API and retry reuse shared login views. No development host switch."
+  },
+  "scenarios": {
+    "auth.2740649c": "auth_browser.mjs rendered all four identities in the debug loopback build, confirmed full names, selected one, returned and checked there was no authentication write.",
+    "auth.d01a4f27": "Selected the owner after clearing the previous session. Explicit Send code and verification reached Students navigation on live isolated Rust."
+  },
+  "modalActions": {}
+}

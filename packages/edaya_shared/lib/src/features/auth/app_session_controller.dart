@@ -14,11 +14,14 @@ import '../invite/invitation_deep_link.dart';
 import '../invite/pending_invitation_store.dart';
 import '../push/push_notifications.dart';
 import 'auth_session_storage.dart';
+import 'login_session.dart';
 
 typedef GrantValidator = String? Function(api.EffectiveGrantsResponse grants);
 
 /// Root session state shared across auth screens.
-class AppSessionController extends LevitController with LevitTasksMixin {
+class AppSessionController extends LevitController
+    with LevitTasksMixin
+    implements LoginSession {
   AppSessionController({
     required AuthClient authClient,
     required AuthSessionStorage sessionStorage,
@@ -174,6 +177,7 @@ class AppSessionController extends LevitController with LevitTasksMixin {
     }
   }
 
+  @override
   Future<String?> completeSignIn(AuthUser signedInUser) =>
       _transition(() => _completeSignIn(signedInUser));
 
@@ -232,6 +236,7 @@ class AppSessionController extends LevitController with LevitTasksMixin {
   ///
   /// This intentionally does not call the remote sign-out endpoint because the
   /// app may already be pointing at a different server.
+  @override
   Future<void> clearForApiUrlChange() => _transition(() async {
     await _clearForApiUrlChange();
     _routerRefresh.refresh();

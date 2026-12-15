@@ -1,0 +1,47 @@
+{
+  "id": "R049",
+  "url": "/configuration/other/subject-categories",
+  "contract": "79eb3804dd758cb3",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b /configuration/other/subject-categories (SubjectCategoriesList.svelte). Authenticated owner on disposable Rust 14983. Chromium renders .ci-evidence/staff/R049/svelte-{desktop,mobile,create}.png at 1366×860 and 360×780, including ?modal=create.",
+    "grantsStatesAndActions": "subject category list, load, failure, empty, search by localized or stored name, q URL and count, URL create/edit/delete, modalTarget, generated short name. ACADEMIC_CATALOG_READ or MANAGE for list, MANAGE for writes.",
+    "repetition": "Catégories de matières appears in the selected navigation row and heading and in a separate all-caps eyebrow. One title and compact result count suffice.",
+    "inputsAsLabels": "No disabled field as label observed. Name and short name are editable. Preserve plain text for list and destructive confirmation.",
+    "fullScreenPopups": "Create dialog remains inset at 360 px. Keep all three short tasks bounded with keyboard and scroll access.",
+    "otherFindings": "Five-link section pushes the main controls down on phone. Add is behind overflow and the empty state gives no explicit empty message."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep a single subject category heading, granted siblings in one menu, Add visible to managers, correct empty and filtered states, keyboard-ready inset create/edit/delete with dirty exit, conflict and retry handling. Match q history, localized category search, count, create link and category names. Confirm URL targeting, read-only cases, scoped reloads and CRUD against the disposable school at wide and narrow sizes."
+  },
+  "placement": {
+    "featureAndFiles": "features/reference_catalog/reference_catalog_page.dart, ReferenceCatalogKind.subjectCategories. Share catalog_siblings.dart, editor, service, tests in test/reference_catalog_test.dart.",
+    "controllerAndScopes": "AppShellController → ReferenceCatalogController scoped to subject category page for loaded rows, search, query and access. Child editor scope keyed by operation and target owns text controllers, draft, confirmation and joined mutation.",
+    "rustOperationsAndGrants": "Generated SchoolClient.subjectCategories.listAll({schoolId}), configureSubjectCategory and subjectCategories.delete on the selected school. Check school identity, school-scoped ACADEMIC_CATALOG_READ to load and additional school-scoped ACADEMIC_CATALOG_MANAGE for writes."
+  },
+  "build": {
+    "implementation": "features/reference_catalog/reference_catalog_page.dart → ReferenceCatalogPage(ReferenceCatalogKind.subjectCategories), ReferenceCatalogController, CatalogEditorController and ReferenceCatalogService. AppShellPage routes through WorkspaceNavigation.catalogs. The URL owns q and the action target. Stored and translated category labels are searchable. Generated subjectCategories.listAll, configureSubjectCategory and subjectCategories.delete are bound to the selected school.",
+    "testResults": "Targeted dart analyze clean. flutter test --no-pub test/reference_catalog_test.dart passed 16 checks including all four mutation paths, late writes after a workspace change, blocked in-use deletion for each catalog, foreign-school replies, school-level grant checks, invalid targets, paging, shared column defaults, 200% text, retry and dirty dismissal. Chromium used an isolated build/catalog against disposable Rust 14983 with TEST_OTP_ACCESS on synthetic fixture only. Conflict tests use the four Rust 409 codes on mocked transport. A synthetic owner created Langues, changed the name to Langues II, confirmed deletion and returned to the empty list. All changes were read back from Rust. See .ci-evidence/staff/R049/flutter-{row,updated,delete}.png."
+  },
+  "compare": {
+    "beforeAfter": "Compared Catégories de matières on the same empty synthetic school at desktop and phone widths. .ci-evidence/staff/R049/svelte-{desktop,mobile,create}.png and flutter-{desktop,mobile,create}.png, plus flutter-dark.png and flutter-reload.png in English.",
+    "visualImprovement": "One heading replaces the category navigation label, uppercase eyebrow and counted heading. A compact switcher and visible Add action keep the count and localized names readable at 360 px.",
+    "impeccable": "Impeccable context and source/render review, changed-file detector returned []. The Admin typography, contrast, search and list controls remain readable in French light and English dark. A 320 px widget check at 200% text also exercised the shared inset editor.",
+    "emil": "No extra entrance animation. Focus starts in the name field, typed text updates the suggestion immediately, and Escape keeps the list mounted. Chromium Back after a create reload returned to /configuration/other/subject-categories. Confirmed writes close the editor once. Error and retry tests retain the draft.",
+    "behaviorAndAccessParity": "The Svelte menu accepts ACADEMIC_CATALOG_READ or ACADEMIC_CATALOG_MANAGE. Rust services/academics/curriculum/mod.rs categories() requires explicit school ACADEMIC_CATALOG_READ. Preserve the menu, show access denied before loading for manage-only users, and require both grants for edits. Verified in reference_catalog_test.dart. A synthetic owner created Langues, changed the name to Langues II, confirmed deletion and returned to the empty list. All changes were read back from Rust. See .ci-evidence/staff/R049/flutter-{row,updated,delete}.png. The editor stays inset and read-only values are text. The prior optimistic rollback becomes a guarded Rust confirmation, with success notices, retained failed drafts and refreshed results.",
+    "otherSourceActions": "The current list stays out of the grant-filtered switcher. Followed the catalog switcher from R044 to R047, R048, R049, R045 and back to R044 with successful list reads. See .ci-evidence/staff/R049/flutter-links.png. Search, clear, refresh, create, URL edit/delete targets and account menu are covered. Category names are required like Svelte, so the one fixed name column has no optional toggle."
+  },
+  "scenarios": {
+    "web.scenario.0171": "Empty list then a visible category with result count. See .ci-evidence/staff/R049/flutter-row.png and localized URL search test.",
+    "web.scenario.0172": "A synthetic owner created Langues, changed the name to Langues II, confirmed deletion and returned to the empty list. All changes were read back from Rust. See .ci-evidence/staff/R049/flutter-{row,updated,delete}.png.",
+    "web.scenario.0203": "Direct owner navigation to /configuration/other/subject-categories showed the category heading and search in .ci-evidence/staff/R049/flutter-desktop.png.",
+    "web.scenario.0362": "Direct ?modal=create and browser reload preserved the inset category form in .ci-evidence/staff/R049/flutter-reload.png."
+  },
+  "modalActions": {
+    "account-profile": "Profile opened on this route and Escape removed the modal query while preserving the list. See .ci-evidence/staff/R049/flutter-account.png.",
+    "create": "Opened ?modal=create directly in Chromium. Save unavailable before name input. Created Langues via configureSubjectCategory. See .ci-evidence/staff/R049/flutter-create.png.",
+    "edit": "Opened row menu and verified ?modal=edit and modalTarget before saving Langues II. See .ci-evidence/staff/R049/flutter-edit.png and flutter-updated.png.",
+    "delete": "The confirmation identified Langues II. Only the temporary row was deleted. Rust re-read showed an empty catalog. See .ci-evidence/staff/R049/flutter-delete.png."
+  }
+}

@@ -71,7 +71,7 @@ class EntityResource {
   Future<Map<String, dynamic>> get(String id) async {
     final result = await _transport.request<Object?>(
       'GET',
-      schoolApiPath(['entities', publicName, id]),
+      schoolApiPath(['entities', publicName, Uri.encodeComponent(id)]),
     );
     return unwrapEntityMap(result);
   }

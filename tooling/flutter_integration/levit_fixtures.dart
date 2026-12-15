@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
 
 /// Seed synthetic snapshots without exposing setters in the application API.
-/// Levit 0.1's asReadable is a statically narrowed view of the source.
+/// Levit asReadable is a statically narrowed view of the source.
 extension FixtureValue<T> on LxReadable<T> {
   set fixture(T snapshot) => (this as LxVar<T>).value = snapshot;
 }

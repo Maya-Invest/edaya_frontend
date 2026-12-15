@@ -1,0 +1,41 @@
+{
+  "id": "R124",
+  "url": "/account/security",
+  "contract": "55fb4458f29a40e6",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "1b96db6b, /account/security, synthetic signed-in account, no school, two email identifiers. Local Vite and Playwright with synthetic session and security responses. .ci-evidence/staff/r124-svelte-wide.png (1280×840) and r124-svelte-small.png (360×740) include the development connectivity banner.",
+    "grantsStatesAndActions": "SecuritySettings.svelte and security-page.svelte.ts read account session and authenticator state independently of school. Handle changed account, recent sign-in, errors, identity checks, add and verify email or phone, resend, choose primary, keep one recovery method, unlink via ?unlink, enroll authenticator, acknowledge recovery codes, cancel, logout and support.",
+    "repetition": "The current login email repeats in the session footer. Long repeated primary and recovery labels make it harder to scan contacts.",
+    "inputsAsLabels": "Contact values and authenticator state already use labels. Preserve this and keep transient editing locks only.",
+    "fullScreenPopups": "Direct page has no full-screen confirmation. Use bounded confirmation and inline form steps, sharing content with the account-profile security section.",
+    "otherFindings": "At 1280px a large empty gap separates account commands from each contact. At 360px the verification hint and session identity compete with actions. Check focus after form switches, browser return and narrow errors."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep actions inside the Admin reading width. Show a single selectable contact with compact primary, recovery and current-session information. Provide accessible descriptions of protected removal, inset confirmations and focused inline editors. Preserve reauthentication without automatic writes or cross-account data."
+  },
+  "placement": {
+    "featureAndFiles": "apps/staff/lib/features/account_security/account_security_page.dart, account_security_controller.dart and scoped editors. Use Admin DeskPage, DeskStatus and the shared passwordless components. Direct route and account-profile security query share the feature.",
+    "controllerAndScopes": "AccountSecurityPage owns AccountSecurityController. Read the parent StaffSession and StaffRouter. Scope transient editor state, OTP polling and sign-in verification beneath the current identity and dispose on exit. Keep unlink ID in route query and secrets out of URLs.",
+    "rustOperationsAndGrants": "Use AuthClient for /auth/edaya/session, security, identifiers/start, otp/verify, otp/status, otp/resend, identifiers/messaging-primary, identifiers/unlink, totp/enroll and totp/confirm. Require the same authenticated account throughout, without workspace grants. Recent sign-in uses the shared login flow."
+  },
+  "build": {
+    "implementation": "AccountSecurityPage and AccountSecurityController read StaffSession.snapshot and Rust AuthClient. VerificationForm and VerificationController own challenge, resend, reauthentication and authenticator state in the editor scope. StaffRouter.guardExit checks dirty edits. AuthSessionSnapshot now retains the immutable identifier list.",
+    "testResults": "Staff account_security_test.dart (14 tests) and edaya_auth auth_client_test.dart (13 tests) passed. Dart analysis clean on feature and changed auth files. Playwright passed local Rust sign-in, direct page, inline entry, discard confirmation, embedded security URL and Escape return. After fixing late editor disposal the live linking and reauthentication flows completed without browser errors."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/r124-svelte-{wide,small}.png with r124-flutter-{wide,small}.png. Captured Flutter 1280×840 EN light and 360×840 FR dark plus r124-flutter-link.png and r124-flutter-guard.png. See r124-rust-{linked,primary,enrolled,remove,after,reauth,reauthenticated}.png for two-method and verification states on disposable accounts.",
+    "visualImprovement": "Login identity appears once with current session status beside primary and recovery. Actions stay within the reading width. Narrow layouts wrap support and sign-out. Editor and confirmation fit without a full-screen popup.",
+    "impeccable": "Rendered narrow and wide screens reviewed with Admin design tokens, inline editable fields, visible focus and clear grouping. No overflow in 320px large-text test. The changed-file detector returned no findings.",
+    "emil": "Confirmed inline transition to the focused field and a bounded discard dialog on Escape. No page entrance motion or delayed feedback was added.",
+    "behaviorAndAccessParity": "Isolated Rust 14985 and Chromium exercised linking a second recovery email, changing primary, enrolling TOTP with ten distinct recovery codes, unlinking the original address, session revocation and login with the surviving address plus TOTP. Clearing an isolated account cookie triggered HTTP 401, same-account OTP reauthentication and an explicit retry, with no automatic write. Widget tests cover account replacement, sole recovery protection and saved changes followed by a failed refresh.",
+    "otherSourceActions": "Support and logout delegate to the shared shell. Five widget tests check Close returns to Support or to the correct reachable onboarding step, dropping unknown targets. Router guard, delayed account refresh and scope disposal covered by widget tests."
+  },
+  "scenarios": {
+    "web.scenario.0286": "Playwright signed in on the isolated Rust demo, loaded /account/security directly and checked Add method, inline editor and discard. See r124-flutter-wide.png."
+  },
+  "modalActions": {
+    "account-profile": "Playwright opened /school/students?q=abc&modal=account-profile&modalTab=security and confirmed Escape restored /school/students?q=abc. The underlying workspace route remains a separate milestone."
+  }
+}

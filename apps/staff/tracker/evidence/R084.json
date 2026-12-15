@@ -1,0 +1,50 @@
+{
+  "id": "R084",
+  "url": "/school/calendar",
+  "contract": "4f5f6fe51048b41d",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "School calendar, zero events and full-height creation form. .ci-evidence/staff/R084/svelte-{desktop,mobile}.png on disposable Rust 14983.",
+    "grantsStatesAndActions": "TIMETABLE_READ for list and export. SCHOOL_CONFIGURE for creation, linked edits and removal. Empty, filtered, blocked and failed states.",
+    "repetition": "No events repeated in title and empty result. Creation repeats the title as a description.",
+    "inputsAsLabels": "Date and location are editable. Read-only classes belong in plain text.",
+    "fullScreenPopups": "Near-full-screen dialog leaves most fields below fixed controls.",
+    "otherFindings": "The source maps linked classes to multiple records. Retry must not duplicate successful writes. Check time ordering and civil dates within the academic year."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One month-grouped list with type and search, CSV, scoped in-page editor and explicit inline removal. Validate times and academic boundaries, respect ceremony exceptions."
+  },
+  "placement": {
+    "featureAndFiles": "features/school_calendar with editor scope and isolated tests.",
+    "controllerAndScopes": "Levit ReadController scoped by selected workspace and year. Profile children inherit their student and class. Controller owns URL state, request generations, subscriptions and any editors.",
+    "rustOperationsAndGrants": "Rust calendarEvents and createCalendarEvent, linked class identities and school configuration grants."
+  },
+  "build": {
+    "implementation": "SchoolCalendarPage and SchoolCalendarController group month and linked scopes, preserve query and export matching rows. Levit CalendarEditorController handles civil dates, timetable blocking, class-specific and whole-school saves, confirmation and retry.",
+    "testResults": "Three school_calendar_test.dart cases passed, including linked classes consolidated into one school event, confirmed delete, retry after a class-specific save failure and read-only filters at 320px with 2× text."
+  },
+  "compare": {
+    "beforeAfter": "Compared svelte-{desktop,mobile,create}.png with flutter-{desktop,mobile,create}.png under .ci-evidence/staff/R084 on the synthetic school, plus populated Flutter fixtures.",
+    "visualImprovement": "A short empty state replaces the repeated count and card. The dated list groups class copies, and an inline editor leaves room for each field at large text.",
+    "impeccable": "Admin title, restrained month grouping and persistent explicit field labels support narrow screens. Reviewed 360px renders and 320px 2× widget layout.",
+    "emil": "Selection chips provide immediate feedback. Stable inline actions and a keyed form replace the large overlay. Retry retains successfully saved classes.",
+    "behaviorAndAccessParity": "TIMETABLE_READ list/filter and CSV. SCHOOL_CONFIGURE controls creation, edit and removal. Isolated Flutter transport covered partial saves and delete without touching live school data.",
+    "otherSourceActions": "Preserves q, type, modal and modalTarget links, school/local scopes, non-school days, whole-day or timed ranges, location and description."
+  },
+  "scenarios": {
+    "web.scenario.0061": "Synthetic linked class rows grouped by month. Empty queue rendered in Chromium.",
+    "web.scenario.0062": "Verified type and text filtering in widget tests and URL navigation in Chromium.",
+    "web.scenario.0063": "Fixture class creation, partial retry and linked edit into a school record passed.",
+    "web.scenario.0249": "Rust 14983 calendar-events/list returned 200 on direct entry.",
+    "web.scenario.0306": "Direct create shows the editor in flutter-create.png.",
+    "web.scenario.0307": "Edit requires a valid target. Tests exercised a granted edit and ignored unauthorized URL.",
+    "web.scenario.0370": "School calendar is an enabled TIMETABLE_READ link and dashboard destination."
+  },
+  "modalActions": {
+    "account-profile": "Shared shell account modal opens in a bounded panel. Verified the account deep link from dashboard.",
+    "create": "Inline form validates year and times before submission.",
+    "edit": "Targeted form edits linked records and updates scope.",
+    "delete": "Inline confirmation before a permitted removal."
+  }
+}

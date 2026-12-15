@@ -1,0 +1,46 @@
+{
+  "id": "R037",
+  "url": "/configuration/family-feedback-templates",
+  "contract": "a9acd970f6b7a3f7",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b family-feedback-templates list and form, composition, query and mutation service. Isolated Rust 14985, owner, one default questionnaire. .ci-evidence/staff/R037/svelte-{desktop,mobile,create}.png.",
+    "grantsStatesAndActions": "School-level FAMILY_FEEDBACK_CAMPAIGN_READ or MANAGE. Management for create, edit, archive. q title and description, include archived, default replacement, optional private comments, 1–20 rated questions with optional help, stable IDs and order, confirmation and account overlay.",
+    "repetition": "Question count plus a full list of numbered tags repeats information and can occupy most of the viewport. Singular French count says 1 modèles.",
+    "inputsAsLabels": "No disabled facts. The boundary move and delete controls are legitimate action restrictions. Use selectable facts and hide actions for archived records.",
+    "fullScreenPopups": "The create dialog is inset but nearly fills a phone and scrolls within a second region. The first question is hidden under stacked actions. Preserve modal keys using in-page editing.",
+    "otherFindings": "Primary create and edit actions both hide in icon menus. The long form risks losing changes on exit. List may contain an older default immediately after a change."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Expose New template and Edit, fold the ordered preview, show default and comments exactly once, use a normal scrolling form with reorder controls and a dirty guard. Verify trimmed values, limits, permission denial, archive confirmation, archive inclusion, new default and refresh."
+  },
+  "placement": {
+    "featureAndFiles": "features/feedback_templates list and editor, shared UUID and discard helpers, Admin pack controls and grouped question rows.",
+    "controllerAndScopes": "Workspace-bound FeedbackTemplatesController owns list, loading, archive inclusion, URL and search. A keyed editor owns fields, question IDs, order, request identity and write status. No request on denied entry.",
+    "rustOperationsAndGrants": "SchoolClient.requestRoute for the list-family-feedback-templates array response. createFamilyFeedbackTemplate, updateFamilyFeedbackTemplate and archiveFamilyFeedbackTemplate use stable requestId and id, scoped to the active school and school management permission."
+  },
+  "build": {
+    "implementation": "Wired FeedbackTemplatesPage, FeedbackTemplatesController and keyed editor in features/feedback_templates. The controller owns search, archive inclusion, identity, order, dirty guard and mutation state. The saved default replaces the previous one locally.",
+    "testResults": "5 isolated feedback tests and all 263 Staff tests passed. Isolated Rust 14982 returned 200 for create, update, archive and list. Chromium recorded no exceptions or overflow through save, reload, archive, discard or account."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R037/svelte-{mobile,create}.png with flutter-{mobile,create,order,archive}.png. At 360 × 780 the original dialog obscured the question area. The regular page shows the first question, its optional help and Add question together.",
+    "visualImprovement": "Primary creation and row editing are visible, optional help is in context, question summaries expand without repeating tags and form controls scroll as one document.",
+    "impeccable": "Reviewed the rendered phone layout, title, primary action, reading order, selectable summaries, focus and width. Matching count uses singular. Tested 320 px with 200% text.",
+    "emil": "Reviewed reorder and save feedback. Movement retains question identity and help text. Save deactivates until valid. Leaving an edited form requires an explicit choice.",
+    "behaviorAndAccessParity": "Tests exercise school-scoped read vs management grants, no unauthorized reads, 1 to 20 questions, retry identity and stale actions. Browser verified title/description search, reorder, private comments, clearing a description, changing default and archive inclusion after reload.",
+    "otherSourceActions": "Reviewed create, edit, archive, include archived, search and default replacement. Existing URL keys preserved. No restore action in source."
+  },
+  "scenarios": {
+    "web.configuration.family-feedback-templates.direct": "Loaded list and q=Autumn directly. Description matched before edit and title matched after reload.",
+    "web.configuration.family-feedback-templates.modal.create": "Direct ?modal=create showed an empty form and disabled Save. Typed text and chose Discard to return to list.",
+    "web.configuration.family-feedback-templates.sidebar": "From dashboard selected Feedback templates and opened the default template directory."
+  },
+  "modalActions": {
+    "account-profile": "My profile opened on list. Escape returned to the same route.",
+    "archive": "Confirmed Autumn feedback archive. Hidden until Show archived, then read-only with no Edit or Archive.",
+    "create": "Created two questions and reordered before saving. Verified Rust returned both in new order.",
+    "edit": "Changed title, removed description, set default, saved and reloaded. Both questions retained."
+  }
+}

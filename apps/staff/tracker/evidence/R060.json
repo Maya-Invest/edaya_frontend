@@ -1,0 +1,49 @@
+{
+  "id": "R060",
+  "url": "/configuration/structure/classes/[id]/profile",
+  "contract": "ca186a34c1c5a524",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b classes/[[id]]/(tabs)/profile/components/ClassGroupProfileTab.svelte, ClassGroupDetailHeader and ClassGroupFormModal. Chromium on synthetic Rust 14983, ci-6a with 6 students and capacity 35. .ci-evidence/staff/R060/svelte-{desktop,mobile,edit}.png.",
+    "grantsStatesAndActions": "Class name, grade, student count, capacity, current homeroom teacher, coordinator, attendance. Edit under SCHOOL_CONFIGURE. Homeroom teacher changes require STAFF_MANAGE. Profile and assignments navigation, inherited grade and class actions, direct links, not found and retry.",
+    "repetition": "Name, grade, attendance and student count appear in both the header and the body of the profile target.",
+    "inputsAsLabels": "The profile presents seven plain values inside input-shaped boxes. Edit shows a disabled grade selector for a fixed grade.",
+    "fullScreenPopups": "On phones a full-screen drawer leads to another almost full-height modal with the footer covering lower fields.",
+    "otherFindings": "Teacher display must distinguish active, current homeroom assignments and active people. The assignment step can fail after the class update succeeds."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use a dedicated profile page with one grade selector, class heading and readable facts. Reuse the in-page class editor. Show partial-save status if teacher reassignment fails and avoid replaying the class write. Resolve grades from the class before accepting deep links."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_groups with shared class_groups_page.dart, class editor, scoped class profile controller and test/class_groups_test.dart. StaffRouter handles the legacy redirect.",
+    "controllerAndScopes": "Resolve the active class from the authorized school and selected year. Scope the profile to its identifier, keep teacher assignment loading and writes in Levit controllers, dispose on record changes and protect unsaved exits.",
+    "rustOperationsAndGrants": "Rust list classGroups, staffMembers, teacherAssignments and teachers under the existing structure grant. SCHOOL_CONFIGURE guards updateClassGroupConfiguration. STAFF_MANAGE additionally guards removeTeacherAssignment and assignTeacher. Reuse shell active enrollment counts."
+  },
+  "build": {
+    "implementation": "ClassGroupsController resolves an active group in the grade and year, shared GradeLevelsController derives the grade from the authorized class. Scoped ClassProfileController handles staff and active homeroom display. ClassEditorController reuses the create form for edits and protects against replay of partial updates. Profile is under lib/features/class_groups/.",
+    "testResults": "22 passing grade and class tests, including deep links with stale grades, missing class, profile reader denied editing, no disabled fields at 320px and 2× text, query preservation, failed teacher assignment retried without replaying update or removal. Flutter debug browser build against isolated Rust 14983."
+  },
+  "compare": {
+    "beforeAfter": "Matched .ci-evidence/staff/R060/{svelte,flutter}-{desktop,mobile,edit}.png, synthetic owner and ci-6a in isolated Chromium.",
+    "visualImprovement": "The class profile replaces seven input-like boxes in a full-screen drawer with one heading and readable facts. The 360px editor keeps the level selector, name, short name, attendance, teacher, staff and save visible with no covering footer.",
+    "impeccable": "Responsive Admin composition checked at desktop and phone widths. Label/value hierarchy, one class name and one selected grade. Large text dark tests passed. Staff detect returned [].",
+    "emil": "Profile replaces list in the current shell. Back restores q. No custom transition or stacked drawer. Keyboard entry and touch controls stay separate from fixed text.",
+    "behaviorAndAccessParity": "Authorized class profile resolves level from school and year, corrects stale grade query, retains repeated parameters and denies edit to readers. Tested real class-row tap and restoration after a stale identity check was fixed. Homeroom changes require STAFF_MANAGE and post-update assignment failure is covered by retry tests.",
+    "otherSourceActions": "R057 inherited list and grade creation retained. Homeroom display filters active, in-window assignments. Staff assignments tab is a separate route, R059, to be linked at implementation."
+  },
+  "scenarios": {
+    "web.scenario.0154": "Clicked a filtered class row and changed only the new disposable class from daily to session attendance. Rust update-class-group-configuration returned 200. Display and retained query verified.",
+    "web.scenario.0201": "Direct ci-6a/profile corrected stale grade and displayed 6 students, capacity 35, session attendance and the staff coordinator.",
+    "web.scenario.0351": "Direct edit query showed current values with actionable teacher and coordinator choices in Chromium."
+  },
+  "modalActions": {
+    "account-profile": "Owner profile opened and closed from the class profile at phone width.",
+    "create": "R057 shared class editor tested on the parent classes page with a 200 create-class-group response.",
+    "create-level": "Inherited GradeLevelsPage create-level tested in R057 with the Classes tab active.",
+    "delete-level": "Shared grade action normalizes to details, where a class-bearing level cannot be removed. Browser confirmed on R057.",
+    "edit": "Deep-linked owner edit and in-app edit exercised. Read-only route test guards denied updates.",
+    "edit-level": "Inherited class path edit-level handling tested in R057, redirecting to grade details.",
+    "level-grading": "Inherited class path grade alias tested in R057, opening grade editing on Details."
+  }
+}

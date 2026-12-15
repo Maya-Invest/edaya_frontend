@@ -1,0 +1,54 @@
+{
+  "id": "R116",
+  "url": "/school/teachers/[id]/availability",
+  "contract": "0b58a20947b97fbe",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "TeacherAvailabilityTab.svelte, TeacherUnavailabilityFormModal and teacher-unavailability.ts. .ci-evidence/staff/R113/svelte-availability.png.",
+    "grantsStatesAndActions": "STAFF_READ or ACCESS_CONTROL_READ tab inside the teacher page. ACCESS_CONTROL_MANAGE weekly and one-off creation, edit and delete.",
+    "repetition": "Two empty groups display exactly the same missing-rules sentence.",
+    "inputsAsLabels": "Time and date inputs are legitimate. Existing rules are static.",
+    "fullScreenPopups": "Stacked forms and confirmations cover the drawer on phones.",
+    "otherFindings": "Source checks interval ordering and year intersection, using UTC wall times. Target IDs can be stale."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One empty state. Group populated rules by recurrence and retain reason, effective dates and weekday. Validate ranges and conflicts, guard deletion, show inline recovery and retain context."
+  },
+  "placement": {
+    "featureAndFiles": "features/teachers/teacher_availability.dart inside teacher profile tabs.",
+    "controllerAndScopes": "Year- and teacher-bound rules controller, nested Levit editor for individual mutations.",
+    "rustOperationsAndGrants": "STAFF_READ or ACCESS_CONTROL_READ for rules, ACCESS_CONTROL_MANAGE to save or delete through Rust teacherUnavailabilities."
+  },
+  "build": {
+    "implementation": "TeacherAvailability and scoped TeacherAvailabilityController with a RuleEditorController for each inline draft or targeted confirmation. Separate weekly and one-off payloads clear stale recurrence fields.",
+    "testResults": "13 focused tests passed including reversed times, out-of-year ranges and UTC conversion. On isolated Rust, created, disabled, enabled, changed weekly to one-off and deleted the temporary rule. All writes returned 200."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R113/svelte-availability.png with flutter-availability.png, flutter-weekly.png and flutter-one-off.png.",
+    "visualImprovement": "A single empty state replaces repeated weekly and exception placeholders. Occupied sections show a concise time range, reason, status and distinct actions.",
+    "impeccable": "Checked hierarchy and whitespace between summary and actions and legibility of the date and hour inputs in flutter-rule.png and flutter-one-off-editor.png.",
+    "emil": "Confirmed that toggles refresh in place, that editing retains the correct rule and that confirmation returns to the refreshed empty state.",
+    "behaviorAndAccessParity": "Year and teacher filter, school access-management gate, weekly and one-off dates and time validation, enable/disable and deletion verified. Local checks reject invalid intervals before Rust.",
+    "otherSourceActions": "Optional reasons persist. Disabled rules can be re-enabled and converted to one-off exceptions. Scheduling remains a separate route."
+  },
+  "scenarios": {
+    "web.scenario.0055": "Verified temporary weekly rule, enabled and disabled states, edit to one-off and delete via Rust.",
+    "web.scenario.0262": "Direct availability tab renders scoped rules and the empty message after removal."
+  },
+  "modalActions": {
+    "account-profile": "The shared bounded account panel was checked over Teachers in flutter-account-profile-list.png.",
+    "create": "Teacher creation belongs to the enclosing directory R113. Rust creation verified once with and once without invitation.",
+    "delete": "Confirmed removal on the selected disposable teacher only. Rust returned 200. See flutter-row-delete.png.",
+    "edit-profile": "Teacher header and row menu open the same inline correction. Checked cancel and save on Rust, flutter-row-edit.png and flutter-edited.png.",
+    "edit-annual-profile": "Profile-only action. Saved 21 hours in the selected year, flutter-annual-saved.png.",
+    "remove-annual-profile": "Profile-only action. Removed temporary yearly details with explicit confirmation and checked the empty state.",
+    "add-unavailability": "Availability-only editor. Saved the weekly 08:00–09:00 rule on Rust.",
+    "edit-unavailability": "Availability-only targeted edit. Confirmed one-off replacement in flutter-one-off.png.",
+    "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
+    "form": "Assignments tab owns creation and editing in R115. Other tabs do not mount this form.",
+    "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
+    "generate-document": "R117 only. Verified the document preparation view on the documents tab in flutter-generate.png.",
+    "void-document": "R117 only for authorized status and issuance ID. Other tabs cannot trigger a void."
+  }
+}

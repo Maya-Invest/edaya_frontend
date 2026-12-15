@@ -1,0 +1,53 @@
+{
+  "id": "R102",
+  "url": "/school/students",
+  "contract": "052dcdea4312e88c",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b school/students/+layout.svelte, StudentsList, StudentCreateModal, registration.ts and StudentSubjectEnrollmentActions. Synthetic owner on local Rust 14983, 30 students. See .ci-evidence/staff/R102/svelte-{desktop,mobile,create,create-desktop}.png.",
+    "grantsStatesAndActions": "STUDENT_READ for directory, STUDENT_CREATE for grade/class registration, ENROLLMENT_MANAGE for optional class subjects. Preserve name search, class, status and pending photo filters, sort, pagination, table/card fields, selection, CSV, view and row profile navigation.",
+    "repetition": "Empty identifiers repeat a dash on nearly every row, and card labels must not repeat the student name or class.",
+    "inputsAsLabels": "No disabled data controls on source list. Do not use an inert class selector as read-only identity.",
+    "fullScreenPopups": "360px create covers the phone except for a small gutter. The sticky footer covers the class selector and hides the extra fields.",
+    "otherFindings": "On phones fixed action columns crop names. Model registration and enrollment as distinct durable operations. A failed enrollment must not register a second student. Class-specific enrollment actions must reject a mixed selection."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep the Admin directory, compact mobile rows, selection, permitted optional columns, CSV and class/placement controls. Create in page with visible validation, recoverable second step and retained search. Keep subject selection and changes scoped to current school/year/class and visibly review changes."
+  },
+  "placement": {
+    "featureAndFiles": "features/students/students_page.dart, students_controller.dart and scoped registration plus subject enrollment feature. Reuse common/directory, Rust client and existing tests with isolated student fixtures.",
+    "controllerAndScopes": "Directory controller stays mounted during detail/edit. Own selection and reset on filter changes. Scope registration and subject drafts by current workspace. Retain request IDs on retries and abort stale effects.",
+    "rustOperationsAndGrants": "getStudentDirectory, registerStudent and enrollStudent under student permissions, class-scoped subject participation reads and writes under ENROLLMENT_MANAGE. Use shell classes, Rust enrollment data and surrounding school/year checks."
+  },
+  "build": {
+    "implementation": "Extended StudentsController and StudentsPage with DirectoryActions, StudentRegistrationController, student_fields.dart and scoped bulk SubjectSelectionController. Shared grid accepts row actions and cards per row, while DirectoryQuery keeps display-only parameters off Rust requests. School civil dates use common/models/school_today.dart.",
+    "testResults": "Directory analyzer clean. Five students_test.dart cases passed, including register→enroll partial retry, deep link denial, compact mixed selection, selection reset and per-student participation revision/period replay. 39 existing staff/guardian/classes regressions and 14 zone and grade-level tests passed separately."
+  },
+  "compare": {
+    "beforeAfter": "Svelte and Flutter .ci-evidence/staff/R102/{svelte,flutter}-{desktop,mobile,create,create-desktop}.png, additional flutter-{cards,selected,subjects,registered}.png on isolated 14983.",
+    "visualImprovement": "Create at 360px is a normal page with class and save controls visible together. Rows wrap under full names and actions stay in reach. Removed missing-value dashes from compact rows after reviewing mobile capture.",
+    "impeccable": "Admin controls, one section title and one add action, readable grouped secondary facts, table aligned on desktop. Impeccable changed-file detector returned [].",
+    "emil": "Reviewed compact phone controls and keyboard search; no motion on count updates or sticky save bar covering content. Chromium reported no overflow in captured flows.",
+    "behaviorAndAccessParity": "Chromium on isolated Rust 14983 and students_test.dart cover registration/partial retry, filters, subject selection, role denial, export and navigation. Profile action destinations verified separately under R110.",
+    "otherSourceActions": "Table/card view and field preferences, current class and year, pending photo query and optional column reads preserve scope. Directory controls keep query on profile return."
+  },
+  "scenarios": {
+    "web.scenario.0020": "Desktop 30 synthetic rows; compact phone wrap checked.",
+    "web.scenario.0021": "Playwright typed Synthetic and submitted Enter; one matching record.",
+    "web.scenario.0022": "ci-6a filter returned seven class rows after registration.",
+    "web.scenario.0023": "Active filter combined with class. DirectoryQuery permits inactive, archived and graduated and rejects unsupported values.",
+    "web.scenario.0024": "Name descending sorted selected class; cards capture and query tests.",
+    "web.scenario.0025": "staff_test.dart continuation and stale response checks including offset 1; directory requests 40 per page.",
+    "web.scenario.0026": "Created Trial Synthetic; register-student and enroll-student 200, navigated to profile.",
+    "web.scenario.0027": "Selected the visible result and downloaded students-selected.csv.",
+    "web.scenario.0265": "Direct /school/students painted the seeded directory on both breakpoints.",
+    "web.scenario.0302": "Direct ?modal=create opened, saved and resolved the new profile; denied case covered by widget test.",
+    "web.scenario.0366": "Sidebar Élèves selected with student count, desktop capture."
+  },
+  "modalActions": {
+    "account-profile": "Opened and dismissed Mon profil with active class filter preserved.",
+    "create": "Direct and toolbar create, cancel and register/enroll retry covered by Chromium and students_test.dart.",
+    "subject-selection": "Selected single-class synthetic roster via UI and opened empty offerings. Tests cover mixed class rejection and period/revision participation writes."
+  }
+}

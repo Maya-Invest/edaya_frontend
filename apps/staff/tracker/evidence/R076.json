@@ -1,0 +1,48 @@
+{
+  "id": "R076",
+  "url": "/finance/billing/[id]/history",
+  "contract": "b4ff9f17ebe0d993",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b finance/billing/[[id]]/history/+page.svelte is empty markup, with content from persistent BillingDetail.svelte and BillingActivity.svelte. Chromium on Vite 15174, disposable Rust 14984 and the synthetic owner. See .ci-evidence/staff/R076/svelte-history.png.",
+    "grantsStatesAndActions": "PAYMENT_READ invoice events and scoped R075 actions. Include assignment, adjustment, waiver, cancellation, allocation and reversal with amount, effective timestamp, recorded actor or unavailable label and reasons. Sort newest first then event ID as in billing-history.ts.",
+    "repetition": "The drawer duplicates the heading and an underlying invoice. Unavailable actor text recurs on every history item.",
+    "inputsAsLabels": "Statements are display text. Keep read-only facts as labelled text.",
+    "fullScreenPopups": "The persistent drawer overlays the billing list. Action forms overlay the drawer itself.",
+    "otherFindings": "History still needs charge events when no account exists. Equal timestamps must stay deterministic."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Present a flat ordered list, group missing actor labels once, keep reasons and amounts in place. Separate the activity tab from the invoice summary and preserve charge actions and URL."
+  },
+  "placement": {
+    "featureAndFiles": "features/billing/charge_page.dart and scoped charge_activity.dart with ChargeActivityController. Reuse BillingService, ChargeController and payment method labels.",
+    "controllerAndScopes": "Activity scope belongs to the selected charge, keyed to refreshed record and tab. Levit owns read, receipt status, stale checks and retry identity. Parent retains the URL-backed action scope and navigation.",
+    "rustOperationsAndGrants": "PAYMENT_READ get-payment-settlement-history with matching account, academic year, currency and pupil. Match only current charge. Shared R075 commands verify pupil grants. Receipt requests use receipt.v1 and stable IDs."
+  },
+  "build": {
+    "implementation": "Scoped ChargeActivityController and charge_activity.dart mounted under ChargeController. Validate the active charge, settled sum and linked account before displaying assignment, changes and settlement events in reverse chronological order.",
+    "testResults": "36 finance Flutter tests passed including billing_test.dart with no ledger, active and reversed allocations and access denial. Scoped Dart analysis clean. Live browser on Rust 14984 verified assignment and application dates and amounts in descending order."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R076/svelte-history.png to flutter-history.png and flutter-fr-mobile.png at 390px. Retained charge context and replaced the overlay drawer with a dedicated desk.",
+    "visualImprovement": "Assignment and payment share consistent date and amount columns. One note explains absent staff names without repeating a placeholder after each event.",
+    "impeccable": "Reviewed wide desktop and French phone. Restrained heading weight keeps pupil, charge status and selected tab clear. Monetary values are read-only text and actions stay in the desk.",
+    "emil": "Reduced-motion browser retained the tab and keyword through action cancellation. The active underline and text communicate navigation without animation.",
+    "behaviorAndAccessParity": "Viewed the 450,000 XOF assignment and 150,000 XOF settlement. Tests include reversed allocation and no ledger. Entries with an actor or reason preserve the recorded values.",
+    "otherSourceActions": "The scoped charge controller retains PAYMENT_READ and each action grant. Browser navigated from Payments to History and back from the payment form with q=Koffi preserved."
+  },
+  "scenarios": {
+    "web.finance.restructure.5": "Loaded /finance/billing/ci-svc-s17-tuition/history with the matching active tab, scoped data and no modal."
+  },
+  "modalActions": {
+    "account-profile": "Delegates to the verified S001 panel, independently of charge action query names.",
+    "adjust": "150 XOF one-time adjustment with reason and resulting balance preview in flutter-adjust.png. Rust 200.",
+    "allocate": "Preview checked available credit, confirmation returned 200 and refreshed the charge.",
+    "assign-fee": "Inherited R074 list editor uses the same FeeAssignment when invoked from detail. Redirect and grant outcomes covered by fees_test.dart and the R074 browser assignment.",
+    "cancel": "Confirmed an unpaid charge cancellation with reason. Rust 200 and flutter-cancelled.png.",
+    "payment": "Confirmed record-payment command, visible paid amount, retry identity and no-allocation authority fallback.",
+    "unallocate": "Released the selected settle entry without reversing the payment, verified by the updated available credit.",
+    "waive": "Blank optional amount waived the full remaining balance. Rust 200 and flutter-reduced.png."
+  }
+}

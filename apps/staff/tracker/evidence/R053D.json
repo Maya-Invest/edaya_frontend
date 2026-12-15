@@ -1,0 +1,41 @@
+{
+  "id": "R053D",
+  "url": "/configuration/roles/[role]",
+  "contract": "e5fdc708482fe3a0",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Checked the roles loader and .ci-evidence/staff/R100/svelte-R053D.png. Local browser landed on the canonical staff profile, dropping the old query.",
+    "grantsStatesAndActions": "STAFF_READ controls entry. The roles loader forwards the ID to the canonical staff profile, dropping the old query.",
+    "repetition": "No intermediate content.",
+    "inputsAsLabels": "This loader renders no controls.",
+    "fullScreenPopups": "No modal presentation in the loader.",
+    "otherFindings": "Verify that a role token is interpreted as the staff ID. Do not restore the old role matrix."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Redirect once to the canonical staff profile, dropping the old query. Preserve encoded segment boundaries and the active school."
+  },
+  "placement": {
+    "featureAndFiles": "Add the mapping to features/staff/staff_routes.dart and test/staff_routes_test.dart once R100 is available.",
+    "controllerAndScopes": "StaffRouter performs the pure redirect before any feature scope is created.",
+    "rustOperationsAndGrants": "No request from the alias. The destination applies STAFF_READ and, for permission details, ACCESS_CONTROL_READ."
+  },
+  "build": {
+    "implementation": "features/staff/staff_routes.dart maps this path to the staff profile for the role segment interpreted as a staff ID, dropping ?q=Aka. Only the destination builds a feature scope.",
+    "testResults": "staff_routes_test.dart passed all seven mapping checks including a missing assignment ID and encoded names. Chromium assertions confirmed the canonical URL and destination controls against Rust."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R100/svelte-R053D.png with flutter-R053D.png. Both opened the staff profile for the role segment interpreted as a staff ID, dropping ?q=Aka.",
+    "visualImprovement": "The canonical page displays the staff member once, keeps the shell in place and avoids a drawer above a second copy of the staff list.",
+    "impeccable": "Checked the resolved page for clear identity hierarchy, readable facts and one return control.",
+    "emil": "Verified immediate replacement with no intermediate confirmation, extra transition or duplicate form.",
+    "behaviorAndAccessParity": "Confirmed the staff profile for the role segment interpreted as a staff ID, dropping ?q=Aka. Staff route guard applies before this mapping and destination grants still apply.",
+    "otherSourceActions": "The alias has no independent commands. Direct browser navigation, query handling and destination rendering were confirmed."
+  },
+  "scenarios": {
+    "web.scenario.0300": "Browser URL and destination button assertion matched the staff profile for the role segment interpreted as a staff ID, dropping ?q=Aka."
+  },
+  "modalActions": {
+    "account-profile": "Legacy mapping discards every query key, including account-profile, as in Svelte. Account controls are provided at the canonical profile."
+  }
+}

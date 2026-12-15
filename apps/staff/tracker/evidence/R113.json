@@ -1,0 +1,46 @@
+{
+  "id": "R113",
+  "url": "/school/teachers",
+  "contract": "0ae4a443db84f2be",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "TeachersList.svelte, TeacherCreateModal.svelte, teacher-list-filters.ts and teachers.ts. Local demo wide and 360px create captures in .ci-evidence/staff/R113/svelte-*.png.",
+    "grantsStatesAndActions": "STAFF_READ directory, sortable assignment counts, search, active filter, progressive paging, columns, CSV, selection, profile row actions. STAFF_MANAGE creates with optional email invitation.",
+    "repetition": "The directory heading and footer both count rows even when all are visible.",
+    "inputsAsLabels": "List facts are text. Creation fields collect genuine input.",
+    "fullScreenPopups": "Creation nearly fills the phone and hides the invitation toggle below a scrolling area.",
+    "otherFindings": "The main Add action collapses into icon chrome. The email invitation runs after creation, so recovery must avoid registering twice."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One visible Add action and one count. Keep result context, column selection, status sorting and both export modes. Use an inline form with original name, identifier and optional invitation. Report invitation failure separately."
+  },
+  "placement": {
+    "featureAndFiles": "features/teachers/teachers_page.dart, teachers_controller.dart, teacher_fields.dart, teacher_editor.dart. Reuse common/directory.",
+    "controllerAndScopes": "TeachersController owns DirectoryActions and paging. A Levit TeacherEditorController nested under the list owns each draft and request ID.",
+    "rustOperationsAndGrants": "STAFF_READ getTeacherDirectory and filtered annual, assignment, availability resources. STAFF_MANAGE plus Rust-required school ACCESS_CONTROL_MANAGE registerTeacher and permitted invitation request through Rust."
+  },
+  "build": {
+    "implementation": "features/teachers/teachers_controller.dart and teachers_page.dart use the common DirectoryActions, DirectoryList and DeskPage. The scoped teacher editor owns identity, contact, UUID, duplicate guards and invitation follow-up. Optional annual and rule details fetch only on request.",
+    "testResults": "Eight focused teacher tests passed. Local Rust registration returned 200, opened the new profile and refreshed the list. 1280 and 360px browser captures and direct create passed. One isolated registration with email sent exactly one Rust invitation and opened Pending. Row edit, cancel and targeted removal verified."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R113/svelte-{wide,create-small}.png with flutter-{wide,small,create-small,dark,selection}.png.",
+    "visualImprovement": "A visible Add teacher action and touch-readable rows replace icon-only creation and clipped action columns. The 360px inline form shows the invitation choice and both actions together.",
+    "impeccable": "Reviewed rendered wide, narrow, French dark and selection states for status contrast, legible hierarchy and low repetition. Grouped repeated optional assignment descriptions with their counts after the first export check.",
+    "emil": "Checked focus, keyboard entry, return to the same list, clear row actions, responsive toolbar and progress feedback. No rendering exceptions.",
+    "behaviorAndAccessParity": "Rust read counts, search, invitation, profile navigation and permission gates passed. Specialized table actions and the compact row callback use the same ID. Unit checks cover query filters, duplicate submissions, opt-in columns and read-only access.",
+    "otherSourceActions": "Email, disciplines, assignments and availability columns resolve from the current year. Matching and selected teachers.csv contents were equal for the filtered single result. Confirmed the row menu, inline correction, cancellation and removal in flutter-menu, flutter-row-edit and flutter-row-delete.png."
+  },
+  "scenarios": {
+    "web.scenario.0051": "Five seeded teachers and counts matched Svelte. Searched Bamba and checked matching and selected exports.",
+    "web.scenario.0052": "Created one local teacher, navigated directly to the profile, verified one Rust registration.",
+    "web.scenario.0257": "Loaded /school/teachers directly with a seeded list, 1280px and 360px.",
+    "web.scenario.0305": "Direct ?modal=create exposed the inline Save and Cancel form.",
+    "web.scenario.0369": "The Teachers item was visible and selected in the rendered School navigation."
+  },
+  "modalActions": {
+    "account-profile": "Opening ?modal=account-profile retained the directory under the bounded account panel in flutter-account-profile-list.png.",
+    "create": "Exercised toolbar Add teacher, direct URL and save on isolated Rust. Read-only creation query declined in widget test."
+  }
+}

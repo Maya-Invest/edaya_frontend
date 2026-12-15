@@ -1,0 +1,41 @@
+{
+  "id": "R046",
+  "url": "/configuration/other/grade-scales",
+  "contract": "1de1c917eb78784d",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b configuration/other/grade-scales/+page.ts. Synthetic owner navigated to /configuration/other/grade-scales?q=test&scale=none. Chromium landed at /configuration/grade-scales?q=test&scale=none. See .ci-evidence/staff/R046/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "307 to the current grading scale route retaining url.search. The destination owns all grants, list and editor actions.",
+    "repetition": "No intermediate page or duplicate title.",
+    "inputsAsLabels": "The redirect creates no control.",
+    "fullScreenPopups": "The redirect creates no dialog.",
+    "otherFindings": "The destination showed the expected empty search result. Verify that browser Back never loops and target query keys survive."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use a router redirect with the same query keys, including repeated keys. Confirm list, search, modal and account actions at the target only, with no interim surface or extra reads."
+  },
+  "placement": {
+    "featureAndFiles": "Router-only redirect in lib/router/staff_router.dart, with GradeScalesPage as the only destination. Cover URL resolution with route tests and isolated Chromium.",
+    "controllerAndScopes": "StaffRouter owns the path replacement. No new scope or intermediate page. Reuse R039 workspace, page and editor scopes.",
+    "rustOperationsAndGrants": "No command for the alias. Only R039 can read gradeScales or configure a scale, with the same GRADE_SCALE_CONFIGURE or REPORT_CARD_CONFIGURE admission and write restrictions."
+  },
+  "build": {
+    "implementation": "StaffRouter redirects R046 to /configuration/grade-scales after checking WorkspaceLink.gradeScales. Uri.replace changes the path only, without mounting a separate feature.",
+    "testResults": "test/grade_scales_test.dart verified one canonical Rust list read, preservation of repeated parameters and no redirect or read when denied. Chromium verified grants via the authenticated synthetic owner, matching Svelte alias behavior."
+  },
+  "compare": {
+    "beforeAfter": "The Svelte and Flutter links both resolved to /configuration/grade-scales?q=test&scale=none. See .ci-evidence/staff/R046/svelte-{desktop,mobile}.png and flutter-{desktop,mobile}.png. Repeated probe keys were also retained in Flutter.",
+    "visualImprovement": "No intermediate UI in either version. The canonical R039 page shows one title, a clear-search action and inline metadata editing, replacing the crowded mobile popup.",
+    "impeccable": "Inspected the resolved destination, including English dark mode and French mobile. No standalone redirect UI. Changed-file detector returned [].",
+    "emil": "A single redirect preserves the list or open editor across reload. No transitional animation or duplicate page. Escape dismissed the editor on the destination.",
+    "behaviorAndAccessParity": "Query values, repeated keys and modal=create reached R039. Mocked denied alias produced no reads. Browser reload preserved the canonical URL and search.",
+    "otherSourceActions": "The Svelte loader only changes the route. R039 owns all CRUD and CSV behavior. See .ci-evidence/staff/R046/flutter-{create,dark}.png."
+  },
+  "scenarios": {
+    "web.configuration.grade-scales.redirect": "Direct old path opened the canonical list with q=test, scale=none and two probe parameters intact. A second run with modal=create opened the in-page editor. See .ci-evidence/staff/R046/flutter-{desktop,create}.png."
+  },
+  "modalActions": {
+    "account-profile": "Opened Mon profil from the canonical page after redirect. Escape preserved q=test. See .ci-evidence/staff/R046/flutter-account.png."
+  }
+}

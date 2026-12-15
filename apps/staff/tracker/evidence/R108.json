@@ -1,0 +1,62 @@
+{
+  "id": "R108",
+  "url": "/school/students/[id]/grades",
+  "contract": "d36bda8a0b4feef3",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "StudentGradesTab and StudentSubjectGroup with 14 assessments and 7 graded. .ci-evidence/staff/R108/svelte-{desktop,mobile}.png on disposable Rust 14983.",
+    "grantsStatesAndActions": "Student access and GRADE_READ scoped results. GRADE_MANAGE or ASSESSMENT_READ for class navigation. Loading, empty, forbidden, missing and continuation errors.",
+    "repetition": "A subject with one grade shows the exact same score twice. Counts appear in both summary cards and heading.",
+    "inputsAsLabels": "No read-only controls to carry over. Scores and weighting belong in aligned text.",
+    "fullScreenPopups": "The old full-width profile drawer truncates subject names, dates and /20 units.",
+    "otherFindings": "Null scores and a missing mean must not become zero. Invalid subject query should clear without losing roster filters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One wrapped summary, one grade when a subject has only one result, expandable histories with deep links and a cursor. Preserve native out-of and coefficient, explicit missing value, and eligible class links."
+  },
+  "placement": {
+    "featureAndFiles": "features/students/grades under StudentProfilePage, shared school and class tab with widget tests.",
+    "controllerAndScopes": "Levit ReadController scoped by selected workspace and year. Profile children inherit their student and class. Controller owns URL state, request generations, subscriptions and any editors.",
+    "rustOperationsAndGrants": "Rust getStudentGradeHistory per student, subject and cursor, class action grants and read checks. The API supplies dates and weights, no per-row term field."
+  },
+  "build": {
+    "implementation": "features/students/grades under StudentProfilePage. Levit StudentGradesController hydrates query subjects, filters deep links, applies class grants and owns per-subject pagination.",
+    "testResults": "3 tests in student_grades_test.dart passed. School and class invalid subject, search preservation, continuation cursor, null averages, actual units and missing permission."
+  },
+  "compare": {
+    "impeccable": "Reviewed Admin components and rendered Chromium captures at 1366px and 360px. Staff-only impeccable detect --json --changed returned [].",
+    "emil": "Inline edits and instant checkbox feedback instead of overlays, no route-entry motion. No Chrome overflow or exceptions. Large-type tests include 320px.",
+    "behaviorAndAccessParity": "School and class reads, Mathématiques expansion and native subject cursor requests passed. Rust 14983 and 360/1366px Chromium with no exceptions. GRADE_READ enforced and class links use permitted destinations.",
+    "otherSourceActions": "Assessment details open for the original classGroupId and assessmentId. Grade entry remains on the class page. Unsupported subjects clear without losing the student query.",
+    "beforeAfter": ".ci-evidence/staff/R108/svelte-{desktop,mobile}.png and flutter-{desktop,mobile,expanded}.png. Svelte repeats a score as a one-assessment average and again on each item.",
+    "visualImprovement": "Long subject names wrap separately from the average. One score for one-item groups, missing values marked pending. Keep original units, weighting, and the civil date with a term only when one configured term covers it."
+  },
+  "scenarios": {
+    "web.scenario.0034": "Opened ci-s1 grade history, expanded Mathematics and saw the four items with pending, scored and weighted records.",
+    "web.scenario.0267": "Direct school profile tab rendered at phone and desktop sizes. Rust history endpoint returned 200."
+  },
+  "modalActions": {
+    "account-profile": "Shared shell account menu and profile exercised in R102; same header applies to student detail.",
+    "add-absence": "R104 and R015 own this inherited action. The source grades tab does not mount it.",
+    "add-incident": "Student form deep link saved through local Rust, persisted to list.",
+    "annual-report-card": "R105 documents tab owns annual report creation. Verified via the shared issuer.",
+    "change-class": "Direct page loaded in Chromium and tests require explicit acknowledgment before dropping unavailable subjects.",
+    "change-status": "Profile action opens status chooser, inactive write asserted in student_profile_test.dart.",
+    "create": "R102 directory registration is inherited; register plus enrollment verified in Chromium.",
+    "edit-annual-profile": "R106 year action. Chromium changed repeating to No and Rust persisted it.",
+    "edit-health": "Profile-only health editor. Denied role stays out and permitted write covered by tests.",
+    "edit-note": "Selected note category update command exercised in student_profile_test.dart.",
+    "edit-profile": "Deep linked, typed and saved nationality through local Rust on Trial Synthetic.",
+    "enrollment-progression": "Legacy URL is cleared by Svelte StudentEnrollmentDetails and StaffRouter; no standalone editor.",
+    "generate-document": "Documents tab R105 owns issuance. No document action in either source tab.",
+    "guardian-relationship": "Read and updated pickup permission on a targeted guardian in tests.",
+    "link-guardian": "Live guardian picker loads guardiansRaw; scoped link payload tested.",
+    "note": "Created Progress test note via Rust and observed updated profile.",
+    "placement-history": "R106 lists the active class, year, date and status directly, same history is available from profile menu.",
+    "remove-annual-profile": "R106 confirmed removal in place on synthetic student and observed year data clear.",
+    "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
+    "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
+    "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
+  }
+}

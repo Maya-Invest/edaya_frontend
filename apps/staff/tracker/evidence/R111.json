@@ -1,0 +1,62 @@
+{
+  "id": "R111",
+  "url": "/school/students/[id]/report-card",
+  "contract": "fdeb2ec4f7b5e8be",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "StudentReportCardPanel, report-selection and R111/svelte-t1-mobile · Profile header pushes the first grade below the fold and some subjects repeat as their own section title.",
+    "grantsStatesAndActions": "Rust results list for student, year and period, retain earlier classes in an authorized year. Separate read, generate, review comments, publish and export gates.",
+    "repetition": "Do not repeat student identity, class or subject name in each result.",
+    "inputsAsLabels": "Published homeroom comment appears in an inactive editor.",
+    "fullScreenPopups": "Student drawer opens separate annual and subject comment dialogs.",
+    "otherFindings": "Profile header pushes the first grade below the fold and some subjects repeat as their own section title."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use existing profile tab. Support reportPeriod, reportVersion, annualTarget and comment targets. Reuse the annual form and shared report view. Check after transfers and reject ambiguous results."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/report_cards and students/profile/student_profile_page.dart",
+    "controllerAndScopes": "ReportController under StudentProfileController, shared AnnualReportController for annual preparation within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Rust results list for student, year and period, retain earlier classes in an authorized year. Separate read, generate, review comments, publish and export gates."
+  },
+  "build": {
+    "implementation": "lib/features/students/profile/student_profile_page.dart and lib/features/report_cards/report_page.dart, with the existing annual_report_controller.dart",
+    "testResults": "Focused Flutter suite passed, report_cards_test.dart, student_documents_test.dart and workspace_navigation_test.dart. 33 assessment, reporting and journey tests passed. Browser reads returned HTTP 200. Publication and export actions used a mock transport."
+  },
+  "compare": {
+    "beforeAfter": "Compared R111/svelte-t1-mobile and desktop with the same period in Flutter. Switched periods and inspected the authorized actions in Chromium.",
+    "visualImprovement": "The pupil name appears once. Each subject is its own row, with the mark, appreciation, coefficient and rank. No disabled box around a frozen comment.",
+    "impeccable": "Reviewed the complete period label, selected report tab, publication status and wrapped subject labels at 360 px.",
+    "emil": "Term changes update the query. History expands inline, annual preparation reuses the existing editor and comment drafts retain unsaved changes on conflict.",
+    "behaviorAndAccessParity": "Checked the student ID, school year, term and individual grants, plus annual eligibility, multiple candidates and published versus revised content.",
+    "otherSourceActions": "Synthetic transport in grading_journey_test.dart follows the same person and version from submission through correction, comment, publication, PDF and regeneration."
+  },
+  "scenarios": {
+    "web.scenario.0038": "School flow generated a report on the corrected result and saved its comment. Shared confirmation sends grading, configuration and draft revisions. Annual source versions and weights covered separately.",
+    "web.scenario.0269": "Direct school student report-card route loaded the selected period, grade, rank availability and publication status."
+  },
+  "modalActions": {
+    "account-profile": "Shared S001 overlay preserves the route and selection.",
+    "add-absence": "R104 and R015 own the separate attendance editor.",
+    "add-incident": "Student form deep link saved through local Rust, persisted to list.",
+    "annual-report-card": "Uses AnnualReportForm on this tab. student_documents_test.dart checks source versions, weights, issuance and reviewed revisions.",
+    "change-class": "Direct page loaded in Chromium and tests require explicit acknowledgment before dropping unavailable subjects.",
+    "change-status": "Profile action opens status chooser, inactive write asserted in student_profile_test.dart.",
+    "create": "R102 directory registration is inherited; register plus enrollment verified in Chromium.",
+    "edit-annual-profile": "R106 year action. Chromium changed repeating to No and Rust persisted it.",
+    "edit-health": "Profile-only health editor. Denied role stays out and permitted write covered by tests.",
+    "edit-note": "Selected note category update command exercised in student_profile_test.dart.",
+    "edit-profile": "Deep linked, typed and saved nationality through local Rust on Trial Synthetic.",
+    "enrollment-progression": "Legacy URL is cleared by Svelte StudentEnrollmentDetails and StaffRouter; no standalone editor.",
+    "generate-document": "Report PDF uses its stored class and period. General document issuance stays on Documents.",
+    "guardian-relationship": "Read and updated pickup permission on a targeted guardian in tests.",
+    "link-guardian": "Live guardian picker loads guardiansRaw; scoped link payload tested.",
+    "note": "Created Progress test note via Rust and observed updated profile.",
+    "placement-history": "R106 lists the active class, year, date and status directly, same history is available from profile menu.",
+    "remove-annual-profile": "R106 confirmed removal in place on synthetic student and observed year data clear.",
+    "report-comments": "Direct report-comments with a colon-separated subject ID cleared only that section and included the original version. Published snapshots display static text.",
+    "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
+    "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
+  }
+}

@@ -5,6 +5,7 @@ import 'package:edaya_admin/main.dart';
 import 'package:edaya_admin/session.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_testing.dart';
@@ -47,6 +48,40 @@ class _Records extends Fixture {
     if (path.endsWith('/notification-deliveries/list')) {
       queries.add(options!.body as Json);
       return <String, dynamic>{'items': <Json>[]} as T;
+    }
+    if (path.endsWith('/support/grants')) {
+      return <String, dynamic>{
+            'items': <Json>[
+              {
+                'id': 'grant',
+                'caseId': 'CASE-1',
+                'operatorId': 'other',
+                'schoolId': 'school',
+                'status': 'revoked',
+                'expiresAt': '2026-12-14T10:15:00Z',
+              },
+            ],
+            'total': 1,
+          }
+          as T;
+    }
+    if (path.endsWith('/integrations/list')) {
+      return <String, dynamic>{
+            'items': <Json>[
+              for (final first in [true, false])
+                {
+                  'id': first ? 'a' : 'b',
+                  'clientId': first ? 'Alpha' : 'Beta',
+                  'schoolId': 'school',
+                  'keyPrefix': 'ed',
+                  'isActive': true,
+                  'requestCount': first ? 120 : 20,
+                  'failureCount': first ? 2 : 10,
+                },
+            ],
+            'total': 2,
+          }
+          as T;
     }
     if (path.endsWith('/activity/list')) {
       queries.add(options!.body as Json);
@@ -200,6 +235,51 @@ void main() {
       await press(tester, find.text('Filter'));
       expect(fixture.queries.last['from'], '2026-03-10T00:00:00.000Z');
       expect(fixture.queries.last.containsKey('to'), isFalse);
+    },
+  );
+
+  testWidgets(
+    'Read-only access releases the action column and retains status',
+    (tester) async {
+      await _start(tester, '/support?tab=access');
+      final grid = find.byType(SfDataGrid);
+      expect(tester.widget<SfDataGrid>(grid).columns, hasLength(3));
+      expect(find.text('Actions'), findsNothing);
+      expect(find.text('Revoked'), findsOneWidget);
+      expect(find.text('CASE-1'), findsOneWidget);
+      await press(tester, find.byTooltip('Columns'));
+      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'Numeric headings align through typed pointer and keyboard sorts',
+    (tester) async {
+      await _start(tester, '/integrations');
+      final grid = find.byType(SfDataGrid);
+      final failures = find.text('Failures');
+      final start = tester.getRect(failures);
+      double y(String text) => tester.getTopLeft(find.text(text)).dy;
+      await press(tester, find.text('Requests'));
+      expect(y('Beta'), lessThan(y('Alpha')));
+      await press(tester, failures);
+      expect(y('Alpha'), lessThan(y('Beta')));
+      expect(tester.getRect(failures), start);
+      final arrow = find.descendant(
+        of: grid,
+        matching: find.byIcon(Icons.arrow_upward),
+      );
+      expect(tester.getRect(arrow).right, closeTo(start.left - 4, 1));
+      Focus.of(tester.element(failures)).requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(y('Beta'), lessThan(y('Alpha')));
+      expect(tester.getRect(failures), start);
+      expect(
+        find.descendant(of: grid, matching: find.byIcon(Icons.arrow_downward)),
+        findsOneWidget,
+      );
     },
   );
 

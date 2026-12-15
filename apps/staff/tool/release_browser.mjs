@@ -1,0 +1,50 @@
+// Serve the release bundle from disk and stub signed-out requests locally.
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+import { chromium } from 'playwright'
+
+const origin = 'http://127.0.0.1:14176'
+const build = resolve(import.meta.dir, '../build/release')
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage({ serviceWorkers: 'block' })
+  const errors = []
+  const requests = new Set()
+  page.on('pageerror', error => errors.push(error.name))
+  await page.route('**/*', async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.origin === origin) {
+      const path = resolve(build, request.isNavigationRequest() ? 'index.html' : '.' + url.pathname)
+      return path.startsWith(build + '/') ? route.fulfill({ path }) : route.abort()
+    }
+    if (url.origin !== 'https://api-rs.edayaplus.com') return route.abort()
+    const headers = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] || 'content-type',
+    }
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    requests.add(url.pathname)
+    switch (url.pathname) {
+      case '/auth/edaya/session': return route.fulfill({ status: 401, headers, json: {} })
+      case '/auth/edaya/terms': return route.fulfill({ headers, json: { enforced: false } })
+      case '/auth/edaya/methods':
+        return route.fulfill({ headers, json: { methods: [], publicAccountRegistration: true } })
+      default: return route.abort()
+    }
+  })
+  await page.addInitScript(() => localStorage.setItem('edaya-staff-language', 'en'))
+  await page.goto(origin + '/login/demo')
+  await page.waitForURL(origin + '/login')
+  await page.getByRole('textbox', { name: 'Email' }).waitFor()
+  await page.getByRole('button', { name: 'Send code' }).waitFor()
+  await page.getByRole('button', { name: 'Create an account' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: /demo account|test code/i }).count(), 0)
+  assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
+  assert.deepEqual(errors, [])
+  console.log('Release login passed with all network requests intercepted')
+} finally {
+  await browser.close()
+}
