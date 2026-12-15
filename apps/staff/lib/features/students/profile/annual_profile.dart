@@ -150,17 +150,16 @@ class StudentParticipation extends LScopedView<StudentParticipationController> {
       c,
       (_) => DeskPanel(
         children: [
-          DeskGroup([
-            Text(
-              t('Matières optionnelles', 'Optional subjects'),
-              style: context.type.titleMedium,
-            ),
-            if (c.canEdit)
-              TextButton(
-                onPressed: c.edit,
-                child: Text(t('Modifier les matières', 'Change subjects')),
-              ),
-          ]),
+          DeskCollectionToolbar(
+            heading: t('Matières optionnelles', 'Optional subjects'),
+            summary: context.labels.resultCount(c.offerings.length),
+            primary: c.canEdit
+                ? TextButton(
+                    onPressed: c.edit,
+                    child: Text(t('Modifier les matières', 'Change subjects')),
+                  )
+                : null,
+          ),
           if (c.offerings.isEmpty)
             Text(
               t(

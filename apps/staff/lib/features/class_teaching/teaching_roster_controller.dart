@@ -65,6 +65,10 @@ class TeachingRosterController extends ReadController<SubjectRoster>
   String get day => schoolToday(work, at: instant);
   String label(Json student) =>
       [student['lastName'], student['firstName']].whereType<String>().join(' ');
+  void resetDate() {
+    if (canLoad && !picking) page.updateQuery({'rosterAt': null});
+  }
+
   void selectDate(DateTime? value) {
     if (value == null || !canLoad || picking) return;
     final school = work.catalog['school'];

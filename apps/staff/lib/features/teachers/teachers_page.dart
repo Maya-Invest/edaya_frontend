@@ -2,7 +2,6 @@ import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/directory/directory_actions.dart';
 import 'package:edaya_staff/common/directory/directory_page.dart';
-import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'teacher_profile_page.dart';
@@ -23,8 +22,8 @@ class TeachersPage extends DirectoryPage<TeachersController> {
       : TeacherProfilePage(controller.selected!);
   @override
   Widget directory(TeachersController controller) => DirectoryList(
-    primary: const _Actions(),
-    controls: const DirectoryActionsBar(),
+    primary: controller.manage ? const _Actions() : null,
+    controls: controller.showActionsBar ? const DirectoryActionsBar() : null,
     actions: (row) => _TeacherRow(row),
   );
 }
@@ -33,15 +32,11 @@ class _Actions extends LView<TeachersController> {
   const _Actions();
   @override
   Widget buildView(BuildContext context, TeachersController controller) =>
-      DeskGroup([
-        if (controller.manage)
-          FilledButton.icon(
-            onPressed: controller.create,
-            icon: const Icon(Icons.add),
-            label: Text(context.t('Ajouter un enseignant', 'Add teacher')),
-          ),
-        const DirectoryActionsMenu(),
-      ]);
+      FilledButton.icon(
+        onPressed: controller.create,
+        icon: const Icon(Icons.add),
+        label: Text(context.t('Ajouter un enseignant', 'Add teacher')),
+      );
 }
 
 class _TeacherRow extends LView<TeachersController> {

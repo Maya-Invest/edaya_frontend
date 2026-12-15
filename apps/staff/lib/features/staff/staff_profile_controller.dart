@@ -56,7 +56,7 @@ class StaffProfileController extends ProfileController {
     if (id == work.member.actor) {
       unawaited(scope?.findOrNull<ShellDataController>()?.refreshProfile());
     }
-    unawaited(page.refresh());
+    unawaited(page.invalidate());
     unawaited(refresh());
     if (page.action != null) page.dismiss();
   }

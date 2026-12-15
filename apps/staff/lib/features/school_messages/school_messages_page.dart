@@ -70,21 +70,11 @@ class SchoolMessagesPage extends LScopedView<SchoolMessagesController> {
       key: const PageStorageKey('school-messages'),
       controller: c.scroll,
       child: DeskPage(
-        title: t('Messages de l’école', 'School messages'),
-        refresh: IconButton(
-          onPressed: c.refresh,
-          tooltip: t('Actualiser', 'Refresh'),
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-        ),
-        primary: TextButton.icon(
-          onPressed: c.toggleTools,
-          icon: const Icon(Icons.view_column_outlined, size: Desk.icon),
-          label: Text(t('Colonnes', 'Columns')),
-        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
           children: [
+            const _MessageFilters(),
             if (c.tools)
               DeskGroup([
                 for (final key in SchoolMessagesController.optional)
@@ -98,7 +88,6 @@ class SchoolMessagesPage extends LScopedView<SchoolMessagesController> {
                   child: Text(t('Colonnes par défaut', 'Reset columns')),
                 ),
               ]),
-            const _MessageFilters(),
             result(context, c, (page) {
               final count = page.total;
               if (page.items.isEmpty) {
@@ -117,18 +106,6 @@ class SchoolMessagesPage extends LScopedView<SchoolMessagesController> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DeskGroup([
-                    Text(
-                      count == 1 ? '1 conversation' : '$count conversations',
-                      style: context.type.titleSmall,
-                    ),
-                    if (page.unread > 0)
-                      Text(
-                        t('${page.unread} non lues', '${page.unread} unread'),
-                        style: TextStyle(color: context.colors.primary),
-                      ),
-                  ]),
-                  const SizedBox(height: Desk.related),
                   const Divider(height: 1),
                   for (final row in page.items) ...[
                     InkWell(
@@ -223,44 +200,51 @@ class _MessageFilters extends LView<SchoolMessagesController> {
     final t = context.t;
     final f = c.filters;
     final l = context.labels;
-    Widget facet(
-      String key,
-      String value,
-      List<String> options,
-      ValueChanged<String?> change,
-    ) => ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: Desk.facet + Desk.inset),
-      child: DropdownButtonFormField<String>(
-        key: ValueKey((key, value)),
-        isExpanded: true,
-        initialValue: value,
-        itemHeight: null,
-        decoration: InputDecoration(labelText: l.label(key)),
-        items: [
-          for (final option in options)
-            DropdownMenuItem(value: option, child: Text(l.label(option))),
+    final page = c.data;
+    final count = page?.total;
+    final unread = page?.unread ?? 0;
+    return DeskCollectionToolbar(
+      resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+      reset: c.additionalFilterCount > 0
+          ? () => c.apply(type: 'all', status: 'all', order: 'latest')
+          : null,
+      search: DeskSearchField(
+        field: c.search,
+        label: t('Rechercher', 'Search conversations'),
+        onChanged: c.type,
+        submit: c.submit,
+      ),
+
+      filter: DeskFilterMenu(
+        label: t('Filtrer', 'Filter'),
+        active: c.additionalFilterCount,
+        children: [
+          for (final (key, value, options) in [
+            ('type', f.destination, c.destinations),
+            ('status', f.status, statuses),
+            ('order', f.order, orders),
+          ])
+            DeskFilterChoice(
+              label: l.label(key),
+              value: value,
+              values: {for (final option in options) option: l.label(option)},
+              onChanged: (option) => c.setFilter(key, option),
+            ),
         ],
-        onChanged: change,
+      ),
+      summary: count == null
+          ? null
+          : [
+              count == 1 ? '1 conversation' : '$count conversations',
+              if (unread > 0) t('$unread non lues', '$unread unread'),
+            ].join(' · '),
+      menu: DeskCollectionMenu(
+        commands: {
+          t('Actualiser', 'Refresh'): c.refresh,
+          t('Colonnes', 'Columns'): c.toggleTools,
+        },
+        label: t('Actions du tableau', 'Table actions'),
       ),
     );
-    return DeskGroup([
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: Desk.search),
-        child: DeskSearchField(
-          field: c.search,
-          label: t('Rechercher', 'Search conversations'),
-          onChanged: c.type,
-          submit: c.submit,
-        ),
-      ),
-      facet('type', f.destination, c.destinations, (v) => c.apply(type: v)),
-      facet('status', f.status, statuses, (v) => c.apply(status: v)),
-      facet('order', f.order, orders, (v) => c.apply(order: v)),
-      if (c.filtered)
-        TextButton(
-          onPressed: () => c.apply(reset: true),
-          child: Text(t('Réinitialiser', 'Reset')),
-        ),
-    ]);
   }
 }

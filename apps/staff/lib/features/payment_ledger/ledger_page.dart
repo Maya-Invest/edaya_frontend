@@ -81,25 +81,6 @@ class LedgerPage extends LScopedView<LedgerController> {
       controller: c.scroll,
       key: const PageStorageKey('payments'),
       child: DeskPage(
-        title: t('Paiements', 'Payments'),
-        refresh: IconButton(
-          onPressed: c.busy ? null : c.refresh,
-          tooltip: t('Actualiser', 'Refresh'),
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-        ),
-        primary: DeskGroup([
-          if (c.allowed(LedgerAction.refund))
-            OutlinedButton(
-              onPressed: c.busy ? null : () => c.open(LedgerAction.refund),
-              child: Text(l.refund),
-            ),
-          if (c.allowed(LedgerAction.payment))
-            FilledButton.icon(
-              onPressed: c.busy ? null : () => c.open(LedgerAction.payment),
-              icon: const Icon(Icons.add, size: Desk.icon),
-              label: Text(l.record),
-            ),
-        ]),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
@@ -163,51 +144,58 @@ class _Search extends LView<LedgerController> {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Desk.inset,
-      children: [
-        DeskGroup([
-          SizedBox(
-            width: Desk.search,
-            child: DeskSearchField(
-              field: c.search,
-              label: t('Élève ou référence', 'Student or reference'),
-              onChanged: c.type,
-              submit: c.submit,
+    return DeskCollectionToolbar(
+      search: DeskSearchField(
+        field: c.search,
+        label: t('Élève ou référence', 'Student or reference'),
+        onChanged: c.type,
+        submit: c.submit,
+      ),
+      resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+      reset: c.count > 0 && !c.busy ? c.reset : null,
+      filter: DeskFilterMenu(
+        label: t('Filtrer', 'Filter'),
+        active: c.count,
+        children: [
+          DeskFilterPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Desk.inset,
+              children: [
+                DeskGroup([
+                  if (c.classes.isNotEmpty || c.value('class').isNotEmpty)
+                    filter('class', t('Classe', 'Class'), c.classes),
+                  filter('status', t('Statut', 'Status'), {
+                    for (final key in ['recorded', 'reversed'])
+                      key: l.ledgerStatus(key),
+                  }),
+                ]),
+              ],
             ),
           ),
-          OutlinedButton.icon(
-            onPressed: c.toggleFilters,
-            icon: const Icon(Icons.tune, size: Desk.icon),
-            label: Text(
-              [
-                t('Filtres', 'Filters'),
-                if (c.count > 0) '(${c.count})',
-              ].join(' '),
-            ),
-          ),
-          if (c.count > 0)
-            TextButton(
-              onPressed: c.busy ? null : c.reset,
-              child: Text(t('Réinitialiser', 'Reset')),
-            ),
-          IconButton(
-            tooltip: t('Exporter en CSV', 'Export CSV'),
-            onPressed: c.busy || c.data == null ? null : c.export,
-            icon: const Icon(Icons.download_outlined, size: Desk.icon),
-          ),
-        ]),
-        if (c.filters)
-          DeskGroup([
-            if (c.classes.isNotEmpty || c.value('class').isNotEmpty)
-              filter('class', t('Classe', 'Class'), c.classes),
-            filter('status', t('Statut', 'Status'), {
-              for (final key in ['recorded', 'reversed'])
-                key: l.ledgerStatus(key),
-            }),
-          ]),
-      ],
+        ],
+      ),
+      summary: c.data == null
+          ? null
+          : '${context.labels.resultCount(c.data!.total)} · ${c.service.fees.currency.currency}',
+      primary: c.allowed(LedgerAction.payment)
+          ? FilledButton.icon(
+              onPressed: c.busy ? null : () => c.open(LedgerAction.payment),
+              icon: const Icon(Icons.add, size: Desk.icon),
+              label: Text(l.record),
+            )
+          : null,
+      menu: DeskCollectionMenu(
+        label: t('Actions du tableau', 'Table actions'),
+        commands: {
+          t('Actualiser', 'Refresh'): c.busy ? null : c.refresh,
+          t('Exporter en CSV', 'Export CSV'): c.busy || c.data == null
+              ? null
+              : c.export,
+          if (c.allowed(LedgerAction.refund))
+            l.refund: c.busy ? null : () => c.open(LedgerAction.refund),
+        },
+      ),
     );
   }
 }
@@ -322,13 +310,6 @@ class _Ledger extends LView<LedgerController> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              [
-                t('${data.total} opérations', '${data.total} transactions'),
-                if (wide) money.currency,
-              ].join(' · '),
-              style: context.type.labelMedium,
-            ),
             if (wide)
               Padding(
                 padding: const EdgeInsets.only(

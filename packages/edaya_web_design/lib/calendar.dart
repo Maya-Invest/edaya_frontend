@@ -15,32 +15,53 @@ class DeskEvent {
     required this.day,
     required this.title,
     required this.detail,
+    this.blockTitle,
     this.tone = DeskTone.info,
     this.startMinute,
     this.endMinute,
+    this.pointMinute,
+    this.interactive = true,
   }) : assert(
          (startMinute == null && endMinute == null) ||
              (startMinute != null &&
                  endMinute != null &&
+                 pointMinute == null &&
                  startMinute >= 0 &&
                  startMinute < endMinute &&
                  endMinute <= 1440),
-       );
+       ),
+       assert(pointMinute == null || (pointMinute >= 0 && pointMinute < 1440));
 
   final String id, title, detail;
+
+  /// Optional compact heading. The agenda and tooltip keep the full title.
+  final String? blockTitle;
   final DateTime day;
   final DeskTone tone;
   final int? startMinute, endMinute;
 
-  String time(String allDay) => startMinute == null
-      ? allDay
-      : '${_clock(startMinute!)} – ${_clock(endMinute!)}';
+  /// A deadline has an exact time but occupies no time on the grid.
+  final int? pointMinute;
+  final bool interactive;
+
+  String time(String allDay) => startMinute != null
+      ? '${_clock(startMinute!)} – ${_clock(endMinute!)}'
+      : pointMinute != null
+      ? _clock(pointMinute!)
+      : allDay;
 }
 
 String _clock(int minutes) =>
     '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
 enum DeskCalendarView { month, week }
+
+/// A drop requests a date change. Only the host can confirm and save it.
+typedef DeskCalendarMove = ({
+  bool Function(DeskEvent) canDrag,
+  bool Function(DeskEvent, DateTime) canDrop,
+  void Function(DeskEvent, DateTime) request,
+});
 
 typedef DeskCalendarLabels = ({
   String month,
@@ -65,7 +86,9 @@ class DeskCalendar extends StatelessWidget {
     required this.labels,
     required this.events,
     required this.onSelect,
-    required this.onView,
+    this.onView,
+    this.onPickDate,
+    this.move,
     required this.onOpen,
   });
   final DateTime selected, today;
@@ -74,7 +97,9 @@ class DeskCalendar extends StatelessWidget {
   final DeskCalendarLabels labels;
   final List<DeskEvent> events;
   final ValueChanged<DateTime> onSelect;
-  final ValueChanged<DeskCalendarView> onView;
+  final ValueChanged<DeskCalendarView>? onView;
+  final VoidCallback? onPickDate;
+  final DeskCalendarMove? move;
   final ValueChanged<DeskEvent> onOpen;
 
   static DateTime shift(DateTime day, DeskCalendarView view, int delta) {
@@ -102,7 +127,9 @@ class DeskCalendar extends StatelessWidget {
     }
     for (final items in index.values) {
       items.sort((a, b) {
-        final order = (a.startMinute ?? -1).compareTo(b.startMinute ?? -1);
+        final order = (a.startMinute ?? a.pointMinute ?? -1).compareTo(
+          b.startMinute ?? b.pointMinute ?? -1,
+        );
         return order != 0 ? order : a.id.compareTo(b.id);
       });
     }
@@ -123,16 +150,29 @@ class DeskCalendar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.group,
           children: [
-            Semantics(
-              header: true,
-              liveRegion: true,
-              child: Text(heading, style: theme.textTheme.titleLarge),
-            ),
+            if (onPickDate == null)
+              Semantics(
+                header: true,
+                liveRegion: true,
+                child: Text(heading, style: theme.textTheme.titleLarge),
+              ),
             Wrap(
               spacing: Desk.related,
               runSpacing: Desk.related,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (onPickDate != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: OutlinedButton.icon(
+                      onPressed: onPickDate,
+                      icon: const Icon(
+                        Icons.calendar_month_outlined,
+                        size: Desk.icon,
+                      ),
+                      label: Text(heading),
+                    ),
+                  ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -158,23 +198,24 @@ class DeskCalendar extends StatelessWidget {
                     ),
                   ],
                 ),
-                Wrap(
-                  spacing: Desk.related,
-                  runSpacing: Desk.related,
-                  children: [
-                    for (final mode in DeskCalendarView.values)
-                      ChoiceChip(
-                        label: Text(
-                          mode == DeskCalendarView.month
-                              ? labels.month
-                              : labels.week,
+                if (onView != null)
+                  Wrap(
+                    spacing: Desk.related,
+                    runSpacing: Desk.related,
+                    children: [
+                      for (final mode in DeskCalendarView.values)
+                        ChoiceChip(
+                          label: Text(
+                            mode == DeskCalendarView.month
+                                ? labels.month
+                                : labels.week,
+                          ),
+                          showCheckmark: true,
+                          selected: view == mode,
+                          onSelected: (_) => onView!(mode),
                         ),
-                        showCheckmark: true,
-                        selected: view == mode,
-                        onSelected: (_) => onView(mode),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
                 Text(zone, style: theme.textTheme.bodySmall),
               ],
             ),
@@ -291,7 +332,7 @@ class DeskCalendar extends StatelessWidget {
         onTap: (tap) {
           if (tap.targetElement == CalendarElement.appointment) {
             final item = entry(tap.appointments?.firstOrNull);
-            if (item != null) {
+            if (item != null && item.interactive) {
               onOpen(item);
               return;
             }
@@ -375,26 +416,55 @@ class DeskCalendar extends StatelessWidget {
           final timeLabel = room && details.bounds.width < 104
               ? _clock(item.startMinute!)
               : time;
-          return Tooltip(
-            message: '$time · ${item.title} · ${item.detail}',
+          final lines = room ? (details.bounds.height >= 56 ? 3 : 2) : 1;
+          final draggable = item.interactive && move?.canDrag(item) == true;
+          final block = Tooltip(
+            // Leave the touch long press to the draggable. Mouse hover
+            // still shows the full record.
+            triggerMode: draggable ? TooltipTriggerMode.manual : null,
+            message: [
+              time,
+              item.title,
+              if (item.detail.isNotEmpty) item.detail,
+            ].join(' · '),
             child: Container(
+              key: ValueKey((
+                'appointment',
+                item.id,
+                DateUtils.dateOnly(item.day),
+              )),
               alignment: Alignment.centerLeft,
               decoration: BoxDecoration(
                 color: pair.fill,
                 borderRadius: BorderRadius.circular(Desk.tagRadius),
+                border: Border.all(color: pair.ink.withValues(alpha: .22)),
               ),
               padding: const EdgeInsets.symmetric(horizontal: Desk.micro),
-              child: Text(
-                room ? '$timeLabel\n${item.title}' : item.title,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    if (room) TextSpan(text: '$timeLabel\n'),
+                    TextSpan(
+                      text: item.blockTitle ?? item.title,
+                      style: TextStyle(
+                        color: c.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (lines > 2 && item.detail.isNotEmpty)
+                      TextSpan(text: '\n${item.detail}'),
+                  ],
+                ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: pair.ink,
                   height: 1.3,
                 ),
-                maxLines: room ? (details.bounds.height >= 64 ? 3 : 2) : 1,
+                maxLines: lines,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           );
+          return draggable ? _draggable(item, block) : block;
         },
       ),
     );
@@ -435,7 +505,7 @@ class DeskCalendar extends StatelessWidget {
       );
     }
 
-    return Column(
+    final calendar = Column(
       children: [
         ColoredBox(
           color: c.surfaceContainerLow,
@@ -469,7 +539,9 @@ class DeskCalendar extends StatelessWidget {
                 height: Desk.target,
                 child: Center(
                   child: Text(
-                    labels.allDay,
+                    visible.any((e) => e.pointMinute != null)
+                        ? ''
+                        : labels.allDay,
                     style: theme.textTheme.bodySmall,
                     textAlign: TextAlign.center,
                   ),
@@ -481,22 +553,36 @@ class DeskCalendar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final event in items)
-                        TextButton(
-                          key: ValueKey((
-                            'all-day',
-                            event.id,
-                            DateUtils.dateOnly(event.day),
-                          )),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Desk.micro,
-                              vertical: Desk.micro,
+                        Padding(
+                          padding: const EdgeInsets.all(Desk.micro / 2),
+                          child: TextButton(
+                            key: ValueKey((
+                              'all-day',
+                              event.id,
+                              DateUtils.dateOnly(event.day),
+                            )),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Desk.micro,
+                                vertical: Desk.micro,
+                              ),
+                              backgroundColor: c.tone(event.tone).fill,
+                              foregroundColor: c.tone(event.tone).ink,
+                              disabledBackgroundColor: c.tone(event.tone).fill,
+                              disabledForegroundColor: c.tone(event.tone).ink,
                             ),
-                            backgroundColor: c.tone(event.tone).fill,
-                            foregroundColor: c.tone(event.tone).ink,
+                            onPressed: event.interactive
+                                ? () => onOpen(event)
+                                : null,
+                            child: Text(
+                              [
+                                if (event.pointMinute != null)
+                                  event.time(labels.allDay),
+                                event.title,
+                              ].join(' · '),
+                              textAlign: TextAlign.center,
+                            ),
                           ),
-                          onPressed: () => onOpen(event),
-                          child: Text(event.title, textAlign: TextAlign.center),
                         ),
                     ],
                   ),
@@ -505,6 +591,55 @@ class DeskCalendar extends StatelessWidget {
           ),
         grid,
       ],
+    );
+    if (month || move == null) return calendar;
+    // Keep the entire date column available for a date-only move, including
+    // empty hours. The transparent target passes ordinary taps to SfCalendar.
+    return Stack(
+      children: [
+        calendar,
+        Positioned.fill(
+          left: timed ? Desk.timeAxis : 0,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final day in week)
+                Expanded(child: _target(day, const SizedBox.expand())),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _target(DateTime day, Widget child) {
+    final action = move;
+    if (action == null) return child;
+    return DragTarget<DeskEvent>(
+      onWillAcceptWithDetails: (d) => action.canDrop(d.data, day),
+      onAcceptWithDetails: (d) => action.request(d.data, day),
+      builder: (context, candidates, _) => candidates.isEmpty
+          ? child
+          : ColoredBox(
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: .12),
+              child: child,
+            ),
+    );
+  }
+
+  Widget _draggable(DeskEvent event, Widget child) {
+    return LongPressDraggable<DeskEvent>(
+      data: event,
+      feedback: Material(
+        elevation: 3,
+        child: Padding(
+          padding: const EdgeInsets.all(Desk.related),
+          child: Text('${event.time(labels.allDay)} · ${event.title}'),
+        ),
+      ),
+      child: child,
     );
   }
 
@@ -542,17 +677,21 @@ class DeskCalendar extends StatelessWidget {
               );
               final active = DateUtils.isSameDay(day, selected);
               final c = Theme.of(context).colorScheme;
-              return Semantics(
-                selected: active,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    backgroundColor: active ? c.selectionFill : null,
-                    foregroundColor: active ? c.selectionInk : c.onSurface,
-                  ),
-                  onPressed: () => onSelect(day),
-                  child: Text(
-                    '${locale.formatMediumDate(day)} · ${labels.count(index[day]?.length ?? 0)}',
-                    textAlign: TextAlign.center,
+              return _target(
+                day,
+                Semantics(
+                  selected: active,
+                  child: TextButton(
+                    key: ValueKey(day),
+                    style: TextButton.styleFrom(
+                      backgroundColor: active ? c.selectionFill : null,
+                      foregroundColor: active ? c.selectionInk : c.onSurface,
+                    ),
+                    onPressed: () => onSelect(day),
+                    child: Text(
+                      '${locale.formatMediumDate(day)} · ${labels.count(index[day]?.length ?? 0)}',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               );
@@ -564,6 +703,10 @@ class DeskCalendar extends StatelessWidget {
 
   Widget _agenda(BuildContext context, List<DeskEvent> items) {
     final theme = Theme.of(context);
+    Widget row(DeskEvent item, Widget child) =>
+        item.interactive && move?.canDrag(item) == true
+        ? _draggable(item, child)
+        : child;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -586,31 +729,38 @@ class DeskCalendar extends StatelessWidget {
             child: Text(labels.empty, style: theme.textTheme.bodyMedium),
           ),
         for (final item in items) ...[
-          InkWell(
-            key: ValueKey(item.id),
-            onTap: () => onOpen(item),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Desk.inset),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: Desk.micro,
-                      children: [
-                        Text(
-                          item.time(labels.allDay),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        Text(item.title, style: theme.textTheme.titleMedium),
-                        if (item.detail.isNotEmpty)
-                          Text(item.detail, style: theme.textTheme.bodyMedium),
-                      ],
+          row(
+            item,
+            InkWell(
+              key: ValueKey(item.id),
+              onTap: item.interactive ? () => onOpen(item) : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Desk.inset),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Desk.micro,
+                        children: [
+                          Text(
+                            item.time(labels.allDay),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          Text(item.title, style: theme.textTheme.titleMedium),
+                          if (item.detail.isNotEmpty)
+                            Text(
+                              item.detail,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: Desk.related),
-                  const Icon(Icons.chevron_right, size: Desk.icon),
-                ],
+                    const SizedBox(width: Desk.related),
+                    if (item.interactive)
+                      const Icon(Icons.chevron_right, size: Desk.icon),
+                  ],
+                ),
               ),
             ),
           ),

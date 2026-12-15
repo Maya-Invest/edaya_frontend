@@ -89,26 +89,13 @@ class IncidentsPage extends LScopedView<IncidentsController> {
         : c.record != null
         ? summary(c.record!)
         : t('Incidents scolaires', 'School incidents');
-    final tools = DeskGroup([
-      if (!editing && c.id == null && c.can('DISCIPLINE_CREATE'))
-        FilledButton.icon(
-          onPressed: () => c.form('create'),
-          icon: const Icon(Icons.add, size: Desk.icon),
-          label: Text(labels.label('create')),
-        ),
-      if (!student && c.id == null && !editing)
-        IconButton(
-          tooltip: t('Exporter les résultats CSV', 'Export matching CSV'),
-          onPressed: c.matching.isEmpty ? null : c.export,
-          icon: const Icon(Icons.file_download_outlined),
-        ),
-      if (!student && (editing || c.id != null))
-        IconButton(
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed: c.busy ? null : c.close,
-          icon: const Icon(Icons.close),
-        ),
-    ]);
+    final tools = !student && (editing || c.id != null)
+        ? IconButton(
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: c.busy ? null : c.close,
+            icon: const Icon(Icons.close),
+          )
+        : null;
     final body = result(
       context,
       c,
@@ -131,7 +118,7 @@ class IncidentsPage extends LScopedView<IncidentsController> {
           ] else if (c.record != null)
             const _IncidentDetail()
           else ...[
-            if (student) tools else const _Filters(),
+            const _Filters(),
             if (student && data.records.isNotEmpty)
               DeskGroup([
                 for (final e in c.counts.entries)
@@ -155,7 +142,11 @@ class IncidentsPage extends LScopedView<IncidentsController> {
         autofocus: true,
         child: SingleChildScrollView(
           key: ValueKey((c.id, action)),
-          child: DeskPage(title: title, primary: tools, body: body),
+          child: DeskPage(
+            title: editing || c.record != null ? title : null,
+            primary: tools,
+            body: body,
+          ),
         ),
       ),
     );
@@ -173,50 +164,60 @@ class _Filters extends LView<IncidentsController> {
       'severity': {for (final k in severities) k: l(k)},
       'status': {for (final k in incidentStatuses) k: l(k)},
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Desk.group,
-      children: [
-        DeskGroup([
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 330),
-            child: TextField(
-              controller: c.search,
+    final student = c.profile != null;
+    final count = c.filters.keys.where((key) => key != 'q').length;
+    return DeskCollectionToolbar(
+      primary: c.can('DISCIPLINE_CREATE')
+          ? FilledButton.icon(
+              onPressed: () => c.form('create'),
+              icon: const Icon(Icons.add, size: Desk.icon),
+              label: Text(l('create')),
+            )
+          : null,
+      summary: context.labels.resultCount(c.matching.length),
+      search: student
+          ? null
+          : DeskSearchField(
+              field: c.search,
               onChanged: c.input,
-              onSubmitted: c.commit,
-              decoration: InputDecoration(
-                labelText: t('Élève ou incident', 'Student or incident'),
-                prefixIcon: const Icon(Icons.search),
-              ),
+              submit: c.commit,
+              label: t('Élève ou incident', 'Student or incident'),
             ),
-          ),
-          OutlinedButton.icon(
-            onPressed: c.toggleFilters,
-            label: Text(t('Filtres', 'Filters')),
-            icon: const Icon(Icons.filter_list, size: Desk.icon),
-          ),
-          if (c.filters.isNotEmpty)
-            TextButton(
-              onPressed: c.reset,
-              child: Text(t('Réinitialiser', 'Reset')),
-            ),
-        ]),
-        if (c.showFilters)
-          DeskGroup([
-            for (final e in labels.entries)
-              if (e.value.isNotEmpty)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 205),
-                  child: _pick(
-                    l(e.key),
-                    c.filters[e.key],
-                    e.value,
-                    (v) => c.filter(e.key, v),
-                    empty: t('Tous', 'All'),
-                  ),
+      resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+      reset: count > 0 ? c.resetFacets : null,
+      filter: student
+          ? null
+          : DeskFilterMenu(
+              label: t('Filtrer', 'Filter'),
+              active: count,
+              children: [
+                DeskFilterPanel(
+                  child: DeskGroup([
+                    for (final e in labels.entries)
+                      if (e.value.isNotEmpty)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 205),
+                          child: _pick(
+                            l(e.key),
+                            c.filters[e.key],
+                            e.value,
+                            (v) => c.filter(e.key, v),
+                            empty: t('Tous', 'All'),
+                          ),
+                        ),
+                  ]),
                 ),
-          ]),
-      ],
+              ],
+            ),
+      menu: student
+          ? null
+          : DeskCollectionMenu(
+              label: t('Actions du tableau', 'Table actions'),
+              commands: {
+                t('Exporter les résultats CSV', 'Export matching CSV'):
+                    c.matching.isEmpty ? null : c.export,
+              },
+            ),
     );
   }
 }
@@ -360,9 +361,9 @@ class _IncidentDetail extends LView<IncidentsController> {
           Text(r['description']),
         DeskPanel(
           children: [
-            Text(
-              t('Élèves impliqués', 'Students involved'),
-              style: context.type.titleMedium,
+            DeskCollectionToolbar(
+              heading: t('Élèves impliqués', 'Students involved'),
+              summary: context.labels.resultCount(participants(r).length),
             ),
             if (participants(r).isEmpty)
               Text(t('Aucun élève associé.', 'No students linked.')),
@@ -375,9 +376,9 @@ class _IncidentDetail extends LView<IncidentsController> {
                 ].join(' · '),
               ),
             if (c.data!.sanctions.isNotEmpty) ...[
-              Text(
-                t('Mesures disciplinaires', 'Disciplinary actions'),
-                style: context.type.titleMedium,
+              DeskCollectionToolbar(
+                heading: t('Mesures disciplinaires', 'Disciplinary actions'),
+                summary: context.labels.resultCount(c.data!.sanctions.length),
               ),
               for (final s in c.data!.sanctions)
                 Text(

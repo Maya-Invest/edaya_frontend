@@ -46,14 +46,10 @@ class SchoolNotificationsPage
             controller: event == null && mode == null ? c.scroll : null,
             child: DeskPage(
               reading: true,
-              title: event?.label(context.labels) ?? 'Notifications',
-              refresh: event == null && mode == null
-                  ? IconButton(
-                      tooltip: t('Actualiser', 'Refresh'),
-                      icon: const Icon(Icons.refresh, size: Desk.icon),
-                      onPressed: c.refresh,
-                    )
-                  : null,
+              title:
+                  event?.label(context.labels) ??
+                  (mode == null ? null : 'Notifications'),
+
               primary: mode != null
                   ? null
                   : event != null
@@ -62,14 +58,7 @@ class SchoolNotificationsPage
                       icon: const Icon(Icons.arrow_back, size: Desk.icon),
                       label: Text(t('Tous les modèles', 'All templates')),
                     )
-                  : TextButton.icon(
-                      onPressed: () => c.export(context.labels),
-                      icon: const Icon(
-                        Icons.file_download_outlined,
-                        size: Desk.icon,
-                      ),
-                      label: Text(t('Exporter en CSV', 'Export CSV')),
-                    ),
+                  : null,
               body: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: Desk.group,
@@ -116,66 +105,46 @@ class _Templates extends LView<SchoolNotificationsController> {
                   : t('Échec de l’export.', 'Export failed.'),
             ),
           ),
-        DeskGroup([
-          OutlinedButton.icon(
-            onPressed: () => c.open(null, SettingsEdit.language),
-            icon: const Icon(Icons.translate, size: Desk.icon),
-            label: Text(t('Langue · $locale', 'Language · $locale')),
+        DeskCollectionToolbar(
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset: c.channel != null ? () => c.filter(null) : null,
+          search: DeskSearchField(
+            field: c.search,
+            label: t('Rechercher un modèle', 'Search templates'),
+            submit: c.submit,
+            onChanged: c.type,
           ),
-          OutlinedButton.icon(
-            onPressed: () => c.open(null, SettingsEdit.phone),
-            icon: const Icon(Icons.phone_outlined, size: Desk.icon),
-            label: Text(t('Envois par téléphone', 'Phone delivery')),
+          filter: DeskFilterMenu(
+            label: t('Filtrer', 'Filter'),
+            active: c.channel == null ? 0 : 1,
+            children: [
+              DeskFilterChoice(
+                label: t('Canal actif', 'Enabled channel'),
+                value: c.channel ?? '',
+                values: {
+                  '': t('Tous', 'All'),
+                  for (final k in ['in_app', 'email', 'push', 'sms'])
+                    k: channelName(k, context.labels),
+                },
+                onChanged: (value) => c.filter(value.isEmpty ? null : value),
+              ),
+            ],
           ),
-        ]),
-        if (c.data?['availability'] != null) const _Availability(),
-        const Divider(height: 1),
-        Wrap(
-          spacing: Desk.inset,
-          runSpacing: Desk.related,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: Desk.search + Desk.actions,
-              ),
-              child: DeskSearchField(
-                field: c.search,
-                label: t('Rechercher un modèle', 'Search templates'),
-                submit: c.submit,
-                onChanged: c.type,
-              ),
-            ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Desk.facet),
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(c.channel),
-                initialValue: c.channel ?? 'all',
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: t('Canal actif', 'Enabled channel'),
-                ),
-                items: [
-                  for (final k in ['all', 'in_app', 'email', 'push', 'sms'])
-                    DropdownMenuItem(
-                      value: k,
-                      child: Text(
-                        k == 'all'
-                            ? t('Tous', 'All')
-                            : channelName(k, context.labels),
-                      ),
-                    ),
-                ],
-                onChanged: (value) => c.filter(value == 'all' ? null : value),
-              ),
-            ),
-            if (c.filtered)
-              TextButton(
-                onPressed: c.reset,
-                child: Text(t('Réinitialiser', 'Reset')),
-              ),
-          ],
+          summary: context.labels.resultCount(matches.length),
+          menu: DeskCollectionMenu(
+            commands: {
+              t('Actualiser', 'Refresh'): c.refresh,
+              t('Langue · $locale', 'Language · $locale'): () =>
+                  c.open(null, SettingsEdit.language),
+              t('Envois par téléphone', 'Phone delivery'): () =>
+                  c.open(null, SettingsEdit.phone),
+              t('Exporter en CSV', 'Export CSV'): () =>
+                  c.export(context.labels),
+            },
+            label: t('Actions du tableau', 'Table actions'),
+          ),
         ),
+        if (c.data?['availability'] != null) const _Availability(),
         if (matches.isEmpty)
           Text(
             t(
@@ -281,15 +250,11 @@ class _Availability extends LView<SchoolNotificationsController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: Desk.related,
       children: [
-        TextButton.icon(
-          onPressed: c.toggleStatus,
-          icon: Icon(c.statusOpen ? Icons.expand_less : Icons.expand_more),
-          label: Text(
-            t(
-              'Disponibilité des canaux · ${c.healthy}/${c.providers}',
-              'Delivery availability · ${c.healthy}/${c.providers}',
-            ),
-          ),
+        DeskCollectionToolbar(
+          heading: t('Disponibilité des canaux', 'Delivery availability'),
+          expanded: c.statusOpen,
+          onToggle: c.toggleStatus,
+          summary: '${c.healthy}/${c.providers}',
         ),
         if (c.statusOpen) ...[
           for (final purpose in ['business', 'invitation']) ...[
@@ -326,14 +291,11 @@ class _Availability extends LView<SchoolNotificationsController> {
               ),
           ],
           if (c.variants.isNotEmpty) ...[
-            TextButton.icon(
-              onPressed: c.toggleVariants,
-              icon: Icon(
-                c.variantsOpen ? Icons.expand_less : Icons.expand_more,
-              ),
-              label: Text(
-                "${t('Modèles WhatsApp', 'WhatsApp templates')} (${c.variants.length})",
-              ),
+            DeskCollectionToolbar(
+              heading: t('Modèles WhatsApp', 'WhatsApp templates'),
+              summary: context.labels.resultCount(c.variants.length),
+              expanded: c.variantsOpen,
+              onToggle: c.toggleVariants,
             ),
             if (c.variantsOpen)
               for (final v in c.variants)

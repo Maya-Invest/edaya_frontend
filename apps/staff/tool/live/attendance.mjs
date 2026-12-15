@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { openStaff } from './staff.mjs'
+import { featureFields, openStaff } from './staff.mjs'
 
 const qa = process.env.QA_ROSTER
 assert.match(
@@ -61,7 +61,7 @@ const snapshot = async (name) => {
   await page.screenshot({ path: resolve(output, name + '.png') })
 }
 const type = async (i, value) => {
-  const field = page.getByRole('textbox').nth(i)
+  const field = featureFields(page).nth(i)
   await field.click()
   await pause(220)
   await page.keyboard.press('ControlOrMeta+a')
@@ -197,7 +197,9 @@ try {
   console.log('PASS daily student draft persists')
 
   await visit(root, /2026-11-17 Partial · 1 \/ 3/)
-  await mark('Partial')
+  await click('Filter')
+  await click('Partial')
+  await page.waitForURL((url) => url.searchParams.get('completion') === 'partial')
   await click('Open day')
   await seen(/1 of 3 marked/)
   await mark('Late', 1)
@@ -296,7 +298,7 @@ try {
   await click('Logbook')
   await seen(/Edit notes/)
   await click('Edit notes')
-  await seen(/textbox/)
+  await featureFields(page).first().waitFor()
 
   await type(0, 'QA Fractions lesson')
   await mark('Fractions et proportions')
@@ -334,13 +336,15 @@ try {
     teaching + '/' + session + '-math/logbook?periodId=ci-2025-t1',
     /Fractions et proportions · Covered/,
   )
+  await click('Table actions')
   const subjectExport = await save('request-document-issuance', 'Export logbook')
   await seen(/Export requested/)
   assert.notEqual(subjectExport.status, 'failed')
   console.log('PASS class term logbook export', subjectExport.status)
   await seen(/QA Fractions revised/)
   await snapshot('class-logbook')
-  await visit(teaching, /Export class logbook/)
+  await visit(teaching, /Table actions/)
+  await click('Table actions')
   const exported = await save('request-document-issuance', 'Export class logbook')
   await seen(/Class logbook export requested/)
   assert.notEqual(exported.status, 'failed')

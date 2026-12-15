@@ -19,15 +19,10 @@ class CorrectionsPage extends LScopedView<CorrectionsController> {
   Widget buildView(BuildContext context, CorrectionsController controller) {
     final c = controller;
     final t = context.t, review = c.id != null, l = context.labels;
-    final count = c.data?.batch.total ?? 0;
     return SingleChildScrollView(
       key: ValueKey(c.id),
       child: DeskPage(
-        title: review && c.row != null
-            ? l.workflow(c.row!['workflow'])
-            : count > 0
-            ? 'Corrections · $count'
-            : 'Corrections',
+        title: review && c.row != null ? l.workflow(c.row!['workflow']) : null,
         reading: review,
         primary: review
             ? DeskGroup([
@@ -159,87 +154,105 @@ class _Filters extends LView<CorrectionsController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
-        DeskGroup([
-          SizedBox(
-            width: 270,
-            child: TextField(
-              controller: c.search,
-              onChanged: c.typeSearch,
-              onSubmitted: c.searchNow,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: t('Rechercher', 'Search'),
+        DeskCollectionToolbar(
+          search: DeskSearchField(
+            field: c.search,
+            label: t('Rechercher', 'Search'),
+            onChanged: c.typeSearch,
+            submit: c.searchNow,
+          ),
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset:
+              (c.advancedCount +
+                      (c.status == 'pending' ? 0 : 1) +
+                      (c.workflow.isEmpty ? 0 : 1)) >
+                  0
+              ? c.reset
+              : null,
+          filter: DeskFilterMenu(
+            label: t('Filtrer', 'Filter'),
+            active:
+                c.advancedCount +
+                (c.status == 'pending' ? 0 : 1) +
+                (c.workflow.isEmpty ? 0 : 1),
+            children: [
+              DeskFilterPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Desk.inset,
+                  children: [
+                    DeskGroup([
+                      select(
+                        'workflow',
+                        t('Catégorie', 'Category'),
+                        c.workflow,
+                        {
+                          '': l.workflow(''),
+                          for (final key in correctionWorkflows)
+                            key: l.workflow(key),
+                        },
+                      ),
+                      select('status', t('Statut', 'Status'), c.status, {
+                        for (final key in correctionStatuses) key: l.state(key),
+                      }),
+                      if (c.period != null)
+                        select('periodId', t('Période', 'Period'), c.period!, {
+                          for (final p in c.periods) p['id']: p['name'],
+                        }),
+                      for (final e in fields.entries)
+                        select(e.key, e.value, c.query[e.key] ?? '', {
+                          '': t('Tous', 'All'),
+                          for (final option in rows(
+                            c.data?.batch.filters[correctionFilters[e.key]] ??
+                                [],
+                          ))
+                            option['value']: option['label'],
+                        }),
+                      for (final (controller, title) in [
+                        (c.start, t('Du', 'From')),
+                        (c.end, t('Au', 'To')),
+                      ])
+                        SizedBox(
+                          width: 180,
+                          child: TextField(
+                            controller: controller,
+                            keyboardType: TextInputType.datetime,
+                            onSubmitted: (_) => c.dates(),
+                            decoration: InputDecoration(
+                              labelText: title,
+                              hintText: t('AAAA-MM-JJ', 'YYYY-MM-DD'),
+                            ),
+                          ),
+                        ),
+                      OutlinedButton(
+                        onPressed: c.dates,
+                        child: Text(t('Appliquer les dates', 'Apply dates')),
+                      ),
+                    ]),
+                    if (c.datesError)
+                      Text(
+                        t(
+                          'Vérifiez les dates et leur ordre.',
+                          'Check the dates and their order.',
+                        ),
+                        style: TextStyle(color: context.colors.error),
+                      ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
-          select('workflow', t('Catégorie', 'Category'), c.workflow, {
-            '': l.workflow(''),
-            for (final key in correctionWorkflows) key: l.workflow(key),
-          }),
-          select('status', t('Statut', 'Status'), c.status, {
-            for (final key in correctionStatuses) key: l.state(key),
-          }),
-          if (c.period != null)
-            select('periodId', t('Période', 'Period'), c.period!, {
-              for (final p in c.periods) p['id']: p['name'],
-            }),
-          IconButton(
-            tooltip: t('Filtres et colonnes', 'Filters and columns'),
-            isSelected: c.expanded,
-            onPressed: c.toggle,
-            icon: Badge.count(
-              isLabelVisible: c.advancedCount != 0,
-              count: c.advancedCount,
-              child: const Icon(Icons.tune),
-            ),
+          summary: c.data == null
+              ? null
+              : context.labels.resultCount(c.data!.batch.total),
+          menu: DeskCollectionMenu(
+            label: t('Actions du tableau', 'Table actions'),
+            commands: {t('Colonnes', 'Columns'): c.toggle},
           ),
-          if (c.filtered)
-            TextButton(
-              onPressed: c.reset,
-              child: Text(t('Réinitialiser', 'Reset filters')),
-            ),
-        ]),
+        ),
         if (c.expanded)
           DeskPanel(
             children: [
-              DeskGroup([
-                for (final e in fields.entries)
-                  select(e.key, e.value, c.query[e.key] ?? '', {
-                    '': t('Tous', 'All'),
-                    for (final option in rows(
-                      c.data?.batch.filters[correctionFilters[e.key]] ?? [],
-                    ))
-                      option['value']: option['label'],
-                  }),
-                for (final (controller, title) in [
-                  (c.start, t('Du', 'From')),
-                  (c.end, t('Au', 'To')),
-                ])
-                  SizedBox(
-                    width: 180,
-                    child: TextField(
-                      controller: controller,
-                      keyboardType: TextInputType.datetime,
-                      onSubmitted: (_) => c.dates(),
-                      decoration: InputDecoration(
-                        labelText: title,
-                        hintText: t('AAAA-MM-JJ', 'YYYY-MM-DD'),
-                      ),
-                    ),
-                  ),
-                OutlinedButton(
-                  onPressed: c.dates,
-                  child: Text(t('Appliquer les dates', 'Apply dates')),
-                ),
-              ]),
-              if (c.datesError)
-                Text(
-                  t(
-                    'Vérifiez les dates et leur ordre.',
-                    'Check the dates and their order.',
-                  ),
-                  style: TextStyle(color: context.colors.error),
-                ),
               Text(
                 t('Colonnes visibles', 'Visible columns'),
                 style: context.type.titleSmall,

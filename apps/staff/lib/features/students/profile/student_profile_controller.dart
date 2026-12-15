@@ -156,7 +156,7 @@ class StudentProfileController extends ProfileController {
       open(null);
       unawaited(refresh());
     }
-    unawaited(directory.refresh());
+    unawaited(directory.invalidate());
     unawaited(scope?.findOrNull<ShellDataController>()?.refreshClasses());
   }
 

@@ -2,7 +2,6 @@ import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/directory/directory_actions.dart';
 import 'package:edaya_staff/common/directory/directory_page.dart';
-import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'guardian_profile_page.dart';
@@ -21,21 +20,19 @@ class GuardiansPage extends DirectoryPage<GuardiansController> {
       ? null
       : GuardianProfilePage(controller.selected!);
   @override
-  Widget directory(GuardiansController controller) =>
-      const DirectoryList(primary: _Actions(), controls: DirectoryActionsBar());
+  Widget directory(GuardiansController controller) => DirectoryList(
+    primary: controller.manage ? const _Actions() : null,
+    controls: controller.showActionsBar ? const DirectoryActionsBar() : null,
+  );
 }
 
 class _Actions extends LView<GuardiansController> {
   const _Actions();
   @override
   Widget buildView(BuildContext context, GuardiansController controller) =>
-      DeskGroup([
-        if (controller.manage)
-          FilledButton.icon(
-            onPressed: controller.create,
-            icon: const Icon(Icons.add),
-            label: Text(context.t('Ajouter un responsable', 'Add guardian')),
-          ),
-        const DirectoryActionsMenu(),
-      ]);
+      FilledButton.icon(
+        onPressed: controller.create,
+        icon: const Icon(Icons.add),
+        label: Text(context.t('Ajouter un responsable', 'Add guardian')),
+      );
 }

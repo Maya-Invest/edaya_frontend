@@ -22,8 +22,7 @@ class TeachersController extends DirectoryController with DirectoryActions {
           .whereType<SchoolGrantScope>()
           .isNotEmpty &&
       work.scopes('STAFF_MANAGE').whereType<SchoolGrantScope>().isNotEmpty;
-  bool get creating =>
-      manage && shell.route.uri.queryParameters['modal'] == 'create';
+  bool get creating => manage && directoryModal == 'create';
   void create() {
     if (!manage) return;
     cancelTimer('search');

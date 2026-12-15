@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:edaya_staff/app_shell/staff_menu_controller.dart';
+import 'package:edaya_staff/services/settings_controller.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -67,6 +70,12 @@ class AppShellPage extends LScopedView<AppShellController> {
         work,
       ),
     );
+    scope.put<StaffMenuController>(
+      () => StaffMenuController(
+        scope.find<AppShellController>(),
+        scope.find<SettingsController>(),
+      ),
+    );
   }
 
   @override
@@ -75,155 +84,60 @@ class AppShellPage extends LScopedView<AppShellController> {
     final data = context.levit.find<ShellDataController>();
     final layout = Desk.navigation(MediaQuery.sizeOf(context));
     final desktop = layout != DeskNavigation.drawer;
-    final route = controller.route;
     final small =
         layout == DeskNavigation.rail || (desktop && !controller.pinned);
-    final nav = Navigation(small, desktop);
-    final account = controller.account;
-    final role = context.roleName(controller.identity?.role);
-    final initials = controller.identity?.initials;
-    final covered = controller.profileOpen;
+    final menu = context.levit.find<StaffMenuController>();
     final shell = Scaffold(
-      drawer: desktop
+      key: menu.scaffold,
+      drawerEnableOpenDragGesture: !desktop,
+      onDrawerChanged: menu.drawerChanged,
+      drawer: desktop && !small
           ? null
           : Drawer(
               width: (MediaQuery.sizeOf(context).width * .85).clamp(0, 320),
               shape: const RoundedRectangleBorder(),
-              child: nav,
+              child: const SafeArea(child: Navigation(false, false)),
             ),
       body: SafeArea(
         child: Row(
           children: [
             if (desktop) ...[
-              SizedBox(width: small ? Desk.rail : Desk.sidebar, child: nav),
+              SizedBox(
+                width: small ? Desk.rail : Desk.sidebar,
+                child: Navigation(small, true),
+              ),
               const VerticalDivider(width: 1),
             ],
             Expanded(
               child: Column(
                 children: [
-                  ColoredBox(
-                    color: context.colors.surface,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          children: [
-                            if (!desktop)
-                              Builder(
-                                builder: (ctx) => IconButton(
-                                  tooltip: MaterialLocalizations.of(
-                                    ctx,
-                                  ).openAppDrawerTooltip,
-                                  onPressed: Scaffold.of(ctx).openDrawer,
-                                  icon: const Icon(Icons.menu),
-                                ),
-                              ),
-                            const Spacer(),
-                            const Preferences(),
-                            if (desktop &&
-                                role != null &&
-                                MediaQuery.sizeOf(context).width -
-                                        (small ? Desk.rail : Desk.sidebar) >=
-                                    768 &&
-                                _fits(context, account, role))
-                              ExcludeSemantics(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      account,
-                                      style: context.type.titleSmall,
-                                    ),
-                                    Text(role, style: context.type.bodySmall),
-                                  ],
-                                ),
-                              ),
-                            FocusScope(
-                              node: controller.accountTrigger,
-                              child: PopupMenuButton<AccountAction>(
-                                tooltip: account,
-                                icon: initials == null || initials.isEmpty
-                                    ? const Icon(Icons.account_circle_outlined)
-                                    : ExcludeSemantics(
-                                        child: CircleAvatar(
-                                          radius: 16,
-                                          backgroundColor:
-                                              context.colors.primaryContainer,
-                                          foregroundColor:
-                                              context.colors.onPrimaryContainer,
-                                          child: FittedBox(
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(
-                                                Desk.micro,
-                                              ),
-                                              child: Text(
-                                                initials,
-                                                style: context.type.labelMedium,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                onSelected: controller.accountAction,
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: AccountAction.profile,
-                                    child: Text(
-                                      context.t('Mon profil', 'My profile'),
-                                    ),
-                                  ),
-                                  const PopupMenuItem(
-                                    value: AccountAction.notifications,
-                                    child: Text('Notifications'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: AccountAction.security,
-                                    child: Text(
-                                      context.t(
-                                        'Sécurité du compte',
-                                        'Account security',
-                                      ),
-                                    ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: AccountAction.support,
-                                    child: Text(
-                                      context.t('Assistance', 'Support'),
-                                    ),
-                                  ),
-                                  const PopupMenuDivider(),
-                                  PopupMenuItem(
-                                    value: AccountAction.logout,
-                                    child: Text(
-                                      context.t('Se déconnecter', 'Sign out'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  _header(
+                    context,
+                    controller,
+                    data,
+                    desktop: desktop,
+                    small: small,
                   ),
                   const Divider(height: 1),
-                  if (data.failed)
-                    MaterialBanner(
-                      content: Text(
-                        context.t(
-                          'Classes et effectifs indisponibles.',
-                          'Classes and counts unavailable.',
-                        ),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: data.refresh,
-                          child: Text(context.t('Réessayer', 'Retry')),
-                        ),
-                      ],
-                    ),
+                  LSelectorBuilder(
+                    () => data.failed,
+                    (failed) => !failed
+                        ? const SizedBox.shrink()
+                        : MaterialBanner(
+                            content: Text(
+                              context.t(
+                                'Classes et effectifs indisponibles.',
+                                'Classes and counts unavailable.',
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: data.refresh,
+                                child: Text(context.t('Réessayer', 'Retry')),
+                              ),
+                            ],
+                          ),
+                  ),
                   if (session.switchRejected)
                     MaterialBanner(
                       content: Text(
@@ -239,119 +153,7 @@ class AppShellPage extends LScopedView<AppShellController> {
                         ),
                       ],
                     ),
-                  Expanded(
-                    child: switch (route.denied ? null : route.milestone?.id) {
-                      'R002' => AccountNotificationsPage(work),
-                      'R001' || 'R001D' => const PersonalInboxPage(),
-                      'R024' ||
-                      'R026' ||
-                      'R027' ||
-                      'R028' => ClassTeachingPage(route.classId!),
-                      'R086' || 'R086D' => const IncidentsPage(),
-                      'R080' => LedgerPage(work),
-                      'R070' => FinanceChecksPage(work),
-                      'R004' || 'R005' => DailyAttendancePage(
-                        key: ValueKey(route.classId),
-                      ),
-                      'R006' || 'R008' || 'R009' => AssessmentsPage(
-                        route.classId!,
-                        key: ValueKey((route.classId, route.id)),
-                      ),
-                      'R029' ||
-                      'R031' ||
-                      'R032' ||
-                      'R033' => ClassTimetablePage(
-                        route.classId!,
-                        key: ValueKey(route.classId),
-                      ),
-                      'R084' => const SchoolCalendarPage(),
-                      'R069' => ToolsPage(work),
-                      'R011' => ClassReportsPage(
-                        route.classId!,
-                        key: ValueKey(route.classId),
-                      ),
-                      'R012' => ReportPage(
-                        route.classId!,
-                        route.id!,
-                        key: ValueKey((route.classId, route.id)),
-                      ),
-                      'R085' => const CorrectionsPage(),
-                      'R037' => const FeedbackTemplatesPage(),
-                      'R087' ||
-                      'R089' ||
-                      'R090' ||
-                      'R091' ||
-                      'R092' => const CampaignsPage(),
-                      'R071' => const TeacherAssignmentHubPage(),
-                      'R082' => const SchoolAdministrationPage(),
-                      'R096' || 'R096D' => const SchoolMessagesPage(),
-                      'R078' || 'R079' => FeesPage(work),
-                      'R074' || 'R075' || 'R076' || 'R077' => BillingPage(work),
-                      'R083' || 'R083D' => const AnnouncementsPage(),
-                      'R054' => SchoolProfilePage(work),
-                      'R039' => const GradeScalesPage(),
-                      'R061' => const GradeLevelsPage(),
-                      'R057' || 'R059' || 'R060' => const ClassGroupsPage(),
-                      'R063' ||
-                      'R065' ||
-                      'R066' ||
-                      'R067' ||
-                      'R067D' => SubjectCatalogPage(work),
-                      'R050' => PeriodGridPage(work),
-                      'R041' || 'R042' => const SchoolNotificationsPage(),
-                      'R040' || 'R040D' => const NotificationLogPage(),
-                      'R035' => AcademicCalendarPage(work),
-                      'R051' || 'R051D' => PermissionProfilesPage(work),
-                      'R045' => const DisciplineCatalogPage(),
-                      'R044' => const ReferenceCatalogPage(
-                        ReferenceCatalogKind.academicDisciplines,
-                      ),
-                      'R047' => const ReferenceCatalogPage(
-                        ReferenceCatalogKind.placementStatuses,
-                      ),
-                      'R048' => const ReferenceCatalogPage(
-                        ReferenceCatalogKind.staffRoles,
-                      ),
-                      'R049' => const ReferenceCatalogPage(
-                        ReferenceCatalogKind.subjectCategories,
-                      ),
-                      _ when route.allowed => switch (route.collection!) {
-                        Destination.dashboard => const DashboardPage(),
-                        Destination.students => StudentsPage(
-                          key: ValueKey(route.classId),
-                        ),
-                        Destination.guardians => const GuardiansPage(),
-                        Destination.teachers => const TeachersPage(),
-                        Destination.staff => const StaffPage(),
-                      },
-                      _ => Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: Desk.inset,
-                          children: [
-                            Text(
-                              route.denied || route.destination != null
-                                  ? context.t('Accès refusé', 'Access denied')
-                                  : context.t(
-                                      'Page indisponible',
-                                      'Page unavailable',
-                                    ),
-                              style: context.type.titleLarge,
-                            ),
-                            TextButton(
-                              onPressed: controller.dashboard,
-                              child: Text(
-                                context.t(
-                                  'Retour au tableau de bord',
-                                  'Back to dashboard',
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    },
-                  ),
+                  Expanded(child: _destination(context, controller)),
                 ],
               ),
             ),
@@ -359,19 +161,282 @@ class AppShellPage extends LScopedView<AppShellController> {
         ),
       ),
     );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeSemantics(
-          excluding: covered,
-          child: ExcludeFocus(
+    return LSelectorBuilder(
+      () => controller.profileOpen,
+      (covered) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(
             excluding: covered,
-            child: IgnorePointer(ignoring: covered, child: shell),
+            child: ExcludeFocus(
+              excluding: covered,
+              child: IgnorePointer(
+                ignoring: covered,
+                child: CallbackShortcuts(
+                  bindings: {
+                    const SingleActivator(
+                      LogicalKeyboardKey.keyK,
+                      control: true,
+                    ): menu.startSearch,
+                    const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+                        menu.startSearch,
+                  },
+                  child: Focus(
+                    autofocus: true,
+                    skipTraversal: true,
+                    child: shell,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (covered) Positioned.fill(child: AccountProfilePage(work)),
+        ],
+      ),
+    );
+  }
+
+  Widget _header(
+    BuildContext context,
+    AppShellController controller,
+    ShellDataController data, {
+    required bool desktop,
+    required bool small,
+  }) => LWatch(() {
+    final account = controller.account;
+    final role = context.roleName(controller.identity?.role);
+    final initials = controller.identity?.initials;
+    return ColoredBox(
+      color: context.colors.surface,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              if (!desktop)
+                Builder(
+                  builder: (ctx) => IconButton(
+                    tooltip: MaterialLocalizations.of(ctx).openAppDrawerTooltip,
+                    onPressed: Scaffold.of(ctx).openDrawer,
+                    icon: const Icon(Icons.menu),
+                  ),
+                ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: desktop ? Desk.group : 0,
+                  ),
+                  child: Semantics(
+                    header: true,
+                    child: LWatch(
+                      () => Text(
+                        _pageTitle(context, controller, data),
+                        key: const ValueKey('staff-page-title'),
+                        style: context.type.titleLarge,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Preferences(),
+              if (desktop &&
+                  role != null &&
+                  MediaQuery.sizeOf(context).width -
+                          (small ? Desk.rail : Desk.sidebar) >=
+                      768 &&
+                  _fits(context, account, role))
+                ExcludeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(account, style: context.type.titleSmall),
+                      Text(role, style: context.type.bodySmall),
+                    ],
+                  ),
+                ),
+              FocusScope(
+                node: controller.accountTrigger,
+                child: PopupMenuButton<AccountAction>(
+                  tooltip: account,
+                  icon: initials == null || initials.isEmpty
+                      ? const Icon(Icons.account_circle_outlined)
+                      : ExcludeSemantics(
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: context.colors.primaryContainer,
+                            foregroundColor: context.colors.onPrimaryContainer,
+                            child: FittedBox(
+                              child: Padding(
+                                padding: const EdgeInsets.all(Desk.micro),
+                                child: Text(
+                                  initials,
+                                  style: context.type.labelMedium,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                  onSelected: controller.accountAction,
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: AccountAction.profile,
+                      child: Text(context.t('Mon profil', 'My profile')),
+                    ),
+                    const PopupMenuItem(
+                      value: AccountAction.notifications,
+                      child: Text('Notifications'),
+                    ),
+                    PopupMenuItem(
+                      value: AccountAction.security,
+                      child: Text(
+                        context.t('Sécurité du compte', 'Account security'),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: AccountAction.support,
+                      child: Text(context.t('Assistance', 'Support')),
+                    ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: AccountAction.logout,
+                      child: Text(context.t('Se déconnecter', 'Sign out')),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        if (covered) Positioned.fill(child: AccountProfilePage(work)),
-      ],
+      ),
     );
+  });
+
+  Widget _destination(
+    BuildContext context,
+    AppShellController controller,
+  ) => LBuilder(controller.screen, (route) {
+    return switch (route.denied ? null : route.milestone) {
+      'R002' => AccountNotificationsPage(work),
+      'R001' || 'R001D' => const PersonalInboxPage(),
+      'R024' || 'R026' || 'R027' || 'R028' => ClassTeachingPage(route.classId!),
+      'R086' || 'R086D' => const IncidentsPage(),
+      'R080' => LedgerPage(work),
+      'R070' => FinanceChecksPage(work),
+      'R004' || 'R005' => DailyAttendancePage(key: ValueKey(route.classId)),
+      'R006' ||
+      'R008' ||
+      'R009' => AssessmentsPage(route.classId!, key: ValueKey(route.classId)),
+      'R029' || 'R031' || 'R032' || 'R033' => ClassTimetablePage(
+        route.classId!,
+        key: ValueKey(route.classId),
+      ),
+      'R084' => const SchoolCalendarPage(),
+      'R069' => ToolsPage(work),
+      'R011' => ClassReportsPage(route.classId!, key: ValueKey(route.classId)),
+      'R012' => ReportPage(
+        route.classId!,
+        route.reportId!,
+        key: ValueKey((route.classId, route.reportId)),
+      ),
+      'R085' => const CorrectionsPage(),
+      'R037' => const FeedbackTemplatesPage(),
+      'R087' || 'R089' || 'R090' || 'R091' || 'R092' => const CampaignsPage(),
+      'R071' => const TeacherAssignmentHubPage(),
+      'R082' => const SchoolAdministrationPage(),
+      'R096' || 'R096D' => const SchoolMessagesPage(),
+      'R078' || 'R079' => FeesPage(work),
+      'R074' || 'R075' || 'R076' || 'R077' => BillingPage(work),
+      'R083' || 'R083D' => const AnnouncementsPage(),
+      'R054' => SchoolProfilePage(work),
+      'R039' => const GradeScalesPage(),
+      'R061' => const GradeLevelsPage(),
+      'R057' ||
+      'R059' ||
+      'R060' => const GradeLevelsPage(childBuilder: ClassGroupsPage.forLevel),
+      'R063' => const GradeLevelsPage(
+        childBuilder: SubjectCatalogPage.forLevel,
+      ),
+      'R065' || 'R066' || 'R067' || 'R067D' => SubjectCatalogPage(work),
+      'R050' => PeriodGridPage(work),
+      'R041' || 'R042' => const SchoolNotificationsPage(),
+      'R040' || 'R040D' => const NotificationLogPage(),
+      'R035' => AcademicCalendarPage(work),
+      'R051' || 'R051D' => PermissionProfilesPage(work),
+      'R045' => const DisciplineCatalogPage(),
+      'R044' => const ReferenceCatalogPage(
+        ReferenceCatalogKind.academicDisciplines,
+      ),
+      'R047' => const ReferenceCatalogPage(
+        ReferenceCatalogKind.placementStatuses,
+      ),
+      'R048' => const ReferenceCatalogPage(ReferenceCatalogKind.staffRoles),
+      'R049' => const ReferenceCatalogPage(
+        ReferenceCatalogKind.subjectCategories,
+      ),
+      _ when route.allowed => switch (route.collection!) {
+        Destination.dashboard => const DashboardPage(),
+        Destination.students => StudentsPage(key: ValueKey(route.classId)),
+        Destination.guardians => const GuardiansPage(),
+        Destination.teachers => const TeachersPage(),
+        Destination.staff => const StaffPage(),
+      },
+      _ => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Desk.inset,
+          children: [
+            Text(
+              route.denied || route.destination != null
+                  ? context.t('Accès refusé', 'Access denied')
+                  : context.t('Page indisponible', 'Page unavailable'),
+              style: context.type.titleLarge,
+            ),
+            TextButton(
+              onPressed: controller.dashboard,
+              child: Text(
+                context.t('Retour au tableau de bord', 'Back to dashboard'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    };
+  });
+
+  String _pageTitle(
+    BuildContext context,
+    AppShellController shell,
+    ShellDataController data,
+  ) {
+    final route = shell.screen.value;
+    final t = context.t;
+    // Directory access is separate from workspace route authorization.
+    if (route.denied || (route.destination != null && !route.allowed)) {
+      return 'EDAYA';
+    }
+    final title = switch (route.milestone) {
+      'R044' || 'R047' || 'R048' || 'R049' =>
+        ReferenceCatalogKind.values
+            .firstWhere((k) => k.id == route.milestone)
+            .title(context.labels),
+      'R045' => t('Sanctions et récompenses', 'Sanctions and rewards'),
+      'R070' => t('Contrôles financiers', 'Finance checks'),
+      'R071' => t('Affectations des enseignants', 'Teacher assignments'),
+      'R063' ||
+      'R065' ||
+      'R066' ||
+      'R067' ||
+      'R067D' => t('Matières', 'Subjects'),
+      'R057' || 'R059' || 'R060' => t('Classes', 'Classes'),
+      'R082' => t('Administration de l’école', 'School administration'),
+      'R002' => 'Notifications',
+      _ => shell.activeLink?.title(context) ?? 'EDAYA',
+    };
+    return [title, ?data.classNames[route.classId]].join(' · ');
   }
 
   bool _fits(BuildContext context, String account, String role) {

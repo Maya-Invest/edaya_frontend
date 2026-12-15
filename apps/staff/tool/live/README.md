@@ -16,13 +16,17 @@ python3 -B tool/live/replay.py
 
 To repeat a single suite from `apps/staff`, run `python3 -B tool/live/replay.py grading`. Supply several names to run a subset in order. Run a filtered browser check with `python3 -B tool/live/replay.py routes --only R003 R023D R112`. The [route cases](routes.json) give the start address, exact final address and expected content for each ID. Keep the selected ports free. A suite fails if the worker cannot bind its own port or the fixture directory is outside the temporary root.
 
+For a visual check of the synthetic demo, set `STAFF_ROUTE_CAPTURES` to a local directory when running the `routes` suite. Each passing case saves a viewport screenshot named after its milestone, such as `R076.png`. By default the suite saves no screenshots.
+
 | Suite | Worker | What changes in the disposable demo |
 |---|---:|---|
+| calendars | 14980 | Create four school events and check month groups and class week navigation in English at 1440 and 390 px and in French dark mode at 1179 and 768 px. Set `STAFF_ROUTE_CAPTURES` to save both screens at each width. |
 | routes | 14980 | Open 78 route cases in new Flutter documents, verify redirects, rendered data and successful Rust requests. Uses the historical inbox seed. |
 | lists | 14983 | Toggle the Students column in the class list, then reveal the last two of 52 seeded fees without reloading the catalog. |
 | admission | 14984 | Test root, sign-in, demo selection, the legacy invitation link and provisioning with a lost response. |
 | changes | 14980 | Add, edit and remove a chapter from a class. Preview a permission change, save it and check its effect on a staff member. |
 | families | 14982 | Collect feedback from ten guardian accounts, verify anonymous moderation and publication, reload a draft announcement and reply to a guardian. |
+| menu | 14980 | Fold School, reload, find a hidden link, clear search and open the seeded student directory using the sidebar, rail and phone drawer. Open Filter, select pending portraits, check the count, reset with the icon and switch to List from Table actions. |
 | workspace | 14980 | Switch school years, navigate dashboard destinations, manage invitations and access, edit calendar entries and review support grants. |
 | pupils | 14980 | Enroll and transfer pupils, edit profiles, publish portraits and retry a partial card batch. |
 | recovery | 14980 | Recover a failed billing run, then submit a portrait as a guardian and review it as staff. |

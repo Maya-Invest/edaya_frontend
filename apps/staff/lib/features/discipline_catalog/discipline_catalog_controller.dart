@@ -119,6 +119,7 @@ class DisciplineCatalogController extends ReadController<List<Json>>
     filter(kind);
   }
 
+  void toggleKind(MeasureKind value) => filter(kind == value ? null : value);
   void filter(MeasureKind? category) {
     cancelTimer('query');
     if (!here || _uri.queryParameters.containsKey('modal')) return;

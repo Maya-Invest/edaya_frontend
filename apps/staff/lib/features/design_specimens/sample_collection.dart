@@ -68,6 +68,7 @@ class SampleCollectionController extends LevitController {
     clear();
   }
 
+  void toggleGroup(String value) => group(room == value ? null : value);
   void group(String? value) {
     _room.value = value ?? '';
     clear();
@@ -190,61 +191,65 @@ class SampleCollection extends LScopedView<SampleCollectionController> {
         Text(
           related
               ? t('Élèves associés', 'Related students')
-              : t('Élèves · ${list.length}', 'Students · ${list.length}'),
+              : t('Élèves', 'Students'),
           style: context.type.titleMedium,
         ),
-        DeskGroup([
-          SizedBox(
-            width: Desk.search,
-            child: DeskSearchField(
-              field: c.search,
-              label: t('Rechercher', 'Search'),
-              submit: c.filter,
-              onChanged: c.filter,
-            ),
-          ),
-          DropdownButton<String>(
-            value: c.room,
-            onChanged: c.group,
-            items: [
-              for (final value in ['', '6e A', '6e B'])
-                DropdownMenuItem(
-                  value: value,
-                  child: Text(value.isEmpty ? t('Toutes', 'All') : value),
+        DeskCollectionToolbar(
+          filter: DeskFilterMenu(
+            label: t('Filtrer', 'Filter'),
+            active: c.room.isEmpty ? 0 : 1,
+            children: [
+              for (final group in ['6e A', '6e B'])
+                MenuItemButton(
+                  leadingIcon: Icon(c.room == group ? Icons.check : null),
+                  onPressed: () => c.toggleGroup(group),
+                  child: Text(group),
                 ),
             ],
           ),
-          if (!related) ...[
-            IconButton(
-              tooltip: c.table ? t('Liste', 'List') : t('Tableau', 'Table'),
-              onPressed: c.toggleTable,
-              icon: Icon(
-                c.table ? Icons.view_list_outlined : Icons.table_rows_outlined,
-              ),
-            ),
-            TextButton(
-              onPressed: c.toggleSelection,
-              child: Text(
-                c.selecting
-                    ? t('Terminer', 'Done')
-                    : t('Sélectionner', 'Select'),
-              ),
-            ),
-          ],
-          PopupMenuButton<int>(
-            tooltip: t('Colonnes', 'Columns'),
-            onSelected: c.column,
-            icon: const Icon(Icons.view_column_outlined),
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset: c.room.isNotEmpty ? () => c.group(null) : null,
+          search: DeskSearchField(
+            field: c.search,
+            label: t('Rechercher', 'Search'),
+            submit: c.filter,
+            onChanged: c.filter,
+          ),
+
+          summary: list.length == 1
+              ? t('1 fiche', '1 record')
+              : t('${list.length} fiches', '${list.length} records'),
+          menu: PopupMenuButton<VoidCallback>(
+            tooltip: t('Actions du tableau', 'Table actions'),
+            onSelected: (command) => command(),
+            icon: const Icon(Icons.more_horiz),
             itemBuilder: (_) => [
+              if (!related) ...[
+                PopupMenuItem(
+                  value: c.toggleTable,
+                  child: Text(
+                    c.table ? t('Liste', 'List') : t('Tableau', 'Table'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: c.toggleSelection,
+                  child: Text(
+                    c.selecting
+                        ? t('Terminer', 'Done')
+                        : t('Sélectionner', 'Select'),
+                  ),
+                ),
+                const PopupMenuDivider(),
+              ],
               for (final i in [1, 2])
                 CheckedPopupMenuItem(
-                  value: i,
+                  value: () => c.column(i),
                   checked: c.columns.contains(i),
                   child: Text(labels[i]),
                 ),
             ],
           ),
-        ]),
+        ),
         if (c.selecting)
           DeskGroup([
             Text('${c.selection.length}'),

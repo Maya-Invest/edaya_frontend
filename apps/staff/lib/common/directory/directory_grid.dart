@@ -26,158 +26,157 @@ class DirectoryGrid extends LScopedView<GridController> {
 
   @override
   Widget buildView(BuildContext context, GridController controller) {
-    final t = context.t;
     final fields = controller.fields;
     final records = controller.records;
-    final total = controller.total;
-    final list = controller.directory.showingList;
-    final selection = controller.directory.selection;
-    final sort = controller.directory.query.fields['sort'];
-    final direction = controller.directory.query.fields['sortDir'];
-    final loaded = records.length;
-    final count = loaded == total
-        ? loaded == 1
-              ? t('1 fiche', '1 record')
-              : t('$loaded fiches', '$loaded records')
-        : t('$loaded sur $total', '$loaded of $total');
-    final requestedColumns = controller.directory.cardColumns;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final layout = DeskGridLayout(
-          [for (final f in fields) (f.name, f.role)],
-          box.maxWidth,
-          MediaQuery.textScalerOf(context),
-        );
-        final compact = list || !layout.fits || selection != null;
-        final columns = list
-            ? (box.maxWidth / (Desk.search + Desk.inset)).floor().clamp(
-                1,
-                requestedColumns,
-              )
-            : 1;
-        final widths = layout.widths;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (compact)
-              Wrap(
-                spacing: Desk.inset,
-                children: [
-                  for (final record in records)
-                    SizedBox(
-                      width:
-                          (box.maxWidth - (columns - 1) * Desk.inset) / columns,
-                      child: Column(
-                        children: [
-                          const Divider(height: 1),
-                          InkWell(
-                            key: ValueKey(record['id']),
-                            onTap: () => selection == null
-                                ? controller.directory.open(record)
-                                : controller.directory.toggleRow(record),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: Desk.inset,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                spacing: Desk.related,
-                                children: [
-                                  Row(
-                                    children: [
-                                      if (selection != null)
-                                        Checkbox(
-                                          value: selection.contains(
-                                            record['id'],
-                                          ),
-                                          onChanged: (_) => controller.directory
-                                              .toggleRow(record),
-                                        ),
-                                      Expanded(
-                                        child: Text(
-                                          name(record),
-                                          style: context.type.titleMedium,
-                                        ),
-                                      ),
-                                      if (record['academicBadge'] != null)
-                                        academicBadge(context, record),
-                                      if (selection == null)
-                                        actions?.call(record) ??
-                                            const Icon(
-                                              Icons.chevron_right,
-                                              size: Desk.icon,
+    final directory = controller.directory;
+    final selecting = directory.selecting;
+    return LBuilder(directory.queryState, (query) {
+      final list = directory.showingList;
+      final sort = query.fields['sort'];
+      final direction = query.fields['sortDir'];
+      final requestedColumns = directory.cardColumns;
+      return LayoutBuilder(
+        builder: (context, box) {
+          final layout = DeskGridLayout(
+            [for (final f in fields) (f.name, f.role)],
+            box.maxWidth,
+            MediaQuery.textScalerOf(context),
+          );
+          final compact = list || !layout.fits;
+          final columns = list
+              ? (box.maxWidth / (Desk.search + Desk.inset)).floor().clamp(
+                  1,
+                  requestedColumns,
+                )
+              : 1;
+          final widths = layout.widths;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (compact)
+                Wrap(
+                  spacing: Desk.inset,
+                  children: [
+                    for (final record in records)
+                      SizedBox(
+                        width:
+                            (box.maxWidth - (columns - 1) * Desk.inset) /
+                            columns,
+                        child: Column(
+                          children: [
+                            const Divider(height: 1),
+                            InkWell(
+                              key: ValueKey(record['id']),
+                              onTap: () => !selecting
+                                  ? controller.directory.open(record)
+                                  : controller.directory.toggleRow(record),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: Desk.inset,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  spacing: Desk.related,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        if (selecting)
+                                          LSelectorBuilder(
+                                            () =>
+                                                directory.checked(record['id']),
+                                            (checked) => Checkbox(
+                                              value: checked,
+                                              onChanged: (_) =>
+                                                  directory.toggleRow(record),
                                             ),
-                                    ],
-                                  ),
-                                  Wrap(
-                                    spacing: Desk.group,
-                                    runSpacing: Desk.micro,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      for (final f
-                                          in fields
-                                              .skip(1)
-                                              .take(fields.length - 2))
-                                        if (f.role == DeskField.status)
-                                          statusBadge(context, record)
-                                        else if (f.text(record) != '—')
-                                          Text.rich(
-                                            TextSpan(
-                                              children: [
-                                                TextSpan(
-                                                  text: '${f.name}  ',
-                                                  style: context.type.bodySmall!
-                                                      .copyWith(
-                                                        color: context
-                                                            .colors
-                                                            .onSurfaceVariant,
-                                                      ),
-                                                ),
-                                                TextSpan(text: f.text(record)),
-                                              ],
-                                            ),
-                                            style: context.type.bodyMedium,
                                           ),
-                                    ],
-                                  ),
-                                ],
+                                        Expanded(
+                                          child: Text(
+                                            name(record),
+                                            style: context.type.titleMedium,
+                                          ),
+                                        ),
+                                        if (record['academicBadge'] != null)
+                                          academicBadge(context, record),
+                                        if (!selecting)
+                                          actions?.call(record) ??
+                                              const Icon(
+                                                Icons.chevron_right,
+                                                size: Desk.icon,
+                                              ),
+                                      ],
+                                    ),
+                                    Wrap(
+                                      spacing: Desk.group,
+                                      runSpacing: Desk.micro,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        for (final f
+                                            in fields
+                                                .skip(1)
+                                                .take(fields.length - 2))
+                                          if (f.role == DeskField.status)
+                                            statusBadge(context, record)
+                                          else if (f.text(record) != '—')
+                                            Text.rich(
+                                              TextSpan(
+                                                children: [
+                                                  TextSpan(
+                                                    text: '${f.name}  ',
+                                                    style: context
+                                                        .type
+                                                        .bodySmall!
+                                                        .copyWith(
+                                                          color: context
+                                                              .colors
+                                                              .onSurfaceVariant,
+                                                        ),
+                                                  ),
+                                                  TextSpan(
+                                                    text: f.text(record),
+                                                  ),
+                                                ],
+                                              ),
+                                              style: context.type.bodyMedium,
+                                            ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                ],
-              )
-            else
-              DeskDataGrid(
-                detailed: layout.detailed,
-                source: controller.source,
-                sortable: false,
-                columns: [
-                  for (final (i, f) in fields.indexed)
-                    GridColumn(
-                      columnName: '$i',
-                      width: widths[i],
-                      label: header(
-                        context,
-                        f,
-                        controller.directory,
-                        sort,
-                        direction,
+                  ],
+                )
+              else
+                DeskDataGrid(
+                  detailed: layout.detailed,
+                  source: controller.source,
+                  sortable: false,
+                  columns: [
+                    for (final (i, f) in fields.indexed)
+                      GridColumn(
+                        columnName: '$i',
+                        width: widths[i],
+                        label: header(
+                          context,
+                          f,
+                          controller.directory,
+                          sort,
+                          direction,
+                        ),
                       ),
-                    ),
-                ],
-              ),
-            Semantics(
-              liveRegion: true,
-              child: DeskGridSummary(count, compact: compact),
-            ),
-          ],
-        );
-      },
-    );
+                  ],
+                ),
+            ],
+          );
+        },
+      );
+    });
   }
 
   // Sorting belongs to the Rust query, including records not yet loaded.
@@ -188,6 +187,28 @@ class DirectoryGrid extends LScopedView<GridController> {
     String? sort,
     String? direction,
   ) {
+    if (field.role == DeskField.actions && directory.selecting) {
+      return LSelectorBuilder(
+        () {
+          final records = directory.data?.records ?? const <Json>[];
+          final count = records.where((r) => directory.checked(r['id'])).length;
+          return (
+            empty: records.isEmpty,
+            value: count == 0
+                ? false
+                : count == records.length
+                ? true
+                : null,
+          );
+        },
+        (state) => Checkbox(
+          semanticLabel: context.t('Sélectionner la page', 'Select visible'),
+          tristate: true,
+          value: state.value,
+          onChanged: state.empty ? null : (_) => directory.toggleVisible(),
+        ),
+      );
+    }
     final key = field.sort;
     final active = key != null && sort == key;
     final desc = active && direction == 'desc';

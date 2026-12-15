@@ -376,7 +376,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 280));
       await tester.pumpAndSettle();
       expect(f.router.address.queryParameters['q'], 'absent');
-      await _tap(tester, 'Clear filters');
+      await _tap(tester, 'Filter');
+      await _tap(tester, 'All statuses');
+      await _tap(tester, 'Published');
+      await tester.tap(find.byTooltip('Reset filters'));
+      await tester.pumpAndSettle();
+      expect(f.router.address.queryParameters['q'], 'absent');
+      expect(find.byTooltip('Reset filters'), findsNothing);
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump(const Duration(milliseconds: 280));
+      await tester.pumpAndSettle();
+      expect(f.router.address.queryParameters['q'], isNull);
       await _tap(tester, 'Test year');
       expect(f.router.address.queryParameters['year'], 'none');
       expect(find.text('Fall term'), findsNothing);
@@ -444,11 +454,14 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Edit year'), findsNothing);
-    await _tap(tester, 'All statuses');
-    expect(find.text('Published'), findsOneWidget);
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('All statuses'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    expect(find.text('All statuses'), findsNothing);
     expect(find.text('Published'), findsNothing);
+    expect(find.text('Filter'), findsOneWidget);
     await f.close(tester);
   });
   testWidgets(

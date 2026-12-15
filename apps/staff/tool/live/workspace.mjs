@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { openStaff } from './staff.mjs'
+import { featureFields, openStaff } from './staff.mjs'
 import { schoolBearerFromPage } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/playwright-identity.ts'
 
 export async function workspace(port = 14980) {
@@ -20,7 +20,7 @@ export async function workspace(port = 14980) {
   const field = async (name, text) => {
     const box =
       typeof name === 'number'
-        ? page.getByRole('textbox').nth(name)
+        ? featureFields(page).nth(name)
         : page.getByRole('textbox', { name }).first()
     await box.click()
     await page.waitForTimeout(200)

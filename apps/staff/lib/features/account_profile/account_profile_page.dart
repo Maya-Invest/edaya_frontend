@@ -86,7 +86,6 @@ class AccountProfilePage extends LScopedView<AccountProfileController> {
                       child: FocusScope(
                         autofocus: true,
                         child: SingleChildScrollView(
-                          key: ValueKey(tab),
                           padding: EdgeInsets.all(inset),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,7 +121,7 @@ class AccountProfilePage extends LScopedView<AccountProfileController> {
                                 selected: tab,
                                 onSelected: c.select,
                               ),
-                              body,
+                              KeyedSubtree(key: ValueKey(tab), child: body),
                             ],
                           ),
                         ),

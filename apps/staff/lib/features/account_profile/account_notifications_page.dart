@@ -70,7 +70,7 @@ class _NotificationsEditor extends LScopedView<AccountNotificationsController> {
         child: SingleChildScrollView(
           child: DeskPage(
             reading: true,
-            title: 'Notifications',
+
             primary: Align(
               alignment: Alignment.centerLeft,
               widthFactor: 1,

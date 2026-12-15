@@ -17,6 +17,8 @@ class StaffLabels {
   const StaffLabels(this.language);
   final String language;
   String t(String fr, String en) => language == 'fr' ? fr : en;
+  String resultCount(int n) =>
+      n == 1 ? t('1 résultat', '1 result') : t('$n résultats', '$n results');
   String? roleName(String? value) => switch (value) {
     'owner' => t('Propriétaire', 'Owner'),
     'directeur' => t('Directeur', 'Principal'),

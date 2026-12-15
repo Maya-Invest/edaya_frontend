@@ -7,6 +7,8 @@ import 'package:edaya_staff/services/staff_session.dart';
 
 import 'latest_read.dart';
 
+enum RefreshState { idle, loading, failed }
+
 /// Each instance is scoped to a particular workspace and query or record.
 abstract class ReadController<T extends Object> extends LevitController
     with LevitTasksMixin {
@@ -25,6 +27,14 @@ abstract class ReadController<T extends Object> extends LevitController
   bool get missing => _status == 404;
   Future<void> retry() => denied ? session.restore() : refresh();
   bool get canLoad => true;
+
+  // Opt in only when the previously published data still describes this read.
+  @protected
+  bool get retainOnRefresh => false;
+  final _refresh = LxVar(RefreshState.idle);
+  bool get refreshing => _refresh.value == RefreshState.loading;
+  bool get retainedRefreshFailed => _refresh.value == RefreshState.failed;
+
   @override
   void onInit() {
     super.onInit();
@@ -50,7 +60,11 @@ abstract class ReadController<T extends Object> extends LevitController
     if (!current || !canLoad) return;
     final revision = ++_revision;
     bool valid() => revision == _revision && current && canLoad;
-    _state.value = LxWaiting();
+    final retain = data != null && retainOnRefresh;
+    Levit.batch(() {
+      _refresh.value = retain ? RefreshState.loading : RefreshState.idle;
+      if (!retain) _state.value = LxWaiting();
+    });
     if (!valid()) return;
     try {
       final value = await latestRead<T>('load', read);
@@ -58,10 +72,17 @@ abstract class ReadController<T extends Object> extends LevitController
     } catch (error, stack) {
       if (!valid()) return;
       if (error is ApiError && error.status == 401) {
+        _state.value = LxWaiting();
         unawaited(session.restore());
         return;
       }
-      _state.value = LxError(error, stack);
+      if (retain && error is ApiError && error.status >= 500) {
+        _refresh.value = RefreshState.failed;
+      } else {
+        _state.value = LxError(error, stack);
+      }
+    } finally {
+      if (valid() && refreshing) _refresh.value = RefreshState.idle;
     }
   }
 }

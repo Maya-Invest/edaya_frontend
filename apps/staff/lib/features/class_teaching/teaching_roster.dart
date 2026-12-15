@@ -71,8 +71,16 @@ class TeachingRoster extends LScopedView<TeachingRosterController> {
               ),
             ]),
           ] else
-            DeskGroup([
-              OutlinedButton.icon(
+            DeskCollectionToolbar(
+              summary: data.unavailable
+                  ? null
+                  : t(
+                      'Effectif · ${data.students.length}',
+                      'Enrolled · ${data.students.length}',
+                    ),
+              resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+              reset: c.at != null ? c.resetDate : null,
+              filter: OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_month_outlined),
                 label: Text(
                   t(
@@ -90,14 +98,15 @@ class TeachingRoster extends LScopedView<TeachingRosterController> {
                   c.selectDate(day);
                 },
               ),
-              if (c.canManage)
-                FilledButton(
-                  onPressed: c.manage,
-                  child: Text(
-                    t('Gérer les inscriptions', 'Manage participation'),
-                  ),
-                ),
-            ]),
+              primary: c.canManage
+                  ? FilledButton(
+                      onPressed: c.manage,
+                      child: Text(
+                        t('Gérer les inscriptions', 'Manage participation'),
+                      ),
+                    )
+                  : null,
+            ),
           if (data.unavailable)
             Text(
               t(
@@ -110,13 +119,14 @@ class TeachingRoster extends LScopedView<TeachingRosterController> {
           else
             DeskPanel(
               children: [
-                Text(
-                  t(
-                    'Effectif · ${data.students.length}',
-                    'Enrolled · ${data.students.length}',
+                if (picking)
+                  Text(
+                    t(
+                      'Effectif · ${data.students.length}',
+                      'Enrolled · ${data.students.length}',
+                    ),
+                    style: context.type.titleMedium,
                   ),
-                  style: context.type.titleMedium,
-                ),
                 for (final student in data.students)
                   if (picking)
                     CheckboxListTile(

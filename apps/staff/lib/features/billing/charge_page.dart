@@ -33,11 +33,6 @@ class _ChargePage extends LScopedView<ChargeController> {
       child: DeskPage(
         reading: true,
         title: data?.charge['studentName'] ?? t('Facture', 'Invoice'),
-        refresh: IconButton(
-          tooltip: t('Actualiser', 'Refresh'),
-          onPressed: c.refresh,
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-        ),
         primary: TextButton.icon(
           icon: const Icon(Icons.arrow_back, size: Desk.icon),
           onPressed: c.parent.view,
@@ -49,15 +44,37 @@ class _ChargePage extends LScopedView<ChargeController> {
           String show(int amount) => money.format(amount, l.language);
           final accepted = data.accepted;
           final installments = c.installments;
-          final other = ChargeAction.values.skip(2).where(c.allowed).toList();
+          final payment = c.allowed(ChargeAction.payment);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.inset,
             children: [
-              DeskGroup([
-                Text(r['label'], style: context.type.titleLarge),
-                Text(l.bill(r['status'])),
-              ]),
+              DeskCollectionToolbar(
+                heading: r['label'],
+                summary: l.bill(r['status']),
+                primary: payment
+                    ? FilledButton(
+                        onPressed: () => c.open(ChargeAction.payment),
+                        child: Text(l.actionLabel(ChargeAction.payment)),
+                      )
+                    : null,
+                menu: DeskCollectionMenu(
+                  label: t('Autres actions', 'More actions'),
+                  commands: {
+                    for (final mode in ChargeAction.values.skip(1))
+                      if (c.allowed(mode))
+                        l.actionLabel(mode): () => c.open(mode),
+                    if (c.mayIssue && c.invoice != InvoiceIssueState.requested)
+                      t(
+                        'Facture des frais en attente',
+                        'Invoice all open charges',
+                      ): c.invoice == InvoiceIssueState.creating
+                          ? null
+                          : () => c.issue(l.language),
+                    t('Actualiser', 'Refresh'): c.refresh,
+                  },
+                ),
+              ),
               if (action != null || c.parent.assigning)
                 DeskGroup([
                   Text(
@@ -71,85 +88,23 @@ class _ChargePage extends LScopedView<ChargeController> {
                     child: Text(t('Retour', 'Back')),
                   ),
                 ]),
-              if (c.allowed(ChargeAction.payment) ||
-                  c.allowed(ChargeAction.allocate) ||
-                  other.isNotEmpty)
-                DeskGroup([
-                  if (c.allowed(ChargeAction.payment))
-                    FilledButton(
-                      onPressed: () => c.open(ChargeAction.payment),
-                      child: Text(l.actionLabel(ChargeAction.payment)),
+              if (c.mayIssue && c.invoice == InvoiceIssueState.requested)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    t(
+                      'Facture du compte demandée.',
+                      'Account invoice requested.',
                     ),
-                  if (c.allowed(ChargeAction.allocate))
-                    OutlinedButton(
-                      onPressed: () => c.open(ChargeAction.allocate),
-                      child: Text(l.actionLabel(ChargeAction.allocate)),
-                    ),
-                  if (other.length == 1)
-                    TextButton(
-                      onPressed: () => c.open(other.single),
-                      style: other.single == ChargeAction.cancel
-                          ? TextButton.styleFrom(
-                              foregroundColor: context.colors.error,
-                            )
-                          : null,
-                      child: Text(l.actionLabel(other.single)),
-                    )
-                  else if (other.isNotEmpty)
-                    PopupMenuButton<ChargeAction>(
-                      tooltip: t('Autres actions', 'More actions'),
-                      onSelected: c.open,
-                      itemBuilder: (_) => [
-                        for (final mode in other)
-                          PopupMenuItem(
-                            value: mode,
-                            child: Text(
-                              l.actionLabel(mode),
-                              style: mode == ChargeAction.cancel
-                                  ? TextStyle(color: context.colors.error)
-                                  : null,
-                            ),
-                          ),
-                      ],
-                      icon: const Icon(Icons.more_horiz, size: Desk.icon),
-                    ),
-                ]),
-              if (c.mayIssue)
-                if (c.invoice == InvoiceIssueState.requested)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      t(
-                        'Facture du compte demandée.',
-                        'Account invoice requested.',
-                      ),
-                    ),
-                  )
-                else
-                  DeskGroup([
-                    TextButton.icon(
-                      onPressed: c.invoice == InvoiceIssueState.creating
-                          ? null
-                          : () => c.issue(l.language),
-                      icon: const Icon(
-                        Icons.picture_as_pdf_outlined,
-                        size: Desk.icon,
-                      ),
-                      label: Text(
-                        t(
-                          'Facture des frais en attente',
-                          'Invoice all open charges',
-                        ),
-                      ),
-                    ),
-                    if (c.invoice == InvoiceIssueState.failed)
-                      Text(
-                        t(
-                          'Demande non confirmée. Réessayez.',
-                          'Request not confirmed. Try again.',
-                        ),
-                      ),
-                  ]),
+                  ),
+                ),
+              if (c.mayIssue && c.invoice == InvoiceIssueState.failed)
+                Text(
+                  t(
+                    'Demande non confirmée. Réessayez.',
+                    'Request not confirmed. Try again.',
+                  ),
+                ),
               DeskTabs(
                 values: {
                   'overview': t('Vue d’ensemble', 'Overview'),
@@ -222,10 +177,16 @@ class _ChargePage extends LScopedView<ChargeController> {
                   if (r[at] != null)
                     Text([label, ?r[key], ?r[by], l.date(r[at])].join(' · ')),
                 const Divider(height: 1),
-                Text(
-                  t('Échéances', 'Installments'),
-                  style: context.type.titleMedium,
-                ),
+                if (installments.isNotEmpty)
+                  DeskCollectionToolbar(
+                    heading: t('Échéances', 'Installments'),
+                    summary: context.labels.resultCount(installments.length),
+                  )
+                else
+                  Text(
+                    t('Échéance', 'Due date'),
+                    style: context.type.titleMedium,
+                  ),
                 if (installments.isEmpty) Text(l.date(r['dueDate'])),
                 for (final row in installments)
                   DeskGroup([

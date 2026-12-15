@@ -12,10 +12,19 @@ import 'package:edaya_web_design/edaya.dart';
 import 'student_registration.dart';
 import 'subject_selection_page.dart';
 import 'profile/student_profile_page.dart';
+import 'roster_documents_controller.dart';
 import 'roster_controls.dart';
 
 class StudentsPage extends DirectoryPage<StudentsController> {
   const StudentsPage({super.key});
+  @override
+  void onConfigureScope(LevitScope scope) {
+    super.onConfigureScope(scope);
+    scope.put<RosterDocumentsController>(
+      () => RosterDocumentsController(scope.find<StudentsController>()),
+    );
+  }
+
   @override
   Widget? foreground(StudentsController controller) =>
       controller.subjectSelection
@@ -31,8 +40,10 @@ class StudentsPage extends DirectoryPage<StudentsController> {
 
   @override
   Widget directory(StudentsController controller) => DirectoryList(
-    primary: const _StudentActions(),
-    controls: const _StudentControls(),
+    primary: controller.canCreate ? const _StudentActions() : null,
+    controls: controller.classId != null || controller.showActionsBar
+        ? const _StudentControls()
+        : null,
     actions: (row) => _StudentRow(row),
   );
   @override
@@ -44,15 +55,11 @@ class _StudentActions extends LView<StudentsController> {
   const _StudentActions();
   @override
   Widget buildView(BuildContext context, StudentsController controller) =>
-      DeskGroup([
-        if (controller.canCreate)
-          FilledButton.icon(
-            onPressed: controller.create,
-            icon: const Icon(Icons.person_add_alt_1_outlined, size: Desk.icon),
-            label: Text(context.t('Ajouter un élève', 'Add student')),
-          ),
-        const DirectoryActionsMenu(),
-      ]);
+      FilledButton.icon(
+        onPressed: controller.create,
+        icon: const Icon(Icons.person_add_alt_1_outlined, size: Desk.icon),
+        label: Text(context.t('Ajouter un élève', 'Add student')),
+      );
 }
 
 class _StudentControls extends LView<StudentsController> {
@@ -64,19 +71,7 @@ class _StudentControls extends LView<StudentsController> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (c.classId != null) RosterControls(key: ValueKey(c.query.address())),
-        if (c.showingList)
-          DeskGroup([
-            Text(t('Colonnes par ligne', 'Cards per row')),
-            DropdownButton<int>(
-              value: c.cardColumns,
-              onChanged: (n) => c.changeCardColumns(n!),
-              items: [
-                for (int i = 1; i <= 5; i++)
-                  DropdownMenuItem(value: i, child: Text('$i')),
-              ],
-            ),
-          ]),
+        if (c.classId != null) const RosterControls(),
         const DirectoryActionsBar(),
         if (c.selecting && c.work.can('ENROLLMENT_MANAGE'))
           DeskGroup([

@@ -1,6 +1,12 @@
 # EDAYA Design Pack · Flutter Web
 
-Admin and Staff share this presentation pack through [edaya_web_design](../../../packages/edaya_web_design/lib/edaya.dart). The platform routes and permissions apply to Admin alone. The bundled Flutter implementation and token snapshot are version 1.2.0. Open EDAYA-Design-Pack.html in the release folder or ZIP for an offline reference with theme switching, width calculations and synthetic Flutter captures. Use the [contracts](contracts.md) for new work. The decision examples illustrate the approved behavior. The Flutter captures and widgets are the reviewed baseline and can predate these decisions. The source snapshot requires the edaya_mobile workspace to compile.
+Admin and Staff share this presentation pack through [edaya_web_design](../../../packages/edaya_web_design/lib/edaya.dart). The platform routes and permissions apply to Admin alone. The bundled Flutter implementation and token snapshot are version 1.3.0. Open EDAYA-Design-Pack.html in the release folder or ZIP for an offline reference with theme switching, width calculations and synthetic Flutter captures. Use the [contracts](contracts.md) for new work. The decision examples illustrate the approved behavior. The Flutter captures and widgets are the reviewed baseline and can predate these decisions. The source snapshot requires the edaya_mobile workspace to compile.
+
+### 1.3.0 searchable side menus and collection headers
+
+[DeskMenuSearch and DeskMenuHeading](../../../packages/edaya_web_design/lib/navigation.dart) add inline filtering and independent section toggles for long menus. They borrow state and callbacks from the consuming application. Existing pack users need no migration. The [Staff sidebar](../../staff/lib/app_shell/widgets/navigation.dart) demonstrates the [menu contract](contracts.md#searchable-side-menus). Check the [Staff tests](../../staff/test/staff_menu_test.dart) and [seeded browser journey](../../staff/tool/live/menu.mjs) for keyboard access, saved folds and compact layouts. Admin keeps its platform page finder.
+
+The [collection controls](../../../packages/edaya_web_design/lib/collection_toolbar.dart) implement the [Staff collection header](contracts.md#staff-collection-headers). The [directory toolbar](../../staff/lib/common/directory/directory_toolbar.dart) pairs live search and one filter control with a count, one optional primary action and the shared page and collection menu.
 
 ### Approved Admin guidance · 14 December 2026
 

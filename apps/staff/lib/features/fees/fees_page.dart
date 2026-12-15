@@ -114,65 +114,66 @@ class FeesPage extends LScopedView<FeesController> {
         key: const PageStorageKey('fees'),
         controller: c.scroll,
         child: DeskPage(
-          title: t('Frais scolaires', 'Fees'),
-          refresh: IconButton(
-            tooltip: t('Actualiser', 'Refresh'),
-            onPressed: c.refresh,
-            icon: const Icon(Icons.refresh, size: Desk.icon),
-          ),
-          primary: c.manage
-              ? FilledButton.icon(
-                  icon: const Icon(Icons.add, size: Desk.icon),
-                  onPressed: () => c.view(null, FeeAction.create),
-                  label: Text(context.labels.action(FeeAction.create)),
-                )
-              : null,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.group,
             children: [
+              DeskCollectionToolbar(
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: c.additionalFilterCount > 0
+                    ? () => c.filter(stage: 'all', kind: 'all')
+                    : null,
+                primary: c.manage
+                    ? FilledButton.icon(
+                        icon: const Icon(Icons.add, size: Desk.icon),
+                        onPressed: () => c.view(null, FeeAction.create),
+                        label: Text(context.labels.action(FeeAction.create)),
+                      )
+                    : null,
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Rechercher des frais', 'Search fees'),
+                  onChanged: c.type,
+                  submit: c.submit,
+                ),
+
+                filter: DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.additionalFilterCount,
+                  children: [
+                    DeskFilterChoice(
+                      label: t('Catégorie', 'Category'),
+                      value: c.category,
+                      values: {
+                        'all': t('Tout', 'All'),
+                        for (final k in categories) k: context.labels.label(k),
+                      },
+                      onChanged: (value) => c.filter(kind: value),
+                    ),
+                    DeskFilterChoice(
+                      label: t('Statut', 'Status'),
+                      value: c.status,
+                      values: {
+                        'all': t('Tout', 'All'),
+                        for (final k in statuses) k: context.labels.label(k),
+                      },
+                      onChanged: (value) => c.filter(stage: value),
+                    ),
+                  ],
+                ),
+                summary: items.length == 1
+                    ? t('1 résultat', '1 result')
+                    : t('${items.length} résultats', '${items.length} results'),
+                menu: DeskCollectionMenu(
+                  commands: {
+                    t('Actualiser', 'Refresh'): c.refresh,
+                    if (items.isNotEmpty)
+                      t('Exporter en CSV', 'Export CSV'): c.export,
+                  },
+                  label: t('Actions du tableau', 'Table actions'),
+                ),
+              ),
               if (c.payments) const _Overview(null),
-              DeskGroup([
-                SizedBox(
-                  width: Desk.search,
-                  child: DeskSearchField(
-                    field: c.search,
-                    label: t('Rechercher des frais', 'Search fees'),
-                    onChanged: c.type,
-                    submit: c.submit,
-                  ),
-                ),
-                SizedBox(
-                  width: Desk.facet,
-                  child: _Choice(
-                    t('Catégorie', 'Category'),
-                    c.category,
-                    categories,
-                    (value) => c.filter(kind: value),
-                    filter: true,
-                  ),
-                ),
-                SizedBox(
-                  width: Desk.facet,
-                  child: _Choice(
-                    t('Statut', 'Status'),
-                    c.status,
-                    statuses,
-                    (value) => c.filter(stage: value),
-                    filter: true,
-                  ),
-                ),
-                if (c.filtered)
-                  TextButton(
-                    onPressed: () => c.filter(reset: true),
-                    child: Text(t('Réinitialiser', 'Reset')),
-                  ),
-                IconButton(
-                  tooltip: t('Exporter en CSV', 'Export CSV'),
-                  onPressed: items.isEmpty ? null : c.export,
-                  icon: const Icon(Icons.download_outlined, size: Desk.icon),
-                ),
-              ]),
               if (items.isEmpty)
                 Text(
                   c.filtered
@@ -193,17 +194,10 @@ class FeesPage extends LScopedView<FeesController> {
 }
 
 class _Choice extends StatelessWidget {
-  const _Choice(
-    this.label,
-    this.value,
-    this.values,
-    this.select, {
-    this.filter = false,
-  });
+  const _Choice(this.label, this.value, this.values, this.select);
   final String label, value;
   final List<String> values;
   final ValueChanged<String>? select;
-  final bool filter;
   @override
   Widget build(BuildContext context) {
     final l = context.labels;
@@ -213,8 +207,6 @@ class _Choice extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
-        if (filter)
-          DropdownMenuItem(value: 'all', child: Text(l.t('Tout', 'All'))),
         for (final key in values)
           DropdownMenuItem(
             value: key,
@@ -425,20 +417,14 @@ class _FeeList extends LView<FeesController> {
               row(item),
               const Divider(height: 1),
             ],
-            const SizedBox(height: Desk.related),
-            DeskGroup([
-              Text(
-                n == 1
-                    ? t('1 résultat', '1 result')
-                    : t('$n résultats', '$n results'),
-                style: context.type.bodySmall,
-              ),
-              if (n > limit)
-                TextButton(
+            if (n > limit)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
                   onPressed: c.more,
                   child: Text(t('Afficher la suite', 'Show more')),
                 ),
-            ]),
+              ),
           ],
         );
       },

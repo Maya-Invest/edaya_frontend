@@ -27,18 +27,24 @@ class ImportPage extends LScopedView<ImportController> {
     final c = controller, t = context.t, l = context.labels, d = c.data;
     final step = c.step;
     final busy = c.busy;
+    final collection =
+        step == 'history' ||
+        step == 'files' ||
+        (d != null && (step == 'preview' || step == 'execution'));
     return SingleChildScrollView(
       key: ValueKey(batch),
       controller: c.scroll,
       child: DeskPage(
         reading: true,
         title: t('Importer des données', 'Import data'),
-        primary: TextButton.icon(
-          onPressed: busy ? null : c.tools.close,
-          icon: const Icon(Icons.arrow_back, size: Desk.icon),
-          label: Text(t('Outils', 'Tools')),
-        ),
-        refresh: d == null && batch == null && step != 'history'
+        primary: collection
+            ? null
+            : TextButton.icon(
+                onPressed: busy ? null : c.tools.close,
+                icon: const Icon(Icons.arrow_back, size: Desk.icon),
+                label: Text(t('Outils', 'Tools')),
+              ),
+        refresh: collection || d == null && batch == null
             ? null
             : IconButton(
                 tooltip: t('Actualiser', 'Refresh'),
@@ -227,6 +233,24 @@ class _Settings extends LView<ImportController> {
   }
 }
 
+class _ImportMenu extends LView<ImportController> {
+  const _ImportMenu(this.commands);
+  final Map<String, VoidCallback?> commands;
+  @override
+  Widget buildView(BuildContext context, ImportController c) {
+    final t = context.t;
+    return DeskCollectionMenu(
+      label: t('Actions du tableau', 'Table actions'),
+      commands: {
+        ...commands,
+        if (c.batchId != null || c.step == 'history')
+          t('Actualiser', 'Refresh'): c.busy ? null : c.refresh,
+        t('Outils', 'Tools'): c.busy ? null : c.tools.close,
+      },
+    );
+  }
+}
+
 class _Files extends LView<ImportController> {
   const _Files();
   @override
@@ -253,27 +277,50 @@ class _Files extends LView<ImportController> {
                   busy ? null : (v) => c.selectKind(ImportKind.parse(v)!),
                 ),
         ),
-        DeskGroup([
-          for (final format in ['xlsx', 'csv'])
-            OutlinedButton.icon(
-              onPressed: busy ? null : () => c.download('template', format),
-              icon: const Icon(Icons.download, size: Desk.icon),
-              label: Text('${t("Modèle", "Template")} ${format.toUpperCase()}'),
-            ),
-          if (c.draft.year.isNotEmpty)
-            TextButton(
-              onPressed: busy ? null : () => c.download('export', 'xlsx'),
-              child: Text(
-                t('Exporter les données existantes', 'Export existing data'),
-              ),
-            ),
-        ]),
-        if (d == null)
-          FilledButton(
-            onPressed: busy ? null : () => c.show('settings'),
-            child: Text(t('Configurer la session', 'Set up session')),
-          )
-        else if (c.editable) ...[
+        DeskCollectionToolbar(
+          summary: d == null ? null : l.resultCount(d.files.length),
+          primary: d == null
+              ? FilledButton(
+                  onPressed: busy ? null : () => c.show('settings'),
+                  child: Text(t('Configurer la session', 'Set up session')),
+                )
+              : c.editable && c.uploads.isNotEmpty
+              ? FilledButton(
+                  onPressed: busy || c.settingsDirty ? null : c.upload,
+                  child: Text(t('Envoyer les fichiers', 'Upload files')),
+                )
+              : d.files.isNotEmpty && c.replacement == null
+              ? FilledButton(
+                  onPressed: busy || c.dirty ? null : () => c.show('preview'),
+                  child: Text(t('Voir l’aperçu', 'Review files')),
+                )
+              : c.editable
+              ? FilledButton.icon(
+                  onPressed: busy ? null : c.pick,
+                  icon: const Icon(Icons.upload_file_outlined, size: Desk.icon),
+                  label: Text(t('Choisir un fichier', 'Choose file')),
+                )
+              : null,
+          menu: _ImportMenu({
+            if (c.editable &&
+                d != null &&
+                d.files.isNotEmpty &&
+                c.uploads.isEmpty &&
+                c.replacement == null)
+              t('Choisir un fichier', 'Choose file'): busy ? null : c.pick,
+            if (c.editable && c.uploads.isNotEmpty)
+              t('Retirer', 'Discard files'): busy ? null : c.discardFiles,
+            for (final format in ['xlsx', 'csv'])
+              '${t("Modèle", "Template")} ${format.toUpperCase()}': busy
+                  ? null
+                  : () => c.download('template', format),
+            if (c.draft.year.isNotEmpty)
+              t('Exporter les données existantes', 'Export existing data'): busy
+                  ? null
+                  : () => c.download('export', 'xlsx'),
+          }),
+        ),
+        if (d != null && c.editable) ...[
           const Divider(height: 1),
           if (available.isNotEmpty && c.uploads.isEmpty)
             ConstrainedBox(
@@ -290,12 +337,7 @@ class _Files extends LView<ImportController> {
                 busy ? null : (v) => c.replaceFile(v.isEmpty ? null : v),
               ),
             ),
-          if (c.uploads.isEmpty) ...[
-            FilledButton.icon(
-              onPressed: busy ? null : c.pick,
-              icon: const Icon(Icons.upload_file_outlined, size: Desk.icon),
-              label: Text(t('Choisir un fichier', 'Choose file')),
-            ),
+          if (c.uploads.isEmpty)
             Text(
               t(
                 'CSV ou XLSX, 5 Mo maximum par fichier. Pour une correction, remplacez le fichier d’origine et conservez les identifiants de ligne.',
@@ -303,27 +345,9 @@ class _Files extends LView<ImportController> {
               ),
               style: context.type.bodySmall,
             ),
-          ] else ...[
-            for (final file in c.uploads) Text(file.name),
-            DeskGroup([
-              FilledButton(
-                onPressed: busy || c.settingsDirty ? null : c.upload,
-                child: Text(t('Envoyer les fichiers', 'Upload files')),
-              ),
-              TextButton(
-                onPressed: busy ? null : c.discardFiles,
-                child: Text(t('Retirer', 'Discard files')),
-              ),
-            ]),
-          ],
+          for (final file in c.uploads) Text(file.name),
         ],
-        if (d != null && d.files.isNotEmpty) ...[
-          _FileList(d),
-          FilledButton(
-            onPressed: busy || c.dirty ? null : () => c.show('preview'),
-            child: Text(t('Voir l’aperçu', 'Review files')),
-          ),
-        ],
+        if (d != null && d.files.isNotEmpty) _FileList(d),
       ],
     );
   }
@@ -377,27 +401,30 @@ class _History extends LView<ImportController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
-        if (d != null) ...[
-          DeskGroup([
-            FilledButton(
-              onPressed: c.busy
+        DeskCollectionToolbar(
+          summary: l.resultCount(c.history.length),
+          primary: d == null
+              ? null
+              : FilledButton(
+                  onPressed: c.busy
+                      ? null
+                      : () => c.show(
+                          d.state == 'draft'
+                              ? 'files'
+                              : d.validated
+                              ? 'preview'
+                              : 'execution',
+                        ),
+                  child: Text(t('Reprendre', 'Resume')),
+                ),
+          menu: _ImportMenu({
+            if (d != null)
+              t('Nouvelle session', 'New session'): c.busy
                   ? null
-                  : () => c.show(
-                      d.state == 'draft'
-                          ? 'files'
-                          : d.validated
-                          ? 'preview'
-                          : 'execution',
-                    ),
-              child: Text(t('Reprendre', 'Resume')),
-            ),
-            TextButton(
-              onPressed: c.busy ? null : () => c.openBatch(null),
-              child: Text(t('Nouvelle session', 'New session')),
-            ),
-          ]),
-          if (d.files.isNotEmpty) _FileList(d, reports: true),
-        ],
+                  : () => c.openBatch(null),
+          }),
+        ),
+        if (d != null && d.files.isNotEmpty) _FileList(d, reports: true),
         if (c.historyFailed)
           DeskGroup([
             Text(t('Historique indisponible.', 'History unavailable.')),

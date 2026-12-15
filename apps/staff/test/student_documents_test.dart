@@ -124,6 +124,14 @@ void main() {
       expect(d.source('withdrawal-certificate.v1'), null);
       expect(d.source('invoice.v1'), 'sya:one:s:y:XOF');
       expect(d.data!.history.length, 2);
+      final history = find.text('Versions précédentes');
+      await t.ensureVisible(history);
+      await t.tap(history);
+      await t.pumpAndSettle();
+      expect(d.expanded('schooling-certificate.v1'), isTrue);
+      await t.tap(history);
+      await t.pumpAndSettle();
+      expect(d.expanded('schooling-certificate.v1'), isFalse);
       await d.run(d.data!.history.last);
       await t.pumpAndSettle();
       expect(f.commands['retry-document-issuance']!['issuanceId'], 'failed');

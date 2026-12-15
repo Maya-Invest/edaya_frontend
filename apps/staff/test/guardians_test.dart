@@ -11,6 +11,7 @@ import 'package:edaya_staff/features/guardians/guardians_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 import 'staff_test.dart' show Fixture;
 
 const path = '/school/guardians';
@@ -160,7 +161,7 @@ void main() {
       final fixture = GuardianFixture();
       await fixture.open(tester, '$path?q=Awa&modal=create', width: 320);
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<GuardianEditorController>();
       await c.submit();
@@ -201,13 +202,13 @@ void main() {
           .find<GuardianProfileController>();
       expect(find.text('Awa Bamba'), findsOneWidget);
       expect(find.text('guardian@example.test'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      expect(featureFields, findsNothing);
       for (final modal in ['create', 'guardian-relationship', 'delete']) {
         c.directory.shell.router.open(
           Uri.parse('$path/g?modal=$modal&modalTarget=g:new'),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(TextField), findsNothing);
+        expect(featureFields, findsNothing);
         expect(find.text('ID-92'), findsOneWidget);
       }
       expect(fixture.commands, isEmpty);
@@ -222,7 +223,7 @@ void main() {
       final fixture = GuardianFixture();
       await fixture.open(tester, '$path/g?q=Awa&modal=edit-profile');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<GuardianEditorController>();
       final router = c.directory.shell.router;

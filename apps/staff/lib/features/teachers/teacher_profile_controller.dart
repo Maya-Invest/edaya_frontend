@@ -123,7 +123,7 @@ class TeacherProfileController extends ProfileController
   @override
   void saved() {
     if (!active) return;
-    unawaited(page.refresh());
+    unawaited(page.invalidate());
     unawaited(refresh());
     if (action != null) dismiss();
   }

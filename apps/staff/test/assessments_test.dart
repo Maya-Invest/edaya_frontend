@@ -320,8 +320,13 @@ void main() {
         c.day.text = '2026-10-02';
         c.change();
         expect(c.ready, isTrue);
+        const contextPath = '/core/queries/get-assessment-editor-context';
+        int reads() => f.paths.where((path) => path == contextPath).length;
+        final before = reads();
         await c.save();
         await t.pumpAndSettle();
+        // Edits also check the previous revision before writing.
+        expect(reads() - before, creating ? 1 : 2);
         final body = f.writes.single;
         expect(body['classSubjectId'], 'offer');
         expect(body['dueAt'], creating ? '2026-10-02' : null);

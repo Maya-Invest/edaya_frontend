@@ -11,6 +11,10 @@ const build = resolve(import.meta.dir, '../../build', bundle)
 const origin = 'http://127.0.0.1:14176'
 const preview = 'http://127.0.0.1:14981'
 
+// Keep editor indices stable across sidebar, rail and drawer layouts.
+export const featureFields = (page) =>
+  page.getByRole('textbox', { name: /^(?!(Search menu|Filtrer le menu)$)/ })
+
 export async function openStaff(
   port,
   { email = 'a.kone@ecole-ci.edaya.dev', language = 'en' } = {},

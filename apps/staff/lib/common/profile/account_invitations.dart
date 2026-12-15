@@ -54,6 +54,7 @@ class AccountInvitations extends LScopedView<AccountInvitationsController> {
       final send = pending == null
           ? t('Inviter', 'Send invitation')
           : t('Renvoyer', 'Resend');
+      final interactive = !c.linked && c.action == null;
       final revoke = t('Révoquer', 'Revoke');
       final cancel = TextButton(
         onPressed: c.busy ? null : c.cancel,
@@ -63,39 +64,38 @@ class AccountInvitations extends LScopedView<AccountInvitationsController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.related,
         children: [
-          DeskGroup([
-            Text(status(c.status), style: context.type.titleMedium),
-            if (!c.linked && c.action == null) ...[
-              if (data.unavailable)
-                TextButton(
-                  onPressed: c.retry,
-                  child: Text(t('Réessayer', 'Retry')),
-                )
-              else if (c.methods.isEmpty)
-                Text(
-                  t(
-                    'Aucun mode d’envoi disponible.',
-                    'No delivery methods available.',
+          DeskCollectionToolbar(
+            heading: t('Historique des invitations', 'Invitation history'),
+            expanded: c.history,
+            onToggle: c.toggleHistory,
+            summary: status(c.status),
+            primary: !interactive
+                ? null
+                : data.unavailable
+                ? TextButton(
+                    onPressed: c.retry,
+                    child: Text(t('Réessayer', 'Retry')),
+                  )
+                : c.methods.isEmpty
+                ? null
+                : OutlinedButton(
+                    onPressed: () => c.open(InvitationAction.delivery),
+                    child: Text(send),
                   ),
-                )
-              else
-                OutlinedButton(
-                  onPressed: () => c.open(InvitationAction.delivery),
-                  child: Text(send),
-                ),
-              if (pending != null)
-                TextButton(
-                  onPressed: () => c.open(InvitationAction.revoke),
-                  child: Text(revoke),
-                ),
-            ],
-            TextButton(
-              onPressed: c.toggleHistory,
-              child: Text(
-                t('Historique des invitations', 'Invitation history'),
+            menu: interactive && pending != null
+                ? DeskCollectionMenu(
+                    label: t('Actions des invitations', 'Invitation actions'),
+                    commands: {revoke: () => c.open(InvitationAction.revoke)},
+                  )
+                : null,
+          ),
+          if (interactive && !data.unavailable && c.methods.isEmpty)
+            Text(
+              t(
+                'Aucun mode d’envoi disponible.',
+                'No delivery methods available.',
               ),
             ),
-          ]),
           if (c.action == InvitationAction.delivery) ...[
             DeskGroup([
               for (final key in c.methods)

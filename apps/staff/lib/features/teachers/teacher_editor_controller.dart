@@ -159,7 +159,7 @@ class TeacherEditorController extends LevitController {
       if (!active) return;
       _saved = true;
       if (creating || deleting) {
-        unawaited(directory.refresh());
+        unawaited(directory.invalidate());
         unawaited(scope?.findOrNull<ShellDataController>()?.refresh());
         if (creating) {
           directory.shell.router.replace(

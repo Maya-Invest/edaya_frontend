@@ -117,19 +117,22 @@ class TeacherDocuments extends LScopedView<TeacherDocumentsController> {
                 ),
             ]),
           ] else ...[
-            DeskGroup([
-              if (c.hasTemplate)
-                FilledButton.icon(
-                  onPressed: c.busy ? null : c.generate,
-                  icon: const Icon(Icons.add),
-                  label: Text(t('Générer', 'Generate')),
-                ),
-              IconButton(
-                onPressed: c.busy ? null : c.refresh,
-                tooltip: t('Actualiser', 'Refresh'),
-                icon: const Icon(Icons.refresh),
+            DeskCollectionToolbar(
+              summary: context.labels.resultCount(data.history.length),
+              primary: c.hasTemplate
+                  ? FilledButton.icon(
+                      onPressed: c.busy ? null : c.generate,
+                      icon: const Icon(Icons.add),
+                      label: Text(t('Générer', 'Generate')),
+                    )
+                  : null,
+              menu: DeskCollectionMenu(
+                label: t('Actions du tableau', 'Table actions'),
+                commands: {
+                  t('Actualiser', 'Refresh'): c.busy ? null : c.refresh,
+                },
               ),
-            ]),
+            ),
             if (data.history.isEmpty)
               Text(
                 t(

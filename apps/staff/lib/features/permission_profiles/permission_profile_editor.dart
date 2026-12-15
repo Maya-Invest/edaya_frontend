@@ -162,34 +162,28 @@ class PermissionProfileEditor
                       const Divider(height: 1),
                       Text(
                         t(
-                          'Permissions sélectionnées · ${c.selected.length}',
-                          'Selected permissions · ${c.selected.length}',
-                        ),
-                        style: context.type.titleMedium,
-                      ),
-                      Text(
-                        t(
                           'Les périmètres se définissent lors de l’affectation du profil.',
                           'Choose scopes when assigning the profile.',
                         ),
                         style: context.type.bodySmall,
                       ),
-                      DeskGroup([
-                        SizedBox(
-                          width: Desk.search,
-                          child: DeskSearchField(
-                            field: c.search,
-                            label: t('Filtrer', 'Filter'),
-                            submit: c.filter,
-                            onChanged: c.filter,
-                          ),
+                      DeskCollectionToolbar(
+                        search: DeskSearchField(
+                          field: c.search,
+                          label: t('Filtrer', 'Filter'),
+                          submit: c.filter,
+                          onChanged: c.filter,
                         ),
-                        if (c.filtered)
-                          TextButton(
-                            onPressed: c.clear,
-                            child: Text(t('Effacer', 'Clear')),
-                          ),
-                      ]),
+                        summary: t(
+                          'Permissions sélectionnées · ${c.selected.length}',
+                          'Selected permissions · ${c.selected.length}',
+                        ),
+                        resetLabel: t(
+                          'Réinitialiser les filtres',
+                          'Reset filters',
+                        ),
+                        reset: c.filtered ? c.clear : null,
+                      ),
                       _checklist(context, c, labels),
                     ],
                   ],

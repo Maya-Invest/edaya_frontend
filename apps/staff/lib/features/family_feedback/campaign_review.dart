@@ -27,6 +27,10 @@ class _Review extends LScopedView<ReviewController> {
         spacing: Desk.inset,
         children: [
           result(context, c, (row) => _Projection(row)),
+          DeskCollectionToolbar(
+            heading: t('Attributions à l’ouverture', 'Assignments at opening'),
+            summary: context.labels.resultCount(targets.length),
+          ),
           if (targets.isEmpty)
             Text(
               t(
@@ -35,10 +39,6 @@ class _Review extends LScopedView<ReviewController> {
               ),
             )
           else ...[
-            Text(
-              t('Attributions à l’ouverture', 'Assignments at opening'),
-              style: context.type.titleMedium,
-            ),
             for (final target in targets)
               DeskGroup([
                 Text(targetName(target)),
@@ -56,6 +56,10 @@ class _Review extends LScopedView<ReviewController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
+          DeskCollectionToolbar(
+            heading: t('Cibles', 'Targets'),
+            summary: context.labels.resultCount(targets.length),
+          ),
           if (targets.isEmpty) Text(empty),
           RadioGroup<String>(
             groupValue: c.selected,
@@ -92,19 +96,21 @@ class _Review extends LScopedView<ReviewController> {
           if (c.canLoad) ...[
             if (c.target?['themeDraft'] case final String summary)
               Text(summary),
-            Text(
-              t('Commentaires confidentiels', 'Private comments'),
-              style: context.type.titleMedium,
-            ),
             result(context, c, (data) {
               final comments = rows(data['comments'] ?? []);
-              if (comments.isEmpty) {
-                return Text(t('Aucun commentaire.', 'No comments.'));
-              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: Desk.related,
                 children: [
+                  DeskCollectionToolbar(
+                    heading: t(
+                      'Commentaires confidentiels',
+                      'Private comments',
+                    ),
+                    summary: context.labels.resultCount(comments.length),
+                  ),
+                  if (comments.isEmpty)
+                    Text(t('Aucun commentaire.', 'No comments.')),
                   for (final comment in comments) ...[
                     const Divider(height: 1),
                     if (comment['createdAt'] != null)
@@ -137,16 +143,25 @@ class _Review extends LScopedView<ReviewController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          if (c.targets.length > 1)
-            _Select(
-              label: t('Cible', 'Target'),
-              value: c.selected ?? '',
-              items: {
-                '': t('Toutes les cibles', 'All targets'),
-                for (final v in c.targets) v['targetId']: targetName(v),
-              },
-              change: c.select,
-            ),
+          DeskCollectionToolbar(
+            summary: context.labels.resultCount(c.visible.length),
+            filter: c.targets.length > 1
+                ? SizedBox(
+                    width: Desk.search,
+                    child: _Select(
+                      label: t('Cible', 'Target'),
+                      value: c.selected ?? '',
+                      items: {
+                        '': t('Toutes les cibles', 'All targets'),
+                        for (final v in c.targets) v['targetId']: targetName(v),
+                      },
+                      change: c.select,
+                    ),
+                  )
+                : null,
+            resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+            reset: c.filtering ? () => c.select('') : null,
+          ),
           if (c.visible.isEmpty) Text(empty),
           if (c.hasSuppression)
             Text(

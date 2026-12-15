@@ -447,6 +447,21 @@ void main() {
     expect(c.invoice, InvoiceIssueState.requested);
     await f.close(tester);
   });
+  testWidgets('narrow billing keeps date fields inside one filter popup', (
+    tester,
+  ) async {
+    final f = _Data();
+    await f.open(tester, base, narrow: true);
+    expect(find.text('Apply dates'), findsNothing);
+    final trigger = find.text('Filter');
+    await tester.ensureVisible(trigger);
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(find.text('Apply dates'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await f.close(tester);
+  });
+
   testWidgets(
     'student and fee filters, sorting, dates and return survive deep links',
     (tester) async {

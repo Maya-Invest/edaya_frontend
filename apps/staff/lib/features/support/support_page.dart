@@ -59,18 +59,14 @@ class SupportPage extends LScopedView<SupportController> {
               DeskPage(
                 title: t('Assistance', 'Support'),
                 reading: true,
-                refresh: c.signedIn && !waiting
+                refresh:
+                    c.signedIn &&
+                        !waiting &&
+                        (c.data == null || c.caseId != null)
                     ? IconButton(
                         onPressed: c.refresh,
                         tooltip: t('Actualiser', 'Refresh'),
                         icon: const Icon(Icons.refresh),
-                      )
-                    : null,
-                primary: c.data != null && c.caseId == null
-                    ? FilledButton(
-                        onPressed: () =>
-                            _edit(context, c, SupportAction.create),
-                        child: Text(t('Nouveau dossier', 'New case')),
                       )
                     : null,
                 body: Column(
@@ -214,6 +210,18 @@ class _SupportList extends LView<SupportController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
+        DeskCollectionToolbar(
+          summary: context.labels.resultCount(data.cases.length),
+          primary: FilledButton.icon(
+            onPressed: () => _edit(context, c, SupportAction.create),
+            icon: const Icon(Icons.add, size: Desk.icon),
+            label: Text(t('Nouveau dossier', 'New case')),
+          ),
+          menu: DeskCollectionMenu(
+            label: t('Actions du tableau', 'Table actions'),
+            commands: {t('Actualiser', 'Refresh'): c.refresh},
+          ),
+        ),
         if (data.cases.isEmpty)
           DeskEmpty(
             t('Aucun dossier d’assistance.', 'No support cases.'),
@@ -561,23 +569,7 @@ class SchoolSupport extends LScopedView<SupportController> {
               'School suspended. Support is still available.',
             ),
           ),
-        if (c.caseId != null)
-          const _CaseDetail()
-        else ...[
-          DeskGroup([
-            FilledButton.icon(
-              onPressed: () => _edit(context, c, SupportAction.create),
-              icon: const Icon(Icons.add, size: Desk.icon),
-              label: Text(t('Nouveau dossier', 'New case')),
-            ),
-            IconButton(
-              onPressed: c.refresh,
-              tooltip: t('Actualiser', 'Refresh'),
-              icon: const Icon(Icons.refresh, size: Desk.icon),
-            ),
-          ]),
-          const _SupportList(),
-        ],
+        if (c.caseId != null) const _CaseDetail() else const _SupportList(),
       ],
     );
   }

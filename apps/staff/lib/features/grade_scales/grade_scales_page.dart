@@ -33,20 +33,7 @@ class GradeScalesPage extends LScopedView<GradeScalesController> {
       key: const PageStorageKey('grade-scales'),
       child: DeskPage(
         reading: true,
-        title: t('Barèmes de notation', 'Grading scales'),
-        refresh: IconButton(
-          tooltip: t('Actualiser', 'Refresh'),
-          onPressed: c.refresh,
-          icon: const Icon(Icons.refresh),
-        ),
-        primary: c.manage && c.data != null
-            ? FilledButton.icon(
-                focusNode: c.addFocus,
-                onPressed: c.create,
-                icon: const Icon(Icons.add, size: Desk.icon),
-                label: Text(t('Ajouter un barème', 'Add scale')),
-              )
-            : null,
+
         body: result(
           context,
           c,
@@ -54,41 +41,29 @@ class GradeScalesPage extends LScopedView<GradeScalesController> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.inset,
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                runSpacing: Desk.related,
-                spacing: Desk.inset,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: Desk.search + Desk.actions,
-                    ),
-                    child: DeskSearchField(
-                      field: c.search,
-                      label: t('Nom ou description', 'Name or description'),
-                      submit: c.submit,
-                      onChanged: c.type,
-                    ),
-                  ),
-                  DeskGroup([
-                    if (matches.isNotEmpty)
-                      Text(
-                        t(
-                          '${matches.length} résultat${matches.length > 1 ? "s" : ""}',
-                          '${matches.length} result${matches.length == 1 ? "" : "s"}',
-                        ),
-                      ),
-                    TextButton.icon(
-                      onPressed: c.export,
-                      icon: const Icon(
-                        Icons.file_download_outlined,
-                        size: Desk.icon,
-                      ),
-                      label: Text(t('Exporter en CSV', 'Export CSV')),
-                    ),
-                  ]),
-                ],
+              DeskCollectionToolbar(
+                primary: c.manage && c.data != null
+                    ? FilledButton.icon(
+                        focusNode: c.addFocus,
+                        onPressed: c.create,
+                        icon: const Icon(Icons.add, size: Desk.icon),
+                        label: Text(t('Ajouter un barème', 'Add scale')),
+                      )
+                    : null,
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Nom ou description', 'Name or description'),
+                  submit: c.submit,
+                  onChanged: c.type,
+                ),
+                summary: context.labels.resultCount(matches.length),
+                menu: DeskCollectionMenu(
+                  commands: {
+                    t('Actualiser', 'Refresh'): c.refresh,
+                    t('Exporter en CSV', 'Export CSV'): c.export,
+                  },
+                  label: t('Actions du tableau', 'Table actions'),
+                ),
               ),
               if (c.exported != null)
                 Semantics(

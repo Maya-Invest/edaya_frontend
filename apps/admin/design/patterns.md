@@ -12,13 +12,23 @@ Write one sentence naming the actor, the scope, the decision and the evidence of
 - Specify the longest realistic French and English values, unavailable fields, failure recovery, keyboard path and reduced-motion behavior.
 - Record any exception with its reason, affected widths, test and removal condition. Promote repeated exceptions to a reviewed component.
 
+## Finding a workspace page
+
+Follow the [Staff example](../../staff/lib/app_shell/widgets/navigation.dart) for a menu with many destinations. Pass the workspace controller’s text and focus handles into DeskMenuSearch. Bind its clear action only while there is text. Render the filtered groups in order and pass each section’s own expansion state to DeskMenuHeading. Set onToggle to null for a static search result heading. Check a match inside a folded group, a withheld grant, a clear and a return to the same page. Repeat from the icon rail and the mobile drawer.
+
 ## Overview and reporting
 
 Start with the snapshot and its timestamp. Put counts on one horizontal run where space permits. Align numeric baselines and label each measure. Group information by reporting period. Never let the delivery selector imply a change to the entire overview. Keep the invitation total scoped to its 30 days.
 
 Show delivery history beside attention items at adequate content width. Stack actionable items first on narrow layouts. Use the same UTC bounds for a point, a daily link and the destination filter. Leave a gap for unavailable outcomes. Draw measured zero at the baseline. Pair a series with a marker and label. Include daily figures for keyboard and non-visual access. Omit links and sections the actor cannot use.
 
-## Directory or activity list
+## Staff collection
+
+See the [Staff specimen](../../staff/lib/features/design_specimens/sample_collection.dart) and [Students toolbar](../../staff/lib/common/directory/directory_toolbar.dart). Put the title in the app bar. In DeskCollectionToolbar pair live search with one Filter button for status, class and pending portraits. Check that the reset icon appears after a change and preserves search. Place the count, Add student and the three-dot menu on the right. Check that the menu includes table and list commands and excludes filters. Repeat at narrow width and enlarged text.
+
+For an embedded collection, see [student placement history](../../staff/lib/features/students/profile/student_profile_page.dart) and [delivery attempts](../../staff/lib/features/notification_log/delivery_page.dart). Use the toolbar heading to name a subsection and the trailing summary to report its count. Check that expanding one channel leaves other channels unchanged. Keep record actions attached to the row that owns them.
+
+## Admin directory or activity list
 
 Use FeatureView for route state and its existing scroll frame. The order is DeskPage, optional sections, active scope, controls, applied filters, results and loading status. Use DeskTabs while the translated row fits and the [single-open accordion](contracts.md#responsive-sections) otherwise. On Settings and School Activities expand the current section in place and keep its existing URL key. Put an action on the heading only when it applies to that scope. Keep organization management inside DeskDisclosure on Schools. Never hide a selected organization in a collapsed panel.
 

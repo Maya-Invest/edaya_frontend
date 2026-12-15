@@ -8,11 +8,19 @@ The Staff feature contract owns domain content, permissions, validation, transac
 
 ## 1. Window, navigation and context
 
-Use Desk.navigation for the sidebar, rail and drawer. Allow a user to collapse the wide sidebar to the rail. Save this preference per account. In narrow windows the navigation drawer leaves visible clearance and has a close control. Keep the header and school selector aligned. Use DeskPage for the content inset and title. Use the pack’s type, spacing, focus, light and dark themes, targets and status roles. Keep appearance preferences independent of the platform account.
+Use Desk.navigation for the sidebar, rail and drawer. Allow a user to collapse the wide sidebar to the rail. Save this preference per account. In narrow windows the navigation drawer leaves visible clearance and has a close control. Keep the header and school selector aligned. Place the localized main title in the app bar. Use DeskPage for the content inset and any distinct task or record heading. Use the pack’s type, spacing, focus, light and dark themes, targets and status roles. Keep appearance preferences independent of the platform account.
 
 The navigation body has its own vertical scroll owner. Keep the current destination visible. In collapsed mode reveal names on keyboard focus and pointer hover. Opening a group by keyboard or activation reveals the expanded navigation over the page without moving the content edge. Keep it open while focus or the school picker is inside. Escape closes the top owner. Never require hover. Mobile navigation traps focus, slides from the left, and dismisses on accepted navigation, Escape, outside activation or its Close button. Restore the opener when dismissed. The mobile sheet never writes the desktop pin preference. Crossing a navigation breakpoint releases obsolete focus traps and restores the same destination in the new mode.
 
 Only show account name and role when the header has at least 768 usable width and both fit. Preserve the accessible account name and avatar when the text disappears. At very narrow widths remove decorative detail before labels. Offer named English and French options next to appearance and account. A locale change preserves committed route, draft values and focus.
+
+### Menu search and folding
+
+Keep Dashboard as a direct link. Each other nonempty section starts open and folds independently. Save folded section names per account in the current browser. Retain those folds across reloads, changes of year and language, and navigation. If the current page belongs to a folded section, show its name once beneath the section title. Fold the class selector with Classes. Keep all permitted shortcuts available on the icon rail.
+
+Place search below the school selector. The rail search button opens the expanded drawer over the page and focuses search without changing the pin. Ctrl+K or ⌘K does the same from the workspace. The ordinary mobile menu opener leaves the keyboard closed. Match words against the current language’s section and destination names, ignoring case and French accents. Show matching links under static headings, including matches inside folded sections. Hide empty sections. Keep counts with their links. Show a localized empty result with a working clear action.
+
+Enter opens a single match. Clear or Escape restores the prior folds and scroll position. Escape from an empty search in a drawer closes the drawer. Recheck access and class context on selection. Keep menu input out of page filters, URLs, persistence and network requests.
 
 ### Destinations
 
@@ -38,11 +46,11 @@ The entire sidebar identity band is one button. Use the 32 px symbol beside the 
 
 ## 2. Collections
 
-Use DeskPage, a single toolbar with DeskSearch, optional Filters and a collection menu, then results. Show the loaded count once with DeskGridSummary. Retain the primary search when the toolbar wraps. Use the local width and actual text scale for layout. See the [list contracts](../../apps/admin/design/contracts.md#list-filters).
+Follow the [Staff collection header](../../apps/admin/design/contracts.md#staff-collection-headers). The shell displays the localized page title once. Each collection uses DeskCollectionToolbar, including related lists on tabs and record pages. Use the compact theme. Allow controls to wrap using local width and text scale.
 
-Search the authorized matching dataset. Debounce typing by 250 ms, flush Enter and clear immediately and cancel obsolete searches. Keep all facets in one anchored popup with a visible heading, persistent labels and instant application. Keep it open through changes. Reset filters preserves search and context. Omit Apply and Cancel. Escape closes the popup and restores the trigger without reverting changes. Use the pack’s filter button and focus treatment. Count non-default facet fields in a stable badge and accessible name. Exclude text query, sort, context and defaults. Omit the trigger if there are no facets. School message conversation order is a domain facet.
+Search the authorized matching dataset. Debounce typing by 250 ms, flush Enter and clear immediately and cancel obsolete searches. Live search has no submit button. Follow search with at most one select, toggle or Filter button. Students puts status, class when available and pending portraits at school scope in one popup. School message order is a domain filter. Count applied non-default criteria, excluding search, sort and context. Icon reset preserves search and context. Escape dismisses the topmost popup without undoing applied changes.
 
-The collection menu owns the first eligible primary command, then selection, View and Sort, Import and Export and remaining secondary actions. Omit empty groups. An authorized blocked primary stays first with a reason. Do not duplicate the primary command on the heading. Put record commands in the identity header, related commands in that collection’s menu and sub-record commands on that row. A row shortcut must match the full command’s grant, label, scope and result.
+Show one live insight such as the matching count or loaded of total. Follow it with at most one authorized primary action, then a three-dot menu for remaining page and collection commands. Keep a blocked primary action visible with its reason. Keep filters outside the menu. Omit empty menus. Put record commands in the identity header, related commands in the related collection and sub-record commands on that row. A row shortcut must match the full command’s grant, label, scope and result.
 
 ### List, table and selection
 
@@ -111,7 +119,7 @@ Each row replaces only the named part. Keep the other permissions, validation, s
 | ID | Replacement and invariant |
 | --- | --- |
 | X-DASHBOARD | Scoped summaries and queues without a page-wide collection toolbar. |
-| X-CALENDAR | School calendar and class timetable use SfCalendar with date navigation and occurrence commands. Keep collection actions in overflow. |
+| X-CALENDAR | School calendar groups event cards by start month so staff can read the full year and both ends of a break. The class timetable uses DeskCalendar in Week with date navigation and occurrence commands. Both keep the collection toolbar. See [Staff calendar layouts](../../apps/admin/design/calendar.md#staff-calendar-layouts) and the [browser journey](../../apps/staff/tool/live/calendars.mjs). |
 | X-PERIOD-GRID | Recurring weekly slots allow move, resize, creation on empty ranges and in-slot edit or delete. Provide a keyboard form alternative. |
 | X-ACADEMIC | Ordered years and scales use disclosures with nested periods or intervals and scoped menus. |
 | X-CONFIG-RAIL | Levels and Classes and Other configurations use a 272 selection rail from 1024 and a compact selector below. This is structural navigation. |

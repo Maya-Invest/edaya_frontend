@@ -31,46 +31,70 @@ class _Grading extends LScopedView<GradingController> {
         return _Entry(key: ValueKey((c.mode, c.target, c.page.panel)));
       }
       final homework = detail.item.homework;
+      final history = rows(r.assessment['marksReview']?['history'] ?? []);
+      final submit = c.enter && !homework && r.draft;
+      final correction = c.enter && r.allowed('requestCorrection');
+      final canSubmit = submit && r.allowed('submit');
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          DeskGroup([
-            Text(
-              homework ? l.assessment('submissions') : l.assessment(r.status),
-              style: context.type.titleMedium,
+          DeskCollectionToolbar(
+            heading: homework
+                ? l.assessment('submissions')
+                : l.assessment(r.status),
+            summary: detail.item.completion ?? l.resultCount(r.students.length),
+            primary: canSubmit
+                ? FilledButton(
+                    onPressed: () => c.action('submit-marks'),
+                    child: Text(l.assessment('submit-marks')),
+                  )
+                : detail.entry
+                ? FilledButton(
+                    onPressed: () => detail.action('grade-entry'),
+                    child: Text(l.assessment('grade-entry')),
+                  )
+                : correction
+                ? FilledButton(
+                    onPressed: () =>
+                        c.action('grade-entry', id: r.id, panel: 'correction'),
+                    child: Text(l.assessment('request-correction')),
+                  )
+                : null,
+            menu: DeskCollectionMenu(
+              label: t('Actions des notes', 'Grade actions'),
+              commands: {
+                if (canSubmit && detail.entry)
+                  l.assessment('grade-entry'): () =>
+                      detail.action('grade-entry'),
+                if (submit && !canSubmit) l.assessment('submit-marks'): null,
+                if (correction && (canSubmit || detail.entry))
+                  l.assessment('request-correction'): () =>
+                      c.action('grade-entry', id: r.id, panel: 'correction'),
+                if (detail.manage)
+                  for (final key in [
+                    'edit',
+                    if (detail.item.row['completedAt'] == null) 'complete',
+                    'delete',
+                  ])
+                    l.assessment(key): () => detail.action(key),
+              },
             ),
-            if (detail.item.completion != null) Text(detail.item.completion!),
-            if (!homework)
-              Text(t('Révision ${r.revision}', 'Revision ${r.revision}')),
-            if (c.enter && !homework && r.draft)
-              OutlinedButton(
-                onPressed: r.allowed('submit')
-                    ? () => c.action('submit-marks')
-                    : null,
-                child: Text(l.assessment('submit-marks')),
-              ),
-            if (c.enter && r.allowed('requestCorrection'))
-              OutlinedButton(
-                onPressed: () =>
-                    c.action('grade-entry', id: r.id, panel: 'correction'),
-                child: Text(l.assessment('request-correction')),
-              ),
-          ]),
+          ),
+          if (!homework)
+            Text(t('Révision ${r.revision}', 'Revision ${r.revision}')),
           if (!homework && !r.completed) Text(l.assessment('lockedGrade')),
           if (r.students.isEmpty)
             Text(t('Aucun élève inscrit.', 'No enrolled students.')),
           for (final s in r.students) _StudentGrade(r, s),
           if (!homework) ...[
-            Text(
-              t('Historique des soumissions', 'Submission history'),
-              style: context.type.titleMedium,
+            DeskCollectionToolbar(
+              heading: t('Historique des soumissions', 'Submission history'),
+              summary: context.labels.resultCount(history.length),
             ),
-            if (rows(r.assessment['marksReview']?['history'] ?? []).isEmpty)
+            if (history.isEmpty)
               Text(t('Aucune soumission.', 'No submissions.')),
-            for (final event in rows(
-              r.assessment['marksReview']?['history'] ?? [],
-            ))
+            for (final event in history)
               Text(
                 [
                   event['revision'],
@@ -79,7 +103,10 @@ class _Grading extends LScopedView<GradingController> {
                   event['reason'],
                 ].nonNulls.join(' · '),
               ),
-            Text('Corrections', style: context.type.titleMedium),
+            DeskCollectionToolbar(
+              heading: 'Corrections',
+              summary: context.labels.resultCount(r.corrections.length),
+            ),
             if (r.corrections.isEmpty)
               Text(t('Aucune correction.', 'No corrections.')),
             for (final correction in r.corrections) ...[
@@ -227,10 +254,13 @@ class _Entry extends LScopedView<GradeEntryController> {
               ),
             ),
             for (final s in c.roster) _GradeRow(s, key: ValueKey(s['id'])),
-            Text(
-              t(
-                '${c.saved} enregistrées · ${c.pending.length} en attente',
-                '${c.saved} saved · ${c.pending.length} pending',
+            LBuilder(
+              c.progress,
+              (progress) => Text(
+                t(
+                  '${progress.saved} enregistrées · ${progress.pending.length} en attente',
+                  '${progress.saved} saved · ${progress.pending.length} pending',
+                ),
               ),
             ),
           ] else if (c.decision case final row?) ...[
@@ -265,10 +295,13 @@ class _Entry extends LScopedView<GradeEntryController> {
               child: Text(t('Vérifier la version', 'Verify revision')),
             )
           else if (c.available)
-            FilledButton(
-              onPressed: c.ready ? c.save : null,
-              child: Text(
-                c.entry && !c.correcting ? t('Enregistrer', 'Save') : title,
+            LSelectorBuilder(
+              () => c.ready,
+              (ready) => FilledButton(
+                onPressed: ready ? c.save : null,
+                child: Text(
+                  c.entry && !c.correcting ? t('Enregistrer', 'Save') : title,
+                ),
               ),
             ),
           TextButton(

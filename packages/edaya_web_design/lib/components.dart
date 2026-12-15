@@ -5,13 +5,13 @@ import 'foundations.dart';
 class DeskPage extends StatelessWidget {
   const DeskPage({
     super.key,
-    required this.title,
+    this.title,
     required this.body,
     this.refresh,
     this.primary,
     this.reading = false,
   });
-  final String title;
+  final String? title;
   final Widget body;
   final Widget? refresh, primary;
   final bool reading;
@@ -30,49 +30,56 @@ class DeskPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.group,
             children: [
-              LayoutBuilder(
-                builder: (context, box) {
-                  final stacked =
-                      box.maxWidth < Desk.phone ||
-                      MediaQuery.textScalerOf(context).scale(14) > 16;
-                  final identity = Row(
-                    children: [
-                      Flexible(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            title,
-                            style: Theme.of(context).textTheme.headlineLarge,
+              if (title != null || primary != null || refresh != null)
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final stacked =
+                        box.maxWidth < Desk.phone ||
+                        MediaQuery.textScalerOf(context).scale(14) > 16;
+                    final identity = Row(
+                      children: [
+                        if (title != null)
+                          Flexible(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                title!,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineLarge,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      if (refresh != null) ...[
-                        const SizedBox(width: Desk.micro),
-                        refresh!,
+                        if (refresh != null) ...[
+                          const SizedBox(width: Desk.micro),
+                          refresh!,
+                        ],
                       ],
-                    ],
-                  );
-                  if (stacked || primary == null) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: Desk.related,
-                      children: [identity, ?primary],
                     );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: identity),
-                      const SizedBox(width: Desk.inset),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: box.maxWidth * .45,
+                    if (stacked || primary == null) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Desk.related,
+                        children: [
+                          if (title != null || refresh != null) identity,
+                          ?primary,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: identity),
+                        const SizedBox(width: Desk.inset),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: box.maxWidth * .45,
+                          ),
+                          child: primary,
                         ),
-                        child: primary,
-                      ),
-                    ],
-                  );
-                },
-              ),
+                      ],
+                    );
+                  },
+                ),
               body,
             ],
           ),
@@ -267,6 +274,7 @@ class _DeskSearchState extends State<DeskSearch> {
     label: widget.label,
     caption: widget.caption,
     submit: widget.submit,
+    showSubmit: widget.onChanged == null,
     onChanged: widget.onChanged,
   );
 }
@@ -281,8 +289,10 @@ class DeskSearchField extends StatelessWidget {
     required this.submit,
     this.caption,
     this.onChanged,
+    this.showSubmit = false,
   });
 
+  final bool showSubmit;
   final TextEditingController field;
   final String label;
   final String? caption;
@@ -299,7 +309,7 @@ class DeskSearchField extends StatelessWidget {
       onSubmitted: submit,
       onChanged: onChanged,
       decoration: InputDecoration(
-        isDense: false,
+        isDense: !showSubmit,
         labelText: caption ?? label,
         hintText: caption == null || enlarged ? null : label,
         floatingLabelBehavior: caption == null && !enlarged
@@ -310,11 +320,13 @@ class DeskSearchField extends StatelessWidget {
           minHeight: Desk.field,
         ),
         prefixIcon: enlarged ? null : const Icon(Icons.search, size: Desk.icon),
-        suffixIcon: IconButton(
-          tooltip: label,
-          onPressed: () => submit(field.text),
-          icon: const Icon(Icons.arrow_forward, size: Desk.icon),
-        ),
+        suffixIcon: !showSubmit
+            ? null
+            : IconButton(
+                tooltip: label,
+                onPressed: () => submit(field.text),
+                icon: const Icon(Icons.arrow_forward, size: Desk.icon),
+              ),
       ),
     );
   }

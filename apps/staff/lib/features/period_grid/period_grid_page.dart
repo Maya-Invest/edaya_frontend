@@ -42,27 +42,6 @@ class PeriodGridPage extends LScopedView<PeriodGridController> {
     final issue = c.issue;
     return SingleChildScrollView(
       child: DeskPage(
-        title: t('Grille horaire', 'Weekly grid'),
-        refresh: IconButton(
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-          tooltip: t('Actualiser', 'Refresh'),
-          onPressed: c.ready && !busy ? c.load : null,
-        ),
-        primary: edit
-            ? DeskGroup([
-                OutlinedButton(
-                  focusNode: c.setupFocus,
-                  onPressed: busy ? null : () => c.open(GridAction.wizard),
-                  child: Text(t('Configuration rapide', 'Quick setup')),
-                ),
-                FilledButton.icon(
-                  focusNode: c.addFocus,
-                  icon: const Icon(Icons.add, size: Desk.icon),
-                  onPressed: busy ? null : () => c.open(GridAction.slot),
-                  label: Text(t('Ajouter un créneau', 'Add slot')),
-                ),
-              ])
-            : null,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
@@ -85,8 +64,8 @@ class PeriodGridPage extends LScopedView<PeriodGridController> {
             else if (year == null)
               Text(t('Aucune année scolaire.', 'No school year yet.'))
             else ...[
-              DeskGroup([
-                MenuAnchor(
+              DeskCollectionToolbar(
+                search: MenuAnchor(
                   childFocusNode: c.selectFocus,
                   menuChildren: [
                     for (final item in c.years)
@@ -117,12 +96,39 @@ class PeriodGridPage extends LScopedView<PeriodGridController> {
                     ),
                   ),
                 ),
-                if (c.canShowWeekends)
-                  FilterChip(
-                    label: Text(t('Week-ends vides', 'Empty weekends')),
-                    selected: c.weekends,
-                    onSelected: busy ? null : c.showWeekends,
-                  ),
+                filter: c.canShowWeekends
+                    ? DeskQuickFilter(
+                        label: t('Week-ends vides', 'Empty weekends'),
+                        selected: c.weekends,
+                        onPressed: busy
+                            ? null
+                            : () => c.showWeekends(!c.weekends),
+                      )
+                    : null,
+                summary: context.labels.resultCount(c.visible.length),
+                primary: edit
+                    ? FilledButton.icon(
+                        focusNode: c.addFocus,
+                        icon: const Icon(Icons.add, size: Desk.icon),
+                        onPressed: busy ? null : () => c.open(GridAction.slot),
+                        label: Text(t('Ajouter un créneau', 'Add slot')),
+                      )
+                    : null,
+                menu: DeskCollectionMenu(
+                  focusNode: c.setupFocus,
+                  label: t('Actions du tableau', 'Table actions'),
+                  commands: {
+                    t('Actualiser', 'Refresh'): busy ? null : c.load,
+                    if (edit)
+                      t('Configuration rapide', 'Quick setup'): busy
+                          ? null
+                          : () => c.open(GridAction.wizard),
+                  },
+                ),
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: !busy && c.weekends ? () => c.showWeekends(false) : null,
+              ),
+              DeskGroup([
                 if (edit)
                   Tooltip(
                     triggerMode: TooltipTriggerMode.tap,

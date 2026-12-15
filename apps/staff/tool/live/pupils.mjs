@@ -92,8 +92,10 @@ async function cards(ctx) {
     )
       rosters++
   })
-  const issue = () =>
-    received('commands/request-document-issuance-batch', () => click('Roster and ID cards'))
+  const issue = async () => {
+    await click('Table actions')
+    return received('commands/request-document-issuance-batch', () => label('Roster and ID cards').click())
+  }
   const initial = await issue()
   const { items } = await initial.json()
   assert.equal(items.length, 2)

@@ -6,6 +6,7 @@ import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 
 import 'staff_test.dart' show Fixture;
 
@@ -71,7 +72,7 @@ class _Screen {
         find
             .descendant(
               of: find.byType(DisciplineCatalogPage),
-              matching: find.byType(TextField),
+              matching: featureFields,
             )
             .first,
       )
@@ -96,7 +97,7 @@ void main() {
       final screen = _Screen(tester);
       await screen.open(read: false, query: '?modal=create');
       expect(screen.fixture.paths, isNot(contains(_list)));
-      expect(find.byType(TextField), findsNothing);
+      expect(featureFields, findsNothing);
       await screen.close();
     },
   );
@@ -128,7 +129,7 @@ void main() {
       final s = _Screen(tester);
       await s.open(narrow: true, query: '?modal=create');
       expect(tester.takeException(), isNull);
-      final fields = find.byType(TextField);
+      final fields = featureFields;
       expect(fields, findsNWidgets(5));
       await tester.enterText(fields.first, 'Un    nom');
       expect(tester.widget<TextField>(fields.at(1)).controller!.text, 'Un nom');

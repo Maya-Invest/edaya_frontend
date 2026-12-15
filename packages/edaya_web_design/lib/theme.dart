@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import 'foundations.dart';
 
 /// Default is the EDAYA web palette. Respect an explicit Material preference.
-ThemeData edayaWebTheme({required bool dark, bool branded = true}) {
+ThemeData edayaWebTheme({
+  required bool dark,
+  bool branded = true,
+  bool compact = false,
+}) {
   final base = dark ? AppTheme.dark : AppTheme.light;
   final colors = branded
       ? base.colorScheme
@@ -107,7 +111,10 @@ ThemeData edayaWebTheme({required bool dark, bool branded = true}) {
         animationDuration: Desk.quick,
         textStyle: label,
         shape: shape,
-        minimumSize: const Size(Desk.target, Desk.actionFace),
+        minimumSize: Size(
+          Desk.target,
+          compact ? Desk.controlHeight : Desk.actionFace,
+        ),
         padding: const EdgeInsets.symmetric(
           horizontal: Desk.group,
           vertical: Desk.related,
@@ -119,7 +126,10 @@ ThemeData edayaWebTheme({required bool dark, bool branded = true}) {
         animationDuration: Desk.quick,
         textStyle: label,
         shape: shape,
-        minimumSize: const Size(Desk.target, Desk.actionFace),
+        minimumSize: Size(
+          Desk.target,
+          compact ? Desk.controlHeight : Desk.actionFace,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       ),
     ),
@@ -144,7 +154,10 @@ ThemeData edayaWebTheme({required bool dark, bool branded = true}) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(Desk.target, Desk.actionFace),
+        minimumSize: Size(
+          Desk.target,
+          compact ? Desk.controlHeight : Desk.actionFace,
+        ),
         animationDuration: Desk.quick,
         textStyle: label,
         foregroundColor: colors.onSurface,
@@ -154,7 +167,10 @@ ThemeData edayaWebTheme({required bool dark, bool branded = true}) {
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: compact ? 6 : 9,
+      ),
       isDense: true,
       labelStyle: base.textTheme.bodyMedium?.copyWith(
         color: colors.onSurfaceVariant,
@@ -166,7 +182,9 @@ ThemeData edayaWebTheme({required bool dark, bool branded = true}) {
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Desk.controlRadius),
       ),
-      constraints: const BoxConstraints(minHeight: Desk.field),
+      constraints: BoxConstraints(
+        minHeight: compact ? Desk.controlHeight : Desk.field,
+      ),
       focusedBorder: OutlineInputBorder(
         borderSide: BorderSide(color: palette.primary, width: 2),
         borderRadius: BorderRadius.circular(Desk.controlRadius),

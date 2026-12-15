@@ -113,6 +113,26 @@ class SchoolMessagesController extends ReadController<ConversationPage>
     () => submit(value),
   );
   void submit(String value) => apply(term: value);
+  int get additionalFilterCount {
+    final f = filters;
+    return [
+      if (f.destination != 'all') f.destination,
+      if (f.status != 'all') f.status,
+      if (f.order != 'latest') f.order,
+    ].length;
+  }
+
+  void setFilter(String key, String value) {
+    switch (key) {
+      case 'type':
+        apply(type: value);
+      case 'status':
+        apply(status: value);
+      case 'order':
+        apply(order: value);
+    }
+  }
+
   void apply({
     String? term,
     String? type,

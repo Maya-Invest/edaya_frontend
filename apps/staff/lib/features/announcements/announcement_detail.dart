@@ -23,6 +23,15 @@ class _Detail extends LScopedView<AudienceNamesController> {
       child: DeskPage(
         title: row['title'],
         reading: true,
+        primary: TextButton.icon(
+          onPressed: c.back,
+          icon: const Icon(Icons.arrow_back, size: Desk.icon),
+          label: Text(
+            c.origin != null
+                ? t('Retour au message', 'Back to message')
+                : t('Annonces', 'Announcements'),
+          ),
+        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
@@ -31,51 +40,34 @@ class _Detail extends LScopedView<AudienceNamesController> {
             SelectionArea(
               child: Text(row['content'], style: context.type.bodyLarge),
             ),
-            DeskGroup([
-              TextButton.icon(
-                onPressed: c.back,
-                icon: const Icon(Icons.arrow_back, size: Desk.icon),
-                label: Text(
-                  c.origin != null
-                      ? t('Retour au message', 'Back to message')
-                      : t('Annonces', 'Announcements'),
-                ),
-              ),
-              if (editing) ...[
-                OutlinedButton(
-                  onPressed: () => c.open(AnnouncementAction.edit),
-                  child: Text(t('Modifier', 'Edit')),
-                ),
-                FilledButton(
-                  onPressed: c.canPublish
-                      ? () => c.open(AnnouncementAction.publish)
-                      : null,
-                  child: Text(t('Publier', 'Publish')),
-                ),
-                TextButton(
-                  onPressed: () => c.open(AnnouncementAction.delete),
-                  child: Text(
-                    t('Supprimer', 'Delete'),
-                    style: TextStyle(color: context.colors.error),
-                  ),
-                ),
-              ],
-              if (c.manage && row['status'] == 'published')
-                OutlinedButton(
-                  onPressed: () => c.open(AnnouncementAction.archive),
-                  child: Text(t('Archiver', 'Archive')),
-                ),
-            ]),
             const Divider(height: 1),
-            DeskGroup([
-              Text(l.targets(targets.length), style: context.type.titleMedium),
-              if (editing)
-                OutlinedButton.icon(
-                  onPressed: () => c.open(AnnouncementAction.target),
-                  icon: const Icon(Icons.add, size: Desk.icon),
-                  label: Text(t('Ajouter un destinataire', 'Add recipient')),
-                ),
-            ]),
+            DeskCollectionToolbar(
+              summary: l.targets(targets.length),
+              primary: editing
+                  ? FilledButton(
+                      onPressed: c.canPublish
+                          ? () => c.open(AnnouncementAction.publish)
+                          : null,
+                      child: Text(t('Publier', 'Publish')),
+                    )
+                  : null,
+              menu: DeskCollectionMenu(
+                label: t('Actions de l’annonce', 'Announcement actions'),
+                commands: {
+                  if (editing) ...{
+                    t('Ajouter un destinataire', 'Add recipient'): () =>
+                        c.open(AnnouncementAction.target),
+                    t('Modifier', 'Edit'): () =>
+                        c.open(AnnouncementAction.edit),
+                    t('Supprimer', 'Delete'): () =>
+                        c.open(AnnouncementAction.delete),
+                  },
+                  if (c.manage && row['status'] == 'published')
+                    t('Archiver', 'Archive'): () =>
+                        c.open(AnnouncementAction.archive),
+                },
+              ),
+            ),
             if (editing && !c.canPublish)
               Text(
                 targets.isEmpty
@@ -108,15 +100,10 @@ class _Detail extends LScopedView<AudienceNamesController> {
               ),
             if (c.history) ...[
               const Divider(height: 1),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: c.toggleHistory,
-                  icon: Icon(
-                    c.showHistory ? Icons.expand_less : Icons.expand_more,
-                  ),
-                  label: Text(t('Historique des envois', 'Delivery history')),
-                ),
+              DeskCollectionToolbar(
+                heading: t('Historique des envois', 'Delivery history'),
+                expanded: c.showHistory,
+                onToggle: c.toggleHistory,
               ),
               if (c.showHistory) _History(row, key: ValueKey(row['id'])),
             ],

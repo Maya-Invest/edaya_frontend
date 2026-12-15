@@ -3,7 +3,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
-import 'package:edaya_staff/router/destination.dart';
+
 import 'package:edaya_staff/common/widgets/heading.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_staff/features/dashboard/dashboard_controller.dart';
@@ -33,7 +33,6 @@ class DashboardPage extends LScopedView<DashboardController> {
     final periods = controller.periods;
     return SingleChildScrollView(
       child: DeskPage(
-        title: Destination.dashboard.title(context),
         refresh: IconButton(
           tooltip: context.t('Actualiser', 'Refresh'),
           onPressed: controller.refresh,

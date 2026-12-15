@@ -102,8 +102,8 @@ class GradeEntryController extends LevitController {
   final _busy = LxVar(false), _frozen = LxVar(false);
   final _issue = LxVar<String?>(null);
   final _saved = LxVar(<String>{}, isSensitive: true);
-  final _value = LxVar(<String, GradeDraft>{}, isSensitive: true);
-  final _notes = LxVar(<String, String>{}, isSensitive: true);
+  final _value = LxMap<String, GradeDraft>(isSensitive: true);
+  final _notes = LxMap<String, String>(isSensitive: true);
   final _reason = LxVar('', isSensitive: true);
   final _requests = <String, String>{};
   late final reason = own(TextEditingController());
@@ -141,30 +141,33 @@ class GradeEntryController extends LevitController {
   }
 
   GradeFields fields(String id) => _inputs[id]!;
-  GradeDraft draft(String id) => _value.value[id] ?? _baseline[id]!;
-  String note(String id) => _notes.value[id] ?? _priorNotes[id]!;
+  GradeDraft draft(String id) => _value[id] ?? _baseline[id]!;
+  String note(String id) => _notes[id] ?? _priorNotes[id]!;
   void change(String id, {String? score, String? designation}) {
     if (busy || halted) return;
     final previous = draft(id);
-    _value.value = {
-      ..._value.value,
-      id: (
-        score: score ?? previous.score,
-        designation: designation ?? previous.designation,
-      ),
-    };
+    _value[id] = (
+      score: score ?? previous.score,
+      designation: designation ?? previous.designation,
+    );
     _issue.value = null;
   }
 
-  void comment(String id, String text) =>
-      _notes.value = {..._notes.value, id: text};
+  void comment(String id, String text) => _notes[id] = text;
   void explain(String text) => _reason.value = text;
   bool changed(String id) =>
       draft(id) != _baseline[id] || correcting && note(id) != _priorNotes[id];
-  List<String> get pending => [
-    for (final row in roster)
-      if (changed(row['id'])) row['id'] as String,
-  ];
+  late final progress = lxComputed(
+    () => (
+      saved: saved,
+      pending: [
+        for (final row in roster)
+          if (changed(row['id'])) row['id'] as String,
+      ],
+    ),
+    isSensitive: true,
+  );
+  List<String> get pending => progress.value.pending;
   bool _done = false;
   bool get dirty =>
       !_done && (pending.isNotEmpty || _reason.value.trim().isNotEmpty);
@@ -274,8 +277,11 @@ class GradeEntryController extends LevitController {
         _command(review.payload(id, value)),
       );
       if (!active) return false;
-      _baseline[id] = value;
-      _saved.value = {..._saved.value, id};
+      Levit.batch(() {
+        _baseline[id] = value;
+        _value.remove(id);
+        _saved.value = {..._saved.value, id};
+      });
       _verification = (before: review, result: result);
       if (!await _check()) return false;
     }

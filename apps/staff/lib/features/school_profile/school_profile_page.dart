@@ -59,7 +59,6 @@ class SchoolProfilePage extends LScopedView<SchoolProfileController> {
       },
       child: SingleChildScrollView(
         child: DeskPage(
-          title: t('Établissement', 'School profile'),
           reading: true,
           primary: TextButton.icon(
             onPressed: c.busy ? null : c.export,

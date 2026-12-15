@@ -151,7 +151,7 @@ class CorrectionsController extends ReadController<CorrectionRead>
   @override
   void onInit() {
     super.onInit();
-    _expanded.value = advancedCount > 0;
+
     LxWorker.onChangeDistinct(
       lxComputed(() => (_listKey, id), isSensitive: true),
       (_) {

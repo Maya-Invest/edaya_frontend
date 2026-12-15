@@ -28,6 +28,18 @@ class RosterDocumentsController extends LevitController {
   bool get ready =>
       active && !busy && directory.data?.records.isNotEmpty == true;
 
+  @override
+  void onInit() {
+    super.onInit();
+    LxWorker.onChangeDistinct(
+      lxComputed(() => directory.query.address(), isSensitive: true),
+      (_) {
+        _remaining.value = null;
+        _failed.value = false;
+      },
+    );
+  }
+
   Future<void> request(String language) async {
     if (!ready) return;
     final uri = directory.query.address();

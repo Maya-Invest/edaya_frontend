@@ -1,8 +1,8 @@
+import 'package:edaya_web_design/edaya.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/directory/directory_actions.dart';
 import 'package:edaya_staff/common/directory/directory_page.dart';
-import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'staff_controller.dart';
@@ -25,8 +25,10 @@ class StaffPage extends DirectoryPage<StaffController> {
   }
 
   @override
-  Widget directory(StaffController controller) =>
-      const DirectoryList(primary: _Actions(), controls: DirectoryActionsBar());
+  Widget directory(StaffController controller) => DirectoryList(
+    primary: controller.manage ? const _Actions() : null,
+    controls: controller.showActionsBar ? const DirectoryActionsBar() : null,
+  );
 }
 
 class _PermissionEntry extends LView<StaffController> {
@@ -47,13 +49,9 @@ class _Actions extends LView<StaffController> {
   const _Actions();
   @override
   Widget buildView(BuildContext context, StaffController controller) =>
-      DeskGroup([
-        if (controller.manage)
-          FilledButton.icon(
-            onPressed: controller.create,
-            icon: const Icon(Icons.add),
-            label: Text(context.t('Ajouter un membre', 'Add staff member')),
-          ),
-        const DirectoryActionsMenu(),
-      ]);
+      FilledButton.icon(
+        onPressed: controller.create,
+        icon: const Icon(Icons.add),
+        label: Text(context.t('Ajouter un membre', 'Add staff member')),
+      );
 }

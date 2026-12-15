@@ -43,14 +43,18 @@ class TeacherAssignments extends LScopedView<TeacherAssignmentsController> {
               ),
             ]),
           ],
-          if (c.manage)
-            DeskGroup([
-              FilledButton.icon(
-                onPressed: c.edit,
-                icon: const Icon(Icons.add),
-                label: Text(t('Ajouter une affectation', 'Add assignment')),
-              ),
-            ]),
+          DeskCollectionToolbar(
+            summary: context.labels.resultCount(
+              data.groups.values.expand((rows) => rows).length,
+            ),
+            primary: c.manage
+                ? FilledButton.icon(
+                    onPressed: c.edit,
+                    icon: const Icon(Icons.add),
+                    label: Text(t('Ajouter une affectation', 'Add assignment')),
+                  )
+                : null,
+          ),
           if (data.groups.isEmpty)
             Text(
               t(

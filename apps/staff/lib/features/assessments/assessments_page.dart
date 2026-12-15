@@ -148,40 +148,39 @@ class AssessmentsPage extends LScopedView<AssessmentsController> {
     return SingleChildScrollView(
       key: PageStorageKey(('assessments', id)),
       child: DeskPage(
-        title: [
-          t('Évaluations', 'Assessments'),
-          if (c.data != null) c.data!.group.name,
-        ].join(' · '),
-        refresh: IconButton(
-          onPressed: c.refresh,
-          tooltip: t('Actualiser', 'Refresh'),
-          icon: const Icon(Icons.refresh),
-        ),
-        primary: DeskGroup([
-          if (c.create)
-            FilledButton.icon(
-              onPressed: () => c.open(action: 'create'),
-              icon: const Icon(Icons.add),
-              label: Text(l.assessment('create')),
-            ),
-          IconButton(
-            onPressed: c.data == null ? null : c.export,
-            tooltip: t('Exporter en CSV', 'Export CSV'),
-            icon: const Icon(Icons.download_outlined),
-          ),
-        ]),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
           children: [
-            DeskGroup([
-              _Pick(t('Période', 'Period'), c.period!['id'], {
+            DeskCollectionToolbar(
+              search: _Pick(t('Période', 'Period'), c.period!['id'], {
                 for (final p in c.periods) p['id']: p['name'],
               }, (v) => c.filter(term: v)),
-              _Pick('Type', c.kind, {
+              filter: _Pick('Type', c.kind, {
                 for (final k in ['all', ...assessmentKinds]) k: l.assessment(k),
               }, (v) => c.filter(type: v)),
-            ]),
+              summary: c.data == null
+                  ? null
+                  : context.labels.resultCount(c.matches.length),
+              primary: c.create
+                  ? FilledButton.icon(
+                      onPressed: () => c.open(action: 'create'),
+                      icon: const Icon(Icons.add),
+                      label: Text(l.assessment('create')),
+                    )
+                  : null,
+              resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+              reset: c.kind != 'all' ? () => c.filter(type: 'all') : null,
+              menu: DeskCollectionMenu(
+                label: t('Actions du tableau', 'Table actions'),
+                commands: {
+                  t('Actualiser', 'Refresh'): c.refresh,
+                  t('Exporter en CSV', 'Export CSV'): c.data == null
+                      ? null
+                      : c.export,
+                },
+              ),
+            ),
             result(
               context,
               c,

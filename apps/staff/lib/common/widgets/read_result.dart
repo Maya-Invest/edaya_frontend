@@ -7,10 +7,12 @@ import 'package:edaya_staff/common/controllers/read_controller.dart';
 Widget result<T extends Object>(
   BuildContext context,
   ReadController<T> controller,
-  Widget Function(T) ready,
-) => LStatusBuilder<T>(
+  Widget Function(T) ready, {
+  Widget? waiting,
+}) => LStatusBuilder<T>(
   controller.state,
   onWaiting: (_) =>
+      waiting ??
       const DataState(status: DataStatus.loading, child: SizedBox.shrink()),
   onError: (_) => DataState(
     status: DataStatus.error,

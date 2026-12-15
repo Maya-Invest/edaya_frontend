@@ -45,23 +45,8 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
     if (target != null) return GradeLevelEditor(target, key: ValueKey(target));
     final level = c.selected;
     return SingleChildScrollView(
-      key: PageStorageKey(('structure', c.tab, level?.id)),
+      key: PageStorageKey(('structure', level?.id)),
       child: DeskPage(
-        title: t('Structure scolaire', 'School structure'),
-        refresh: c.modal == null
-            ? IconButton(
-                onPressed: c.refresh,
-                tooltip: t('Actualiser', 'Refresh'),
-                icon: const Icon(Icons.refresh),
-              )
-            : null,
-        primary: c.configure && c.data != null && c.modal == null
-            ? OutlinedButton.icon(
-                onPressed: () => c.open(LevelAction.create),
-                icon: const Icon(Icons.add, size: Desk.icon),
-                label: Text(t('Ajouter un niveau', 'Add grade level')),
-              )
-            : null,
         body: result(context, c, (data) {
           if (c.action != null) {
             return DeskGroup([
@@ -91,13 +76,18 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
                 ),
               ]);
             }
-            return Text(
-              data.levels.isEmpty
-                  ? t(
-                      'Aucun niveau pour cette école.',
-                      'No grade levels in this school.',
-                    )
-                  : t('Niveau introuvable.', 'Grade level not found.'),
+            return Column(
+              children: [
+                const _LevelActions(),
+                Text(
+                  data.levels.isEmpty
+                      ? t(
+                          'Aucun niveau pour cette école.',
+                          'No grade levels in this school.',
+                        )
+                      : t('Niveau introuvable.', 'Grade level not found.'),
+                ),
+              ],
             );
           }
           final content = Column(
@@ -137,6 +127,7 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
                   spacing: Desk.inset,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const _LevelActions(),
                     InputDecorator(
                       decoration: InputDecoration(
                         labelText: t('Niveau', 'Grade level'),
@@ -184,6 +175,50 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
   }
 }
 
+class _LevelActions extends LView<GradeLevelsController> {
+  const _LevelActions({this.search = false});
+  final bool search;
+  @override
+  Widget buildView(BuildContext context, GradeLevelsController c) {
+    final t = context.t;
+    final add = c.configure && c.data != null && c.modal == null;
+    final primary = c.selected == null || c.tab == StructureTab.details;
+    final addLabel = t('Ajouter un niveau', 'Add grade level');
+    return DeskCollectionToolbar(
+      search: search
+          ? DeskSearchField(
+              field: c.search,
+              label: t('Niveau ou cycle', 'Grade level or cycle'),
+              submit: c.submit,
+              onChanged: c.type,
+            )
+          : null,
+      summary: context.labels.resultCount(c.matches.length),
+      primary: add && primary
+          ? FilledButton.icon(
+              onPressed: () => c.open(LevelAction.create),
+              icon: const Icon(Icons.add, size: Desk.icon),
+              label: Text(addLabel),
+            )
+          : null,
+      menu: c.modal == null
+          ? DeskCollectionMenu(
+              label: t('Actions des niveaux', 'Grade level actions'),
+              commands: {
+                if (add && !primary) addLabel: () => c.open(LevelAction.create),
+                if (c.tab == StructureTab.details && c.canEdit)
+                  t('Modifier le niveau', 'Edit grade level'): () =>
+                      c.open(LevelAction.edit),
+                if (c.tab == StructureTab.details && c.canDelete)
+                  t('Supprimer', 'Delete'): () => c.open(LevelAction.delete),
+                t('Actualiser', 'Refresh'): c.refresh,
+              },
+            )
+          : null,
+    );
+  }
+}
+
 class _Levels extends LView<GradeLevelsController> {
   const _Levels();
   @override
@@ -196,12 +231,7 @@ class _Levels extends LView<GradeLevelsController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.related,
       children: [
-        DeskSearchField(
-          field: c.search,
-          label: t('Niveau ou cycle', 'Grade level or cycle'),
-          submit: c.submit,
-          onChanged: c.type,
-        ),
+        const _LevelActions(search: true),
         if (visible.isEmpty)
           Text(t('Aucun niveau trouvé.', 'No matching grade levels.')),
         ConstrainedBox(
@@ -349,33 +379,14 @@ class _Details extends LView<GradeLevelsController> {
               child: Text(t('Réessayer', 'Retry')),
             ),
           ]),
-        if (c.canEdit || c.canDelete) ...[
-          const Divider(height: 1),
-          DeskGroup([
-            if (c.canEdit)
-              FilledButton.icon(
-                onPressed: () => c.open(LevelAction.edit),
-                icon: const Icon(Icons.edit_outlined, size: Desk.icon),
-                label: Text(t('Modifier le niveau', 'Edit grade level')),
-              ),
-            if (c.canDelete)
-              TextButton(
-                onPressed: () => c.open(LevelAction.delete),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                child: Text(t('Supprimer', 'Delete')),
-              ),
-            if (c.configure && count > 0)
-              Text(
-                t(
-                  '$count classe${count == 1 ? "" : "s"} · suppression impossible',
-                  '$count class${count == 1 ? "" : "es"} · cannot delete',
-                ),
-                style: theme.textTheme.bodySmall,
-              ),
-          ]),
-        ],
+        if (c.configure && count > 0)
+          Text(
+            t(
+              '$count classe${count == 1 ? "" : "s"} · suppression impossible',
+              '$count class${count == 1 ? "" : "es"} · cannot delete',
+            ),
+            style: theme.textTheme.bodySmall,
+          ),
       ],
     );
   }

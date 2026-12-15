@@ -47,17 +47,6 @@ class PersonalInboxPage extends LScopedView<PersonalInboxController> {
       key: const PageStorageKey('personal-inbox'),
       controller: c.scroll,
       child: DeskPage(
-        title: t('Ma boîte de réception', 'Personal inbox'),
-        refresh: IconButton(
-          tooltip: t('Actualiser', 'Refresh'),
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-          onPressed: c.refresh,
-        ),
-        primary: TextButton.icon(
-          onPressed: c.toggleColumns,
-          icon: const Icon(Icons.view_column_outlined, size: Desk.icon),
-          label: Text(t('Colonnes', 'Columns')),
-        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
@@ -65,7 +54,6 @@ class PersonalInboxPage extends LScopedView<PersonalInboxController> {
             const _Filters(),
             result(context, c, (page) {
               final n = page.items.length;
-              final count = page.total ?? n;
               if (n == 0) {
                 return Text(
                   c.filtered || c.filters.search.isNotEmpty
@@ -79,13 +67,6 @@ class PersonalInboxPage extends LScopedView<PersonalInboxController> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    n == count
-                        ? '$n ${n == 1 ? "message" : "messages"}'
-                        : t('$n sur $count messages', '$n of $count messages'),
-                    style: context.type.titleSmall,
-                  ),
-                  const SizedBox(height: Desk.related),
                   const _Row.header(),
                   const Divider(height: 1),
                   for (final item in page.items) ...[
@@ -131,16 +112,60 @@ class _Filters extends LView<PersonalInboxController> {
     final t = context.t;
     final l = context.labels;
     final filters = c.filters;
-    final available = MediaQuery.sizeOf(context).width - 2 * context.inset;
-    final facet =
-        available < Desk.phone &&
-            MediaQuery.textScalerOf(context).scale(14) <= 16
-        ? ((available - Desk.related) / 2).clamp(Desk.column, Desk.facet)
-        : Desk.facet;
+    final n = c.data?.items.length;
+    final count = c.data?.total ?? n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: Desk.related,
       children: [
+        DeskCollectionToolbar(
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset: c.filtered ? c.reset : null,
+          search: DeskSearchField(
+            field: c.input,
+            label: t('Rechercher des messages', 'Search messages'),
+            onChanged: c.type,
+            submit: c.search,
+          ),
+
+          filter: DeskFilterMenu(
+            label: t('Filtrer', 'Filter'),
+            active: [filters.type, filters.status].nonNulls.length,
+            children: [
+              DeskFilterChoice(
+                label: l.label('status'),
+                value: filters.status ?? '',
+                values: {
+                  '': t('Tous', 'All'),
+                  for (final k in statuses) k: l.label(k),
+                },
+                onChanged: (v) => c.facet('status', v.isEmpty ? null : v),
+              ),
+              DeskFilterChoice(
+                label: l.label('type'),
+                value: filters.type ?? '',
+                values: {
+                  '': t('Tous', 'All'),
+                  for (final option in types) option: l.label(option),
+                },
+                onChanged: (value) =>
+                    c.facet('type', value.isEmpty ? null : value),
+              ),
+            ],
+          ),
+          summary: n == null
+              ? null
+              : n == count
+              ? '$n ${n == 1 ? "message" : "messages"}'
+              : t('$n sur $count messages', '$n of $count messages'),
+          menu: DeskCollectionMenu(
+            commands: {
+              t('Actualiser', 'Refresh'): c.refresh,
+              t('Colonnes', 'Columns'): c.toggleColumns,
+            },
+            label: t('Actions du tableau', 'Table actions'),
+          ),
+        ),
         if (c.editingColumns)
           DeskGroup([
             for (final key in PersonalInboxController.optional)
@@ -154,55 +179,6 @@ class _Filters extends LView<PersonalInboxController> {
               child: Text(t('Colonnes par défaut', 'Reset columns')),
             ),
           ]),
-        DeskGroup([
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: Desk.search + Desk.actions,
-            ),
-            child: DeskSearchField(
-              field: c.input,
-              label: t('Rechercher des messages', 'Search messages'),
-              onChanged: c.type,
-              submit: c.search,
-            ),
-          ),
-          if (filters.search.isNotEmpty)
-            IconButton(
-              tooltip: t('Effacer la recherche', 'Clear search'),
-              onPressed: c.clear,
-              icon: const Icon(Icons.close, size: Desk.icon),
-            ),
-          for (final (key, value, options) in [
-            ('status', filters.status, statuses),
-            ('type', filters.type, types),
-          ])
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: facet.toDouble()),
-              child: DropdownButtonFormField<String>(
-                key: ValueKey((key, value)),
-                initialValue: value ?? 'all',
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l.label(key)),
-                items: [
-                  DropdownMenuItem(value: 'all', child: Text(t('Tous', 'All'))),
-                  for (final option in options)
-                    DropdownMenuItem(
-                      value: option,
-                      child: Text(
-                        l.label(option),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: (v) => c.facet(key, v == 'all' ? null : v),
-              ),
-            ),
-          if (c.filtered)
-            TextButton(
-              onPressed: c.reset,
-              child: Text(t('Réinitialiser les filtres', 'Reset filters')),
-            ),
-        ]),
       ],
     );
   }

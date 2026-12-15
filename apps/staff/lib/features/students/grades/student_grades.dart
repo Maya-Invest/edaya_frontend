@@ -28,33 +28,27 @@ class StudentGrades extends LScopedView<StudentGradesController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          DeskGroup([
-            if (c.manage)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.grading, size: Desk.icon),
-                onPressed: () => c.open(),
-                label: Text(t('Évaluations de la classe', 'Class assessments')),
-              )
-            else
-              Text(
-                t(
-                  'Saisie depuis les évaluations de la classe.',
-                  'Marks are entered through class assessments.',
-                ),
+          DeskCollectionToolbar(
+            primary: c.manage
+                ? FilledButton.icon(
+                    icon: const Icon(Icons.grading, size: Desk.icon),
+                    onPressed: () => c.open(),
+                    label: Text(
+                      t('Évaluations de la classe', 'Class assessments'),
+                    ),
+                  )
+                : null,
+            summary: c.groups.isEmpty
+                ? null
+                : "${t('Moyenne', 'Average')} · ${_points(page['average'], 20)} · ${t("${page['graded']} notées · ${page['total'] - page['graded']} en attente", "${page['graded']} graded · ${page['total'] - page['graded']} pending")}",
+          ),
+          if (!c.manage)
+            Text(
+              t(
+                'Saisie depuis les évaluations de la classe.',
+                'Marks are entered through class assessments.',
               ),
-            if (c.groups.isNotEmpty) ...[
-              Text(
-                '${t('Moyenne', 'Average')} · ${_points(page['average'], 20)}',
-                style: context.type.titleMedium,
-              ),
-              Text(
-                t(
-                  "${page['graded']} notées · ${page['total'] - page['graded']} en attente",
-                  "${page['graded']} graded · ${page['total'] - page['graded']} pending",
-                ),
-              ),
-            ],
-          ]),
+            ),
           if (c.groups.isEmpty)
             DeskEmpty(t('Aucune évaluation', 'No assessments')),
           for (final row in c.groups)

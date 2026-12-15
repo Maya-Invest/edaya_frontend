@@ -166,10 +166,10 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
             ),
           )
         else if (access != null) ...[
-          _section(
-            context,
-            t('Moyens de connexion', 'Sign-in methods'),
-            OutlinedButton.icon(
+          DeskCollectionToolbar(
+            heading: t('Moyens de connexion', 'Sign-in methods'),
+            summary: context.labels.resultCount(access.methods.length),
+            primary: OutlinedButton.icon(
               icon: const Icon(Icons.add, size: Desk.icon),
               onPressed: busy ? null : c.link,
               label: Text(t('Ajouter un moyen', 'Add method')),

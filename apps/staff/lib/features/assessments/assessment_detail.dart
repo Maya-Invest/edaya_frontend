@@ -22,7 +22,7 @@ class _Detail extends LScopedView<AssessmentDetailController> {
     if (c.editing) return _Editor(c.mode!);
     final row = item.row;
     return SingleChildScrollView(
-      key: ValueKey((c.tab, c.mode, c.page.target, c.page.panel)),
+      key: ValueKey(item.id),
       child: DeskPage(
         reading: true,
         title: row['title'],
@@ -70,24 +70,26 @@ class _Detail extends LScopedView<AssessmentDetailController> {
             ] else ...[
               if (c.mode == null || c.mode == 'account-profile') ...[
                 if (c.page.data!.locked) Text(l.assessment('locked')),
-                DeskGroup([
-                  if (c.entry)
-                    FilledButton(
-                      onPressed: () => c.action('grade-entry'),
-                      child: Text(l.assessment('grade-entry')),
-                    ),
-                  if (c.manage)
-                    for (final key in [
-                      'edit',
-                      if (row['completedAt'] == null) 'complete',
-                      'delete',
-                    ])
-                      OutlinedButton(
-                        onPressed: () => c.action(key),
-                        child: Text(l.assessment(key)),
+                if (c.tab != 'grading')
+                  DeskGroup([
+                    if (c.entry)
+                      FilledButton(
+                        onPressed: () => c.action('grade-entry'),
+                        child: Text(l.assessment('grade-entry')),
                       ),
-                ]),
+                    if (c.manage)
+                      for (final key in [
+                        'edit',
+                        if (row['completedAt'] == null) 'complete',
+                        'delete',
+                      ])
+                        OutlinedButton(
+                          onPressed: () => c.action(key),
+                          child: Text(l.assessment(key)),
+                        ),
+                  ]),
                 DeskTabs(
+                  key: const ValueKey('assessment-tabs'),
                   selected: c.tab,
                   values: {
                     'details': l.assessment('details'),

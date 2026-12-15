@@ -63,65 +63,79 @@ class SchoolAdministrationPage
     if (!c.canLoad) {
       return Center(child: Text(t('Accès refusé', 'Access denied')));
     }
-    return result(context, c, (data) {
-      if (c.editing case final target?) {
-        return AdminEditor(target, key: ValueKey(target));
-      }
-      return SingleChildScrollView(
-        key: PageStorageKey(('administration', c.tab)),
-        child: DeskPage(
-          title: t('Administration de l’école', 'School administration'),
-          reading: true,
-          refresh: c.tab == 'support'
-              ? null
-              : IconButton(
-                  onPressed: c.refresh,
-                  tooltip: t('Actualiser', 'Refresh'),
-                  icon: const Icon(Icons.refresh, size: Desk.icon),
+    if (c.editing case final target?) {
+      return AdminEditor(target, key: ValueKey(target));
+    }
+    return SingleChildScrollView(
+      key: const PageStorageKey('administration'),
+      child: DeskPage(
+        reading: true,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Desk.group,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: DeskTabs(
+                    values: {
+                      'preferences': t('Préférences', 'Preferences'),
+                      if (c.showOwnershipTab)
+                        'ownership': t('Propriété', 'Ownership'),
+                      'support': t('Assistance', 'Support'),
+                    },
+                    selected: c.tab,
+                    onSelected: c.select,
+                  ),
                 ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.group,
-            children: [
-              DeskTabs(
-                values: {
-                  'preferences': t('Préférences', 'Preferences'),
-                  if (data.owner) 'ownership': t('Propriété', 'Ownership'),
-                  'support': t('Assistance', 'Support'),
-                },
-                selected: c.tab,
-                onSelected: c.select,
+                if (c.tab == 'preferences' && c.data != null)
+                  IconButton(
+                    onPressed: c.refresh,
+                    tooltip: t('Actualiser', 'Refresh'),
+                    icon: const Icon(Icons.refresh, size: Desk.icon),
+                  ),
+              ],
+            ),
+            result(
+              context,
+              c,
+              (data) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Desk.group,
+                children: [
+                  if (c.saved)
+                    Text(
+                      t('Modification enregistrée.', 'Change saved.'),
+                      style: context.type.labelLarge,
+                    ),
+                  if (c.tab == 'support')
+                    SchoolSupport(c.work)
+                  else if (!data.active)
+                    Text(
+                      t(
+                        'Accès suspendu. Vous pouvez contacter l’assistance.',
+                        'Access suspended. Support is available.',
+                      ),
+                    )
+                  else if (c.tab == 'ownership' && !data.owner)
+                    Text(
+                      t(
+                        'Accès réservé au propriétaire.',
+                        'Only the owner can view ownership transfers.',
+                      ),
+                    )
+                  else if (c.tab == 'ownership')
+                    const _Ownership()
+                  else
+                    const _Preferences(),
+                ],
               ),
-              if (c.saved)
-                Text(
-                  t('Modification enregistrée.', 'Change saved.'),
-                  style: context.type.labelLarge,
-                ),
-              if (c.tab == 'support')
-                SchoolSupport(c.work)
-              else if (!data.active)
-                Text(
-                  t(
-                    'Accès suspendu. Vous pouvez contacter l’assistance.',
-                    'Access suspended. Support is available.',
-                  ),
-                )
-              else if (c.tab == 'ownership' && !data.owner)
-                Text(
-                  t(
-                    'Accès réservé au propriétaire.',
-                    'Only the owner can view ownership transfers.',
-                  ),
-                )
-              else if (c.tab == 'ownership')
-                const _Ownership()
-              else
-                const _Preferences(),
-            ],
-          ),
+            ),
+          ],
         ),
-      );
-    });
+      ),
+    );
   }
 }
 
@@ -240,14 +254,19 @@ class _Ownership extends LView<SchoolAdministrationController> {
       spacing: Desk.inset,
       children: [
         Text(l.transferWarning),
-        DeskGroup([
-          FilledButton(
+        DeskCollectionToolbar(
+          summary: l.resultCount(c.data!.transfers.length),
+          primary: FilledButton(
             onPressed: () => c.edit(AdminAction.transfer),
             child: Text(
               t('Inviter un nouveau propriétaire', 'Invite a new owner'),
             ),
           ),
-        ]),
+          menu: DeskCollectionMenu(
+            label: t('Actions du tableau', 'Table actions'),
+            commands: {t('Actualiser', 'Refresh'): c.refresh},
+          ),
+        ),
         for (final row in c.data!.transfers) ...[
           const Divider(height: 1),
           Text(row['email'], style: context.type.titleMedium),

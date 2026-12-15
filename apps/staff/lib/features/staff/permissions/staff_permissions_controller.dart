@@ -73,7 +73,7 @@ class StaffPermissionsController extends ReadController<AccessSnapshot> {
   void saved() {
     if (!canLoad) return;
     if (mode != null) action(null);
-    unawaited(person.page.refresh());
+    unawaited(person.page.invalidate());
     if (id == work.member.actor) {
       unawaited(session.restore());
     } else {

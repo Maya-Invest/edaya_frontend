@@ -4,9 +4,9 @@ import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/class_timetable/class_timetable_controller.dart';
 import 'package:edaya_staff/features/teachers/teacher_assignments_controller.dart';
 import 'package:edaya_staff/features/teachers/teacher_timetable_controller.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 
 import 'class_timetable_test.dart' show ScheduleFixture, editor;
 import 'teachers_test.dart' show teacher;
@@ -77,7 +77,7 @@ void main() {
       };
       await f.open(t, '/school/teachers/w/assignments?modal=form');
       final assignment = t
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<AssignmentEditorController>();
       final router = assignment.profile.formRouter;

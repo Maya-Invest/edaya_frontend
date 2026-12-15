@@ -16,10 +16,12 @@ DEMO = Path('testing/backend/fixtures/demo.json')
 CLOUDFLARE = Path('tooling/cloudflare')
 SUITES = {
     'admission': (14984, ['admission']),
+    'calendars': (14980, ['calendars']),
     'routes': (14980, ['routes']),
     'lists': (14983, ['lists']),
     'changes': (14980, ['changes']),
     'families': (14982, ['communications']),
+    'menu': (14980, ['menu']),
     'workspace': (14980, ['workspace', 'school', 'support']),
     'pupils': (14980, ['pupils']),
     'recovery': (14980, ['recovery']),

@@ -120,21 +120,20 @@ class GuardianProfilePage extends LScopedView<GuardianProfileController> {
                   facts(row, [...notificationFields, 'hasAccess']),
                   AccountInvitations(kind: 'guardian', person: row),
                   const Divider(),
-                  DeskGroup([
-                    Text(
-                      t('Élèves liés', 'Linked students'),
-                      style: context.type.titleMedium,
-                    ),
-                    if (c.canLink)
-                      OutlinedButton.icon(
-                        onPressed: () => c.openAction(
-                          'guardian-relationship',
-                          student: 'new',
-                        ),
-                        icon: const Icon(Icons.add),
-                        label: Text(t('Lier un élève', 'Link student')),
-                      ),
-                  ]),
+                  DeskCollectionToolbar(
+                    heading: t('Élèves liés', 'Linked students'),
+                    summary: context.labels.resultCount(c.links.length),
+                    primary: c.canLink
+                        ? OutlinedButton.icon(
+                            onPressed: () => c.openAction(
+                              'guardian-relationship',
+                              student: 'new',
+                            ),
+                            icon: const Icon(Icons.add),
+                            label: Text(t('Lier un élève', 'Link student')),
+                          )
+                        : null,
+                  ),
                   if (c.links.isEmpty)
                     Text(t('Aucun élève lié.', 'No linked students.')),
                   for (final link in c.links) ...[

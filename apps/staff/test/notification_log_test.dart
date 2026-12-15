@@ -224,8 +224,23 @@ void main() {
       c.open(_id);
       await tester.pumpAndSettle();
       expect(h.inspections, [_id]);
+      final appTitle = tester.widget<Text>(
+        find.byKey(const ValueKey('staff-page-title')),
+      );
+      expect(
+        appTitle.data,
+        anyOf('Notification history', 'Historique des notifications'),
+      );
       expect(find.text('Same body'), findsOneWidget);
       expect(find.text('s•••@example.test'), findsOneWidget);
+      final header = find.textContaining(RegExp(r'^(Attempts|Tentatives)$'));
+      await tester.ensureVisible(header);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(find.text('first-message'), findsNothing);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(h.inspections, [_id]);
       expect(find.text('first-message'), findsOneWidget);
       c.open(null);
       await tester.pumpAndSettle();

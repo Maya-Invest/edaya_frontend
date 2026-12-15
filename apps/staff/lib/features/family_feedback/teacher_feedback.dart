@@ -26,6 +26,9 @@ class TeacherFeedback extends LScopedView<TeacherFeedbackController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
+          DeskCollectionToolbar(
+            summary: context.labels.resultCount(items.length),
+          ),
           if (items.isEmpty)
             Text(
               context.t(

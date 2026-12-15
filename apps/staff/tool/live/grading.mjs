@@ -137,7 +137,7 @@ try {
   assert.equal((await reports()).length, 0)
   async function homework() {
     await goto(lab + '/homework?kind=other')
-    await button('Export CSV').waitFor()
+    await button('Table actions').waitFor()
     assert.equal(page.url(), origin + base)
     await goto(base + '?periodId=' + t2 + '&modal=create')
     await click('Type Quiz')
@@ -167,7 +167,8 @@ try {
     )
     await goto(base + '?kind=homework&periodId=' + t2)
     await visible(/Updated homework/)
-    const csv = await download('Export CSV')
+    await click('Table actions')
+    const csv = await download(button('Export CSV'))
     assert.equal(csv.name, 'evaluations.csv')
     assert.match(csv.bytes.toString(), /Updated homework/)
     await goto('/school/teachers/ci-t1/evaluations?periodId=' + t2)
@@ -175,8 +176,13 @@ try {
     await click(page.getByRole('button', { name: /Updated homework/ }).first())
     await button('Edit').waitFor()
     assert.equal(new URL(page.url()).pathname, base + '/' + hw.id + '/details')
+    const tab = await button('Grading').elementHandle()
     await click('Grading')
     await visible(/Submissions/)
+    assert.ok(
+      await tab.evaluate((node, active) => node === active, await button('Grading').elementHandle()),
+      'The clicked grading tab must remain mounted',
+    )
     await click('Details')
     await click('Delete')
     await command('remove-assessment', () => click('Delete'))
@@ -219,7 +225,8 @@ try {
     )
     await click('Submit marks')
     await command('submit-assessment-marks', () => click('Submit marks'))
-    await visible(/Submitted 2\/2/)
+    await page.getByRole('heading', { name: 'Submitted', exact: true }).waitFor()
+    await visible(/2\/2/)
     const submitted = await review(assessment.id)
     assert.equal(submitted.assessment.marksStatus, 'submitted')
     return assessment.id
@@ -356,6 +363,7 @@ try {
     const issued = await confirm('Request PDF')
     assert.notEqual(issued.status, 'failed')
     await goto(classReports)
+    await click('Table actions')
     const batch = await confirm('Export published reports')
     assert.equal(batch.items.length, 1)
     assert.equal(batch.items[0].sourceId, card.id)

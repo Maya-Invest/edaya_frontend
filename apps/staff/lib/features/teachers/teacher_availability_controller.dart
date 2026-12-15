@@ -83,7 +83,7 @@ class TeacherAvailabilityController extends ReadController<List<Json>> {
         'isActive': rule['isActive'] == false,
       });
       if (!manage) return;
-      unawaited(profile.page.refresh());
+      unawaited(profile.page.invalidate());
       await refresh();
     } catch (_) {
       if (current) _failed.value = true;

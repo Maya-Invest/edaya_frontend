@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 /// Logical pixels. The shared identity owns the primitives. These roles own
 /// the more compact web composition. Text scaling never scales the gutters.
 abstract final class Desk {
-  static const version = '1.2.0';
+  static const version = '1.3.0';
   static const micro = EdayaTokens.spaceXs;
   static const related = EdayaTokens.spaceSm;
   static const inset = EdayaTokens.spaceMd;
@@ -17,6 +17,7 @@ abstract final class Desk {
   static const dialogRadius = 12.0;
   static const actionFace = 36.0;
   static const target = 48.0;
+  static const controlHeight = 40.0;
   static const field = 44.0;
   static const icon = 18.0;
   static const tableHead = 40.0;

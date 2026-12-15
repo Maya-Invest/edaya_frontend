@@ -72,6 +72,8 @@ class CampaignDetailController extends ReadController<Json> {
     for (final key in _stages.keys)
       if (_stages[key]!.contains(data?['status']) && authorized(key)) key,
   ];
+  String? get primaryAction =>
+      actions.where(const {'open', 'publish', 'close'}.contains).firstOrNull;
   String? blocker(String key) => !active || data == null || !authorized(key)
       ? 'denied'
       : campaignBlocker(data!, key, DateTime.now());

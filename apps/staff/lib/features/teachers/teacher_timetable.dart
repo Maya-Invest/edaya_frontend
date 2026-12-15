@@ -35,8 +35,8 @@ class TeacherTimetable extends LScopedView<TeacherTimetableController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          DeskGroup([
-            OutlinedButton.icon(
+          DeskCollectionToolbar(
+            filter: OutlinedButton.icon(
               onPressed: () async {
                 c.go(
                   await showDatePicker(
@@ -50,26 +50,29 @@ class TeacherTimetable extends LScopedView<TeacherTimetableController> {
               icon: const Icon(Icons.calendar_month_outlined),
               label: Text(display(c.date)),
             ),
-            if (c.inYear)
-              TextButton(
-                onPressed: () => c.go(c.today),
-                child: Text(t('Aujourd’hui', 'Today')),
-              )
-            else
-              Text(
-                t(
-                  'Aujourd’hui est hors de cette année scolaire.',
-                  'Today falls outside this school year.',
-                ),
+            summary: context.labels.resultCount(
+              c.days.fold<int>(0, (n, day) => n + (agenda[day]?.length ?? 0)),
+            ),
+            menu: DeskCollectionMenu(
+              label: t('Actions du tableau', 'Table actions'),
+              commands: {
+                if (c.inYear) t('Aujourd’hui', 'Today'): () => c.go(c.today),
+                if (c.earlier case final previous?)
+                  t(
+                    'Jour précédent avec séances',
+                    'Previous teaching day',
+                  ): () =>
+                      c.go(SchoolDates.parse(previous)),
+              },
+            ),
+          ),
+          if (!c.inYear)
+            Text(
+              t(
+                'Aujourd’hui est hors de cette année scolaire.',
+                'Today falls outside this school year.',
               ),
-            if (c.earlier case final previous?)
-              TextButton(
-                onPressed: () => c.go(SchoolDates.parse(previous)),
-                child: Text(
-                  t('Jour précédent avec séances', 'Previous teaching day'),
-                ),
-              ),
-          ]),
+            ),
           if (agenda.isEmpty)
             Text(
               t(

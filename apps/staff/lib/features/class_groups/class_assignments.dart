@@ -179,14 +179,16 @@ class ClassAssignments extends LScopedView<ClassAssignmentsController> {
                   child: Text(t('Fermer', 'Close')),
                 ),
               ]),
-            if (c.manage)
-              DeskGroup([
-                FilledButton.icon(
-                  onPressed: c.open,
-                  icon: const Icon(Icons.add),
-                  label: Text(t('Affecter un membre', 'Assign staff')),
-                ),
-              ]),
+            DeskCollectionToolbar(
+              summary: context.labels.resultCount(data.records.length),
+              primary: c.manage
+                  ? FilledButton.icon(
+                      onPressed: c.open,
+                      icon: const Icon(Icons.add),
+                      label: Text(t('Affecter un membre', 'Assign staff')),
+                    )
+                  : null,
+            ),
             if (data.records.isEmpty)
               Text(
                 t(

@@ -294,8 +294,11 @@ class AssessmentEditorController extends LevitController {
       if (!active) return;
       _dirty.value = 0;
       _saving.value = false;
+      // Opening a new ID loads the missing item through the book's route
+      // worker. An edit keeps the same ID and needs an explicit refresh.
+      final refresh = !creating && group == page.group;
       page.open(record: id, classId: group);
-      if (group == page.group) unawaited(page.refresh());
+      if (refresh) unawaited(page.refresh());
     } catch (e) {
       if (active) {
         _error.value = e is ApiError && e.status == 403 ? 'denied' : 'save';

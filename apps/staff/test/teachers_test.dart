@@ -14,6 +14,7 @@ import 'package:edaya_staff/features/teachers/teacher_annual_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 import 'staff_test.dart' show Fixture;
 
 const path = '/school/teachers';
@@ -204,7 +205,7 @@ void main() {
       final f = TeacherFixture(access: true);
       await f.open(tester, '$path?modal=create');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<TeacherEditorController>();
       await c.submit('en');
@@ -253,7 +254,7 @@ void main() {
       final f = TeacherFixture(access: true);
       await f.open(tester, '$path/w/profile?modal=edit-profile');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<TeacherEditorController>();
       c.fields['sourceFullName']!.text = 'M. Aka ';
@@ -388,7 +389,7 @@ void main() {
       final f = TeacherFixture(access: true);
       await f.open(tester, '$path/w/availability?modal=add-unavailability');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<RuleEditorController>();
       expect(c.payload('en'), containsPair('dayOfWeek', 'monday'));
@@ -460,7 +461,7 @@ void main() {
       };
       await f.open(tester, '$path/w/assignments?modal=form');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<AssignmentEditorController>();
       expect(c.payloads('en'), isEmpty);
@@ -508,7 +509,7 @@ void main() {
       ];
       await f.open(tester, '$path/w/assignments?modal=form&modalTarget=other');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<AssignmentEditorController>();
       expect(c.group, 'g');
@@ -530,7 +531,7 @@ void main() {
     ];
     await f.open(tester, '$path/w/assignments?modal=form');
     final c = tester
-        .element(find.byType(TextField).first)
+        .element(featureFields.first)
         .levit
         .find<AssignmentEditorController>();
     c.select('g');
@@ -628,6 +629,7 @@ void main() {
         'class': 'g',
         'q': 'Maya',
       });
+      expect(find.text('Maya Aka'), findsOneWidget);
       expect(c.results['w']!.single['id'], 'other');
       expect(c.editor, false);
       expect(f.commands, isEmpty);
@@ -645,7 +647,7 @@ void main() {
         ..extraGrants.add('SCHOOL_STRUCTURE_READ');
       await f.open(tester, '$hubPath?modal=create', width: 320);
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<AssignmentEditorController>();
       c.select('g');

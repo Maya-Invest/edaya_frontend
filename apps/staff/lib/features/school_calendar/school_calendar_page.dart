@@ -1,9 +1,11 @@
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
+import 'package:edaya_staff/common/models/school_dates.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'school_calendar_controller.dart';
 import 'calendar_editor_controller.dart';
@@ -37,27 +39,7 @@ class SchoolCalendarPage extends LScopedView<SchoolCalendarController> {
     return SingleChildScrollView(
       key: ValueKey((c.action, c.target?.id)),
       child: DeskPage(
-        title: title,
-        primary: c.action != null || c.work.yearId == null
-            ? null
-            : DeskGroup([
-                if (c.manage)
-                  FilledButton.icon(
-                    onPressed: () => c.open('create'),
-                    icon: const Icon(Icons.add, size: Desk.icon),
-                    label: Text(t('Nouvel événement', 'New event')),
-                  ),
-                IconButton(
-                  tooltip: t(
-                    'Exporter les résultats CSV',
-                    'Export results as CSV',
-                  ),
-                  onPressed: c.filtered.isEmpty
-                      ? null
-                      : () => c.export(t('Toute l’école', 'Whole school')),
-                  icon: const Icon(Icons.file_download_outlined),
-                ),
-              ]),
+        title: c.action == null ? null : title,
         body: result(context, c, (data) {
           if (c.work.yearId == null) {
             return DeskEmpty(
@@ -93,41 +75,106 @@ class SchoolCalendarPage extends LScopedView<SchoolCalendarController> {
             );
           }
           if (c.action != null) return const _Editor();
+          final count = c.filtered.length;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.inset,
+            spacing: Desk.section,
             children: [
-              DeskGroup([
-                SizedBox(
-                  width: 300,
-                  child: TextField(
-                    controller: c.search,
-                    onChanged: c.typeSearch,
-                    onSubmitted: c.searchNow,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
-                      labelText: t('Titre ou notes', 'Title or notes'),
-                    ),
-                  ),
+              DeskCollectionToolbar(
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Titre ou notes', 'Title or notes'),
+                  onChanged: c.typeSearch,
+                  submit: c.searchNow,
                 ),
-                for (final type in ['all', ...calendarKinds.keys])
-                  ChoiceChip(
-                    selected: c.type == type,
-                    label: Text(context.labels.kind(type)),
-                    onSelected: (_) => c.filter(type),
-                  ),
-              ]),
-              if (c.filtered.isEmpty)
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: c.type == 'all' ? null : () => c.filter('all'),
+                filter: DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.type == 'all' ? 0 : 1,
+                  children: [
+                    for (final type in ['all', ...calendarKinds.keys])
+                      MenuItemButton(
+                        onPressed: () => c.filter(type),
+                        leadingIcon: Icon(c.type == type ? Icons.check : null),
+                        child: Text(context.labels.kind(type)),
+                      ),
+                  ],
+                ),
+                summary: count == 1
+                    ? t('1 événement', '1 event')
+                    : t('$count événements', '$count events'),
+                primary: c.manage
+                    ? FilledButton.icon(
+                        onPressed: () => c.open('create'),
+                        icon: const Icon(Icons.add),
+                        label: Text(t('Nouvel événement', 'New event')),
+                      )
+                    : null,
+                menu: DeskCollectionMenu(
+                  label: t('Actions du tableau', 'Table actions'),
+                  commands: {
+                    t(
+                      'Exporter les résultats CSV',
+                      'Export results as CSV',
+                    ): count == 0
+                        ? null
+                        : () => c.export(t('Toute l’école', 'Whole school')),
+                  },
+                ),
+              ),
+              if (count == 0)
                 DeskEmpty(
                   t('Aucun événement correspondant', 'No matching events'),
+                  icon: Icons.calendar_month_outlined,
                 ),
-              for (final e in c.months(context.labels.language).entries) ...[
-                Text(e.key, style: context.type.titleMedium),
-                for (final row in e.value) ...[
-                  const Divider(height: 1),
-                  _Event(row),
-                ],
-              ],
+              for (final month in c.months(context.labels.language).entries)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Desk.inset,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Divider(),
+                        Container(
+                          color: context.colors.surface,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Desk.inset,
+                          ),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              month.key,
+                              textAlign: TextAlign.center,
+                              style: context.type.titleLarge?.copyWith(
+                                fontSize: context.type.titleMedium?.fontSize,
+                                color: context.colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    for (final row in month.value)
+                      DecoratedBox(
+                        key: ValueKey(row.id),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(Desk.panelRadius),
+                          boxShadow: [
+                            BoxShadow(
+                              color: context.colors.shadow.withValues(
+                                alpha: .04,
+                              ),
+                              blurRadius: Desk.related,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: DeskPanel(children: [_Event(row)]),
+                      ),
+                  ],
+                ),
             ],
           );
         }),
@@ -143,49 +190,164 @@ class _Event extends LView<SchoolCalendarController> {
   @override
   Widget buildView(BuildContext context, SchoolCalendarController controller) {
     final t = context.t;
-    return Row(
+    final span = row.date != row.end;
+    final location = (row.primary['location'] as String?)?.trim() ?? '';
+    final scope = row.scope(
+      controller.classes,
+      t('Toute l’école', 'Whole school'),
+    );
+    final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Desk.micro,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.related,
-            children: [
-              Text(row.title, style: context.type.titleSmall),
-              Text(
-                [
-                  row.range(context.labels.language),
-                  if (row.hours.isNotEmpty) row.hours,
-                  ?row.primary['location'],
-                ].join(' · '),
-              ),
-              Text(
-                [
-                  context.labels.kind(row.type),
-                  row.scope(
-                    controller.classes,
-                    t('Toute l’école', 'Whole school'),
-                  ),
-                  if (row.blocks) t('Sans cours', 'No classes'),
-                ].join(' · '),
-                style: context.type.bodySmall,
-              ),
-              if (row.description.isNotEmpty) Text(row.description),
-            ],
+        DeskGroup([
+          _kind(context),
+          Text(
+            [scope, if (row.blocks) t('Sans cours', 'No classes')].join(' · '),
+            style: context.type.bodySmall,
+          ),
+        ]),
+        Text(
+          row.title,
+          style: context.type.titleLarge?.copyWith(
+            fontSize: context.type.titleMedium?.fontSize,
           ),
         ),
-        if (!review && controller.manage)
-          PopupMenuButton<String>(
+        if (row.hours.isNotEmpty || location.isNotEmpty)
+          DeskGroup([
+            if (row.hours.isNotEmpty) _fact(context, Icons.schedule, row.hours),
+            if (location.isNotEmpty)
+              _fact(context, Icons.place_outlined, location),
+          ]),
+        if (row.description.isNotEmpty)
+          Text(row.description, style: context.type.bodySmall),
+      ],
+    );
+    final menu = review || !controller.manage
+        ? null
+        : PopupMenuButton<String>(
             tooltip: t('Actions pour ${row.title}', 'Actions for ${row.title}'),
+            icon: const Icon(Icons.more_horiz),
             onSelected: (value) => controller.open(value, row),
             itemBuilder: (_) => [
               PopupMenuItem(value: 'edit', child: Text(t('Modifier', 'Edit'))),
               PopupMenuItem(
                 value: 'delete',
-                child: Text(t('Supprimer', 'Delete')),
+                child: Text(
+                  t('Supprimer', 'Delete'),
+                  style: TextStyle(color: context.colors.error),
+                ),
               ),
             ],
+          );
+    final start = _date(context, row.date, span ? t('Début', 'Start') : null);
+    final end = span ? _date(context, row.end, t('Fin', 'End')) : null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth < Desk.phone ||
+            MediaQuery.textScalerOf(context).scale(14) > 16) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Desk.inset,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: DeskGroup([start, ?end])),
+                  ?menu,
+                ],
+              ),
+              details,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Desk.group,
+          children: [
+            start,
+            Expanded(child: details),
+            ?end,
+            ?menu,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _date(BuildContext context, String value, String? caption) {
+    final day = SchoolDates.parse(value)!;
+    final language = context.labels.language;
+    final month = review || row.date.substring(0, 4) != row.end.substring(0, 4)
+        ? DateFormat.yMMM(language)
+        : DateFormat.MMM(language);
+    return Semantics(
+      excludeSemantics: true,
+      label: [
+        ?caption,
+        MaterialLocalizations.of(context).formatFullDate(day),
+      ].join(', '),
+      child: Container(
+        width: Desk.dayColumn,
+        padding: const EdgeInsets.symmetric(vertical: Desk.related),
+        decoration: BoxDecoration(
+          color: context.colors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(Desk.panelRadius),
+        ),
+        child: Column(
+          children: [
+            if (caption != null)
+              Text(caption.toUpperCase(), style: context.type.bodySmall),
+            Text('${day.day}', style: context.type.headlineLarge),
+            Text(
+              month.format(day).toUpperCase(),
+              textAlign: TextAlign.center,
+              style: context.type.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _kind(BuildContext context) {
+    final c = context.colors;
+    final (icon, tone) = switch (row.type) {
+      'holiday' => (Icons.outlined_flag, c.tone(DeskTone.danger)),
+      'vacation' => (Icons.beach_access_outlined, c.tone(DeskTone.info)),
+      'closure' => (Icons.error_outline, c.tone(DeskTone.warning)),
+      _ => (
+        Icons.celebration_outlined,
+        (ink: c.primary, fill: c.selectionFill),
+      ),
+    };
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: const StadiumBorder(),
+        color: tone.fill,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Desk.related,
+          vertical: Desk.micro,
+        ),
+        child: _fact(context, icon, context.labels.kind(row.type), tone.ink),
+      ),
+    );
+  }
+
+  Widget _fact(BuildContext context, IconData icon, String text, [Color? ink]) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: Desk.micro,
+      children: [
+        Icon(icon, size: 14, color: ink ?? context.colors.onSurfaceVariant),
+        Flexible(
+          child: Text(
+            text,
+            style: context.type.bodySmall?.copyWith(color: ink),
           ),
+        ),
       ],
     );
   }

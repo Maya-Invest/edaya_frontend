@@ -23,14 +23,38 @@ class AppShellController extends LevitController with LevitTimeMixin {
     isSensitive: true,
   );
   StaffRoute get route => _route.value;
+
+  // Only inputs that select the mounted page belong at this boundary.
+  // Feature controllers observe their own record, tab and query.
+  late final screen = lxComputed(
+    () {
+      final r = route;
+      return (
+        milestone: r.milestone?.id,
+        denied: r.denied,
+        allowed: r.allowed,
+        destination: r.destination,
+        collection: r.collection,
+        classId: r.classId,
+        reportId: r.milestone?.id == 'R012' ? r.id : null,
+      );
+    },
+    eager: true,
+    isSensitive: true,
+  );
   bool get current => !isClosed && session.work == work;
   ShellDataController? get _data => scope?.findOrNull<ShellDataController>();
-  String? get selectedClass {
-    final classes = _data?.classNames;
-    if (classes == null || classes.isEmpty) return null;
-    final id = route.classId;
-    return classes.containsKey(id) ? id : classes.keys.first;
-  }
+  String? get selectedClass => _selectedClass.value;
+  late final _selectedClass = lxComputed(
+    () {
+      final classes = _data?.classNames;
+      if (classes == null || classes.isEmpty) return null;
+      final id = route.classId;
+      return classes.containsKey(id) ? id : classes.keys.first;
+    },
+    eager: true,
+    isSensitive: true,
+  );
 
   bool _daily(String? id) =>
       _data?.classes.any(
@@ -53,11 +77,16 @@ class AppShellController extends LevitController with LevitTimeMixin {
     if (target != null) router.open(target.uri(classId: id));
   }
 
-  WorkspaceLink? get activeLink => route.from == null
-      ? route.milestone?.link
-      : route.classId == null
-      ? WorkspaceLink.students
-      : WorkspaceLink.classStudents;
+  WorkspaceLink? get activeLink => _activeLink.value;
+  late final _activeLink = lxComputed(
+    () => route.from == null
+        ? route.milestone?.link
+        : route.classId == null
+        ? WorkspaceLink.students
+        : WorkspaceLink.classStudents,
+    eager: true,
+    isSensitive: true,
+  );
   bool get profileOpen =>
       route.uri.queryParameters['modal'] == 'account-profile';
   late final accountTrigger = own(FocusScopeNode(debugLabel: 'Account menu'));

@@ -287,11 +287,13 @@ void main() {
         grants: ['DISCIPLINE_VALIDATE', 'STAFF_READ'],
       );
       await f.mount(tester);
+      await tester.tap(find.byTooltip('Table actions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Switch list'));
       await tester.pumpAndSettle();
       expect(find.text('Sanctions and rewards'), findsOneWidget);
       expect(find.text('Placement statuses'), findsNothing);
-      expect(find.text('Staff roles'), findsOneWidget);
+      expect(find.text('Staff roles'), findsNothing);
       expect(find.text('Add'), findsNothing);
       await tester.tap(find.text('Sanctions and rewards'));
       await tester.pumpAndSettle();

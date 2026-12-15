@@ -102,37 +102,43 @@ class AttendanceRegister extends LScopedView<RegisterController> {
               ),
             );
           }
-          final draft = c.draft;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.inset,
             children: [
-              DeskGroup([
-                Text(
-                  t(
+              LWatch(() {
+                final draft = c.draft;
+                return DeskCollectionToolbar(
+                  summary: t(
                     '${draft.length} sur ${call.students.length} pointés',
                     '${draft.length} of ${call.students.length} marked',
                   ),
-                  style: context.type.titleMedium,
-                ),
-                if (c.canRecord && c.perLesson && !c.single && !c.bulk)
-                  OutlinedButton(
-                    onPressed: c.busy ? null : c.openBulk,
-                    child: Text(t('Faire l’appel', 'Take attendance')),
-                  ),
-                if (c.canRecord &&
-                    !c.complete &&
-                    !c.single &&
-                    (!c.perLesson || c.bulk))
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.done_all, size: Desk.icon),
-                    onPressed: c.busy ? null : c.present,
-                    label: Text(t('Autres présents', 'Mark remaining present')),
-                  ),
-              ]),
+                  primary: c.canRecord && c.perLesson && !c.single && !c.bulk
+                      ? OutlinedButton(
+                          onPressed: c.busy ? null : c.openBulk,
+                          child: Text(t('Faire l’appel', 'Take attendance')),
+                        )
+                      : c.canRecord &&
+                            !c.complete &&
+                            !c.single &&
+                            (!c.perLesson || c.bulk)
+                      ? OutlinedButton.icon(
+                          icon: const Icon(Icons.done_all, size: Desk.icon),
+                          onPressed: c.busy ? null : c.present,
+                          label: Text(
+                            t('Autres présents', 'Mark remaining present'),
+                          ),
+                        )
+                      : null,
+                );
+              }),
               if (c.busy) const LinearProgressIndicator(),
               for (final row in call.students)
-                _RegisterRow(row, draft[row['id']], call.official[row['id']]),
+                _RegisterRow(
+                  row,
+                  call.official[row['id']],
+                  key: ValueKey(row['id']),
+                ),
               if (c.canRecord && !c.single && (!c.perLesson || c.bulk))
                 DeskGroup([
                   const _Save(),
@@ -168,14 +174,14 @@ class _Save extends LView<RegisterController> {
 }
 
 class _RegisterRow extends LView<RegisterController> {
-  const _RegisterRow(this.student, this.status, this.record);
+  const _RegisterRow(this.student, this.record, {super.key});
   final Json student;
-  final String? status;
   final Json? record;
   @override
   Widget buildView(BuildContext context, RegisterController c) {
     final t = context.t, label = context.labels.mark;
     final String id = student['id'];
+    final status = c.statusFor(id);
     final String? markId = record?['id'];
     final show =
         c.creating ||

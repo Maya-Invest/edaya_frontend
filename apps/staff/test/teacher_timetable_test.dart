@@ -67,6 +67,13 @@ void main() {
       await t.pumpAndSettle();
       expect(c.earlier, '2026-12-15');
       expect(c.days, ['2026-12-16', '2026-12-17']);
+      final actions = find.byTooltip('Actions du tableau');
+      await t.ensureVisible(actions);
+      await t.tap(actions);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Jour précédent avec séances'));
+      await t.pumpAndSettle();
+      expect(c.date, '2026-12-15');
       final router = c.profile.formRouter;
       c.open(c.data!.values.first.single);
       await t.pumpAndSettle();

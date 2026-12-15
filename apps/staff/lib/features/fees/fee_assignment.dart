@@ -212,37 +212,44 @@ class _Chooser extends LView<FeeAssignmentController> {
           title: Text(t('Plusieurs élèves', 'Multiple students')),
           onChanged: c.locked ? null : (v) => c.setBatch(v == true),
         ),
-        if (c.batch)
-          Text(t('${c.count} sur 100 élèves', '${c.count} of 100 students')),
-        DeskGroup([
-          SizedBox(
-            width: Desk.search,
-            child: DeskSearchField(
-              field: c.search,
-              label: t('Rechercher un élève', 'Search students'),
-              onChanged: c.type,
-              submit: c.type,
-            ),
+        DeskCollectionToolbar(
+          search: DeskSearchField(
+            field: c.search,
+            label: t('Rechercher un élève', 'Search students'),
+            onChanged: c.type,
+            submit: c.type,
           ),
-          if (classes.isNotEmpty)
-            SizedBox(
-              width: Desk.facet,
-              child: DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: c.classId ?? '',
-                decoration: InputDecoration(labelText: t('Classe', 'Class')),
-                items: [
-                  DropdownMenuItem(value: '', child: Text(t('Toutes', 'All'))),
-                  for (final e in classes.entries)
-                    DropdownMenuItem(
-                      value: e.key,
-                      child: Text(e.value, overflow: TextOverflow.ellipsis),
+          summary: c.batch
+              ? t('${c.count} sur 100 élèves', '${c.count} of 100 students')
+              : context.labels.resultCount(matches.length),
+          filter: classes.isEmpty
+              ? null
+              : SizedBox(
+                  width: Desk.facet,
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    key: ValueKey(c.classId),
+                    initialValue: c.classId ?? '',
+                    decoration: InputDecoration(
+                      labelText: t('Classe', 'Class'),
                     ),
-                ],
-                onChanged: (v) => c.filterClass(v == '' ? null : v),
-              ),
-            ),
-        ]),
+                    items: [
+                      DropdownMenuItem(
+                        value: '',
+                        child: Text(t('Toutes', 'All')),
+                      ),
+                      for (final e in classes.entries)
+                        DropdownMenuItem(
+                          value: e.key,
+                          child: Text(e.value, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (v) => c.filterClass(v == '' ? null : v),
+                  ),
+                ),
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset: c.classId != null ? () => c.filterClass(null) : null,
+        ),
         if (c.hiddenSelection.isNotEmpty)
           DeskGroup([
             for (final s in c.hiddenSelection)

@@ -73,7 +73,7 @@ class GuardianProfileController extends ProfileController {
 
   void saved() {
     if (!active) return;
-    unawaited(directory.refresh());
+    unawaited(directory.invalidate());
     unawaited(refresh());
     dismiss();
   }

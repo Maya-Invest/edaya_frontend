@@ -32,43 +32,41 @@ class TeachingLogbook extends LScopedView<TeachingLogbookController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          DeskGroup([
-            SizedBox(
-              width: 220,
-              child: DropdownButton<String>(
-                isExpanded: true,
-                value: c.period?['id'] ?? '',
-                onChanged: c.busy ? null : c.select,
-                items: [
-                  DropdownMenuItem(
-                    value: '',
-                    child: Text(t('Toutes les périodes', 'All terms')),
+          DeskCollectionToolbar(
+            summary: context.labels.resultCount(c.entries.length),
+            filter: DeskFilterMenu(
+              label: t('Filtrer', 'Filter'),
+              active: c.period == null ? 0 : 1,
+              children: [
+                MenuItemButton(
+                  onPressed: c.busy ? null : () => c.select(''),
+                  child: Text(t('Toutes les périodes', 'All terms')),
+                ),
+                for (final p in c.periods)
+                  MenuItemButton(
+                    onPressed: c.busy ? null : () => c.select(p['id']),
+                    leadingIcon: Icon(p['id'] == c.period ? Icons.check : null),
+                    child: Text(p['name'] ?? p['label'] ?? ''),
                   ),
-                  for (final p in c.periods)
-                    DropdownMenuItem(
-                      value: p['id'],
-                      child: Text(
-                        p['name'] ?? p['label'] ?? '',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
+              ],
+            ),
+            resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+            reset: c.period != null && !c.busy ? () => c.select('') : null,
+            menu: DeskCollectionMenu(
+              label: t('Actions du tableau', 'Table actions'),
+              commands: {
+                t('Exporter le cahier', 'Export logbook'):
+                    c.period == null || c.busy ? null : () => c.export(lang),
+              },
+            ),
+          ),
+          if (c.period == null)
+            Text(
+              t(
+                'Choisissez une période pour exporter le PDF.',
+                'Choose a term to export a PDF.',
               ),
             ),
-            if (c.period != null)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.download_outlined),
-                onPressed: c.busy ? null : () => c.export(lang),
-                label: Text(t('Exporter le cahier', 'Export logbook')),
-              )
-            else
-              Text(
-                t(
-                  'Choisissez une période pour exporter le PDF.',
-                  'Choose a term to export a PDF.',
-                ),
-              ),
-          ]),
           if (c.busy) const LinearProgressIndicator(),
           if (c.status case final status?)
             Semantics(

@@ -144,37 +144,42 @@ class StaffPermissions extends LScopedView<StaffPermissionsController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          if (c.manage)
-            DeskGroup([
-              FilledButton.icon(
-                icon: const Icon(Icons.add),
-                onPressed: enabled ? () => c.action('add-permission') : null,
-                label: Text(t('Ajouter une autorisation', 'Add permission')),
-              ),
-              OutlinedButton(
-                onPressed: enabled ? () => c.action('apply-profile') : null,
-                child: Text(t('Appliquer un profil', 'Apply profile')),
-              ),
-            ]),
+          DeskCollectionToolbar(
+            primary: c.manage
+                ? FilledButton.icon(
+                    icon: const Icon(Icons.add),
+                    onPressed: enabled
+                        ? () => c.action('add-permission')
+                        : null,
+                    label: Text(
+                      t('Ajouter une autorisation', 'Add permission'),
+                    ),
+                  )
+                : null,
+            heading: t('Accès attribués', 'Assigned access'),
+            menu: c.manage
+                ? DeskCollectionMenu(
+                    label: t('Actions des autorisations', 'Permission actions'),
+                    commands: {
+                      t('Appliquer un profil', 'Apply profile'): enabled
+                          ? () => c.action('apply-profile')
+                          : null,
+                      t('Modifier les valeurs par défaut', 'Edit defaults'):
+                          enabled ? () => c.action('default-scopes') : null,
+                    },
+                  )
+                : null,
+          ),
           if (c.busy) const LinearProgressIndicator(),
           if (c.failed)
             Text(
               t('Ordre inchangé. Réessayez.', 'Order unchanged. Try again.'),
               style: TextStyle(color: context.colors.error),
             ),
-          DeskGroup([
-            Text(
-              t('Périmètres par défaut', 'Default scopes'),
-              style: context.type.titleMedium,
-            ),
-            if (c.manage)
-              TextButton(
-                onPressed: enabled ? () => c.action('default-scopes') : null,
-                child: Text(
-                  t('Modifier les valeurs par défaut', 'Edit defaults'),
-                ),
-              ),
-          ]),
+          Text(
+            t('Périmètres par défaut', 'Default scopes'),
+            style: context.type.titleMedium,
+          ),
           Text(
             data.defaults.isEmpty
                 ? t('Aucun périmètre par défaut.', 'No default scopes.')
@@ -182,9 +187,12 @@ class StaffPermissions extends LScopedView<StaffPermissionsController> {
           ),
           if (data.bindings.isNotEmpty) ...[
             const Divider(),
-            Text(
-              t('Profils par ordre de priorité', 'Profiles in priority order'),
-              style: context.type.titleMedium,
+            DeskCollectionToolbar(
+              heading: t(
+                'Profils par ordre de priorité',
+                'Profiles in priority order',
+              ),
+              summary: context.labels.resultCount(data.bindings.length),
             ),
             for (final (i, row) in data.bindings.indexed) profile(i, row),
           ],
@@ -197,12 +205,15 @@ class StaffPermissions extends LScopedView<StaffPermissionsController> {
               ),
             )
           else
-            DeskGroup([
-              heading(
-                'manual',
-                '${t('Autorisations individuelles', 'Individual permissions')} · ${data.manual.length}',
+            DeskCollectionToolbar(
+              heading: t(
+                'Autorisations individuelles',
+                'Individual permissions',
               ),
-            ]),
+              summary: context.labels.resultCount(data.manual.length),
+              expanded: c.expanded('manual'),
+              onToggle: () => c.toggle('manual'),
+            ),
           if (c.expanded('manual'))
             for (final row in data.manual) ...[
               summary(

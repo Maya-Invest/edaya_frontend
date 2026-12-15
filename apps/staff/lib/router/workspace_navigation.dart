@@ -12,7 +12,8 @@ enum WorkspaceModule {
   const WorkspaceModule(this._fr, this._en, this.icon);
   final String _fr, _en;
   final IconData icon;
-  String title(BuildContext context) => context.t(_fr, _en);
+  String label(StaffLabels labels) => labels.t(_fr, _en);
+  String title(BuildContext context) => label(context.labels);
 }
 
 /// Shared by expanded, rail and drawer navigation. Each list is any-of.
@@ -312,7 +313,8 @@ enum WorkspaceLink {
   final WorkspaceModule module;
   final IconData icon;
   final List<String> grants;
-  String title(BuildContext context) => context.t(_fr, _en);
+  String label(StaffLabels labels) => labels.t(_fr, _en);
+  String title(BuildContext context) => label(context.labels);
   WorkspaceRoute get route => WorkspaceNavigation._entries[id]!;
   bool allows(bool Function(String) can) => route.allows(can);
 

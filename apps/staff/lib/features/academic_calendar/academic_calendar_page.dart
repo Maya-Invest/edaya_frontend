@@ -45,17 +45,7 @@ class AcademicCalendarPage extends LScopedView<AcademicCalendarController> {
     return SingleChildScrollView(
       child: DeskPage(
         reading: true,
-        title: t('Calendrier académique', 'Academic calendar'),
-        primary: c.can(CalendarAction.create)
-            ? FilledButton.icon(
-                focusNode: c.createFocus,
-                icon: const Icon(Icons.add, size: Desk.icon),
-                label: Text(actionTitle(context, CalendarAction.create)),
-                onPressed: c.busy || failed
-                    ? null
-                    : () => c.open(CalendarAction.create),
-              )
-            : null,
+
         body: Column(
           spacing: Desk.inset,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,11 +65,6 @@ class AcademicCalendarPage extends LScopedView<AcademicCalendarController> {
                           )
                         : t('Aucune année scolaire.', 'No school years yet.'),
                   ),
-                  if (c.filtered)
-                    TextButton(
-                      onPressed: c.reset,
-                      child: Text(t('Effacer les filtres', 'Clear filters')),
-                    ),
                 ],
               ),
             for (final year in years) _Year(year, key: ValueKey(year.id)),
@@ -111,64 +96,42 @@ class _Filters extends LView<AcademicCalendarController> {
       submit: c.submitSearch,
       onChanged: c.searchChanged,
     );
-    final tools = DeskGroup([
-      MenuAnchor(
-        childFocusNode: c.filterFocus,
-        menuChildren: [
-          for (final value in AcademicCalendarController.statuses)
-            MenuItemButton(
-              autofocus: value == c.status,
-              onPressed: () => c.filter(value),
-              leadingIcon: Icon(
-                value == c.status ? Icons.check : null,
-                size: Desk.icon,
-              ),
-              child: Semantics(
-                selected: value == c.status,
-                child: Text(label(value)),
-              ),
-            ),
-        ],
-        builder: (_, menu, _) => TextButton(
-          focusNode: c.filterFocus,
-          onPressed: () => c.toggleMenu(menu),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Desk.related,
-            children: [
-              const Icon(Icons.filter_list, size: Desk.icon),
-              Text(
-                label(c.status),
-                semanticsLabel: t(
-                  'Filtrer par statut ${label(c.status)}',
-                  'Filter by status ${label(c.status)}',
-                ),
-              ),
-              const Icon(Icons.arrow_drop_down, size: Desk.icon),
-            ],
-          ),
-        ),
-      ),
-      IconButton(
-        tooltip: t('Exporter en CSV', 'Export CSV'),
-        onPressed: c.export,
-        icon: const Icon(Icons.file_download_outlined, size: Desk.icon),
-      ),
-    ]);
-    return LayoutBuilder(
-      builder: (context, box) =>
-          Desk.stackFilters(box.maxWidth, MediaQuery.textScalerOf(context))
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [search, tools],
+    return DeskCollectionToolbar(
+      resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+      reset: c.status != 'all' ? () => c.filter('all') : null,
+      primary: c.can(CalendarAction.create)
+          ? FilledButton.icon(
+              focusNode: c.createFocus,
+              icon: const Icon(Icons.add, size: Desk.icon),
+              label: Text(actionTitle(context, CalendarAction.create)),
+              onPressed: c.busy || c.retryNeeded
+                  ? null
+                  : () => c.open(CalendarAction.create),
             )
-          : Row(
-              spacing: Desk.inset,
-              children: [
-                Expanded(child: search),
-                tools,
-              ],
-            ),
+          : null,
+      search: search,
+
+      filter: DeskFilterMenu(
+        label: t('Filtrer', 'Filter'),
+        active: c.status == 'all' ? 0 : 1,
+        focusNode: c.filterFocus,
+        children: [
+          DeskFilterChoice(
+            label: t('Statut', 'Status'),
+            value: c.status,
+            values: {
+              for (final key in AcademicCalendarController.statuses)
+                key: label(key),
+            },
+            onChanged: c.filter,
+          ),
+        ],
+      ),
+      summary: context.labels.resultCount(c.years.length),
+      menu: DeskCollectionMenu(
+        label: t('Actions du tableau', 'Table actions'),
+        commands: {t('Exporter en CSV', 'Export CSV'): c.export},
+      ),
     );
   }
 }

@@ -65,45 +65,31 @@ class PermissionProfilesPage extends LScopedView<PermissionProfilesController> {
       MediaQuery.textScalerOf(context),
     );
     return DeskPage(
-      title: t('Profils d’accès', 'Permission profiles'),
-      primary: DeskGroup([
-        TextButton.icon(
-          onPressed: c.export,
-          icon: const Icon(Icons.file_download_outlined, size: Desk.icon),
-          label: Text(t('Exporter en CSV', 'Export CSV')),
-        ),
-        if (c.manage)
-          FilledButton.icon(
-            focusNode: c.createFocus,
-            onPressed: () => c.edit(ProfileAction.create),
-            icon: const Icon(Icons.add, size: Desk.icon),
-            label: Text(t('Ajouter un profil', 'Add profile')),
-          ),
-      ]),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.group,
         children: [
-          DeskGroup([
-            SizedBox(
-              width: Desk.search,
-              child: DeskSearchField(
-                field: c.field,
-                label: t('Rechercher', 'Search'),
-                submit: c.submit,
-                onChanged: c.search,
-              ),
+          DeskCollectionToolbar(
+            primary: c.manage
+                ? FilledButton.icon(
+                    focusNode: c.createFocus,
+                    onPressed: () => c.edit(ProfileAction.create),
+                    icon: const Icon(Icons.add, size: Desk.icon),
+                    label: Text(t('Ajouter un profil', 'Add profile')),
+                  )
+                : null,
+            search: DeskSearchField(
+              field: c.field,
+              label: t('Rechercher', 'Search'),
+              submit: c.submit,
+              onChanged: c.search,
             ),
-            if (c.query.isNotEmpty)
-              TextButton(
-                onPressed: () => c.submit(''),
-                child: Text(t('Effacer', 'Clear')),
-              ),
-            Text(
-              t('Profils · ${list.length}', 'Profiles · ${list.length}'),
-              style: context.type.bodySmall,
+            summary: context.labels.resultCount(list.length),
+            menu: DeskCollectionMenu(
+              commands: {t('Exporter en CSV', 'Export CSV'): c.export},
+              label: t('Actions du tableau', 'Table actions'),
             ),
-          ]),
+          ),
           if (c.notice case final notice?) _notice(context, notice),
           if (list.isEmpty)
             Padding(
@@ -225,17 +211,6 @@ class PermissionProfilesPage extends LScopedView<PermissionProfilesController> {
           icon: const Icon(Icons.arrow_back, size: Desk.icon),
           label: Text(t('Profils', 'Profiles')),
         ),
-        if (c.manage) ...[
-          OutlinedButton(
-            onPressed: () => c.edit(ProfileAction.edit, row),
-            child: Text(t('Modifier', 'Edit')),
-          ),
-          TextButton(
-            onPressed: () => c.edit(ProfileAction.delete, row),
-            style: TextButton.styleFrom(foregroundColor: context.colors.error),
-            child: Text(t('Supprimer', 'Delete')),
-          ),
-        ],
       ]),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,7 +225,25 @@ class PermissionProfilesPage extends LScopedView<PermissionProfilesController> {
               ),
             ),
           if (row.description.isNotEmpty) SelectableText(row.description),
-          _totals(context, row, catalog),
+          DeskCollectionToolbar(
+            heading: 'Permissions · ${row.permissions.length}',
+            summary: "${t('Personnel', 'Staff')} · ${catalog.bound(row.id)}",
+            primary: c.manage
+                ? FilledButton(
+                    onPressed: () => c.edit(ProfileAction.edit, row),
+                    child: Text(t('Modifier', 'Edit')),
+                  )
+                : null,
+            menu: c.manage
+                ? DeskCollectionMenu(
+                    label: t('Actions du profil', 'Profile actions'),
+                    commands: {
+                      t('Supprimer', 'Delete'): () =>
+                          c.edit(ProfileAction.delete, row),
+                    },
+                  )
+                : null,
+          ),
           Text(
             t(
               'Les périmètres indiqués sont les choix possibles lors de l’affectation.',

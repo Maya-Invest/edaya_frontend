@@ -128,6 +128,8 @@ class AnnouncementsController extends ReadController<List<Json>>
     filter();
   }
 
+  int get additionalFilterCount =>
+      (priority == 'all' ? 0 : 1) + (status == 'all' ? 0 : 1);
   void filter({String? stage, String? level, bool reset = false}) {
     cancelTimer('filter');
     if (!active || selected != null || modal != null) return;

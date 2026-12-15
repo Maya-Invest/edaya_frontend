@@ -17,7 +17,7 @@ try {
   await withCount.waitFor()
   const classes = page.url()
   for (const row of [button('6ème 1 Per session'), withCount]) {
-    await click('Columns')
+    await click('Table actions')
     await label('Students').click({ timeout: 10000 })
     await row.waitFor({ timeout: 10000 })
     assert.equal(page.url(), classes)

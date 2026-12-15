@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
+import 'package:edaya_staff/common/directory/directory_controller.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -19,18 +21,16 @@ class _PersonRow extends DataGridRow {
 
 /// Syncfusion rendering adapter. Its owning controller supplies each snapshot.
 class GridSource extends DataGridSource {
-  GridSource(this.open, {this.actions});
-  final ValueChanged<Json> open;
+  GridSource(this.directory, {this.actions});
+  final DirectoryController directory;
   final Widget Function(Json)? actions;
-  String? _selected;
   List<DataGridRow> _rows = [];
   List<Field> _fields = [];
   @override
   List<DataGridRow> get rows => _rows;
 
-  void update(List<Json> people, List<Field> fields, String? selected) {
+  void update(List<Json> people, List<Field> fields) {
     _fields = fields;
-    _selected = selected;
     _rows = [for (final person in people) _PersonRow(person, fields)];
     notifyDataSourceListeners();
   }
@@ -41,55 +41,69 @@ class GridSource extends DataGridSource {
     return DataGridRowAdapter(
       cells: [
         for (final (i, cell) in row.getCells().indexed)
-          Builder(
-            builder: (context) => ColoredBox(
-              color: _selected == person['id']
-                  ? context.colors.selectionFill
-                  : Colors.transparent,
-              child: DeskGridCell(
-                field: _fields[i].role,
-                detailed: _fields.any((field) => field.role.detailed),
-                identity: i == 0,
-                child: switch (_fields[i].role) {
-                  DeskField.status => statusBadge(context, person),
-                  DeskField.actions =>
-                    actions?.call(person) ??
-                        TextButton(
-                          onPressed: () => open(person),
-                          child: Text(
-                            cell.value,
-                            semanticsLabel: '${cell.value} ${name(person)}',
-                          ),
-                        ),
-                  DeskField.person => InkWell(
-                    onTap: () => open(person),
-                    child: Row(
-                      children: [
-                        ExcludeSemantics(
-                          child: CircleAvatar(
-                            radius: 14,
-                            backgroundColor: context.colors.selectionFill,
+          LSelectorBuilder(
+            () => (
+              current: directory.selected == person['id'],
+              checked: directory.checked(person['id']),
+              selecting: directory.selecting,
+            ),
+            (state) => Builder(
+              builder: (context) => ColoredBox(
+                color: state.checked || state.current
+                    ? context.colors.selectionFill
+                    : Colors.transparent,
+                child: DeskGridCell(
+                  field: _fields[i].role,
+                  detailed: _fields.any((field) => field.role.detailed),
+                  identity: i == 0,
+                  child: switch (_fields[i].role) {
+                    DeskField.status => statusBadge(context, person),
+                    DeskField.actions when state.selecting => Checkbox(
+                      semanticLabel: name(person),
+                      value: state.checked,
+                      onChanged: (_) => directory.toggleRow(person),
+                    ),
+                    DeskField.actions =>
+                      actions?.call(person) ??
+                          TextButton(
+                            onPressed: () => directory.open(person),
                             child: Text(
-                              [person['firstName'], person['lastName']]
-                                  .whereType<String>()
-                                  .map((s) => s.trim().characters.take(1))
-                                  .join()
-                                  .toUpperCase(),
-                              style: context.type.bodySmall!.copyWith(
-                                color: context.colors.selectionInk,
+                              cell.value,
+                              semanticsLabel: '${cell.value} ${name(person)}',
+                            ),
+                          ),
+                    DeskField.person => InkWell(
+                      onTap: () => state.selecting
+                          ? directory.toggleRow(person)
+                          : directory.open(person),
+                      child: Row(
+                        children: [
+                          ExcludeSemantics(
+                            child: CircleAvatar(
+                              radius: 14,
+                              backgroundColor: context.colors.selectionFill,
+                              child: Text(
+                                [person['firstName'], person['lastName']]
+                                    .whereType<String>()
+                                    .map((s) => s.trim().characters.take(1))
+                                    .join()
+                                    .toUpperCase(),
+                                style: context.type.bodySmall!.copyWith(
+                                  color: context.colors.selectionInk,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: Desk.related),
-                        Expanded(child: Text(cell.value)),
-                        if (person['academicBadge'] != null)
-                          academicBadge(context, person),
-                      ],
+                          const SizedBox(width: Desk.related),
+                          Expanded(child: Text(cell.value)),
+                          if (person['academicBadge'] != null)
+                            academicBadge(context, person),
+                        ],
+                      ),
                     ),
-                  ),
-                  _ => Text(cell.value),
-                },
+                    _ => Text(cell.value),
+                  },
+                ),
               ),
             ),
           ),

@@ -109,70 +109,70 @@ class AnnouncementsPage extends LScopedView<AnnouncementsController> {
       }
       if (c.item case final item?) return _Detail(item, key: ValueKey(item));
       final items = c.matched;
-      final available = MediaQuery.sizeOf(context).width - 2 * context.inset;
-      final facet =
-          available < Desk.phone &&
-              MediaQuery.textScalerOf(context).scale(14) <= 16
-          ? (available - Desk.related) / 2
-          : Desk.facet;
       final n = items.length;
       return SingleChildScrollView(
         key: const PageStorageKey('announcements'),
         controller: c.scroll,
         child: DeskPage(
-          title: t('Annonces', 'Announcements'),
-          refresh: IconButton(
-            tooltip: t('Actualiser', 'Refresh'),
-            onPressed: c.refresh,
-            icon: const Icon(Icons.refresh, size: Desk.icon),
-          ),
-          primary: c.manage
-              ? FilledButton.icon(
-                  onPressed: () => c.open(AnnouncementAction.create),
-                  icon: const Icon(Icons.add, size: Desk.icon),
-                  label: Text(t('Nouvelle annonce', 'New announcement')),
-                )
-              : null,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.inset,
             children: [
-              DeskGroup([
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: Desk.search + Desk.actions,
-                  ),
-                  child: DeskSearchField(
-                    field: c.search,
-                    label: t('Rechercher une annonce', 'Search announcements'),
-                    onChanged: c.type,
-                    submit: c.submit,
-                  ),
+              DeskCollectionToolbar(
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: c.additionalFilterCount > 0
+                    ? () => c.filter(stage: 'all', level: 'all')
+                    : null,
+                primary: c.manage
+                    ? FilledButton.icon(
+                        onPressed: () => c.open(AnnouncementAction.create),
+                        icon: const Icon(Icons.add, size: Desk.icon),
+                        label: Text(t('Nouvelle annonce', 'New announcement')),
+                      )
+                    : null,
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Rechercher une annonce', 'Search announcements'),
+                  onChanged: c.type,
+                  submit: c.submit,
                 ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: facet),
-                  child: _Choice(
-                    context.labels.word('status'),
-                    c.status,
-                    const ['all', ...stages],
-                    (v) => c.filter(stage: v),
-                  ),
+
+                filter: DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.additionalFilterCount,
+                  children: [
+                    DeskFilterChoice(
+                      label: context.labels.word('status'),
+                      value: c.status,
+                      values: {
+                        for (final k in ['all', ...stages])
+                          k: context.labels.word(k),
+                      },
+                      onChanged: (v) => c.filter(stage: v),
+                    ),
+                    DeskFilterChoice(
+                      label: context.labels.word('priority'),
+                      value: c.priority,
+                      values: {
+                        for (final k in ['all', ...priorities])
+                          k: context.labels.word(k),
+                      },
+                      onChanged: (v) => c.filter(level: v),
+                    ),
+                  ],
                 ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: facet),
-                  child: _Choice(
-                    context.labels.word('priority'),
-                    c.priority,
-                    const ['all', ...priorities],
-                    (v) => c.filter(level: v),
-                  ),
+                summary: n == 1
+                    ? t('1 annonce', '1 announcement')
+                    : t('$n annonces', '$n announcements'),
+                menu: DeskCollectionMenu(
+                  commands: {
+                    t('Actualiser', 'Refresh'): c.refresh,
+                    if (items.isNotEmpty)
+                      t('Exporter en CSV', 'Export CSV'): c.export,
+                  },
+                  label: t('Actions du tableau', 'Table actions'),
                 ),
-                if (c.filtered)
-                  TextButton(
-                    onPressed: () => c.filter(reset: true),
-                    child: Text(t('Réinitialiser', 'Reset')),
-                  ),
-              ]),
+              ),
               if (items.isEmpty)
                 Text(
                   c.filtered
@@ -186,19 +186,6 @@ class AnnouncementsPage extends LScopedView<AnnouncementsController> {
                         ),
                 )
               else ...[
-                DeskGroup([
-                  Text(
-                    n == 1
-                        ? t('1 annonce', '1 announcement')
-                        : t('$n annonces', '$n announcements'),
-                    style: context.type.titleSmall,
-                  ),
-                  TextButton.icon(
-                    onPressed: c.export,
-                    icon: const Icon(Icons.download_outlined, size: Desk.icon),
-                    label: Text(t('Exporter en CSV', 'Export CSV')),
-                  ),
-                ]),
                 const Divider(height: 1),
                 for (final row in items.take(c.limit)) ...[
                   InkWell(

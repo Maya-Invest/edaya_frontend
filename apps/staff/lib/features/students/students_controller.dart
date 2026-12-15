@@ -14,18 +14,18 @@ import 'package:edaya_staff/services/preferences.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'roster_documents_controller.dart';
 import 'student_fields.dart';
 
 class StudentsController extends DirectoryController with DirectoryActions {
   StudentsController(AppShellController shell)
     : super(shell, Destination.students);
 
-  bool get here =>
-      current && shell.route.allowed && shell.route.destination == kind;
+  bool get here => canLoad && shell.screen.value.destination == kind;
   bool get canCreate =>
       here &&
       work.scopes('STUDENT_CREATE').whereType<SchoolGrantScope>().isNotEmpty;
-  String? get modal => shell.router.address.queryParameters['modal'];
+  String? get modal => directoryModal;
   bool get creating => modal == 'create' && canCreate;
   bool get subjectSelection =>
       here && selected == null && modal == 'subject-selection';
@@ -42,7 +42,7 @@ class StudentsController extends DirectoryController with DirectoryActions {
   void registered(String id) {
     if (!creating) return;
     select(false);
-    unawaited(refresh());
+    unawaited(invalidate());
     unawaited(scope?.findOrNull<ShellDataController>()?.refreshClasses());
     shell.router.replace(query.address(id: id).toString());
   }
@@ -141,6 +141,28 @@ class StudentsController extends DirectoryController with DirectoryActions {
               ) ??
               3)
           .clamp(1, 5);
+  @override
+  List<DirectoryCommand> extraCommands(StaffLabels labels) {
+    final docs = classId == null
+        ? null
+        : scope?.findOrNull<RosterDocumentsController>();
+    return [
+      if (docs != null)
+        (
+          label: labels.t('Liste et cartes d’élève', 'Roster and ID cards'),
+          checked: null,
+          run: docs.ready ? () => docs.request(labels.language) : null,
+        ),
+      if (showingList)
+        for (var i = 1; i <= 5; i++)
+          (
+            label: labels.t('Colonnes par ligne · $i', 'Cards per row · $i'),
+            checked: cardColumns == i,
+            run: () => changeCardColumns(i),
+          ),
+    ];
+  }
+
   void changeCardColumns(int count) {
     if (!here || count < 1 || count > 5) return;
     remember(_cardKey, '$count');
@@ -183,7 +205,7 @@ class StudentsController extends DirectoryController with DirectoryActions {
     if (!subjectSelection) return;
     dismiss();
     select(false);
-    unawaited(refresh());
+    unawaited(invalidate());
   }
 
   @override
@@ -212,22 +234,20 @@ class StudentsController extends DirectoryController with DirectoryActions {
   }
 
   @override
+  Json request(int offset) => {
+    ...(super.request(offset)..remove('periodId')),
+    'periodId': ?periodId,
+  };
+
+  @override
   Future<DirectoryData> fetch(Json input, LevitTaskContext task) async {
     final group = classId;
     if (group != null && !work.can('STUDENT_READ')) {
       throw ApiError(403, null);
     }
-    final request = {
-      ...(Map.of(input)..remove('periodId')),
-      if (group != null) ...{
-        'classGroupId': group,
-        'view': 'class-roster',
-        'periodId': ?periodId,
-      },
-    };
     final page = unpack(
       await work.client.getStudentDirectory(
-        request,
+        input,
         abortTrigger: task.cancelled,
       ),
       'rows',

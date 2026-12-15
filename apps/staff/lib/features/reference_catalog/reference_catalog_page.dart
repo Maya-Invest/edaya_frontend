@@ -45,42 +45,44 @@ class ReferenceCatalogPage extends LScopedView<ReferenceCatalogController> {
             excluding: target != null,
             child: SingleChildScrollView(
               child: DeskPage(
-                title: kind.title(context.labels),
-                refresh: IconButton(
-                  tooltip: t('Actualiser', 'Refresh'),
-                  onPressed: c.refresh,
-                  icon: const Icon(Icons.refresh),
-                ),
-                primary: DeskGroup([
-                  const CatalogSiblings(),
-                  if (c.manage && c.data != null)
-                    FilledButton.icon(
-                      onPressed: c.create,
-                      icon: const Icon(Icons.add, size: Desk.icon),
-                      label: Text(t('Ajouter', 'Add')),
-                    ),
-                ]),
                 body: Column(
                   spacing: Desk.inset,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: Desk.maxForm,
-                            ),
-                            child: DeskSearchField(
-                              field: c.search,
-                              label: t('Rechercher', 'Search'),
-                              onChanged: c.type,
-                              submit: c.submit,
-                            ),
-                          ),
-                        ),
-                        if (!kind.categories) const _Columns(),
-                      ],
+                    DeskCollectionToolbar(
+                      primary: c.manage && c.data != null
+                          ? FilledButton.icon(
+                              onPressed: c.create,
+                              icon: const Icon(Icons.add, size: Desk.icon),
+                              label: Text(t('Ajouter', 'Add')),
+                            )
+                          : null,
+                      search: DeskSearchField(
+                        field: c.search,
+                        label: t('Rechercher', 'Search'),
+                        onChanged: c.type,
+                        submit: c.submit,
+                      ),
+                      summary: c.data == null
+                          ? null
+                          : context.labels.resultCount(rows.length),
+                      menu: CatalogSiblings(
+                        commands: {
+                          t('Actualiser', 'Refresh'): c.refresh,
+                          if (!kind.categories) ...{
+                            t('Nom court', 'Short name'): () =>
+                                c.toggleColumn('shortName'),
+                            t('Statut', 'Status'): () =>
+                                c.toggleColumn('status'),
+                            t('Colonnes par défaut', 'Reset columns'): () =>
+                                c.toggleColumn('reset'),
+                          },
+                        },
+                        checked: {
+                          if (c.showShort) t('Nom court', 'Short name'),
+                          if (c.showStatus) t('Statut', 'Status'),
+                        },
+                      ),
                     ),
                     if (c.invalidTarget)
                       DeskEmpty(
@@ -121,18 +123,6 @@ class ReferenceCatalogPage extends LScopedView<ReferenceCatalogController> {
                             )
                           : DeskPanel(
                               children: [
-                                if (kind.categories)
-                                  Text(
-                                    t(
-                                      rows.length == 1
-                                          ? '1 résultat'
-                                          : '${rows.length} résultats',
-                                      rows.length == 1
-                                          ? '1 result'
-                                          : '${rows.length} results',
-                                    ),
-                                    style: context.type.labelMedium,
-                                  ),
                                 for (final row in rows) ...[
                                   if (row != rows.first)
                                     const Divider(height: 1),
@@ -170,38 +160,6 @@ class ReferenceCatalogPage extends LScopedView<ReferenceCatalogController> {
       'No subject categories yet',
     ),
   };
-}
-
-class _Columns extends LView<ReferenceCatalogController> {
-  const _Columns();
-  @override
-  Widget buildView(
-    BuildContext context,
-    ReferenceCatalogController controller,
-  ) {
-    final c = controller;
-    final t = context.t;
-    final showShort = c.showShort;
-    final showStatus = c.showStatus;
-    return PopupMenuButton<String>(
-      tooltip: t('Colonnes', 'Columns'),
-      icon: const Icon(Icons.view_column_outlined),
-      onSelected: c.toggleColumn,
-      itemBuilder: (_) => [
-        CheckedPopupMenuItem(
-          value: 'shortName',
-          checked: showShort,
-          child: Text(t('Nom court', 'Short name')),
-        ),
-        CheckedPopupMenuItem(
-          value: 'status',
-          checked: showStatus,
-          child: Text(t('Statut', 'Status')),
-        ),
-        PopupMenuItem(value: 'reset', child: Text(t('Réinitialiser', 'Reset'))),
-      ],
-    );
-  }
 }
 
 class _CatalogRow extends LView<ReferenceCatalogController> {

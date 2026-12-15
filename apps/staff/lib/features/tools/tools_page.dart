@@ -66,7 +66,6 @@ class ToolsPage extends LScopedView<ToolsController> {
 
     return SingleChildScrollView(
       child: DeskPage(
-        title: t('Outils', 'Tools'),
         reading: true,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

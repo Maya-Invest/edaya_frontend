@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/staff/permissions/staff_permissions_controller.dart';
 import 'package:edaya_staff/features/staff/permissions/staff_permission_editor_controller.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 import 'staff_members_test.dart' show StaffFixture;
 
 const path = '/school/staff/w/permissions';
@@ -155,7 +155,7 @@ void main() {
       final f = AccessFixture();
       await f.open(tester, '$path?modal=add-permission');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<StaffPermissionEditorController>();
       c.choose('STAFF_MANAGE');

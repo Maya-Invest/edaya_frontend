@@ -52,9 +52,7 @@ class ClassTimetableController extends ReadController<Timetable>
   ScheduleNotice? get notice => _notice.value;
   late final search = own(TextEditingController(text: query));
   late final _term = own(LxVar(query, isSensitive: true));
-  final _hover = LxVar<String?>(null);
-  bool hovering(String key) => _hover.value == key;
-  void hover(String? value) => _hover.value = value;
+  final _day = LxVar<DateTime?>(null);
   @override
   bool get canLoad =>
       current &&
@@ -111,11 +109,30 @@ class ClassTimetableController extends ReadController<Timetable>
         'session-attendance',
       }.contains(modal);
   bool get showLogbook => tab == 'logbook' || modal == 'session-logbook';
-  List<TimetableEvent> onDay(DateTime day, String language) {
-    final date = SchoolDates.iso(day);
-    return data!.events
-        .where((e) => e.date == date && e.matches(_term.value, language))
-        .toList();
+  List<TimetableSlice> visibleWeek(String language) =>
+      data!.week(anchor, _term.value, language);
+
+  DateTime selectedDay(List<TimetableSlice> entries) {
+    final chosen = _day.value;
+    if (chosen != null && firstOfWeek(chosen) == anchor) return chosen;
+    if (firstOfWeek(today) == anchor) return today;
+    return entries.firstOrNull?.day ?? anchor;
+  }
+
+  bool canDrop(TimetableEvent event, DateTime day) =>
+      canChange(event) &&
+      SchoolDates.iso(data!.civil(event.start)) != SchoolDates.iso(day) &&
+      !data!.closed(SchoolDates.iso(day));
+
+  void moveTo(TimetableEvent event, DateTime day) {
+    if (!canDrop(event, day)) return;
+    final start = data!.civil(event.start);
+    final delta = DateTime.utc(
+      day.year,
+      day.month,
+      day.day,
+    ).difference(DateTime.utc(start.year, start.month, start.day));
+    show('reschedule', event: event, day: event.start.add(delta));
   }
 
   @override
@@ -193,7 +210,11 @@ class ClassTimetableController extends ReadController<Timetable>
   }
 
   void week(DateTime? value) {
-    if (value != null) _navigate({'week': SchoolDates.iso(firstOfWeek(value))});
+    if (value == null || !canLoad || busy || record != null) return;
+    _day.value = DateTime.utc(value.year, value.month, value.day);
+    if (firstOfWeek(value) != anchor) {
+      _navigate({'week': SchoolDates.iso(firstOfWeek(value))});
+    }
   }
 
   void offset(int weeks) => week(anchor.add(Duration(days: 7 * weeks)));
@@ -210,7 +231,6 @@ class ClassTimetableController extends ReadController<Timetable>
 
   void show(String? action, {TimetableEvent? event, DateTime? day}) {
     if (!canLoad || busy || event != null && !canChange(event)) return;
-    _hover.value = null;
     _notice.value = null;
     _navigate({
       'modal': action,
@@ -247,6 +267,7 @@ class ClassTimetableController extends ReadController<Timetable>
   void switchTab(String target) => open(selected, target);
   void saved(DateTime day, bool cancelled) {
     if (!canLoad) return;
+    _day.value = DateTime.utc(day.year, day.month, day.day);
     _notice.value = cancelled ? ScheduleNotice.cancelled : ScheduleNotice.saved;
     _navigate({
       'modal': null,

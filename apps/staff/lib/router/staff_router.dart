@@ -341,6 +341,19 @@ class StaffRouter extends LevitController {
   }
 
   Uri get address => location.value.uri;
+
+  // Admission changes on public entry points, not on every workspace URL.
+  late final admissionRoute = lxComputed(
+    () => (
+      design: showDesign ? address : null,
+      invite: showInvite ? address : null,
+      support: showSupport,
+      security: showSecurity,
+      demo: showDemo,
+    ),
+    eager: true,
+    isSensitive: true,
+  );
   bool get isLogin => address.path == '/login' || address.path == demoLoginPath;
   bool get _portalEntry =>
       isLogin ||

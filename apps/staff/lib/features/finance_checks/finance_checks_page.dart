@@ -32,17 +32,6 @@ class FinanceChecksPage extends LScopedView<FinanceChecksController> {
     }
     return SingleChildScrollView(
       child: DeskPage(
-        title: t('Contrôles financiers', 'Finance checks'),
-        refresh: IconButton(
-          tooltip: t('Actualiser', 'Refresh'),
-          onPressed: c.refresh,
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-        ),
-        primary: OutlinedButton.icon(
-          onPressed: c.data == null ? null : c.export,
-          icon: const Icon(Icons.download_outlined, size: Desk.icon),
-          label: Text(t('Tout exporter en CSV', 'Export all as CSV')),
-        ),
         body: result(context, c, (data) {
           final n = data.differences;
           final items = c.matched;
@@ -50,6 +39,55 @@ class FinanceChecksPage extends LScopedView<FinanceChecksController> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.inset,
             children: [
+              DeskCollectionToolbar(
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Identifiant ou élève', 'Record or student ID'),
+                  onChanged: c.type,
+                  submit: c.type,
+                ),
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: (c.filters) > 0 ? c.resetFilters : null,
+                filter: DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.filters,
+                  children: [
+                    DeskFilterChoice(
+                      label: t('Type', 'Type'),
+                      values: {
+                        'all': t('Tout', 'All'),
+                        'accounts': t('Comptes', 'Accounts'),
+                        'charges': t('Frais', 'Charges'),
+                      },
+                      value: c.kind,
+                      onChanged: c.filter,
+                    ),
+                    if (n > 0)
+                      MenuItemButton(
+                        leadingIcon: Icon(
+                          c.differencesOnly
+                              ? Icons.check_box_outlined
+                              : Icons.check_box_outline_blank,
+                        ),
+                        onPressed: c.toggle,
+                        child: Semantics(
+                          checked: c.differencesOnly,
+                          child: Text(
+                            t('Écarts uniquement', 'Discrepancies only'),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                summary: context.labels.resultCount(items.length),
+                menu: DeskCollectionMenu(
+                  label: t('Actions du tableau', 'Table actions'),
+                  commands: {
+                    t('Actualiser', 'Refresh'): c.refresh,
+                    t('Tout exporter en CSV', 'Export all as CSV'): c.export,
+                  },
+                ),
+              ),
               if (c.failed)
                 Text(
                   t(
@@ -98,32 +136,6 @@ class FinanceChecksPage extends LScopedView<FinanceChecksController> {
                       'Your access covers accounts only.',
                     ),
                   ),
-                DeskGroup([
-                  SizedBox(
-                    width: Desk.search,
-                    child: DeskSearchField(
-                      field: c.search,
-                      label: t('Identifiant ou élève', 'Record or student ID'),
-                      onChanged: c.type,
-                      submit: c.type,
-                    ),
-                  ),
-                  if (n > 0)
-                    FilterChip(
-                      selected: c.differencesOnly,
-                      label: Text(t('Écarts uniquement', 'Discrepancies only')),
-                      onSelected: (_) => c.toggle(),
-                    ),
-                ]),
-                DeskTabs(
-                  values: {
-                    'all': t('Tout', 'All'),
-                    'accounts': t('Comptes', 'Accounts'),
-                    'charges': t('Frais', 'Charges'),
-                  },
-                  selected: c.kind,
-                  onSelected: c.filter,
-                ),
                 if (items.isEmpty)
                   Text(t('Aucun résultat.', 'No results found.')),
                 if (items.isNotEmpty) _Rows(items.take(c.limit).toList()),

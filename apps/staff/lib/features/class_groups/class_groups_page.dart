@@ -17,11 +17,11 @@ import 'class_groups_controller.dart';
 
 class ClassGroupsPage extends LView<AppShellController> {
   const ClassGroupsPage({super.key});
+  static Widget forLevel(GradeLevel level) =>
+      _ClassList(level, key: ValueKey(level.id));
   @override
   Widget buildView(BuildContext context, AppShellController controller) =>
-      GradeLevelsPage(
-        childBuilder: (level) => _ClassList(level, key: ValueKey(level.id)),
-      );
+      const GradeLevelsPage(childBuilder: forLevel);
 }
 
 class _ClassList extends LScopedView<ClassGroupsController> {
@@ -62,7 +62,7 @@ class _ClassList extends LScopedView<ClassGroupsController> {
     }
     final group = c.selected;
     if (group != null) {
-      return _Profile(group, key: ValueKey((group.id, c.assignments)));
+      return _Profile(group, key: ValueKey(group.id));
     }
     final rows = c.matches;
     final showCount = c.visible('count');
@@ -75,52 +75,42 @@ class _ClassList extends LScopedView<ClassGroupsController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: Desk.related,
-          runSpacing: Desk.related,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Desk.search),
-              child: DeskSearchField(
-                field: c.search,
-                label: t('Rechercher une classe', 'Find a class'),
-                submit: c.submit,
-                onChanged: c.type,
-              ),
-            ),
-            DeskGroup([
-              if (c.canCreate)
-                FilledButton.icon(
+        DeskCollectionToolbar(
+          search: DeskSearchField(
+            field: c.search,
+            label: t('Rechercher une classe', 'Find a class'),
+            onChanged: c.type,
+            submit: c.submit,
+          ),
+          summary: context.labels.resultCount(rows.length),
+          primary: c.canCreate
+              ? FilledButton.icon(
                   onPressed: c.create,
                   icon: const Icon(Icons.add, size: Desk.icon),
                   label: Text(t('Ajouter une classe', 'Add class')),
-                ),
+                )
+              : null,
+          menu: PopupMenuButton<String>(
+            tooltip: t('Actions du tableau', 'Table actions'),
+            icon: const Icon(Icons.more_horiz),
+            onSelected: (key) => key == 'export' ? c.export() : c.toggle(key),
+            itemBuilder: (_) => [
               if (rows.isNotEmpty)
-                IconButton(
-                  onPressed: c.export,
-                  tooltip: t('Exporter en CSV', 'Export CSV'),
-                  icon: const Icon(Icons.file_download_outlined),
+                PopupMenuItem(
+                  value: 'export',
+                  child: Text(t('Exporter en CSV', 'Export CSV')),
                 ),
-              PopupMenuButton<String>(
-                tooltip: t('Colonnes', 'Columns'),
-                icon: const Icon(Icons.view_column_outlined),
-                onSelected: c.toggle,
-                itemBuilder: (_) => [
-                  for (final field in {
-                    'count': count,
-                    'attendance': attendance,
-                  }.entries)
-                    CheckedPopupMenuItem(
-                      value: field.key,
-                      checked: c.visible(field.key),
-                      child: Text(field.value),
-                    ),
-                ],
-              ),
-            ]),
-          ],
+              for (final field in {
+                'count': count,
+                'attendance': attendance,
+              }.entries)
+                CheckedPopupMenuItem(
+                  value: field.key,
+                  checked: c.visible(field.key),
+                  child: Text(field.value),
+                ),
+            ],
+          ),
         ),
         if (c.exported != null)
           Semantics(
@@ -390,24 +380,14 @@ class _Editor extends LScopedView<ClassEditorController> {
   }
 }
 
-class _Profile extends LScopedView<ClassProfileController> {
+class _Profile extends LView<ClassGroupsController> {
   const _Profile(this.group, {super.key});
   final ClassGroup group;
-  @override
-  List<Object?> get args => [group];
-  @override
-  void onConfigureScope(LevitScope scope) {
-    scope.put(
-      () => ClassProfileController(scope.find<ClassGroupsController>(), group),
-    );
-  }
 
   @override
-  Widget buildView(BuildContext context, ClassProfileController controller) {
-    final c = controller;
+  Widget buildView(BuildContext context, ClassGroupsController list) {
     final t = context.t;
     final theme = Theme.of(context);
-    final list = c.list;
     return DeskPanel(
       children: [
         Wrap(
@@ -456,56 +436,72 @@ class _Profile extends LScopedView<ClassProfileController> {
             )),
           )
         else
-          result(
-            context,
-            c,
-            (people) => SelectionArea(
-              child: Wrap(
-                spacing: Desk.section,
-                runSpacing: Desk.group,
-                children: [
-                  for (final entry in [
-                    (
-                      t('Élèves', 'Students'),
-                      list.count(group)?.toString() ?? '—',
-                    ),
-                    (
-                      t('Capacité', 'Capacity'),
-                      group.capacity?.toString() ?? '—',
-                    ),
-                    (
-                      t('Présences', 'Attendance'),
-                      group.daily
-                          ? t('Par jour', 'Daily')
-                          : t('Par séance', 'Per session'),
-                    ),
-                    (
-                      t('Professeur principal', 'Homeroom teacher'),
-                      people.teacher ?? '—',
-                    ),
-                    (t('Responsable', 'Coordinator'), people.staff ?? '—'),
-                  ])
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: Desk.column),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: Desk.micro,
-                        children: [
-                          Text(
-                            entry.$1,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          Text(entry.$2, style: theme.textTheme.titleMedium),
-                        ],
+          _ProfilePeople(group),
+      ],
+    );
+  }
+}
+
+class _ProfilePeople extends LScopedView<ClassProfileController> {
+  const _ProfilePeople(this.group);
+  final ClassGroup group;
+  @override
+  List<Object?> get args => [group];
+  @override
+  void onConfigureScope(LevitScope scope) {
+    scope.put(
+      () => ClassProfileController(scope.find<ClassGroupsController>(), group),
+    );
+  }
+
+  @override
+  Widget buildView(BuildContext context, ClassProfileController controller) {
+    final c = controller;
+    final t = context.t;
+    final theme = Theme.of(context);
+    final list = c.list;
+    return result(
+      context,
+      c,
+      (people) => SelectionArea(
+        child: Wrap(
+          spacing: Desk.section,
+          runSpacing: Desk.group,
+          children: [
+            for (final entry in [
+              (t('Élèves', 'Students'), list.count(group)?.toString() ?? '—'),
+              (t('Capacité', 'Capacity'), group.capacity?.toString() ?? '—'),
+              (
+                t('Présences', 'Attendance'),
+                group.daily
+                    ? t('Par jour', 'Daily')
+                    : t('Par séance', 'Per session'),
+              ),
+              (
+                t('Professeur principal', 'Homeroom teacher'),
+                people.teacher ?? '—',
+              ),
+              (t('Responsable', 'Coordinator'), people.staff ?? '—'),
+            ])
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: Desk.column),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Desk.micro,
+                  children: [
+                    Text(
+                      entry.$1,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                ],
+                    Text(entry.$2, style: theme.textTheme.titleMedium),
+                  ],
+                ),
               ),
-            ),
-          ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 }

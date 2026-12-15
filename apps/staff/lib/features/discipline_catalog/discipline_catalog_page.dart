@@ -45,21 +45,6 @@ class DisciplineCatalogPage extends LScopedView<DisciplineCatalogController> {
     final page = SingleChildScrollView(
       key: const PageStorageKey('discipline-catalog'),
       child: DeskPage(
-        title: t('Sanctions et récompenses', 'Sanctions and rewards'),
-        refresh: IconButton(
-          tooltip: t('Actualiser', 'Refresh'),
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-          onPressed: c.refresh,
-        ),
-        primary: DeskGroup([
-          const CatalogSiblings(),
-          if (c.manage && c.data != null)
-            FilledButton.icon(
-              onPressed: () => c.open(DisciplineTask.create),
-              icon: const Icon(Icons.add, size: Desk.icon),
-              label: Text(t('Ajouter', 'Add')),
-            ),
-        ]),
         body: result(
           context,
           c,
@@ -82,71 +67,52 @@ class DisciplineCatalogPage extends LScopedView<DisciplineCatalogController> {
                     ),
                   ],
                 ),
-              Wrap(
-                spacing: Desk.inset,
-                runSpacing: Desk.related,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: Desk.search + Desk.actions,
-                    ),
-                    child: DeskSearchField(
-                      field: c.search,
-                      label: t('Nom ou description', 'Name or description'),
-                      submit: c.submit,
-                      onChanged: c.type,
-                    ),
-                  ),
-                  DeskGroup([
-                    for (final kind in [null, ...MeasureKind.values])
-                      ChoiceChip(
-                        label: Text(_kind(context, kind)),
-                        selected: c.kind == kind,
-                        showCheckmark: false,
-                        onSelected: (_) => c.filter(kind),
+              DeskCollectionToolbar(
+                filter: DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.kind == null ? 0 : 1,
+                  children: [
+                    for (final kind in MeasureKind.values)
+                      MenuItemButton(
+                        leadingIcon: Icon(c.kind == kind ? Icons.check : null),
+                        onPressed: () => c.toggleKind(kind),
+                        child: Text(_kind(context, kind)),
                       ),
-                  ]),
-                ],
+                  ],
+                ),
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: c.kind != null ? () => c.filter(null) : null,
+                primary: c.manage && c.data != null
+                    ? FilledButton.icon(
+                        onPressed: () => c.open(DisciplineTask.create),
+                        icon: const Icon(Icons.add, size: Desk.icon),
+                        label: Text(t('Ajouter', 'Add')),
+                      )
+                    : null,
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Nom ou description', 'Name or description'),
+                  submit: c.submit,
+                  onChanged: c.type,
+                ),
+
+                summary: context.labels.resultCount(items.length),
+                menu: CatalogSiblings(
+                  commands: {
+                    t('Actualiser', 'Refresh'): c.refresh,
+                    t('Exporter en CSV', 'Export CSV'): c.export,
+                  },
+                ),
               ),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: Desk.inset,
-                children: [
-                  Text(
-                    t(
-                      '${items.length} résultat${items.length > 1 ? 's' : ''}',
-                      '${items.length} result${items.length == 1 ? '' : 's'}',
-                    ),
-                    style: context.type.labelLarge,
+              if (c.exported != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    c.exported!
+                        ? t('Exporté', 'Exported')
+                        : t('Échec de l’export.', 'Export failed.'),
                   ),
-                  DeskGroup([
-                    if (c.filtered)
-                      TextButton(
-                        onPressed: c.clear,
-                        child: Text(t('Réinitialiser', 'Reset')),
-                      ),
-                    if (c.exported != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          c.exported!
-                              ? t('Exporté', 'Exported')
-                              : t('Échec de l’export.', 'Export failed.'),
-                        ),
-                      ),
-                    TextButton.icon(
-                      onPressed: c.export,
-                      icon: const Icon(
-                        Icons.file_download_outlined,
-                        size: Desk.icon,
-                      ),
-                      label: Text(t('Exporter en CSV', 'Export CSV')),
-                    ),
-                  ]),
-                ],
-              ),
+                ),
               const Divider(height: 1),
               if (items.isEmpty)
                 Padding(

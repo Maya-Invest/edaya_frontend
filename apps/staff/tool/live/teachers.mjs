@@ -5,7 +5,7 @@ import { randomUUID as uuid } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import { schoolBearerFromPage } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/playwright-identity.ts'
-import { openStaff } from './staff.mjs'
+import { featureFields, openStaff } from './staff.mjs'
 import { recipientInvitationLink } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/invitation-mailbox.ts'
 import { acceptInvitationCodeWithRetry } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/api-provision.ts'
 
@@ -277,7 +277,7 @@ async function run() {
       assert.fail('Document status timeout')
     }
     const enter = async (index, value) => {
-      const input = page.getByRole('textbox').nth(index)
+      const input = featureFields(page).nth(index)
       await input.click()
       await wait(350)
       await page.keyboard.press('ControlOrMeta+a')
@@ -327,7 +327,10 @@ async function run() {
     console.log('R117 teacher PDF ready, downloaded, voided and reason read back')
     stage('Class timetable PDF')
     await goto(path + '?week=' + startDate)
-    const classCopy = await delivered(issuePath, () => click('Export'))
+    await click('Table actions')
+    const classCopy = await delivered(issuePath, () =>
+      page.getByText('Export', { exact: true }).or(page.getByLabel('Export', { exact: true })).first().click(),
+    )
     assert.equal(classCopy.templateKey, 'class-timetable.v1')
     assert.equal(classCopy.sourceId, classGroupId)
     await checkStatus(classCopy, { sourceId: classGroupId }, 'ready')

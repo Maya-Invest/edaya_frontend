@@ -28,33 +28,23 @@ class ClassTeachingPage extends LScopedView<ClassTeachingController> {
       );
     }
     return SingleChildScrollView(
-      key: PageStorageKey(('teaching', classId, c.detailId, c.tab)),
+      key: PageStorageKey(('teaching', classId, c.detailId)),
       child: DeskPage(
-        title: [
-          if (c.selected case final item?)
-            catalogLabel(item.title, language)
-          else
-            t('Progression des matières', 'Subject progress'),
-          c.data?.group.name,
-        ].whereType<String>().join(' · '),
-        refresh: IconButton(
-          tooltip: t('Actualiser', 'Refresh'),
-          onPressed: c.busy || c.modal != null ? null : c.refresh,
-          icon: const Icon(Icons.refresh),
-        ),
+        title: c.selected == null
+            ? null
+            : catalogLabel(c.selected!.title, language),
+        refresh: c.detailId == null
+            ? null
+            : IconButton(
+                tooltip: t('Actualiser', 'Refresh'),
+                onPressed: c.busy || c.modal != null ? null : c.refresh,
+                icon: const Icon(Icons.refresh),
+              ),
         primary: c.detailId != null
             ? TextButton.icon(
                 onPressed: c.busy ? null : () => c.select(null),
                 icon: const Icon(Icons.arrow_back),
                 label: Text(t('Matières', 'Subjects')),
-              )
-            : c.exportAllowed
-            ? OutlinedButton.icon(
-                onPressed: c.busy ? null : () => c.export(language),
-                icon: const Icon(Icons.file_download_outlined),
-                label: Text(
-                  t('Exporter le cahier de textes', 'Export class logbook'),
-                ),
               )
             : null,
         body: result(context, c, (data) {
@@ -104,6 +94,7 @@ class ClassTeachingPage extends LScopedView<ClassTeachingController> {
                 if (c.modal != 'subject-roster')
                   _SubjectRow(item, detail: true),
                 DeskTabs(
+                  key: const ValueKey('teaching-tabs'),
                   values: {
                     'students': t('Élèves', 'Students'),
                     'progression': t('Chapitres', 'Chapters'),
@@ -113,32 +104,35 @@ class ClassTeachingPage extends LScopedView<ClassTeachingController> {
                   onSelected: c.select,
                 ),
               ] else
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  runSpacing: Desk.related,
-                  spacing: Desk.inset,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 340),
-                      child: DeskSearchField(
-                        field: c.search,
-                        label: t(
-                          'Matière, catégorie ou enseignant',
-                          'Subject, category or teacher',
-                        ),
-                        onChanged: c.type,
-                        submit: c.submit,
-                      ),
+                DeskCollectionToolbar(
+                  search: DeskSearchField(
+                    field: c.search,
+                    label: t(
+                      'Matière, catégorie ou enseignant',
+                      'Subject, category or teacher',
                     ),
-                    Text(
-                      t(
-                        'Progression globale · ${c.overall}%',
-                        'Overall progress · ${c.overall}%',
-                      ),
-                      style: context.type.titleMedium,
-                    ),
-                  ],
+                    onChanged: c.type,
+                    submit: c.submit,
+                  ),
+                  summary: t(
+                    'Progression globale · ${c.overall}%',
+                    'Overall progress · ${c.overall}%',
+                  ),
+                  menu: DeskCollectionMenu(
+                    label: t('Actions du tableau', 'Table actions'),
+                    commands: {
+                      t('Actualiser', 'Refresh'): c.busy || c.modal != null
+                          ? null
+                          : c.refresh,
+                      if (c.exportAllowed)
+                        t(
+                          'Exporter le cahier de textes',
+                          'Export class logbook',
+                        ): c.busy
+                            ? null
+                            : () => c.export(language),
+                    },
+                  ),
                 ),
               if (c.busy) const LinearProgressIndicator(),
               if (c.notice case final notice?)

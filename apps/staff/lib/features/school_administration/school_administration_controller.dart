@@ -45,6 +45,18 @@ class SchoolAdministrationController extends ReadController<AdminData> {
   final _saved = LxVar(false);
   bool get saved => _saved.value;
   bool get owner => data?.owner == true;
+
+  // Keep the label in its slot during the tab's read. Only current data
+  // authorizes a transfer or exposes any settings or transfer records.
+  bool _hadOwnershipTab = false;
+  bool get showOwnershipTab =>
+      owner || (_hadOwnershipTab && state.value is LxWaiting);
+  @override
+  void publish(AdminData value) {
+    _hadOwnershipTab = value.owner;
+    super.publish(value);
+  }
+
   Json get effective => data!.settings!['effective'];
   Json get preferences => data!.settings!['preferences'];
   bool allowed(String channel) =>

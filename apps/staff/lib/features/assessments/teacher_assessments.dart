@@ -20,11 +20,13 @@ class TeacherAssessments extends LScopedView<TeacherAssessmentsController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: _Pick(t('Période', 'Period'), c.period, {
+        DeskCollectionToolbar(
+          filter: _Pick(t('Période', 'Period'), c.period, {
             for (final p in c.periods) p['id']: p['name'],
           }, c.select),
+          summary: c.data == null
+              ? null
+              : l.resultCount(c.data!.expand((group) => group.items).length),
         ),
         result(
           context,

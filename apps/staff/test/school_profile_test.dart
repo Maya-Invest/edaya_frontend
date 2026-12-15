@@ -9,6 +9,7 @@ import 'package:edaya_staff/services/csv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 
 import 'staff_test.dart' show Fixture;
 
@@ -93,7 +94,7 @@ void main() {
       await _open(tester, f, width: 320, scale: 2);
       expect(find.text('Nom complet et nom court'), findsOneWidget);
       expect(find.text('École A'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      expect(featureFields, findsNothing);
       expect(find.text('Modifier'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -106,11 +107,11 @@ void main() {
         ..extraGrants.add('SCHOOL_LIFECYCLE_MANAGE')
         ..responses[_get] = (_) async => {..._school, 'id': 'other'};
       final router = await _open(tester, f);
-      expect(find.byType(TextField), findsNothing);
+      expect(featureFields, findsNothing);
       f.responses[_get] = (_) async => _school;
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
-      final field = find.byType(TextField).first;
+      final field = featureFields.first;
       await tester.enterText(field, '  ');
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
@@ -134,7 +135,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(f.paths.where((s) => s == _save), hasLength(1));
       expect(router.address.toString(), '/configuration/school?from=a&from=b');
-      expect(find.byType(TextField), findsNothing);
+      expect(featureFields, findsNothing);
       expect(find.text('École B'), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     },

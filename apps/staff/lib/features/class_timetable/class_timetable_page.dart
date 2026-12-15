@@ -25,24 +25,15 @@ class ClassTimetablePage extends LScopedView<ClassTimetableController> {
       );
   @override
   Widget buildView(BuildContext context, ClassTimetableController controller) {
-    final c = controller, t = context.t, lang = context.labels.language;
+    final c = controller, t = context.t;
     if (!c.canLoad) {
       return Center(child: Text(t('Accès refusé.', 'Access denied.')));
     }
     final detail = c.record != null || c.showAttendance || c.showLogbook;
     return SingleChildScrollView(
-      key: PageStorageKey((
-        classId,
-        c.record,
-        c.tab,
-        c.showLogbook ? null : c.modal,
-      )),
+      key: PageStorageKey((classId, c.record)),
       child: DeskPage(
-        title: [
-          t('Emploi du temps', 'Timetable'),
-          c.data?.group.name,
-        ].whereType<String>().join(' · '),
-        refresh: c.editing || c.showLogbook || c.showAttendance
+        refresh: !detail || c.editing || c.showLogbook || c.showAttendance
             ? null
             : IconButton(
                 onPressed: c.busy ? null : c.refresh,
@@ -56,12 +47,6 @@ class ClassTimetablePage extends LScopedView<ClassTimetableController> {
                 onPressed: () => c.open(null),
                 icon: const Icon(Icons.arrow_back),
                 label: Text(t('Semaine', 'Week')),
-              )
-            : c.data?.allows('TIMETABLE_READ') == true
-            ? OutlinedButton.icon(
-                onPressed: c.busy ? null : () => c.export(lang),
-                icon: const Icon(Icons.file_download_outlined),
-                label: Text(t('Exporter', 'Export')),
               )
             : null,
         body: result(context, c, (data) {
@@ -93,95 +78,77 @@ class _WeekView extends LView<ClassTimetableController> {
   @override
   Widget buildView(BuildContext context, ClassTimetableController controller) {
     final c = controller, t = context.t, language = context.labels.language;
-    String display(DateTime day) =>
-        SchoolDates.displayDate(SchoolDates.iso(day), language);
+    final table = c.data!, entries = c.visibleWeek(language);
+    final sessions = {for (final entry in entries) entry.event.id: entry.event};
+    final selected = c.selectedDay(entries);
+    final calendar = <DeskEvent>[
+      for (final day in c.days)
+        for (final (i, row) in table.calendar(SchoolDates.iso(day)).indexed)
+          DeskEvent(
+            id: 'calendar:${row['id'] ?? i}',
+            day: day,
+            title: row['title'] ?? row['name'] ?? t('Fermeture', 'Closure'),
+            detail: row['isNonSchoolDay'] == true
+                ? t('Jour non scolaire', 'Non-school day')
+                : '',
+            tone: row['isNonSchoolDay'] == true
+                ? DeskTone.warning
+                : DeskTone.neutral,
+            interactive: false,
+          ),
+      for (final entry in entries) _session(context, table, entry),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
-        Wrap(
-          spacing: Desk.related,
-          runSpacing: Desk.related,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          alignment: WrapAlignment.spaceBetween,
-          children: [
-            DeskGroup([
-              IconButton(
-                onPressed: () => c.offset(-1),
-                tooltip: t('Semaine précédente', 'Previous week'),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              OutlinedButton(
-                onPressed: () async {
-                  c.week(
-                    await showDatePicker(
-                      context: context,
-                      initialDate: c.anchor,
-                      firstDate: DateTime(1900),
-                      lastDate: DateTime(2199, 12, 31),
-                    ),
-                  );
-                },
-                child: Text('${display(c.anchor)} – ${display(c.days.last)}'),
-              ),
-              IconButton(
-                onPressed: () => c.offset(1),
-                tooltip: t('Semaine suivante', 'Next week'),
-                icon: const Icon(Icons.chevron_right),
-              ),
-              TextButton(
-                onPressed: () => c.week(c.today),
-                child: Text(t('Aujourd’hui', 'Today')),
-              ),
-            ]),
-            if (c.manage)
-              DeskGroup([
-                FilledButton.icon(
+        DeskCollectionToolbar(
+          search: DeskSearchField(
+            field: c.search,
+            label: t('Rechercher une séance', 'Search sessions'),
+            onChanged: c.type,
+            submit: c.submit,
+          ),
+          filter: c.periods.isEmpty
+              ? null
+              : DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.period == null ? 0 : 1,
+                  children: [
+                    for (final p in c.periods)
+                      MenuItemButton(
+                        onPressed: () => c.term(p['id']),
+                        leadingIcon: Icon(
+                          p['id'] == c.period ? Icons.check : null,
+                        ),
+                        child: Text(p['name'] ?? p['label'] ?? ''),
+                      ),
+                  ],
+                ),
+          reset: c.period == null ? null : () => c.term(null),
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          summary: context.labels.resultCount(sessions.length),
+          primary: c.manage
+              ? FilledButton.icon(
                   onPressed: () => c.show('new-session'),
                   icon: const Icon(Icons.add),
                   label: Text(t('Nouvelle séance', 'New session')),
-                ),
-                OutlinedButton(
-                  onPressed: () => c.show('create-schedule'),
-                  child: Text(t('Créneau régulier', 'Recurring slot')),
-                ),
-              ]),
-          ],
-        ),
-        DeskGroup([
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Desk.search),
-            child: DeskSearchField(
-              field: c.search,
-              label: t('Rechercher une séance', 'Search sessions'),
-              onChanged: c.type,
-              submit: c.submit,
-            ),
+                )
+              : null,
+          menu: DeskCollectionMenu(
+            label: t('Actions du tableau', 'Table actions'),
+            commands: {
+              t('Actualiser', 'Refresh'): c.busy ? null : c.refresh,
+              if (c.manage)
+                t('Créneau régulier', 'Recurring slot'): () =>
+                    c.show('create-schedule'),
+              if (c.data?.allows('TIMETABLE_READ') == true)
+                t('Exporter', 'Export'): c.busy
+                    ? null
+                    : () => c.export(language),
+            },
           ),
-          if (c.periods.isNotEmpty)
-            SizedBox(
-              width: 200,
-              child: DropdownButton<String>(
-                isExpanded: true,
-                value: c.period ?? '',
-                onChanged: (v) => c.term(v == '' ? null : v),
-                items: [
-                  DropdownMenuItem(
-                    value: '',
-                    child: Text(t('Toutes les périodes', 'All terms')),
-                  ),
-                  for (final p in c.periods)
-                    DropdownMenuItem(
-                      value: p['id'],
-                      child: Text(
-                        p['name'] ?? p['label'] ?? '',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ]),
+        ),
         if (c.busy) const LinearProgressIndicator(),
         if (c.notice case final notice?)
           Semantics(
@@ -209,143 +176,99 @@ class _WeekView extends LView<ClassTimetableController> {
               ),
             }),
           ),
-        if (c.days.every((day) => c.onDay(day, language).isEmpty))
+        if (sessions.isEmpty)
           Text(
             t('Aucune séance cette semaine.', 'No sessions this week.'),
             style: context.type.titleMedium,
           ),
-        DeskPanel(
-          children: [
-            for (final day in c.days) ...[
-              if (day != c.anchor) const Divider(height: 1),
-              _Day(day),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Day extends LView<ClassTimetableController> {
-  const _Day(this.day);
-  final DateTime day;
-  @override
-  Widget buildView(BuildContext context, ClassTimetableController controller) {
-    final c = controller,
-        t = context.t,
-        lang = context.labels.language,
-        iso = SchoolDates.iso(day);
-    final school = c.data!, events = c.onDay(day, lang);
-    final label = MaterialLocalizations.of(context).formatMediumDate(day);
-    final closed = school.closed(iso);
-    final heading = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: context.type.titleMedium?.copyWith(
-            color: day == c.today ? context.colors.primary : null,
+        DeskCalendar(
+          selected: selected,
+          today: c.today,
+          zone: table.zone.name,
+          view: DeskCalendarView.week,
+          labels: (
+            month: t('Mois', 'Month'),
+            week: t('Semaine', 'Week'),
+            today: t('Aujourd’hui', 'Today'),
+            allDay: t('Journée', 'All day'),
+            empty: t('Libre', 'Free'),
+            previousWeek: t('Semaine précédente', 'Previous week'),
+            nextWeek: t('Semaine suivante', 'Next week'),
+            count: context.labels.resultCount,
           ),
-        ),
-        for (final row in school.calendar(iso))
-          Text(row['title'] ?? row['name'] ?? t('Fermeture', 'Closure')),
-      ],
-    );
-    final slots = events.isEmpty
-        ? Text(
-            closed
-                ? t('Jour non scolaire', 'Non-school day')
-                : t('Libre', 'Free'),
-            style: context.type.bodySmall,
-          )
-        : Wrap(
-            runSpacing: Desk.related,
-            spacing: Desk.related,
-            children: [for (final e in events) _Event(e)],
-          );
-    return DragTarget<TimetableEvent>(
-      onWillAcceptWithDetails: (d) {
-        final can = !closed && c.canChange(d.data) && iso != d.data.date;
-        if (can) c.hover(iso);
-        return can;
-      },
-      onLeave: (_) => c.hover(null),
-      onAcceptWithDetails: (d) => c.show('reschedule', event: d.data, day: day),
-      builder: (context, _, _) => ColoredBox(
-        color: c.hovering(iso)
-            ? context.colors.primaryContainer
-            : Colors.transparent,
-        child: LayoutBuilder(
-          builder: (context, box) =>
-              box.maxWidth >= 590 &&
-                  MediaQuery.textScalerOf(context).scale(14) < 20
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: Desk.related,
-                  children: [
-                    SizedBox(width: 155, child: heading),
-                    Expanded(child: slots),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: Desk.related,
-                  children: [heading, slots],
+          events: calendar,
+          onSelect: c.week,
+          onPickDate: () async {
+            final day = await showDatePicker(
+              context: context,
+              initialDate: selected,
+              firstDate: DateTime(1900),
+              lastDate: DateTime(2199, 12, 31),
+            );
+            if (context.mounted) c.week(day);
+          },
+          onOpen: (item) {
+            final event = sessions[item.id];
+            if (event == null) return;
+            c.week(item.day);
+            c.open(event);
+          },
+          move: !c.manage
+              ? null
+              : (
+                  canDrag: (item) =>
+                      sessions.containsKey(item.id) &&
+                      c.canChange(sessions[item.id]!),
+                  canDrop: (item, day) =>
+                      sessions.containsKey(item.id) &&
+                      c.canDrop(sessions[item.id]!, day),
+                  request: (item, day) {
+                    if (sessions[item.id] case final event?) {
+                      c.moveTo(event, day);
+                    }
+                  },
                 ),
         ),
-      ),
+      ],
     );
   }
-}
 
-class _Event extends LView<ClassTimetableController> {
-  const _Event(this.e);
-  final TimetableEvent e;
-  @override
-  Widget buildView(BuildContext context, ClassTimetableController controller) {
-    final c = controller, t = context.t, lang = context.labels.language;
-    final title = catalogLabel(e.title, lang);
-    final info = [
-      if (e.cancelled) t('Annulée', 'Cancelled'),
-      if (e.homework) t('Devoir', 'Homework'),
-      if (e.kind == 'assessment') t('Évaluation', 'Assessment'),
-      if (e.teacher.isNotEmpty) e.teacher,
-      if (e.room.isNotEmpty) e.room,
-      if (!e.cancelled && c.data!.conflict(e.start, e.end, e.id))
-        t('Conflit', 'Overlap'),
-    ].join(' · ');
-    final card = ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 280),
-      child: OutlinedButton(
-        onPressed: () => c.open(e),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Desk.related),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(e.times, style: context.type.bodySmall),
-              Text(title),
-              if (info.isNotEmpty) Text(info, style: context.type.bodySmall),
-            ],
-          ),
-        ),
-      ),
+  DeskEvent _session(
+    BuildContext context,
+    Timetable table,
+    TimetableSlice entry,
+  ) {
+    final e = entry.event, t = context.t;
+    final conflict =
+        !e.cancelled && !e.homework && table.conflict(e.start, e.end, e.id);
+    return DeskEvent(
+      id: e.id,
+      day: entry.day,
+      startMinute: entry.end == null ? null : entry.start,
+      endMinute: entry.end,
+      pointMinute: entry.end == null ? entry.start : null,
+      title: catalogLabel(e.title, context.labels.language),
+      blockTitle: e.isLesson && e.subject.isNotEmpty
+          ? catalogLabel(e.subject, context.labels.language)
+          : null,
+      detail: [
+        if (e.cancelled) t('Annulée', 'Cancelled'),
+        if (e.homework) t('Devoir', 'Homework'),
+        if (e.kind == 'assessment') t('Évaluation', 'Assessment'),
+        if (conflict) t('Conflit', 'Overlap'),
+        if (e.teacher.isNotEmpty) e.teacher,
+        if (e.room.isNotEmpty) e.room,
+      ].join(' · '),
+      tone: e.cancelled
+          ? DeskTone.neutral
+          : conflict
+          ? DeskTone.danger
+          : e.homework
+          ? DeskTone.warning
+          : e.kind == 'assessment'
+          ? DeskTone.success
+          : DeskTone.info,
     );
-    return !c.canChange(e)
-        ? card
-        : LongPressDraggable<TimetableEvent>(
-            data: e,
-            feedback: Material(
-              elevation: 3,
-              child: Padding(
-                padding: const EdgeInsets.all(Desk.related),
-                child: Text('${e.times} · $title'),
-              ),
-            ),
-            child: card,
-          );
   }
 }
 
@@ -357,6 +280,10 @@ class _Details extends LView<ClassTimetableController> {
     final c = controller, t = context.t, lang = context.labels.language;
     final title = catalogLabel(e.title, lang),
         subject = catalogLabel(e.subject, lang);
+    final table = c.data!;
+    final start = table.civil(e.start), end = table.civil(e.end);
+    String date(DateTime day) =>
+        SchoolDates.displayDate(SchoolDates.iso(day), lang);
     final selected = c.showAttendance
         ? 'attendance'
         : c.showLogbook
@@ -370,8 +297,14 @@ class _Details extends LView<ClassTimetableController> {
         Text(
           [
             if (subject.isNotEmpty && subject != title) subject,
-            SchoolDates.displayDate(e.date, lang),
-            e.times,
+            date(start),
+            if (e.homework)
+              clock(start)
+            else if (date(start) == date(end))
+              '${clock(start)} – ${clock(end)}'
+            else
+              '${clock(start)} – ${date(end)} ${clock(end)}',
+            table.zone.name,
             if (e.cancelled) t('Annulée', 'Cancelled'),
           ].join(' · '),
         ),

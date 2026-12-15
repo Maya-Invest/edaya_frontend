@@ -401,6 +401,9 @@ void main() {
     await _tap(tester, 'Add slot');
     expect(tester.takeException(), isNull);
     await _tap(tester, 'Cancel');
+    await tester.ensureVisible(find.byTooltip('Table actions'));
+    await tester.tap(find.byTooltip('Table actions'));
+    await tester.pumpAndSettle();
     await _tap(tester, 'Quick setup');
     await _tap(tester, 'Next');
     expect(tester.takeException(), isNull);

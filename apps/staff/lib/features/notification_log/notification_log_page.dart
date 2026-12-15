@@ -34,12 +34,6 @@ class NotificationLogPage extends LScopedView<NotificationLogController> {
       controller: c.scroll,
       key: const PageStorageKey('notification-log'),
       child: DeskPage(
-        title: t('Historique des notifications', 'Notification history'),
-        refresh: IconButton(
-          icon: const Icon(Icons.refresh, size: Desk.icon),
-          tooltip: t('Actualiser', 'Refresh'),
-          onPressed: c.refresh,
-        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.group,
@@ -61,52 +55,117 @@ class _Tools extends LView<NotificationLogController> {
     final t = context.t;
     final l = context.labels;
     final q = c.query;
-    final count = q.count > 0 ? ' (${q.count})' : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: Desk.inset,
       children: [
-        DeskGroup([
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: Desk.search + Desk.actions,
-            ),
-            child: DeskSearchField(
-              field: c.source,
-              label: t('Rechercher une clé source', 'Search by source key'),
-              submit: c.search,
-              onChanged: c.type,
-            ),
+        DeskCollectionToolbar(
+          search: DeskSearchField(
+            field: c.source,
+            label: t('Rechercher une clé source', 'Search by source key'),
+            onChanged: c.type,
+            submit: c.search,
           ),
-          if (q.source.isNotEmpty)
-            IconButton(
-              tooltip: t('Effacer la recherche', 'Clear search'),
-              icon: const Icon(Icons.clear),
-              onPressed: c.clearSource,
-            ),
-          for (final tool in LogTools.values)
-            OutlinedButton.icon(
-              onPressed: () => c.toggle(tool),
-              icon: Icon(
-                c.panel == tool
-                    ? Icons.expand_less
-                    : tool == LogTools.filters
-                    ? Icons.tune
-                    : Icons.view_column_outlined,
-                size: Desk.icon,
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset: (q.count) > 0 ? c.reset : null,
+          filter: DeskFilterMenu(
+            label: t('Filtrer', 'Filter'),
+            active: q.count,
+            children: [
+              DeskFilterPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Desk.inset,
+                  children: [
+                    DeskGroup([
+                      for (final entry in LogQuery.options.entries)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: entry.key == 'event'
+                                ? Desk.search
+                                : Desk.facet,
+                          ),
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey((entry.key, q.values[entry.key])),
+                            isExpanded: true,
+                            initialValue: q.values[entry.key] ?? 'all',
+                            decoration: InputDecoration(
+                              labelText: l.logLabel('filter', entry.key),
+                            ),
+                            items: [
+                              DropdownMenuItem(
+                                value: 'all',
+                                child: Text(t('Tous', 'All')),
+                              ),
+                              for (final option in entry.value)
+                                DropdownMenuItem(
+                                  value: option,
+                                  child: Text(
+                                    l.logLabel(
+                                      entry.key == 'outcome'
+                                          ? 'confirmationShort'
+                                          : entry.key,
+                                      option,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                c.facet(entry.key, v == 'all' ? null : v),
+                          ),
+                        ),
+                    ]),
+                    DeskGroup([
+                      for (final entry in c.dates.entries)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: Desk.facet,
+                          ),
+                          child: TextField(
+                            controller: entry.value,
+                            decoration: InputDecoration(
+                              labelText: l.logLabel('filter', entry.key),
+                              hintText: t('AAAA-MM-JJ', 'YYYY-MM-DD'),
+                              errorMaxLines: 3,
+                              errorText: c.invalid(entry.key)
+                                  ? t(
+                                      'Vérifiez la période',
+                                      'Check the date range',
+                                    )
+                                  : null,
+                            ),
+                            onSubmitted: (_) => c.setDates(),
+                          ),
+                        ),
+                      TextButton(
+                        onPressed: c.setDates,
+                        child: Text(t('Appliquer les dates', 'Apply dates')),
+                      ),
+                    ]),
+                    Text(
+                      t('Dates en heure locale', 'Dates use your local time'),
+                      style: context.type.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-              label: Text(
-                tool == LogTools.filters
-                    ? t('Filtres$count', 'Filters$count')
-                    : t('Colonnes', 'Columns'),
-              ),
-            ),
-          if (q.count > 0)
-            TextButton(
-              onPressed: c.reset,
-              child: Text(t('Réinitialiser les filtres', 'Reset filters')),
-            ),
-        ]),
+            ],
+          ),
+          summary: c.data == null
+              ? null
+              : t(
+                  '${c.data!.items.length} envois affichés',
+                  '${c.data!.items.length} deliveries shown',
+                ),
+          menu: DeskCollectionMenu(
+            label: t('Actions du tableau', 'Table actions'),
+            commands: {
+              t('Actualiser', 'Refresh'): c.refresh,
+              t('Colonnes', 'Columns'): () => c.toggle(LogTools.columns),
+            },
+          ),
+        ),
         if (c.panel == LogTools.columns)
           DeskGroup([
             for (final key in NotificationLogController.optional)
@@ -119,80 +178,6 @@ class _Tools extends LView<NotificationLogController> {
                 ),
                 onSelected: (_) => c.column(key),
               ),
-          ]),
-        if (c.panel == LogTools.filters) ...[
-          DeskGroup([
-            for (final entry in LogQuery.options.entries)
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: entry.key == 'event' ? Desk.search : Desk.facet,
-                ),
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey((entry.key, q.values[entry.key])),
-                  isExpanded: true,
-                  initialValue: q.values[entry.key] ?? 'all',
-                  decoration: InputDecoration(
-                    labelText: l.logLabel('filter', entry.key),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'all',
-                      child: Text(t('Tous', 'All')),
-                    ),
-                    for (final option in entry.value)
-                      DropdownMenuItem(
-                        value: option,
-                        child: Text(
-                          l.logLabel(
-                            entry.key == 'outcome'
-                                ? 'confirmationShort'
-                                : entry.key,
-                            option,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: (v) => c.facet(entry.key, v == 'all' ? null : v),
-                ),
-              ),
-          ]),
-          DeskGroup([
-            for (final entry in c.dates.entries)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: Desk.facet),
-                child: TextField(
-                  controller: entry.value,
-                  decoration: InputDecoration(
-                    labelText: l.logLabel('filter', entry.key),
-                    hintText: t('AAAA-MM-JJ', 'YYYY-MM-DD'),
-                    errorMaxLines: 3,
-                    errorText: c.invalid(entry.key)
-                        ? t('Vérifiez la période', 'Check the date range')
-                        : null,
-                  ),
-                  onSubmitted: (_) => c.setDates(),
-                ),
-              ),
-            TextButton(
-              onPressed: c.setDates,
-              child: Text(t('Appliquer les dates', 'Apply dates')),
-            ),
-          ]),
-          Text(
-            t('Dates en heure locale', 'Dates use your local time'),
-            style: context.type.bodySmall,
-          ),
-        ] else if (q.count > 0)
-          DeskGroup([
-            for (final item in q.values.entries)
-              if (item.key != 'source')
-                InputChip(
-                  label: Text(
-                    '${l.logLabel("filter", item.key)} · ${l.logLabel(item.key == "outcome" ? "confirmationShort" : item.key, item.value)}',
-                  ),
-                  onDeleted: () => c.facet(item.key, null),
-                ),
           ]),
       ],
     );
@@ -226,12 +211,6 @@ class _Deliveries extends LView<NotificationLogController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.related,
       children: [
-        Text(
-          n == 1
-              ? t('1 envoi affiché', '1 delivery shown')
-              : t('$n envois affichés', '$n deliveries shown'),
-          style: context.type.titleSmall,
-        ),
         LayoutBuilder(
           builder: (context, box) {
             final wide =

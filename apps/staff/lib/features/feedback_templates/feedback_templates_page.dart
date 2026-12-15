@@ -45,41 +45,44 @@ class FeedbackTemplatesPage extends LScopedView<FeedbackTemplatesController> {
         key: const PageStorageKey('feedback-templates'),
         child: DeskPage(
           reading: true,
-          title: t('Modèles de questionnaire', 'Feedback templates'),
-          refresh: IconButton(
-            tooltip: t('Actualiser', 'Refresh'),
-            onPressed: c.refresh,
-            icon: const Icon(Icons.refresh, size: Desk.icon),
-          ),
-          primary: c.manage
-              ? FilledButton.icon(
-                  onPressed: () => c.open(TemplateAction.create),
-                  icon: const Icon(Icons.add, size: Desk.icon),
-                  label: Text(t('Nouveau modèle', 'New template')),
-                )
-              : null,
+
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.inset,
             children: [
-              DeskGroup([
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: Desk.search + Desk.actions,
-                  ),
-                  child: DeskSearchField(
-                    field: c.search,
-                    label: t('Rechercher un modèle', 'Search templates'),
-                    submit: c.submit,
-                    onChanged: c.type,
-                  ),
-                ),
-                FilterChip(
-                  label: Text(t('Afficher les archivés', 'Show archived')),
+              DeskCollectionToolbar(
+                filter: DeskQuickFilter(
+                  label: t('Afficher les archivés', 'Show archived'),
                   selected: c.archived,
-                  onSelected: c.include,
+                  onPressed: c.toggleArchived,
                 ),
-              ]),
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: c.archived ? c.toggleArchived : null,
+                menu: DeskCollectionMenu(
+                  label: t('Actions du tableau', 'Table actions'),
+                  commands: {t('Actualiser', 'Refresh'): c.refresh},
+                ),
+                primary: c.manage
+                    ? FilledButton.icon(
+                        onPressed: () => c.open(TemplateAction.create),
+                        icon: const Icon(Icons.add, size: Desk.icon),
+                        label: Text(t('Nouveau modèle', 'New template')),
+                      )
+                    : null,
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Rechercher un modèle', 'Search templates'),
+                  submit: c.submit,
+                  onChanged: c.type,
+                ),
+
+                summary: templates.length == 1
+                    ? t('1 modèle', '1 template')
+                    : t(
+                        '${templates.length} modèles',
+                        '${templates.length} templates',
+                      ),
+              ),
               if (c.unavailable)
                 DeskGroup([
                   Text(
@@ -96,17 +99,7 @@ class FeedbackTemplatesPage extends LScopedView<FeedbackTemplatesController> {
               if (notice != null)
                 Semantics(liveRegion: true, child: Text(notice)),
               if (templates.isEmpty)
-                Text(t('Aucun modèle à afficher.', 'No templates to display.'))
-              else
-                Text(
-                  templates.length == 1
-                      ? t('1 modèle', '1 template')
-                      : t(
-                          '${templates.length} modèles',
-                          '${templates.length} templates',
-                        ),
-                  style: context.type.bodySmall,
-                ),
+                Text(t('Aucun modèle à afficher.', 'No templates to display.')),
               for (final template in templates)
                 _Template(template, key: ValueKey(template['id'])),
             ],

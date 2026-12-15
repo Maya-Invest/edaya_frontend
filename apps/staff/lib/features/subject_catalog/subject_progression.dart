@@ -73,22 +73,20 @@ class SubjectProgression extends LView<SubjectCatalogController> {
                 color: context.colors.onSurfaceVariant,
               ),
             ),
-            DeskGroup([
-              Semantics(
-                header: true,
-                child: Text(
-                  t('Chapitres', 'Chapters'),
-                  style: context.type.titleMedium,
-                ),
+            DeskCollectionToolbar(
+              summary: t(
+                'Chapitres · ${item.chapters.length}',
+                'Chapters · ${item.chapters.length}',
               ),
-              if (c.chapters)
-                FilledButton.icon(
-                  onPressed: () => c.open(SubjectAction.addChapter),
-                  focusNode: c.chapterFocus,
-                  icon: const Icon(Icons.add, size: Desk.icon),
-                  label: Text(t('Ajouter un chapitre', 'Add chapter')),
-                ),
-            ]),
+              primary: c.chapters
+                  ? FilledButton.icon(
+                      onPressed: () => c.open(SubjectAction.addChapter),
+                      focusNode: c.chapterFocus,
+                      icon: const Icon(Icons.add, size: Desk.icon),
+                      label: Text(t('Ajouter un chapitre', 'Add chapter')),
+                    )
+                  : null,
+            ),
             if (item.chapters.isEmpty)
               Text(
                 t(

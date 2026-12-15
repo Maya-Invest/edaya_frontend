@@ -32,30 +32,17 @@ class StudentFinances extends LScopedView<StudentFinancesController> {
       'allocation_reverse' => t('Imputation annulée', 'Allocation reversed'),
       _ => row.signedAmount > 0 ? t('Crédit', 'Credit') : t('Débit', 'Debit'),
     };
-    Widget document(String key) {
-      final label = switch (key) {
-        'account-statement.v1' => t('Relevé', 'Statement'),
-        'invoice.v1' => t('Facture', 'Invoice'),
-        _ => t('Relance', 'Reminder'),
-      };
-      final state = c.stateFor(key);
-      if (state == InvoiceIssueState.requested) {
-        return Text(
-          '$label · ${t("Demande envoyée", "Requested")}',
-          style: context.type.labelMedium,
-        );
-      }
-      return OutlinedButton.icon(
-        onPressed: state == InvoiceIssueState.creating
-            ? null
-            : () => c.issue(key, l.language),
-        label: Text(
-          state == InvoiceIssueState.failed
-              ? '$label · ${t("Réessayer", "Try again")}'
-              : label,
-        ),
-        icon: const Icon(Icons.description_outlined, size: Desk.icon),
-      );
+    String document(String key) => switch (key) {
+      'account-statement.v1' => t('Relevé', 'Statement'),
+      'invoice.v1' => t('Facture', 'Invoice'),
+      _ => t('Relance', 'Reminder'),
+    };
+
+    String requestLabel(String key) {
+      final label = "${t('Demander un PDF', 'Request PDF')} · ${document(key)}";
+      return c.stateFor(key) == InvoiceIssueState.failed
+          ? "$label · ${t('Réessayer', 'Try again')}"
+          : label;
     }
 
     return result(context, c, (d) {
@@ -72,17 +59,22 @@ class StudentFinances extends LScopedView<StudentFinancesController> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.related,
             children: [
-              DeskGroup([
-                Text(
-                  '$summary · ${c.money.currency}',
-                  style: context.type.titleMedium,
+              DeskCollectionToolbar(
+                summary: '$summary · ${c.money.currency}',
+                menu: DeskCollectionMenu(
+                  label: t('Actions du tableau', 'Table actions'),
+                  commands: {
+                    t('Actualiser', 'Refresh'): c.refresh,
+                    for (final key in templates)
+                      if (c.stateFor(key) != InvoiceIssueState.requested)
+                        requestLabel(
+                          key,
+                        ): c.stateFor(key) == InvoiceIssueState.creating
+                            ? null
+                            : () => c.issue(key, l.language),
+                  },
                 ),
-                IconButton(
-                  tooltip: t('Actualiser', 'Refresh'),
-                  onPressed: c.refresh,
-                  icon: const Icon(Icons.refresh, size: Desk.icon),
-                ),
-              ]),
+              ),
               entryLine(
                 context,
                 t('Crédit disponible', 'Available credit'),
@@ -106,14 +98,12 @@ class StudentFinances extends LScopedView<StudentFinancesController> {
               ),
             ],
           ),
-          if (templates.isNotEmpty)
-            DeskGroup([
+          for (final key in templates)
+            if (c.stateFor(key) == InvoiceIssueState.requested)
               Text(
-                t('Demander un PDF', 'Request PDF'),
+                '${document(key)} · ${t("Demande envoyée", "Requested")}',
                 style: context.type.labelMedium,
               ),
-              for (final key in templates) document(key),
-            ]),
           if (fees.isEmpty)
             Text(t('Aucun frais attribué.', 'No assigned fees.')),
           if (fees.length > 1)
@@ -121,9 +111,9 @@ class StudentFinances extends LScopedView<StudentFinancesController> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: Desk.related,
               children: [
-                Text(
-                  '${t("Frais", "Fees")} · ${fees.length}',
-                  style: context.type.titleMedium,
+                DeskCollectionToolbar(
+                  heading: t('Frais', 'Fees'),
+                  summary: context.labels.resultCount(fees.length),
                 ),
                 for (final fee in fees) ...[
                   const Divider(height: 1),
@@ -142,9 +132,9 @@ class StudentFinances extends LScopedView<StudentFinancesController> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: Desk.related,
               children: [
-                Text(
-                  '$activity · ${c.money.currency}',
-                  style: context.type.titleMedium,
+                DeskCollectionToolbar(
+                  heading: '$activity · ${c.money.currency}',
+                  summary: context.labels.resultCount(d.movements.length),
                 ),
                 for (final row in d.movements) ...[
                   const Divider(height: 1),

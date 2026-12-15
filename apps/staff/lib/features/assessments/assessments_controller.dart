@@ -52,9 +52,29 @@ class AssessmentsController extends ReadController<AssessmentBook> {
   void onInit() {
     super.onInit();
     LxWorker.onChangeDistinct(
-      lxComputed(() => uri.queryParameters['periodId'], isSensitive: true),
-      (_) {
-        if (active) unawaited(refresh());
+      lxComputed(
+        () => (
+          period: _selection?['id'],
+          implicit: !uri.queryParameters.containsKey('periodId'),
+          target: id,
+        ),
+        isSensitive: true,
+      ),
+      (next) {
+        if (!active) return;
+        final book = data;
+        // A known detail belongs to this book. Bare links can instead
+        // require a search in another term, even on browser Back.
+        if (book != null) {
+          final sameTerm = book.period['id'] == next.period;
+          if (next.target == null) {
+            if (sameTerm) return;
+          } else if ((sameTerm || next.implicit) &&
+              book.find(next.target) != null) {
+            return;
+          }
+        }
+        unawaited(refresh());
       },
     );
   }
@@ -68,7 +88,7 @@ class AssessmentsController extends ReadController<AssessmentBook> {
     // Bare assessment links and old homework URLs carry no term.
     if (implicit && target != null && book.find(target) == null) {
       for (final alternative in periods.reversed) {
-        if (!active || id != target) break;
+        if (task.isCancelled || !active || id != target) break;
         if (alternative['id'] == selected['id']) continue;
         final candidate = await AssessmentBook.load(work, group, alternative);
         if (candidate.find(target) != null) return candidate;

@@ -14,6 +14,12 @@ class _Review extends LView<ImportController> {
         if (e.value != 0) e.key: e.value,
       if (c.warnings > 0) 'warnings': c.warnings,
     };
+    final outcomes = {
+      for (final e in counts.entries)
+        if (importOutcomes.contains(e.key) || e.key == 'warnings')
+          e.key: '${l.importWord(e.key)} · ${e.value}',
+    };
+    final results = d.validated || d.running || d.state == 'completed';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
@@ -39,85 +45,90 @@ class _Review extends LView<ImportController> {
               'Only ready rows will run. The other rows remain available for correction.',
             ),
           ),
-        DeskGroup([
-          if (!execution) ...[
-            if (c.editable && d.files.isNotEmpty)
-              OutlinedButton(
-                onPressed: busy || !c.canValidate ? null : c.validate,
-                child: Text(t('Vérifier les fichiers', 'Validate files')),
-              ),
-            if (d.validated || d.running || d.state == 'completed')
-              FilledButton(
-                onPressed: busy || c.dirty ? null : () => c.show('execution'),
-                child: Text(
-                  d.validated
-                      ? t('Vérifier avant import', 'Review execution')
-                      : t('Voir le résultat', 'View results'),
+        DeskCollectionToolbar(
+          summary: l.resultCount(c.matched.length),
+          filter: outcomes.isEmpty && c.filter.isEmpty
+              ? null
+              : DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.filter.isEmpty ? 0 : 1,
+                  children: [
+                    DeskFilterChoice(
+                      label: t('Résultat', 'Result'),
+                      value: c.filter,
+                      values: {'': t('Tous', 'All'), ...outcomes},
+                      onChanged: c.changeFilter,
+                    ),
+                  ],
                 ),
-              ),
-            if (d.files.isEmpty)
-              TextButton(
-                onPressed: busy ? null : () => c.show('files'),
-                child: Text(t('Ajouter un fichier', 'Add a file')),
-              ),
-          ] else ...[
-            if (c.canRun)
-              FilledButton(
-                onPressed: busy ? null : c.execute,
-                child: Text(
-                  '${t("Importer", "Import")} (${d.ready}) · ${l.importWord(c.draft.mode)}',
-                ),
-              ),
-            if (c.canStop)
-              if (c.confirmStop) ...[
-                Text(
-                  t(
-                    'Arrêter les lignes restantes ? Les modifications enregistrées sont conservées.',
-                    'Stop remaining rows? Saved changes will be kept.',
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset: c.filter.isNotEmpty ? () => c.changeFilter('') : null,
+          primary: execution
+              ? (c.canRun
+                    ? FilledButton(
+                        onPressed: busy ? null : c.execute,
+                        child: Text(
+                          '${t("Importer", "Import")} (${d.ready}) · ${l.importWord(c.draft.mode)}',
+                        ),
+                      )
+                    : null)
+              : results
+              ? FilledButton(
+                  onPressed: busy || c.dirty ? null : () => c.show('execution'),
+                  child: Text(
+                    d.validated
+                        ? t('Vérifier avant import', 'Review execution')
+                        : t('Voir le résultat', 'View results'),
                   ),
-                ),
-                OutlinedButton(
-                  onPressed: busy ? null : c.stop,
-                  child: Text(t('Confirmer l’arrêt', 'Confirm stop')),
-                ),
-                TextButton(
-                  onPressed: busy ? null : () => c.askStop(false),
-                  child: Text(t('Continuer', 'Keep running')),
-                ),
-              ] else
-                OutlinedButton(
-                  onPressed: busy ? null : () => c.askStop(true),
-                  child: Text(t('Arrêter', 'Stop')),
-                ),
-            if (c.editable && d.state == 'completed')
-              OutlinedButton(
-                onPressed: busy || !c.canValidate ? null : c.retry,
-                child: Text(t('Revérifier les échecs', 'Review failures')),
-              ),
-            if (d.state == 'draft' || d.state == 'cancelled')
-              TextButton(
-                onPressed: busy ? null : () => c.show('preview'),
-                child: Text(l.importWord('preview')),
-              ),
-          ],
-          if (d.files.isNotEmpty)
-            TextButton(
-              onPressed: busy ? null : () => c.show('history'),
-              child: Text(t('Rapports par fichier', 'Per-file reports')),
-            ),
-        ]),
-        if (counts.isNotEmpty)
-          DeskGroup([
-            for (final e in counts.entries)
-              if (importOutcomes.contains(e.key) || e.key == 'warnings')
-                FilterChip(
-                  selected: c.filter == e.key,
-                  label: Text('${l.importWord(e.key)} · ${e.value}'),
-                  onSelected: (v) => c.changeFilter(v ? e.key : ''),
                 )
-              else
-                Text('${l.importWord(e.key)} · ${e.value}'),
+              : d.files.isEmpty
+              ? FilledButton(
+                  onPressed: busy ? null : () => c.show('files'),
+                  child: Text(t('Ajouter un fichier', 'Add a file')),
+                )
+              : c.editable
+              ? FilledButton(
+                  onPressed: busy || !c.canValidate ? null : c.validate,
+                  child: Text(t('Vérifier les fichiers', 'Validate files')),
+                )
+              : null,
+          menu: _ImportMenu({
+            if (!execution && results && c.editable && d.files.isNotEmpty)
+              t('Vérifier les fichiers', 'Validate files'):
+                  busy || !c.canValidate ? null : c.validate,
+            if (execution && c.canStop && !c.confirmStop)
+              t('Arrêter', 'Stop'): busy ? null : () => c.askStop(true),
+            if (execution && c.editable && d.state == 'completed')
+              t('Revérifier les échecs', 'Review failures'):
+                  busy || !c.canValidate ? null : c.retry,
+            if (execution && (d.state == 'draft' || d.state == 'cancelled'))
+              l.importWord('preview'): busy ? null : () => c.show('preview'),
+            if (d.files.isNotEmpty)
+              t('Rapports par fichier', 'Per-file reports'): busy
+                  ? null
+                  : () => c.show('history'),
+          }),
+        ),
+        if (execution && c.canStop && c.confirmStop)
+          DeskGroup([
+            Text(
+              t(
+                'Arrêter les lignes restantes ? Les modifications enregistrées sont conservées.',
+                'Stop remaining rows? Saved changes will be kept.',
+              ),
+            ),
+            OutlinedButton(
+              onPressed: busy ? null : c.stop,
+              child: Text(t('Confirmer l’arrêt', 'Confirm stop')),
+            ),
+            TextButton(
+              onPressed: busy ? null : () => c.askStop(false),
+              child: Text(t('Continuer', 'Keep running')),
+            ),
           ]),
+        for (final e in counts.entries)
+          if (!outcomes.containsKey(e.key))
+            Text('${l.importWord(e.key)} · ${e.value}'),
         if (c.visible.isEmpty)
           Text(t('Aucune ligne à afficher.', 'No rows to display.')),
         for (final row in c.visible) ...[

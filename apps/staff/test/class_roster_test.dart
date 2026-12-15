@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:edaya_staff/common/models/record.dart';
+import 'package:edaya_staff/features/students/roster_controls.dart';
 import 'package:edaya_staff/features/students/roster_documents_controller.dart';
 import 'package:edaya_staff/features/students/profile/student_profile_controller.dart';
 import 'package:edaya_staff/features/students/student_registration_controller.dart';
@@ -165,10 +166,14 @@ void main() {
     final f = RosterFixture();
     await f.mount(t, path: '/classes/class', query: '');
     final c = t
-        .element(find.text('Liste et cartes d’élève'))
+        .element(find.byType(RosterControls))
         .levit
         .find<RosterDocumentsController>();
-    await c.request('fr');
+    expect(find.text('Liste et cartes d’élève'), findsNothing);
+    await t.tap(find.byTooltip('Actions du tableau'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Liste et cartes d’élève'));
+    await t.pumpAndSettle();
     expect(c.remaining, 1);
     await c.request('fr');
     expect(c.remaining, 0);

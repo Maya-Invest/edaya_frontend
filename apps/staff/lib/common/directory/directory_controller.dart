@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:levit_flutter/utilities.dart';
@@ -17,33 +18,90 @@ typedef DirectoryData = ({List<Json> records, int total});
 /// An inspection changes the foreground record, never the list identity.
 abstract class DirectoryController extends PagedReadController<Batch>
     with LevitTimeMixin {
-  DirectoryController(this.shell, this.kind) : super(shell.session, shell.work);
+  DirectoryController(this.shell, this.kind)
+    : classId = kind == Destination.students ? shell.route.classId : null,
+      super(shell.session, shell.work);
   final AppShellController shell;
   final Destination kind;
-  late final _query = lxComputed(
+  // Bind the roster to its owner. The outgoing page can observe a new
+  // location before Flutter unmounts it.
+  final String? classId;
+  late final queryState = lxComputed(
     () => DirectoryQuery(kind, shell.route.fields, classId: classId),
+    equals: (a, b) => mapEquals(a.fields, b.fields),
+    eager: true,
     isSensitive: true,
   );
-  DirectoryQuery get query => _query.value;
-  String? get classId =>
-      kind == Destination.students ? shell.route.classId : null;
-  String? get selected => shell.route.id;
-  Destination get profileKind => shell.route.destination ?? kind;
+  DirectoryQuery get query => queryState.value;
+  late final panel = lxComputed(
+    () {
+      final route = shell.route;
+      final modal = route.uri.queryParameters['modal'];
+      return (
+        id: route.id,
+        kind: route.destination ?? kind,
+        modal: modal == 'account-profile' ? null : modal,
+        permissions: route.uri.pathSegments.lastOrNull == 'permissions',
+      );
+    },
+    eager: true,
+    isSensitive: true,
+  );
+  String? get selected => panel.value.id;
+  Destination get profileKind => panel.value.kind;
+  String? get directoryModal => panel.value.modal;
+
+  Json request(int offset) => query.request(offset);
+  late final _request = lxComputed(
+    () => request(0),
+    equals: mapEquals,
+    eager: true,
+    isSensitive: true,
+  );
+  Json? _publishedRequest;
+
+  @override
+  void publish(Batch value) {
+    _publishedRequest = _request.value;
+    super.publish(value);
+  }
+
+  @override
+  bool get retainOnRefresh => mapEquals(_publishedRequest, _request.value);
+
+  /// A mutation can make the old records ineligible even at the same URL.
+  Future<void> invalidate() {
+    _publishedRequest = null;
+    return refresh();
+  }
+
   Map<String, String> get classes => const {};
   bool get showingList => query.fields['view'] == 'list';
   int get cardColumns => 1;
   List<Field> fields(StaffLabels labels) => fieldsFor(kind, classes, labels);
   Set<String>? get selection => null;
+  bool get selecting => false;
+  bool checked(String id) => false;
+  void toggleVisible() {}
   void toggleRow(Json row) {}
-  int get filterCount => const [
-    'status',
-    'class',
-    'photoReview',
-  ].where(query.fields.containsKey).length;
+  bool get schoolStudents => kind == Destination.students && classId == null;
+  bool get pendingPortraits => query.fields['photoReview'] == 'pending';
+  int get additionalFilterCount =>
+      ['status', 'class', 'photoReview'].where(query.fields.containsKey).length;
+  void filterByStatus(String value) =>
+      _change({'status': value.isEmpty ? null : value});
+  void filterByClass(String value) =>
+      _change({'class': value.isEmpty ? null : value});
   List<String> get statuses => DirectoryQuery.statuses(kind);
   List<String> get sorts => DirectoryQuery.sorts(kind);
   bool get _inDirectory =>
-      current && shell.route.allowed && shell.route.collection == kind;
+      current &&
+      shell.screen.value.allowed &&
+      shell.screen.value.collection == kind &&
+      shell.screen.value.classId == classId;
+
+  @override
+  bool get canLoad => _inDirectory;
 
   final menu = MenuController();
   late final searchField = own(TextEditingController(text: _searchText));
@@ -54,9 +112,8 @@ abstract class DirectoryController extends PagedReadController<Batch>
   @override
   void onInit() {
     super.onInit();
-    // A profile, Back and a related guardian share the same list URI.
-    final list = lxComputed(() => query.address(), isSensitive: true);
-    LxWorker.onChangeDistinct(list, (_) {
+    // Layout, overlays and inspection are URL state only.
+    LxWorker.onChangeDistinct(_request, (_) {
       if (!_inDirectory) return;
       unawaited(refresh());
     });
@@ -86,8 +143,6 @@ abstract class DirectoryController extends PagedReadController<Batch>
       if (!isClosed && menu.isOpen) firstFilter.requestFocus();
     });
   }
-
-  void toggleFilters() => menu.isOpen ? menu.close() : menu.open();
 
   void _change(Map<String, String?> updates) {
     if (!_inDirectory || selected != null) return;
@@ -145,7 +200,7 @@ abstract class DirectoryController extends PagedReadController<Batch>
 
   @override
   Future<Batch> fetchPage(int offset, LevitTaskContext task) async {
-    final response = await fetch(query.request(offset), task);
+    final response = await fetch(request(offset), task);
     return (
       records: response.records,
       total: response.total,
@@ -157,7 +212,21 @@ abstract class DirectoryController extends PagedReadController<Batch>
   bool get failed => more == Continuation.failed;
 
   @override
-  bool get canAppend => _inDirectory;
+  bool get canAppend => _inDirectory && !refreshing;
+
+  @override
+  Future<Batch> read(LevitTaskContext task) async {
+    // Revalidate every loaded page so a refresh does not truncate the list
+    // under the current scroll position.
+    final loaded = data?.offset ?? 0;
+    var batch = await fetchPage(0, task);
+    while (batch.offset < loaded && batch.offset < batch.total && canLoad) {
+      task.throwIfCancelled();
+      final page = await fetchPage(batch.offset, task);
+      batch = mergePage(batch, page);
+    }
+    return batch;
+  }
 
   @override
   int? nextOffset(Batch batch) =>

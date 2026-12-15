@@ -33,21 +33,19 @@ class TeachingProgression extends LScopedView<TeachingProgressionController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          DeskGroup([
-            Text(
-              t(
-                '${c.done} sur ${chapters.length} terminés · ${c.ongoing} en cours',
-                '${c.done} of ${chapters.length} completed · ${c.ongoing} ongoing',
-              ),
-              style: context.type.titleMedium,
+          DeskCollectionToolbar(
+            summary: t(
+              '${c.done} sur ${chapters.length} terminés · ${c.ongoing} en cours',
+              '${c.done} of ${chapters.length} completed · ${c.ongoing} ongoing',
             ),
-            if (c.manage)
-              OutlinedButton.icon(
-                onPressed: () => c.edit('add-chapter'),
-                icon: const Icon(Icons.add),
-                label: Text(t('Ajouter un chapitre', 'Add chapter')),
-              ),
-          ]),
+            primary: c.manage
+                ? FilledButton.icon(
+                    onPressed: () => c.edit('add-chapter'),
+                    icon: const Icon(Icons.add),
+                    label: Text(t('Ajouter un chapitre', 'Add chapter')),
+                  )
+                : null,
+          ),
           Text(
             c.manage
                 ? t(

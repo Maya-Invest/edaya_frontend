@@ -183,6 +183,15 @@ class IncidentsController extends ReadController<IncidentData>
     filter('q', value.trim());
   }
 
+  void resetFacets() {
+    if (!active || id != null || profile != null) return;
+    cancelTimer('search');
+    final q = search.text.trim();
+    shell.router.replaceQuery(
+      Uri(path: uri.path, queryParameters: q.isEmpty ? null : {'q': q}),
+    );
+  }
+
   void reset() {
     cancelTimer('search');
     search.clear();

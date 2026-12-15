@@ -25,7 +25,7 @@ class RegisterController extends ReadController<AttendanceCall> {
   late final date = own(
     TextEditingController(text: initial.date ?? schoolToday(work)),
   );
-  final _changes = LxVar<Map<String, String>>({}, isSensitive: true);
+  final _changes = LxMap<String, String>(isSensitive: true);
   final _busy = LxVar(false), _error = LxVar<String?>(null);
   String? get error => _error.value;
   bool get busy => _busy.value;
@@ -52,6 +52,7 @@ class RegisterController extends ReadController<AttendanceCall> {
   bool get submitted => data?.submitted == true;
   late Occurrence occurrence = initial;
   Map<String, String> get draft => {...?data?.statuses, ..._changes.value};
+  String? statusFor(String id) => _changes[id] ?? data?.statuses[id];
   bool get complete =>
       data != null &&
       data!.students.isNotEmpty &&
@@ -125,7 +126,7 @@ class RegisterController extends ReadController<AttendanceCall> {
     _error.value = null;
     if (occurrence.date == raw && data != null && !submitted) return;
     occurrence = Occurrence.daily(initial.group, raw);
-    _changes.value = {};
+    _changes.clear();
     refresh();
   }
 
@@ -136,27 +137,24 @@ class RegisterController extends ReadController<AttendanceCall> {
         data?.ids.contains(id) != true) {
       return;
     }
-    final changes = {..._changes.value};
     if (status == data!.statuses[id]) {
-      changes.remove(id);
+      _changes.remove(id);
     } else {
-      changes[id] = status;
+      _changes[id] = status;
     }
-    _changes.value = changes;
   }
 
   void present() {
     if (busy || !canRecord || data == null) return;
     final set = draft;
-    _changes.value = {
-      ..._changes.value,
+    _changes.addAll({
       for (final id in data!.ids)
         if (!set.containsKey(id)) id: 'present',
-    };
+    });
   }
 
   void reset() {
-    if (!busy) _changes.value = {};
+    if (!busy) _changes.clear();
   }
 
   Future<void> save(String language) async {
@@ -170,13 +168,13 @@ class RegisterController extends ReadController<AttendanceCall> {
     try {
       await writer.save(
         occurrence,
-        creating ? draft : _changes.value,
+        creating ? draft : Map.of(_changes.value),
         () => canRecord,
         creating: creating,
         expectedRoster: data!.ids,
       );
       if (!active) return;
-      _changes.value = {};
+      _changes.clear();
       _busy.value = false;
       if (!creating && mode != null) action();
       if (onSaved != null) {

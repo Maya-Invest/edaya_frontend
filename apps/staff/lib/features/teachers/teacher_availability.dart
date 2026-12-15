@@ -28,16 +28,18 @@ class TeacherAvailability extends LScopedView<TeacherAvailabilityController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          DeskGroup([
-            if (c.manage)
-              FilledButton.icon(
-                icon: const Icon(Icons.add),
-                onPressed: c.busy ? null : c.edit,
-                label: Text(
-                  t('Ajouter une indisponibilité', 'Add unavailability'),
-                ),
-              ),
-          ]),
+          DeskCollectionToolbar(
+            summary: context.labels.resultCount(data.length),
+            primary: c.manage
+                ? FilledButton.icon(
+                    icon: const Icon(Icons.add),
+                    onPressed: c.busy ? null : c.edit,
+                    label: Text(
+                      t('Ajouter une indisponibilité', 'Add unavailability'),
+                    ),
+                  )
+                : null,
+          ),
           if (c.failed)
             Text(
               t(

@@ -185,6 +185,14 @@ class DeliveryController extends ReadController<Json> {
   DeliveryController(this.log, this.id) : super(log.session, log.work);
   final NotificationLogController log;
   final String id;
+  final _collapsedAttempts = LxVar(<int>{});
+  bool attemptsOpen(int index) => !_collapsedAttempts.value.contains(index);
+  void toggleAttempts(int index) {
+    final next = {..._collapsedAttempts.value};
+    if (!next.remove(index)) next.add(index);
+    _collapsedAttempts.value = next;
+  }
+
   @override
   bool get canLoad => log.active && log.selected == id;
   @override

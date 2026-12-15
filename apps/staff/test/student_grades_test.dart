@@ -59,7 +59,7 @@ void main() {
           .find<StudentGradesController>();
       expect(c.subject, isNull);
       expect(c.address.queryParameters['q'], 'Aya');
-      expect(find.text('Moyenne · —'), findsOneWidget);
+      expect(find.textContaining('Moyenne · — · '), findsOneWidget);
       c.toggle(c.groups.single);
       await tester.pumpAndSettle();
       expect(f.queries.last['subject'], 'Mathématiques');

@@ -70,6 +70,51 @@ CalendarEditorController editor(WidgetTester t) => t
     .levit
     .find<CalendarEditorController>();
 void main() {
+  testWidgets(
+    'multi-day card keeps both dates and scoped actions with the event',
+    (t) async {
+      final f = CalendarFixture();
+      f.events.add({
+        ...f.events.first,
+        'id': 'visit',
+        'title': 'Museum visit',
+        'startDate': '2026-10-31',
+        'endDate': '2026-11-02',
+        'startTime': '09:30',
+        'endTime': '16:00',
+        'location': 'West entrance',
+      });
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1440, 960);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      await f.open(t, path);
+      final title = find.text('Museum visit');
+      expect(find.text('octobre 2026'), findsOneWidget);
+      expect(find.text('novembre 2026'), findsNothing);
+      expect(find.text('Assembly'), findsOneWidget);
+      expect(find.text('09:30 – 16:00'), findsOneWidget);
+      expect(find.text('West entrance'), findsOneWidget);
+      expect(
+        t.getCenter(find.text('DÉBUT')).dx,
+        lessThan(t.getCenter(title).dx),
+      );
+      expect(
+        t.getCenter(find.text('FIN')).dx,
+        greaterThan(t.getCenter(title).dx),
+      );
+      t.view.physicalSize = const Size(390, 900);
+      await t.pumpAndSettle();
+      expect(t.getCenter(find.text('FIN')).dy, lessThan(t.getCenter(title).dy));
+      await t.tap(find.byTooltip('Actions pour Museum visit'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Modifier'));
+      await t.pumpAndSettle();
+      expect(editor(t).initial!.id, 'visit');
+      expect(f.calls, isEmpty);
+      await f.close(t);
+    },
+  );
   testWidgets('group linked classes, filter notes, guard edit and removal', (
     t,
   ) async {

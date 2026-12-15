@@ -53,6 +53,13 @@ class FinanceChecksController extends ReadController<Checks> {
   int get limit => _limit.value;
   bool get showAll => _showAll.value;
   bool get differencesOnly => !showAll && data?.differences != 0;
+  int get filters =>
+      (kind == 'all' ? 0 : 1) + (showAll && data?.differences != 0 ? 1 : 0);
+  void resetFilters() {
+    _showAll.value = false;
+    filter('all');
+  }
+
   void toggle() {
     _showAll.value = !showAll;
     _limit.value = 30;

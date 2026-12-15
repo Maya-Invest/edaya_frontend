@@ -7,8 +7,11 @@ import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/services/table_preferences.dart';
 import 'package:edaya_staff/services/csv.dart';
 import 'directory_controller.dart';
+import 'package:edaya_staff/router/destination.dart';
 import '../controllers/latest_read.dart';
 import 'grid_fields.dart';
+
+typedef DirectoryCommand = ({String label, bool? checked, VoidCallback? run});
 
 /// Supply all data columns in display order. Name and View remain available
 /// regardless of stored preferences. Only field keys persist, never row data.
@@ -46,28 +49,58 @@ mixin DirectoryActions on DirectoryController {
     ];
   }
 
-  final _checked = LxVar<Map<String, Json>?>(null, isSensitive: true);
+  final _selecting = LxVar(false);
+  final _checked = LxVar<Map<String, Json>>({}, isSensitive: true);
   @override
-  Set<String>? get selection => _checked.value?.keys.toSet();
-  bool get selecting => _checked.value != null;
+  Set<String>? get selection => selecting ? _checked.value.keys.toSet() : null;
+  @override
+  bool get selecting => _selecting.value;
+  @override
+  bool checked(String id) => _checked.value.containsKey(id);
+  @override
+  void publish(Batch value) {
+    final previous = _checked.value;
+    if (previous.isNotEmpty) {
+      final loaded = {for (final row in value.records) row['id']: row};
+      _checked.value = {
+        for (final entry in previous.entries)
+          if (loaded.containsKey(entry.key))
+            entry.key: loaded[entry.key]!
+          else if (value.offset < value.total)
+            entry.key: entry.value,
+      };
+    }
+    super.publish(value);
+  }
+
   bool get allVisible =>
       data?.records.isNotEmpty == true &&
-      data!.records.every((r) => _checked.value?.containsKey(r['id']) == true);
-  void select(bool active) => _checked.value = active ? {} : null;
+      data!.records.every((r) => checked(r['id']));
+  void select(bool active) => Levit.batch(() {
+    _selecting.value = active;
+    _checked.value = {};
+  });
+  @override
+  Future<void> invalidate() {
+    if (selecting) select(true);
+    return super.invalidate();
+  }
+
   @override
   void toggleRow(Json row) {
     final checked = _checked.value;
-    if (checked == null) return;
+    if (!selecting) return;
     final String key = row['id'];
     _checked.value = checked.containsKey(key)
         ? ({...checked}..remove(key))
         : {...checked, key: row};
   }
 
+  @override
   void toggleVisible() {
     final rows = data?.records;
     if (!selecting || rows == null) return;
-    final checked = {..._checked.value!};
+    final checked = {..._checked.value};
     final remove = allVisible;
     for (final row in rows) {
       if (remove) {
@@ -82,7 +115,9 @@ mixin DirectoryActions on DirectoryController {
   final _exporting = LxVar(false);
   final _error = LxVar(false);
   bool get exporting => _exporting.value;
+  bool get showActionsBar => choosing || selecting || exporting || exportError;
   bool get exportError => _error.value;
+  List<DirectoryCommand> extraCommands(StaffLabels labels) => const [];
   void chooseAction(String action, StaffLabels labels) {
     switch (action) {
       case 'columns':
@@ -91,24 +126,27 @@ mixin DirectoryActions on DirectoryController {
         select(!selecting);
       case 'export':
         unawaited(export(labels, selected: false));
+      default:
+        chooseOption(action);
     }
   }
 
   Future<void> export(StaffLabels labels, {required bool selected}) async {
     if (exporting || !current || !work.can(kind.permission)) return;
-    final queryAtStart = query;
+    final queryAtStart = request(0);
     final columns = fields(labels)..removeLast();
     final records = <String, Json>{};
     _exporting.value = true;
     _error.value = false;
     try {
       if (selected) {
-        records.addAll(_checked.value ?? {});
+        if (data == null || !selecting) return;
+        records.addAll(_checked.value);
       } else {
         final complete = await latestRead<bool>('export', (task) async {
           int offset = 0;
           while (true) {
-            final page = await fetch(queryAtStart.request(offset), task);
+            final page = await fetch({...queryAtStart, 'offset': offset}, task);
             task.throwIfCancelled();
             if (!current || !work.can(kind.permission)) return false;
             final before = records.length;
@@ -144,25 +182,67 @@ class DirectoryActionsMenu extends LView<DirectoryController> {
     final c = controller as DirectoryActions;
     final t = context.t;
     final labels = context.labels;
-    return PopupMenuButton<String>(
+    final fields = c.query.fields;
+    final students = c.kind == Destination.students;
+    final list = c.showingList;
+    final selecting = c.selecting;
+    final exportable = !c.exporting && c.data?.records.isNotEmpty == true;
+    final sorts = c.sorts;
+    final extra = c.extraCommands(labels);
+    return PopupMenuButton<VoidCallback>(
       tooltip: t('Actions du tableau', 'Table actions'),
       icon: const Icon(Icons.more_horiz),
-      onSelected: (key) => c.chooseAction(key, labels),
+      onSelected: (run) => run(),
       itemBuilder: (_) => [
-        PopupMenuItem(value: 'columns', child: Text(t('Colonnes', 'Columns'))),
         PopupMenuItem(
-          value: 'select',
+          value: () => c.chooseAction('columns', labels),
+          child: Text(t('Colonnes', 'Columns')),
+        ),
+        PopupMenuItem(
+          value: () => c.chooseAction('select', labels),
           child: Text(
-            c.selecting
+            selecting
                 ? t('Quitter la sélection', 'Exit selection')
                 : t('Sélectionner', 'Select rows'),
           ),
         ),
         PopupMenuItem(
-          value: 'export',
-          enabled: !c.exporting && c.data?.records.isNotEmpty == true,
+          value: () => c.chooseAction('export', labels),
+          enabled: exportable,
           child: Text(t('Exporter les résultats CSV', 'Export matching CSV')),
         ),
+        const PopupMenuDivider(),
+        if (students)
+          PopupMenuItem(
+            value: () => c.chooseAction('view', labels),
+            child: Text(list ? t('Tableau', 'Table') : t('Liste', 'List')),
+          ),
+        for (final item in extra)
+          if (item.checked == null)
+            PopupMenuItem(
+              value: item.run,
+              enabled: item.run != null,
+              child: Text(item.label),
+            )
+          else
+            CheckedPopupMenuItem(
+              value: item.run,
+              checked: item.checked!,
+              enabled: item.run != null,
+              child: Text(item.label),
+            ),
+        for (final sort in sorts)
+          CheckedPopupMenuItem(
+            value: () => c.chooseAction(sort, labels),
+            checked: fields['sort'] == sort,
+            child: Text(
+              "${t('Trier par', 'Sort by')} ${sortLabel(context, sort)}${fields['sort'] == sort
+                  ? fields['sortDir'] == 'desc'
+                        ? ' ↓'
+                        : ' ↑'
+                  : ''}",
+            ),
+          ),
       ],
     );
   }
@@ -215,7 +295,7 @@ class DirectoryActionsBar extends LView<DirectoryController> {
               child: Text(t('Effacer', 'Clear')),
             ),
             OutlinedButton(
-              onPressed: count > 0 && !c.exporting
+              onPressed: count > 0 && c.data != null && !c.exporting
                   ? () => c.export(labels, selected: true)
                   : null,
               child: Text(
@@ -240,3 +320,18 @@ class DirectoryActionsBar extends LView<DirectoryController> {
     );
   }
 }
+
+String sortLabel(BuildContext context, String key) => switch (key) {
+  'roster' => context.t('ordre du registre', 'roster order'),
+  'name' => context.t('nom', 'name'),
+  'class' => context.t('classe', 'class'),
+  'role' => context.t('fonction', 'role'),
+  'classes' => context.t('classes', 'classes'),
+  'average' => context.t('moyenne', 'average'),
+  'attendance' => context.t('présence', 'attendance'),
+  'assignments' => context.t('affectations', 'assignments'),
+  'relation' => context.t('lien', 'relationship'),
+  'phone' => context.t('téléphone', 'phone'),
+  'students' => context.t('élèves', 'students'),
+  _ => context.t('statut', 'status'),
+};

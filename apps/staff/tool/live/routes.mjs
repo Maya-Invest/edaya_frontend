@@ -30,6 +30,8 @@ try {
     assert.deepEqual(errors, [], id)
     assert.deepEqual(failed, [], id)
     assert.ok(calls.length > 0 || id === 'R123', id + ' did not reach Rust')
+    if (process.env.STAFF_ROUTE_CAPTURES)
+      await page.screenshot({ path: process.env.STAFF_ROUTE_CAPTURES + '/' + id + '.png' })
     console.log('Passed', id)
   }
 } finally {

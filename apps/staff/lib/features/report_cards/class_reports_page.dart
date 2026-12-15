@@ -105,33 +105,25 @@ class ClassReportsPage extends LScopedView<ClassReportsController> {
     return SingleChildScrollView(
       key: PageStorageKey(('reports', group)),
       child: DeskPage(
-        title: [r('title'), if (c.data != null) c.data!.group.name].join(' · '),
-        refresh: IconButton(
-          tooltip: r('refresh'),
-          onPressed: c.interactive ? c.refresh : null,
-          icon: const Icon(Icons.refresh),
-        ),
-        primary: DeskGroup([
-          if (c.generate)
-            FilledButton(
-              onPressed: c.interactive ? () => c.prepare('generate') : null,
-              child: Text(r('batch')),
-            ),
-          if (c.export)
-            OutlinedButton(
-              onPressed: c.interactive ? () => c.prepare('export') : null,
-              child: Text(r('export')),
-            ),
-        ]),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
           children: [
-            DeskGroup([
-              _Select(r('period'), c.term, {
-                for (final p in c.periods) p['id']: p['name'],
-              }, c.interactive ? (v) => c.filter(period: v) : null),
-              _Select(
+            _Select(r('period'), c.term, {
+              for (final p in c.periods) p['id']: p['name'],
+            }, c.interactive ? (v) => c.filter(period: v) : null),
+            DeskCollectionToolbar(
+              search: TextField(
+                controller: c.field,
+                enabled: c.interactive,
+                onSubmitted: (value) => c.filter(query: value),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search, size: Desk.icon),
+                  labelText: t('Rechercher un élève', 'Find student'),
+                ),
+              ),
+              filter: _Select(
                 t('Statut', 'Status'),
                 c.status,
                 {
@@ -140,25 +132,32 @@ class ClassReportsPage extends LScopedView<ClassReportsController> {
                 },
                 c.interactive ? (v) => c.filter(state: v) : null,
               ),
-              SizedBox(
-                width: 290,
-                child: TextField(
-                  controller: c.field,
-                  enabled: c.interactive,
-                  onSubmitted: (value) => c.filter(query: value),
-                  decoration: InputDecoration(
-                    labelText: t('Rechercher un élève', 'Find student'),
-                    suffixIcon: IconButton(
-                      tooltip: t('Rechercher', 'Search'),
+              summary: c.data == null
+                  ? null
+                  : t('${c.data!.total} élèves', '${c.data!.total} students'),
+              primary: c.generate
+                  ? FilledButton(
                       onPressed: c.interactive
-                          ? () => c.filter(query: c.field.text)
+                          ? () => c.prepare('generate')
                           : null,
-                      icon: const Icon(Icons.search),
-                    ),
-                  ),
-                ),
+                      child: Text(r('batch')),
+                    )
+                  : null,
+              resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+              reset: c.status != 'all' && c.interactive
+                  ? () => c.filter(state: 'all')
+                  : null,
+              menu: DeskCollectionMenu(
+                label: t('Actions du tableau', 'Table actions'),
+                commands: {
+                  r('refresh'): c.interactive ? c.refresh : null,
+                  if (c.export)
+                    r('export'): c.interactive
+                        ? () => c.prepare('export')
+                        : null,
+                },
               ),
-            ]),
+            ),
             if (c.action != null) ...[
               Text(
                 c.selected ??
@@ -201,10 +200,6 @@ class ClassReportsPage extends LScopedView<ClassReportsController> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: Desk.related,
                   children: [
-                    Text(
-                      t('${book.total} élèves', '${book.total} students'),
-                      style: context.type.titleMedium,
-                    ),
                     if (book.missing) Text(r('missing')),
                     if (book.items.isEmpty)
                       DeskEmpty(

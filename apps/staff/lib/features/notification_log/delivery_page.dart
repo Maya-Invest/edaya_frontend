@@ -82,13 +82,14 @@ class DeliveryPageView extends LScopedView<DeliveryController> {
                           'Contact details are masked.',
                         ),
                       ),
-                    Text(
-                      t('Canaux', 'Channels'),
-                      style: context.type.titleLarge,
+                    DeskCollectionToolbar(
+                      heading: t('Canaux', 'Channels'),
+                      summary: context.labels.resultCount(channels.length),
                     ),
                     if (channels.isEmpty)
                       Text(t('Aucun canal enregistré', 'No channel recorded')),
-                    for (final channel in channels) _Channel(channel, summary),
+                    for (final (index, channel) in channels.indexed)
+                      _Channel(channel, summary, index),
                     const Divider(height: 1),
                     if (data['snapshot'] != null)
                       const _Content()
@@ -211,7 +212,8 @@ class _Content extends LView<DeliveryController> {
 }
 
 class _Channel extends LView<DeliveryController> {
-  const _Channel(this.channel, this.summary);
+  const _Channel(this.channel, this.summary, this.index);
+  final int index;
   final Json channel;
   final bool summary;
   @override
@@ -262,38 +264,38 @@ class _Channel extends LView<DeliveryController> {
         if (channel['failureCode'] case final String code) reason(code),
         if (attempts.isEmpty && !summary)
           Text(t('Aucune tentative enregistrée.', 'No attempt recorded yet.')),
-        if (attempts.isNotEmpty)
-          DeskDisclosure(
-            title: t('Tentatives', 'Attempts'),
-            summary: '(${attempts.length})',
-            expanded: true,
-            children: [
-              for (final attempt in attempts) ...[
-                Text(
-                  '${l.logTime(attempt["createdAt"], precise: true)} · ${l.logLabel("transport", attempt["status"])}',
-                  style: context.type.titleSmall,
-                ),
-                _fact(
-                  context,
-                  t('Méthode', 'Method'),
-                  l.logLabel('channel', attempt['method']),
-                ),
-                _fact(
-                  context,
-                  t('Identifiant du fournisseur', 'Provider message ID'),
-                  attempt['providerMessageId'] ?? l.logLabel('provider'),
-                ),
-                if (attempt['failureCode'] case final String failure)
-                  reason(failure),
-                _fact(
-                  context,
-                  t('Accusés du fournisseur', 'Provider receipts'),
-                  _receipts(l, rows(attempt['receipts'] ?? [])),
-                ),
-                const SizedBox(height: Desk.related),
-              ],
-            ],
+        if (attempts.isNotEmpty) ...[
+          DeskCollectionToolbar(
+            heading: t('Tentatives', 'Attempts'),
+            summary: context.labels.resultCount(attempts.length),
+            expanded: controller.attemptsOpen(index),
+            onToggle: () => controller.toggleAttempts(index),
           ),
+          if (controller.attemptsOpen(index))
+            for (final attempt in attempts) ...[
+              Text(
+                '${l.logTime(attempt["createdAt"], precise: true)} · ${l.logLabel("transport", attempt["status"])}',
+                style: context.type.titleSmall,
+              ),
+              _fact(
+                context,
+                t('Méthode', 'Method'),
+                l.logLabel('channel', attempt['method']),
+              ),
+              _fact(
+                context,
+                t('Identifiant du fournisseur', 'Provider message ID'),
+                attempt['providerMessageId'] ?? l.logLabel('provider'),
+              ),
+              if (attempt['failureCode'] case final String failure)
+                reason(failure),
+              _fact(
+                context,
+                t('Accusés du fournisseur', 'Provider receipts'),
+                _receipts(l, rows(attempt['receipts'] ?? [])),
+              ),
+            ],
+        ],
       ],
     );
   }

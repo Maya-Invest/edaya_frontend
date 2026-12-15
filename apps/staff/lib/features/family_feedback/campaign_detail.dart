@@ -20,26 +20,40 @@ class _Detail extends LScopedView<CampaignDetailController> {
     if (c.modal == 'edit' && c.blocker('edit') == null) {
       return _Editor(detail: c);
     }
+    final primary = c.primaryAction;
     return SingleChildScrollView(
-      key: ValueKey((id, c.tab, c.modal)),
+      key: ValueKey(id),
       child: DeskPage(
         reading: true,
         title: c.data?['title'] ?? t('Campagne', 'Campaign'),
-        refresh: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: t('Actualiser', 'Refresh'),
-              onPressed: c.busy ? null : c.refresh,
-              icon: const Icon(Icons.refresh),
-            ),
-            IconButton(
-              tooltip: t('Toutes les campagnes', 'All campaigns'),
-              onPressed: c.busy ? null : () => c.page.open(),
-              icon: const Icon(Icons.close),
-            ),
-          ],
+        refresh: IconButton(
+          tooltip: t('Toutes les campagnes', 'All campaigns'),
+          onPressed: c.busy ? null : () => c.page.open(),
+          icon: const Icon(Icons.close),
         ),
+        primary: c.modal != null && c.modal != 'account-profile'
+            ? null
+            : DeskCollectionToolbar(
+                primary: primary == null
+                    ? null
+                    : FilledButton(
+                        onPressed: c.blocker(primary) != null
+                            ? null
+                            : () => c.action(primary),
+                        child: Text(l.action(primary)),
+                      ),
+                menu: DeskCollectionMenu(
+                  label: t('Actions de la campagne', 'Campaign actions'),
+                  commands: {
+                    for (final key in c.actions)
+                      if (key != primary)
+                        l.action(key): c.blocker(key) != null
+                            ? null
+                            : () => c.action(key),
+                    t('Actualiser', 'Refresh'): c.busy ? null : c.refresh,
+                  },
+                ),
+              ),
         body: result(
           context,
           c,
@@ -54,27 +68,10 @@ class _Detail extends LScopedView<CampaignDetailController> {
               if (c.modal case final key? when key != 'account-profile')
                 _Confirmation(c, key)
               else ...[
-                if (c.actions.isNotEmpty)
-                  DeskGroup([
-                    for (final key in c.actions)
-                      if (key == 'open' || key == 'publish' || key == 'close')
-                        FilledButton(
-                          onPressed: c.blocker(key) != null
-                              ? null
-                              : () => c.action(key),
-                          child: Text(l.action(key)),
-                        )
-                      else
-                        OutlinedButton(
-                          onPressed: c.blocker(key) != null
-                              ? null
-                              : () => c.action(key),
-                          child: Text(l.action(key)),
-                        ),
-                  ]),
                 if (c.guidance case final warning?)
                   Text(l.feedback(warning), style: context.type.bodySmall),
                 DeskTabs(
+                  key: const ValueKey('campaign-tabs'),
                   selected: c.tab,
                   values: {for (final key in c.tabs) key: l.feedback(key)},
                   onSelected: c.select,

@@ -247,7 +247,7 @@ void main() {
       expect(f.writes.single['subjectId'], 's0');
       expect(f.writes.single['estimatedHours'], 1.5);
       expect(f.writes.single['sequenceOrder'], 2);
-      expect(find.text('Chapters'), findsOneWidget);
+      expect(find.textContaining('Chapters · '), findsOneWidget);
       await f.close(tester);
     },
   );

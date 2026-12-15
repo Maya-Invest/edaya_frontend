@@ -1,7 +1,6 @@
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/router/workspace_navigation.dart';
-import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
@@ -38,7 +37,13 @@ class CatalogSiblingsController extends LevitController {
 }
 
 class CatalogSiblings extends LScopedView<CatalogSiblingsController> {
-  const CatalogSiblings({super.key});
+  const CatalogSiblings({
+    super.key,
+    required this.commands,
+    this.checked = const {},
+  });
+  final Map<String, VoidCallback> commands;
+  final Set<String> checked;
   @override
   void onConfigureScope(LevitScope scope) {
     scope.put(
@@ -49,20 +54,32 @@ class CatalogSiblings extends LScopedView<CatalogSiblingsController> {
   @override
   Widget buildView(BuildContext context, CatalogSiblingsController controller) {
     final links = controller.links(context.labels);
-    if (links.isEmpty) return const SizedBox.shrink();
-    final label = context.t('Changer de liste', 'Switch list');
     return MenuAnchor(
       menuChildren: [
-        for (final link in links.entries)
+        for (final item in commands.entries)
           MenuItemButton(
-            onPressed: () => controller.open(link.key),
-            child: Text(link.value),
+            onPressed: item.value,
+            leadingIcon: checked.contains(item.key)
+                ? const Icon(Icons.check)
+                : null,
+            child: Text(item.key),
+          ),
+        if (links.isNotEmpty)
+          SubmenuButton(
+            menuChildren: [
+              for (final link in links.entries)
+                MenuItemButton(
+                  onPressed: () => controller.open(link.key),
+                  child: Text(link.value),
+                ),
+            ],
+            child: Text(context.t('Changer de liste', 'Switch list')),
           ),
       ],
-      builder: (context, menu, _) => OutlinedButton.icon(
+      builder: (context, menu, _) => IconButton(
         onPressed: menu.isOpen ? menu.close : menu.open,
-        icon: const Icon(Icons.unfold_more, size: Desk.icon),
-        label: Text(label),
+        icon: const Icon(Icons.more_horiz),
+        tooltip: context.t('Actions du tableau', 'Table actions'),
       ),
     );
   }

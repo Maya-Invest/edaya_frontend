@@ -51,11 +51,14 @@ class _Payee extends LScopedView<PayeeController> {
                     'A refund pays out available credit and leaves applied payments in place.',
                   ),
                 ),
-              DeskSearchField(
-                field: c.search,
-                label: t('Choisir un élève', 'Choose a student'),
-                onChanged: c.type,
-                submit: c.type,
+              DeskCollectionToolbar(
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Choisir un élève', 'Choose a student'),
+                  onChanged: c.type,
+                  submit: c.type,
+                ),
+                summary: l.resultCount(matches.length),
               ),
               if (matches.isEmpty)
                 Text(

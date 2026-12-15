@@ -19,23 +19,22 @@ class GridController extends LevitController {
   );
   List<Field> get fields => _fields.value;
   List<Json> get records => directory.data?.records ?? const [];
-  int get total => directory.data?.total ?? 0;
   late final GridSource source;
   @override
   void onInit() {
     super.onInit();
     source = own(
-      GridSource(directory.open, actions: actions),
+      GridSource(directory, actions: actions),
       dispose: (source) => source.dispose(),
     );
     final snapshot = lxComputed(
-      () => (records: records, fields: fields, selected: directory.selected),
+      () => (records: records, fields: fields),
       isSensitive: true,
     );
     final initial = snapshot.value;
-    source.update(initial.records, initial.fields, initial.selected);
+    source.update(initial.records, initial.fields);
     LxWorker.onChangeDistinct(snapshot, (next) {
-      if (!isClosed) source.update(next.records, next.fields, next.selected);
+      if (!isClosed) source.update(next.records, next.fields);
     });
   }
 }

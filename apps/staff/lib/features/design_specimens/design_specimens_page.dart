@@ -34,6 +34,7 @@ class DesignSpecimensPage extends LScopedView<DesignSpecimensController> {
     if (!kDebugMode) return const SizedBox.shrink();
     return Theme(
       data: edayaWebTheme(
+        compact: true,
         dark:
             controller.dark ?? Theme.of(context).brightness == Brightness.dark,
       ),
@@ -349,8 +350,8 @@ Widget _brand() => _column([
   for (final white in [false, true])
     ColoredBox(
       color: white
-          ? edayaWebTheme(dark: false).colorScheme.primary
-          : edayaWebTheme(dark: false).colorScheme.surface,
+          ? edayaWebTheme(compact: true, dark: false).colorScheme.primary
+          : edayaWebTheme(compact: true, dark: false).colorScheme.surface,
       child: Padding(
         padding: const EdgeInsets.all(Desk.group),
         child: DeskGroup([

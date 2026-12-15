@@ -130,67 +130,53 @@ class CampaignsPage extends LScopedView<CampaignsController> {
     return SingleChildScrollView(
       key: const PageStorageKey('feedback-list'),
       child: DeskPage(
-        title: t('Retour des familles', 'Family feedback'),
-        primary: DeskGroup([
-          if (c.manage)
-            FilledButton.icon(
-              icon: const Icon(Icons.add),
-              onPressed: () => c.action('create'),
-              label: Text(l.feedback('create')),
-            ),
-          IconButton(
-            tooltip: t('Exporter en CSV', 'Export CSV'),
-            onPressed: c.exporting ? null : c.export,
-            icon: const Icon(Icons.download_outlined),
-          ),
-        ]),
-        refresh: IconButton(
-          tooltip: t('Actualiser', 'Refresh'),
-          onPressed: c.refresh,
-          icon: const Icon(Icons.refresh),
-        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
           children: [
-            DeskGroup([
-              SizedBox(
-                width: 330,
-                child: TextField(
-                  controller: c.search,
-                  onChanged: c.type,
-                  onSubmitted: (_) => c.apply(),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    labelText: t('Rechercher une campagne', 'Search campaigns'),
-                  ),
-                ),
+            DeskCollectionToolbar(
+              search: DeskSearchField(
+                field: c.search,
+                label: t('Rechercher une campagne', 'Search campaigns'),
+                onChanged: c.type,
+                submit: (_) => c.apply(),
               ),
-              PopupMenuButton<String>(
-                tooltip: t('Statut', 'Status'),
-                initialValue: c.status,
-                onSelected: (v) => c.apply(state: v),
-                itemBuilder: (_) => [
+              resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+              reset: (c.status == 'all' ? 0 : 1) > 0
+                  ? () => c.apply(state: 'all')
+                  : null,
+              filter: DeskFilterMenu(
+                label: t('Filtrer', 'Filter'),
+                active: c.status == 'all' ? 0 : 1,
+                children: [
                   for (final key in feedbackStates)
-                    PopupMenuItem(value: key, child: Text(l.feedback(key))),
+                    MenuItemButton(
+                      onPressed: () => c.apply(state: key),
+                      leadingIcon: Icon(key == c.status ? Icons.check : null),
+                      child: Text(l.feedback(key)),
+                    ),
                 ],
-                child: Padding(
-                  padding: const EdgeInsets.all(Desk.related),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l.feedback(c.status)),
-                      const Icon(Icons.expand_more),
-                    ],
-                  ),
-                ),
               ),
-              if (c.filtered)
-                TextButton(
-                  onPressed: () => c.apply(clear: true),
-                  child: Text(t('Réinitialiser', 'Reset')),
-                ),
-            ]),
+              summary: c.data == null
+                  ? null
+                  : context.labels.resultCount(c.data!.total),
+              primary: c.manage
+                  ? FilledButton.icon(
+                      icon: const Icon(Icons.add),
+                      onPressed: () => c.action('create'),
+                      label: Text(l.feedback('create')),
+                    )
+                  : null,
+              menu: DeskCollectionMenu(
+                label: t('Actions du tableau', 'Table actions'),
+                commands: {
+                  t('Actualiser', 'Refresh'): c.refresh,
+                  t('Exporter en CSV', 'Export CSV'): c.exporting
+                      ? null
+                      : c.export,
+                },
+              ),
+            ),
             if (c.issue != null)
               Text(
                 c.issue == 'export'
@@ -199,7 +185,6 @@ class CampaignsPage extends LScopedView<CampaignsController> {
                 style: TextStyle(color: context.colors.error),
               ),
             result(context, c, (page) {
-              final count = page.total;
               if (page.items.isEmpty) {
                 return Text(
                   c.filtered
@@ -216,13 +201,6 @@ class CampaignsPage extends LScopedView<CampaignsController> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    count == 1
-                        ? t('1 campagne', '1 campaign')
-                        : t('$count campagnes', '$count campaigns'),
-                    style: context.type.titleSmall,
-                  ),
-                  const SizedBox(height: Desk.related),
                   for (final row in page.items) ...[
                     const Divider(height: 1),
                     InkWell(

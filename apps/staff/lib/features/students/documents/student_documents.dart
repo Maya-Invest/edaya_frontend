@@ -183,19 +183,11 @@ class StudentDocuments extends LScopedView<StudentDocumentsController> {
             Text(t('Ajoutez une photo au profil.', 'Add a profile photo.')),
           if (copies.isNotEmpty) issuance(copies.first),
           if (copies.length > 1) ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => c.toggle(key),
-                child: Text(
-                  c.expanded(key)
-                      ? t('Masquer l’historique', 'Hide history')
-                      : t(
-                          'Versions précédentes (${copies.length - 1})',
-                          'Earlier copies (${copies.length - 1})',
-                        ),
-                ),
-              ),
+            DeskCollectionToolbar(
+              heading: t('Versions précédentes', 'Earlier copies'),
+              summary: context.labels.resultCount(copies.length - 1),
+              expanded: c.expanded(key),
+              onToggle: () => c.toggle(key),
             ),
             if (c.expanded(key))
               for (final item in copies.skip(1)) issuance(item),
@@ -226,6 +218,9 @@ class StudentDocuments extends LScopedView<StudentDocumentsController> {
             DeskPanel(
               children: [
                 Text(warning),
+                DeskCollectionToolbar(
+                  summary: context.labels.resultCount(c.keys.length),
+                ),
                 if (c.keys.isEmpty)
                   Text(
                     t('Aucun document disponible.', 'No documents available.'),

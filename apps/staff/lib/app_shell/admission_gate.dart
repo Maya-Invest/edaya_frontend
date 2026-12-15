@@ -20,65 +20,71 @@ class AdmissionGate extends LView<StaffSession> {
     final session = controller;
     final state = session.admission.value;
     final router = context.levit.find<StaffRouter>();
-    if (router.showDesign) return DesignSpecimensPage(router.address);
-    if (router.showInvite) return InvitePage(router.address);
-    if (router.showSupport &&
-        state != Admission.loading &&
-        state != Admission.logoutFailed) {
-      return const SupportPage();
-    }
-    if (router.showSecurity) return const AccountSecurityPage();
-    if (state == Admission.onboarding) {
-      return OnboardingPage(key: ObjectKey(session.setup));
-    }
-    if (state == Admission.anonymous) {
-      if (router.showDemo) return const DemoLoginPage();
-      return const LoginPage();
-    }
-    if (state == Admission.ready && session.work != null) {
-      return AppShellPage(session.work!);
-    }
-    final failedLogout = state == Admission.logoutFailed;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: state == Admission.loading
-              ? const CircularProgressIndicator()
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 16,
-                    children: [
-                      const EdayaBrandLogo(width: 144),
-                      Text(switch (state) {
-                        Admission.restricted => context.t(
-                          'Aucun accès au personnel de cet établissement.',
-                          'No staff access for this school.',
+    final work = session.work;
+    final setup = session.setup;
+    return LBuilder(router.admissionRoute, (entry) {
+      if (entry.design case final uri?) return DesignSpecimensPage(uri);
+      if (entry.invite case final uri?) return InvitePage(uri);
+      if (entry.support &&
+          state != Admission.loading &&
+          state != Admission.logoutFailed) {
+        return const SupportPage();
+      }
+      if (entry.security) return const AccountSecurityPage();
+      if (state == Admission.onboarding) {
+        return OnboardingPage(key: ObjectKey(setup));
+      }
+      if (state == Admission.anonymous) {
+        if (entry.demo) return const DemoLoginPage();
+        return const LoginPage();
+      }
+      if (state == Admission.ready && work != null) {
+        return AppShellPage(work);
+      }
+      final failedLogout = state == Admission.logoutFailed;
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: state == Admission.loading
+                ? const CircularProgressIndicator()
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 16,
+                      children: [
+                        const EdayaBrandLogo(width: 144),
+                        Text(switch (state) {
+                          Admission.restricted => context.t(
+                            'Aucun accès au personnel de cet établissement.',
+                            'No staff access for this school.',
+                          ),
+                          Admission.logoutFailed => context.t(
+                            'Déconnexion non confirmée.',
+                            'Sign-out is unconfirmed.',
+                          ),
+                          _ => context.t(
+                            'Espace indisponible.',
+                            'Workspace unavailable.',
+                          ),
+                        }),
+                        FilledButton(
+                          onPressed: session.retry,
+                          child: Text(context.t('Réessayer', 'Retry')),
                         ),
-                        Admission.logoutFailed => context.t(
-                          'Déconnexion non confirmée.',
-                          'Sign-out is unconfirmed.',
-                        ),
-                        _ => context.t(
-                          'Espace indisponible.',
-                          'Workspace unavailable.',
-                        ),
-                      }),
-                      FilledButton(
-                        onPressed: session.retry,
-                        child: Text(context.t('Réessayer', 'Retry')),
-                      ),
-                      if (!failedLogout)
-                        TextButton(
-                          onPressed: session.logout,
-                          child: Text(context.t('Se déconnecter', 'Sign out')),
-                        ),
-                    ],
+                        if (!failedLogout)
+                          TextButton(
+                            onPressed: session.logout,
+                            child: Text(
+                              context.t('Se déconnecter', 'Sign out'),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 }

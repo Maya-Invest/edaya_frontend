@@ -65,6 +65,7 @@ class _Report extends LView<ReportController> {
         r = l.report,
         s = c.selection,
         card = s.visible;
+    final publications = rows(s.stored?['publicationHistory'] ?? []);
     final frozen = card?['status'] == 'published';
     final working = c.busy || c.confirmation != null;
     return Column(
@@ -252,13 +253,13 @@ class _Report extends LView<ReportController> {
               Text(card[key]),
             ],
           const Divider(height: 1),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: c.toggleHistory,
-              icon: Icon(c.history ? Icons.expand_less : Icons.expand_more),
-              label: Text(r('history')),
-            ),
+          DeskCollectionToolbar(
+            heading: r('history'),
+            expanded: c.history,
+            onToggle: c.toggleHistory,
+            summary: publications.isEmpty
+                ? null
+                : l.resultCount(publications.length),
           ),
           if (c.history) ...[
             Text("Version ${card['version'] ?? '—'}"),
@@ -270,7 +271,7 @@ class _Report extends LView<ReportController> {
               Text(
                 "${t('Publié le', 'Published')} · ${l.timestamp(card['publishedAt'])}",
               ),
-            for (final v in rows(s.stored?['publicationHistory'] ?? []))
+            for (final v in publications)
               Text(
                 [
                   "Version ${v['version']}",

@@ -64,6 +64,8 @@ class TeacherAssignmentHubController extends AssignmentsList
   bool get removing => _mode == 'delete-assignment';
   @override
   bool get editor => manage && (_mode == 'create' || targeted != null);
+  int get activeFilterCount =>
+      ['class', 'teacher'].where((key) => filter(key).isNotEmpty).length;
   String filter(String key) => _uri.queryParameters[key]?.trim() ?? '';
   late final search = own(TextEditingController(text: filter('q')));
   @override
@@ -123,6 +125,19 @@ class TeacherAssignmentHubController extends AssignmentsList
 
   void type(String text) =>
       debounce('hub', const Duration(milliseconds: 250), () => apply());
+  void resetFilters() {
+    if (!canLoad || editor) return;
+    cancelTimer('hub');
+    formRouter.replaceQuery(
+      Uri(
+        path: hubPath,
+        queryParameters: search.text.trim().isEmpty
+            ? null
+            : {'q': search.text.trim()},
+      ),
+    );
+  }
+
   void apply([String? key, String? value]) {
     if (!canLoad || editor) return;
     cancelTimer('hub');

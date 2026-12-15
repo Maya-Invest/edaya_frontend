@@ -96,26 +96,32 @@ class StudentAttendance extends LScopedView<StudentAttendanceController> {
               ),
             )
           else ...[
-            DeskGroup([
-              if (controller.canRecord)
-                FilledButton.icon(
-                  onPressed: controller.busy ? null : controller.add,
-                  icon: const Icon(Icons.add, size: Desk.icon),
-                  label: Text(t('Déclarer une absence', 'Record absence')),
+            DeskCollectionToolbar(
+              primary: controller.canRecord
+                  ? FilledButton.icon(
+                      onPressed: controller.busy ? null : controller.add,
+                      icon: const Icon(Icons.add, size: Desk.icon),
+                      label: Text(t('Déclarer une absence', 'Record absence')),
+                    )
+                  : null,
+              summary: context.labels.resultCount(controller.items.length),
+              menu: controller.timetable
+                  ? DeskCollectionMenu(
+                      label: t('Actions du tableau', 'Table actions'),
+                      commands: {
+                        t('Emploi du temps', 'Timetable'):
+                            controller.openTimetable,
+                      },
+                    )
+                  : null,
+            ),
+            if (controller.sessionMode)
+              Text(
+                t(
+                  'L’appel se fait par séance.',
+                  'Attendance is taken per lesson.',
                 ),
-              if (controller.sessionMode)
-                Text(
-                  t(
-                    'L’appel se fait par séance.',
-                    'Attendance is taken per lesson.',
-                  ),
-                ),
-              if (controller.timetable)
-                OutlinedButton(
-                  onPressed: controller.openTimetable,
-                  child: Text(t('Emploi du temps', 'Timetable')),
-                ),
-            ]),
+              ),
             if (controller.items.isEmpty)
               DeskEmpty(t('Aucune présence enregistrée', 'No attendance yet'))
             else ...[

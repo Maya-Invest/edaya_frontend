@@ -176,6 +176,8 @@ class FeesController extends ReadController<List<Fee>> with LevitTimeMixin {
     );
   }
 
+  int get additionalFilterCount =>
+      (category == 'all' ? 0 : 1) + (status == 'all' ? 0 : 1);
   void filter({String? stage, String? kind, bool reset = false}) {
     cancelTimer('search');
     if (!active || id != null || modal != null) return;

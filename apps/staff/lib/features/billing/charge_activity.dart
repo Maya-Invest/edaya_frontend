@@ -31,13 +31,6 @@ class ChargeActivity extends LScopedView<ChargeActivityController> {
         c.owner.service.fees.currency.format(amount, l.language);
     return result(context, c, (data) {
       final items = c.payments ? data.entries : data.events;
-      if (items.isEmpty) {
-        return Text(
-          c.payments
-              ? t('Aucune imputation.', 'No allocations yet.')
-              : t('Aucun historique.', 'No history yet.'),
-        );
-      }
       String event(Json row) => switch (row['kind']) {
         'assigned' => t('Frais attribués', 'Fee assigned'),
         'adjusted' => t('Ajustement', 'Charge adjusted'),
@@ -54,12 +47,19 @@ class ChargeActivity extends LScopedView<ChargeActivityController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.related,
         children: [
-          if (c.payments && (items.length > 1 || data.paid == 0))
-            entryLine(
-              context,
-              t('Total imputé', 'Total applied'),
-              show(data.paid),
-              prominent: true,
+          DeskCollectionToolbar(
+            summary:
+                c.payments &&
+                    (items.length > 1 || data.paid == 0) &&
+                    items.isNotEmpty
+                ? "${t('Total imputé', 'Total applied')} · ${show(data.paid)}"
+                : l.resultCount(items.length),
+          ),
+          if (items.isEmpty)
+            Text(
+              c.payments
+                  ? t('Aucune imputation.', 'No allocations yet.')
+                  : t('Aucun historique.', 'No history yet.'),
             ),
           for (final row in items) ...[
             entryLine(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/app_shell/staff_app.dart';
@@ -149,6 +150,40 @@ class _Page {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   LevitFlutter.ensureInitialized();
+  testWidgets('ownership stays mounted while its protected panel loads', (
+    tester,
+  ) async {
+    final s = _Page(tester);
+    await s.open('');
+    final gate = Completer<void>();
+    try {
+      const context = '${_root}support/context';
+      final request = s.f.responses[context]!;
+      s.f.responses[context] = (r) async {
+        await gate.future;
+        return request(r);
+      };
+      final tab = find.widgetWithText(TextButton, 'Propriété');
+      final button = tester.element(tab);
+      final position = tester.getTopLeft(tab);
+      await tester.tap(tab);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(s.page.tab, 'ownership');
+      expect(s.page.data, isNull);
+      expect(s.page.permits(AdminAction.transfer, null), isFalse);
+      expect(tester.element(tab), same(button));
+      expect(tester.getTopLeft(tab), position);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.element(tab), same(button));
+      expect(s.page.permits(AdminAction.transfer, null), isTrue);
+    } finally {
+      if (!gate.isCompleted) gate.complete();
+      await s.close();
+    }
+  });
+
   testWidgets('denied route never reads school administration', (tester) async {
     final s = _Page(tester);
     await s.open('', manage: false);

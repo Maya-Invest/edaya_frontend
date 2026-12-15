@@ -20,11 +20,9 @@ class StaffController extends DirectoryController with DirectoryActions {
   bool get audit => grant('ACCESS_CONTROL_READ');
   bool get assign =>
       audit && grant('ACCESS_CONTROL_MANAGE') && work.yearId != null;
-  String? get action =>
-      manage ? shell.router.address.queryParameters['modal'] : null;
+  String? get action => manage ? directoryModal : null;
   bool get creating => action == 'create';
-  bool get permissions =>
-      shell.router.address.pathSegments.last == 'permissions';
+  bool get permissions => panel.value.permissions;
   void create() {
     if (!manage) return;
     cancelTimer('search');
@@ -38,7 +36,7 @@ class StaffController extends DirectoryController with DirectoryActions {
       shell.router.replace(query.address(id: id).toString());
   void backToProfile() => shell.router.open(query.address(id: selected));
   void rosterChanged() {
-    unawaited(refresh());
+    unawaited(invalidate());
     unawaited(scope?.findOrNull<ShellDataController>()?.refresh());
   }
 

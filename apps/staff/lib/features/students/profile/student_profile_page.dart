@@ -211,7 +211,7 @@ class StudentProfilePage extends LScopedView<StudentProfileController> {
                 !c.editingDocument
             ? StudentEditor(mode, key: ValueKey((mode, c.target)))
             : SingleChildScrollView(
-                key: ValueKey((id, mode, c.currentTab)),
+                key: ValueKey(id),
                 child: DeskPage(
                   title: student == null
                       ? t('Fiche élève', 'Student profile')
@@ -256,14 +256,16 @@ class _Guardians extends LScopedView<ContactsController> {
     final manage = profile.can('PARENT_MANAGE');
     return DeskPanel(
       children: [
-        DeskGroup([
-          Text(t('Responsables', 'Guardians'), style: context.type.titleMedium),
-          if (manage)
-            TextButton(
-              onPressed: () => profile.open('link-guardian'),
-              child: Text(labels.studentAction('link-guardian')),
-            ),
-        ]),
+        DeskCollectionToolbar(
+          heading: t('Responsables', 'Guardians'),
+          summary: c.data == null ? null : labels.resultCount(c.data!.length),
+          primary: manage
+              ? OutlinedButton(
+                  onPressed: () => profile.open('link-guardian'),
+                  child: Text(labels.studentAction('link-guardian')),
+                )
+              : null,
+        ),
         result(
           context,
           c,
@@ -371,13 +373,11 @@ class _Section extends LScopedView<StudentSectionController> {
         ),
         StudentSection.notes => DeskPanel(
           children: [
-            DeskGroup([
-              Text(
-                t('Notes pédagogiques', 'Teaching notes'),
-                style: context.type.titleMedium,
-              ),
-              if (noteAccess) button('note'),
-            ]),
+            DeskCollectionToolbar(
+              heading: t('Notes pédagogiques', 'Teaching notes'),
+              summary: context.labels.resultCount(items.length),
+              primary: noteAccess ? button('note') : null,
+            ),
             if (items.isEmpty) Text(t('Aucune note.', 'No notes.')),
             for (final n in items) ...[
               const Divider(height: 1),
@@ -404,7 +404,10 @@ class _Section extends LScopedView<StudentSectionController> {
         ),
         StudentSection.history => DeskPanel(
           children: [
-            Text(action('placement-history'), style: context.type.titleMedium),
+            DeskCollectionToolbar(
+              heading: action('placement-history'),
+              summary: context.labels.resultCount(items.length),
+            ),
             if (items.isEmpty) Text(t('Aucune affectation', 'No placements')),
             for (final item in items)
               ListTile(

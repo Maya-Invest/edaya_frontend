@@ -31,18 +31,12 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
     return SingleChildScrollView(
       key: ValueKey((c.id, c.creating)),
       child: DeskPage(
-        title: title,
+        title: detail ? title : null,
         primary: detail
             ? IconButton(
                 onPressed: c.close,
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 icon: const Icon(Icons.close),
-              )
-            : c.canCreate
-            ? FilledButton.icon(
-                onPressed: c.create,
-                icon: const Icon(Icons.add, size: Desk.icon),
-                label: Text(t('Faire l’appel', 'Take attendance')),
               )
             : null,
         body: result(context, c, (data) {
@@ -82,14 +76,32 @@ class _Days extends LView<DailyAttendanceController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
-        DeskGroup([
-          for (final key in completions)
-            ChoiceChip(
-              selected: c.completion == key,
-              label: Text(labels[key]!),
-              onSelected: (_) => c.filter(key),
-            ),
-        ]),
+        DeskCollectionToolbar(
+          resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+          reset: (c.completion == 'all' ? 0 : 1) > 0
+              ? () => c.filter('all')
+              : null,
+          filter: DeskFilterMenu(
+            label: t('Filtrer', 'Filter'),
+            active: c.completion == 'all' ? 0 : 1,
+            children: [
+              for (final key in completions)
+                MenuItemButton(
+                  onPressed: () => c.filter(key),
+                  leadingIcon: Icon(c.completion == key ? Icons.check : null),
+                  child: Text(labels[key]!),
+                ),
+            ],
+          ),
+          summary: context.labels.resultCount(days.length),
+          primary: c.canCreate
+              ? FilledButton.icon(
+                  onPressed: c.create,
+                  icon: const Icon(Icons.add, size: Desk.icon),
+                  label: Text(t('Faire l’appel', 'Take attendance')),
+                )
+              : null,
+        ),
         if (c.busy) const LinearProgressIndicator(),
         if (c.failed)
           Text(

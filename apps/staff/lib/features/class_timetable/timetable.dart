@@ -4,6 +4,7 @@ import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/models/school_dates.dart';
 import 'package:edaya_staff/common/models/school_today.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 const weekdayKeys = [
   'monday',
@@ -64,6 +65,14 @@ class TimetableEvent {
     catalogLabel(title, language),
   ].join(' ').toLowerCase().contains(term.trim().toLowerCase());
 }
+
+/// A civil-day slice keeps the original occurrence for inspection and edits.
+typedef TimetableSlice = ({
+  TimetableEvent event,
+  DateTime day,
+  int start,
+  int? end,
+});
 
 class Timetable {
   Timetable(this.group, this.raw) {
@@ -186,6 +195,60 @@ class Timetable {
       offerings = <String, String>{},
       subjectIds = <String, String>{};
   final events = <TimetableEvent>[];
+  late final zone = schoolLocation(
+    group.work.catalog['school']?['timeZone'] ??
+        group.work.catalog['school']?['timezone'],
+  );
+
+  // Use the same UTC-backed civil dates as the week URL. The original
+  // instants stay on the event and are never reconstructed from a grid cell.
+  DateTime civil(DateTime instant) {
+    final local = tz.TZDateTime.from(instant, zone);
+    return DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+    );
+  }
+
+  List<TimetableSlice> week(DateTime monday, String query, String language) {
+    final until = monday.add(const Duration(days: 7));
+    final from = tz.TZDateTime(zone, monday.year, monday.month, monday.day);
+    final to = tz.TZDateTime(zone, until.year, until.month, until.day);
+    final result = <TimetableSlice>[];
+    for (final event in events) {
+      if (!event.start.isBefore(to)) break;
+      if (event.start.isBefore(from) && !event.end.isAfter(from)) continue;
+      if (!event.matches(query, language)) continue;
+      final a = civil(event.start), b = civil(event.end);
+      final first = DateTime.utc(a.year, a.month, a.day);
+      if (!b.isAfter(a)) {
+        result.add((
+          event: event,
+          day: first,
+          start: a.hour * 60 + a.minute,
+          end: null,
+        ));
+        continue;
+      }
+      for (
+        var day = first.isBefore(monday) ? monday : first;
+        day.isBefore(until) && day.isBefore(b);
+        day = day.add(const Duration(days: 1))
+      ) {
+        result.add((
+          event: event,
+          day: day,
+          start: day == first ? a.hour * 60 + a.minute : 0,
+          end: b.difference(day).inMinutes.clamp(1, 1440),
+        ));
+      }
+    }
+    return result;
+  }
+
   List<Json> calendar(String date) => records(raw, 'calendarEventsRaw')
       .where(
         (e) =>

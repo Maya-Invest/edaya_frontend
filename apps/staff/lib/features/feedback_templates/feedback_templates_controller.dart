@@ -127,6 +127,7 @@ class FeedbackTemplatesController extends ReadController<List<Json>>
     shell.router.replaceQuery(_address(null));
   }
 
+  void toggleArchived() => include(!archived);
   void include(bool value) {
     if (!active || target != null) return;
     _include.value = value;

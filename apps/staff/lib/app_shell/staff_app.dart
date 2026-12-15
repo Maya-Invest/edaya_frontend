@@ -39,6 +39,10 @@ class StaffApp extends LView<SettingsController> {
   Widget buildView(BuildContext context, SettingsController controller) {
     return MaterialApp.router(
       title: 'EDAYA Staff',
+      // Keep the route's semantics node mounted while a tooltip comes and goes.
+      // Reparenting its HTML input on Web otherwise drops keyboard focus.
+      builder: (context, child) =>
+          Semantics(container: true, explicitChildNodes: true, child: child),
       debugShowCheckedModeBanner: false,
       locale: Locale(controller.language),
       supportedLocales: AppLocalizations.supportedLocales,
@@ -46,8 +50,8 @@ class StaffApp extends LView<SettingsController> {
         ...AppLocalizations.localizationsDelegates,
         SfGlobalLocalizations.delegate,
       ],
-      theme: edayaWebTheme(dark: false),
-      darkTheme: edayaWebTheme(dark: true),
+      theme: edayaWebTheme(compact: true, dark: false),
+      darkTheme: edayaWebTheme(compact: true, dark: true),
       themeMode: ThemeMode.values.byName(controller.appearance),
       themeAnimationDuration: Desk.quick,
       routerConfig: context.levit.find<StaffRouter>().router,

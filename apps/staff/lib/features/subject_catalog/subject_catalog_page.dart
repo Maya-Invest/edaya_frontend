@@ -20,6 +20,8 @@ import 'subject_compatibility.dart';
 class SubjectCatalogPage extends LView<AppShellController> {
   const SubjectCatalogPage(this.work, {super.key});
   final Workspace work;
+  static Widget forLevel(GradeLevel level) =>
+      _Catalog(level, key: ValueKey(level.id));
   @override
   Widget buildView(BuildContext context, AppShellController controller) {
     final location = controller.router.address;
@@ -28,9 +30,7 @@ class SubjectCatalogPage extends LView<AppShellController> {
     }
     final id = SubjectLinkController.subjectId(controller.router.address);
     if (id != null) return _SubjectLink(id, key: ValueKey((work, id)));
-    return GradeLevelsPage(
-      childBuilder: (level) => _Catalog(level, key: ValueKey((work, level.id))),
-    );
+    return const GradeLevelsPage(childBuilder: forLevel);
   }
 }
 
@@ -59,7 +59,6 @@ class _SubjectLink extends LScopedView<SubjectLinkController> {
     }
     return SingleChildScrollView(
       child: DeskPage(
-        title: t('Matières', 'Subjects'),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -129,10 +128,6 @@ class _Catalog extends LScopedView<SubjectCatalogController> {
           if (c.groups.isEmpty)
             DeskGroup([
               Text(t('Aucune matière trouvée.', 'No matching subjects.')),
-              TextButton(
-                onPressed: c.clear,
-                child: Text(t('Effacer les filtres', 'Clear filters')),
-              ),
             ]),
           for (final group in c.groups) _Group(group),
         ],
@@ -149,87 +144,60 @@ class _Toolbar extends LView<SubjectCatalogController> {
     final c = controller;
     final t = context.t;
     final count = c.count;
-    final selected = c.categories.where((e) => e.id == c.filter).firstOrNull;
-    return Column(
-      spacing: Desk.related,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DeskGroup([
-          Text(
-            count == 1
-                ? t('1 matière', '1 subject')
-                : t('$count matières', '$count subjects'),
-            style: context.type.titleMedium,
-          ),
-          if (c.manage)
-            FilledButton.icon(
+    return DeskCollectionToolbar(
+      search: DeskSearchField(
+        field: c.search,
+        label: t('Rechercher une matière', 'Search subjects'),
+        submit: c.submit,
+        onChanged: c.change,
+      ),
+      summary: count == 1
+          ? t('1 matière', '1 subject')
+          : t('$count matières', '$count subjects'),
+      primary: c.manage
+          ? FilledButton.icon(
               focusNode: c.addFocus,
               onPressed: c.busy ? null : () => c.open(SubjectAction.create),
               icon: const Icon(Icons.add, size: Desk.icon),
               label: Text(t('Ajouter une matière', 'Add subject')),
-            ),
-          if (c.configure) ...[
-            OutlinedButton(
-              focusNode: c.moduleFocus,
-              onPressed: c.busy
-                  ? null
-                  : () => c.open(SubjectAction.createModule),
-              child: Text(t('Ajouter un module', 'Add module')),
-            ),
-            MenuAnchor(
-              menuChildren: [
-                if (data.modules.length > 1)
-                  MenuItemButton(
-                    onPressed: () => c.open(SubjectAction.order),
-                    child: Text(t('Ordre des modules', 'Module order')),
-                  ),
-                MenuItemButton(
-                  onPressed: () => c.open(SubjectAction.settings),
-                  child: Text(t('Paramètres du bulletin', 'Report settings')),
-                ),
-              ],
-              builder: (_, menu, _) => TextButton.icon(
-                onPressed: c.busy ? null : menu.open,
-                icon: const Icon(Icons.settings_outlined, size: Desk.icon),
-                label: Text(t('Bulletin', 'Report card')),
-              ),
-            ),
-          ],
-        ]),
-        DeskGroup([
-          SizedBox(
-            width: Desk.search,
-            child: DeskSearchField(
-              field: c.search,
-              label: t('Rechercher une matière', 'Search subjects'),
-              submit: c.submit,
-              onChanged: c.change,
-            ),
-          ),
-          if (c.categories.isNotEmpty)
-            MenuAnchor(
-              menuChildren: [
-                MenuItemButton(
-                  onPressed: () => c.category(null),
-                  child: Text(t('Toutes les catégories', 'All categories')),
-                ),
+            )
+          : null,
+      filter: c.categories.isEmpty
+          ? null
+          : DeskFilterMenu(
+              label: t('Filtrer', 'Filter'),
+              active: c.filter == null ? 0 : 1,
+              children: [
                 for (final entry in c.categories)
                   MenuItemButton(
-                    onPressed: () => c.category(entry.id),
+                    onPressed: c.busy ? null : () => c.category(entry.id),
+                    leadingIcon: Icon(
+                      c.filter == entry.id ? Icons.check : null,
+                    ),
                     child: Text(entry.label(categoriesKind, context.labels)),
                   ),
               ],
-              builder: (_, menu, _) => OutlinedButton.icon(
-                onPressed: c.busy ? null : menu.open,
-                icon: const Icon(Icons.filter_list, size: Desk.icon),
-                label: Text(
-                  selected?.label(categoriesKind, context.labels) ??
-                      t('Catégorie', 'Category'),
-                ),
-              ),
             ),
-        ]),
-      ],
+      reset: c.filter == null || c.busy ? null : () => c.category(null),
+      resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+      menu: c.configure
+          ? DeskCollectionMenu(
+              focusNode: c.moduleFocus,
+              label: t('Actions du tableau', 'Table actions'),
+              commands: {
+                t('Ajouter un module', 'Add module'): c.busy
+                    ? null
+                    : () => c.open(SubjectAction.createModule),
+                if (data.modules.length > 1)
+                  t('Ordre des modules', 'Module order'): c.busy
+                      ? null
+                      : () => c.open(SubjectAction.order),
+                t('Paramètres du bulletin', 'Report settings'): c.busy
+                    ? null
+                    : () => c.open(SubjectAction.settings),
+              },
+            )
+          : null,
     );
   }
 }

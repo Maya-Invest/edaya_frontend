@@ -98,12 +98,9 @@ class _Review extends LView<GenerationController> {
           else if (failed != null)
             Text(failed, style: TextStyle(color: context.colors.error))
           else ...[
-            Text(
-              t('Résultats de la génération', 'Generation results'),
-              style: context.type.titleMedium,
-            ),
-            Text(
-              [
+            DeskCollectionToolbar(
+              heading: t('Résultats de la génération', 'Generation results'),
+              summary: [
                 if (c.classReports.length > 1)
                   t(
                     '${c.classReports.length} classes · ${c.count('sessions')} cours',
@@ -116,6 +113,10 @@ class _Review extends LView<GenerationController> {
                     ? t('1 volume incomplet', '1 shortfall')
                     : t('$unmet volumes incomplets', '$unmet shortfalls'),
               ].join(' · '),
+              primary: OutlinedButton(
+                onPressed: c.reset,
+                child: Text(t('Revoir les paramètres', 'Review setup')),
+              ),
             ),
             for (final g in c.classReports) ...[
               const Divider(height: 1),
@@ -141,13 +142,14 @@ class _Review extends LView<GenerationController> {
                 '${t('Classes ignorées', 'Skipped classes')} · ${c.skipped.map(c.label).join(', ')}',
               ),
           ],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: c.reset,
-              child: Text(t('Revoir les paramètres', 'Review setup')),
+          if (c.stale || failed != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: c.reset,
+                child: Text(t('Revoir les paramètres', 'Review setup')),
+              ),
             ),
-          ),
         ],
       ],
     );

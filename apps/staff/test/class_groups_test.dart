@@ -40,7 +40,7 @@ ClassEditorController editor(WidgetTester tester) => tester
     .levit
     .find<ClassEditorController>();
 ClassGroupsController list(WidgetTester tester) => tester
-    .element(find.byTooltip('Columns'))
+    .element(find.byTooltip('Table actions'))
     .levit
     .find<ClassGroupsController>();
 

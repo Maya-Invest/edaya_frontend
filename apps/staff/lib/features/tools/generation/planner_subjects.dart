@@ -10,22 +10,22 @@ class _Classes extends LView<GenerationController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.micro,
       children: [
-        DeskSearchField(
-          field: c.searchField,
-          submit: c.search,
-          label: t('Classe ou niveau', 'Class or grade'),
-          onChanged: c.search,
+        DeskCollectionToolbar(
+          search: DeskSearchField(
+            field: c.searchField,
+            submit: c.search,
+            label: t('Classe ou niveau', 'Class or grade'),
+            onChanged: c.search,
+          ),
+          summary: context.labels.resultCount(groups.length),
+          menu: DeskCollectionMenu(
+            label: t('Actions du tableau', 'Table actions'),
+            commands: {
+              t('Tout sélectionner', 'Select all'): () => c.include(null, true),
+              t('Tout effacer', 'Clear all'): () => c.include(null, false),
+            },
+          ),
         ),
-        DeskGroup([
-          TextButton(
-            onPressed: () => c.include(null, true),
-            child: Text(t('Tout sélectionner', 'Select all')),
-          ),
-          TextButton(
-            onPressed: () => c.include(null, false),
-            child: Text(t('Tout effacer', 'Clear all')),
-          ),
-        ]),
         if (groups.isEmpty) Text(t('Aucun résultat.', 'No matches.')),
         for (final (i, g) in groups.indexed) ...[
           if ((i == 0 || groups[i - 1]['grade'] != g['grade']) &&
@@ -61,12 +61,12 @@ class _Classes extends LView<GenerationController> {
             ),
           )
         else ...[
-          Text(
-            t(
+          DeskCollectionToolbar(
+            heading: t(
               'Matières · ${c.label(c.active)}',
               'Subjects · ${c.label(c.active)}',
             ),
-            style: context.type.titleMedium,
+            summary: context.labels.resultCount(c.subjects.length),
           ),
           if (c.subjects.isEmpty)
             Text(t('Aucune matière proposée.', 'No subjects offered.')),

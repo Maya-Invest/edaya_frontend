@@ -13,6 +13,8 @@ Staff is the school workspace for Flutter Web. It uses Levit 0.2.0, the [Admin d
 
 Deployment is separate. The Flutter app has no automatic production rollout.
 
+The [collection header inventory](collection-headers.md) links the shared component to its Staff screens and lists the focused checks for this UI change.
+
 ## Run the Staff app
 
 [Replay the seeded Rust checks](tool/live/README.md) to verify persisted workflows in disposable schools. The [validation report](tracker/live.md) links the results to individual milestones.

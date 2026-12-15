@@ -138,6 +138,10 @@ class _Runs extends LScopedView<FeeRunsController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Desk.related,
         children: [
+          DeskCollectionToolbar(
+            heading: t('Facturations automatiques', 'Automatic billing runs'),
+            summary: context.labels.resultCount(runs.length),
+          ),
           if (fee.mode == 'matching') ...[
             Text(c.criteria(true) ?? t('Tous les niveaux', 'All grade levels')),
             Text(

@@ -297,7 +297,15 @@ void main() {
       expect(c.visible, hasLength(50));
       c.move(1);
       expect(c.visible, hasLength(5));
-      c.changeFilter('warnings');
+      final trigger = find.text('Filter');
+      await tester.ensureVisible(trigger);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Result'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Warnings · 1'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Reset filters'), findsOneWidget);
       expect(c.visible.single['id'], 'row-1');
       c.changeFilter('blocked');
       c.expand('row-0');

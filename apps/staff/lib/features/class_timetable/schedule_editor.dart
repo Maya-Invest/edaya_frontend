@@ -40,6 +40,11 @@ class ScheduleEditor extends LScopedView<ScheduleEditorController> {
         child: DeskPanel(
           children: [
             Text(action, style: context.type.titleLarge),
+            if (!c.edit && c.table.zone.name != 'UTC')
+              Text(
+                t('Heures en UTC', 'Times in UTC'),
+                style: context.type.bodySmall,
+              ),
             if (c.cancel || c.move)
               Text('${c.event!.title} · ${c.event!.date} · ${c.event!.times}'),
             if (c.cancel)

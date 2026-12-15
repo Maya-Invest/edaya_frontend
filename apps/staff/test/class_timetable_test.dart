@@ -3,6 +3,7 @@ import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/class_timetable/class_timetable_controller.dart';
 import 'package:edaya_staff/features/class_timetable/schedule_editor_controller.dart';
 import 'package:edaya_staff/features/class_timetable/timetable.dart';
+import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
@@ -134,12 +135,127 @@ ScheduleEditorController editor(WidgetTester t) => t
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   LevitFlutter.ensureInitialized();
+  final tuesday = DateTime(2026, 12, 15);
+  final lessonBlock = find.byKey(ValueKey(('appointment', 'lesson', tuesday)));
+  testWidgets(
+    'school midnight splits a lesson and keeps one source at 200% text',
+    (tester) async {
+      final f = ScheduleFixture();
+      f.responses['/core/queries/get-academic-context'] = (_) async => {
+        'school': {'id': 'one', 'timeZone': 'America/Toronto'},
+        'periods': [],
+        'years': [
+          {
+            'id': 'y',
+            'schoolId': 'one',
+            'name': '2026',
+            'startDate': '2026-09-01',
+            'endDate': '2027-06-01',
+            'status': 'published',
+          },
+        ],
+      };
+      const endpoint = '/core/queries/get-class-timetable-workspace';
+      final initial = f.responses[endpoint]!;
+      f.responses[endpoint] = (request) async {
+        final body = await initial(request) as Json;
+        final lesson = rows(body['timetableEventsRaw']).first;
+        return {
+          ...body,
+          'timetableEventsRaw': [
+            {
+              ...lesson,
+              'startsAt': '2026-12-15T04:30:00Z',
+              'endsAt': '2026-12-15T05:30:00Z',
+            },
+          ],
+        };
+      };
+      await f.open(tester, '$path?$week&q=Ada', width: 320);
+      final calendar = tester.widget<DeskCalendar>(find.byType(DeskCalendar));
+      expect(calendar.zone, 'America/Toronto');
+      expect(
+        calendar.events
+            .where((e) => e.interactive)
+            .map((e) => (e.id, e.day.day, e.startMinute, e.endMinute)),
+        [('lesson', 14, 1410, 1440), ('lesson', 15, 0, 30)],
+      );
+      final date = find.byKey(ValueKey(tuesday));
+      await tester.ensureVisible(date);
+      await tester.tap(date);
+      await tester.pumpAndSettle();
+      expect(find.text('00:00 – 00:30'), findsOneWidget);
+      expect(find.text('Geometry'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await f.close(tester);
+    },
+  );
+  testWidgets(
+    'week grid opens the original lesson and keeps the selected day',
+    (tester) async {
+      final f = ScheduleFixture(manage: false);
+      await f.open(tester, '$path?$week&q=Ada');
+      expect(find.byType(LongPressDraggable<DeskEvent>), findsNothing);
+      expect(
+        find.byKey(ValueKey(('appointment', 'quiz', tuesday))),
+        findsNothing,
+      );
+      await tester.tap(lessonBlock);
+      await tester.pumpAndSettle();
+      expect(find.text('B2'), findsOneWidget);
+      expect(find.text('Déplacer'), findsNothing);
+      await tester.tap(find.text('Semaine'));
+      await tester.pumpAndSettle();
+      final calendar = tester.widget<DeskCalendar>(find.byType(DeskCalendar));
+      expect(DateUtils.isSameDay(calendar.selected, tuesday), isTrue);
+      expect(calendar.events.where((e) => e.interactive).single.id, 'lesson');
+      await f.close(tester);
+    },
+  );
+  testWidgets('drag skips closures and opens a move draft without writing', (
+    tester,
+  ) async {
+    final f = ScheduleFixture();
+    await f.open(tester, '$path?$week&q=Ada');
+    Future<void> drag(int day) async {
+      final gesture = await tester.startGesture(tester.getCenter(lessonBlock));
+      await tester.pump(const Duration(milliseconds: 650));
+      await gesture.moveTo(
+        tester.getCenter(
+          find.byKey(ValueKey(('weekday', DateTime(2026, 12, day)))),
+        ),
+      );
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    await drag(18);
+    expect(lessonBlock, findsOneWidget);
+    await drag(16);
+    expect(editor(tester).date, DateTime.utc(2026, 12, 16));
+    expect(f.writes, isEmpty);
+    await f.close(tester);
+  });
   testWidgets(
     'compact weekly view includes weekend deadlines, hides foreign events and preserves query',
     (tester) async {
       final f = ScheduleFixture();
       await f.open(tester, '$path?$week', width: 360);
+      expect(
+        tester.widget<DeskCalendar>(find.byType(DeskCalendar)).view,
+        DeskCalendarView.week,
+      );
+      await tester.tap(
+        find.byKey(ValueKey(DateTime(2026, 12, 20))).hitTestable(),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Task'), findsOneWidget);
+      expect(find.text('12:00'), findsOneWidget);
+      await tester.tap(
+        find.byKey(ValueKey(DateTime(2026, 12, 15))).hitTestable(),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Wrong'), findsNothing);
       final c = tester
           .element(find.text('Geometry'))
@@ -252,7 +368,7 @@ void main() {
           }
           if (action == 'edit-event') expect(body['displayLabel'], 'Lesson');
         }
-        expect(find.text('Geometry'), findsOneWidget);
+        expect(lessonBlock, findsOneWidget);
         await f.close(tester);
       },
     );

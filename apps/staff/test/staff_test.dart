@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 
 class Fixture {
   final extraGrants = <String>[];
@@ -545,9 +546,9 @@ void main() {
       unawaited(page.append());
       await tester.pump();
       expect(page.pending, isTrue);
-      await tester.enterText(find.byType(TextField), 'An');
+      await tester.enterText(featureFields, 'An');
       await tester.pump(const Duration(milliseconds: 150));
-      await tester.enterText(find.byType(TextField), 'Ana');
+      await tester.enterText(featureFields, 'Ana');
       await tester.pump(const Duration(milliseconds: 249));
       expect(queries.where((q) => q.containsKey('q')), isEmpty);
       await tester.pump(const Duration(milliseconds: 1));
@@ -563,7 +564,7 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(page.data?.records.single['id'], 'Ana');
-      await tester.enterText(find.byType(TextField), 'Awa');
+      await tester.enterText(featureFields, 'Awa');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
       expect(queries.last['q'], 'Awa');
@@ -717,17 +718,17 @@ void main() {
       if (width == 1440) {
         await tester.tap(find.byIcon(Icons.filter_list));
         await tester.pumpAndSettle();
-        expect(find.text('Réinitialiser les filtres'), findsOneWidget);
+        expect(find.text('Photos en attente'), findsOneWidget);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
-        expect(find.text('Réinitialiser les filtres'), findsNothing);
+        expect(find.text('Photos en attente'), findsNothing);
       }
       await tester.tap(find.text('Aya Bamba'));
       await tester.pumpAndSettle();
       expect(find.text('ID-58'), findsOneWidget);
       expect(find.text('2012-03-21'), findsOneWidget);
       expect(find.text('Awa Bamba'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      expect(featureFields, findsNothing);
       await tester.ensureVisible(find.text('Awa Bamba'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Awa Bamba'));

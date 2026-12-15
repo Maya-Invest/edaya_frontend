@@ -5,6 +5,7 @@ import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
 import 'package:edaya_staff/router/workspace_navigation.dart';
 import 'package:edaya_staff/services/staff_session.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:levit_flutter/utilities.dart';
@@ -86,10 +87,12 @@ class ShellDataController extends LevitController
   bool get profileLoading => current && _self.value is LxWaiting;
   Json? get profile => switch (_self.value) {
     LxSuccess<Json>(:final value) when current => value,
+    LxWaiting<Json>(:final lastValue) when current => lastValue,
     _ => null,
   };
   _Supplement? get _data => switch (_shell.value) {
     LxSuccess<_Supplement>(:final value) when current => value,
+    LxWaiting<_Supplement>(:final lastValue) when current => lastValue,
     _ => null,
   };
   List<Json> get classes =>
@@ -98,6 +101,8 @@ class ShellDataController extends LevitController
     () => Map<String, String>.unmodifiable({
       for (final row in classes) row['id'] as String: row['name'] as String,
     }),
+    equals: mapEquals,
+    eager: true,
     isSensitive: true,
   );
   Map<String, String> get classNames => _classNames.value;
@@ -137,7 +142,7 @@ class ShellDataController extends LevitController
 
   Future<void> refreshProfile() async {
     if (!current) return;
-    _self.value = LxWaiting();
+    _self.value = LxWaiting.fromPrevious(_self.value);
     await runLatestOrNull<void>('own-profile', (task) async {
       try {
         final actor = work.member.actor;
@@ -157,7 +162,7 @@ class ShellDataController extends LevitController
   }
 
   Future<void> _loadSupplement() async {
-    _shell.value = LxWaiting();
+    _shell.value = LxWaiting.fromPrevious(_shell.value);
     await runLatestOrNull<void>('shell', (task) async {
       try {
         final response = await work.client.getStaffShellSupplement({
