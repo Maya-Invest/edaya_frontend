@@ -4,6 +4,7 @@ on:
     branches: ['**']
     paths: &paths
       - 'apps/admin/**'
+      - 'external_packages/Syncfusion/**'
       - '!apps/admin/docs/**'
       - '!apps/admin/*.md'
       - 'packages/**'

@@ -1,0 +1,512 @@
+{
+  "schemaVersion": 2,
+  "title": "Design System: EDAYA Flutter Admin",
+  "extensions": {
+    "colorMeta": {
+      "surface": {
+        "role": "surface",
+        "displayName": "Surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#7D7D7D",
+          "#9C9C9C",
+          "#B8B8B8",
+          "#D6D6D6",
+          "#F2F2F2"
+        ]
+      },
+      "navigation": {
+        "role": "navigation",
+        "displayName": "Navigation",
+        "canonical": "#F9FAFA",
+        "tonalRamp": [
+          "#232A2A",
+          "#3C4848",
+          "#586A6A",
+          "#728888",
+          "#93A5A5",
+          "#B1BEBE",
+          "#D2DADA",
+          "#F1F3F3"
+        ]
+      },
+      "ink": {
+        "role": "ink",
+        "displayName": "Ink",
+        "canonical": "#1E293B",
+        "tonalRamp": [
+          "#1A2333",
+          "#2D3D58",
+          "#415980",
+          "#5473A6",
+          "#7B94BC",
+          "#A0B2CF",
+          "#C9D3E3",
+          "#EEF1F6"
+        ]
+      },
+      "muted": {
+        "role": "muted",
+        "displayName": "Muted",
+        "canonical": "#5B6B82",
+        "tonalRamp": [
+          "#1F252D",
+          "#37404E",
+          "#505E72",
+          "#677993",
+          "#8A98AD",
+          "#ABB5C4",
+          "#CFD5DD",
+          "#F0F2F4"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "canonical": "#2563EB",
+        "tonalRamp": [
+          "#061A46",
+          "#0B2E79",
+          "#1043B2",
+          "#1556E5",
+          "#497DEE",
+          "#7CA1F3",
+          "#B4CAF8",
+          "#E8EEFD"
+        ]
+      },
+      "on-primary": {
+        "role": "on-primary",
+        "displayName": "On Primary",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#7D7D7D",
+          "#9C9C9C",
+          "#B8B8B8",
+          "#D6D6D6",
+          "#F2F2F2"
+        ]
+      },
+      "selected": {
+        "role": "selected",
+        "displayName": "Selected",
+        "canonical": "#EEF3FD",
+        "tonalRamp": [
+          "#081C44",
+          "#0E3177",
+          "#1447AD",
+          "#1A5CE0",
+          "#4D81EA",
+          "#7FA5F0",
+          "#B6CBF6",
+          "#E8EFFC"
+        ]
+      },
+      "on-selected": {
+        "role": "on-selected",
+        "displayName": "On Selected",
+        "canonical": "#1E293B",
+        "tonalRamp": [
+          "#1A2333",
+          "#2D3D58",
+          "#415980",
+          "#5473A6",
+          "#7B94BC",
+          "#A0B2CF",
+          "#C9D3E3",
+          "#EEF1F6"
+        ]
+      },
+      "divider": {
+        "role": "divider",
+        "displayName": "Divider",
+        "canonical": "#E7E9EA",
+        "tonalRamp": [
+          "#242729",
+          "#3E4447",
+          "#5A6367",
+          "#758085",
+          "#959EA2",
+          "#B3B9BC",
+          "#D3D7D9",
+          "#F1F3F3"
+        ]
+      },
+      "input": {
+        "role": "input",
+        "displayName": "Input",
+        "canonical": "#64748B",
+        "tonalRamp": [
+          "#20252C",
+          "#37404D",
+          "#515E71",
+          "#697991",
+          "#8B99AC",
+          "#ACB6C3",
+          "#D0D5DD",
+          "#F0F2F4"
+        ]
+      },
+      "focus": {
+        "role": "focus",
+        "displayName": "Focus",
+        "canonical": "#2563EB",
+        "tonalRamp": [
+          "#061A46",
+          "#0B2E79",
+          "#1043B2",
+          "#1556E5",
+          "#497DEE",
+          "#7CA1F3",
+          "#B4CAF8",
+          "#E8EEFD"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Error",
+        "canonical": "#B91C1C",
+        "tonalRamp": [
+          "#420A0A",
+          "#731111",
+          "#A81919",
+          "#D92121",
+          "#E55252",
+          "#EC8383",
+          "#F4B8B8",
+          "#FCE9E9"
+        ]
+      },
+      "neutral": {
+        "role": "neutral",
+        "displayName": "Neutral",
+        "canonical": "#1E293B",
+        "tonalRamp": [
+          "#1A2333",
+          "#2D3D58",
+          "#415980",
+          "#5473A6",
+          "#7B94BC",
+          "#A0B2CF",
+          "#C9D3E3",
+          "#EEF1F6"
+        ]
+      },
+      "neutral-fill": {
+        "role": "neutral-fill",
+        "displayName": "Neutral Fill",
+        "canonical": "#F9FAFA",
+        "tonalRamp": [
+          "#232A2A",
+          "#3C4848",
+          "#586A6A",
+          "#728888",
+          "#93A5A5",
+          "#B1BEBE",
+          "#D2DADA",
+          "#F1F3F3"
+        ]
+      },
+      "info": {
+        "role": "info",
+        "displayName": "Info",
+        "canonical": "#1D4ED8",
+        "tonalRamp": [
+          "#091843",
+          "#102A75",
+          "#173EAB",
+          "#1E50DC",
+          "#5077E7",
+          "#819EEE",
+          "#B7C7F5",
+          "#E9EEFC"
+        ]
+      },
+      "info-fill": {
+        "role": "info-fill",
+        "displayName": "Info Fill",
+        "canonical": "#E0F2FE",
+        "tonalRamp": [
+          "#022D4A",
+          "#044F80",
+          "#0673BC",
+          "#0894F2",
+          "#3EAEF9",
+          "#75C5FB",
+          "#B0DEFC",
+          "#E6F5FE"
+        ]
+      },
+      "success": {
+        "role": "success",
+        "displayName": "Success",
+        "canonical": "#15803D",
+        "tonalRamp": [
+          "#0B421F",
+          "#137236",
+          "#1BA64F",
+          "#23D766",
+          "#54E38A",
+          "#84EBAB",
+          "#B9F3CF",
+          "#E9FBF0"
+        ]
+      },
+      "success-fill": {
+        "role": "success-fill",
+        "displayName": "Success Fill",
+        "canonical": "#F0FDF4",
+        "tonalRamp": [
+          "#09441B",
+          "#10752F",
+          "#17AB44",
+          "#1DDD58",
+          "#4FE87E",
+          "#81EEA3",
+          "#B7F5CA",
+          "#E8FCEE"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Warning",
+        "canonical": "#92400E",
+        "tonalRamp": [
+          "#461F07",
+          "#79350C",
+          "#B14E11",
+          "#E46416",
+          "#EE884A",
+          "#F3A97D",
+          "#F8CEB5",
+          "#FDF0E8"
+        ]
+      },
+      "warning-fill": {
+        "role": "warning-fill",
+        "displayName": "Warning Fill",
+        "canonical": "#FEF3C7",
+        "tonalRamp": [
+          "#4B3C01",
+          "#826902",
+          "#BE9903",
+          "#F6C504",
+          "#FCD53C",
+          "#FCE173",
+          "#FEEEAF",
+          "#FFFAE6"
+        ]
+      },
+      "danger": {
+        "role": "danger",
+        "displayName": "Danger",
+        "canonical": "#B91C1C",
+        "tonalRamp": [
+          "#420A0A",
+          "#731111",
+          "#A81919",
+          "#D92121",
+          "#E55252",
+          "#EC8383",
+          "#F4B8B8",
+          "#FCE9E9"
+        ]
+      },
+      "danger-fill": {
+        "role": "danger-fill",
+        "displayName": "Danger Fill",
+        "canonical": "#FEF2F2",
+        "tonalRamp": [
+          "#470505",
+          "#7B0909",
+          "#B40E0E",
+          "#E81212",
+          "#F14646",
+          "#F57A7A",
+          "#F9B3B3",
+          "#FDE7E7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Summary count"
+      },
+      "page": {
+        "displayName": "Page",
+        "purpose": "Page title"
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Group heading"
+      },
+      "identity": {
+        "displayName": "Identity",
+        "purpose": "Record identity"
+      },
+      "field": {
+        "displayName": "Field",
+        "purpose": "Editable text"
+      },
+      "record": {
+        "displayName": "Record",
+        "purpose": "Data cell"
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Action label"
+      },
+      "metadata": {
+        "displayName": "Metadata",
+        "purpose": "Secondary information"
+      }
+    },
+    "motion": [
+      {
+        "name": "quick",
+        "value": "150ms"
+      },
+      {
+        "name": "standard",
+        "value": "200ms"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "rail",
+        "value": "720px"
+      },
+      {
+        "name": "railHeight",
+        "value": "800px"
+      },
+      {
+        "name": "sidebar",
+        "value": "944px"
+      },
+      {
+        "name": "overviewContent",
+        "value": "804px"
+      },
+      {
+        "name": "weekWidth",
+        "value": "848px"
+      },
+      {
+        "name": "monthSplit",
+        "value": "720px"
+      }
+    ],
+    "shadows": [
+      {
+        "name": "flat",
+        "value": "none",
+        "purpose": "Work surfaces"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Lead the task.",
+      "html": "<button class=\"ds-button-primary\">Invite by email</button>",
+      "css": ".ds-button-primary{display:inline-flex;align-items:center;box-sizing:border-box;min-height:36px;max-width:100%;background:#2563EB;color:#FFFFFF;border:1px solid transparent;border-radius:8px;padding:8px 16px;font:500 13px/1.4 Inter,sans-serif}.ds-button-primary:hover{border-color:#64748B}.ds-button-primary:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-button-primary:active{box-shadow:inset 0 0 0 1px currentColor}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Adjust the view.",
+      "html": "<button class=\"ds-button-secondary\">Columns</button>",
+      "css": ".ds-button-secondary{display:inline-flex;align-items:center;box-sizing:border-box;min-height:36px;max-width:100%;background:#FFFFFF;color:#1E293B;border:1px solid #E7E9EA;border-radius:8px;padding:8px 12px;font:500 13px/1.4 Inter,sans-serif}.ds-button-secondary:hover{border-color:#64748B}.ds-button-secondary:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-button-secondary:active{box-shadow:inset 0 0 0 1px currentColor}"
+    },
+    {
+      "name": "Row action",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Inspect a single record.",
+      "html": "<button class=\"ds-button-text\">View</button>",
+      "css": ".ds-button-text{display:inline-flex;align-items:center;box-sizing:border-box;min-height:36px;max-width:100%;background:#FFFFFF;color:#2563EB;border:1px solid transparent;border-radius:8px;padding:6px 8px;font:500 13px/1.4 Inter,sans-serif}.ds-button-text:hover{border-color:#64748B}.ds-button-text:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-button-text:active{box-shadow:inset 0 0 0 1px currentColor}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Identify editable information.",
+      "html": "<input class=\"ds-field\" aria-label=\"School name\" value=\"École des Lilas\">",
+      "css": ".ds-field{display:inline-flex;align-items:center;box-sizing:border-box;min-height:48.0px;max-width:100%;background:#FFFFFF;color:#1E293B;border:1px solid #64748B;border-radius:8px;padding:9px 12px;font:400 14px/1.5 Inter,sans-serif}.ds-field:hover{border-color:#64748B}.ds-field:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-field:active{box-shadow:inset 0 0 0 1px currentColor}"
+    },
+    {
+      "name": "Selected destination",
+      "kind": "nav",
+      "refersTo": "destination",
+      "description": "Keep location visible.",
+      "html": "<button class=\"ds-destination\" aria-current=\"page\">Schools & Organizations</button>",
+      "css": ".ds-destination{display:inline-flex;align-items:center;box-sizing:border-box;min-height:40px;max-width:100%;background:#EEF3FD;color:#1E293B;border:1px solid transparent;border-radius:8px;padding:8px 12px;font:500 13px/1.4 Inter,sans-serif}.ds-destination:hover{border-color:#64748B}.ds-destination:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-destination:active{box-shadow:inset 0 0 0 1px currentColor}"
+    },
+    {
+      "name": "Status",
+      "kind": "chip",
+      "refersTo": "status",
+      "description": "Label a verified state.",
+      "html": "<span class=\"ds-status\">Active</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;box-sizing:border-box;min-height:0px;max-width:100%;background:#F0FDF4;color:#15803D;border:1px solid transparent;border-radius:6px;padding:4px 8px;font:400 12px/1.5 Inter,sans-serif}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Group one independent task.",
+      "html": "<section class=\"ds-panel\">School defaults</section>",
+      "css": ".ds-panel{display:inline-flex;align-items:center;box-sizing:border-box;min-height:0px;max-width:100%;background:#FFFFFF;color:#1E293B;border:1px solid #E7E9EA;border-radius:8px;padding:16px;font:600 14px/1.4 Inter,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The operator’s desk",
+    "overview": "The operator should see three things immediately. Which records are in scope? What needs attention? Which action is safe to take? Give the answer the strongest position on the page. Use the same edges for the title, scope, tools and results so the eye can move straight down to the work.\n\nA light, quiet sidebar frames one continuous surface. EDAYA blue identifies the next action and the current location. Compact rows make comparison easy. French names, longer organization labels and larger type must still fit. Keep the same order and emphasis in dark mode.",
+    "keyCharacteristics": [
+      "A fixed starting edge across sections and routes.",
+      "Thin rules between groups, with open space inside groups.",
+      "Poppins for orientation and Inter for work.",
+      "One visible identity, one clear action and a recoverable way back."
+    ],
+    "rules": [
+      {
+        "name": "The contrast rule",
+        "body": "Check foreground against its actual composited background. Require 4.5 to 1 for regular text and 3 to 1 for meaningful boundaries, large text and focus indicators. Keep decorative dividers out of that job.",
+        "section": "colors"
+      },
+      {
+        "name": "The alignment rule",
+        "body": "Measure the first visible letter, the hit area and the surrounding boundary separately. Align section edges with section edges, then inset row labels and values equally. Check both sides of each breakpoint.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do align heading, controls, results and empty states to one content frame.",
+      "Do keep a record name visible through sorting, editing and confirmation.",
+      "Do check English and French at 320, 951 and 1440 and with 200% text.",
+      "Do keep measured zero distinct from unavailable data."
+    ],
+    "donts": [
+      "Don't put each metric in a raised card or wrap a grid in a second panel.",
+      "Don't shrink text, hide the row action or clip the only identifier to fit a column.",
+      "Don't encode a decision with a color, tooltip or hover alone.",
+      "Don't bring school or academic-year selection into the platform shell."
+    ]
+  },
+  "generatedAt": "2026-12-15T04:16:51.371845+00:00"
+}

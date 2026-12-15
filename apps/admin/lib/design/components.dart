@@ -1,0 +1,361 @@
+import 'package:flutter/material.dart';
+import 'foundations.dart';
+
+/// The caller owns scroll position, route state, permission checks and copy.
+class DeskPage extends StatelessWidget {
+  const DeskPage({
+    super.key,
+    required this.title,
+    required this.body,
+    this.refresh,
+    this.primary,
+    this.reading = false,
+  });
+  final String title;
+  final Widget body;
+  final Widget? refresh, primary;
+  final bool reading;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return Padding(
+      padding: EdgeInsets.all(Desk.gutter(width)),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: reading ? Desk.maxReading : Desk.maxPage,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.group,
+            children: [
+              LayoutBuilder(
+                builder: (context, box) {
+                  final stacked =
+                      box.maxWidth < Desk.phone ||
+                      MediaQuery.textScalerOf(context).scale(14) > 16;
+                  final identity = Row(
+                    children: [
+                      Flexible(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: Theme.of(context).textTheme.headlineLarge,
+                          ),
+                        ),
+                      ),
+                      if (refresh != null) ...[
+                        const SizedBox(width: Desk.micro),
+                        refresh!,
+                      ],
+                    ],
+                  );
+                  if (stacked || primary == null) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Desk.related,
+                      children: [identity, ?primary],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: identity),
+                      const SizedBox(width: Desk.inset),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * .45,
+                        ),
+                        child: primary,
+                      ),
+                    ],
+                  );
+                },
+              ),
+              body,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A wrapping group preserves reading order when local space runs out.
+class DeskGroup extends StatelessWidget {
+  const DeskGroup(this.children, {super.key});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: Desk.related,
+    runSpacing: Desk.related,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: children,
+  );
+}
+
+class DeskStatus extends StatelessWidget {
+  const DeskStatus(this.label, {super.key, required this.tone});
+  final String label;
+  final DeskTone tone;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.tone(tone);
+    return Align(
+      alignment: Alignment.centerLeft,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: color.fill,
+          borderRadius: BorderRadius.circular(Desk.tagRadius),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Desk.related,
+            vertical: Desk.micro,
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: color.ink,
+              height: 1.3,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DeskEmpty extends StatelessWidget {
+  const DeskEmpty(
+    this.title, {
+    super.key,
+    this.action,
+    this.icon = Icons.manage_search,
+  });
+  final String title;
+  final Widget? action;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      vertical: Desk.generous,
+      horizontal: Desk.group,
+    ),
+    child: Column(
+      spacing: Desk.inset,
+      children: [
+        Icon(
+          icon,
+          size: Desk.generous,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium,
+          textAlign: TextAlign.center,
+        ),
+        ?action,
+      ],
+    ),
+  );
+}
+
+class DeskTabs extends StatelessWidget {
+  const DeskTabs({
+    super.key,
+    required this.values,
+    required this.selected,
+    required this.onSelected,
+  });
+  final Map<String, String> values;
+  final String selected;
+  final ValueChanged<String> onSelected;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.outlineVariant)),
+      ),
+      child: Wrap(
+        spacing: Desk.group,
+        children: [
+          for (final e in values.entries)
+            Semantics(
+              selected: selected == e.key,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      width: 2,
+                      color: selected == e.key ? c.primary : Colors.transparent,
+                    ),
+                  ),
+                ),
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                    foregroundColor: selected == e.key
+                        ? c.primary
+                        : c.onSurfaceVariant,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 0,
+                      vertical: Desk.related,
+                    ),
+                  ),
+                  onPressed: () => onSelected(e.key),
+                  child: Text(e.value),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class DeskSearch extends StatefulWidget {
+  const DeskSearch({
+    super.key,
+    required this.initial,
+    required this.label,
+    required this.submit,
+    this.caption,
+  });
+  final String initial;
+  final String label;
+  final ValueChanged<String> submit;
+  final String? caption;
+  @override
+  State<DeskSearch> createState() => _DeskSearchState();
+}
+
+class _DeskSearchState extends State<DeskSearch> {
+  late final field = TextEditingController(text: widget.initial);
+  @override
+  void dispose() {
+    field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enlarged = MediaQuery.textScalerOf(context).scale(14) > 16;
+    return TextField(
+      controller: field,
+      style: Theme.of(context).textTheme.bodyMedium,
+      textInputAction: TextInputAction.search,
+      onSubmitted: widget.submit,
+      decoration: InputDecoration(
+        isDense: false,
+        labelText: widget.caption ?? widget.label,
+        hintText: widget.caption == null || enlarged ? null : widget.label,
+        floatingLabelBehavior: widget.caption == null && !enlarged
+            ? FloatingLabelBehavior.auto
+            : FloatingLabelBehavior.always,
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: Desk.field,
+          minHeight: Desk.field,
+        ),
+        prefixIcon: enlarged ? null : const Icon(Icons.search, size: Desk.icon),
+        suffixIcon: IconButton(
+          tooltip: widget.label,
+          onPressed: () => widget.submit(field.text),
+          icon: const Icon(Icons.arrow_forward, size: Desk.icon),
+        ),
+      ),
+    );
+  }
+}
+
+class DeskPanel extends StatelessWidget {
+  const DeskPanel({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Desk.panelRadius),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(Desk.group),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Desk.inset,
+        children: children,
+      ),
+    ),
+  );
+}
+
+/// Optional tools are aligned to the first 48px line, even when filters wrap.
+class DeskToolbar extends StatelessWidget {
+  const DeskToolbar({
+    super.key,
+    required this.controls,
+    required this.trailing,
+  });
+  final Widget controls, trailing;
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: controls),
+      const SizedBox(width: Desk.related),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Desk.target),
+        child: trailing,
+      ),
+    ],
+  );
+}
+
+/// Keep the active scope legible when optional setup is folded away.
+class DeskDisclosure extends StatelessWidget {
+  const DeskDisclosure({
+    super.key,
+    required this.title,
+    required this.summary,
+    required this.children,
+    this.expanded = false,
+  });
+  final String title, summary;
+  final bool expanded;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
+    final edge = Border(bottom: BorderSide(color: c.outlineVariant));
+    return ExpansionTile(
+      initiallyExpanded: expanded,
+      tilePadding: EdgeInsets.zero,
+      shape: edge,
+      collapsedShape: edge,
+      minTileHeight: Desk.target,
+      expansionAnimationStyle: AnimationStyle(
+        duration: Desk.motion(context, Desk.standard),
+        curve: Curves.easeOutCubic,
+      ),
+      title: DeskGroup([
+        Text(title, style: theme.textTheme.titleSmall),
+        Text(
+          summary,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: c.onSurfaceVariant,
+          ),
+        ),
+      ]),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      childrenPadding: const EdgeInsets.only(bottom: Desk.inset),
+      children: children,
+    );
+  }
+}

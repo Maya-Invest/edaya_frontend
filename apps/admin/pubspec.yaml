@@ -21,11 +21,27 @@ dependencies:
   go_router: ^17.3.0
   http: ^1.6.0
   intl: any
+  syncfusion_flutter_core:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_core
+  syncfusion_flutter_calendar:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_calendar
+  syncfusion_flutter_charts:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_charts
+  syncfusion_flutter_datagrid:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datagrid
+  syncfusion_flutter_datepicker:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datepicker
+  syncfusion_localizations:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_localizations
   levit_flutter: ^0.1.1
   url_launcher: ^6.3.2
   web: ^1.1.1
   levit_devtools: ^0.1.1
   levit_monitor: ^0.1.1
+# The workspace resolves overrides together. Only Admin uses these widgets.
+dependency_overrides:
+  material_ui:
+    path: compat/material_ui
 dev_dependencies:
   edaya_integration_tests:
     path: ../../tooling/integration_tests

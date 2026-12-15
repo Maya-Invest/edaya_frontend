@@ -39,6 +39,8 @@ void main() {
     final entries = [...destinations.keys, 'common'];
     for (final example in {
       'apps/admin/tool/release-check.ts': ['admin'],
+      'external_packages/Syncfusion/version/Flutter/Packages/flutter_charts/lib/charts.dart':
+          ['admin'],
       'apps/guardian/lib/main.dart': ['guardian'],
       'apps/teacher/ios/Runner/App.swift': ['teacher'],
       '.github/workflows/guardian.yml': ['guardian'],

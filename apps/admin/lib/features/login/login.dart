@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:levit_flutter/utilities.dart';
 import '../../app/preferences.dart';
+import '../../design/edaya.dart';
 import '../../session.dart';
 import '../../shared/localization/labels.dart';
-import 'package:edaya_shared/design.dart';
 import '../../shared/widgets/components.dart';
 
 enum LoginStep {
@@ -294,24 +294,36 @@ class Login extends LScopedView<AdminLoginController> {
         register = step == LoginStep.registration;
     final document = terms?.document;
     final canSubmit = c.canSubmit;
+    final theme = Theme.of(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Desk.group),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Panel(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
             children: [
-              const Center(
-                child: EdayaBrandLogo(
-                  variant: EdayaLogoVariant.symbol,
-                  width: 54,
+              Semantics(
+                header: true,
+                child: Text(
+                  t('Platform sign in', 'Connexion à la plateforme'),
+                  style: theme.textTheme.headlineLarge,
                 ),
               ),
-              Text(
-                t('Platform sign in', 'Connexion à la plateforme'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+              if (start)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Desk.inset),
+                  child: Text(
+                    t(
+                      'Use your operator account to access EDAYA Admin.',
+                      'Utilisez votre compte opérateur pour accéder à EDAYA Admin.',
+                    ),
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               if (c.codes.isNotEmpty) ...[
                 Text(
                   t(
@@ -343,6 +355,9 @@ class Login extends LScopedView<AdminLoginController> {
                     }, c.chooseChannel),
                   TextField(
                     controller: contact,
+                    keyboardType: channel == "email"
+                        ? TextInputType.emailAddress
+                        : TextInputType.phone,
                     enabled: !busy,
                     autofillHints: [
                       channel == 'email'
@@ -350,6 +365,13 @@ class Login extends LScopedView<AdminLoginController> {
                           : AutofillHints.telephoneNumber,
                     ],
                     decoration: InputDecoration(
+                      isDense: false,
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      prefixIcon: Icon(
+                        channel == 'email'
+                            ? Icons.mail_outline
+                            : Icons.phone_outlined,
+                      ),
                       labelText: channel == 'email'
                           ? t('Email address', 'Adresse courriel')
                           : t('Phone number', 'Numéro de téléphone'),
@@ -381,7 +403,9 @@ class Login extends LScopedView<AdminLoginController> {
                     SelectableText(c.enrollmentSecret!),
                   ],
                   if (otp != null)
-                    Text('${otp.channel} · ${label(s, otp.delivery)}'),
+                    Text(
+                      '${label(s, otp.channel)} · ${label(s, otp.delivery)}',
+                    ),
                   if (!enroll || c.enrollmentSecret != null)
                     TextField(
                       key: ValueKey((step, recovery)),
@@ -390,6 +414,8 @@ class Login extends LScopedView<AdminLoginController> {
                       autofocus: true,
                       onChanged: (_) => c.cancelCapture(),
                       decoration: InputDecoration(
+                        isDense: false,
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
                         labelText: recovery
                             ? t('Recovery code', 'Code de récupération')
                             : t('Verification code', 'Code de vérification'),
@@ -452,6 +478,9 @@ class Login extends LScopedView<AdminLoginController> {
                 ),
                 if (otp != null)
                   Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: Desk.related,
+                    runSpacing: Desk.related,
                     children: [
                       TextButton(
                         onPressed:

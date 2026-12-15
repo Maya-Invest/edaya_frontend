@@ -24,30 +24,34 @@ class SupportController extends FeatureController {
 
 class SupportView extends FeatureView<SupportController> {
   api.PlatformSupport get client => controller.client;
+  Widget caseTools() => search(
+    label: tab == 'cases'
+        ? t('Search cases', 'Chercher un dossier')
+        : t('Search access', 'Chercher un accès'),
+    extra: [
+      if (tab == 'cases') ...[
+        FilterChip(
+          label: Text(t('Unresolved', 'Non résolus')),
+          selected: q['unresolved'] == 'true',
+          onSelected: (v) =>
+              go({'unresolved': v ? 'true' : null, 'offset': null}),
+        ),
+      ],
+    ],
+  );
+  @override
+  Widget? get primaryAction => tab == 'cases' && can('SUPPORT_MANAGE')
+      ? createButton(
+          t('Open case', 'Ouvrir un dossier'),
+          () => caseEditor('create'),
+        )
+      : null;
   @override
   List<Widget> content(Json data) => [
     tabs({
       'cases': t('Cases', 'Dossiers'),
       'access': t('Temporary access', 'Accès temporaire'),
     }),
-    search(
-      extra: [
-        if (tab == 'cases') ...[
-          FilterChip(
-            label: Text(t('Unresolved', 'Non résolus')),
-            selected: q['unresolved'] == 'true',
-            onSelected: (v) =>
-                go({'unresolved': v ? 'true' : null, 'offset': null}),
-          ),
-          if (can('SUPPORT_MANAGE'))
-            action(
-              t('Open case', 'Ouvrir un dossier'),
-              () => caseEditor('create'),
-              primary: true,
-            ),
-        ],
-      ],
-    ),
     if (tab == 'cases')
       table(
         data,
@@ -60,23 +64,32 @@ class SupportView extends FeatureView<SupportController> {
         (r) => [
           Text(r['subject']),
           Text(r['schoolId']),
-          row([badge(r['status']), badge(r['priority'])]),
-          row([
-            view(r),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [badge(r['status']), badge(r['priority'])],
+          ),
+          recordActions(r, [
             if (can('SUPPORT_MANAGE')) ...[
-              action(t('Edit', 'Modifier'), () => caseEditor('update', r)),
-              action(
+              (t('Edit', 'Modifier'), () => caseEditor('update', r)),
+              (
                 t('Reply / note', 'Réponse / note'),
                 () => caseEditor('reply', r),
               ),
             ],
             if (can('SUPPORT_ACCESS') &&
                 !['resolved', 'closed'].contains(r['status']))
-              action(
+              (
                 t('Request access', 'Demander un accès'),
                 () => caseEditor('request', r),
               ),
           ]),
+        ],
+        tools: caseTools(),
+        sortValues: (r) => [
+          r['subject'],
+          r['schoolId'],
+          '${r['status']} ${r['priority']}',
         ],
       )
     else
@@ -89,23 +102,34 @@ class SupportView extends FeatureView<SupportController> {
           'Actions',
         ],
         (r) => [
-          Text("${r['caseId']}\n${r['schoolId']}"),
+          recordIdentity(r['caseId'], r['schoolId']),
           Text(r['operatorId']),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [badge(r['status']), Text(timestamp(r['expiresAt']))],
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              badge(r['status']),
+              Text(
+                timestamp(r['expiresAt'], stacked: true),
+                style: Theme.of(context).textTheme.bodySmall,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-          row([
+          recordActions(r, [
             if (r['operatorId'] == user.id && can('SUPPORT_ACCESS')) ...[
               if (r['status'] == 'approved' &&
                   DateTime.parse(r['expiresAt']).isAfter(DateTime.now()))
                 for (final a in r['actions'])
-                  action(label(s, a), () => caseEditor('read', r, a)),
+                  (label(s, a), () => caseEditor('read', r, a)),
               if (r['status'] != 'revoked')
-                action(t('Revoke', 'Révoquer'), () => caseEditor('revoke', r)),
+                (t('Revoke', 'Révoquer'), () => caseEditor('revoke', r)),
             ],
-          ]),
+          ], showView: false),
         ],
+        tools: caseTools(),
+        sortValues: (r) => [r['caseId'], r['operatorId'], r['status']],
       ),
   ];
   Future<void> caseEditor(String kind, [Json? item, String? read]) async {

@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -26,17 +27,14 @@ class OperatorsController extends FeatureController {
 class OperatorsView extends FeatureView<OperatorsController> {
   api.PlatformOperators get client => controller.client;
   @override
+  Widget? get primaryAction => can('USER_MANAGE')
+      ? createButton(
+          t('Add operator', 'Ajouter un opérateur'),
+          () => operator(),
+        )
+      : null;
+  @override
   List<Widget> content(Json data) => [
-    search(
-      extra: [
-        if (can('USER_MANAGE'))
-          action(
-            t('Add operator', 'Ajouter un opérateur'),
-            () => operator(),
-            primary: true,
-          ),
-      ],
-    ),
     table(
       data,
       [
@@ -46,14 +44,52 @@ class OperatorsView extends FeatureView<OperatorsController> {
         'Actions',
       ],
       (r) => [
-        Text(r['email']),
+        Row(
+          children: [
+            ExcludeSemantics(
+              child: CircleAvatar(
+                radius: 14,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: .09),
+                child: Text(
+                  (r['email'] as String).characters
+                      .take(1)
+                      .toString()
+                      .toUpperCase(),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: Desk.related),
+            Expanded(
+              child: Tooltip(
+                message: r['email'],
+                excludeFromSemantics: true,
+                child: Text(
+                  r['email'],
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+        ),
         badge(r['isActive'] ? 'active' : 'inactive'),
         Text('${r['permissions'].length}'),
-        row([
-          view(r),
+        recordActions(r, [
           if (can('USER_MANAGE'))
-            action(t('Edit access', 'Modifier les accès'), () => operator(r)),
+            (t('Edit access', 'Modifier les accès'), () => operator(r)),
         ]),
+      ],
+      numeric: const {2},
+      tools: search(label: t('Search operators', 'Chercher un opérateur')),
+      sortValues: (r) => [
+        r['email'],
+        r['isActive'] ? 'active' : 'inactive',
+        r['permissions'].length,
       ],
       paginate: false,
     ),

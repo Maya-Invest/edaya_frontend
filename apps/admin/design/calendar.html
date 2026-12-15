@@ -1,0 +1,14 @@
+<section id="calendar" hidden>
+<h1>Calendar</h1>
+<p id="calendarIntro">Browse a month, select a day or switch to the weekly time grid. Select an event to see its full title, location and time.</p>
+<div class="section">
+<div class="cal-chooser"><h2>Syncfusion Calendar</h2><small>DeskCalendar · Sample data</small></div>
+<div class="cal-chooser"><label for="calLang">Language</label><select id="calLang"><option value="en">English</option><option value="fr">Français</option></select>
+<button id="calendarRulesLink">Calendar rules</button></div></div>
+<div class="demo" id="liveCal"></div>
+<div id="calFallback" hidden><div class="cal-chooser"><button id="month">Month</button><button id="week">Week</button><label for="calWidth">Width</label><select id="calWidth"></select></div>
+<img alt="Flutter calendar example" id="calImage" src="data:image/png;base64,@@calendarPreview@@"></div>
+<div class="section"><h2>When space changes</h2></div>
+<div class="two"><div><h3>Month and agenda</h3><p>At 720 logical pixels of content, the selected day’s events sit next to the calendar. Below that width the agenda follows it. Days without events remain selectable.</p></div>
+<div><h3>Week and time grid</h3><p>Allow 64 for the time axis and 112 for each weekday. Below 848, keep a seven-day strip and show the selected day’s full agenda. Enlarged text uses a labelled list of dates.</p></div></div>
+</section>

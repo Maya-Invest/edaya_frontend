@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../../session.dart';
@@ -102,7 +103,8 @@ class EditorController extends LevitController with LevitTasksMixin {
 typedef Inputs = List<Widget> Function(Draft d);
 
 class Draft {
-  Draft(this.controller);
+  Draft(this.controller, this.text);
+  final TextTheme text;
   final EditorController controller;
   Json get values => controller.values;
   AdminSession get s => controller.session;
@@ -112,6 +114,7 @@ class Draft {
     String key,
     String title, {
     bool optional = false,
+    String? helper,
     int? min,
     int? max,
     int lines = 1,
@@ -120,6 +123,10 @@ class Draft {
     initialValue: getString(key),
     maxLines: lines,
     decoration: InputDecoration(
+      isDense: false,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      helperText: helper,
+      helperMaxLines: 2,
       labelText: title,
       alignLabelWithHint: lines > 1,
     ),
@@ -142,8 +149,9 @@ class Draft {
   );
   Widget check(String key, String title) => CheckboxListTile(
     contentPadding: EdgeInsets.zero,
+    dense: true,
     controlAffinity: ListTileControlAffinity.leading,
-    title: Text(title),
+    title: Text(title, style: text.bodyMedium),
     value: values[key] == true,
     onChanged: (v) {
       change(key, v);
@@ -163,12 +171,14 @@ class Draft {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(title, style: text.titleSmall),
+        const SizedBox(height: Desk.micro),
         for (final id in items)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
+            dense: true,
             controlAffinity: ListTileControlAffinity.leading,
-            title: Text(label(s, id)),
+            title: Text(label(s, id), style: text.bodyMedium),
             value: selected.contains(id),
             onChanged: (v) {
               change(
@@ -220,7 +230,7 @@ class Editor extends LScopedView<EditorController> {
   @override
   Widget buildView(BuildContext context, EditorController controller) {
     final c = controller;
-    final draft = Draft(c);
+    final draft = Draft(c, Theme.of(context).textTheme);
     final t = draft.s.t;
     final form = GlobalObjectKey<FormState>(c);
     Future<void> save() async {
@@ -248,18 +258,18 @@ class Editor extends LScopedView<EditorController> {
         if (!didPop) close();
       },
       child: AlertDialog(
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: const EdgeInsets.all(Desk.group),
         title: Text(title),
         scrollable: true,
         content: SizedBox(
-          width: 500,
+          width: Desk.maxForm,
           child: AbsorbPointer(
             absorbing: c.busy,
             child: Form(
               key: form,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
+                spacing: Desk.inset,
                 children: [
                   ...fields(draft),
                   if (c.error.isNotEmpty) problem(context, c.error),

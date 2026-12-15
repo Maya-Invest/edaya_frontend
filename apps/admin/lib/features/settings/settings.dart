@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:levit_flutter/tasks.dart';
 import '../../session.dart';
+import '../../design/edaya.dart';
 import '../../app/workspace_controller.dart';
 import '../../app/feature_view.dart';
 import '../../shared/widgets/components.dart';
@@ -293,25 +294,35 @@ class SettingsView extends FeatureView<SettingsController> {
     for (final section in sections)
       Panel(
         children: [
-          row([
-            heading(translated(section['title'])),
-            if (can('SETTINGS_MANAGE'))
-              action(
-                t('Edit', 'Modifier'),
-                () => go({
-                  'modal': 'edit-settings',
-                  'modalTarget': section['id'],
-                }),
-              ),
-          ]),
-          Text(translated(section['description'])),
+          Row(
+            spacing: Desk.inset,
+            children: [
+              Expanded(child: heading(translated(section['title']))),
+              if (can('SETTINGS_MANAGE'))
+                action(
+                  t('Edit', 'Modifier'),
+                  () => go({
+                    'modal': 'edit-settings',
+                    'modalTarget': section['id'],
+                  }),
+                ),
+            ],
+          ),
+          Text(
+            translated(section['description']),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const Divider(height: 1),
           for (final field in section['fields'])
             Row(
               children: [
                 Expanded(child: Text(translated(field['label']))),
+                const SizedBox(width: Desk.inset),
                 Text(
                   field['kind'] == 'number'
-                      ? '${data[field['key']]}'
+                      ? '${data[field['key']] ?? '—'}'
                       : label(s, data[field['key']] ?? true),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
@@ -324,6 +335,7 @@ class SettingsView extends FeatureView<SettingsController> {
         'Spark policy changes are blocked.',
         'Les modifications des règles Spark sont bloquées.',
       ),
+      style: Theme.of(context).textTheme.bodySmall,
     ),
   ];
   Future<void> editSettings(Json data, String id) async {

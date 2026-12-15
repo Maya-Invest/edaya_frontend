@@ -1,25 +1,10 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import '../../session.dart';
 import '../localization/labels.dart';
 
-class Panel extends StatelessWidget {
-  const Panel({super.key, required this.children});
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    borderRadius: BorderRadius.circular(18),
-    child: Padding(
-      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: children,
-      ),
-    ),
-  );
-}
+typedef Panel = DeskPanel;
 
 Widget problem(BuildContext ctx, String text) => Semantics(
   liveRegion: true,
@@ -60,12 +45,20 @@ Widget choice(
   key: ValueKey((title, value)),
   initialValue: items.containsKey(value) ? value : null,
   isExpanded: true,
-  decoration: InputDecoration(labelText: title),
+  decoration: InputDecoration(
+    isDense: false,
+    labelText: title,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+  ),
   items: [
     for (final e in items.entries)
       DropdownMenuItem(
         value: e.key,
-        child: Text(e.value, overflow: TextOverflow.ellipsis),
+        child: Tooltip(
+          message: e.value,
+          excludeFromSemantics: true,
+          child: Text(e.value, overflow: TextOverflow.ellipsis),
+        ),
       ),
   ],
   onChanged: (v) {
@@ -90,23 +83,37 @@ Widget facts(AdminSession s, Json data) {
 
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 10,
+    spacing: Desk.inset,
     children: [
       for (final entry in data.entries)
         if (!['apiKey', 'token', 'secret'].contains(entry.key))
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label(s, entry.key),
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              SelectableText(format(entry.value)),
-            ],
-          ),
+          recordFact(label(s, entry.key), SelectableText(format(entry.value))),
     ],
   );
 }
+
+/// Size facts against the actual dialog or list, independent of navigation.
+Widget recordFact(String title, Widget value) => LayoutBuilder(
+  builder: (context, box) {
+    final theme = Theme.of(context);
+    final label = Text(title, style: theme.textTheme.bodySmall);
+    if (box.maxWidth < 480 || MediaQuery.textScalerOf(context).scale(14) > 16) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Desk.micro,
+        children: [label, value],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 2, child: label),
+        const SizedBox(width: Desk.group),
+        Expanded(flex: 3, child: value),
+      ],
+    );
+  },
+);
 
 /// Gives the record trigger a stable focus target across URL updates.
 class RecordButton extends StatefulWidget {
@@ -128,6 +135,10 @@ class _RecordButtonState extends State<RecordButton> {
   @override
   Widget build(BuildContext context) => TextButton(
     focusNode: focus,
+    style: TextButton.styleFrom(
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsetsDirectional.only(end: Desk.related),
+    ),
     onPressed: () {
       focus.requestFocus();
       widget.select();

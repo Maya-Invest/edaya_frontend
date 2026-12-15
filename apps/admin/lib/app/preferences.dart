@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../session.dart';
+import '../design/edaya.dart';
 import '../shared/widgets/components.dart';
 import '../stub.dart' if (dart.library.js_interop) '../browser.dart' as browser;
 
-List<Widget> preferences(AdminSession s) {
+List<Widget> preferences(AdminSession s, {bool labeled = false}) {
   final t = s.t;
   Widget picker(
     String key,
@@ -12,25 +13,44 @@ List<Widget> preferences(AdminSession s) {
     Widget icon,
     String value,
     Map<String, String> choices,
-  ) => PopupMenuButton<String>(
-    tooltip: title,
-    icon: icon,
-    initialValue: value,
-    onSelected: (v) => s.select(key, v),
-    itemBuilder: (_) => [
-      for (final e in choices.entries)
-        CheckedPopupMenuItem(
-          value: e.key,
-          checked: value == e.key,
-          child: Text(e.value),
+  ) {
+    final button = PopupMenuButton<String>(
+      tooltip: title,
+      icon: icon,
+      initialValue: value,
+      onSelected: (v) => s.select(key, v),
+      itemBuilder: (_) => [
+        for (final e in choices.entries)
+          CheckedPopupMenuItem(
+            value: e.key,
+            checked: value == e.key,
+            child: Text(e.value),
+          ),
+      ],
+    );
+    if (!labeled) return button;
+    return Row(
+      children: [
+        Expanded(child: Text(title)),
+        const SizedBox(width: Desk.related),
+        Expanded(
+          child: Text(
+            choices[value] ?? value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
         ),
-    ],
-  );
+        const SizedBox(width: Desk.related),
+        SizedBox(width: Desk.target, child: button),
+      ],
+    );
+  }
+
   return [
     picker(
       'locale',
       t('Language', 'Langue'),
-      Text(s.locale.toUpperCase()),
+      labeled ? const Icon(Icons.language) : Text(s.locale.toUpperCase()),
       s.locale,
       {'fr': 'Français', 'en': 'English'},
     ),

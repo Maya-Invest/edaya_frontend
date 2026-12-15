@@ -26,11 +26,14 @@ void main() {
       await copyAsset('FontManifest.json');
       final manifest = File('${assets.path}/FontManifest.json');
       final original = manifest.readAsStringSync();
-      final expected = original.replaceAll('.ttf', '.woff2');
-      for (final family in jsonDecode(original)) {
+      final expected = jsonDecode(original) as List;
+      for (final family in expected) {
         for (final face in family['fonts']) {
           final path = face['asset'] as String;
-          if (path.startsWith(prefix)) await copyAsset(path);
+          if (path.startsWith(prefix)) {
+            await copyAsset(path);
+            face['asset'] = path.replaceFirst(RegExp(r'\.ttf$'), '.woff2');
+          }
         }
       }
       packageFonts(assets);
@@ -41,7 +44,7 @@ void main() {
       );
       expect(fallback['fonts'].single['asset'], '${prefix}Inter-Regular.woff2');
       families.remove(fallback);
-      expect(families, jsonDecode(expected));
+      expect(families, expected);
       final binary = File('${assets.path}/AssetManifest.bin');
       final encoded = jsonDecode(
         File('${binary.path}.json').readAsStringSync(),

@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -6,9 +7,10 @@ import '../../app/workspace_controller.dart';
 import '../../app/feature_view.dart';
 import '../../routing/routes.dart';
 import '../../shared/widgets/components.dart';
-import '../../shared/localization/labels.dart';
-import 'dart:math' as math;
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+import '../../shared/localization/labels.dart';
+import 'delivery_chart.dart';
 
 class OverviewController extends FeatureController {
   OverviewController(super.workspace, super.location, this.client);
@@ -57,7 +59,9 @@ class OverviewView extends FeatureView<OverviewController> {
     final c = Theme.of(context).colorScheme;
     int sum(String key) =>
         daily.fold(0, (n, item) => n + (item[key] as num).toInt());
-    final summaryOnly = sum('total') > 0 && sum('summaryOnly') == sum('total');
+    final volume = sum('total');
+    final summaryOnly = volume > 0 && sum('summaryOnly') == volume;
+    final theme = Theme.of(context);
     final stats = [
       if (trend != null)
         for (final key in ['failed', 'uncertain'])
@@ -66,195 +70,254 @@ class OverviewView extends FeatureView<OverviewController> {
                 ? t('Failed deliveries', 'Envois en échec')
                 : t('Uncertain deliveries', 'Envois incertains'),
             summaryOnly ? null : sum(key),
-            Uri(
-              path: '/operations',
-              queryParameters: {
-                'tab': 'notifications',
-                'outcome': key,
-                'from': trend['from'].substring(0, 10),
-                'to': trend['to'].substring(0, 10),
-                'until': trend['to'],
-              },
-            ).toString(),
+            deliveryLink(trend, key),
+            key == 'failed'
+                ? Icons.unsubscribe_outlined
+                : Icons.mark_email_unread_outlined,
+            key == 'failed' ? c.error : c.tertiary,
           ),
       if (can('OPERATIONS_READ'))
         (
           t('Retryable jobs', 'Tâches à relancer'),
-          attention?['jobs'],
+          attention?['jobs'] as int?,
           '/operations?tab=jobs&retryable=true',
+          Icons.replay,
+          c.tertiary,
         ),
       if (can('SUPPORT_READ'))
         (
           t('Unresolved cases', 'Dossiers non résolus'),
-          attention?['support'],
+          attention?['support'] as int?,
           '/support?unresolved=true',
+          Icons.support_agent,
+          c.primary,
         ),
       if (can('SCHOOL_READ'))
         (
           t('Suspended schools', 'Écoles suspendues'),
-          attention?['schools'],
+          attention?['schools'] as int?,
           '/tenants?access=suspended',
+          Icons.domain_disabled_outlined,
+          c.error,
         ),
     ];
     final cohort = metrics?['invitationCohort'];
-    return [
-      Text('${t('Signed in as', 'Connecté en tant que')} ${user.email}'),
-      if (stats.isNotEmpty) ...[
-        row([
-          heading(t('Needs attention', 'À surveiller')),
-          if (trend != null)
-            SizedBox(
-              width: 215,
-              child: choice(
-                t('Delivery period', 'Période des envois'),
-                '$days',
-                {
-                  '7': t('Last 7 days', '7 derniers jours'),
-                  '30': t('Last 30 days', '30 derniers jours'),
-                },
-                (v) {
-                  controller.changeDays(int.parse(v));
-                },
-              ),
-            ),
-        ]),
-        LayoutBuilder(
-          builder: (ctx, b) {
-            final count = math.min(
-              stats.length,
-              math.max(1, (b.maxWidth / 185).floor()),
-            );
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final (title, value, link) in stats)
-                  SizedBox(
-                    width: (b.maxWidth - 12 * (count - 1)) / count,
-                    child: InkWell(
-                      onTap: () => context.go(link),
-                      child: Panel(
-                        children: [
-                          Text(
-                            title,
-                            style: Theme.of(ctx).textTheme.labelLarge,
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${value ?? '—'}',
-                                  style: Theme.of(ctx).textTheme.headlineMedium,
-                                ),
-                              ),
-                              Icon(Icons.north_east, color: c.primary),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
+    final attentionList = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Desk.inset,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Desk.target),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: heading(t('Needs attention', 'À surveiller')),
+          ),
         ),
-      ],
-      if (trend != null)
-        Panel(
+        Column(
           children: [
-            heading(t('Notification deliveries', 'Envois de notifications')),
-            if (sum('total') == 0)
-              Text(
-                t(
-                  'No deliveries recorded in this period.',
-                  'Aucun envoi enregistré sur cette période.',
-                ),
-              )
-            else ...[
-              row([
-                for (final (key, color) in [
-                  ('total', c.primary),
-                  ('failed', c.error),
-                  ('uncertain', c.onSurfaceVariant),
-                ])
-                  Text(
-                    "● ${key == 'total' ? 'Total' : label(s, key)}   ${summaryOnly && key != 'total' ? '—' : sum(key)}",
-                    style: TextStyle(color: color, fontWeight: FontWeight.bold),
-                  ),
-              ]),
-              SizedBox(
-                height: 156,
-                child: CustomPaint(painter: TrendPainter(daily, c)),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(trend['from'].substring(0, 10)),
-                  Text(trend['to'].substring(0, 10)),
-                ],
-              ),
-              ExpansionTile(
-                title: Text(t('Daily figures', 'Chiffres quotidiens')),
-                children: [
-                  for (final day in daily)
-                    ListTile(
-                      title: Text(day['date']),
-                      subtitle: Text(
-                        [
-                          'total',
-                          'failed',
-                          'uncertain',
-                          'summaryOnly',
-                        ].map((k) => '${label(s, k)} ${day[k]}').join(' · '),
+            for (final (index, (title, count, link, icon, color))
+                in stats.indexed) ...[
+              if (index > 0) const Divider(height: 1),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => context.go(link),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Desk.inset),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 18, color: c.onSurfaceVariant),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            if (trend != null && index < 2)
+                              Text(
+                                t('Last $days days', '$days derniers jours'),
+                                style: theme.textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                ],
+                      const SizedBox(width: 8),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: (count ?? 0) > 0
+                              ? color.withValues(alpha: .10)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: Desk.micro,
+                          ),
+                          child: Text(
+                            '${count ?? '—'}',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: (count ?? 0) > 0
+                                  ? color
+                                  : c.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Desk.related),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: c.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ],
         ),
-      if (metrics != null) ...[
-        Panel(
-          children: [
-            heading(t('Platform usage', 'Utilisation de la plateforme')),
-            for (final (key, title) in [
-              ('schools', t('Schools', 'Écoles')),
-              (
-                'humanActive7',
-                t('Active schools · 7 days', 'Écoles actives · 7 jours'),
-              ),
-              (
-                'humanActive30',
-                t('Active schools · 30 days', 'Écoles actives · 30 jours'),
-              ),
-              (
-                'machineRequests30',
-                t('Machine requests · 30 days', 'Requêtes machine · 30 jours'),
-              ),
-            ])
-              Row(
-                children: [
-                  Expanded(child: Text(title)),
-                  Text(
-                    key != 'schools' && metrics['coverageStart'] == null
-                        ? '—'
-                        : '${metrics[key]}',
-                  ),
-                ],
-              ),
-            Text(timestamp(metrics['asOf'])),
-          ],
-        ),
-        if (cohort != null)
-          Panel(
+      ],
+    );
+    final notifications = trend == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
             children: [
-              heading(t('Invitation conversion', 'Conversion des invitations')),
-              Text(
-                t(
-                  'School invitations issued in the last 30 days',
-                  'Invitations de création émises sur les 30 derniers jours',
-                ),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final title = heading(
+                    t('Notification deliveries', 'Envois de notifications'),
+                  );
+                  final period = SizedBox(
+                    width: MediaQuery.textScalerOf(context).scale(14) > 16
+                        ? box.maxWidth
+                        : Desk.facet,
+                    child: choice(
+                      t('Delivery period', 'Période des envois'),
+                      '$days',
+                      {
+                        '7': t('Last 7 days', '7 derniers jours'),
+                        '30': t('Last 30 days', '30 derniers jours'),
+                      },
+                      (v) => controller.changeDays(int.parse(v)),
+                    ),
+                  );
+                  if (box.maxWidth < 450 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 16) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Desk.group,
+                      children: [title, period],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: title),
+                      const SizedBox(width: 12),
+                      period,
+                    ],
+                  );
+                },
               ),
+              if (volume == 0)
+                Container(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.sizeOf(context).width >= 1150
+                        ? 260
+                        : 164,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 28,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.mark_email_read_outlined,
+                        color: c.onSurfaceVariant,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        t(
+                          'No deliveries recorded in this period.',
+                          'Aucun envoi enregistré sur cette période.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: c.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                DeliveryChart(
+                  daily: daily,
+                  session: s,
+                  open: (date, outcome) =>
+                      context.go(deliveryLink(trend, outcome, date)),
+                ),
+            ],
+          );
+
+    return [
+      if (metrics != null) ...[_Usage(s, metrics), const Divider(height: 16)],
+      if (notifications != null && stats.isNotEmpty)
+        LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth < Desk.split ||
+                MediaQuery.textScalerOf(context).scale(14) > 16) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Desk.group,
+                children: [
+                  attentionList,
+                  const Divider(height: 1),
+                  notifications,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 17, child: notifications),
+                const SizedBox(width: Desk.generous),
+                Expanded(flex: 10, child: attentionList),
+              ],
+            );
+          },
+        )
+      else if (stats.isNotEmpty)
+        attentionList,
+      if (cohort != null) ...[
+        const Divider(height: 16),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Desk.inset,
+          children: [
+            heading(t('Invitation conversion', 'Conversion des invitations')),
+            Text(
+              t(
+                'School invitations issued in the last 30 days',
+                'Invitations de création émises sur les 30 derniers jours',
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: c.onSurfaceVariant,
+              ),
+            ),
+            _MetricsGrid([
               for (final (key, name) in [
                 ('issued', t('Issued', 'Émises')),
                 ('converted', t('Schools created', 'Écoles créées')),
@@ -262,72 +325,170 @@ class OverviewView extends FeatureView<OverviewController> {
                   'onboardingCompleted',
                   t('Onboarding completed', 'Configurations terminées'),
                 ),
-              ]) ...[
-                Text('$name · ${cohort[key]}'),
-                LinearProgressIndicator(
-                  value: cohort['issued'] == 0
-                      ? 0
-                      : cohort[key] / cohort['issued'],
+              ])
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Desk.related,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(name, style: theme.textTheme.bodyMedium),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${cohort[key]}',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                    LinearProgressIndicator(
+                      value: cohort['issued'] == 0
+                          ? 0
+                          : cohort[key] / cohort['issued'],
+                      minHeight: 4,
+                      borderRadius: BorderRadius.circular(4),
+                      backgroundColor: c.surfaceContainerHighest,
+                    ),
+                  ],
                 ),
-              ],
+            ]),
+          ],
+        ),
+      ],
+      if (metrics == null)
+        if (menu.skip(1).any((i) => allowed(i, user)))
+          Panel(
+            children: [
+              heading(t('Quick links', 'Accès rapide')),
+              row([
+                for (final item in menu.skip(1))
+                  if (allowed(item, user))
+                    action(t(item.$2, item.$3), () => context.go(item.$1)),
+              ]),
             ],
           ),
-      ] else
-        row([
-          for (final item in menu.skip(1))
-            if (allowed(item, user))
-              action(t(item.$2, item.$3), () => context.go(item.$1)),
-        ]),
     ];
   }
 }
 
-class TrendPainter extends CustomPainter {
-  TrendPainter(this.daily, this.colors);
-  final List<Json> daily;
-  final ColorScheme colors;
+class _Usage extends StatelessWidget {
+  const _Usage(this.s, this.metrics);
+  final AdminSession s;
+  final Json metrics;
   @override
-  void paint(Canvas canvas, Size size) {
-    final peak = daily.fold<num>(1, (n, d) => math.max(n, d['total']));
-    for (int i = 0; i <= 4; i++) {
-      final y = size.height * i / 4;
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
-        Paint()..color = colors.outlineVariant,
-      );
-    }
-    for (final (key, color) in [
-      ('total', colors.primary),
-      ('failed', colors.error),
-      ('uncertain', colors.onSurfaceVariant),
-    ]) {
-      final path = Path();
-      for (final (i, day) in daily.indexed) {
-        final x = size.width * i / math.max(1, daily.length - 1),
-            y = size.height * (1 - (day[key] as num) / peak);
-        if (i == 0) {
-          path.moveTo(x, y);
-        } else {
-          path.lineTo(x, y);
-        }
-        canvas.drawCircle(
-          Offset(x, y),
-          key == 'total' ? 3 : 2,
-          Paint()..color = color,
-        );
+  Widget build(BuildContext context) {
+    final t = s.t, theme = Theme.of(context), c = theme.colorScheme;
+    final numbers = NumberFormat.decimalPattern(s.locale);
+    String total(String key) {
+      final value = metrics[key];
+      if (value == null ||
+          key != 'schools' && metrics['coverageStart'] == null) {
+        return '—';
       }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = color,
-      );
+      return numbers.format(value);
     }
-  }
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Desk.group,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: Desk.group,
+          runSpacing: Desk.related,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              t('Platform usage', 'Utilisation de la plateforme'),
+              style: theme.textTheme.titleLarge,
+            ),
+            if (metrics['asOf'] != null)
+              Text(
+                '${t("Updated", "Mise à jour")} · ${timestamp(metrics["asOf"])}',
+                style: theme.textTheme.bodySmall,
+              ),
+          ],
+        ),
+        _MetricsGrid([
+          for (final (key, title, icon) in [
+            ('schools', t('Schools', 'Écoles'), Icons.school_outlined),
+            (
+              'humanActive7',
+              t('Active schools · 7 days', 'Écoles actives · 7 jours'),
+              Icons.calendar_today_outlined,
+            ),
+            (
+              'humanActive30',
+              t('Active schools · 30 days', 'Écoles actives · 30 jours'),
+              Icons.calendar_month_outlined,
+            ),
+            (
+              'machineRequests30',
+              t('Machine requests · 30 days', 'Requêtes machine · 30 jours'),
+              Icons.swap_vert,
+            ),
+          ])
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Desk.related,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16, color: c.onSurfaceVariant),
+                    const SizedBox(width: Desk.related),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: c.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Text(total(key), style: theme.textTheme.displaySmall),
+              ],
+            ),
+        ]),
+      ],
+    );
+  }
+}
+
+class _MetricsGrid extends StatelessWidget {
+  const _MetricsGrid(this.items);
+  final List<Widget> items;
   @override
-  bool shouldRepaint(TrendPainter old) =>
-      old.daily != daily || old.colors != colors;
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final columns = box.maxWidth >= items.length * 192 * scale
+          ? items.length
+          : items.length == 4 && box.maxWidth >= 296 * scale
+          ? 2
+          : 1;
+      return Column(
+        spacing: Desk.group,
+        children: [
+          for (int i = 0; i < items.length; i += columns)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (int j = 0; j < columns; j++) ...[
+                    if (j > 0)
+                      VerticalDivider(
+                        width: box.maxWidth < 540 ? Desk.group : Desk.generous,
+                      ),
+                    Expanded(child: items[i + j]),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }

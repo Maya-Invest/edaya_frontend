@@ -924,6 +924,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
+  material_ui:
+    dependency: "direct overridden"
+    description:
+      path: "apps/admin/compat/material_ui"
+      relative: true
+    source: path
+    version: "0.0.0"
   melos:
     dependency: "direct dev"
     description:
@@ -1401,6 +1408,48 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
+  syncfusion_flutter_calendar:
+    dependency: transitive
+    description:
+      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_calendar"
+      relative: true
+    source: path
+    version: "35.2.12"
+  syncfusion_flutter_charts:
+    dependency: transitive
+    description:
+      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_charts"
+      relative: true
+    source: path
+    version: "35.2.12"
+  syncfusion_flutter_core:
+    dependency: transitive
+    description:
+      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_core"
+      relative: true
+    source: path
+    version: "35.2.12"
+  syncfusion_flutter_datagrid:
+    dependency: transitive
+    description:
+      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datagrid"
+      relative: true
+    source: path
+    version: "35.2.12"
+  syncfusion_flutter_datepicker:
+    dependency: transitive
+    description:
+      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datepicker"
+      relative: true
+    source: path
+    version: "35.2.12"
+  syncfusion_localizations:
+    dependency: transitive
+    description:
+      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_localizations"
+      relative: true
+    source: path
+    version: "35.2.12"
   synchronized:
     dependency: transitive
     description:

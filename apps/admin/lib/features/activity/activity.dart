@@ -24,7 +24,6 @@ class ActivityView extends FeatureView<ActivityController>
   api.PlatformOperations get client => controller.client;
   @override
   List<Widget> content(Json data) => [
-    filterPanel('activity'),
     table(
       data,
       [
@@ -38,8 +37,16 @@ class ActivityView extends FeatureView<ActivityController>
         Text(r['action']),
         Text(r['actorId'] ?? '—'),
         badge(r['outcome']),
-        Text(timestamp(r['createdAt'])),
+        Text(timestamp(r['createdAt'], stacked: true)),
         view(r),
+      ],
+      tools: filterPanel('activity'),
+      expandedTools: filterFields('activity'),
+      sortValues: (r) => [
+        r['action'],
+        r['actorId'],
+        r['outcome'],
+        r['createdAt'],
       ],
     ),
   ];

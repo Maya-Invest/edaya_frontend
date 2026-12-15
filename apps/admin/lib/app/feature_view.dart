@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../design/edaya.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../session.dart';
 import '../routing/routes.dart';
 import '../shared/widgets/components.dart';
+import '../shared/widgets/admin_grid.dart';
 import '../shared/localization/labels.dart';
 import '../shared/editors/editor.dart';
 import '../stub.dart' if (dart.library.js_interop) '../browser.dart' as browser;
@@ -124,24 +126,55 @@ abstract class FeatureView<C extends FeatureController>
   Future<void> details(String title, Json data, {String? note}) async {
     await dialog<void>(
       Builder(
-        builder: (ctx) => AlertDialog(
-          scrollable: true,
-          title: Text(title),
-          content: SizedBox(
-            width: 520,
+        builder: (ctx) => Dialog(
+          insetPadding: const EdgeInsets.all(Desk.group),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: Desk.maxForm + Desk.section * 2,
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 14,
-              children: [if (note != null) Text(note), facts(s, data)],
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(Desk.section),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: Desk.inset,
+                      children: [
+                        Semantics(
+                          header: true,
+                          namesRoute: true,
+                          child: Text(
+                            title,
+                            style: Theme.of(ctx).dialogTheme.titleTextStyle,
+                          ),
+                        ),
+                        if (note != null) Text(note),
+                        facts(s, data),
+                      ],
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Desk.group,
+                    vertical: Desk.related,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      autofocus: true,
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(t('Close', 'Fermer')),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              autofocus: true,
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(t('Close', 'Fermer')),
-            ),
-          ],
         ),
       ),
     );
@@ -218,14 +251,18 @@ abstract class FeatureView<C extends FeatureController>
     return result;
   }
 
+  Widget? get primaryAction => null;
+
+  Widget createButton(String title, VoidCallback onPressed) =>
+      FilledButton.icon(
+        icon: const Icon(Icons.add, size: Desk.icon),
+        onPressed: onPressed,
+        label: Text(title),
+      );
+
   Widget heading(String title) =>
       Text(title, style: Theme.of(context).textTheme.titleLarge);
-  Widget row(List<Widget> items) => Wrap(
-    spacing: 10,
-    runSpacing: 10,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: items,
-  );
+  Widget row(List<Widget> items) => DeskGroup(items);
   Widget action(String text, VoidCallback call, {bool primary = false}) =>
       primary
       ? FilledButton(onPressed: call, child: Text(text))
@@ -241,75 +278,142 @@ abstract class FeatureView<C extends FeatureController>
           item['id'],
     }),
   );
-  Widget tabs(Map<String, String> values) => row([
-    for (final e in values.entries)
-      ChoiceChip(
-        label: Text(e.value),
-        selected: tab == e.key,
-        onSelected: (_) => go({'tab': e.key}, clear: true),
-      ),
-  ]);
-  Widget search({List<Widget> extra = const []}) {
-    return row([
-      SizedBox(
-        width: 300,
-        child: TextFormField(
-          key: ValueKey(q['q']),
-          initialValue: q['q'],
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            labelText: t('Search', 'Rechercher'),
+  Widget recordActions(
+    Json item,
+    List<(String, VoidCallback)> actions, {
+    bool showView = true,
+  }) {
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (showView) view(item),
+        if (actions.isNotEmpty)
+          PopupMenuButton<int>(
+            tooltip: t('More actions', 'Autres actions'),
+            icon: const Icon(Icons.more_horiz, size: 18),
+            onSelected: (index) => actions[index].$2(),
+            itemBuilder: (_) => [
+              for (final (index, entry) in actions.indexed)
+                PopupMenuItem(value: index, child: Text(entry.$1)),
+            ],
           ),
-          onFieldSubmitted: (v) =>
-              go({'q': v.trim().isEmpty ? null : v.trim(), 'offset': null}),
-        ),
-      ),
-      ...extra,
-      TextButton(
-        onPressed: () => go({'tab': q['tab']}, clear: true),
-        child: Text(t('Clear all', 'Tout effacer')),
-      ),
-    ]);
+      ],
+    );
+  }
+
+  Widget tabs(Map<String, String> values) => DeskTabs(
+    values: values,
+    selected: tab,
+    onSelected: (key) => go({'tab': key}, clear: true),
+  );
+
+  Widget search({
+    required String label,
+    String? caption,
+    double pairedWidth = Desk.facet,
+    List<Widget> extra = const [],
+  }) {
+    return LayoutBuilder(
+      builder: (ctx, box) {
+        final stacked =
+            Desk.stackFilters(box.maxWidth, MediaQuery.textScalerOf(ctx)) ||
+            (caption != null &&
+                box.maxWidth < Desk.search + Desk.related + pairedWidth);
+        return Wrap(
+          spacing: Desk.related,
+          runSpacing: caption == null ? Desk.related : Desk.group,
+          crossAxisAlignment: caption != null
+              ? WrapCrossAlignment.start
+              : WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: stacked ? box.maxWidth : Desk.search,
+              child: DeskSearch(
+                key: ValueKey(q['q']),
+                initial: q['q'] ?? '',
+                label: label,
+                caption: caption,
+                submit: (v) => go({
+                  'q': v.trim().isEmpty ? null : v.trim(),
+                  'offset': null,
+                  'previous': null,
+                }),
+              ),
+            ),
+            for (final child in extra)
+              if (caption != null && stacked)
+                SizedBox(width: box.maxWidth, child: child)
+              else
+                child,
+            if (q.keys.any((key) => key != 'tab'))
+              TextButton.icon(
+                onPressed: () => go({'tab': q['tab']}, clear: true),
+                icon: const Icon(Icons.clear_all),
+                label: Text(t('Clear all', 'Tout effacer')),
+              ),
+          ],
+        );
+      },
+    );
   }
 
   List<Json> rows(Json data) => (data['items'] as List? ?? []).cast<Json>();
-  Widget badge(dynamic status) {
-    final c = Theme.of(context).colorScheme;
-    final bad = [
-      'suspended',
-      'revoked',
-      'failed',
-      'denied',
-      'dead',
-      'expired',
-    ].contains(status);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: bad ? c.errorContainer : c.primaryContainer,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Text(
-            label(s, status),
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: bad ? c.onErrorContainer : c.onPrimaryContainer,
-            ),
-          ),
+  Widget recordIdentity(String title, String detail) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Tooltip(
+        message: title,
+        excludeFromSemantics: true,
+        child: Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
-    );
+      if (detail.isNotEmpty)
+        Tooltip(
+          message: detail,
+          excludeFromSemantics: true,
+          child: Text(
+            detail,
+            style: Theme.of(context).textTheme.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+    ],
+  );
+  Widget badge(dynamic status) {
+    final tone = switch (status) {
+      'suspended' ||
+      'revoked' ||
+      'failed' ||
+      'denied' ||
+      'dead' ||
+      'expired' => DeskTone.danger,
+      'active' ||
+      'succeeded' ||
+      'delivered' ||
+      'completed' ||
+      'approved' => DeskTone.success,
+      'pending' || 'uncertain' || 'retryable' => DeskTone.warning,
+      'in-progress' => DeskTone.info,
+      _ => DeskTone.neutral,
+    };
+    return DeskStatus(label(s, status), tone: tone);
   }
 
   Widget table(
     Json data,
     List<String> columns,
     List<Widget> Function(Json) cells, {
+    required List<Object?> Function(Json) sortValues,
     bool paginate = true,
+    Set<int> numeric = const {},
+    Widget? tools,
+    Widget? expandedTools,
   }) {
     final records = rows(data);
     final next = data['nextOffset'] as int?;
@@ -322,71 +426,124 @@ abstract class FeatureView<C extends FeatureController>
         .split(',')
         .where((v) => int.tryParse(v) != null)
         .toList();
-    return Panel(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (records.isEmpty && tools != null) tools,
+        if (records.isEmpty && expandedTools != null) expandedTools,
         if (records.isEmpty)
-          Text(t('No matching records.', 'Aucun résultat.'))
+          DeskEmpty(
+            switch ((path, tab)) {
+              ('/tenants', 'schools') => t(
+                'No schools found.',
+                'Aucune école trouvée.',
+              ),
+              ('/tenants', _) => t(
+                'No invitations found.',
+                'Aucune invitation trouvée.',
+              ),
+              ('/integrations', _) => t(
+                'No integrations found.',
+                'Aucune intégration trouvée.',
+              ),
+              ('/support', 'cases') => t(
+                'No cases found.',
+                'Aucun dossier trouvé.',
+              ),
+              ('/support', _) => t(
+                'No temporary access found.',
+                'Aucun accès temporaire trouvé.',
+              ),
+              ('/operations', 'notifications') => t(
+                'No deliveries found.',
+                'Aucun envoi trouvé.',
+              ),
+              ('/operations', _) => t(
+                'No jobs found.',
+                'Aucune tâche trouvée.',
+              ),
+              ('/activity', _) => t(
+                'No activity found.',
+                'Aucune activité trouvée.',
+              ),
+              _ => t('No operators found.', 'Aucun opérateur trouvé.'),
+            },
+            action: q.keys.any((key) => key != 'tab')
+                ? action(
+                    t('Reset filters', 'Réinitialiser les filtres'),
+                    () => go({'tab': q['tab']}, clear: true),
+                  )
+                : null,
+          )
         else
           LayoutBuilder(
             builder: (ctx, box) {
-              final wide = box.maxWidth >= columns.length * 142;
-              final c = Theme.of(ctx).colorScheme;
-              Widget line(List<Widget> content, {bool header = false}) =>
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: wide
-                        ? Row(
-                            children: [
-                              for (final (index, cell) in content.indexed)
-                                Expanded(
-                                  flex:
-                                      index == 0 || index == columns.length - 1
-                                      ? 3
-                                      : 2,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: cell,
-                                  ),
-                                ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 10,
-                            children: [
-                              for (final (index, cell) in content.indexed) ...[
-                                if (index > 0 && index < columns.length - 1)
-                                  Text(
-                                    columns[index],
-                                    style: Theme.of(ctx).textTheme.labelSmall,
-                                  ),
-                                cell,
-                              ],
-                            ],
-                          ),
-                  );
+              if (Desk.showGrid(
+                box.maxWidth,
+                columns.length,
+                MediaQuery.textScalerOf(ctx),
+              )) {
+                return AdminGrid(
+                  key: ValueKey((data, s.locale, Theme.of(ctx).colorScheme)),
+                  tools: tools,
+                  expandedTools: expandedTools,
+                  numeric: numeric,
+                  session: s,
+                  columns: columns,
+                  records: records,
+                  cells: cells,
+                  sortValues: sortValues,
+                  paged: paginate && (offset > 0 || hasNext),
+                );
+              }
               return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (wide)
-                    line([
-                      for (final col in columns)
-                        Text(
-                          col,
-                          style: TextStyle(
-                            color: c.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                    ]),
+                  ?tools,
+                  ?expandedTools,
+                  const SizedBox(height: Desk.related),
                   for (final item in records) ...[
-                    Divider(color: c.outlineVariant),
-                    line(cells(item)),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Desk.inset),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: Desk.related,
+                        children: [
+                          for (final (index, cell) in cells(item).indexed)
+                            if (index == 0)
+                              DefaultTextStyle.merge(
+                                style: Theme.of(ctx).textTheme.titleMedium,
+                                child: cell,
+                              )
+                            else if (index == columns.length - 1)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: cell,
+                              )
+                            else
+                              recordFact(columns[index], cell),
+                        ],
+                      ),
+                    ),
                   ],
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Desk.inset),
+                    child: Text(
+                      resultSummary(
+                        s,
+                        records.length,
+                        paginate && (offset > 0 || hasNext),
+                      ),
+                      style: Theme.of(ctx).textTheme.bodySmall,
+                    ),
+                  ),
                 ],
               );
             },
           ),
-        if (paginate && (offset > 0 || hasNext))
+        if (paginate && (offset > 0 || hasNext)) ...[
           row([
             if (offset > 0)
               action(
@@ -398,7 +555,8 @@ abstract class FeatureView<C extends FeatureController>
                   'previous': prev.isEmpty ? null : prev.join(','),
                 }),
               ),
-            Text('${offset + 1} – ${offset + records.length}'),
+            if (records.isNotEmpty)
+              Text('${offset + 1} – ${offset + records.length}'),
             if (hasNext)
               action(
                 t('Next', 'Suivant'),
@@ -408,6 +566,7 @@ abstract class FeatureView<C extends FeatureController>
                 }),
               ),
           ]),
+        ],
       ],
     );
   }
@@ -418,64 +577,57 @@ abstract class FeatureView<C extends FeatureController>
     return SelectionArea(
       child: SingleChildScrollView(
         key: PageStorageKey(path),
-        padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 600 ? 14 : 30,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1460),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 18,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        t(item.$2, item.$3),
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: refresh,
-                      tooltip: t('Refresh', 'Actualiser'),
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  ],
-                ),
-
-                LWatch(() {
-                  final status = controller.result.value;
-                  if (status is LxError<Json>) {
-                    return Panel(
-                      children: [
-                        problem(context, message(s, status.error)),
-                        action(t('Retry', 'Réessayer'), refresh),
-                      ],
-                    );
-                  }
-                  if (status is! LxSuccess<Json>) {
-                    return const LinearProgressIndicator();
-                  }
-                  final data = status.value;
-                  final id = selection;
-                  if (id != null && _opening == null) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (active &&
-                          identical(controller.result.value, status)) {
-                        unawaited(openSelection(data, id));
-                      }
-                    });
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 18,
-                    children: content(data),
-                  );
-                }),
-              ],
-            ),
+        child: DeskPage(
+          title: t(item.$2, item.$3),
+          reading: path == '/account' || path == '/settings',
+          refresh: IconButton(
+            onPressed: refresh,
+            tooltip: t('Refresh', 'Actualiser'),
+            icon: const Icon(Icons.refresh, size: Desk.icon),
           ),
+          primary: primaryAction,
+          body: LWatch(() {
+            final status = controller.result.value;
+            if (status is LxError<Json>) {
+              return Panel(
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: problem(context, message(s, status.error)),
+                      ),
+                    ],
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: action(t('Retry', 'Réessayer'), refresh),
+                  ),
+                ],
+              );
+            }
+            if (status is! LxSuccess<Json>) {
+              return const LinearProgressIndicator();
+            }
+            final data = status.value;
+            final id = selection;
+            if (id != null && _opening == null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (active && identical(controller.result.value, status)) {
+                  unawaited(openSelection(data, id));
+                }
+              });
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Desk.group,
+              children: content(data),
+            );
+          }),
         ),
       ),
     );

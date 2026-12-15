@@ -66,27 +66,6 @@ Future<Json> inputHashes(String target, String app) async {
             File(p.join(root, 'pubspec.lock')).readAsStringSync(),
           )['packages']
           as YamlMap;
-  final paths =
-      (await run([
-          'git',
-          'ls-files',
-          '-z',
-          '--cached',
-          '--others',
-          '--exclude-standard',
-          '--',
-          'apps/$app',
-          'packages',
-          'branding',
-          if (app != 'admin') 'tooling/apple',
-        ], quiet: true)).split('\x00').where((path) => path.isNotEmpty).toList()
-        ..sort();
-  final cache = <String, String>{};
-  String hash(String path) => cache.putIfAbsent(
-    path,
-    () => digest(File(p.join(root, path)).readAsBytesSync()),
-  );
-  final client = checkClient();
   final dir = 'apps/$app';
   final name =
       loadYaml(
@@ -94,13 +73,51 @@ Future<Json> inputHashes(String target, String app) async {
           )['name']
           as String;
   final deps = reachable(name, graph).toList()..sort();
+  // Local package versions alone do not identify the code built into Admin.
+  // Include the reachable vendored libraries and their runtime assets.
+  final external = <String>[
+    for (final dep in deps)
+      if (lock[dep]?['source'] == 'path' &&
+          (lock[dep]['description']['path'] as String).startsWith(
+            'external_packages/',
+          ))
+        lock[dep]['description']['path'] as String,
+  ];
+  final paths = (await run(
+    [
+      'git',
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      'apps/$app',
+      'packages',
+      'branding',
+      for (final dir in external) ...[
+        '$dir/pubspec.yaml',
+        '$dir/lib',
+        '$dir/assets',
+      ],
+      if (app != 'admin') 'tooling/apple',
+    ],
+    quiet: true,
+  )).split('\x00').where((path) => path.isNotEmpty).toList()..sort();
+  final cache = <String, String>{};
+  String hash(String path) => cache.putIfAbsent(
+    path,
+    () => digest(File(p.join(root, path)).readAsBytesSync()),
+  );
+  final client = checkClient();
   final selected = paths
       .where(
         (path) =>
             path.startsWith('$dir/') ||
             (path.startsWith('packages/') &&
                 deps.contains(path.split('/')[1])) ||
-            path.startsWith('branding/'),
+            path.startsWith('branding/') ||
+            path.startsWith('external_packages/'),
       )
       .toList();
   final base = {

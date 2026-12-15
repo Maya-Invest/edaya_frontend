@@ -2,6 +2,16 @@
 
 Admin ships as Flutter Web and uses the workspace Dart client. Live integration tests need only this workspace and the Rust backend.
 
+## EDAYA Design Pack
+
+Start with the [pack index](design/README.md), [visual contract](DESIGN.md), [page recipes](design/patterns.md) and [Flutter API](lib/design/edaya.dart). The [Staff migration contract](../../docs/reference/staff-flutter-migration.md) covers a future consumer.
+
+## Navigation and layout review
+
+Use **Find a page** or **Cmd/Ctrl K** to search destinations available to your operator account. Enter opens the first match. On the overview, select an attention row to open the filtered list, or expand **Daily figures** for keyboard access to delivery history.
+
+From `apps/admin`, run `flutter test --no-pub --dart-define=ADMIN_CAPTURES=build/admin-preview test/admin_layout_test.dart` to render synthetic examples of sign-in, overview, schools, operations, operators, settings and account at seven widths. The same fixture suite renders the shared Syncfusion calendar in month and week modes. The same tests exercise enlarged text and restricted navigation. These local widget captures complement the release browser checks below.
+
 ## Prepare the client
 
 Use the Flutter SDK from this workspace (tested locally with Flutter 3.44.9), Bun, Node 22 and the sibling Rust checkout. Run these commands from the Flutter workspace root.
@@ -13,6 +23,18 @@ dart run edaya_repo:repo check
 ```
 
 Client preparation reads `contracts/openapi.json` from the Rust checkout. Only matching OpenAPI fingerprints may run against a Rust fixture. Generated files live in ignored directories.
+
+## Local Syncfusion packages
+
+Admin imports Core, Charts, DataGrid, Date Range Picker and Localizations by relative path from `external_packages/Syncfusion/35.2.12/Flutter/Packages`. Keep the checkout intact when building. Core provides the grid theme.
+
+The local widgets import `package:material_ui/material_ui.dart`. The standalone dependency requires a newer SDK than the workspace's Flutter 3.44 release line. The Admin Pub override points that single entry point at `compat/material_ui`, which exports the SDK's Material library. This keeps one Material theme and localization system. Pub applies the override across the workspace. Only the Admin dependency graph currently consumes it. Recheck consumers before adding any standalone Material dependency. Remove the override and bridge when migrating the workspace to standalone Material.
+
+Run `flutter test --no-pub test/syncfusion_test.dart test/web_fonts_test.dart` in this directory for focused coverage. Keep the vendor icon fonts intact when packaging local web fonts.
+
+- **Overview** lets operators toggle series, inspect daily counts and follow points or daily links to delivery history. The final day preserves the snapshot cutoff. A summary-only day leaves gaps for unavailable outcomes.
+- **Lists** support resizing, hiding and restoring optional columns, and sorting by header. Sorting applies to the loaded page. The server still controls pagination, filters and eligible actions. Operators have a complete local list. Compact widths and large type use stacked records.
+- **Date filters** accept calendar ranges, UTC shortcuts and keyboard entry including one-sided bounds. Choosing dates changes the draft. Select Filter to apply it.
 
 ## Run locally
 
@@ -108,4 +130,4 @@ flutter run -d chrome --debug -t lib/main_inspect.dart \
 
 See the [local readiness report](READINESS.md) for coverage and evidence locations.
 
-The UI uses the shared EDAYA theme, fonts and logo with a 1024-pixel navigation breakpoint. Each list switches to labelled, stacked records when its columns no longer fit. Admin uses the existing browser keys for locale, palette, color mode and nonproduction API selection. Spark-managed credentials and unavailable Spark policies remain read-only.
+The UI uses the shared EDAYA theme, fonts and logo with a light sidebar in light mode, a compact icon rail below 944 pixels and a drawer below 720 pixels or when the rail would be shorter than 800 pixels. Use the ellipsis on a record to open its additional actions. Each list switches to labelled, stacked records when its columns no longer fit. Admin uses the existing browser keys for locale, palette, color mode and nonproduction API selection. Spark-managed credentials and unavailable Spark policies remain read-only.
