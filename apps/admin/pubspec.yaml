@@ -1,0 +1,38 @@
+name: edaya_admin
+description: EDaya platform administration for the web.
+publish_to: none
+resolution: workspace
+version: 1.0.0+1
+environment:
+  sdk: ^3.11.1
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  edaya_api_client:
+    path: ../../packages/edaya_api_client
+  edaya_auth:
+    path: ../../packages/edaya_auth
+  edaya_shared:
+    path: ../../packages/edaya_shared
+  go_router: ^17.3.0
+  http: ^1.6.0
+  intl: any
+  levit_flutter: ^0.1.1
+  url_launcher: ^6.3.2
+  web: ^1.1.1
+  levit_devtools: ^0.1.1
+  levit_monitor: ^0.1.1
+dev_dependencies:
+  edaya_integration_tests:
+    path: ../../tooling/integration_tests
+  crypto: ^3.0.6
+  standard_message_codec: 0.0.1+5
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true

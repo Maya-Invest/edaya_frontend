@@ -9,6 +9,12 @@ fi
 
 # Publish the same local credential to Flutter and the server. Concurrent
 # starts must never overwrite a running server's credential.
+if ! command -v dart >/dev/null; then
+  # GUI clients often start without the user's FVM path.
+  sdk=$(sed -n 's@.*"rootUri": "file://\(.*\)/packages/flutter".*@\1@p' .dart_tool/package_config.json)
+  PATH="$sdk/bin/cache/dart-sdk/bin:$PATH"
+  export PATH
+fi
 umask 077
 file=.dart_tool/edaya-levit.json
 if [ ! -e "$file" ]; then
@@ -26,4 +32,5 @@ if [ "${#LEVIT_MCP_TOKEN}" -ne 64 ]; then
   exit 1
 fi
 export LEVIT_MCP_TOKEN
-exec dart run levit_mcp:levit_mcp --port 19210
+exec dart run levit_mcp:levit_mcp --port 19210 \
+  --allow-web-origin http://127.0.0.1:14176

@@ -181,10 +181,10 @@ Future<void> main() async {
     String email,
     DateTime since,
   ) async {
-    final token = await capturedOtp(email, 'invitation_email', since);
+    final invite = await capturedInvitationRoute(email, since);
     await mount(tester);
     await until(tester, find.byKey(const Key('auth-identifier')));
-    scope.find<GoRouter>().go('/invite/guardian/$token');
+    scope.find<GoRouter>().go(invite);
     final confirmContact = find.byKey(const Key('invitation-confirm-contact'));
     await until(tester, confirmContact);
     await tester.ensureVisible(confirmContact);

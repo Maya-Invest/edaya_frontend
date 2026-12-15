@@ -5,6 +5,7 @@ environment:
   sdk: ^3.11.1
 
 workspace:
+  - apps/admin
   - apps/guardian
   - apps/teacher
   - packages/edaya_api_client

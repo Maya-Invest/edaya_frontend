@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'integration.dart';
+import 'client.dart';
 import 'runtime.dart';
 
 /// Run the normal client suites against independent loopback Rust Workers.
@@ -15,9 +16,11 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
     Platform.environment['EDAYA_RUST_ROOT'] ??
         p.join(root, '../edaya_backend_rust'),
   );
-  final expected = jsonFile(
-    p.join(root, '.generated/client.json'),
-  )['schemaFingerprint'];
+  await verifyBackend(
+    backend,
+    allowModified: Platform.environment['CI'] != 'true',
+  );
+  final expected = checkClient()['schemaFingerprint'];
   if (digest(
         File(p.join(backend, 'contracts/openapi.json')).readAsBytesSync(),
       ) !=
@@ -38,14 +41,20 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
           : suite == null
           ? integrationSuites
           : [suite]) {
-    final port = benchmark ? 14991 : 14988 + integrationSuites.indexOf(name);
-    final server = await Process.start('cargo', [
-      'xtask',
+    final admin = name == 'admin';
+    final port = admin
+        ? 14987
+        : benchmark
+        ? 14991
+        : 14988 + integrationSuites.indexOf(name);
+    final fixtureTool = Platform.environment['EDAYA_FIXTURE_TOOL'];
+    final server = await Process.start(fixtureTool ?? 'cargo', [
+      if (fixtureTool == null) 'xtask',
       'serve',
       '--reuse-build',
-      '--demo',
+      if (!admin) '--demo',
       '--label',
-      'mobile-$name',
+      admin ? 'admin' : 'mobile-$name',
       '--port',
       '$port',
     ], workingDirectory: backend);

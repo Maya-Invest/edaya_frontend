@@ -194,10 +194,10 @@ Future<void> main() async {
         'targetId': id,
         'contactValue': email,
       });
-      final teacherToken = await capturedOtp(email, 'invitation_email', since);
+      final invite = await capturedInvitationRoute(email, since);
       await mount(tester);
       await until(tester, find.byKey(const Key('auth-identifier')));
-      scope.find<GoRouter>().go('/invite/teacher/$teacherToken');
+      scope.find<GoRouter>().go(invite);
       await waitForRouteExit(tester, find.byType(teacher.LoginPage));
       // The outgoing login form also has an auth-submit button.
       await until(

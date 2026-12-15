@@ -7,12 +7,10 @@ case "$GITHUB_REF/$TARGET" in
 esac
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 repo="repos/$GITHUB_REPOSITORY"
-if (( GITHUB_RUN_ATTEMPT > 1 )); then
-  tip=$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
-  if [[ "$tip" != "$GITHUB_SHA" ]]; then
-    echo "::error::This release was superseded. Dispatch the current branch tip."
-    exit 1
-  fi
+tip=$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+if [[ "$tip" != "$GITHUB_SHA" ]]; then
+  echo "::error::This release was superseded. Dispatch the current branch tip."
+  exit 1
 fi
 
 prefix=refs/tags/mobile-store-build/

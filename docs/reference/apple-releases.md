@@ -15,10 +15,10 @@ Both stores now publish the v2 workspaces. Android keeps its existing package ID
 
 | Branch | Compiled API | Delivery |
 | --- | --- | --- |
-| `staging` | `https://staging.api.edayaplus.com` | Upload both signed IPAs to TestFlight and wait for processing |
+| `staging` | `https://staging.api.edayaplus.com` | Upload changed signed IPAs to TestFlight and wait for processing |
 | `main` | `https://api.edayaplus.com` | Upload fresh production IPAs, wait for processing and submit those exact builds for App Review |
 
-Create an internal TestFlight group with automatic distribution for each app and add testers. Complete any encryption/export compliance prompts in App Store Connect. On staging, verify both apps are installable by that group. On production, the job reads each version and build number from its own upload evidence, verifies the source commit and app identity, and checks that Apple has processed both builds before submitting either. After approval, release manually in App Store Connect.
+Create an internal TestFlight group with automatic distribution for each app and add testers. Complete any encryption/export compliance prompts in App Store Connect. On staging, verify both apps are installable by that group. On production, the job reads each version and build number from its own upload evidence, verifies the source commit and app identity, and checks that Apple has processed that application’s build before submitting it. After approval, release manually in App Store Connect.
 
 The Apple job uses a temporary signing keychain and removes restored signing material after the build. GitHub artifacts include signed IPAs and per-app evidence.
 

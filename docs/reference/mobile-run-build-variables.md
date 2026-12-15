@@ -46,11 +46,11 @@ These inputs are read by the repository tools or GitHub Actions on the build hos
 | Input | Source or default | Purpose |
 |---|---|---|
 | `target` / `TARGET` | CLI positional argument or workflow input, `staging` or `production`. Manual validation defaults to `staging`. | Selects the API, lock flag and release destination. Deployments from `staging` use staging, deployments from `main` use production. A PR validation build uses the target of its base branch. |
-| `release_mode` / `RELEASE_MODE` | Reusable workflows default to `false`. Both deployment workflows set `true`. | Chooses distribution signing, artifact qualification and release handling. Both native validation and signed builds compile with Flutter `--release`. |
+| `release_mode` / `RELEASE_MODE` | Reusable workflows default to `false`. The app workflow sets `true` only for a release on its matching branch. | Chooses distribution signing, artifact qualification and release handling. Both native validation and signed builds compile with Flutter `--release`. |
 | `app` / `MOBILE_APP` | CI sets `guardian` or `teacher` per job. The build tools default to both when omitted. | Selects the app to build. For direct Flutter commands the working directory selects the app. |
 | `source_ref`, `backend_ref` / `BACKEND_REF`, `match_backend_branch` / `MATCH_BRANCH` | Manual validation accepts optional revisions. Mobile defaults to the triggering SHA. Release backend defaults to `staging` or `main`. | Branch and PR checks enable branch matching, falling back to backend `dev` if the requested branch is absent. Locally, client generation accepts `--ref` or `--backend-root`. |
 | `source_sha` / `CI_SOURCE_SHA`, `backend_sha` / `CI_BACKEND_SHA` | Resolved during preparation | Pin the mobile source, generated bindings and backend used by subsequent jobs. |
-| `store_build` / `EDAYA_STORE_BUILD`, `reservation_attempt` | CI reserves the next shared `mobile-store-build/` tag and binds it to the workflow attempt. | Supplies the build number for both apps and platforms. Android adds the Play base. iOS encodes the counter as three numeric components. |
+| `store_build` / `EDAYA_STORE_BUILD`, `reservation_attempt` | CI reserves the next shared `mobile-store-build/` tag and binds it to the workflow attempt. | Supplies one build number for the changed platforms in this app run. Android adds the Play base. iOS encodes the counter as three numeric components. |
 | `PLAY_VERSION_CODE_BASE` | GitHub repository variable, default `1000000` | Android version code is the base plus the reserved build. Local Android builds without CI numbering use the app's pubspec version. |
 | `EDAYA_RELEASE_SEQUENCE`, `GITHUB_RUN_NUMBER`, `GITHUB_RUN_ATTEMPT` | Legacy fallback when the reserved counter is absent | The explicit sequence overrides the run number. Android uses `base + sequence × 100 + attempt` on this CI path. Apple uses its legacy three-part encoding. |
 | `--build-name`, `--build-number` | Direct Flutter builds start from the app pubspec, currently `0.0.0+1` for both. The signed pipeline supplies `--build-number`. | Android consumes the Flutter version name/code. iOS reads `FLUTTER_BUILD_NAME` and `FLUTTER_BUILD_NUMBER` from generated build settings. |
@@ -62,7 +62,7 @@ These inputs are read by the repository tools or GitHub Actions on the build hos
 | `APP_STORE_CONNECT_API_KEY_JSON` | GitHub Actions secret for Apple publication | Authenticates TestFlight uploads and App Review operations. |
 | `BACKEND_CHECKOUT_TOKEN` | GitHub Actions secret for private backend checkout | Resolves the backend revision and reads the source used for client generation and integration fixtures. |
 
-Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [manual validation workflow](../../.github/workflows/pr_validation.yml) and [CI setup](ci-setup.md).
+Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [Guardian validation](../../.github/workflows/guardian.yml), [Teacher validation](../../.github/workflows/teacher.yml), [common checks](../../.github/workflows/common.yml) and [CI setup](ci-setup.md).
 
 ### Workflow-managed variables
 
@@ -89,14 +89,13 @@ The tracked workflow pins Flutter 3.44.8. Firebase project configuration and eac
 | `EDAYA_ACADEMIC_YEAR_ID` / fallback `ACADEMIC_YEAR_ID` | `2025-ci` | Default year for school sessions. Named test profiles can supply their own year. |
 | `EDAYA_CLASS_GROUP_ID` / fallback `CLASS_GROUP_ID` | `ci-6a` | Candidate for removal. The harness parses this field and a config test checks it. Current journeys select classes from fixture profiles and assignments. |
 | `EDAYA_CALENDAR_REFERENCE_DATE`, `EDAYA_SCHOOL_ID` | `2026-09-17` and `sch-edaya-ci-cocody` | Reference day for calendar probes and school ID for fixture profile selection. |
-| `BACKEND_ROOT`, `EDAYA_FIXTURE_SEED` | Mobile CI looks for `.ci/edaya_backend` and starts the backend fixture with seeding set to `true`. | Select the prepared backend checkout and populate the disposable integration environment. |
+| `EDAYA_RUST_ROOT` | Defaults to `../edaya_backend_rust`. CI selects `.ci/rust`. | Select the Rust checkout for isolated Worker tests. |
 | `EDAYA_TEST_OTP_FILE`, `EDAYA_TEST_CLOCK_FILE`, `SEED_AUTH_SESSIONS_FILE` | Private fixture paths. Staging smoke requires a provisioned sessions file. | Local integration can read captured codes and control the test clock. Staging smoke requires capture and clock paths to be unset or empty and host `TEST_OTP_ACCESS` to be unset or `false`. |
 | `EDAYA_STAGING_VALIDATE_ONLY`, `EDAYA_INTEGRATION_ARTIFACTS` | Set by the mobile runners | Select smoke-runner validation in CI or supply the output directory for integration failure diagnostics. |
 | `EDAYA_DESIGN_REVIEW_LOCALE`, `EDAYA_DESIGN_REVIEW_THEME`, `EDAYA_DESIGN_REVIEW_TEXT_SCALE` | `fr`, `light`, `1` | Screenshot options are `fr/en`, `light/dark`, `1/2`. Both suites also accept locale as a Dart define. Teacher accepts theme and scale as Dart defines when host values are absent. |
 | `EDAYA_DESIGN_REVIEW_A11Y`, `EDAYA_DESIGN_REVIEW_STRICT` | The maintenance command defaults both to `1`. | Produce accessibility evidence and fail strict review checks. |
 | `EDAYA_MESSAGE_CAPTURES`, `EDAYA_BRAND_OUTPUT_ROOT` | Optional directories | Write message test captures or redirect generated brand assets. |
-| `EDAYA_CI_API_PORT`, `EDAYA_CI_WEBAPP_ORIGIN`, `EDAYA_REVIEW_API_URL` | Teacher VS Code review task sets `19998`, `http://127.0.0.1:4173`, `http://127.0.0.1:19998` | Configure the local review fixture and seeder. The launch profile also passes the fixture endpoint as `API_URL` and sets `DEV_TEACHER_EMAIL=k.diomande@ecole-ci.edaya.dev`. |
-| `EDAYA_CI_FILES_PORT` | The backend fixture picks a free local port by default. | Optional file-service port for a local integration run. It must differ from the fixture API port. |
+| Teacher review task | `http://127.0.0.1:19998` | VS Code starts a disposable Rust Worker with demo data and waits for its readiness message. |
 | `FLUTTER_TEST` | Set by the Flutter test runner | Native push code skips Firebase messaging during tests unless a messaging override is supplied. |
 
 Sources for local runs are the [integration config](../../tooling/integration_tests/lib/src/config/integration_config.dart), [smoke preflight](../../tooling/repo/lib/src/smoke.dart), [design-review command](../../tooling/repo/bin/repo.dart), [VS Code launch profile](../../.vscode/launch.json) and [fixture task](../../.vscode/tasks.json).

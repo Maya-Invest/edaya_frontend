@@ -1,0 +1,213 @@
+import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/tasks.dart';
+import '../../session.dart';
+import '../../app/workspace_controller.dart';
+import '../../app/feature_view.dart';
+import '../../shared/localization/labels.dart';
+
+class SupportController extends FeatureController {
+  SupportController(super.workspace, super.location, this.client);
+  final api.PlatformSupport client;
+
+  @override
+  Future<Json> read(LevitTaskContext task) async {
+    return tab == 'cases'
+        ? client.listSupportCases({
+            ...paging,
+            'unresolved': q['unresolved'] == 'true',
+          })
+        : client.listSupportGrants(paging);
+  }
+}
+
+class SupportView extends FeatureView<SupportController> {
+  api.PlatformSupport get client => controller.client;
+  @override
+  List<Widget> content(Json data) => [
+    tabs({
+      'cases': t('Cases', 'Dossiers'),
+      'access': t('Temporary access', 'Accès temporaire'),
+    }),
+    search(
+      extra: [
+        if (tab == 'cases') ...[
+          FilterChip(
+            label: Text(t('Unresolved', 'Non résolus')),
+            selected: q['unresolved'] == 'true',
+            onSelected: (v) =>
+                go({'unresolved': v ? 'true' : null, 'offset': null}),
+          ),
+          if (can('SUPPORT_MANAGE'))
+            action(
+              t('Open case', 'Ouvrir un dossier'),
+              () => caseEditor('create'),
+              primary: true,
+            ),
+        ],
+      ],
+    ),
+    if (tab == 'cases')
+      table(
+        data,
+        [
+          t('Case', 'Dossier'),
+          t('School', 'École'),
+          t('Status / priority', 'État / priorité'),
+          'Actions',
+        ],
+        (r) => [
+          Text(r['subject']),
+          Text(r['schoolId']),
+          row([badge(r['status']), badge(r['priority'])]),
+          row([
+            view(r),
+            if (can('SUPPORT_MANAGE')) ...[
+              action(t('Edit', 'Modifier'), () => caseEditor('update', r)),
+              action(
+                t('Reply / note', 'Réponse / note'),
+                () => caseEditor('reply', r),
+              ),
+            ],
+            if (can('SUPPORT_ACCESS') &&
+                !['resolved', 'closed'].contains(r['status']))
+              action(
+                t('Request access', 'Demander un accès'),
+                () => caseEditor('request', r),
+              ),
+          ]),
+        ],
+      )
+    else
+      table(
+        data,
+        [
+          t('Case', 'Dossier'),
+          t('Operator', 'Opérateur'),
+          t('Status', 'État'),
+          'Actions',
+        ],
+        (r) => [
+          Text("${r['caseId']}\n${r['schoolId']}"),
+          Text(r['operatorId']),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [badge(r['status']), Text(timestamp(r['expiresAt']))],
+          ),
+          row([
+            if (r['operatorId'] == user.id && can('SUPPORT_ACCESS')) ...[
+              if (r['status'] == 'approved' &&
+                  DateTime.parse(r['expiresAt']).isAfter(DateTime.now()))
+                for (final a in r['actions'])
+                  action(label(s, a), () => caseEditor('read', r, a)),
+              if (r['status'] != 'revoked')
+                action(t('Revoke', 'Révoquer'), () => caseEditor('revoke', r)),
+            ],
+          ]),
+        ],
+      ),
+  ];
+  Future<void> caseEditor(String kind, [Json? item, String? read]) async {
+    final r = item ?? {};
+    final api.PlatformSupport service = client;
+    final send = {
+      'create': service.createSupportCase,
+      'update': service.updateSupportCase,
+      'reply': service.replySupportCase,
+      'request': service.requestSupportGrant,
+      'read': service.readSupport,
+      'revoke': service.decideSupportGrant,
+    }[kind]!;
+    final title = {
+      'create': t('Open case', 'Ouvrir un dossier'),
+      'update': t('Edit case', 'Modifier le dossier'),
+      'reply': t('Reply / note', 'Réponse / note'),
+      'request': t('Request access', 'Demander un accès'),
+      'read': label(s, read),
+      'revoke': t('Revoke', 'Révoquer'),
+    }[kind]!;
+    final result = await edit(
+      'case.$kind',
+      title,
+      ['create', 'update', 'reply'].contains(kind)
+          ? 'SUPPORT_MANAGE'
+          : 'SUPPORT_ACCESS',
+      (d) => switch (kind) {
+        'create' => [
+          d.school(),
+          d.field('subject', t('Subject', 'Objet')),
+          d.field('description', 'Description', lines: 3),
+        ],
+        'update' => [
+          d.field(
+            'assigneeId',
+            t('Assignee operator ID', 'Identifiant de l’opérateur'),
+            optional: true,
+          ),
+          for (final key in ['status', 'priority'])
+            d.select(key, label(s, key), {
+              for (final opt
+                  in key == 'status'
+                      ? [
+                          'open',
+                          'in-progress',
+                          'waiting-for-school',
+                          'resolved',
+                          'closed',
+                        ]
+                      : ['normal', 'high', 'urgent'])
+                opt: label(s, opt),
+            }),
+        ],
+        'reply' => [
+          d.field('text', 'Message', lines: 3),
+          d.check(
+            'internal',
+            t(
+              'Internal note (hidden from the school)',
+              'Note interne (masquée à l’école)',
+            ),
+          ),
+        ],
+        'request' => [
+          d.field(
+            'minutes',
+            t('Duration in minutes', 'Durée en minutes'),
+            min: 1,
+            max: 60,
+          ),
+          d.multi(
+            'actions',
+            t('Read permissions', 'Autorisations de lecture'),
+            ['school.summary', 'school.structure', 'school.onboarding'],
+          ),
+        ],
+        _ => [Text(r['schoolId'])],
+      },
+      (d) => {
+        if (['update', 'reply', 'revoke'].contains(kind)) ...{
+          'id': r['id'],
+          'revision': r['revision'],
+        },
+        if (kind == 'request') 'caseId': r['id'],
+        if (kind == 'read') ...{'grantId': r['id'], 'action': read},
+        if (kind == 'revoke') 'decision': 'revoke',
+        ...d.values,
+        if (kind == 'update' && d.getString('assigneeId').isEmpty)
+          'assigneeId': null,
+      },
+      send,
+      initial: switch (kind) {
+        'create' => {'schoolId': ''},
+        'update' => {
+          for (final k in ['status', 'priority', 'assigneeId']) k: r[k],
+        },
+        'reply' => {'internal': false},
+        'request' => {'minutes': 30, 'actions': <String>[]},
+        _ => {},
+      },
+    );
+    if (read != null && result != null) await details(title, result);
+  }
+}

@@ -10,9 +10,25 @@ bool isInvitationRoutePath(String matchedLocation) {
       matchedLocation.startsWith('/account_linking/');
 }
 
-/// Maps an `/account_linking/{role}/{token}` link to the invitation route.
-String accountLinkingInvitationRoute(String role, String token) =>
-    '/invite/$role/${Uri.encodeComponent(token)}';
+/// Only accept a single binary hint. Never use a URL supplied by a message.
+String? invitationBackend(Uri uri) {
+  final parts = uri.pathSegments;
+  if (parts.length != 3 ||
+      !const {'invite', 'account_linking'}.contains(parts.first) ||
+      !const {'teacher', 'guardian'}.contains(parts[1]) ||
+      parts.last.isEmpty)
+    return null;
+  final values = uri.queryParametersAll['b'];
+  if (values == null || values.length != 1) return null;
+  return const {'0', '1'}.contains(values.single) ? values.single : null;
+}
+
+/// Preserve the issuer through WhatsApp redirects and a sign-in detour.
+String accountLinkingInvitationRoute(String role, String token, [Uri? source]) {
+  final backend = source == null ? null : invitationBackend(source);
+  final query = backend == null ? '' : '?b=$backend';
+  return '/invite/$role/${Uri.encodeComponent(token)}$query';
+}
 
 bool guardianHasLinkedChildren({
   required bool hasSchoolSession,

@@ -7,8 +7,8 @@ import 'developer_settings_config.dart';
 
 /// Resolves the unified API origin for all mobile requests.
 ///
-/// Production builds always use their compiled API origin. Testing builds may
-/// override it with a saved preference. Authentication uses the same origin.
+/// Invitations can select either known API within the build's environment.
+/// Testing builds also support a developer override.
 abstract final class ApiBaseUrlConfig {
   ApiBaseUrlConfig._();
 
@@ -18,6 +18,7 @@ abstract final class ApiBaseUrlConfig {
   static const stagingUrl = 'https://staging.api.edayaplus.com';
   static const rustStagingUrl = 'https://staging.api-rs.edayaplus.com';
   static const productionUrl = 'https://api.edayaplus.com';
+  static const rustProductionUrl = 'https://api-rs.edayaplus.com';
 
   /// Default API origin for the current runtime (iOS/macOS → localhost, Android → 10.0.2.2).
   static String get defaultForCurrentPlatform {
@@ -31,6 +32,7 @@ abstract final class ApiBaseUrlConfig {
   }
 
   static const _prefKey = 'edaya_api_base_url';
+  static const _productionBackendKey = 'edaya_production_invitation_backend';
 
   static const _dartDefineUrl = String.fromEnvironment(
     'API_URL',
@@ -70,8 +72,47 @@ abstract final class ApiBaseUrlConfig {
   /// Whether the current URL comes from a persisted dev override.
   static bool get hasOverride => _hasOverride;
 
+  static bool get _productionApi =>
+      defaultUrl == productionUrl || defaultUrl == rustProductionUrl;
+
+  /// Leave locally configured integration servers and untagged links alone.
+  static String? invitationTarget(String? backend) {
+    if (backend != '0' && backend != '1') return null;
+    if (_productionApi) {
+      return backend == '1' ? rustProductionUrl : productionUrl;
+    }
+    if (DeveloperSettingsConfig.production ||
+        (defaultUrl != stagingUrl && defaultUrl != rustStagingUrl)) {
+      return null;
+    }
+    return backend == '1' ? rustStagingUrl : stagingUrl;
+  }
+
+  static Future<void> selectInvitationBackend(String backend) async {
+    final target = invitationTarget(backend);
+    if (target == null || target == baseUrl) return;
+    if (_productionApi) {
+      final prefs = await SharedPreferences.getInstance();
+      if (!await prefs.setString(_productionBackendKey, backend)) {
+        throw StateError('Could not save the invitation backend');
+      }
+      _resolved = target;
+      _hasOverride = false;
+    } else {
+      await saveOverride(target == defaultUrl ? null : target);
+    }
+  }
+
   /// Loads any persisted override before dependency injection starts.
   static Future<void> load() async {
+    if (_productionApi) {
+      final prefs = await SharedPreferences.getInstance();
+      _resolved =
+          invitationTarget(prefs.getString(_productionBackendKey)) ??
+          defaultUrl;
+      _hasOverride = false;
+      return;
+    }
     if (DeveloperSettingsConfig.production) {
       _resolved = _coerceUrlForPlatform(defaultUrl);
       _hasOverride = false;

@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:edaya_repo/src/runtime.dart';
 import 'package:edaya_repo/src/client.dart';
@@ -13,8 +12,8 @@ import 'package:edaya_repo/src/smoke.dart';
 
 const commandHelp = '''Usage: dart run edaya_repo:repo <command>
 check                       Prepared client and brand integrity
- test unit|tooling|integration [api|guardian_v2|teacher_v2]
- test rust [api|guardian_v2|teacher_v2]
+ test unit|tooling|integration [api|guardian_v2|teacher_v2|admin]
+ test rust [api|guardian_v2|teacher_v2|admin]
  test rust-benchmark
  build staging|production   Signed APK/AAB artifacts
  generate client [staging|production] [--ref REF | --backend-root PATH]
@@ -220,35 +219,12 @@ Future<void> execute(List<String> args) async {
         throw ArgumentError('Expected one resolved backend checkout');
       }
       final backend = p.absolute(rest.single);
-      final runtime = {
-        for (final file
-            in files(p.join(root, 'packages/edaya_api_client')).where(
-              (file) =>
-                  !file.path.contains('/src/generated/') &&
-                  !file.path.contains('/.dart_tool/') &&
-                  !file.path.contains('/build/') &&
-                  !file.path.contains('/spec/'),
-            ))
-          p.relative(file.path, from: root): digest(file.readAsBytesSync()),
-      };
-      final key = digest(
-        utf8.encode(
-          jsonEncode([
-            commit(
-              await run(
-                ['git', 'rev-parse', 'HEAD'],
-                cwd: backend,
-                quiet: true,
-              ),
-            ),
-            Platform.version,
-            runtime,
-            hashes(p.join(root, 'tooling/repo/lib')),
-            digest(File(p.join(root, 'pubspec.lock')).readAsBytesSync()),
-            digest(File(p.join(backend, 'bun.lock')).readAsBytesSync()),
-          ]),
-        ),
+      final sha = await run(
+        ['git', 'rev-parse', 'HEAD'],
+        cwd: backend,
+        quiet: true,
       );
+      final key = clientInputs(backend, sha).key;
       final output = Platform.environment['GITHUB_OUTPUT'];
       if (output != null) {
         File(
@@ -328,40 +304,7 @@ Future<void> execute(List<String> args) async {
         throw ArgumentError('Expected one of ${integrationSuites.join(', ')}');
       }
       checkClient();
-      final backend = p.absolute(
-        Platform.environment['BACKEND_ROOT'] ??
-            p.join(root, '.ci/edaya_backend'),
-      );
-      final allowModified =
-          Platform.environment['BACKEND_ROOT'] != null &&
-          Platform.environment['CI'] != 'true';
-      await verifyBackend(backend, allowModified: allowModified);
-      await run([
-        'bun',
-        'install',
-        '--frozen-lockfile',
-        '--ignore-scripts',
-      ], cwd: backend);
-      await run(
-        [
-          'bun',
-          '--no-env-file',
-          'tooling/repo/ops/main.ts',
-          'ci',
-          'fixture',
-          root,
-          '--',
-          'dart',
-          'run',
-          'edaya_repo:repo',
-          'test',
-          'integration',
-          ...rest,
-        ],
-        cwd: backend,
-        env: {'EDAYA_FIXTURE_SEED': 'true'},
-        timeout: const Duration(minutes: 100),
-      );
+      await rustWorker(suite: rest.firstOrNull);
       return;
     }
     if (name == 'qualify') {

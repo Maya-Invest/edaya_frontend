@@ -8,7 +8,10 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../access/school_client.dart';
 import '../../app/router_refresh.dart';
+import '../../config/api_base_url_config.dart';
 import '../../l10n/l10n_lookup.dart';
+import '../invite/invitation_deep_link.dart';
+import '../invite/pending_invitation_store.dart';
 import '../push/push_notifications.dart';
 import 'auth_session_storage.dart';
 
@@ -229,8 +232,30 @@ class AppSessionController extends LevitController with LevitTasksMixin {
   ///
   /// This intentionally does not call the remote sign-out endpoint because the
   /// app may already be pointing at a different server.
-  Future<void> clearForApiUrlChange() =>
-      _transition(() => _clearForApiUrlChange());
+  Future<void> clearForApiUrlChange() => _transition(() async {
+    await _clearForApiUrlChange();
+    _routerRefresh.refresh();
+  });
+
+  /// Finish the switch before constructing the invitation's login controller.
+  /// The redirect itself updates the router, so no refresh can interrupt it.
+  FutureOr<String?> prepareInvitation(Uri uri, PendingInvitationStore pending) {
+    final backend = invitationBackend(uri);
+    final target = ApiBaseUrlConfig.invitationTarget(backend);
+    if (demo != null ||
+        backend == null ||
+        target == null ||
+        target == _authClient.baseUrl) {
+      return null;
+    }
+    return _transition<String?>(() async {
+      if (_authClient.baseUrl == target) return null;
+      await pending.clear();
+      await _clearForApiUrlChange();
+      await ApiBaseUrlConfig.selectInvitationBackend(backend);
+      return _authClient.baseUrl == target ? null : guardianLoginRoute;
+    });
+  }
 
   Future<void> _clearForApiUrlChange() async {
     if (demo != null) return;
@@ -238,7 +263,6 @@ class AppSessionController extends LevitController with LevitTasksMixin {
     if (push is FcmPushNotificationService) await push.dispose();
     await _sessionStorage.markLoggedOut();
     await _clearLocalSession();
-    _routerRefresh.refresh();
   }
 
   /// Re-fetches effective grants (e.g. after academic year selection for staff).

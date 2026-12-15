@@ -2,9 +2,15 @@
 
 Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.invertase.dev/) and [pub workspaces](https://dart.dev/tools/pub/workspaces).
 
-## Inspect a demo with Levit
+[EDaya Admin for Flutter Web](apps/admin/README.md) runs live Flutter integration tests against Rust alongside Guardian and Teacher. Browser smoke tests check the web build separately.
 
-Only the debug entry points in `apps/*/lib/main_inspect.dart` attach
+## Inspect Admin Web with Levit
+
+The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) covers the dedicated local Web entry point, the shared MCP launcher and the repeatable lifecycle audit. Only use synthetic fixture data.
+
+## Inspect a mobile demo with Levit
+
+The Guardian and Teacher debug entry points in `apps/*/lib/main_inspect.dart` attach
 [DevTools](https://pub.dev/packages/levit_devtools/versions/0.1.1) and optional
 [MCP](https://pub.dev/packages/levit_mcp/versions/0.1.1) telemetry.
 They start or resume the device's ordinary offline demo. Use synthetic data
@@ -64,7 +70,7 @@ Remove Android forwarding with `adb -s DEVICE_ID reverse --remove tcp:19210`.
 
 ## Releases
 
-Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
+[Admin Web](docs/reference/ci-setup.md#admin-web) deploys to its own Cloudflare Worker. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
 
 ## Layout
 
@@ -94,7 +100,7 @@ Both apps share auth, bootstrap, theme, and most UI primitives via `edaya_shared
 
 ## UI foundations
 
-EDAYA UI 1.0.0 uses the [mobile design-language specification](docs/specs/design-language-spec.md), a local shared token snapshot, bundled fonts and supplied logos. The human UI brief lives in the frontend reference docs. Current review galleries are under each current app; historical proposals are unapproved feature records, not redesign instructions. `melos run verify` includes brand drift and asset checks.
+EDAYA UI 1.0.0 uses the [mobile design-language specification](docs/specs/design-language-spec.md), [local design tokens](packages/edaya_shared/design-system/tokens.json), bundled fonts and supplied logos. Each app keeps its own review gallery. Historical proposals are unapproved feature records. `melos run verify` includes brand drift and asset checks.
 
 ## Prerequisites
 
@@ -132,14 +138,14 @@ App-specific code (routes, feature controllers, extra `SessionStorage` keys, pus
 
 ### `edaya_api_client`
 
-Mirrors the TypeScript `@edaya/api-client` package:
+The mobile repository owns the Dart client and generator.
 
 - `Transport` abstraction for HTTP
 - `createSchoolClient()` with generated entity/command/query bindings
 - `HttpTransport` for origin-pinned Bearer requests against the API
 - Typed `EffectiveGrantsResponse` for `/core/authorization/effective-grants`
 
-Bindings are generated from one immutable backend checkout, including school and authentication routes. Preparation is required before analysis or builds on a clean checkout:
+Bindings are generated from `contracts/openapi.json` in one immutable Rust checkout, including school and authentication routes. Preparation is required before analysis or builds on a clean checkout:
 
 ```sh
 flutter pub get
@@ -227,9 +233,11 @@ Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explic
 
 To run a local release build with the picker, use `flutter run --release --dart-define=PRODUCTION=false` from either app directory. On the login screen, open **Developer settings**, choose a preset or enter a URL, and tap **Save**. The app remembers the selection and starts a fresh sign-in against that API immediately. **Reset default** restores the build's URL. Production builds ignore saved overrides. The account-screen picker is available only in non-production debug builds.
 
+Guardian and Teacher read `b=1` for Rust and `b=0` for TypeScript on invitation links, including WhatsApp redirects. The apps use the matching API in the build's environment and remember that selection for sign-in and relaunch. Production builds choose only between `https://api.edayaplus.com` and `https://api-rs.edayaplus.com`. Changing servers clears the previous local session before verification. A missing, repeated or invalid marker preserves the active API. Locally configured test servers stay pinned.
+
 ### Dev credentials
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 | App | Email define | Default |
 |-----|--------------|---------|
@@ -262,7 +270,7 @@ Run specialized workflows directly from the repository root:
 
 | Command | Description |
 |---------|-------------|
-| `dart run edaya_repo:repo test integration` | Run and validate all live integration suites |
+| `dart run edaya_repo:repo test integration` | Run the three demo suites against an existing server |
 | `dart run edaya_repo:repo test integration api` | Run and validate only API integration tests |
 | `dart run edaya_repo:repo ci validate-integration` | Validate existing integration results, including freshness and completeness |
 | `dart run edaya_repo:repo maintenance smoke` | Staging smoke with provisioned private sessions; see [integration guidance](docs/reference/integration-testing.md) |
@@ -284,7 +292,9 @@ melos exec --scope=edaya_auth -- flutter test
 
 Prepare the generated mobile client and install the Worker tools in a sibling `edaya_backend_rust` checkout. Set `EDAYA_RUST_ROOT` to use a different checkout. The schema fingerprint must match the prepared client.
 
-- `dart run edaya_repo:repo test rust` runs API, Guardian and Teacher integrations with a fresh demo Worker for each suite. Append `api`, `guardian_v2` or `teacher_v2` to run one suite.
+Before running Guardian, [install Chromium from the Rust checkout](docs/reference/integration-testing.md) so the Worker can render school certificates.
+
+- `dart run edaya_repo:repo test rust` runs API, Guardian, Teacher and Admin against separate Rust Workers. Append `api`, `guardian_v2`, `teacher_v2` or `admin` to run one suite.
 - `dart run edaya_repo:repo test rust-benchmark` measures Teacher and Guardian requests through the Dart client. Set `MOBILE_SAMPLES` to change the default of 40 rounds. Results go to `.ci-evidence/rust-mobile.json`.
 
 Both commands build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1` to reuse a matching `cargo xtask build fixtures` output.
@@ -293,16 +303,16 @@ Both commands build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1
 
 Shared integration tests live in `tooling/integration_tests`. They use `edaya_auth` + `edaya_api_client` against a running API (local seed or staging).
 
-**PR CI** resolves one backend destination commit, generates both contracts, starts that exact backend and runs API, guardian and teacher integrations. `BACKEND_CHECKOUT_TOKEN` needs backend contents:read. See [CI setup](docs/reference/ci-setup.md).
+**PR CI** starts independent workflows for affected apps. Each run pins its own Rust commit and prepares its client and any required fixture. Shared checks run separately. Use the Admin, Guardian or Teacher workflow to validate one app manually. See [CI setup](docs/reference/ci-setup.md) for the required read-only checkout permissions and release destinations.
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 ```bash
-# With local API on :9999 and demo teacher seeded
-dart run edaya_repo:repo test integration
+# Isolated Rust fixtures for API, Guardian, Teacher and Admin
+dart run edaya_repo:repo test rust
 
 # Or run only the API suite
-dart run edaya_repo:repo test integration api
+dart run edaya_repo:repo test rust api
 ```
 
 Environment variables:

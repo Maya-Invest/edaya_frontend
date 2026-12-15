@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
+import 'android.dart' show buildAndroidArtifact;
 import 'client.dart';
+import 'execution.dart';
 import 'integration.dart';
 import 'runtime.dart';
 
@@ -11,12 +13,6 @@ final nativeStages = {
       '${platform}_$app': (platform: platform, app: app),
 };
 
-final stages = [
-  'quality',
-  'unit',
-  ...nativeStages.keys,
-  for (final suite in integrationSuites) 'integration_$suite',
-];
 const preparedPath = '.ci-evidence/prepared.json';
 const qualifiedPath = '.ci-evidence/qualification.json';
 String fileHash(String path) =>
@@ -36,15 +32,17 @@ Future<Map<String, dynamic>> identity(String target) async {
   return {
     'sourceCommit': sha,
     'backendCommit': client['backendCommit'],
+    'schemaFingerprint': client['schemaFingerprint'],
+    'adminApiUrl': adminUrl(target),
     'environment': environment(target),
     'apiUrl': releaseApiUrl(target),
     'runId': env['GITHUB_RUN_ID'] ?? 'local',
     'attempt': env['GITHUB_RUN_ATTEMPT'] ?? '1',
     'release': env['RELEASE_MODE'] == 'true',
-    if (env['RELEASE_MODE'] == 'true')
-      'storeBuild': int.parse(env['EDAYA_STORE_BUILD']!),
     'dependencyLockChecksum': fileHash('pubspec.lock'),
     'clientChecksum': fileHash('.generated/client.json'),
+    if ((env['EDAYA_STORE_BUILD'] ?? '').isNotEmpty)
+      'storeBuild': int.parse(env['EDAYA_STORE_BUILD']!),
   };
 }
 
@@ -84,36 +82,106 @@ List<String> buildFiles(String stage, String target, bool release) {
   return ['$dir/apple-build.json', '$dir/ios/edaya-$app-$target.ipa'];
 }
 
+const webDirectory = '.release/admin/web';
+Map<String, String> webFiles() {
+  final dir = Directory(p.join(root, webDirectory));
+  if (dir
+      .listSync(recursive: true, followLinks: false)
+      .any((entry) => entry is Link)) {
+    throw StateError('Unexpected web symlink');
+  }
+  final manifest = hashes(dir.path);
+  for (final name in [
+    'index.html',
+    'main.dart.js',
+    'main.dart.wasm',
+    'main.dart.mjs',
+    'flutter_bootstrap.js',
+    'assets/FontManifest.json',
+  ]) {
+    if (!manifest.containsKey(name)) {
+      throw StateError('Missing web asset $name');
+    }
+  }
+  return {
+    for (final entry in manifest.entries)
+      '$webDirectory/${entry.key}': entry.value,
+  };
+}
+
+String webDigest(String target, Map<String, String> manifest) => fingerprint([
+  environment(target),
+  manifest,
+  fileHash('apps/admin/cloudflare.config.ts'),
+  fileHash('apps/admin/tool/worker.mjs'),
+]);
+
 Map<String, String> stageFiles(String stage, String target, bool release) {
+  if (stage == 'web_admin') return webFiles();
   final paths = switch (stage) {
     _ when nativeStages.containsKey(stage) => buildFiles(
       stage,
       target,
       release,
     ),
-    _ when stages.contains(stage) && stage.startsWith('integration_') => [
-      suiteEvidencePath(stage.substring('integration_'.length)),
-    ],
-    'quality' => ['.ci-evidence/staging-runner/summary.json'],
-    'unit' => [widgetEvidencePath],
+    _
+        when stage.startsWith('integration_') &&
+            integrationSuites.contains(stage.substring(12)) =>
+      [suiteEvidencePath(stage.substring(12))],
+    'quality_common' => ['.ci-evidence/staging-runner/summary.json'],
+    'unit_common' || 'test_web' => <String>[],
+    _
+        when destinations.containsKey(stage.replaceFirst('unit_', '')) &&
+            stage.startsWith('unit_') =>
+      ['.ci-evidence/widgets-${stage.substring(5)}.json'],
+    _ when destinations.keys.any((app) => stage == 'quality_$app') =>
+      <String>[],
     _ => throw ArgumentError('Unknown qualification stage $stage'),
   };
   return {for (final path in paths) path: fileHash(path)};
 }
 
+Json executionPlan(Json input) {
+  final plan = jsonDecode(Platform.environment['CI_PLAN']!) as Json;
+  final ctx = plan['context'];
+  for (final entry in {
+    'source': 'sourceCommit',
+    'backend': 'backendCommit',
+    'run': 'runId',
+    'attempt': 'attempt',
+    'target': 'environment',
+  }.entries) {
+    requireEqual(ctx[entry.key], input[entry.value], entry.key);
+  }
+  requireEqual(ctx['mode'] == 'release', input['release'], 'execution mode');
+  validatePlan(plan);
+  return plan;
+}
+
 Future<void> recordStage(String stage, String target) async {
   final input = await verifyPrepared(target);
   final recordPath = '.ci-evidence/stages/$stage.json';
-  if (stage == 'unit') {
+  final plan = executionPlan(input);
+  if (nativeStages.containsKey(stage) &&
+      input['release'] == true &&
+      input['storeBuild'] == null) {
+    throw StateError('A signed native stage requires a reservation');
+  }
+  if (stage.startsWith('unit_') && stage != 'unit_common') {
     requireEqual(
-      jsonFile(p.join(root, widgetEvidencePath))['fingerprint'],
+      jsonFile(
+        p.join(root, '.ci-evidence/widgets-${stage.substring(5)}.json'),
+      )['fingerprint'],
       sourceFingerprint(),
-      'widget source fingerprint',
+      'widget fingerprint',
     );
   }
   final files = stageFiles(stage, target, input['release'] as bool);
   writeJson(p.join(root, recordPath), {
     'stage': stage,
+    'plan': fingerprint(plan),
+    if (stage == 'web_admin' || stage == 'test_web')
+      'webDigest': webDigest(target, webFiles()),
     'inputs': input,
     'files': files,
   });
@@ -123,12 +191,6 @@ Future<void> recordStage(String stage, String target) async {
     final destination = File(p.join(transfer.path, path));
     destination.parent.createSync(recursive: true);
     File(p.join(root, path)).copySync(destination.path);
-  }
-}
-
-void requireSuccessfulJobs(Map<String, dynamic> jobs) {
-  for (final stage in ['preparation', ...stages]) {
-    requireEqual(jobs[stage]?['result'], 'success', '$stage job result');
   }
 }
 
@@ -159,6 +221,24 @@ void checkIntegration(
   }
   final result = suites[suite];
   final counts = result?['counts'];
+  requireEqual(
+    results['schemaFingerprint'],
+    input['schemaFingerprint'],
+    'integration schema',
+  );
+  final required =
+      (jsonFile(p.join(root, 'tooling/integration_tests/scenarios.json'))[suite]
+              as List)
+          .cast<String>();
+  final ids = result?['scenarios'];
+  if (ids is! List ||
+      ids.length != required.length ||
+      !ids.toSet().containsAll(required) ||
+      counts?['total'] != required.length) {
+    throw StateError(
+      'Integration scenarios differ from the registry for $suite',
+    );
+  }
   if (result?['passed'] != true ||
       counts?['total'] is! int ||
       counts['total'] <= 0 ||
@@ -179,27 +259,51 @@ void validateStage(
 }
 
 Future<void> finalize(String target) async {
-  requireSuccessfulJobs(
-    jsonDecode(Platform.environment['JOB_RESULTS']!) as Map<String, dynamic>,
-  );
   final input = await verifyPrepared(target);
+  final plan = executionPlan(input);
+  final app = Platform.environment['MOBILE_APP'] ?? 'common';
+  final required = requiredStages(plan, app);
+  final needsNumber =
+      input['release'] == true && required.any(nativeStages.containsKey);
+  requireEqual(
+    input.containsKey('storeBuild'),
+    needsNumber,
+    'native build allocation',
+  );
   final artifacts = <String, dynamic>{};
-  for (final stage in stages) {
+  String? web;
+  for (final stage in required) {
     final record = jsonFile(p.join(root, '.ci-evidence/stages/$stage.json'));
+    requireEqual(record['plan'], fingerprint(plan), '$stage plan');
     final files = stageFiles(stage, target, input['release'] as bool);
-    validateStage(record, stage, input, files);
-    if (nativeStages.containsKey(stage)) artifacts[stage] = files;
-  }
-  for (final suite in integrationSuites) {
-    checkIntegration(
-      jsonFile(p.join(root, suiteEvidencePath(suite))),
-      input,
-      suite,
-    );
+    final expected = {...input};
+    if (!nativeStages.containsKey(stage)) expected.remove('storeBuild');
+    validateStage(record, stage, expected, files);
+    if (nativeStages.containsKey(stage) || stage == 'web_admin') {
+      artifacts[stage] = files;
+    }
+    if (stage == 'web_admin' || stage == 'test_web') {
+      web = webDigest(target, webFiles());
+      requireEqual(record['webDigest'], web, 'verified web payload');
+    }
+    if (stage.startsWith('integration_')) {
+      checkIntegration(
+        jsonFile(p.join(root, files.keys.single)),
+        input,
+        stage.substring(12),
+      );
+    }
   }
   writeJson(p.join(root, qualifiedPath), {
     ...input,
-    'checks': {'verification': true, 'integration': true},
+    'application': app,
+    'stages': required,
+    'plan': fingerprint(plan),
+    'webDigest': ?web,
+    'checks': {
+      'verification': true,
+      'integration': required.any((stage) => stage.startsWith('integration_')),
+    },
     'artifacts': artifacts,
   });
 }
@@ -222,7 +326,32 @@ Future<void> verifyPublication(String platform, String target) async {
     'verification': true,
     'integration': true,
   }, 'qualification');
-  for (final app in releaseApps(Platform.environment['MOBILE_APP'])) {
+  final plan = executionPlan(input);
+  final selected = env['MOBILE_APP']!;
+  requireEqual(report['application'], selected, 'qualified application');
+  requireEqual(report['plan'], fingerprint(plan), 'qualified plan');
+  requireEqual(
+    report['stages'],
+    requiredStages(plan, selected),
+    'required stages',
+  );
+  requireEqual(
+    plan['apps'][selected]['build'][platform],
+    true,
+    'planned publication',
+  );
+  if (platform == 'web') {
+    requireEqual(selected, 'admin', 'web application');
+    final manifest = webFiles();
+    requireEqual(report['artifacts']['web_admin'], manifest, 'web files');
+    requireEqual(
+      report['webDigest'],
+      webDigest(target, manifest),
+      'web digest',
+    );
+    return;
+  }
+  for (final app in releaseApps(selected)) {
     final stage = '${platform}_$app';
     requireEqual(
       report['artifacts']?[stage],
@@ -245,14 +374,16 @@ Future<void> validationBuild(String platform, String target) async {
         'Validation requires a checkout without distribution signing properties',
       );
     }
-    await run([
-      'flutter',
-      'build',
-      platform == 'ios' ? 'ios' : 'apk',
+    final flags = [
       '--release',
       if (platform == 'ios') ...['--no-pub', '--no-codesign'],
       ...releaseDartDefines(target),
-    ], cwd: cwd);
+    ];
+    if (platform == 'android') {
+      await buildAndroidArtifact('apk', flags, cwd: cwd);
+    } else {
+      await run(['flutter', 'build', 'ios', ...flags], cwd: cwd);
+    }
     final file = platform == 'ios'
         ? 'build/ios/iphoneos/Runner.app/Runner'
         : 'build/app/outputs/flutter-apk/app-release.apk';
