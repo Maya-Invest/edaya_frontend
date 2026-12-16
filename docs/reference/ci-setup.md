@@ -187,7 +187,9 @@ Release workflows proceed automatically after successful qualification. Deployme
 
 App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 
-Unsigned Teacher PR builds use `macos-15-intel` so they can run alongside Guardian on a separate [GitHub-hosted runner pool](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Both use Xcode 26.1.1 and produce the same required iOS evidence. Guardian, manual validation and signed builds use `macos-15` on Apple Silicon.
+Linux jobs use Blacksmith `blacksmith-2vcpu-ubuntu-2404`. Apple Silicon jobs use Blacksmith `blacksmith-6vcpu-macos-15`. Enable both pools for this repository in the Blacksmith GitHub App. The cache warmer targets both pools. Linux workflow jobs use the pinned Blacksmith checkout for the mobile repository. Separate backend checkouts retain the GitHub action.
+
+Unsigned Teacher PR builds use `macos-15-intel` so they can run alongside Guardian on a separate [GitHub-hosted runner pool](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Both use Xcode 26.1.1 and produce the same required iOS evidence. Guardian, manual validation and signed builds use `blacksmith-6vcpu-macos-15` on Apple Silicon.
 
 If GitHub reports an `abandoned` build, check the job annotations for runner availability. When a hosted runner could not pick up the job, choose **Re-run all jobs** once capacity is available. Prepared inputs and stage artifacts are scoped to the run attempt, so a partial retry cannot reuse the previous attempt’s evidence.
 

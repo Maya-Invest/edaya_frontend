@@ -19,11 +19,11 @@ concurrency:
 jobs:
   reserve:
     if: fromJSON(inputs.plan).context.mode == 'release'
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     outputs:
       store_build: ${{ steps.reserve.outputs.store_build }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false

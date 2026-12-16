@@ -360,7 +360,10 @@ void main() {
     expect(warm['permissions'], {'contents': 'read'});
     final job = warm['jobs']['warm'];
     expect(job['if'], contains('github.event.repository.default_branch'));
-    expect(job['strategy']['matrix']['runner'], ['ubuntu-24.04', 'macos-15']);
+    expect(job['strategy']['matrix']['runner'], [
+      'blacksmith-2vcpu-ubuntu-2404',
+      'blacksmith-6vcpu-macos-15',
+    ]);
     expect(job['steps'].last['uses'], './.github/actions/flutter');
     expect(job['steps'].last['with']['seed'], 'true');
     final flutter = loadYaml(
@@ -384,7 +387,7 @@ void main() {
     final ios = workflow('_build_ios')['jobs']['ios'];
     expect(
       ios['runs-on'],
-      r"${{ github.event_name == 'pull_request' && !inputs.release_mode && inputs.app == 'teacher' && 'macos-15-intel' || 'macos-15' }}",
+      r"${{ github.event_name == 'pull_request' && !inputs.release_mode && inputs.app == 'teacher' && 'macos-15-intel' || 'blacksmith-6vcpu-macos-15' }}",
     );
     expect(
       ios['env']['DEVELOPER_DIR'],
