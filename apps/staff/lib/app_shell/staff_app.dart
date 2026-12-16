@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'dart:async';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/passwordless.dart';
@@ -41,8 +42,13 @@ class StaffApp extends LView<SettingsController> {
       title: 'EDAYA Staff',
       // Keep the route's semantics node mounted while a tooltip comes and goes.
       // Reparenting its HTML input on Web otherwise drops keyboard focus.
-      builder: (context, child) =>
-          Semantics(container: true, explicitChildNodes: true, child: child),
+      builder: (context, child) => StaffBackdrops(
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: child,
+        ),
+      ),
       debugShowCheckedModeBanner: false,
       locale: Locale(controller.language),
       supportedLocales: AppLocalizations.supportedLocales,

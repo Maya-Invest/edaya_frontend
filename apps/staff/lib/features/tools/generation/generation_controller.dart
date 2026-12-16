@@ -501,7 +501,7 @@ class GenerationController extends ReadController<PlanningData>
 
   void open(String id) {
     if (!canLoad || busy || !canOpen(id)) return;
-    shell.router.open(
+    shell.router.openRelated(
       Uri(
         pathSegments: ['', 'classes', id, 'timetable'],
         queryParameters: {'week': start},

@@ -13,6 +13,7 @@ const checksums = {
       '5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644',
 };
 Future<void> lintWorkflows() async {
+  await run(['node', '.github/ci/entries.mjs', '--check'], cwd: root);
   final arch =
       (await run(['uname', '-m'], quiet: true)) == 'arm64' ||
           (await run(['uname', '-m'], quiet: true)) == 'aarch64'

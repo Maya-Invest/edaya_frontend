@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -75,7 +76,7 @@ class GradeLevelEditor extends LScopedView<GradeLevelEditorController> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.close},
       child: Focus(
         autofocus: true,
-        child: SingleChildScrollView(
+        child: StaffScrollPage(
           key: ValueKey(c.confirming),
           child: DeskPage(
             reading: true,

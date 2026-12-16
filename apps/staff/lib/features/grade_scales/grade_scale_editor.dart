@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -232,7 +233,7 @@ class GradeScaleEditor extends LScopedView<GradeScaleEditorController> {
         node: c.focus,
         autofocus: true,
         child: metadata
-            ? SingleChildScrollView(
+            ? StaffScrollPage(
                 child: DeskPage(
                   title: title,
                   reading: true,

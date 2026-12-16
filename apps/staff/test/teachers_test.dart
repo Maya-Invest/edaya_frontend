@@ -235,7 +235,7 @@ void main() {
       final f = TeacherFixture(manage: false);
       await f.open(tester, '$path/w?q=Maya&modal=delete');
       final c = tester
-          .element(find.text('Maya Aka').first)
+          .element(foreground(find.text('Maya Aka')).first)
           .levit
           .find<TeacherProfileController>();
       expect(c.tab, 'profile');
@@ -264,7 +264,7 @@ void main() {
       expect(f.commands.single.$2, containsPair('sourceFullName', 'M. Aka '));
       expect(f.commands.single.$2, containsPair('phone', '123'));
       final profile = tester
-          .element(find.text('Maya Aka').first)
+          .element(foreground(find.text('Maya Aka')).first)
           .levit
           .find<TeacherProfileController>();
       await profile.toggleStatus();
@@ -326,7 +326,7 @@ void main() {
       final f = TeacherFixture();
       await f.open(tester, '$path/w/profile?modal=edit-profile');
       final c = tester
-          .element(find.text('Maya Aka').first)
+          .element(foreground(find.text('Maya Aka')).first)
           .levit
           .find<TeacherProfileController>();
       expect(c.action, isNull);
@@ -620,7 +620,7 @@ void main() {
         '/school/teacher-assignments?q=%20Maya%20&teacher=w&class=g&modal=create&debug=1',
       );
       final c = tester
-          .element(find.text('Maya Aka').last)
+          .element(foreground(find.text('Maya Aka')).last)
           .levit
           .find<TeacherAssignmentHubController>();
       expect(c.formRouter.address.path, hubPath);
@@ -629,7 +629,7 @@ void main() {
         'class': 'g',
         'q': 'Maya',
       });
-      expect(find.text('Maya Aka'), findsOneWidget);
+      expect(foreground(find.text('Maya Aka')), findsOneWidget);
       expect(c.results['w']!.single['id'], 'other');
       expect(c.editor, false);
       expect(f.commands, isEmpty);

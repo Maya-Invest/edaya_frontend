@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_staff/features/class_teaching/teaching_logbook.dart';
@@ -52,42 +53,54 @@ class SessionLogbook extends LScopedView<SessionLogbookController> {
       return Text(t('Séance indisponible.', 'Lesson unavailable.'));
     }
     return result(context, c, (data) {
-      if (c.editing) return const _Editor();
       return DeskPanel(
         children: [
+          if (c.editing)
+            StaffDialog(
+              onDismiss: c.close,
+              scroll: true,
+              child: const _Editor(),
+            ),
           ...lessonContents(context, data.lesson),
           if (c.status case final status?) _status(context, status),
           if (c.busy) const LinearProgressIndicator(),
-          if (c.confirming) ...[
-            Text(
-              t(
-                'Les modifications suivantes nécessiteront une demande de correction.',
-                'Further changes will require a correction request.',
+          if (c.confirming)
+            StaffDialog(
+              scroll: true,
+              onDismiss: () => c.confirm(false),
+              child: DeskPanel(
+                children: [
+                  Text(
+                    t(
+                      'Les modifications suivantes nécessiteront une demande de correction.',
+                      'Further changes will require a correction request.',
+                    ),
+                  ),
+                  DeskGroup([
+                    TextButton(
+                      onPressed: c.busy ? null : () => c.confirm(false),
+                      child: Text(t('Annuler', 'Cancel')),
+                    ),
+                    FilledButton(
+                      onPressed: c.busy ? null : c.lock,
+                      child: Text(t('Confirmer', 'Confirm')),
+                    ),
+                  ]),
+                ],
               ),
             ),
-            DeskGroup([
-              TextButton(
-                onPressed: c.busy ? null : () => c.confirm(false),
-                child: Text(t('Annuler', 'Cancel')),
-              ),
+          DeskGroup([
+            if (c.manage)
               FilledButton(
-                onPressed: c.busy ? null : c.lock,
-                child: Text(t('Confirmer', 'Confirm')),
+                onPressed: c.busy ? null : c.edit,
+                child: Text(t('Modifier les notes', 'Edit notes')),
               ),
-            ]),
-          ] else
-            DeskGroup([
-              if (c.manage)
-                FilledButton(
-                  onPressed: c.busy ? null : c.edit,
-                  child: Text(t('Modifier les notes', 'Edit notes')),
-                ),
-              if (c.validate)
-                OutlinedButton(
-                  onPressed: c.busy ? null : () => c.confirm(true),
-                  child: Text(t('Valider le cahier', 'Validate logbook')),
-                ),
-            ]),
+            if (c.validate)
+              OutlinedButton(
+                onPressed: c.busy ? null : () => c.confirm(true),
+                child: Text(t('Valider le cahier', 'Validate logbook')),
+              ),
+          ]),
         ],
       );
     });

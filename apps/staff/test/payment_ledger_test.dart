@@ -11,6 +11,7 @@ import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
+import 'support/feature_fields.dart';
 import 'support/finance_fixture.dart';
 
 const path = '/finance/payment';
@@ -170,7 +171,7 @@ class _Ledger extends FinanceFixture<LedgerController> {
   }
 
   T draft<T extends LevitController>(WidgetTester tester) =>
-      tester.element(find.text('Back')).levit.find<T>();
+      tester.element(foreground(find.text('Back'))).levit.find<T>();
 }
 
 void main() {
@@ -289,7 +290,7 @@ void main() {
       final f = _Ledger();
       await f.open(tester, '$path?modal=refund', narrow: true);
       final picker = tester
-          .element(find.byType(DeskSearchField))
+          .element(foreground(find.byType(DeskSearchField)))
           .levit
           .find<PayeeController>();
       expect(picker.matches, hasLength(1));
@@ -322,7 +323,7 @@ void main() {
       final f = _Ledger()..slow = Completer<void>();
       await f.open(tester, '$path?modal=payment');
       final picker = tester
-          .element(find.byType(DeskSearchField))
+          .element(foreground(find.byType(DeskSearchField)))
           .levit
           .find<PayeeController>();
       picker.type('Al');

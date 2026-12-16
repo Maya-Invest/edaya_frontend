@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -30,25 +31,23 @@ class TeacherAssignmentHubPage
         ),
       );
     }
-    return SingleChildScrollView(
-      key: PageStorageKey((hubPath, c.editor, c.removing)),
+    return StaffScrollPage(
       child: DeskPage(
         body: result(context, c, (data) {
-          if (c.editor) {
-            return AssignmentEditor(c, key: ValueKey(c.targeted?['id']));
-          }
           final teachers = c.teacherLabels, results = c.results;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.inset,
             children: [
+              if (c.editor)
+                StaffDialog(
+                  scroll: true,
+                  onDismiss: c.dismiss,
+                  child: AssignmentEditor(c, key: ValueKey(c.targeted?['id'])),
+                ),
               DeskCollectionToolbar(
                 resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
                 reset: c.activeFilterCount > 0 ? c.resetFilters : null,
-                menu: DeskCollectionMenu(
-                  label: t('Actions du tableau', 'Table actions'),
-                  commands: {t('Outils', 'Tools'): c.tools},
-                ),
                 primary: c.manage && c.data != null
                     ? FilledButton.icon(
                         onPressed: c.open,

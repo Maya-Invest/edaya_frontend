@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/models/record.dart' show Json;
@@ -127,7 +128,7 @@ class _Fixture extends StructureFixture {
       .levit
       .find<SubjectCatalogController>();
   SubjectEditorController form(WidgetTester tester) => tester
-      .element(find.byType(FilledButton).last)
+      .element(foreground(find.byType(FilledButton)).last)
       .levit
       .find<SubjectEditorController>();
 }

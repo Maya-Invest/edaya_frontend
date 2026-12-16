@@ -218,7 +218,7 @@ class FeesController extends ReadController<List<Fee>> with LevitTimeMixin {
 
   void billing(String? due) {
     if (active && payments && item != null) {
-      shell.router.open(
+      shell.router.openRelated(
         Uri(
           path: '/finance/billing',
           queryParameters: {'fee': id!, 'due': ?due},
@@ -229,7 +229,9 @@ class FeesController extends ReadController<List<Fee>> with LevitTimeMixin {
 
   void placements() {
     if (active) {
-      shell.router.open(Uri(path: '/configuration/other/placement-statuses'));
+      shell.router.openRelated(
+        Uri(path: '/configuration/other/placement-statuses'),
+      );
     }
   }
 }

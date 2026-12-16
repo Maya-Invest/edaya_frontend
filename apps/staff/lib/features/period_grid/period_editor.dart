@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
 import 'package:edaya_staff/services/settings_controller.dart';
@@ -52,7 +53,7 @@ class PeriodEditor extends LScopedView<PeriodEditorController> {
       child: Focus(
         autofocus: c.wizard,
         skipTraversal: true,
-        child: SingleChildScrollView(
+        child: StaffScrollPage(
           key: ValueKey(c.step),
           child: DeskPage(
             reading: true,

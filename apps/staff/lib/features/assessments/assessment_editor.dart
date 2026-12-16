@@ -35,7 +35,7 @@ class _Editor extends LScopedView<AssessmentEditorController> {
       decoration: InputDecoration(labelText: label, hintText: hint),
     );
     final issue = c.error ?? c.issue;
-    return SingleChildScrollView(
+    return StaffScrollPage(
       child: DeskPage(
         reading: true,
         title: c.creating

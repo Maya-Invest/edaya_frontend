@@ -161,7 +161,7 @@ class TeacherAssignmentHubController extends AssignmentsList
 
   void profile(String id) {
     if (canLoad && teacher(id) != null) {
-      formRouter.open(
+      formRouter.openRelated(
         Uri(pathSegments: ['', 'school', 'teachers', id, 'profile']),
       );
     }

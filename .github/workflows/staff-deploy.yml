@@ -1,0 +1,45 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Staff / Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      target: {type: choice, options: [staging, production], default: staging, description: Validation target}
+      source_ref: {type: string, description: Optional mobile revision for validation}
+      backend_ref: {type: string, description: Optional Rust revision for validation}
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_shared.yml
+    with:
+      app: staff
+      release: false
+      target: ${{ inputs.target }}
+      source_ref: ${{ inputs.source_ref }}
+      backend_ref: ${{ inputs.backend_ref }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  validate:
+    needs: [prepare]
+    if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI_SOURCE_SHA: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
+      CI_BACKEND_SHA: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
+      TARGET: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
+      RELEASE_MODE: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/checks/staff
+        with:
+          web: ${{ contains(fromJSON(needs.prepare.outputs.ctx).tasks.staff, 'web') }}

@@ -1,9 +1,8 @@
-name: Unit / app
+name: Qualify check
 on:
   workflow_call:
     inputs:
       plan: {type: string, required: true}
-      app: {type: string, required: true}
 permissions:
   contents: read
   actions: read
@@ -13,9 +12,8 @@ env:
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
-  MOBILE_APP: ${{ inputs.app }}
 jobs:
-  unit:
+  qualification:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -24,8 +22,16 @@ jobs:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: dart run tooling/repo/bin/workflow.dart unit "$MOBILE_APP"
-      - uses: ./.github/actions/stage
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          stage: unit_${{ inputs.app }}
-          scope: ${{ inputs.app }}
+          pattern: stage-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
+          merge-multiple: true
+      - name: Validate mandatory stages and checksums
+        run: dart run edaya_repo:repo ci finalize "$TARGET"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: qualified-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .ci-evidence/qualification.json
+          include-hidden-files: true
+          if-no-files-found: error

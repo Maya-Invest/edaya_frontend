@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/controllers/paged_records_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -42,62 +43,72 @@ class PersonalInboxPage extends LScopedView<PersonalInboxController> {
   Widget buildView(BuildContext context, PersonalInboxController controller) {
     final c = controller;
     final t = context.t;
-    if (c.selected case final id?) return _Message(id, key: ValueKey(id));
-    return SingleChildScrollView(
-      key: const PageStorageKey('personal-inbox'),
-      controller: c.scroll,
-      child: DeskPage(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.inset,
-          children: [
-            const _Filters(),
-            result(context, c, (page) {
-              final n = page.items.length;
-              if (n == 0) {
-                return Text(
-                  c.filtered || c.filters.search.isNotEmpty
-                      ? t(
-                          'Aucun message ne correspond à ces critères.',
-                          'No messages match these filters.',
-                        )
-                      : t('Aucun message pour le moment.', 'No messages yet.'),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _Row.header(),
-                  const Divider(height: 1),
-                  for (final item in page.items) ...[
-                    _Row(item),
+    final id = c.selected;
+    return StaffLayers(
+      panel: id == null ? null : _Message(id, key: ValueKey(id)),
+      onClose: () => c.open(null),
+      child: SingleChildScrollView(
+        key: const PageStorageKey('personal-inbox'),
+        controller: c.scroll,
+        child: DeskPage(
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
+            children: [
+              const _Filters(),
+              result(context, c, (page) {
+                final n = page.items.length;
+                if (n == 0) {
+                  return Text(
+                    c.filtered || c.filters.search.isNotEmpty
+                        ? t(
+                            'Aucun message ne correspond à ces critères.',
+                            'No messages match these filters.',
+                          )
+                        : t(
+                            'Aucun message pour le moment.',
+                            'No messages yet.',
+                          ),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _Row.header(),
                     const Divider(height: 1),
+                    for (final item in page.items) ...[
+                      _Row(item),
+                      const Divider(height: 1),
+                    ],
+                    if (c.more == Continuation.failed)
+                      Text(
+                        t(
+                          'Impossible de charger la suite.',
+                          'Could not load more messages.',
+                        ),
+                        style: TextStyle(color: context.colors.error),
+                      ),
+                    if (page.next != null)
+                      Center(
+                        child: TextButton(
+                          onPressed: c.more == Continuation.loading
+                              ? null
+                              : c.loadMore,
+                          child: Text(switch (c.more) {
+                            Continuation.loading => t(
+                              'Chargement…',
+                              'Loading…',
+                            ),
+                            Continuation.failed => t('Réessayer', 'Retry'),
+                            _ => t('Charger plus', 'Load more'),
+                          }),
+                        ),
+                      ),
                   ],
-                  if (c.more == Continuation.failed)
-                    Text(
-                      t(
-                        'Impossible de charger la suite.',
-                        'Could not load more messages.',
-                      ),
-                      style: TextStyle(color: context.colors.error),
-                    ),
-                  if (page.next != null)
-                    Center(
-                      child: TextButton(
-                        onPressed: c.more == Continuation.loading
-                            ? null
-                            : c.loadMore,
-                        child: Text(switch (c.more) {
-                          Continuation.loading => t('Chargement…', 'Loading…'),
-                          Continuation.failed => t('Réessayer', 'Retry'),
-                          _ => t('Charger plus', 'Load more'),
-                        }),
-                      ),
-                    ),
-                ],
-              );
-            }),
-          ],
+                );
+              }),
+            ],
+          ),
         ),
       ),
     );
@@ -323,7 +334,7 @@ class _Message extends LScopedView<InboxMessageController> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.back},
       child: Focus(
         autofocus: true,
-        child: SingleChildScrollView(
+        child: StaffScrollPage(
           child: DeskPage(
             reading: true,
             title: c.data?['title'] ?? 'Message',

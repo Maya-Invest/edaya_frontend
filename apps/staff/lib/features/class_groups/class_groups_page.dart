@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
@@ -42,8 +43,9 @@ class _ClassList extends LScopedView<ClassGroupsController> {
     final t = context.t;
     final theme = Theme.of(context);
     if (!c.here) return Text(t('Accès refusé', 'Access denied'));
+    Widget? editor;
     if (c.creating || c.editing) {
-      return c.canCreate
+      editor = c.canCreate
           ? _Editor(
               c.editing ? c.selected : null,
               key: ValueKey(c.editing ? c.selected!.id : null),
@@ -61,9 +63,6 @@ class _ClassList extends LScopedView<ClassGroupsController> {
             ]);
     }
     final group = c.selected;
-    if (group != null) {
-      return _Profile(group, key: ValueKey(group.id));
-    }
     final rows = c.matches;
     final showCount = c.visible('count');
     final showAttendance = c.visible('attendance');
@@ -75,6 +74,14 @@ class _ClassList extends LScopedView<ClassGroupsController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
+        if (group != null)
+          StaffDialog(
+            panel: true,
+            onDismiss: c.back,
+            child: _Profile(group, key: ValueKey(group.id)),
+          ),
+        if (editor != null)
+          StaffDialog(scroll: true, onDismiss: c.closeEditor, child: editor),
         DeskCollectionToolbar(
           search: DeskSearchField(
             field: c.search,
@@ -388,9 +395,9 @@ class _Profile extends LView<ClassGroupsController> {
   Widget buildView(BuildContext context, ClassGroupsController list) {
     final t = context.t;
     final theme = Theme.of(context);
-    return DeskPanel(
-      children: [
-        Wrap(
+    return StaffScrollPage(
+      child: DeskPage(
+        primary: Wrap(
           alignment: WrapAlignment.spaceBetween,
           runSpacing: Desk.related,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -414,30 +421,34 @@ class _Profile extends LView<ClassGroupsController> {
               ),
           ],
         ),
-        DeskGroup([
-          ChoiceChip(
-            label: Text(t('Profil', 'Profile')),
-            selected: !list.assignments,
-            onSelected: (_) => list.chooseTab(false),
-          ),
-          ChoiceChip(
-            label: Text(t('Personnel affecté', 'Staff assignments')),
-            selected: list.assignments,
-            onSelected: (_) => list.chooseTab(true),
-          ),
-        ]),
-        const Divider(height: 1),
-        if (list.assignments)
-          ClassAssignments(
-            group,
-            key: ValueKey((
-              list.page.modal,
-              list.uri.queryParameters['modalTarget'],
-            )),
-          )
-        else
-          _ProfilePeople(group),
-      ],
+        body: DeskPanel(
+          children: [
+            DeskGroup([
+              ChoiceChip(
+                label: Text(t('Profil', 'Profile')),
+                selected: !list.assignments,
+                onSelected: (_) => list.chooseTab(false),
+              ),
+              ChoiceChip(
+                label: Text(t('Personnel affecté', 'Staff assignments')),
+                selected: list.assignments,
+                onSelected: (_) => list.chooseTab(true),
+              ),
+            ]),
+            const Divider(height: 1),
+            if (list.assignments)
+              ClassAssignments(
+                group,
+                key: ValueKey((
+                  list.page.modal,
+                  list.uri.queryParameters['modalTarget'],
+                )),
+              )
+            else
+              _ProfilePeople(group),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -18,27 +18,40 @@ class ReportPage extends LScopedView<ReportController> {
   @override
   Widget buildView(BuildContext context, ReportController controller) {
     final c = controller, t = context.t, r = context.labels.report;
-    if (c.profile?.action == 'annual-report-card') {
-      return const AnnualReportForm();
-    }
     final body = !c.canLoad
         ? DeskEmpty(t('Bulletin indisponible.', 'Report unavailable.'))
         : result(
             context,
             c,
-            (data) => c.editor == null
-                ? const _Report()
-                : _Comments(
-                    key: ValueKey((
-                      c.editor,
-                      c.params['modalTarget'],
-                      c.card?['version'],
-                    )),
+            (data) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _Report(),
+                if (c.profile?.action == 'annual-report-card')
+                  StaffDialog(
+                    assistant: true,
+                    scroll: true,
+                    onDismiss: c.profile!.close,
+                    child: const AnnualReportForm(),
+                  )
+                else if (c.editor != null)
+                  StaffDialog(
+                    scroll: true,
+                    onDismiss: c.edit,
+                    child: _Comments(
+                      key: ValueKey((
+                        c.editor,
+                        c.params['modalTarget'],
+                        c.card?['version'],
+                      )),
+                    ),
                   ),
+              ],
+            ),
           );
     if (!c.detail) return body;
-    return SingleChildScrollView(
-      key: ValueKey((id, c.editor)),
+    return StaffScrollPage(
+      key: ValueKey(id),
       child: DeskPage(
         title: c.data?.student.isNotEmpty == true
             ? c.data!.student
@@ -116,66 +129,70 @@ class _Report extends LView<ReportController> {
           ),
         ]),
         if (c.notice case final String issue) Text(r(issue)),
-        if (c.confirmation case final String action) ...[
-          Text(switch (action) {
-            'publish' => t(
-              'Publier cette version vérifiée ?',
-              'Publish this reviewed version?',
+        if (c.confirmation case final String action)
+          StaffDialog(
+            scroll: true,
+            onDismiss: c.prepare,
+            child: DeskPanel(
+              children: [
+                Text(switch (action) {
+                  'publish' => t(
+                    'Publier cette version vérifiée ?',
+                    'Publish this reviewed version?',
+                  ),
+                  'generate' => t(
+                    'Préparer une nouvelle version pour cette période ?',
+                    'Prepare a new version for this period?',
+                  ),
+                  _ => t(
+                    'Créer le document à partir de la version publiée ?',
+                    'Create a PDF from the published version?',
+                  ),
+                }, style: context.type.titleMedium),
+                DeskGroup([
+                  FilledButton(
+                    onPressed: c.busy ? null : () => c.confirm(l.language),
+                    child: Text(r(action)),
+                  ),
+                  TextButton(
+                    onPressed: c.busy ? null : c.prepare,
+                    child: Text(r('back')),
+                  ),
+                ]),
+              ],
             ),
-            'generate' => t(
-              'Préparer une nouvelle version pour cette période ?',
-              'Prepare a new version for this period?',
+          ),
+        DeskGroup([
+          if (c.canGenerate)
+            OutlinedButton(
+              onPressed: () => c.prepare('generate'),
+              child: Text(
+                s.annual
+                    ? t('Préparer le bulletin annuel', 'Prepare annual report')
+                    : card == null
+                    ? r('generate')
+                    : t('Régénérer', 'Regenerate'),
+              ),
             ),
-            _ => t(
-              'Créer le document à partir de la version publiée ?',
-              'Create a PDF from the published version?',
-            ),
-          }, style: context.type.titleMedium),
-          DeskGroup([
+          if (c.canPublish)
             FilledButton(
-              onPressed: c.busy ? null : () => c.confirm(l.language),
-              child: Text(r(action)),
+              onPressed: () => c.prepare('publish'),
+              child: Text(r('publish')),
             ),
-            TextButton(
-              onPressed: c.busy ? null : c.prepare,
-              child: Text(r('back')),
+          if (c.canIssue)
+            OutlinedButton.icon(
+              onPressed: () => c.prepare('pdf'),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(r('pdf')),
             ),
-          ]),
-        ] else
-          DeskGroup([
-            if (c.canGenerate)
-              OutlinedButton(
-                onPressed: () => c.prepare('generate'),
-                child: Text(
-                  s.annual
-                      ? t(
-                          'Préparer le bulletin annuel',
-                          'Prepare annual report',
-                        )
-                      : card == null
-                      ? r('generate')
-                      : t('Régénérer', 'Regenerate'),
-                ),
-              ),
-            if (c.canPublish)
-              FilledButton(
-                onPressed: () => c.prepare('publish'),
-                child: Text(r('publish')),
-              ),
-            if (c.canIssue)
-              OutlinedButton.icon(
-                onPressed: () => c.prepare('pdf'),
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: Text(r('pdf')),
-              ),
-            if (c.canComment) ...[
-              for (final key in [
-                'homeroom-comment',
-                if (sections(card!).isNotEmpty) 'report-comments',
-              ])
-                TextButton(onPressed: () => c.edit(key), child: Text(r(key))),
-            ],
-          ]),
+          if (c.canComment) ...[
+            for (final key in [
+              'homeroom-comment',
+              if (sections(card!).isNotEmpty) 'report-comments',
+            ])
+              TextButton(onPressed: () => c.edit(key), child: Text(r(key))),
+          ],
+        ]),
         if (s.ambiguous)
           Text(
             t(

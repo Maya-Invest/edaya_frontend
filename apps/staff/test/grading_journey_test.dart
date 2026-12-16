@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:convert';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/assessments/assessments_page.dart';
@@ -202,7 +203,10 @@ void main() {
       T child<T extends Object>(Type type) => t
           .element(
             find
-                .descendant(of: find.byType(type), matching: find.byType(Text))
+                .descendant(
+                  of: find.byType(type),
+                  matching: foreground(find.byType(Text)),
+                )
                 .last,
           )
           .levit

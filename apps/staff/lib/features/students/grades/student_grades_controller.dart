@@ -60,7 +60,7 @@ class StudentGradesController extends ReadController<Json> {
 
   void open([Json? item]) {
     if (item == null ? !manage : !canOpen(item)) return;
-    profile.directory.shell.router.open(
+    profile.directory.shell.router.openRelated(
       Uri(
         pathSegments: [
           '',

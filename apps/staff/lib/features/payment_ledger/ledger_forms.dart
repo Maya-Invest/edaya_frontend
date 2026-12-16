@@ -28,7 +28,7 @@ class _Payee extends LScopedView<PayeeController> {
         saved: list.saved,
       );
     }
-    return SingleChildScrollView(
+    return StaffScrollPage(
       child: DeskPage(
         reading: true,
         title: c.refund ? t('Rembourser un solde', 'Refund credit') : l.record,

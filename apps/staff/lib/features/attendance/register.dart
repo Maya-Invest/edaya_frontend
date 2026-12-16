@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -189,6 +190,7 @@ class _RegisterRow extends LView<RegisterController> {
         c.bulk ||
         !c.perLesson && !c.submitted && !c.single;
     final reviewing = c.reviewing(markId);
+    final overlay = c.editing(id) || reviewing && markId != null;
     final choices = DeskGroup([
       if (show && c.canRecord)
         for (final key in marks)
@@ -231,25 +233,37 @@ class _RegisterRow extends LView<RegisterController> {
       spacing: Desk.related,
       children: [
         const Divider(height: 1),
+        if (overlay)
+          StaffDialog(
+            scroll: true,
+            onDismiss: () => c.action(),
+            child: DeskPanel(
+              children: [
+                Text(name(student), style: context.type.titleSmall),
+                choices,
+                if (reviewing && markId != null)
+                  _Review(markId, id, key: ValueKey(markId)),
+              ],
+            ),
+          ),
         LayoutBuilder(
           builder: (context, box) {
+            final controls = overlay ? Text(label(status)) : choices;
             final title = Text(name(student), style: context.type.titleSmall);
             return box.maxWidth < 660
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: Desk.related,
-                    children: [title, choices],
+                    children: [title, controls],
                   )
                 : Row(
                     children: [
                       Expanded(flex: 2, child: title),
-                      Expanded(flex: 3, child: choices),
+                      Expanded(flex: 3, child: controls),
                     ],
                   );
           },
         ),
-        if (reviewing && markId != null)
-          _Review(markId, id, key: ValueKey(markId)),
       ],
     );
   }

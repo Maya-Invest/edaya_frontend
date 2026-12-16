@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -125,146 +126,151 @@ class CampaignsPage extends LScopedView<CampaignsController> {
         ),
       );
     }
-    if (c.modal == 'create' && c.manage) return const _Editor();
-    if (c.selected case final id?) return _Detail(id, key: ValueKey(id));
-    return SingleChildScrollView(
-      key: const PageStorageKey('feedback-list'),
-      child: DeskPage(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.inset,
-          children: [
-            DeskCollectionToolbar(
-              search: DeskSearchField(
-                field: c.search,
-                label: t('Rechercher une campagne', 'Search campaigns'),
-                onChanged: c.type,
-                submit: (_) => c.apply(),
+    final id = c.selected;
+    return StaffLayers(
+      panel: id == null ? null : _Detail(id, key: ValueKey(id)),
+      onClose: () => c.open(),
+      dialog: c.modal == 'create' && c.manage ? const _Editor() : null,
+      onCancel: () => c.open(),
+      child: SingleChildScrollView(
+        key: const PageStorageKey('feedback-list'),
+        child: DeskPage(
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
+            children: [
+              DeskCollectionToolbar(
+                search: DeskSearchField(
+                  field: c.search,
+                  label: t('Rechercher une campagne', 'Search campaigns'),
+                  onChanged: c.type,
+                  submit: (_) => c.apply(),
+                ),
+                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                reset: (c.status == 'all' ? 0 : 1) > 0
+                    ? () => c.apply(state: 'all')
+                    : null,
+                filter: DeskFilterMenu(
+                  label: t('Filtrer', 'Filter'),
+                  active: c.status == 'all' ? 0 : 1,
+                  children: [
+                    for (final key in feedbackStates)
+                      MenuItemButton(
+                        onPressed: () => c.apply(state: key),
+                        leadingIcon: Icon(key == c.status ? Icons.check : null),
+                        child: Text(l.feedback(key)),
+                      ),
+                  ],
+                ),
+                summary: c.data == null
+                    ? null
+                    : context.labels.resultCount(c.data!.total),
+                primary: c.manage
+                    ? FilledButton.icon(
+                        icon: const Icon(Icons.add),
+                        onPressed: () => c.action('create'),
+                        label: Text(l.feedback('create')),
+                      )
+                    : null,
+                menu: DeskCollectionMenu(
+                  label: t('Actions du tableau', 'Table actions'),
+                  commands: {
+                    t('Actualiser', 'Refresh'): c.refresh,
+                    t('Exporter en CSV', 'Export CSV'): c.exporting
+                        ? null
+                        : c.export,
+                  },
+                ),
               ),
-              resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
-              reset: (c.status == 'all' ? 0 : 1) > 0
-                  ? () => c.apply(state: 'all')
-                  : null,
-              filter: DeskFilterMenu(
-                label: t('Filtrer', 'Filter'),
-                active: c.status == 'all' ? 0 : 1,
-                children: [
-                  for (final key in feedbackStates)
-                    MenuItemButton(
-                      onPressed: () => c.apply(state: key),
-                      leadingIcon: Icon(key == c.status ? Icons.check : null),
-                      child: Text(l.feedback(key)),
-                    ),
-                ],
-              ),
-              summary: c.data == null
-                  ? null
-                  : context.labels.resultCount(c.data!.total),
-              primary: c.manage
-                  ? FilledButton.icon(
-                      icon: const Icon(Icons.add),
-                      onPressed: () => c.action('create'),
-                      label: Text(l.feedback('create')),
-                    )
-                  : null,
-              menu: DeskCollectionMenu(
-                label: t('Actions du tableau', 'Table actions'),
-                commands: {
-                  t('Actualiser', 'Refresh'): c.refresh,
-                  t('Exporter en CSV', 'Export CSV'): c.exporting
-                      ? null
-                      : c.export,
-                },
-              ),
-            ),
-            if (c.issue != null)
-              Text(
-                c.issue == 'export'
-                    ? t('Échec de l’export.', 'Could not export.')
-                    : t('Échec du chargement.', 'Could not load more.'),
-                style: TextStyle(color: context.colors.error),
-              ),
-            result(context, c, (page) {
-              if (page.items.isEmpty) {
-                return Text(
-                  c.filtered
-                      ? t(
-                          'Aucun résultat pour ces critères.',
-                          'No matching campaigns.',
-                        )
-                      : t(
-                          'Aucune campagne pour cette année.',
-                          'No campaigns this year.',
-                        ),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final row in page.items) ...[
-                    const Divider(height: 1),
-                    InkWell(
-                      onTap: () => c.open(id: row['id']),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: Desk.inset,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: Desk.related,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    row['title'],
-                                    style: context.type.titleMedium,
+              if (c.issue != null)
+                Text(
+                  c.issue == 'export'
+                      ? t('Échec de l’export.', 'Could not export.')
+                      : t('Échec du chargement.', 'Could not load more.'),
+                  style: TextStyle(color: context.colors.error),
+                ),
+              result(context, c, (page) {
+                if (page.items.isEmpty) {
+                  return Text(
+                    c.filtered
+                        ? t(
+                            'Aucun résultat pour ces critères.',
+                            'No matching campaigns.',
+                          )
+                        : t(
+                            'Aucune campagne pour cette année.',
+                            'No campaigns this year.',
+                          ),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final row in page.items) ...[
+                      const Divider(height: 1),
+                      InkWell(
+                        onTap: () => c.open(id: row['id']),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Desk.inset,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: Desk.related,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      row['title'],
+                                      style: context.type.titleMedium,
+                                    ),
                                   ),
-                                ),
-                                const Icon(Icons.chevron_right),
-                              ],
-                            ),
-                            DeskGroup([
-                              campaignBadge(context, row['status']),
-                              if (row['templateTitle'] != row['title'])
-                                Text(row['templateTitle']),
-                              Text(l.comments(row)),
-                            ]),
-                            DeskGroup([
-                              Text(
-                                row['classCount'] == 1
-                                    ? t('1 classe', '1 class')
-                                    : t(
-                                        "${row['classCount']} classes",
-                                        "${row['classCount']} classes",
-                                      ),
+                                  const Icon(Icons.chevron_right),
+                                ],
                               ),
-                              if (row['eligibleSlotCount'] != 0)
+                              DeskGroup([
+                                campaignBadge(context, row['status']),
+                                if (row['templateTitle'] != row['title'])
+                                  Text(row['templateTitle']),
+                                Text(l.comments(row)),
+                              ]),
+                              DeskGroup([
                                 Text(
-                                  t(
-                                    '${progress(row)} réponses',
-                                    '${progress(row)} responses',
+                                  row['classCount'] == 1
+                                      ? t('1 classe', '1 class')
+                                      : t(
+                                          "${row['classCount']} classes",
+                                          "${row['classCount']} classes",
+                                        ),
+                                ),
+                                if (row['eligibleSlotCount'] != 0)
+                                  Text(
+                                    t(
+                                      '${progress(row)} réponses',
+                                      '${progress(row)} responses',
+                                    ),
                                   ),
-                                ),
-                              if (row['closesAt'] != null)
-                                Text(
-                                  '${l.feedback("closesAt")} · ${l.timestamp(row["closesAt"])}',
-                                ),
-                            ]),
-                          ],
+                                if (row['closesAt'] != null)
+                                  Text(
+                                    '${l.feedback("closesAt")} · ${l.timestamp(row["closesAt"])}',
+                                  ),
+                              ]),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
+                    if (page.cursor != null)
+                      TextButton(
+                        onPressed: c.more ? null : c.next,
+                        child: Text(t('Charger la suite', 'Load more')),
+                      ),
                   ],
-                  if (page.cursor != null)
-                    TextButton(
-                      onPressed: c.more ? null : c.next,
-                      child: Text(t('Charger la suite', 'Load more')),
-                    ),
-                ],
-              );
-            }),
-          ],
+                );
+              }),
+            ],
+          ),
         ),
       ),
     );

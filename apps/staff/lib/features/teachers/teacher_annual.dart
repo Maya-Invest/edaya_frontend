@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -19,10 +20,8 @@ class TeacherAnnual extends LScopedView<TeacherAnnualController> {
   @override
   Widget buildView(BuildContext context, TeacherAnnualController controller) {
     final c = controller, t = context.t, label = context.labels.teacherField;
-    return result(
-      context,
-      c,
-      (data) => Column(
+    return result(context, c, (data) {
+      Widget view(bool active) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.related,
         children: [
@@ -31,7 +30,9 @@ class TeacherAnnual extends LScopedView<TeacherAnnualController> {
               t('Informations annuelles', 'Annual information'),
               style: context.type.titleMedium,
             ),
-            if (c.canWrite && !c.deleting && !c.editing) ...[
+            if (c.canWrite &&
+                !(active && c.deleting) &&
+                !(active && c.editing)) ...[
               TextButton(
                 onPressed: () => c.profile.openAction('edit-annual-profile'),
                 child: Text(t('Modifier l’année', 'Edit annual details')),
@@ -44,7 +45,7 @@ class TeacherAnnual extends LScopedView<TeacherAnnualController> {
                 ),
             ],
           ]),
-          if (c.editing) ...[
+          if ((active && c.editing)) ...[
             if (data.labels.isNotEmpty) ...[
               Text(label('declaredDisciplines')),
               Wrap(
@@ -94,7 +95,7 @@ class TeacherAnnual extends LScopedView<TeacherAnnualController> {
                 ),
                 style: TextStyle(color: context.colors.error),
               ),
-          ] else if (c.deleting)
+          ] else if ((active && c.deleting))
             Text(
               t(
                 'Retirer les informations de cette année uniquement ?',
@@ -122,7 +123,7 @@ class TeacherAnnual extends LScopedView<TeacherAnnualController> {
                 ].join(' · '),
               ),
           ],
-          if (c.editing || c.deleting) ...[
+          if ((active && c.editing) || (active && c.deleting)) ...[
             if (c.saving) const LinearProgressIndicator(),
             if (c.failure != null)
               Text(
@@ -140,7 +141,7 @@ class TeacherAnnual extends LScopedView<TeacherAnnualController> {
               FilledButton(
                 onPressed: c.saving ? null : c.submit,
                 child: Text(
-                  c.deleting
+                  (active && c.deleting)
                       ? t('Confirmer le retrait', 'Confirm removal')
                       : t('Enregistrer', 'Save'),
                 ),
@@ -148,7 +149,15 @@ class TeacherAnnual extends LScopedView<TeacherAnnualController> {
             ]),
           ],
         ],
-      ),
-    );
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          view(false),
+          if (c.editing || c.deleting)
+            StaffDialog(scroll: true, onDismiss: c.cancel, child: view(true)),
+        ],
+      );
+    });
   }
 }

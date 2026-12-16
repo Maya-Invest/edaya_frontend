@@ -1,0 +1,11 @@
+web:
+  needs: [prepare]
+  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
+  uses: ./.github/workflows/_build_web.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}
+browser:
+  needs: [prepare, web]
+  uses: ./.github/workflows/_test_web_release.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}

@@ -29,6 +29,25 @@ class ProfileController extends ReadController<Json> {
     });
   }
 
+  // The source link may not exist until this authorized record has loaded.
+  // Only restore it if the user has not moved to another control meanwhile.
+  late final _sourceLink = own(FocusNode(debugLabel: 'Linked person'));
+  bool _restored = false;
+  FocusNode? linkFocus(String linkedId) {
+    if (directory.shell.router.returnedPerson != linkedId) return null;
+    if (!_restored) {
+      _restored = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!current || !closeFocus.hasFocus) return;
+        final context = _sourceLink.context;
+        if (context == null || !_sourceLink.canRequestFocus) return;
+        _sourceLink.requestFocus();
+        Scrollable.ensureVisible(context, alignment: .5);
+      });
+    }
+    return _sourceLink;
+  }
+
   bool get hasOrigin => directory.shell.route.from != null;
   void back() {
     final origin = directory.shell.route.from;

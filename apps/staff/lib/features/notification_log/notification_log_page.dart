@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/controllers/paged_records_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -27,20 +28,22 @@ class NotificationLogPage extends LScopedView<NotificationLogController> {
     if (!c.canLoad) {
       return Center(child: Text(t('Accès refusé', 'Access denied')));
     }
-    if (c.selected case final id?) {
-      return DeliveryPageView(id, key: ValueKey(id));
-    }
-    return SingleChildScrollView(
-      controller: c.scroll,
-      key: const PageStorageKey('notification-log'),
-      child: DeskPage(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.group,
-          children: [
-            const _Tools(),
-            result(context, c, (_) => const _Deliveries()),
-          ],
+    final id = c.selected;
+    return StaffLayers(
+      panel: id == null ? null : DeliveryPageView(id, key: ValueKey(id)),
+      onClose: () => c.open(null),
+      child: SingleChildScrollView(
+        controller: c.scroll,
+        key: const PageStorageKey('notification-log'),
+        child: DeskPage(
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.group,
+            children: [
+              const _Tools(),
+              result(context, c, (_) => const _Deliveries()),
+            ],
+          ),
         ),
       ),
     );

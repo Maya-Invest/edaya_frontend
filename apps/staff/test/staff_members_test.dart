@@ -216,7 +216,7 @@ void main() {
           .element(find.byType(DirectoryToolbar))
           .levit
           .find<StaffController>();
-      expect(find.text('Grade 1'), findsOneWidget);
+      expect(foreground(find.text('Grade 1')), findsOneWidget);
       expect(find.text('Comptable'), findsOneWidget);
       c.select(true);
       c.toggleVisible();
@@ -290,11 +290,11 @@ void main() {
       final fixture = StaffFixture()..reject = true;
       await fixture.open(tester, '$path/w/profile?q=Maya');
       final c = tester
-          .element(find.text('Maya Aka'))
+          .element(foreground(find.text('Maya Aka')))
           .levit
           .find<StaffProfileController>();
       expect(find.text('Maths'), findsOneWidget);
-      expect(find.text('Grade 1'), findsOneWidget);
+      expect(foreground(find.text('Grade 1')), findsOneWidget);
       await c.status(false);
       expect(c.data!['isActive'], true);
       expect(c.failure, isNotNull);
@@ -338,7 +338,7 @@ void main() {
         final fixture = StaffFixture(manage: manage, owner: manage);
         await fixture.open(tester, '$path/w/profile?modal=delete', width: 320);
         final c = tester
-            .element(find.text('Maya Aka'))
+            .element(foreground(find.text('Maya Aka')))
             .levit
             .find<StaffProfileController>();
         expect(c.canRemove, false);
@@ -372,7 +372,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Abandonner'));
     await tester.pumpAndSettle();
-    expect(find.text('Maya Aka'), findsOneWidget);
+    expect(foreground(find.text('Maya Aka')), findsOneWidget);
     expect(fixture.commands, isEmpty);
     await fixture.close(tester);
   });

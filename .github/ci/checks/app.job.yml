@@ -1,0 +1,25 @@
+quality:
+  needs: [prepare]
+  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.__app__.verify
+  uses: ./.github/workflows/_check.yml
+  with:
+    task: quality
+    app: __app__
+    plan: ${{ needs.prepare.outputs.plan }}
+unit:
+  needs: [prepare]
+  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.__app__.verify
+  uses: ./.github/workflows/_check.yml
+  with:
+    task: unit
+    app: __app__
+    plan: ${{ needs.prepare.outputs.plan }}
+integration:
+  needs: [prepare]
+  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.__app__.integration
+  uses: ./.github/workflows/_integration.yml
+  with:
+    app: __app__
+    plan: ${{ needs.prepare.outputs.plan }}
+  secrets:
+    BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

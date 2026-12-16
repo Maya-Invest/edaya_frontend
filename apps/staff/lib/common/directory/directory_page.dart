@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -32,31 +33,15 @@ abstract class DirectoryPage<C extends DirectoryController>
     return LBuilder(controller.panel, (panel) {
       final id = panel.id;
       final page = foreground(controller);
-      final hidden = id != null || page != null;
-      return Stack(
-        fit: page == null ? StackFit.loose : StackFit.expand,
-        children: [
-          Offstage(
-            offstage: page != null,
-            child: ExcludeSemantics(
-              excluding: hidden,
-              child: ExcludeFocus(
-                excluding: hidden,
-                child: IgnorePointer(ignoring: hidden, child: list),
-              ),
-            ),
-          ),
-          if (page != null)
-            Positioned.fill(child: page)
-          else if (id != null) ...[
-            ModalBarrier(
-              color: context.colors.scrim.withValues(alpha: .32),
-              onDismiss: controller.closeProfile,
-              barrierSemanticsDismissible: false,
-            ),
-            ProfilePanel(panel.kind, id),
-          ],
-        ],
+      return StaffLayers(
+        panel: id == null ? null : page ?? ProfilePanel(panel.kind, id),
+        onClose: controller.closeProfile,
+        dialog: id == null ? page : null,
+        wide: true,
+        assistant: panel.modal == 'subject-selection',
+        onCancel: () =>
+            controller.shell.router.replaceQuery(controller.query.address()),
+        child: list,
       );
     });
   }

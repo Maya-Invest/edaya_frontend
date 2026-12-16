@@ -1,0 +1,10 @@
+prepare:
+  uses: ./.github/workflows/_shared.yml
+  with:
+    app: __app__
+    release: __release__
+    target: ${{ inputs.target }}
+    source_ref: ${{ inputs.source_ref }}
+    backend_ref: ${{ inputs.backend_ref }}
+  secrets:
+    BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

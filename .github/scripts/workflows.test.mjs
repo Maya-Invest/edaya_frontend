@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
@@ -14,6 +14,40 @@ import { liveDigest, publishAdmin, servingVersion, smoke } from '../../apps/admi
 import { worker } from '../../apps/admin/tool/worker.mjs'
 
 const apps = ['admin', 'guardian', 'teacher']
+test('the grouped sources reproduce all workflows and actions and detect obsolete outputs', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'edaya-entries-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  cpSync(new URL('../ci/', import.meta.url), join(dir, 'ci'), {recursive:true})
+  const output = join(dir, 'workflows')
+  const generate = (...args) => execFileSync(process.execPath, [join(dir, 'ci/entries.mjs'), ...args],
+    {cwd:dir, stdio:'pipe'})
+  generate()
+  generate('--check')
+  const entries = readdirSync(output).filter(name => !name.startsWith('_'))
+  assert.equal(entries.length, 15)
+  for (const app of [...apps, 'staff', 'common']) {
+    for (const event of ['push', 'pr', 'deploy']) assert.ok(entries.includes(app + '-' + event + '.yml'))
+  }
+  for (const folder of ['workflows', 'actions']) {
+    const files = path => readdirSync(path, {recursive:true}).filter(name => name.endsWith('.yml')).sort()
+    const expected = new URL('../' + folder + '/', import.meta.url)
+    const actual = join(dir, folder)
+    assert.deepEqual(files(actual), files(expected))
+    for (const name of files(actual))
+      assert.deepEqual(readFileSync(join(actual, name)), readFileSync(new URL(name, expected)))
+  }
+  const edited = ['workflows/staff-pr.yml', 'workflows/_gate.yml', 'actions/setup/action.yml']
+  for (const file of edited) writeFileSync(join(dir, file), 'local edit')
+  assert.throws(() => generate('--check'), error =>
+    edited.every(file => error.stderr.toString().includes(file)))
+  for (const file of edited) assert.equal(readFileSync(join(dir, file), 'utf8'), 'local edit')
+  generate()
+  generate('--check')
+  const extra = join(output, 'retired-deploy.yml')
+  writeFileSync(extra, 'retired')
+  assert.throws(() => generate('--check'), /retired-deploy.yml/)
+  assert.equal(readFileSync(extra, 'utf8'), 'retired')
+})
 test('only this release attempt can bind a single valid store number', () => {
   const context = {mode:'release', run:'123', attempt:'2', source:'abc', backend:'def', target:'staging'}
   const data = {release:true, runId:'123', attempt:'2', sourceCommit:'abc', backendCommit:'def', environment:'staging'}
@@ -59,8 +93,8 @@ test('selection unions paths and accounts for the trigger and destination', () =
   assert.deepEqual(impact(['apps/guardian/android/app/build.gradle']).tasks, {guardian:['android']})
   assert.deepEqual(impact(['apps/admin/tool/release-check.ts']).tasks, {admin:['web']})
   assert.deepEqual(impact(['tooling/integration_tests/lib/src/config/integration_config.dart']).selected, apps)
-  assert.deepEqual(impact(['.github/workflows/_integration_api.yml']).selected, [])
-  assert.deepEqual(impact(['.github/workflows/_integration_app.yml']).tasks,
+  assert.equal(impact(['.github/workflows/_integration.yml'], {app: 'common'}).api, true)
+  assert.deepEqual(impact(['.github/actions/checks/rust/action.yml']).tasks,
     {admin:['integration'], guardian:['integration'], teacher:['integration']})
   assert.deepEqual(impact(['.github/workflows/_build_android.yml']).tasks,
     {guardian:['android'], teacher:['android']})
@@ -72,10 +106,31 @@ test('selection unions paths and accounts for the trigger and destination', () =
   assert.deepEqual(impact(undefined, {app:'teacher'}).tasks, {teacher:['android','integration','ios','verify']})
   assert.throws(() => impact(undefined, {app:'unknown'}))
   for (const paths of [undefined, [], ['packages/edaya_auth/lib/auth.dart'], ['pubspec.lock'], ['.github/workflows/_shared.yml']]) {
-    assert.deepEqual(impact(paths).selected, apps)
+    assert.deepEqual(impact(paths).selected, [...apps, 'staff'])
     assert.equal(impact(paths).api, true)
     assert.equal(impact(paths).common, true)
   }
+})
+test('entry names, web packages and Staff changes keep their own scope', () => {
+  for (const event of ['push', 'pr', 'deploy']) {
+    const path = '.github/workflows/teacher-' + event + '.yml'
+    assert.deepEqual(impact([path]).selected, ['teacher'])
+    assert.equal(impact([path], {app:'guardian'}).docs, true)
+  }
+  const android = ['.github/ci/native/build_android.workflow.yml', '.github/workflows/_build_android.yml']
+  assert.deepEqual(impact(android, {app:'teacher'}).tasks, {teacher:['android']})
+  assert.equal(impact(android.slice(0,1), {app:'common'}).common, true)
+  const web = ['packages/edaya_web_design/lib/layout.dart', 'external_packages/Syncfusion/grid.dart']
+  assert.deepEqual(impact(web).selected, ['admin', 'staff'])
+  assert.deepEqual(impact(['apps/staff/lib/main.dart']).selected, ['staff'])
+  assert.equal(impact(['apps/admin/lib/main.dart'], {app:'staff'}).docs, true)
+  assert.equal(impact(['apps/staff/docs/setup.md'], {app:'staff'}).docs, true)
+  assert.deepEqual(impact([...web, 'apps/staff/lib/main.dart', 'apps/teacher/test/day.dart'],
+    {app:'teacher'}).tasks, {teacher:['verify']})
+  assert.deepEqual(impact(web, {app:'staff'}).tasks, {staff:['verify', 'web']})
+  assert.deepEqual(impact(undefined, {app:'staff', mode:'branch'}).tasks, {staff:['verify']})
+  assert.throws(() => impact(undefined, {app:'staff', mode:'release'}))
+  assert.throws(() => destinationsFor('staff'))
 })
 test('a missing matching Rust branch falls back to dev and pins its commit', async () => {
   const sha = 'a'.repeat(40)
@@ -101,7 +156,7 @@ test('authorization errors and explicit Rust refs never select a substitute', as
     await assert.rejects(rustRevision('staging', match, 'test-token', request), /ref "staging"/)
   }
 })
-test('manual and automatic releases are confined to their own branch tip', () => {
+test('Deploy and push releases are confined to their own branch tip', () => {
   validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'push')
   validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'workflow_dispatch')
   for (const ref of ['refs/heads/staging','refs/tags/main'])
@@ -252,10 +307,14 @@ test('a Teacher iOS PR needs no Android, web, store or other application work', 
   const skip = {result:'skipped'}
   for (const job of ['reserve','quality','unit','release_checks','integration','android','publish_ios','publish_android'])
     results[job] = skip
-  validate(results,'teacher')
-  assert.throws(() => validate({...results,ios:skip},'teacher'))
-  assert.throws(() => validate({...results,android:{result:'success'}},'teacher'))
+  validate(results,'teacher', 'workflow_dispatch')
+  assert.throws(() => validate(results,'teacher','pull_request'), /PR release job/)
+  for (const job of ['reserve','publish_ios','publish_android','release_checks']) delete results[job]
+  validate(results,'teacher','pull_request')
+  assert.throws(() => validate(results,'teacher','push'))
+  assert.throws(() => validate({...results,ios:skip},'teacher','pull_request'))
+  assert.throws(() => validate({...results,android:{result:'success'}},'teacher','pull_request'))
   plan.apps.teacher.build.ios = false
   results.prepare.outputs.plan = JSON.stringify(plan)
-  assert.throws(() => validate(results,'teacher'),/Invalid build scope/)
+  assert.throws(() => validate(results,'teacher','pull_request'),/Invalid build scope/)
 })

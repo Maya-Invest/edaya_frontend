@@ -4,7 +4,7 @@ on:
     inputs:
       app: {type: string, required: true}
       release: {type: boolean, default: false}
-      target: {type: string, required: true}
+      target: {type: string, default: staging}
       source_ref: {type: string, default: ''}
       backend_ref: {type: string, default: ''}
     secrets:
@@ -13,7 +13,8 @@ on:
       # Release authority comes from the caller event, never a checked-out script.
       release:
         value: >-
-          ${{ inputs.app != 'common' && (github.event_name == 'push' || inputs.release) &&
+          ${{ inputs.app != 'common' && inputs.app != 'staff' &&
+              (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) &&
               (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
               inputs.source_ref == '' && inputs.backend_ref == '' && 'true' || 'false' }}
       ctx:
@@ -34,7 +35,7 @@ jobs:
       mode: >-
         ${{ (inputs.release || (github.event_name == 'push' &&
             (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'))) &&
-            (inputs.app == 'common' && 'pr' || 'release') ||
+            ((inputs.app == 'common' || inputs.app == 'staff') && 'pr' || 'release') ||
             (github.event_name == 'push' && 'branch' || 'pr') }}
       target: >-
         ${{ github.event_name == 'workflow_dispatch' && !inputs.release && inputs.target ||
@@ -53,6 +54,7 @@ jobs:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   fingerprint:
     needs: [gate, prepare]
+    if: inputs.app != 'staff'
     uses: ./.github/workflows/_fingerprint.yml
     with:
       ctx: ${{ needs.gate.outputs.ctx }}

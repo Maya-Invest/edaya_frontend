@@ -14,11 +14,27 @@ YamlMap workflow(String name) =>
         )
         as YamlMap;
 
+const events = {
+  'push': 'push',
+  'pr': 'pull_request',
+  'deploy': 'workflow_dispatch',
+};
+final scopes = [...destinations.keys, 'staff', 'common'];
+
+YamlList rustSteps() =>
+    (loadYaml(
+              File(
+                p.join(root, '.github/actions/checks/rust/action.yml'),
+              ).readAsStringSync(),
+            )
+            as YamlMap)['runs']['steps']
+        as YamlList;
+
 void main() {
   test('app paths select the right entries before any job starts', () {
     // These workflows use only *, ** and ordered exclusions.
     bool matches(String entry, String file) {
-      final paths = workflow(entry)['on']['push']['paths'] as YamlList;
+      final paths = workflow('$entry-push')['on']['push']['paths'] as YamlList;
       var included = false;
       for (final glob in paths.cast<String>()) {
         final exclude = glob.startsWith('!');
@@ -30,20 +46,31 @@ void main() {
         if (RegExp(
           '^$pattern'
           r'$',
-        ).hasMatch(file))
+        ).hasMatch(file)) {
           included = !exclude;
+        }
       }
       return included;
     }
 
-    final entries = [...destinations.keys, 'common'];
+    final entries = scopes;
     for (final example in {
       'apps/admin/tool/release-check.ts': ['admin'],
       'external_packages/Syncfusion/version/Flutter/Packages/flutter_charts/lib/charts.dart':
-          ['admin'],
+          ['admin', 'staff'],
+      'apps/staff/lib/main.dart': ['staff'],
+      'apps/staff/tracker/auth.md': <String>[],
+      'packages/edaya_web_design/lib/button.dart': ['admin', 'staff', 'common'],
+      '.github/ci/publish/stores.job.yml': ['common'],
+      '.github/actions/checks/staff/action.yml': ['staff', 'common'],
+      '.github/actions/checks/rust/action.yml': [
+        ...destinations.keys,
+        'common',
+      ],
       'apps/guardian/lib/main.dart': ['guardian'],
       'apps/teacher/ios/Runner/App.swift': ['teacher'],
-      '.github/workflows/guardian.yml': ['guardian'],
+      for (final event in events.keys)
+        '.github/workflows/guardian-$event.yml': ['guardian'],
       'apps/teacher/README.md': <String>[],
       'docs/setup.md': <String>[],
       'pubspec.lock': entries,
@@ -64,11 +91,19 @@ void main() {
   test(
     'Admin uses the shared Flutter job with only the pinned Rust fixture',
     () {
-      final job = workflow('admin')['jobs']['integration'];
-      expect(job['uses'], './.github/workflows/_integration_app.yml');
+      final job = workflow('admin-pr')['jobs']['integration'];
+      expect(job['uses'], './.github/workflows/_integration.yml');
       expect(job['with']['app'], 'admin');
-      final runner = workflow('_integration_app');
-      final steps = runner['jobs']['integration']['steps'] as YamlList;
+      final runner = workflow('_integration');
+      final fixture = (runner['jobs']['integration']['steps'] as YamlList)
+          .singleWhere(
+            (step) => step['uses'] == './.github/actions/checks/rust',
+          );
+      expect(
+        fixture['with']['backend-token'],
+        r'${{ secrets.BACKEND_CHECKOUT_TOKEN }}',
+      );
+      final steps = rustSteps();
       final source = steps.singleWhere(
         (s) => s['with']?['repository'] != null,
       )['with'];
@@ -79,9 +114,7 @@ void main() {
   );
 
   test('Guardian installs the Rust PDF renderer before running the suite', () {
-    final steps =
-        workflow('_integration_app')['jobs']['integration']['steps']
-            as YamlList;
+    final steps = rustSteps();
     final install = steps.singleWhere(
       (step) =>
           step['run'] ==
@@ -286,98 +319,194 @@ void main() {
     );
   });
   test(
-    'automatic triggers enter independent graphs and filter before scheduling',
+    'one flat entry per scope and trigger with matching automatic paths',
     () {
       final entries = <String>[];
       for (final file in files(p.join(root, '.github/workflows'))) {
         final name = p.basenameWithoutExtension(file.path);
-        final entry = workflow(name);
-        final triggers = entry['on'] as YamlMap;
+        expect(p.basename(p.dirname(file.path)), 'workflows');
         if (name.startsWith('_')) {
-          expect(triggers.keys, ['workflow_call'], reason: name);
-          continue;
+          expect(workflow(name)['on'].keys, ['workflow_call'], reason: name);
+        } else {
+          entries.add(name);
         }
-        entries.add(name);
+      }
+      expect(
+        entries,
+        unorderedEquals([
+          for (final scope in scopes)
+            for (final event in events.keys) '$scope-$event',
+        ]),
+      );
+      for (final scope in scopes) {
+        final push = workflow('$scope-push')['on']['push'];
+        final pr = workflow('$scope-pr')['on']['pull_request'];
+        expect(push['branches'], ['**']);
+        expect(pr['branches'], ['main', 'staging']);
+        expect(push['paths'], pr['paths']);
+        if (scope != 'common') {
+          expect(push['paths'], contains('apps/$scope/**'));
+        }
+      }
+      expect(workflow('_reserve_store_build')['concurrency']['queue'], 'max');
+      expect(workflow('_shared')['jobs']['rust']['if'], contains('.rust'));
+      expect(
+        workflow('_shared')['jobs']['fingerprint']['if'],
+        contains("!= 'staff'"),
+      );
+      final release = workflow(
+        '_shared',
+      )['on']['workflow_call']['outputs']['release']['value'];
+      expect(release, contains("inputs.app != 'staff'"));
+      expect(release, contains("inputs.app != 'common'"));
+      expect(
+        release,
+        contains("inputs.source_ref == '' && inputs.backend_ref == ''"),
+      );
+    },
+  );
+
+  for (final scope in scopes) {
+    for (final event in events.entries) {
+      final name = '$scope-${event.key}';
+      final releaseCapable =
+          destinations.containsKey(scope) && event.key != 'pr';
+      test('$name schedules only the intended jobs and permissions', () {
+        final entry = workflow(name);
+        expect(entry['on'].keys, [event.value]);
+        final label = {
+          'push': 'Push',
+          'pr': 'PR',
+          'deploy': 'Deploy',
+        }[event.key];
         expect(
-          triggers.keys,
-          unorderedEquals(['push', 'pull_request', 'workflow_dispatch']),
+          entry['name'],
+          '${scope[0].toUpperCase()}${scope.substring(1)} / $label',
         );
-        expect(triggers['push']['paths'], triggers['pull_request']['paths']);
-        expect(triggers['pull_request']['branches'], ['main', 'staging']);
         expect(entry['permissions']['contents'], 'read');
         expect(entry['concurrency']['group'], contains('github.workflow'));
         final jobs = entry['jobs'] as YamlMap;
-        expect(jobs['prepare']['with']['app'], name);
+        expect(jobs['prepare']['with']['app'], scope);
         expect(jobs['prepare']['uses'], './.github/workflows/_shared.yml');
-        if (name == 'common') {
+        if (event.key == 'deploy') {
+          final inputs = entry['on']['workflow_dispatch']['inputs'];
+          expect(
+            inputs.keys,
+            unorderedEquals([
+              'target',
+              'source_ref',
+              'backend_ref',
+              if (releaseCapable) 'release',
+            ]),
+          );
+          expect(inputs['target']['default'], 'staging');
+          if (releaseCapable) {
+            expect(inputs['release']['default'], false);
+            expect(
+              jobs['prepare']['with']['release'],
+              r'${{ inputs.release }}',
+            );
+          }
+        }
+        if (!releaseCapable) {
+          for (final job in jobs.values) {
+            expect(job['permissions'], isNull);
+            expect(
+              job['secrets']?.keys ?? [],
+              everyElement('BACKEND_CHECKOUT_TOKEN'),
+            );
+          }
+          expect(entry['permissions'].values, everyElement('read'));
+        }
+        if (scope == 'common') {
           expect(
             jobs.keys,
             unorderedEquals(['prepare', 'checks', 'qualification']),
           );
-          continue;
+          return;
         }
-        expect(triggers['push']['paths'], contains('apps/$name/**'));
-        for (final other in destinations.keys.where((x) => x != name)) {
-          expect(file.readAsStringSync(), isNot(contains(other)), reason: name);
+        if (scope == 'staff') {
+          expect(jobs.keys, unorderedEquals(['prepare', 'validate']));
+          expect(jobs['validate']['needs'], ['prepare']);
+          final steps = jobs['validate']['steps'] as YamlList;
+          expect(steps.last['uses'], './.github/actions/checks/staff');
+          expect(steps.last['with']['web'], contains('tasks.staff'));
+          return;
         }
-        expect(
-          triggers['workflow_dispatch']['inputs']['release']['default'],
-          false,
-        );
+
         expect(
           jobs['report']['needs'],
           unorderedEquals(jobs.keys.where((k) => k != 'report')),
         );
-        expect(jobs['report']['with']['app'], name);
+        expect(jobs['report']['with']['app'], scope);
+        expect(jobs['report']['if'], 'always()');
         expect(
           jobs['qualification']['needs'],
-          containsAll(['integration', 'quality', 'unit', 'release_checks']),
+          unorderedEquals(
+            jobs.keys.where(
+              (k) =>
+                  !['qualification', 'report'].contains(k) &&
+                  !k.startsWith('publish_'),
+            ),
+          ),
         );
         for (final job in ['integration', 'quality', 'unit', 'qualification']) {
-          expect(jobs[job]['with']['app'], name);
-          expect(jobs[job]['if'], contains('.apps.$name.'));
+          expect(jobs[job]['with']['app'], scope);
+          expect(jobs[job]['if'], contains('.apps.$scope.'));
         }
+        for (final job in ['quality', 'unit']) {
+          expect(jobs[job]['uses'], './.github/workflows/_check.yml');
+          expect(jobs[job]['with']['task'], job);
+        }
+        expect(jobs.containsKey('release_checks'), releaseCapable);
+        expect(jobs.containsKey('reserve'), releaseCapable && scope != 'admin');
+        expect(jobs.containsKey('browser'), scope == 'admin');
         for (final platform in ['web', 'ios', 'android']) {
-          final supported = destinations[name]!.contains(platform);
+          final supported = destinations[scope]!.contains(platform);
           expect(jobs.containsKey(platform), supported);
-          expect(jobs.containsKey('publish_$platform'), supported);
+          expect(
+            jobs.containsKey('publish_$platform'),
+            supported && releaseCapable,
+          );
           if (!supported) continue;
           final build = jobs[platform];
           expect(build['uses'], './.github/workflows/_build_$platform.yml');
           expect(build['if'], contains('.build.$platform'));
-          expect(jobs['qualification']['needs'], contains(platform));
+          if (platform != 'web') expect(build['with']['app'], scope);
+          if (!releaseCapable) {
+            expect(build['secrets'], isNull);
+            expect(build['with']['release_mode'], isNull);
+            continue;
+          }
           final publish = jobs['publish_$platform'];
           expect(publish['needs'], contains('qualification'));
           expect(publish['if'], contains("outputs.release == 'true'"));
           expect(publish['permissions']['deployments'], 'write');
           if (platform != 'web') {
-            expect(build['with']['app'], name);
-            expect(publish['with']['app'], name);
+            expect(publish['with']['app'], scope);
+            expect(jobs['reserve']['permissions']['contents'], 'write');
             expect(
               build['secrets']['${platform.toUpperCase()}_SIGNING_BUNDLE'],
               contains("outputs.release == 'true'"),
             );
           }
         }
-        expect(jobs.containsKey('reserve'), name != 'admin');
-        expect(jobs.containsKey('browser'), name == 'admin');
-      }
-      expect(entries, unorderedEquals(['common', ...destinations.keys]));
-      expect(workflow('_reserve_store_build')['concurrency']['queue'], 'max');
-      expect(workflow('_shared')['jobs']['rust']['if'], contains('.rust'));
-    },
-  );
+      });
+    }
+  }
   test('only Admin web publication receives Cloudflare credentials', () {
     const token = 'CLOUDFLARE_API_TOKEN';
     const reference = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
-    for (final app in destinations.keys) {
-      final jobs = workflow(app)['jobs'] as YamlMap;
-      for (final name in jobs.keys) {
-        final secrets = jobs[name]['secrets'];
-        if (app == 'admin' && name == 'publish_web') {
-          expect(secrets, {token: reference});
-        } else {
-          expect(secrets?[token], isNull, reason: name.toString());
+    for (final app in scopes) {
+      for (final event in events.keys) {
+        final jobs = workflow('$app-$event')['jobs'] as YamlMap;
+        for (final name in jobs.keys) {
+          final secrets = jobs[name]['secrets'];
+          if (app == 'admin' && name == 'publish_web') {
+            expect(secrets, {token: reference});
+          } else {
+            expect(secrets?[token], isNull, reason: name.toString());
+          }
         }
       }
     }

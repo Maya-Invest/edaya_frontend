@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:convert';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/attendance/register_controller.dart';
@@ -55,14 +56,20 @@ void main() {
       (t) async {
         final f = SessionFixture();
         await f.open(t, '$path/lesson/attendance?$week', width: 360);
-        var c = t.element(find.text('Aline')).levit.find<RegisterController>();
+        var c = t
+            .element(foreground(find.text('Aline')))
+            .levit
+            .find<RegisterController>();
         if (single) {
           c.edit('one');
         } else {
           c.openBulk();
         }
         await t.pumpAndSettle();
-        c = t.element(find.text('Aline')).levit.find<RegisterController>();
+        c = t
+            .element(foreground(find.text('Aline')))
+            .levit
+            .find<RegisterController>();
         expect(c.single, single);
         expect(c.bulk, !single);
         c.mark('one', 'absent');

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -38,85 +39,93 @@ class TeacherDocuments extends LScopedView<TeacherDocumentsController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          if (c.generating || c.voiding) ...[
-            if (c.generating) ...[
-              Text(
-                t('Générer un document', 'Generate document'),
-                style: context.type.titleMedium,
-              ),
-              Text(
-                c.hasTemplate
-                    ? title
-                    : t('Modèle indisponible.', 'Template unavailable.'),
-              ),
-              if (c.planning)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: c.busy ? null : c.plan,
-                    child: Text(
-                      t(
-                        'Planifier l’emploi du temps',
-                        'Open timetable planning',
+          if (c.generating || c.voiding)
+            StaffDialog(
+              scroll: true,
+              onDismiss: c.cancel,
+              child: DeskPanel(
+                children: [
+                  if (c.generating) ...[
+                    Text(
+                      t('Générer un document', 'Generate document'),
+                      style: context.type.titleMedium,
+                    ),
+                    Text(
+                      c.hasTemplate
+                          ? title
+                          : t('Modèle indisponible.', 'Template unavailable.'),
+                    ),
+                    if (c.planning)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: c.busy ? null : c.plan,
+                          child: Text(
+                            t(
+                              'Planifier l’emploi du temps',
+                              'Open timetable planning',
+                            ),
+                          ),
+                        ),
+                      ),
+                  ] else ...[
+                    Text(
+                      t('Annuler ce document ?', 'Void this document?'),
+                      style: context.type.titleMedium,
+                    ),
+                    Text(
+                      '${c.title(c.target!['templateKey'], language)} · ${c.target!['number'] ?? c.target!['id']}',
+                    ),
+                    TextField(
+                      controller: c.reason,
+                      readOnly: c.busy,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: t('Motif', 'Reason'),
+                        errorText: c.invalid
+                            ? t('Indiquez un motif.', 'Enter a reason.')
+                            : null,
                       ),
                     ),
+                  ],
+                  Text(
+                    t(
+                      'Les fichiers déjà téléchargés ne peuvent pas être rappelés.',
+                      'Files already downloaded cannot be recalled.',
+                    ),
                   ),
-                ),
-            ] else ...[
-              Text(
-                t('Annuler ce document ?', 'Void this document?'),
-                style: context.type.titleMedium,
-              ),
-              Text(
-                '${c.title(c.target!['templateKey'], language)} · ${c.target!['number'] ?? c.target!['id']}',
-              ),
-              TextField(
-                controller: c.reason,
-                readOnly: c.busy,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: t('Motif', 'Reason'),
-                  errorText: c.invalid
-                      ? t('Indiquez un motif.', 'Enter a reason.')
-                      : null,
-                ),
-              ),
-            ],
-            Text(
-              t(
-                'Les fichiers déjà téléchargés ne peuvent pas être rappelés.',
-                'Files already downloaded cannot be recalled.',
+                  if (c.failure != null)
+                    Text(
+                      c.noTimetable
+                          ? t(
+                              'Générez un emploi du temps avec au moins un cours attribué à cet enseignant.',
+                              'Generate a timetable with at least one lesson assigned to this teacher.',
+                            )
+                          : t(
+                              'Demande impossible. Vérifiez les données et réessayez.',
+                              'Request failed. Check the details and try again.',
+                            ),
+                      style: TextStyle(color: context.colors.error),
+                    ),
+                  DeskGroup([
+                    TextButton(
+                      onPressed: c.busy ? null : c.cancel,
+                      child: Text(t('Annuler', 'Cancel')),
+                    ),
+                    if (c.voiding || c.hasTemplate)
+                      FilledButton(
+                        onPressed: c.busy ? null : () => c.submit(language),
+                        child: Text(
+                          c.voiding
+                              ? t('Confirmer l’annulation', 'Confirm void')
+                              : t('Générer le PDF', 'Generate PDF'),
+                        ),
+                      ),
+                  ]),
+                ],
               ),
             ),
-            if (c.failure != null)
-              Text(
-                c.noTimetable
-                    ? t(
-                        'Générez un emploi du temps avec au moins un cours attribué à cet enseignant.',
-                        'Generate a timetable with at least one lesson assigned to this teacher.',
-                      )
-                    : t(
-                        'Demande impossible. Vérifiez les données et réessayez.',
-                        'Request failed. Check the details and try again.',
-                      ),
-                style: TextStyle(color: context.colors.error),
-              ),
-            DeskGroup([
-              TextButton(
-                onPressed: c.busy ? null : c.cancel,
-                child: Text(t('Annuler', 'Cancel')),
-              ),
-              if (c.voiding || c.hasTemplate)
-                FilledButton(
-                  onPressed: c.busy ? null : () => c.submit(language),
-                  child: Text(
-                    c.voiding
-                        ? t('Confirmer l’annulation', 'Confirm void')
-                        : t('Générer le PDF', 'Generate PDF'),
-                  ),
-                ),
-            ]),
-          ] else ...[
+          ...[
             DeskCollectionToolbar(
               summary: context.labels.resultCount(data.history.length),
               primary: c.hasTemplate

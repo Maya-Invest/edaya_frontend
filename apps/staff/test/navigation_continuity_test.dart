@@ -302,7 +302,7 @@ void main() {
   );
 
   testWidgets(
-    'student tabs preserve Close, portrait and the hidden directory',
+    'student tabs preserve Close, portrait and the mounted directory',
     (t) async {
       _wide(t);
       final f = StudentProfileFixture();

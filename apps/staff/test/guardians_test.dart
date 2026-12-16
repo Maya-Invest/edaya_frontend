@@ -200,7 +200,7 @@ void main() {
           .element(find.text('ID-92'))
           .levit
           .find<GuardianProfileController>();
-      expect(find.text('Awa Bamba'), findsOneWidget);
+      expect(foreground(find.text('Awa Bamba')), findsOneWidget);
       expect(find.text('guardian@example.test'), findsOneWidget);
       expect(featureFields, findsNothing);
       for (final modal in ['create', 'guardian-relationship', 'delete']) {
@@ -263,7 +263,7 @@ void main() {
           '$path/g?modal=guardian-relationship&modalTarget=g:${linked ? 's' : 'new'}',
         );
         final c = tester
-            .element(find.text('Awa Bamba'))
+            .element(foreground(find.text('Awa Bamba')))
             .levit
             .find<GuardianRelationshipController>();
         if (!linked) await c.choose('s');

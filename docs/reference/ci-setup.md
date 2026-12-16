@@ -1,8 +1,24 @@
 # Flutter CI and releases
 
-[Admin](../../.github/workflows/admin.yml), [Guardian](../../.github/workflows/guardian.yml) and [Teacher](../../.github/workflows/teacher.yml) each listen for pushes, pull requests and manual dispatch. GitHub applies each workflow's path filters before creating a run. A change under `apps/teacher/` starts Teacher alone. A change to both native apps starts two separate runs. Admin contains web jobs only. Native workflows have no web build, browser check or Cloudflare deployment.
+Each app and Common have separate Push, PR and Deploy workflows. GitHub applies the path filters before scheduling runners. A change under `apps/teacher/` starts Teacher alone. A change to both native apps starts two independent runs for that event.
 
-Each run pins its own Rust commit, prepares its own client and restores artifacts from that run and attempt. The existing shared analysis, unit and API jobs run in [Common](../../.github/workflows/common.yml) for shared inputs. A publishing app also runs the required shared checks locally within its own release so its evidence matches its source, backend and attempt. Shared changes can therefore repeat preparation across runs.
+| Scope | Push | Pull request | Deploy | Publication |
+| --- | --- | --- | --- | --- |
+| Common | [Push](../../.github/workflows/common-push.yml) | [PR](../../.github/workflows/common-pr.yml) | [Deploy](../../.github/workflows/common-deploy.yml) | Shared checks only |
+| Staff | [Push](../../.github/workflows/staff-push.yml) | [PR](../../.github/workflows/staff-pr.yml) | [Deploy](../../.github/workflows/staff-deploy.yml) | Web validation only |
+| Guardian | [Push](../../.github/workflows/guardian-push.yml) | [PR](../../.github/workflows/guardian-pr.yml) | [Deploy](../../.github/workflows/guardian-deploy.yml) | Android and iOS |
+| Teacher | [Push](../../.github/workflows/teacher-push.yml) | [PR](../../.github/workflows/teacher-pr.yml) | [Deploy](../../.github/workflows/teacher-deploy.yml) | Android and iOS |
+| Admin | [Push](../../.github/workflows/admin-push.yml) | [PR](../../.github/workflows/admin-pr.yml) | [Deploy](../../.github/workflows/admin-deploy.yml) | Admin Worker |
+
+Each run pins its Rust commit and restores its own generated client and lockfile. A publishing app repeats the shared checks within its own release so the evidence matches its source, backend and attempt. PR entries omit store reservations, signing secrets, write permissions and publishers.
+
+## Editing CI
+
+Edit the [grouped CI sources](../../.github/ci/README.md) and run `node .github/ci/entries.mjs` from the repository root. Commit the regenerated workflows and actions alongside their sources. Run `node .github/ci/entries.mjs --check` to verify them without writing. GitHub loads [workflows from the top level](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) of `.github/workflows/` and [composite actions](https://docs.github.com/en/actions/tutorials/create-actions/create-a-composite-action) from individual action directories.
+
+For external dispatch callers, use `<scope>-deploy.yml` with the existing `workflow_dispatch` inputs. For example, `gh workflow run guardian-deploy.yml --ref staging` requests validation. Publication requires enabling `release` on an eligible branch.
+
+## Trigger behavior
 
 | Trigger | Work in each matching app |
 | --- | --- |
@@ -10,18 +26,21 @@ Each run pins its own Rust commit, prepares its own client and restores artifact
 | PR into staging or main | Affected checks, integrations and unsigned builds |
 | Push to staging | Qualify changed deliveries for the staging Worker, Google Play internal or TestFlight |
 | Push to main | Qualify changed deliveries for the production Worker, Play production review or App Review |
-| Manual dispatch | Validate the selected app, including all its supported builds. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
+| Deploy (workflow_dispatch) | Validate the selected app, including all its supported builds. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
 
-For a release retry, choose the affected app in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. A manual run defaults to validation. Common cannot publish.
+For a release retry, choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Deploy defaults to validation. Common and Staff cannot publish. Staff runs analysis and tests on every matching run and adds its offline browser check on PRs, Deploy runs and pushes to staging or main. The target input selects the pinned client. The Staff browser test intercepts production API calls locally.
 
 The old aggregate PR report is retired. Avoid making every app report a mandatory check on every PR. GitHub can leave a [path-filtered required check pending](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
 ## Change selection
 
-Pushes compare the previous tip with the new one. PRs compare the base SHA with the tested merge commit. The [gate](../../.github/scripts/gate.mjs) examines both sides of renames and limits the result to the current entry. Missing history expands validation within that app only. Documentation-only changes skip app workflows. Each app report verifies that the jobs selected by the plan actually succeeded.
+Pushes compare the previous tip with the new one. PRs compare the base SHA with the tested merge commit. The [gate](../../.github/scripts/gate.mjs) examines both sides of renames and limits the result to the current entry. Missing history expands validation within that app only. Documentation-only changes skip app workflows. Each publishing app’s report verifies that the jobs selected by the plan actually succeeded.
 
 | PR change | Work |
 | --- | --- |
+| Staff Dart code | Staff analysis, tests, Flutter web release build and intercepted login check |
+| Web design package | Admin, Staff and Common |
+| Vendored Syncfusion runtime | Admin and Staff |
 | Admin Dart code | Admin analysis, unit tests, Flutter integration, web build and offline browser check |
 | Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
 | App Android or iOS directory | Only that app's matching platform build |
@@ -34,11 +53,11 @@ Release planning reads only the current app's receipts. It retries missing or st
 
 ## Execution and recovery
 
-The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the matching Rust branch and fall back to dev. Manual validation uses the target branch unless a revision is specified.
+The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the matching Rust branch and fall back to dev. Deploy validation uses the target branch unless a revision is specified.
 
 Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. Grant **Contents: Read-only** on `Maya-Invest/edaya_backend_rust` for the gate, preparation and all integration jobs. If the gate reports HTTP 404 for an existing Rust ref such as `dev`, check that the token includes the Rust repository. A token scoped to selected repositories may predate it. After updating access, rerun all jobs on the affected branch tip.
 
-Flutter preparation generates and freezes one client and lockfile. When any integration is selected, the run packages one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The browser release smoke test uses the Playwright version locked in `apps/admin`.
+Flutter preparation generates and freezes one client and lockfile. When any integration is selected, the run packages one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The same [Rust action](../../.github/ci/checks/checks.rust.action.yml) runs the API, Guardian and Teacher suites. The browser release smoke test uses the Playwright version locked in `apps/admin`.
 
 Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Each app has a separate check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
@@ -184,7 +203,7 @@ Five successful legacy staging runs (`49117713517`, `48642780306`, `44455101496`
 
 Production resolves backend `main`; staging resolves backend `staging`. Resolve once and detach at that SHA. A moving branch cannot change an existing checkout or generated client. The selected branch identifies the source tested, not necessarily the currently deployed backend.
 
-Local preparation defaults to staging. `--ref <branch-or-commit>` is an explicit local override. `--backend-root <clean-checkout>` accepts an already resolved checkout. Release CI selects the destination branch. Branch checks and PRs match the feature branch, with a fallback to dev. Manual validation accepts an explicit override. Integrations verify the backend checkout still equals the prepared client's commit and has no tracked edits before starting services.
+Local preparation defaults to staging. `--ref <branch-or-commit>` is an explicit local override. `--backend-root <clean-checkout>` accepts an already resolved checkout. Release CI selects the destination branch. Branch checks and PRs match the feature branch, with a fallback to dev. Deploy validation accepts an explicit override. Integrations verify the backend checkout still equals the prepared client's commit and has no tracked edits before starting services.
 
 ## Mobile commands
 

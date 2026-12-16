@@ -1,0 +1,31 @@
+name: Shared checks
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quality:
+    uses: ./.github/workflows/_check.yml
+    with:
+      app: common
+      task: quality
+      plan: ${{ inputs.plan }}
+  unit:
+    uses: ./.github/workflows/_check.yml
+    with:
+      app: common
+      task: unit
+      plan: ${{ inputs.plan }}
+  api:
+    if: fromJSON(inputs.plan).api
+    uses: ./.github/workflows/_integration.yml
+    with:
+      app: common
+      plan: ${{ inputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

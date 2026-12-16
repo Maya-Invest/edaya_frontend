@@ -109,6 +109,8 @@ class PermissionProfilesController extends ReadController<PermissionCatalog>
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!current || uri != address || data == null || accountOpen) return;
           if (id != null && selected == null) {
+            // A successful delete has already started the return to the list.
+            if (notice == ProfileNotice.deleted) return;
             _notice.value = ProfileNotice.missing;
             back();
             return;

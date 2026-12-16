@@ -1,3 +1,7 @@
+import 'staff_navigation.dart';
+import '../services/stub.dart'
+    if (dart.library.js_interop) '../services/browser.dart'
+    as browser;
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:edaya_staff/features/demo_login/demo_login_controller.dart';
@@ -59,6 +63,47 @@ class StaffRouter extends LevitController {
   late final location = _location.asReadable;
   final _exitChecks = <Future<bool> Function(Uri)>[];
   bool _checking = false;
+  final _surfaces =
+      <({bool Function(Uri) leaving, Future<void> Function() exit})>[];
+
+  VoidCallback onLeaveSurface(
+    bool Function(Uri) leaving,
+    Future<void> Function() exit,
+  ) {
+    final registration = (leaving: leaving, exit: exit);
+    _surfaces.add(registration);
+    return () => _surfaces.remove(registration);
+  }
+
+  ({Workspace work, Uri source, Uri target})? _approvedReturn;
+  FutureOr<OnEnterResult> _leave(Uri next) {
+    final approved = _approvedReturn;
+    _approvedReturn = null;
+    if (approved != null &&
+        approved.work == session.work &&
+        approved.source == address &&
+        sameAddress(approved.target, next)) {
+      return const Allow();
+    }
+    return _checkExit(next);
+  }
+
+  // Resolve aliases before deciding which surfaces actually leave. Two bare
+  // record links can point to the same tab without remounting its panel.
+  FutureOr<String?> _transition(Uri next) {
+    final work = session.work;
+    if (isClosed ||
+        _surfaces.isEmpty ||
+        work == null ||
+        session.admission.value != Admission.ready ||
+        sameAddress(address, next) ||
+        !_valid((uri: next, origin: null), work)) {
+      return null;
+    }
+    final closing = _surfaces.where((s) => s.leaving(next)).toList();
+    if (closing.isEmpty) return null;
+    return Future.wait(closing.map((s) => s.exit())).then<String?>((_) => null);
+  }
 
   /// Editors own the returned disposer. Innermost scopes decide first.
   VoidCallback guardExit(Future<bool> Function(Uri next) check) {
@@ -89,6 +134,10 @@ class StaffRouter extends LevitController {
   void onInit() {
     super.onInit();
     final refresh = lxValueListenable(session.admission);
+    LxWorker.onChangeDistinct(session.admission, (_) {
+      _returnedFrom = null;
+      _calls.removeWhere((_, call) => call.work != session.work);
+    });
     router = own(
       GoRouter(
         initialLocation: initial,
@@ -99,7 +148,7 @@ class StaffRouter extends LevitController {
               session.admission.value == Admission.loading) {
             return const Allow();
           }
-          return _checkExit(next.uri);
+          return _leave(next.uri);
         },
         redirect: (_, state) {
           final uri = state.uri;
@@ -304,7 +353,7 @@ class StaffRouter extends LevitController {
               ['students', 'teachers'].contains(uri.pathSegments[1])) {
             return uri.replace(path: '${uri.path}/profile').toString();
           }
-          return null;
+          return _transition(uri);
         },
         routes: [
           GoRoute(
@@ -321,7 +370,19 @@ class StaffRouter extends LevitController {
     void sync() {
       final match = delegate.currentConfiguration;
       if (isClosed || match.isEmpty) return;
-      final origin = match.extra;
+      _approvedReturn = null;
+      final caller = related;
+      final source = address;
+      if (match.uri != source) {
+        _returnedFrom = caller != null && sameAddress(match.uri, caller)
+            ? source
+            : null;
+      }
+      final extra = match.extra;
+      _linkKey = extra is Map && extra['caller'] is int
+          ? extra['caller'] as int
+          : null;
+      final origin = extra is Map ? extra['origin'] : extra;
       _location.value = (
         uri: match.uri,
         origin: origin is String ? origin : null,
@@ -378,23 +439,180 @@ class StaffRouter extends LevitController {
     }
   }
 
-  void replace(String path) {
-    final context = router.routerDelegate.navigatorKey.currentContext;
-    if (context == null) {
-      router.go(path);
+  // Browser state carries an opaque handle. The original route and any
+  // earlier callers live only in this instance and under the same grants.
+  final _calls = <int, ({Workspace work, Location source, int? previous})>{};
+  int _serial = 0;
+  int? _linkKey;
+  Uri? _returnedFrom;
+  String? get returnedPerson {
+    final uri = _returnedFrom;
+    if (uri == null) return null;
+    final kind = Destination.resolve(uri);
+    if (kind != Destination.students && kind != Destination.guardians) {
+      return null;
+    }
+    return uri.pathSegments.elementAtOrNull(
+      uri.pathSegments.first == 'classes' ? 3 : 2,
+    );
+  }
+
+  bool _valid(Location source, Workspace work) {
+    final uri = source.uri;
+    if (uri.hasScheme || uri.hasAuthority || uri.hasFragment) return false;
+    final route = WorkspaceNavigation.resolve(uri);
+    if (route == null) return false;
+    if (!route.isWorkspace) return const {'R124', 'R131'}.contains(route.id);
+    return route.allows(work.can) && !StaffRoute(source, work).denied;
+  }
+
+  Uri? get related {
+    final here = location.value;
+    final call = _calls[_linkKey];
+    if (call == null ||
+        session.work != call.work ||
+        !_valid(here, call.work) ||
+        !_valid(call.source, call.work)) {
+      return null;
+    }
+    return call.source.uri;
+  }
+
+  Object? _extra(Uri next, Uri? from) {
+    final source = location.value;
+    final currentRoute = WorkspaceNavigation.resolve(source.uri);
+    final target = WorkspaceNavigation.resolve(next);
+    final call = _calls[_linkKey];
+    final returning = call != null && related == next;
+    final same =
+        currentRoute != null &&
+        target != null &&
+        (currentRoute.id == target.id ||
+            currentRoute.link != null && currentRoute.link == target.link);
+    final key = returning
+        ? call.previous
+        : same && related != null
+        ? _linkKey
+        : null;
+    final origin = from?.toString() ?? (returning ? call.source.origin : null);
+    return key == null ? origin : {'caller': key, 'origin': origin};
+  }
+
+  void openRelated(Uri next, {Uri? from}) {
+    final work = session.work;
+    if (work == null || !_valid(location.value, work)) {
+      return open(next, from: from);
+    }
+    if (related == next) return backToCaller();
+    final key = ++_serial;
+    _calls.removeWhere((_, call) => call.work != work);
+    if (_calls.length >= 64) _calls.remove(_calls.keys.first);
+    _calls[key] = (work: work, source: location.value, previous: _linkKey);
+    router.go(
+      next.toString(),
+      extra: {'caller': key, 'origin': from?.toString()},
+    );
+  }
+
+  void backToCaller() {
+    final target = related;
+    if (target != null) returnTo(target);
+  }
+
+  void closeDirectory(Uri fallback) {
+    var target = fallback;
+    var key = _linkKey;
+    final work = session.work;
+    while (work != null && key != null) {
+      final call = _calls[key];
+      if (call == null || call.work != work || !_valid(call.source, work)) {
+        break;
+      }
+      final route = StaffRoute(call.source, work);
+      final kind = route.collection;
+      if (kind != Destination.students && kind != Destination.guardians) break;
+      target = DirectoryQuery(
+        kind!,
+        route.fields,
+        classId: route.classId,
+      ).address();
+      key = call.previous;
+    }
+    returnTo(target);
+  }
+
+  // A return is allowed only to an entry visited under this workspace.
+  // Direct links have no such entry and replace themselves with the
+  // feature's own canonical fallback. The delegate still runs exit guards.
+  bool _returning(Uri uri) =>
+      StaffNavigation(address).dismissesTo(StaffNavigation(uri)) ||
+      location.value.origin == uri.toString();
+  void returnTo(Uri target, {Uri? from}) {
+    final work = session.work;
+    final source = address;
+    if (work != null &&
+        _exitChecks.isNotEmpty &&
+        browser.ownsStaffEntry(source, target)) {
+      unawaited(_guardedReturn(work, source, target, from));
+    } else if (!browser.restoreStaffEntry(source, target)) {
+      _replace(target, from: from);
+    }
+  }
+
+  // A refused discard must not move the browser cursor. Approve only this
+  // traversal so that its popstate event cannot prompt a second time.
+  Future<void> _guardedReturn(
+    Workspace work,
+    Uri source,
+    Uri target,
+    Uri? from,
+  ) async {
+    if (!await canLeave(target) ||
+        isClosed ||
+        work != session.work ||
+        source != address) {
       return;
     }
-    Router.neglect(context, () => router.go(path));
+    _approvedReturn = (work: work, source: source, target: target);
+    if (!browser.restoreStaffEntry(source, target)) {
+      _replace(target, from: from);
+    }
+  }
+
+  void replace(String path) {
+    final uri = Uri.parse(path);
+    if (_returning(uri)) return returnTo(uri);
+    _replace(uri);
+  }
+
+  void _replace(Uri uri, {Uri? from}) {
+    void update() => router.go(uri.toString(), extra: _extra(uri, from));
+    final context = router.routerDelegate.navigatorKey.currentContext;
+    if (context == null) {
+      update();
+      return;
+    }
+    Router.neglect(context, update);
   }
 
   void go(Destination page) => router.go(page.path);
-  void open(Uri uri, {Uri? from}) =>
-      router.go(uri.toString(), extra: from?.toString());
+  void openMain(Uri uri) => router.go(uri.toString());
+  void open(Uri uri, {Uri? from}) {
+    if (_returning(uri)) return returnTo(uri, from: from);
+    router.go(uri.toString(), extra: _extra(uri, from));
+  }
 
   void replaceQuery(Uri uri) {
     final context = router.routerDelegate.navigatorKey.currentContext;
     if (context == null || location.value.uri.path != uri.path) return;
-    Router.neglect(context, () => open(uri));
+    if (_returning(uri)) return returnTo(uri);
+    final current = StaffNavigation(address), next = StaffNavigation(uri);
+    if (!current.form && next.form ||
+        !current.task && next.task ||
+        !current.assistant && next.assistant) {
+      return open(uri);
+    }
+    _replace(uri);
   }
 }
 

@@ -96,50 +96,54 @@ class _Review extends LView<CorrectionsController> {
             ),
           ),
         if (choice != null)
-          DeskPanel(
-            children: [
-              if (choice == 'reject')
-                TextField(
-                  controller: c.reason,
-                  minLines: 2,
-                  maxLines: 5,
-                  onChanged: c.updateReason,
-                  decoration: InputDecoration(
-                    labelText: t('Motif du refus', 'Rejection reason'),
+          StaffDialog(
+            scroll: true,
+            onDismiss: c.cancel,
+            child: DeskPanel(
+              children: [
+                if (choice == 'reject')
+                  TextField(
+                    controller: c.reason,
+                    minLines: 2,
+                    maxLines: 5,
+                    onChanged: c.updateReason,
+                    decoration: InputDecoration(
+                      labelText: t('Motif du refus', 'Rejection reason'),
+                    ),
                   ),
-                ),
-              if (choice == 'approve')
-                Text(
-                  t(
-                    'Confirmez les conséquences ci-dessus pour approuver.',
-                    'Confirm the consequences above to approve.',
+                if (choice == 'approve')
+                  Text(
+                    t(
+                      'Confirmez les conséquences ci-dessus pour approuver.',
+                      'Confirm the consequences above to approve.',
+                    ),
                   ),
-                ),
-              if (choice == 'publish')
-                Text(
-                  t(
-                    'Le bulletin corrigé remplacera la version publiée pour les familles.',
-                    'The corrected report will replace the published version for families.',
+                if (choice == 'publish')
+                  Text(
+                    t(
+                      'Le bulletin corrigé remplacera la version publiée pour les familles.',
+                      'The corrected report will replace the published version for families.',
+                    ),
                   ),
-                ),
-              if (choice == 'withdraw')
-                Text(
-                  t(
-                    'Le retrait ferme cette demande sans appliquer les modifications.',
-                    'Withdrawal closes this request without applying changes.',
+                if (choice == 'withdraw')
+                  Text(
+                    t(
+                      'Le retrait ferme cette demande sans appliquer les modifications.',
+                      'Withdrawal closes this request without applying changes.',
+                    ),
                   ),
-                ),
-              DeskGroup([
-                TextButton(
-                  onPressed: c.busy ? null : c.cancel,
-                  child: Text(t('Annuler', 'Cancel')),
-                ),
-                FilledButton(
-                  onPressed: c.canSubmit ? c.submit : null,
-                  child: Text(l.decision(choice)),
-                ),
-              ]),
-            ],
+                DeskGroup([
+                  TextButton(
+                    onPressed: c.busy ? null : c.cancel,
+                    child: Text(t('Annuler', 'Cancel')),
+                  ),
+                  FilledButton(
+                    onPressed: c.canSubmit ? c.submit : null,
+                    child: Text(l.decision(choice)),
+                  ),
+                ]),
+              ],
+            ),
           )
         else
           DeskGroup([

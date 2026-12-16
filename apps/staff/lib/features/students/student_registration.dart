@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -131,7 +132,7 @@ class StudentRegistration extends LScopedView<StudentRegistrationController> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.close},
       child: Focus(
         autofocus: true,
-        child: SingleChildScrollView(
+        child: StaffScrollPage(
           child: DeskPage(
             reading: true,
             title: t('Ajouter un élève', 'Add student'),

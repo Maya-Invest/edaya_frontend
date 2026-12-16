@@ -1,0 +1,56 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Common / Push
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/common-*.yml'
+      - '.github/workflows/_shared.yml'
+      - '.github/workflows/_gate.yml'
+      - '.github/workflows/_prepare.yml'
+      - 'tooling/**'
+      - 'android-signing/**'
+      - '.github/actionlint.yaml'
+      - '.github/ci/**'
+      - '.github/scripts/**'
+      - '.github/actions/**'
+      - '.github/workflows/_fingerprint.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_integration.yml'
+      - '.github/workflows/_common.yml'
+      - '.github/workflows/_qualify_check.yml'
+      - '!**/*.md'
+      - '!**/docs/**'
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_shared.yml
+    with:
+      app: common
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  checks:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != ''
+    uses: ./.github/workflows/_common.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  qualification:
+    needs: [prepare, checks]
+    uses: ./.github/workflows/_qualify_check.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}

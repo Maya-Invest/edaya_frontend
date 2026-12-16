@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -63,129 +64,131 @@ class SchoolMessagesPage extends LScopedView<SchoolMessagesController> {
     if (!c.canLoad) {
       return Center(child: Text(t('Accès refusé', 'Access denied')));
     }
-    if (c.selected case final id?) {
-      return ConversationPageView(id, key: ValueKey(id));
-    }
-    return SingleChildScrollView(
-      key: const PageStorageKey('school-messages'),
-      controller: c.scroll,
-      child: DeskPage(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.inset,
-          children: [
-            const _MessageFilters(),
-            if (c.tools)
-              DeskGroup([
-                for (final key in SchoolMessagesController.optional)
-                  FilterChip(
-                    label: Text(l.label(key)),
-                    selected: c.columns.contains(key),
-                    onSelected: (_) => c.column(key),
+    final id = c.selected;
+    return StaffLayers(
+      panel: id == null ? null : ConversationPageView(id, key: ValueKey(id)),
+      onClose: () => c.navigate(null),
+      child: SingleChildScrollView(
+        key: const PageStorageKey('school-messages'),
+        controller: c.scroll,
+        child: DeskPage(
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
+            children: [
+              const _MessageFilters(),
+              if (c.tools)
+                DeskGroup([
+                  for (final key in SchoolMessagesController.optional)
+                    FilterChip(
+                      label: Text(l.label(key)),
+                      selected: c.columns.contains(key),
+                      onSelected: (_) => c.column(key),
+                    ),
+                  TextButton(
+                    onPressed: () => c.column(null),
+                    child: Text(t('Colonnes par défaut', 'Reset columns')),
                   ),
-                TextButton(
-                  onPressed: () => c.column(null),
-                  child: Text(t('Colonnes par défaut', 'Reset columns')),
-                ),
-              ]),
-            result(context, c, (page) {
-              final count = page.total;
-              if (page.items.isEmpty) {
-                return Text(
-                  c.filtered
-                      ? t(
-                          'Aucune conversation ne correspond à ces critères.',
-                          'No conversations match these filters.',
-                        )
-                      : t(
-                          'Aucune conversation pour le moment.',
-                          'No conversations yet.',
-                        ),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Divider(height: 1),
-                  for (final row in page.items) ...[
-                    InkWell(
-                      onTap: () => c.navigate(row['id']),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: Desk.inset,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: Desk.micro,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    row['subject'],
-                                    style: context.type.titleMedium,
-                                  ),
-                                ),
-                                if (row['unread'] == true)
-                                  DeskStatus(
-                                    t('Non lu', 'Unread'),
-                                    tone: DeskTone.info,
-                                  ),
-                                const Icon(
-                                  Icons.chevron_right,
-                                  size: Desk.icon,
-                                ),
-                              ],
-                            ),
-                            if (c.columns.contains('participants'))
-                              Text(
-                                l.participants(row),
-                                style: context.type.labelLarge,
-                              ),
-                            if (row['lastMessage'] != row['subject'])
-                              Text(
-                                row['lastMessage'],
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            DefaultTextStyle(
-                              style: context.type.bodySmall!.copyWith(
-                                color: context.colors.onSurfaceVariant,
-                              ),
-                              child: DeskGroup([
-                                Text(l.label(row['destination'])),
-                                if (c.columns.contains('status'))
-                                  Text(l.state(row)),
-                                if (c.columns.contains('activity'))
-                                  Text(l.timestamp(row['updatedAt'])),
-                              ]),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                ]),
+              result(context, c, (page) {
+                final count = page.total;
+                if (page.items.isEmpty) {
+                  return Text(
+                    c.filtered
+                        ? t(
+                            'Aucune conversation ne correspond à ces critères.',
+                            'No conversations match these filters.',
+                          )
+                        : t(
+                            'Aucune conversation pour le moment.',
+                            'No conversations yet.',
+                          ),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     const Divider(height: 1),
+                    for (final row in page.items) ...[
+                      InkWell(
+                        onTap: () => c.navigate(row['id']),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Desk.inset,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: Desk.micro,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      row['subject'],
+                                      style: context.type.titleMedium,
+                                    ),
+                                  ),
+                                  if (row['unread'] == true)
+                                    DeskStatus(
+                                      t('Non lu', 'Unread'),
+                                      tone: DeskTone.info,
+                                    ),
+                                  const Icon(
+                                    Icons.chevron_right,
+                                    size: Desk.icon,
+                                  ),
+                                ],
+                              ),
+                              if (c.columns.contains('participants'))
+                                Text(
+                                  l.participants(row),
+                                  style: context.type.labelLarge,
+                                ),
+                              if (row['lastMessage'] != row['subject'])
+                                Text(
+                                  row['lastMessage'],
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              DefaultTextStyle(
+                                style: context.type.bodySmall!.copyWith(
+                                  color: context.colors.onSurfaceVariant,
+                                ),
+                                child: DeskGroup([
+                                  Text(l.label(row['destination'])),
+                                  if (c.columns.contains('status'))
+                                    Text(l.state(row)),
+                                  if (c.columns.contains('activity'))
+                                    Text(l.timestamp(row['updatedAt'])),
+                                ]),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                    ],
+                    if (c.failed)
+                      Text(
+                        t(
+                          'Impossible de charger la suite.',
+                          'Could not load more conversations.',
+                        ),
+                      ),
+                    if (page.offset < count)
+                      TextButton(
+                        onPressed: c.loading ? null : c.more,
+                        child: Text(
+                          c.failed
+                              ? t('Réessayer', 'Retry')
+                              : t('Afficher la suite', 'Show more'),
+                        ),
+                      ),
                   ],
-                  if (c.failed)
-                    Text(
-                      t(
-                        'Impossible de charger la suite.',
-                        'Could not load more conversations.',
-                      ),
-                    ),
-                  if (page.offset < count)
-                    TextButton(
-                      onPressed: c.loading ? null : c.more,
-                      child: Text(
-                        c.failed
-                            ? t('Réessayer', 'Retry')
-                            : t('Afficher la suite', 'Show more'),
-                      ),
-                    ),
-                ],
-              );
-            }),
-          ],
+                );
+              }),
+            ],
+          ),
         ),
       ),
     );

@@ -1,0 +1,70 @@
+name: Build Rust fixture
+on:
+  workflow_call:
+    inputs:
+      ctx: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+    outputs:
+      revision:
+        value: ${{ jobs.fixture.outputs.revision }}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.ctx).source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.ctx).backend }}
+  TARGET: ${{ fromJSON(inputs.ctx).target }}
+  RELEASE_MODE: ${{ fromJSON(inputs.ctx).mode == 'release' }}
+  CI_CONTEXT: ${{ inputs.ctx }}
+jobs:
+  fixture:
+    outputs:
+      revision: ${{ steps.package.outputs.revision }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Maya-Invest/edaya_backend_rust
+          ref: ${{ env.CI_BACKEND_SHA }}
+          token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.4'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/bin/worker-build
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: rust-worker-0.9.0-1.92.0-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+      - name: Install the backend's pinned build tools
+        run: |
+          test "$(git rev-parse HEAD)" = "$CI_BACKEND_SHA"
+          rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
+          export RUSTUP_TOOLCHAIN=1.92.0
+          echo "RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" >> "$GITHUB_ENV"
+          if [[ "$(worker-build --version 2>/dev/null || true)" != "0.9.0" ]]; then
+            cargo install --locked --version 0.9.0 worker-build
+          fi
+          (cd tooling/cloudflare && bun install --frozen-lockfile --ignore-scripts)
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target
+          key: rust-fixtures-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ env.CI_BACKEND_SHA }}
+          restore-keys: rust-fixtures-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+      - name: Package fixture CLI and local Worker
+        id: package
+        run: |
+          cargo xtask build fixtures
+          git rev-parse HEAD > fixture-revision
+          echo "revision=$(cat fixture-revision)" >> "$GITHUB_OUTPUT"
+          tar -czf "$RUNNER_TEMP/fixture.tar.gz" fixture-revision target/debug/xtask .local/worker
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rust-fixture-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fixture.tar.gz
+          include-hidden-files: true
+          if-no-files-found: error

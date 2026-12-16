@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
 import 'package:edaya_staff/services/settings_controller.dart';
@@ -100,7 +101,7 @@ class CalendarEditor extends LScopedView<CalendarEditorController> {
         if (!c.busy)
           const SingleActivator(LogicalKeyboardKey.escape): c.parent.close,
       },
-      child: SingleChildScrollView(
+      child: StaffScrollPage(
         child: DeskPage(
           reading: true,
           title: title,

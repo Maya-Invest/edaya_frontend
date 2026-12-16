@@ -1,0 +1,153 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Guardian / Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      target: {type: choice, options: [staging, production], default: staging, description: Validation target}
+      source_ref: {type: string, description: Optional mobile revision for validation}
+      backend_ref: {type: string, description: Optional Rust revision for validation}
+      release: {type: boolean, default: false, description: Release the current staging or main branch tip}
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_shared.yml
+    with:
+      app: guardian
+      release: ${{ inputs.release }}
+      target: ${{ inputs.target }}
+      source_ref: ${{ inputs.source_ref }}
+      backend_ref: ${{ inputs.backend_ref }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  quality:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.guardian.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: quality
+      app: guardian
+      plan: ${{ needs.prepare.outputs.plan }}
+  unit:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.guardian.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: unit
+      app: guardian
+      plan: ${{ needs.prepare.outputs.plan }}
+  integration:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.guardian.integration
+    uses: ./.github/workflows/_integration.yml
+    with:
+      app: guardian
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  release_checks:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).common
+    uses: ./.github/workflows/_common.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  reserve:
+    needs: [prepare]
+    if: needs.prepare.outputs.release == 'true' && needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).reserve
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/_reserve_store_build.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+  android:
+    needs: [prepare, reserve]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+      fromJSON(needs.prepare.outputs.plan).apps.guardian.build.android &&
+      (needs.prepare.outputs.release != 'true' || needs.reserve.result == 'success')
+    uses: ./.github/workflows/_build_android.yml
+    with:
+      app: guardian
+      plan: ${{ needs.prepare.outputs.plan }}
+      store_build: ${{ needs.reserve.outputs.store_build }}
+      target: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
+      source_sha: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
+      backend_sha: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
+      release_mode: ${{ needs.prepare.outputs.release == 'true' }}
+    secrets:
+      ANDROID_SIGNING_BUNDLE: ${{ needs.prepare.outputs.release == 'true' && secrets.ANDROID_SIGNING_BUNDLE || '' }}
+  ios:
+    needs: [prepare, reserve]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+      fromJSON(needs.prepare.outputs.plan).apps.guardian.build.ios &&
+      (needs.prepare.outputs.release != 'true' || needs.reserve.result == 'success')
+    uses: ./.github/workflows/_build_ios.yml
+    with:
+      app: guardian
+      plan: ${{ needs.prepare.outputs.plan }}
+      store_build: ${{ needs.reserve.outputs.store_build }}
+      target: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
+      source_sha: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
+      backend_sha: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
+      release_mode: ${{ needs.prepare.outputs.release == 'true' }}
+    secrets:
+      IOS_SIGNING_BUNDLE: ${{ needs.prepare.outputs.release == 'true' && secrets.IOS_SIGNING_BUNDLE || '' }}
+  qualification:
+    needs: [prepare, quality, unit, integration, release_checks, reserve, android, ios]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+      fromJSON(needs.prepare.outputs.plan).apps.guardian.check &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    uses: ./.github/workflows/_qualify_app.yml
+    with:
+      app: guardian
+      plan: ${{ needs.prepare.outputs.plan }}
+      store_build: ${{ needs.reserve.outputs.store_build }}
+  publish_android:
+    needs: [prepare, qualification, reserve]
+    if: >-
+      !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+      fromJSON(needs.prepare.outputs.plan).apps.guardian.build.android
+    permissions:
+      contents: read
+      actions: read
+      deployments: write
+    uses: ./.github/workflows/_publish_play.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+      app: guardian
+      store_build: ${{ needs.reserve.outputs.store_build }}
+    secrets:
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+  publish_ios:
+    needs: [prepare, qualification, reserve]
+    if: >-
+      !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+      fromJSON(needs.prepare.outputs.plan).apps.guardian.build.ios
+    permissions:
+      contents: read
+      actions: read
+      deployments: write
+    uses: ./.github/workflows/_upload_testflight.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+      app: guardian
+      store_build: ${{ needs.reserve.outputs.store_build }}
+    secrets:
+      APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+  report:
+    needs: [prepare, quality, unit, integration, release_checks, reserve, android, ios, qualification, publish_android, publish_ios]
+    if: always()
+    uses: ./.github/workflows/_report.yml
+    with:
+      app: guardian
+      results: ${{ toJSON(needs) }}

@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:async';
 import 'package:edaya_staff/features/class_groups/class_groups_page.dart';
 import 'package:edaya_staff/features/class_groups/class_editor_controller.dart';
@@ -36,7 +37,7 @@ StructureFixture setup({List<String> grants = const ['SCHOOL_CONFIGURE']}) {
 }
 
 ClassEditorController editor(WidgetTester tester) => tester
-    .element(find.byType(FilledButton).last)
+    .element(foreground(find.byType(FilledButton)).last)
     .levit
     .find<ClassEditorController>();
 ClassGroupsController list(WidgetTester tester) => tester
@@ -62,7 +63,7 @@ void main() {
       expect(f.router.address.queryParameters['gradeLevel'], 'level');
       expect(find.text('Sample Staff'), findsOneWidget);
       expect(find.text('35'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      expect(featureFields, findsNothing);
       await f.close(tester);
     },
   );

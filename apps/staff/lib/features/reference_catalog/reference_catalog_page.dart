@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -137,7 +138,12 @@ class ReferenceCatalogPage extends LScopedView<ReferenceCatalogController> {
             ),
           ),
         ),
-        if (target != null) CatalogEditor(target),
+        if (target != null)
+          StaffDialog(
+            framed: true,
+            onDismiss: c.dismiss,
+            child: CatalogEditor(target),
+          ),
       ],
     );
   }

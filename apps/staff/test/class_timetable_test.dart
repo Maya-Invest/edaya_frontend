@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:convert';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/class_timetable/class_timetable_controller.dart';
@@ -185,7 +186,7 @@ void main() {
       await tester.tap(date);
       await tester.pumpAndSettle();
       expect(find.text('00:00 – 00:30'), findsOneWidget);
-      expect(find.text('Geometry'), findsOneWidget);
+      expect(foreground(find.text('Geometry')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await f.close(tester);
     },
@@ -258,7 +259,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Wrong'), findsNothing);
       final c = tester
-          .element(find.text('Geometry'))
+          .element(foreground(find.text('Geometry')))
           .levit
           .find<ClassTimetableController>();
       expect(c.data!.byId('lesson')!.room, 'B2');
@@ -307,7 +308,7 @@ void main() {
       final f = ScheduleFixture();
       await f.open(tester, '$path/lesson?$week&q=a&q=b');
       final c = tester
-          .element(find.text('Geometry'))
+          .element(foreground(find.text('Geometry')))
           .levit
           .find<ClassTimetableController>();
       expect(c.uri.path, '$path/lesson/details');
@@ -376,7 +377,7 @@ void main() {
   testWidgets('read-only links cannot open an action', (tester) async {
     final f = ScheduleFixture(manage: false);
     await f.open(tester, '$path/lesson/details?modal=cancel');
-    expect(find.text('Geometry'), findsOneWidget);
+    expect(foreground(find.text('Geometry')), findsOneWidget);
     expect(find.text('Annuler la séance'), findsNothing);
     expect(f.writes, isEmpty);
     await f.close(tester);

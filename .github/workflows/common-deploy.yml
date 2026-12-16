@@ -1,0 +1,39 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Common / Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      target: {type: choice, options: [staging, production], default: staging, description: Validation target}
+      source_ref: {type: string, description: Optional mobile revision for validation}
+      backend_ref: {type: string, description: Optional Rust revision for validation}
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_shared.yml
+    with:
+      app: common
+      release: false
+      target: ${{ inputs.target }}
+      source_ref: ${{ inputs.source_ref }}
+      backend_ref: ${{ inputs.backend_ref }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  checks:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != ''
+    uses: ./.github/workflows/_common.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  qualification:
+    needs: [prepare, checks]
+    uses: ./.github/workflows/_qualify_check.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}

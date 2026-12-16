@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart';
@@ -399,10 +400,10 @@ void main() {
       final f = _Fixture();
       await f.open(tester, path: '$_path?modal=create');
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<CalendarEditorController>();
-      await tester.enterText(find.byType(TextField).at(2), 'New custom name');
+      await tester.enterText(featureFields.at(2), 'New custom name');
       await tester.pumpAndSettle();
       expect(c.fields.shortName, 'New custom name');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -476,7 +477,7 @@ void main() {
         path: '$_path?modal=create-period&modalTarget=current',
       );
       final c = tester
-          .element(find.byType(TextField).first)
+          .element(featureFields.first)
           .levit
           .find<CalendarEditorController>();
       expect(c.fields.type, 'semester');

@@ -10,7 +10,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized().ensureSemantics();
   LevitFlutter.ensureInitialized();
   StaffRouter? router;
-  useStaffUrls(() => router?.address);
+  useStaffUrls(() => router?.address, () => router?.session.work);
   runApp(
     LScope(
       name: 'staff',

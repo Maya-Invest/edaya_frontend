@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -36,7 +37,7 @@ class DeliveryPageView extends LScopedView<DeliveryController> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.back},
       child: Focus(
         autofocus: true,
-        child: SingleChildScrollView(
+        child: StaffScrollPage(
           child: DeskPage(
             reading: true,
             title:

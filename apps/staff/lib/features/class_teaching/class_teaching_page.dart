@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -27,20 +28,24 @@ class ClassTeachingPage extends LScopedView<ClassTeachingController> {
         child: Text(t('Classe indisponible.', 'Class unavailable.')),
       );
     }
-    return SingleChildScrollView(
-      key: PageStorageKey(('teaching', classId, c.detailId)),
+    Widget page(bool inspecting) => StaffScrollPage(
+      key: PageStorageKey((
+        'teaching',
+        classId,
+        inspecting ? c.detailId : null,
+      )),
       child: DeskPage(
-        title: c.selected == null
+        title: !inspecting || c.selected == null
             ? null
             : catalogLabel(c.selected!.title, language),
-        refresh: c.detailId == null
+        refresh: !inspecting
             ? null
             : IconButton(
                 tooltip: t('Actualiser', 'Refresh'),
                 onPressed: c.busy || c.modal != null ? null : c.refresh,
                 icon: const Icon(Icons.refresh),
               ),
-        primary: c.detailId != null
+        primary: inspecting
             ? TextButton.icon(
                 onPressed: c.busy ? null : () => c.select(null),
                 icon: const Icon(Icons.arrow_back),
@@ -49,8 +54,8 @@ class ClassTeachingPage extends LScopedView<ClassTeachingController> {
             : null,
         body: result(context, c, (data) {
           final items = c.matches(language);
-          final item = c.selected;
-          if (c.detailId != null && item == null) {
+          final item = inspecting ? c.selected : null;
+          if (inspecting && item == null) {
             return Text(t('Matière indisponible.', 'Subject unavailable.'));
           }
           return Column(
@@ -205,6 +210,11 @@ class ClassTeachingPage extends LScopedView<ClassTeachingController> {
         }),
       ),
     );
+    return StaffLayers(
+      panel: c.detailId == null ? null : page(true),
+      onClose: () => c.select(null),
+      child: page(false),
+    );
   }
 }
 
@@ -293,24 +303,33 @@ class _SubjectRow extends LView<ClassTeachingController> {
             );
           },
         ),
-        if (c.confirming(item)) ...[
-          Text(
-            t(
-              'Retirer cette matière met fin aux participations et peut annuler des séances futures.',
-              'Withdrawing this subject ends participation and may cancel future lessons.',
+        if (detail == (c.detailId != null) && c.confirming(item))
+          StaffDialog(
+            scroll: true,
+            onDismiss: c.cancel,
+            child: DeskPanel(
+              children: [
+                Text(
+                  t(
+                    'Retirer cette matière met fin aux participations et peut annuler des séances futures.',
+                    'Withdrawing this subject ends participation and may cancel future lessons.',
+                  ),
+                ),
+                DeskGroup([
+                  TextButton(
+                    onPressed: c.cancel,
+                    child: Text(t('Annuler', 'Cancel')),
+                  ),
+                  FilledButton(
+                    onPressed: () => c.toggle(item),
+                    child: Text(
+                      t('Retirer de la classe', 'Withdraw from class'),
+                    ),
+                  ),
+                ]),
+              ],
             ),
           ),
-          DeskGroup([
-            TextButton(
-              onPressed: c.cancel,
-              child: Text(t('Annuler', 'Cancel')),
-            ),
-            FilledButton(
-              onPressed: () => c.toggle(item),
-              child: Text(t('Retirer de la classe', 'Withdraw from class')),
-            ),
-          ]),
-        ],
       ],
     );
   }

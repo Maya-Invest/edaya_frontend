@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'teachers_controller.dart';
 import 'teacher_annual.dart';
@@ -37,154 +38,165 @@ class TeacherProfilePage extends LScopedView<TeacherProfileController> {
     final t = context.t;
     final label = context.labels.teacherField;
 
+    Widget? editor;
     if (c.data != null) {
       if (c.action == 'edit-profile' || c.action == 'delete') {
-        return TeacherEditor(profile: c, deleting: c.action == 'delete');
+        editor = TeacherEditor(profile: c, deleting: c.action == 'delete');
       }
     }
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): c.action != null
-            ? c.dismiss
-            : c.close,
-      },
-      child: FocusScope(
-        autofocus: true,
-        child: SingleChildScrollView(
-          key: ValueKey(id),
-          child: DeskPage(
-            reading: true,
-            title: c.displayName.isEmpty
-                ? t('Enseignant', 'Teacher')
-                : c.displayName,
-            primary: DeskGroup([
-              if (c.hasOrigin) BackButton(onPressed: c.back),
-              if (c.manage && c.permitted && c.data != null && c.action == null)
-                OutlinedButton(
-                  onPressed: c.busy ? null : () => c.openAction('edit-profile'),
-                  child: Text(t('Modifier', 'Edit')),
+    return StaffLayers(
+      dialog: editor,
+      wide: c.action == 'edit-profile',
+      onCancel: c.dismiss,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): c.action != null
+              ? c.dismiss
+              : c.close,
+        },
+        child: FocusScope(
+          autofocus: true,
+          child: StaffScrollPage(
+            key: ValueKey(id),
+            child: DeskPage(
+              reading: true,
+              title: c.displayName.isEmpty
+                  ? t('Enseignant', 'Teacher')
+                  : c.displayName,
+              primary: DeskGroup([
+                if (c.hasOrigin) BackButton(onPressed: c.back),
+                if (c.manage &&
+                    c.permitted &&
+                    c.data != null &&
+                    c.action == null)
+                  OutlinedButton(
+                    onPressed: c.busy
+                        ? null
+                        : () => c.openAction('edit-profile'),
+                    child: Text(t('Modifier', 'Edit')),
+                  ),
+                IconButton(
+                  focusNode: c.closeFocus,
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  onPressed: c.close,
+                  icon: const Icon(Icons.close),
                 ),
-              IconButton(
-                focusNode: c.closeFocus,
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                onPressed: c.close,
-                icon: const Icon(Icons.close),
-              ),
-            ]),
-            body: result(
-              context,
-              c,
-              (row) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Desk.inset,
-                children: [
-                  if (c.tabs.length > 1)
-                    Wrap(
-                      spacing: Desk.related,
-                      runSpacing: Desk.micro,
-                      children: [
-                        for (final key in c.tabs)
-                          ChoiceChip(
-                            label: Text(label(key)),
-                            selected: c.tab == key,
-                            showCheckmark: false,
-                            onSelected: (_) => c.choose(key),
-                          ),
-                      ],
-                    ),
-                  KeyedSubtree(
-                    key: ValueKey((c.tab, c.action, c.target)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: Desk.inset,
-                      children: [
-                        if (!c.permitted)
-                          Text(t('Accès refusé', 'Access denied'))
-                        else if (c.tab == 'assignments')
-                          const TeacherAssignments()
-                        else if (c.tab == 'availability')
-                          const TeacherAvailability()
-                        else if (c.tab == 'evaluations')
-                          const TeacherAssessments()
-                        else if (c.tab == 'family-feedback')
-                          const TeacherFeedback()
-                        else if (c.tab == 'timetable')
-                          const TeacherTimetable()
-                        else if (c.tab == 'documents')
-                          const TeacherDocuments()
-                        else if (c.tab == 'profile') ...[
-                          if (c.action == null) ...[
-                            DeskGroup([
-                              PersonPortrait(
-                                kind: 'teacher',
-                                person: row,
-                                permission: c.manage ? 'STAFF_MANAGE' : '',
-                                onSaved: c.photoSaved,
-                              ),
-                              statusBadge(context, row),
-                              if (c.manage)
-                                TextButton(
-                                  onPressed: c.busy ? null : c.toggleStatus,
-                                  child: Text(
-                                    row['isActive'] == true
-                                        ? t('Désactiver', 'Deactivate')
-                                        : t('Activer', 'Activate'),
+              ]),
+              body: result(
+                context,
+                c,
+                (row) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Desk.inset,
+                  children: [
+                    if (c.tabs.length > 1)
+                      Wrap(
+                        spacing: Desk.related,
+                        runSpacing: Desk.micro,
+                        children: [
+                          for (final key in c.tabs)
+                            ChoiceChip(
+                              label: Text(label(key)),
+                              selected: c.tab == key,
+                              showCheckmark: false,
+                              onSelected: (_) => c.choose(key),
+                            ),
+                        ],
+                      ),
+                    KeyedSubtree(
+                      key: ValueKey((c.tab, c.action, c.target)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: Desk.inset,
+                        children: [
+                          if (!c.permitted)
+                            Text(t('Accès refusé', 'Access denied'))
+                          else if (c.tab == 'assignments')
+                            const TeacherAssignments()
+                          else if (c.tab == 'availability')
+                            const TeacherAvailability()
+                          else if (c.tab == 'evaluations')
+                            const TeacherAssessments()
+                          else if (c.tab == 'family-feedback')
+                            const TeacherFeedback()
+                          else if (c.tab == 'timetable')
+                            const TeacherTimetable()
+                          else if (c.tab == 'documents')
+                            const TeacherDocuments()
+                          else if (c.tab == 'profile') ...[
+                            if (c.action == null) ...[
+                              DeskGroup([
+                                PersonPortrait(
+                                  kind: 'teacher',
+                                  person: row,
+                                  permission: c.manage ? 'STAFF_MANAGE' : '',
+                                  onSaved: c.photoSaved,
+                                ),
+                                statusBadge(context, row),
+                                if (c.manage)
+                                  TextButton(
+                                    onPressed: c.busy ? null : c.toggleStatus,
+                                    child: Text(
+                                      row['isActive'] == true
+                                          ? t('Désactiver', 'Deactivate')
+                                          : t('Activer', 'Activate'),
+                                    ),
                                   ),
-                                ),
-                            ]),
-                            if (c.failed)
-                              Text(
-                                t(
-                                  'Statut inchangé. Réessayez.',
-                                  'Status unchanged. Try again.',
-                                ),
-                                style: TextStyle(color: context.colors.error),
-                              ),
-                            if (c.assignments != null)
-                              Text(
-                                '${label('assignments')} · ${c.assignments}',
-                              ),
-                            _Facts(row),
-                          ],
-                          if (c.work.yearId != null) TeacherAnnual(c.action),
-                          if (c.action == null) ...[
-                            if (c.unsent)
-                              Text(
-                                t(
-                                  'Fiche créée. Vérifiez les invitations avant de renvoyer le courriel.',
-                                  'Teacher added. Check invitation history before resending the email.',
-                                ),
-                                style: TextStyle(color: context.colors.error),
-                              ),
-                            AccountInvitations(kind: 'teacher', person: row),
-                            if (c.quickLogin) const TeacherQuickLogin(),
-                            if (c.manage) ...[
-                              const Divider(),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: TextButton.icon(
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: context.colors.error,
+                              ]),
+                              if (c.failed)
+                                Text(
+                                  t(
+                                    'Statut inchangé. Réessayez.',
+                                    'Status unchanged. Try again.',
                                   ),
-                                  onPressed: c.busy
-                                      ? null
-                                      : () => c.openAction('delete'),
-                                  icon: const Icon(Icons.delete_outline),
-                                  label: Text(
-                                    t(
-                                      'Supprimer cet enseignant',
-                                      'Delete teacher',
+                                  style: TextStyle(color: context.colors.error),
+                                ),
+                              if (c.assignments != null)
+                                Text(
+                                  '${label('assignments')} · ${c.assignments}',
+                                ),
+                              _Facts(row),
+                            ],
+                            if (c.work.yearId != null) TeacherAnnual(c.action),
+                            if (c.action == null) ...[
+                              if (c.unsent)
+                                Text(
+                                  t(
+                                    'Fiche créée. Vérifiez les invitations avant de renvoyer le courriel.',
+                                    'Teacher added. Check invitation history before resending the email.',
+                                  ),
+                                  style: TextStyle(color: context.colors.error),
+                                ),
+                              AccountInvitations(kind: 'teacher', person: row),
+                              if (c.quickLogin) const TeacherQuickLogin(),
+                              if (c.manage) ...[
+                                const Divider(),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: context.colors.error,
+                                    ),
+                                    onPressed: c.busy
+                                        ? null
+                                        : () => c.openAction('delete'),
+                                    icon: const Icon(Icons.delete_outline),
+                                    label: Text(
+                                      t(
+                                        'Supprimer cet enseignant',
+                                        'Delete teacher',
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
                           ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

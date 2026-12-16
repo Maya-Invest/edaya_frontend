@@ -26,6 +26,9 @@ jobs:
           ref: ${{ inputs.source_ref }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Check generated workflow entries
+        if: github.event_name != 'workflow_dispatch'
+        run: node .github/ci/entries.mjs --check
       - id: gate
         env:
           MODE: ${{ inputs.mode }}

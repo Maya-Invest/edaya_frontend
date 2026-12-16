@@ -1,0 +1,14 @@
+publish_web:
+  needs: [prepare, qualification]
+  if: >-
+    !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+    fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
+  permissions:
+    contents: read
+    actions: read
+    deployments: write
+  uses: ./.github/workflows/_deploy_cloudflare.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}
+  secrets:
+    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

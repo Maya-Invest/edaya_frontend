@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:convert';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/app_shell/staff_app.dart';
@@ -185,7 +186,7 @@ class BookFixture extends Fixture {
         find
             .descendant(
               of: find.byType(AssessmentsPage),
-              matching: find.byType(Text),
+              matching: foreground(find.byType(Text)),
             )
             .last,
       )

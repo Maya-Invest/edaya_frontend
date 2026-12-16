@@ -48,6 +48,14 @@ abstract class DirectoryController extends PagedReadController<Batch>
     isSensitive: true,
   );
   String? get selected => panel.value.id;
+  String? get highlighted {
+    final origin = shell.route.from;
+    if (origin == null) return selected;
+    return origin.pathSegments.elementAtOrNull(
+      origin.pathSegments.first == 'classes' ? 3 : 2,
+    );
+  }
+
   Destination get profileKind => panel.value.kind;
   String? get directoryModal => panel.value.modal;
 
@@ -191,7 +199,7 @@ abstract class DirectoryController extends PagedReadController<Batch>
   }
 
   void closeProfile() {
-    if (_inDirectory) shell.router.open(query.address());
+    if (_inDirectory) shell.router.closeDirectory(query.address());
   }
 
   Future<DirectoryData> fetch(Json input, LevitTaskContext task);

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -89,10 +90,9 @@ class AnnouncementsPage extends LScopedView<AnnouncementsController> {
     final c = controller;
     final t = context.t;
     return result(context, c, (_) {
-      if (c.request case final request?) {
-        return AnnouncementForm(request, key: ValueKey(request));
-      }
-      if (c.modal != null || c.selected != null && c.item == null) {
+      final request = c.request;
+      if (request == null &&
+          (c.modal != null || c.selected != null && c.item == null)) {
         return SingleChildScrollView(
           child: DeskPage(
             reading: true,
@@ -107,129 +107,139 @@ class AnnouncementsPage extends LScopedView<AnnouncementsController> {
           ),
         );
       }
-      if (c.item case final item?) return _Detail(item, key: ValueKey(item));
+      final item = c.item;
       final items = c.matched;
       final n = items.length;
-      return SingleChildScrollView(
-        key: const PageStorageKey('announcements'),
-        controller: c.scroll,
-        child: DeskPage(
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.inset,
-            children: [
-              DeskCollectionToolbar(
-                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
-                reset: c.additionalFilterCount > 0
-                    ? () => c.filter(stage: 'all', level: 'all')
-                    : null,
-                primary: c.manage
-                    ? FilledButton.icon(
-                        onPressed: () => c.open(AnnouncementAction.create),
-                        icon: const Icon(Icons.add, size: Desk.icon),
-                        label: Text(t('Nouvelle annonce', 'New announcement')),
-                      )
-                    : null,
-                search: DeskSearchField(
-                  field: c.search,
-                  label: t('Rechercher une annonce', 'Search announcements'),
-                  onChanged: c.type,
-                  submit: c.submit,
-                ),
-
-                filter: DeskFilterMenu(
-                  label: t('Filtrer', 'Filter'),
-                  active: c.additionalFilterCount,
-                  children: [
-                    DeskFilterChoice(
-                      label: context.labels.word('status'),
-                      value: c.status,
-                      values: {
-                        for (final k in ['all', ...stages])
-                          k: context.labels.word(k),
-                      },
-                      onChanged: (v) => c.filter(stage: v),
-                    ),
-                    DeskFilterChoice(
-                      label: context.labels.word('priority'),
-                      value: c.priority,
-                      values: {
-                        for (final k in ['all', ...priorities])
-                          k: context.labels.word(k),
-                      },
-                      onChanged: (v) => c.filter(level: v),
-                    ),
-                  ],
-                ),
-                summary: n == 1
-                    ? t('1 annonce', '1 announcement')
-                    : t('$n annonces', '$n announcements'),
-                menu: DeskCollectionMenu(
-                  commands: {
-                    t('Actualiser', 'Refresh'): c.refresh,
-                    if (items.isNotEmpty)
-                      t('Exporter en CSV', 'Export CSV'): c.export,
-                  },
-                  label: t('Actions du tableau', 'Table actions'),
-                ),
-              ),
-              if (items.isEmpty)
-                Text(
-                  c.filtered
-                      ? t(
-                          'Aucune annonce ne correspond à vos critères.',
-                          'No announcements match these filters.',
-                        )
-                      : t(
-                          'Aucune annonce pour le moment.',
-                          'No announcements yet.',
-                        ),
-                )
-              else ...[
-                const Divider(height: 1),
-                for (final row in items.take(c.limit)) ...[
-                  InkWell(
-                    onTap: () => c.view(row['id']),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: Desk.related,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: Desk.micro,
-                              children: [
-                                Text(
-                                  row['title'],
-                                  style: context.type.titleMedium,
-                                ),
-                                if (row['content'] != row['title'])
-                                  Text(
-                                    row['content'],
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.type.bodyMedium,
-                                  ),
-                                _Summary(row, count: true),
-                              ],
-                            ),
+      return StaffLayers(
+        panel: item == null ? null : _Detail(item, key: ValueKey(item)),
+        onClose: c.back,
+        dialog: request == null
+            ? null
+            : AnnouncementForm(request, key: ValueKey(request)),
+        onCancel: c.closeAction,
+        child: SingleChildScrollView(
+          key: const PageStorageKey('announcements'),
+          controller: c.scroll,
+          child: DeskPage(
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Desk.inset,
+              children: [
+                DeskCollectionToolbar(
+                  resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                  reset: c.additionalFilterCount > 0
+                      ? () => c.filter(stage: 'all', level: 'all')
+                      : null,
+                  primary: c.manage
+                      ? FilledButton.icon(
+                          onPressed: () => c.open(AnnouncementAction.create),
+                          icon: const Icon(Icons.add, size: Desk.icon),
+                          label: Text(
+                            t('Nouvelle annonce', 'New announcement'),
                           ),
-                          const Icon(Icons.chevron_right, size: Desk.icon),
-                        ],
+                        )
+                      : null,
+                  search: DeskSearchField(
+                    field: c.search,
+                    label: t('Rechercher une annonce', 'Search announcements'),
+                    onChanged: c.type,
+                    submit: c.submit,
+                  ),
+
+                  filter: DeskFilterMenu(
+                    label: t('Filtrer', 'Filter'),
+                    active: c.additionalFilterCount,
+                    children: [
+                      DeskFilterChoice(
+                        label: context.labels.word('status'),
+                        value: c.status,
+                        values: {
+                          for (final k in ['all', ...stages])
+                            k: context.labels.word(k),
+                        },
+                        onChanged: (v) => c.filter(stage: v),
+                      ),
+                      DeskFilterChoice(
+                        label: context.labels.word('priority'),
+                        value: c.priority,
+                        values: {
+                          for (final k in ['all', ...priorities])
+                            k: context.labels.word(k),
+                        },
+                        onChanged: (v) => c.filter(level: v),
+                      ),
+                    ],
+                  ),
+                  summary: n == 1
+                      ? t('1 annonce', '1 announcement')
+                      : t('$n annonces', '$n announcements'),
+                  menu: DeskCollectionMenu(
+                    commands: {
+                      t('Actualiser', 'Refresh'): c.refresh,
+                      if (items.isNotEmpty)
+                        t('Exporter en CSV', 'Export CSV'): c.export,
+                    },
+                    label: t('Actions du tableau', 'Table actions'),
+                  ),
+                ),
+                if (items.isEmpty)
+                  Text(
+                    c.filtered
+                        ? t(
+                            'Aucune annonce ne correspond à vos critères.',
+                            'No announcements match these filters.',
+                          )
+                        : t(
+                            'Aucune annonce pour le moment.',
+                            'No announcements yet.',
+                          ),
+                  )
+                else ...[
+                  const Divider(height: 1),
+                  for (final row in items.take(c.limit)) ...[
+                    InkWell(
+                      onTap: () => c.view(row['id']),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Desk.related,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: Desk.micro,
+                                children: [
+                                  Text(
+                                    row['title'],
+                                    style: context.type.titleMedium,
+                                  ),
+                                  if (row['content'] != row['title'])
+                                    Text(
+                                      row['content'],
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.type.bodyMedium,
+                                    ),
+                                  _Summary(row, count: true),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, size: Desk.icon),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const Divider(height: 1),
+                    const Divider(height: 1),
+                  ],
+                  if (n > c.limit)
+                    TextButton(
+                      onPressed: c.more,
+                      child: Text(t('Afficher la suite', 'Show more')),
+                    ),
                 ],
-                if (n > c.limit)
-                  TextButton(
-                    onPressed: c.more,
-                    child: Text(t('Afficher la suite', 'Show more')),
-                  ),
               ],
-            ],
+            ),
           ),
         ),
       );

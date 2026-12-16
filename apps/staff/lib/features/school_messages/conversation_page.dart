@@ -44,13 +44,21 @@ class ConversationPageView extends LScopedView<ConversationController> {
       ),
       null => null,
     };
-    return SingleChildScrollView(
+    return StaffScrollPage(
       controller: c.scroll,
       child: DeskPage(
         reading: true,
         title:
             c.data?.conversation['subject'] ??
             t('Conversation', 'Conversation'),
+        primary: Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: c.sending ? null : c.back,
+            icon: const Icon(Icons.arrow_back, size: Desk.icon),
+            label: Text(t('Conversations', 'Conversations')),
+          ),
+        ),
         refresh: IconButton(
           onPressed: c.sending || c.loading ? null : c.refresh,
           tooltip: t('Actualiser', 'Refresh'),
@@ -60,14 +68,6 @@ class ConversationPageView extends LScopedView<ConversationController> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.inset,
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: c.sending ? null : c.back,
-                icon: const Icon(Icons.arrow_back, size: Desk.icon),
-                label: Text(t('Conversations', 'Conversations')),
-              ),
-            ),
             result(context, c, (data) {
               final row = data.conversation;
               return Column(
@@ -100,6 +100,7 @@ class ConversationPageView extends LScopedView<ConversationController> {
                     Text(issue, style: TextStyle(color: context.colors.error)),
                   if (c.reply && c.canReply) ...[
                     TextField(
+                      autofocus: true,
                       controller: c.draft,
                       onChanged: c.change,
                       enabled: !c.sending,

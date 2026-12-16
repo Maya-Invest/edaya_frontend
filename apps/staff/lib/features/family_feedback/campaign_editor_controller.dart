@@ -232,7 +232,9 @@ class CampaignEditorController extends ReadController<Json>
   }
 
   void templates() {
-    if (!busy) page.shell.router.open(WorkspaceLink.feedbackTemplates.uri());
+    if (!busy) {
+      page.shell.router.openRelated(WorkspaceLink.feedbackTemplates.uri());
+    }
   }
 
   Future<void> save() async {

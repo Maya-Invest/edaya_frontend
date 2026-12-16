@@ -138,7 +138,7 @@ class TeacherAssignmentsController extends AssignmentsList {
       data!.classes.containsKey(key) && work.can('TIMETABLE_READ');
   void plan(String key) {
     if (current && canLoad && hasTimetable(key)) {
-      profile.page.shell.router.open(
+      profile.page.shell.router.openRelated(
         Uri(pathSegments: ['', 'classes', key, 'timetable']),
       );
     }

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -18,9 +19,9 @@ class CorrectionsPage extends LScopedView<CorrectionsController> {
   @override
   Widget buildView(BuildContext context, CorrectionsController controller) {
     final c = controller;
-    final t = context.t, review = c.id != null, l = context.labels;
-    return SingleChildScrollView(
-      key: ValueKey(c.id),
+    final t = context.t, l = context.labels;
+    Widget page(bool review) => StaffScrollPage(
+      key: ValueKey(review ? c.id : null),
       child: DeskPage(
         title: review && c.row != null ? l.workflow(c.row!['workflow']) : null,
         reading: review,
@@ -58,7 +59,7 @@ class CorrectionsPage extends LScopedView<CorrectionsController> {
               ),
             if (!review) const _Filters(),
             result(context, c, (data) {
-              if (data.detail != null) return const _Review();
+              if (review && data.detail != null) return const _Review();
               if (data.batch.items.isEmpty) {
                 return DeskEmpty(
                   c.filtered || c.search.text.isNotEmpty
@@ -96,6 +97,11 @@ class CorrectionsPage extends LScopedView<CorrectionsController> {
           ],
         ),
       ),
+    );
+    return StaffLayers(
+      panel: c.id == null ? null : page(true),
+      onClose: c.close,
+      child: page(false),
     );
   }
 }

@@ -17,7 +17,7 @@ class _Editor extends LScopedView<CampaignEditorController> {
   @override
   Widget buildView(BuildContext context, CampaignEditorController controller) {
     final c = controller, l = context.labels, t = context.t;
-    return SingleChildScrollView(
+    return StaffScrollPage(
       child: DeskPage(
         reading: true,
         title: detail == null

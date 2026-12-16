@@ -83,7 +83,7 @@ class SupportController extends LevitController
   }
 
   void signIn() => router.open(Uri(path: '/login'));
-  void security() => router.open(
+  void security() => router.openRelated(
     Uri(path: '/account/security', queryParameters: {'return': 'support'}),
   );
   void home() => router.open(Uri(path: '/dashboard'));

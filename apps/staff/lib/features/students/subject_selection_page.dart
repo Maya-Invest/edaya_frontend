@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -107,7 +108,7 @@ class SubjectSelectionPage extends LScopedView<SubjectSelectionController> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.close},
       child: Focus(
         autofocus: true,
-        child: SingleChildScrollView(
+        child: StaffScrollPage(
           child: DeskPage(
             title: t('Matières optionnelles', 'Optional subjects'),
             reading: true,

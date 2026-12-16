@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -42,134 +43,140 @@ class GradeLevelsPage extends LScopedView<GradeLevelsController> {
       return Center(child: Text(t('Accès refusé', 'Access denied')));
     }
     final target = c.target;
-    if (target != null) return GradeLevelEditor(target, key: ValueKey(target));
+
     final level = c.selected;
-    return SingleChildScrollView(
-      key: PageStorageKey(('structure', level?.id)),
-      child: DeskPage(
-        body: result(context, c, (data) {
-          if (c.action != null) {
-            return DeskGroup([
-              Text(
-                c.action == LevelAction.delete &&
-                        level != null &&
-                        c.count(level) > 0
-                    ? t(
-                        'Des classes utilisent ce niveau.',
-                        'This grade level has classes.',
-                      )
-                    : t('Action indisponible.', 'Action unavailable.'),
-              ),
-              TextButton(
-                onPressed: c.dismiss,
-                child: Text(t('Retour', 'Back')),
-              ),
-            ]);
-          }
-          if (level == null) {
-            if (c.classId != null) {
+    return StaffLayers(
+      dialog: target == null
+          ? null
+          : GradeLevelEditor(target, key: ValueKey(target)),
+      onCancel: c.dismiss,
+      child: SingleChildScrollView(
+        key: PageStorageKey(('structure', level?.id)),
+        child: DeskPage(
+          body: result(context, c, (data) {
+            if (c.action != null && target == null) {
               return DeskGroup([
-                Text(t('Classe introuvable.', 'Class not found.')),
+                Text(
+                  c.action == LevelAction.delete &&
+                          level != null &&
+                          c.count(level) > 0
+                      ? t(
+                          'Des classes utilisent ce niveau.',
+                          'This grade level has classes.',
+                        )
+                      : t('Action indisponible.', 'Action unavailable.'),
+                ),
                 TextButton(
-                  onPressed: c.returnToClasses,
-                  child: Text(t('Retour aux classes', 'Back to classes')),
+                  onPressed: c.dismiss,
+                  child: Text(t('Retour', 'Back')),
                 ),
               ]);
             }
-            return Column(
-              children: [
-                const _LevelActions(),
-                Text(
-                  data.levels.isEmpty
-                      ? t(
-                          'Aucun niveau pour cette école.',
-                          'No grade levels in this school.',
-                        )
-                      : t('Niveau introuvable.', 'Grade level not found.'),
-                ),
-              ],
-            );
-          }
-          final content = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.inset,
-            children: [
-              if (c.tabs.length > 1)
-                DeskGroup([
-                  for (final tab in c.tabs)
-                    TextButton(
-                      style: tab == c.tab
-                          ? TextButton.styleFrom(
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.selectionFill,
-                            )
-                          : null,
-                      onPressed: () => c.select(level, tab),
-                      child: Semantics(
-                        selected: tab == c.tab,
-                        child: Text(switch (tab) {
-                          StructureTab.details => t('Détails', 'Details'),
-                          StructureTab.subjects => t('Matières', 'Subjects'),
-                          StructureTab.classes => t('Classes', 'Classes'),
-                        }),
-                      ),
-                    ),
-                ]),
-              childBuilder?.call(level) ?? const _Details(),
-            ],
-          );
-          return LayoutBuilder(
-            builder: (context, box) {
-              if (box.maxWidth < Desk.split ||
-                  MediaQuery.textScalerOf(context).scale(14) > 16) {
-                return Column(
-                  spacing: Desk.inset,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _LevelActions(),
-                    InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: t('Niveau', 'Grade level'),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: Desk.inset,
-                          vertical: Desk.micro,
-                        ),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<GradeLevel>(
-                          value: level,
-                          isExpanded: true,
-                          menuMaxHeight: Desk.maxForm,
-                          onChanged: c.select,
-                          items: [
-                            for (final item in data.levels)
-                              DropdownMenuItem(
-                                value: item,
-                                child: Text(
-                                  item.name,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    content,
-                  ],
-                );
+            if (level == null) {
+              if (c.classId != null) {
+                return DeskGroup([
+                  Text(t('Classe introuvable.', 'Class not found.')),
+                  TextButton(
+                    onPressed: c.returnToClasses,
+                    child: Text(t('Retour aux classes', 'Back to classes')),
+                  ),
+                ]);
               }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Desk.group,
+              return Column(
                 children: [
-                  const SizedBox(width: Desk.search, child: _Levels()),
-                  Expanded(child: content),
+                  const _LevelActions(),
+                  Text(
+                    data.levels.isEmpty
+                        ? t(
+                            'Aucun niveau pour cette école.',
+                            'No grade levels in this school.',
+                          )
+                        : t('Niveau introuvable.', 'Grade level not found.'),
+                  ),
                 ],
               );
-            },
-          );
-        }),
+            }
+            final content = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Desk.inset,
+              children: [
+                if (c.tabs.length > 1)
+                  DeskGroup([
+                    for (final tab in c.tabs)
+                      TextButton(
+                        style: tab == c.tab
+                            ? TextButton.styleFrom(
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.selectionFill,
+                              )
+                            : null,
+                        onPressed: () => c.select(level, tab),
+                        child: Semantics(
+                          selected: tab == c.tab,
+                          child: Text(switch (tab) {
+                            StructureTab.details => t('Détails', 'Details'),
+                            StructureTab.subjects => t('Matières', 'Subjects'),
+                            StructureTab.classes => t('Classes', 'Classes'),
+                          }),
+                        ),
+                      ),
+                  ]),
+                childBuilder?.call(level) ?? const _Details(),
+              ],
+            );
+            return LayoutBuilder(
+              builder: (context, box) {
+                if (box.maxWidth < Desk.split ||
+                    MediaQuery.textScalerOf(context).scale(14) > 16) {
+                  return Column(
+                    spacing: Desk.inset,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _LevelActions(),
+                      InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: t('Niveau', 'Grade level'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: Desk.inset,
+                            vertical: Desk.micro,
+                          ),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<GradeLevel>(
+                            value: level,
+                            isExpanded: true,
+                            menuMaxHeight: Desk.maxForm,
+                            onChanged: c.select,
+                            items: [
+                              for (final item in data.levels)
+                                DropdownMenuItem(
+                                  value: item,
+                                  child: Text(
+                                    item.name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      content,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Desk.group,
+                  children: [
+                    const SizedBox(width: Desk.search, child: _Levels()),
+                    Expanded(child: content),
+                  ],
+                );
+              },
+            );
+          }),
+        ),
       ),
     );
   }

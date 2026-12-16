@@ -1,0 +1,13 @@
+checks:
+  needs: [prepare]
+  if: needs.prepare.outputs.plan != ''
+  uses: ./.github/workflows/_common.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}
+  secrets:
+    BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+qualification:
+  needs: [prepare, checks]
+  uses: ./.github/workflows/_qualify_check.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}

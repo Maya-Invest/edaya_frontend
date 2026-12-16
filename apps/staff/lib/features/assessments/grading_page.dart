@@ -27,9 +27,9 @@ class _Grading extends LScopedView<GradingController> {
   Widget buildView(BuildContext context, GradingController controller) {
     final c = controller, t = context.t, l = context.labels;
     return result(context, c, (r) {
-      if (c.mode != null && c.mode != 'account-profile') {
-        return _Entry(key: ValueKey((c.mode, c.target, c.page.panel)));
-      }
+      final editing = c.mode != null && c.mode != 'account-profile';
+      final entry = _Entry(key: ValueKey((c.mode, c.target, c.page.panel)));
+      if (editing && c.page.task) return entry;
       final homework = detail.item.homework;
       final history = rows(r.assessment['marksReview']?['history'] ?? []);
       final submit = c.enter && !homework && r.draft;
@@ -39,6 +39,8 @@ class _Grading extends LScopedView<GradingController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
+          if (editing)
+            StaffDialog(scroll: true, onDismiss: c.dismiss, child: entry),
           DeskCollectionToolbar(
             heading: homework
                 ? l.assessment('submissions')

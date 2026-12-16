@@ -47,7 +47,7 @@ class _Editor extends LScopedView<FeeEditorController> {
     };
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.cancel},
-      child: SingleChildScrollView(
+      child: StaffScrollPage(
         child: DeskPage(
           title: title,
           reading: true,

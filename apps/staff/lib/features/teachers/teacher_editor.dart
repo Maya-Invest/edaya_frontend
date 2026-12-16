@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'teachers_controller.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -79,7 +80,7 @@ class TeacherEditor extends LScopedView<TeacherEditorController> {
     );
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.cancel},
-      child: SingleChildScrollView(
+      child: StaffScrollPage(
         child: DeskPage(
           reading: true,
           title: deleting

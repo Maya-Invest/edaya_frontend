@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -62,7 +63,7 @@ class PermissionProfileEditor
       child: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
+            child: StaffScrollPage(
               child: DeskPage(
                 reading: true,
                 title: c.deleting

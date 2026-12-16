@@ -74,7 +74,7 @@ class AnnouncementForm extends LScopedView<AnnouncementActionController> {
       ),
       null => null,
     };
-    return SingleChildScrollView(
+    return StaffScrollPage(
       child: DeskPage(
         reading: true,
         title: title,

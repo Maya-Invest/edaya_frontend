@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:edaya_staff/app_shell/staff_menu_controller.dart';
@@ -10,6 +11,7 @@ import 'package:edaya_staff/services/staff_session.dart';
 import 'package:edaya_staff/common/widgets/preferences.dart';
 import 'package:edaya_staff/router/destination.dart';
 import 'package:edaya_staff/router/staff_router.dart';
+import 'package:edaya_staff/router/workspace_navigation.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_staff/features/account_profile/account_profile_page.dart';
@@ -153,7 +155,11 @@ class AppShellPage extends LScopedView<AppShellController> {
                         ),
                       ],
                     ),
-                  Expanded(child: _destination(context, controller)),
+                  Expanded(
+                    child: Overlay.wrap(
+                      child: _destination(context, controller),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -222,6 +228,23 @@ class AppShellPage extends LScopedView<AppShellController> {
                     icon: const Icon(Icons.menu),
                   ),
                 ),
+              LWatch(() {
+                final back = controller.router.related;
+                if (back == null || controller.route.from != null) {
+                  return const SizedBox.shrink();
+                }
+                final label = WorkspaceNavigation.resolve(
+                  back,
+                )?.link?.title(context);
+                return IconButton(
+                  tooltip: [
+                    MaterialLocalizations.of(context).backButtonTooltip,
+                    ?label,
+                  ].join(' · '),
+                  icon: const BackButtonIcon(),
+                  onPressed: controller.router.backToCaller,
+                );
+              }),
               Expanded(
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(
@@ -325,7 +348,7 @@ class AppShellPage extends LScopedView<AppShellController> {
       'R024' || 'R026' || 'R027' || 'R028' => ClassTeachingPage(route.classId!),
       'R086' || 'R086D' => const IncidentsPage(),
       'R080' => LedgerPage(work),
-      'R070' => FinanceChecksPage(work),
+      'R070' => _ToolsTask(controller, child: FinanceChecksPage(work)),
       'R004' || 'R005' => DailyAttendancePage(key: ValueKey(route.classId)),
       'R006' ||
       'R008' ||
@@ -336,16 +359,32 @@ class AppShellPage extends LScopedView<AppShellController> {
       ),
       'R084' => const SchoolCalendarPage(),
       'R069' => ToolsPage(work),
-      'R011' => ClassReportsPage(route.classId!, key: ValueKey(route.classId)),
-      'R012' => ReportPage(
-        route.classId!,
-        route.reportId!,
-        key: ValueKey((route.classId, route.reportId)),
+      'R011' || 'R012' => StaffLayers(
+        panel: route.reportId == null
+            ? null
+            : ReportPage(
+                route.classId!,
+                route.reportId!,
+                key: ValueKey((route.classId, route.reportId)),
+              ),
+        onClose: () {
+          final uri = controller.route.uri;
+          controller.router.returnTo(
+            Uri(
+              pathSegments: ['', ...uri.pathSegments.take(3)],
+              queryParameters: {...uri.queryParametersAll}
+                ..removeWhere(
+                  (key, _) => key.startsWith('modal') || key == 'reportVersion',
+                ),
+            ),
+          );
+        },
+        child: ClassReportsPage(route.classId!, key: ValueKey(route.classId)),
       ),
       'R085' => const CorrectionsPage(),
       'R037' => const FeedbackTemplatesPage(),
       'R087' || 'R089' || 'R090' || 'R091' || 'R092' => const CampaignsPage(),
-      'R071' => const TeacherAssignmentHubPage(),
+      'R071' => _ToolsTask(controller, child: const TeacherAssignmentHubPage()),
       'R082' => const SchoolAdministrationPage(),
       'R096' || 'R096D' => const SchoolMessagesPage(),
       'R078' || 'R079' => FeesPage(work),
@@ -455,5 +494,34 @@ class AppShellPage extends LScopedView<AppShellController> {
       if (overflow) return false;
     }
     return true;
+  }
+}
+
+class _ToolsTask extends StatelessWidget {
+  const _ToolsTask(this.controller, {required this.child});
+  final AppShellController controller;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    void tools() =>
+        controller.router.returnTo(Uri(path: '/configuration/tools'));
+    return StaffReveal(
+      kind: StaffPresentation.task,
+      onDismiss: tools,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: Desk.inset),
+            child: TextButton.icon(
+              onPressed: tools,
+              icon: const BackButtonIcon(),
+              label: Text(context.t('Outils', 'Tools')),
+            ),
+          ),
+          Expanded(child: child),
+        ],
+      ),
+    );
   }
 }

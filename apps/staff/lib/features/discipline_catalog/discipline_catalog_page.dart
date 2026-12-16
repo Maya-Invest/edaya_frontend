@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -38,9 +39,6 @@ class DisciplineCatalogPage extends LScopedView<DisciplineCatalogController> {
       return Center(child: Text(t('Accès refusé', 'Access denied')));
     }
     final target = c.target;
-    if (target != null && target.task != DisciplineTask.delete) {
-      return _Editor(target, key: ValueKey(target));
-    }
     final items = c.matches;
     final page = SingleChildScrollView(
       key: const PageStorageKey('discipline-catalog'),
@@ -142,12 +140,20 @@ class DisciplineCatalogPage extends LScopedView<DisciplineCatalogController> {
         ),
       ),
     );
-    if (target == null) return page;
+
     return Stack(
       fit: StackFit.expand,
       children: [
-        ExcludeFocus(child: ExcludeSemantics(child: page)),
-        _Editor(target, key: ValueKey(target)),
+        ExcludeFocus(
+          excluding: target != null,
+          child: ExcludeSemantics(excluding: target != null, child: page),
+        ),
+        if (target != null)
+          StaffDialog(
+            framed: target.task == DisciplineTask.delete,
+            onDismiss: c.dismiss,
+            child: _Editor(target, key: ValueKey(target)),
+          ),
       ],
     );
   }
@@ -295,7 +301,7 @@ class _Editor extends LScopedView<DisciplineEditorController> {
               ),
             ],
           )
-        : SingleChildScrollView(
+        : StaffScrollPage(
             child: DeskPage(
               title: c.creating
                   ? t('Ajouter une action', 'Add action')

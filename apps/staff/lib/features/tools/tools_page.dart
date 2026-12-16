@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
@@ -22,12 +23,11 @@ class ToolsPage extends LScopedView<ToolsController> {
   Widget buildView(BuildContext context, ToolsController controller) {
     final c = controller, t = context.t;
     final task = c.current;
-    if (task?.task == importTask) {
-      return ImportPage(task!.batch, key: ValueKey(task.batch));
-    }
-    if (task?.task == plannerTask) {
-      return SchoolTimetablePlanner(work: work, close: c.close);
-    }
+    final assistant = switch (task?.task) {
+      importTask => ImportPage(task!.batch, key: ValueKey(task.batch)),
+      plannerTask => SchoolTimetablePlanner(work: work, close: c.close),
+      _ => null,
+    };
     Widget action(
       IconData icon,
       String title,
@@ -64,64 +64,69 @@ class ToolsPage extends LScopedView<ToolsController> {
       );
     }
 
-    return SingleChildScrollView(
-      child: DeskPage(
-        reading: true,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (c.imports) ...[
-              action(
-                Icons.upload_file_outlined,
-                t('Importer des données', 'Import data'),
-                t(
-                  'Préparez vos fichiers CSV ou XLSX et vérifiez les changements ligne par ligne.',
-                  'Prepare CSV or XLSX files and review each change before importing.',
+    return StaffLayers(
+      dialog: assistant,
+      assistant: true,
+      onCancel: c.close,
+      child: SingleChildScrollView(
+        child: DeskPage(
+          reading: true,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (c.imports) ...[
+                action(
+                  Icons.upload_file_outlined,
+                  t('Importer des données', 'Import data'),
+                  t(
+                    'Préparez vos fichiers CSV ou XLSX et vérifiez les changements ligne par ligne.',
+                    'Prepare CSV or XLSX files and review each change before importing.',
+                  ),
+                  c.openImport,
                 ),
-                c.openImport,
-              ),
-              const Divider(height: 1),
-              action(
-                Icons.history,
-                t('Reprendre un import', 'Resume an import'),
-                t(
-                  'Retrouvez les sessions, les résultats et les fichiers de correction.',
-                  'Open saved sessions, track progress and download correction reports.',
+                const Divider(height: 1),
+                action(
+                  Icons.history,
+                  t('Reprendre un import', 'Resume an import'),
+                  t(
+                    'Retrouvez les sessions, les résultats et les fichiers de correction.',
+                    'Open saved sessions, track progress and download correction reports.',
+                  ),
+                  () => c.openImport(step: 'history'),
                 ),
-                () => c.openImport(step: 'history'),
-              ),
-              const Divider(height: 1),
+                const Divider(height: 1),
+              ],
+              if (c.timetable) ...[
+                action(
+                  Icons.calendar_month_outlined,
+                  t('Planifier les emplois du temps', 'Plan timetables'),
+                  t(
+                    'Ajustez les volumes horaires et les créneaux des classes sélectionnées.',
+                    'Set the teaching load and preferred periods for selected classes.',
+                  ),
+                  c.plan,
+                ),
+                const Divider(height: 1),
+              ],
+              if (c.checks)
+                action(
+                  Icons.fact_check_outlined,
+                  t('Contrôles financiers', 'Finance checks'),
+                  t(
+                    'Comparez les soldes aux écritures et exportez les résultats.',
+                    'Compare balances with ledger entries and export the results.',
+                  ),
+                  c.reconcile,
+                ),
+              if (!c.imports && !c.timetable && !c.checks)
+                DeskEmpty(
+                  t(
+                    'Aucun outil disponible avec vos droits.',
+                    'No tools available with your permissions.',
+                  ),
+                ),
             ],
-            if (c.timetable) ...[
-              action(
-                Icons.calendar_month_outlined,
-                t('Planifier les emplois du temps', 'Plan timetables'),
-                t(
-                  'Ajustez les volumes horaires et les créneaux des classes sélectionnées.',
-                  'Set the teaching load and preferred periods for selected classes.',
-                ),
-                c.plan,
-              ),
-              const Divider(height: 1),
-            ],
-            if (c.checks)
-              action(
-                Icons.fact_check_outlined,
-                t('Contrôles financiers', 'Finance checks'),
-                t(
-                  'Comparez les soldes aux écritures et exportez les résultats.',
-                  'Compare balances with ledger entries and export the results.',
-                ),
-                c.reconcile,
-              ),
-            if (!c.imports && !c.timetable && !c.checks)
-              DeskEmpty(
-                t(
-                  'Aucun outil disponible avec vos droits.',
-                  'No tools available with your permissions.',
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );

@@ -65,7 +65,7 @@ class GuardianProfileController extends ProfileController {
   void openStudent(Json student) {
     if (active &&
         work.forStudent('STUDENT_READ', student['id'], student['classId'])) {
-      directory.shell.router.open(
+      directory.shell.router.openRelated(
         Uri(path: Destination.students.detail(student['id'])),
       );
     }

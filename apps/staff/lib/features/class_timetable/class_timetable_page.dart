@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/class_context.dart';
@@ -30,8 +31,8 @@ class ClassTimetablePage extends LScopedView<ClassTimetableController> {
       return Center(child: Text(t('Accès refusé.', 'Access denied.')));
     }
     final detail = c.record != null || c.showAttendance || c.showLogbook;
-    return SingleChildScrollView(
-      key: PageStorageKey((classId, c.record)),
+    Widget page(bool detail) => StaffScrollPage(
+      key: PageStorageKey((classId, detail ? c.record : null)),
       child: DeskPage(
         refresh: !detail || c.editing || c.showLogbook || c.showAttendance
             ? null
@@ -40,9 +41,7 @@ class ClassTimetablePage extends LScopedView<ClassTimetableController> {
                 tooltip: t('Actualiser', 'Refresh'),
                 icon: const Icon(Icons.refresh),
               ),
-        primary: c.editing
-            ? null
-            : detail
+        primary: detail
             ? TextButton.icon(
                 onPressed: () => c.open(null),
                 icon: const Icon(Icons.arrow_back),
@@ -50,16 +49,6 @@ class ClassTimetablePage extends LScopedView<ClassTimetableController> {
               )
             : null,
         body: result(context, c, (data) {
-          if (c.editing) {
-            return ScheduleEditor(
-              key: ValueKey((
-                classId,
-                c.modal,
-                c.selected?.id,
-                c.params['date'],
-              )),
-            );
-          }
           if (detail) {
             final event = c.selected;
             return event == null
@@ -69,6 +58,24 @@ class ClassTimetablePage extends LScopedView<ClassTimetableController> {
           return const _WeekView();
         }),
       ),
+    );
+    return StaffLayers(
+      onClose: () => c.open(null),
+      task: c.showAttendance,
+      panel: detail ? page(true) : null,
+      dialog: c.editing && c.data != null
+          ? ScheduleEditor(
+              key: ValueKey((
+                classId,
+                c.modal,
+                c.selected?.id,
+                c.params['date'],
+              )),
+            )
+          : null,
+      onCancel: () => c.show(null),
+      scroll: true,
+      child: page(false),
     );
   }
 }

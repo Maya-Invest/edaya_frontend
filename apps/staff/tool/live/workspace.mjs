@@ -117,6 +117,63 @@ async function dashboard({ page, label, button, goto, origin }) {
   }
 }
 
+// Use real menu actions and Flutter's own browser entries. A direct goto
+// between steps would conceal duplicate editor and inspection entries.
+async function inspection({ page, goto, button, click, field, origin }) {
+  await goto('/dashboard')
+  await click(/^30 Students$/)
+  const list = origin + '/school/students'
+  await page.waitForURL(list)
+  const action = button(/^Actions for /)
+  await action.click()
+  await page.getByRole('menuitem', { name: 'View profile', exact: true }).click()
+  await button('Profile actions').waitFor()
+  const record = page.url()
+  assert.match(record, /\/students\/[^/]+\/profile/)
+  await click('Profile actions')
+  await page.getByRole('menuitem', { name: 'Edit profile', exact: true }).click()
+  await button('Cancel').waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('modal'), 'edit-profile')
+  await click('Cancel')
+  await page.waitForURL(record)
+  await click('Close')
+  await page.waitForURL(list)
+  await action.waitFor()
+  await page.goBack()
+  await page.waitForURL(origin + '/dashboard')
+  await button(/^30 Students$/).waitFor()
+  await page.goForward()
+  await page.waitForURL(list)
+  await action.waitFor()
+
+  await action.click()
+  await page.getByRole('menuitem', { name: 'View profile', exact: true }).click()
+  await page.waitForURL(record)
+  await click('Profile actions')
+  await page.getByRole('menuitem', { name: 'Edit profile', exact: true }).click()
+  await field('First name', 'Unsaved')
+  const editor = page.url()
+  await page.keyboard.press('Escape')
+  await click('Keep editing')
+  assert.equal(page.url(), editor)
+  await click('Cancel')
+  await click('Discard')
+  await page.waitForURL(record)
+  const guardian = button(/Mère · /)
+  await guardian.click()
+  await page.waitForURL((url) => url.pathname.startsWith('/school/guardians/'))
+  await click(/^Back\b/)
+  await page.waitForURL(record)
+  await guardian.click()
+  await page.waitForURL((url) => url.pathname.startsWith('/school/guardians/'))
+  await click(/^Close\b/)
+  await page.waitForURL(list)
+  await action.waitFor()
+  await page.goBack()
+  await page.waitForURL(origin + '/dashboard')
+  await button(/^30 Students$/).waitFor()
+}
+
 async function ownership({ page, request, received, button, goto, field, label, click }) {
   const route = '/school/administration?tab=ownership'
   const prefix = 'school-administration/ownership/'
@@ -172,4 +229,4 @@ export async function run(tests) {
     await ctx.close()
   }
 }
-if (import.meta.main) await run({ years, dashboard, ownership })
+if (import.meta.main) await run({ years, dashboard, inspection, ownership })

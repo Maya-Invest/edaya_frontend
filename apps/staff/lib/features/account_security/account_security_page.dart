@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/widgets/scoped_dialog.dart';
 import 'package:edaya_shared/passwordless.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -123,49 +124,53 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
             ),
           )
         else if (removal != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Desk.maxForm),
-              child: DeskPanel(
-                children: [
-                  Text(tr.unlinkIdentifier, style: context.type.titleMedium),
-                  SelectionArea(child: Text(removal.value)),
-                  Text(
-                    c.canUnlink(removal)
-                        ? t(
-                            'Vous devrez vous reconnecter avec un autre moyen de connexion.',
-                            'You will need to sign in again with another method.',
-                          )
-                        : t(
-                            'Conservez un moyen de récupération.',
-                            'Keep one recovery method.',
-                          ),
-                  ),
-                  DeskGroup([
-                    OutlinedButton(
-                      autofocus: true,
-                      onPressed: busy ? null : c.cancel,
-                      child: Text(
-                        MaterialLocalizations.of(context).cancelButtonLabel,
-                      ),
+          StaffDialog(
+            scroll: true,
+            onDismiss: c.cancel,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: Desk.maxForm),
+                child: DeskPanel(
+                  children: [
+                    Text(tr.unlinkIdentifier, style: context.type.titleMedium),
+                    SelectionArea(child: Text(removal.value)),
+                    Text(
+                      c.canUnlink(removal)
+                          ? t(
+                              'Vous devrez vous reconnecter avec un autre moyen de connexion.',
+                              'You will need to sign in again with another method.',
+                            )
+                          : t(
+                              'Conservez un moyen de récupération.',
+                              'Keep one recovery method.',
+                            ),
                     ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: context.colors.error,
-                        foregroundColor: context.colors.onError,
+                    DeskGroup([
+                      OutlinedButton(
+                        autofocus: true,
+                        onPressed: busy ? null : c.cancel,
+                        child: Text(
+                          MaterialLocalizations.of(context).cancelButtonLabel,
+                        ),
                       ),
-                      onPressed: busy || !c.canUnlink(removal)
-                          ? null
-                          : c.unlink,
-                      child: Text(t('Supprimer', 'Remove')),
-                    ),
-                  ]),
-                ],
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: context.colors.error,
+                          foregroundColor: context.colors.onError,
+                        ),
+                        onPressed: busy || !c.canUnlink(removal)
+                            ? null
+                            : c.unlink,
+                        child: Text(t('Supprimer', 'Remove')),
+                      ),
+                    ]),
+                  ],
+                ),
               ),
             ),
-          )
-        else if (access != null) ...[
+          ),
+        if (access != null && !editor) ...[
           DeskCollectionToolbar(
             heading: t('Moyens de connexion', 'Sign-in methods'),
             summary: context.labels.resultCount(access.methods.length),

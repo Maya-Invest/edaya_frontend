@@ -1,0 +1,103 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Admin / Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      target: {type: choice, options: [staging, production], default: staging, description: Validation target}
+      source_ref: {type: string, description: Optional mobile revision for validation}
+      backend_ref: {type: string, description: Optional Rust revision for validation}
+      release: {type: boolean, default: false, description: Release the current staging or main branch tip}
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_shared.yml
+    with:
+      app: admin
+      release: ${{ inputs.release }}
+      target: ${{ inputs.target }}
+      source_ref: ${{ inputs.source_ref }}
+      backend_ref: ${{ inputs.backend_ref }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  quality:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: quality
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+  unit:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: unit
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+  integration:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.integration
+    uses: ./.github/workflows/_integration.yml
+    with:
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  release_checks:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).common
+    uses: ./.github/workflows/_common.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  web:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
+    uses: ./.github/workflows/_build_web.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+  browser:
+    needs: [prepare, web]
+    uses: ./.github/workflows/_test_web_release.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+  qualification:
+    needs: [prepare, quality, unit, integration, release_checks, web, browser]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+      fromJSON(needs.prepare.outputs.plan).apps.admin.check &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    uses: ./.github/workflows/_qualify_app.yml
+    with:
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+      store_build: ''
+  publish_web:
+    needs: [prepare, qualification]
+    if: >-
+      !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+      fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
+    permissions:
+      contents: read
+      actions: read
+      deployments: write
+    uses: ./.github/workflows/_deploy_cloudflare.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  report:
+    needs: [prepare, quality, unit, integration, release_checks, web, browser, qualification, publish_web]
+    if: always()
+    uses: ./.github/workflows/_report.yml
+    with:
+      app: admin
+      results: ${{ toJSON(needs) }}

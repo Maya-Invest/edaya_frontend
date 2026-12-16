@@ -3,7 +3,8 @@ import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const nativeApps = ['guardian', 'teacher']
-const apps = ['admin', ...nativeApps]
+const integratedApps = ['admin', ...nativeApps]
+const apps = [...integratedApps, 'staff']
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
 // Keep the gate output bounded even for large PRs. Combine changes by union,
@@ -13,6 +14,7 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
   let common = false, api = false
   const add = (name, ...jobs) => jobs.forEach(job => tasks[name].add(job))
   function runtime(name, native = true) {
+    if (name === 'staff') return add(name, 'verify', 'web')
     add(name, 'verify', 'integration')
     if (name === 'admin') add(name, 'web')
     else {
@@ -25,11 +27,22 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
     for (const name of apps) runtime(name)
   }
   if (app && ![...apps, 'common'].includes(app)) throw Error('Invalid workflow scope')
-  if (app === 'common' && mode === 'release') throw Error('Checks cannot publish')
+  if (['common', 'staff'].includes(app) && mode === 'release') throw Error('Checks cannot publish')
   if (!paths?.length) full()
   else for (const path of paths) {
-    if (/^(docs\/|spec\/levit\/|store-screenshots\/|[^/]+\.md$|android-signing\/README\.md$|(?:apps|packages|tooling)\/[^/]+\/(?:docs\/|[^/]+\.md$))/.test(path)) continue
-    const workflow = /^\.github\/workflows\/([a-z_]+)\.yml$/.exec(path)?.[1]
+    if (path.endsWith('.md') || path.includes('/docs/')) continue
+    if (/^(docs\/|spec\/levit\/|store-screenshots\/)/.test(path)) continue
+    // Generated paths below identify the affected platforms. The source
+    // alone also schedules Common so it can catch a missed regeneration.
+    if (path.startsWith('.github/ci/')) {
+      common = true
+      continue
+    }
+    const workflow = /^\.github\/workflows\/([a-z_]+)(?:-(?:push|pr|deploy))?\.yml$/.exec(path)?.[1]
+    if (path.startsWith('apps/staff/') || workflow === 'staff' || path.startsWith('.github/actions/checks/staff/')) {
+      if (!path.startsWith('apps/staff/tracker/')) runtime('staff')
+      continue
+    }
     const match = /^apps\/(admin|guardian|teacher)\/(.+)$/s.exec(path)
     if (match) {
       const [, name, file] = match
@@ -44,6 +57,10 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       }
     } else if (/^tooling\/(apple|repo)\/test\/|^packages\/[^/]+\/test\/|^\.github\/scripts\/[^/]+\.test\.mjs$/.test(path)) {
       common = true
+    } else if (path.startsWith('packages/edaya_web_design/') || path.startsWith('external_packages/Syncfusion/')) {
+      common = true
+      runtime('admin')
+      runtime('staff')
     } else if (path.startsWith('tooling/apple/') || path.startsWith('.github/actions/upload-ios/') ||
         ['_build_ios', '_upload_testflight', '_submit_app_review'].includes(workflow)) {
       common = true
@@ -58,29 +75,24 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
     } else if (/^tooling\/integration_tests\//.test(path)) {
       common = api = true
       if (/\/(features|scenarios)\.json$/.test(path)) {
-        for (const name of apps) add(name, 'verify', 'integration')
+        for (const name of integratedApps) add(name, 'verify', 'integration')
       } else if (!path.startsWith('tooling/integration_tests/test/')) {
-        for (const name of apps) add(name, 'integration')
+        for (const name of integratedApps) add(name, 'integration')
       }
     } else if (path === 'tooling/flutter_integration/route_inventory.dart') {
-      for (const name of apps) add(name, 'verify')
+      for (const name of integratedApps) add(name, 'verify')
     } else if (path === 'tooling/flutter_integration/levit_fixtures.dart') {
       for (const name of nativeApps) add(name, 'verify', 'integration')
     } else if (apps.includes(workflow)) {
       common = true
       runtime(workflow)
-    } else if (['_integration_app', '_integration_api', '_prepare_rust'].includes(workflow) ||
-        path === 'tooling/repo/lib/src/rust_worker.dart') {
+    } else if (['_integration', '_prepare_rust'].includes(workflow) ||
+        path.startsWith('.github/actions/checks/rust/') || path === 'tooling/repo/lib/src/rust_worker.dart') {
+      common = api = true
+      for (const name of integratedApps) add(name, 'integration')
+    } else if (workflow === '_check') {
       common = true
-      if (workflow !== '_integration_app') api = true
-      if (workflow !== '_integration_api') {
-        for (const name of apps) add(name, 'integration')
-      }
-    } else if (['_quality_common', '_unit_common', '_quality_app', '_unit_app'].includes(workflow)) {
-      common = true
-      if (workflow.endsWith('_app')) {
-        for (const name of apps) add(name, 'verify')
-      }
+      for (const name of integratedApps) add(name, 'verify')
     } else {
       full()
       break

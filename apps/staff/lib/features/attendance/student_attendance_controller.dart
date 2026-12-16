@@ -87,7 +87,7 @@ class StudentAttendanceController extends ReadController<Json> {
 
   void openTimetable() {
     if (timetable) {
-      profile.directory.shell.router.open(
+      profile.directory.shell.router.openRelated(
         Uri(pathSegments: ['', 'classes', group!, 'timetable']),
       );
     }

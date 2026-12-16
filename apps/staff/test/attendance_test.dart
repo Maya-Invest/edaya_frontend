@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:convert';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/attendance/daily_attendance_controller.dart';
@@ -131,7 +132,7 @@ class AttendanceFixture extends IncidentFixture {
 }
 
 RegisterController register(WidgetTester t) =>
-    t.element(find.text('Aline')).levit.find<RegisterController>();
+    t.element(foreground(find.text('Aline'))).levit.find<RegisterController>();
 void main() {
   for (final base in ['/school', '/classes/class']) {
     testWidgets('student attendance history and daily declaration in $base', (

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/message_date.dart';
@@ -158,70 +159,77 @@ class ClassReportsPage extends LScopedView<ClassReportsController> {
                 },
               ),
             ),
-            if (c.action != null) ...[
-              Text(
-                c.selected ??
-                    t(
-                      'Toute la classe, tous filtres confondus',
-                      'Entire class, regardless of filters',
-                    ),
-                style: context.type.titleMedium,
-              ),
-              if (c.count > 0 || c.issue == 'complete')
-                Text('${c.done} / ${c.count}'),
-              if (c.busy) const LinearProgressIndicator(),
-              if (c.issue != null) Text(r(c.issue!)),
-              DeskGroup([
-                if (c.issue != 'complete')
-                  FilledButton(
-                    onPressed: c.busy ? null : () => c.run(l.language),
-                    child: Text(
-                      r(
-                        c.issue != null
-                            ? 'retry'
-                            : c.action == 'generate'
-                            ? (c.selected == null ? 'batch' : 'generate')
-                            : c.selected == null
-                            ? 'export'
-                            : 'pdf',
-                      ),
-                    ),
-                  ),
-                TextButton(
-                  onPressed: c.busy ? null : c.cancel,
-                  child: Text(r('back')),
-                ),
-              ]),
-            ] else
-              result(
-                context,
-                c,
-                (book) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Desk.related,
+            if (c.action != null)
+              StaffDialog(
+                scroll: true,
+                onDismiss: c.cancel,
+                child: DeskPanel(
                   children: [
-                    if (book.missing) Text(r('missing')),
-                    if (book.items.isEmpty)
-                      DeskEmpty(
-                        t(
-                          'Aucun élève pour ces filtres.',
-                          'No matching students.',
+                    Text(
+                      c.selected ??
+                          t(
+                            'Toute la classe, tous filtres confondus',
+                            'Entire class, regardless of filters',
+                          ),
+                      style: context.type.titleMedium,
+                    ),
+                    if (c.count > 0 || c.issue == 'complete')
+                      Text('${c.done} / ${c.count}'),
+                    if (c.busy) const LinearProgressIndicator(),
+                    if (c.issue != null) Text(r(c.issue!)),
+                    DeskGroup([
+                      if (c.issue != 'complete')
+                        FilledButton(
+                          onPressed: c.busy ? null : () => c.run(l.language),
+                          child: Text(
+                            r(
+                              c.issue != null
+                                  ? 'retry'
+                                  : c.action == 'generate'
+                                  ? (c.selected == null ? 'batch' : 'generate')
+                                  : c.selected == null
+                                  ? 'export'
+                                  : 'pdf',
+                            ),
+                          ),
                         ),
+                      TextButton(
+                        onPressed: c.busy ? null : c.cancel,
+                        child: Text(r('back')),
                       ),
-                    for (final item in book.items) ...[
-                      const Divider(height: 1),
-                      _StudentRow(item),
-                    ],
-                    if (c.loading)
-                      const LinearProgressIndicator()
-                    else if (book.cursor != null)
-                      OutlinedButton(
-                        onPressed: c.more,
-                        child: Text(r(c.issue == 'more' ? 'retry' : 'more')),
-                      ),
+                    ]),
                   ],
                 ),
               ),
+            result(
+              context,
+              c,
+              (book) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Desk.related,
+                children: [
+                  if (book.missing) Text(r('missing')),
+                  if (book.items.isEmpty)
+                    DeskEmpty(
+                      t(
+                        'Aucun élève pour ces filtres.',
+                        'No matching students.',
+                      ),
+                    ),
+                  for (final item in book.items) ...[
+                    const Divider(height: 1),
+                    _StudentRow(item),
+                  ],
+                  if (c.loading)
+                    const LinearProgressIndicator()
+                  else if (book.cursor != null)
+                    OutlinedButton(
+                      onPressed: c.more,
+                      child: Text(r(c.issue == 'more' ? 'retry' : 'more')),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

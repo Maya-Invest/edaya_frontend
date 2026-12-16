@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -37,7 +38,7 @@ class GuardianRelationship extends LScopedView<GuardianRelationshipController> {
         c.options.where((s) => s['id'] == chosen).firstOrNull;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.cancel},
-      child: SingleChildScrollView(
+      child: StaffScrollPage(
         child: DeskPage(
           reading: true,
           title: link == null

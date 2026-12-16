@@ -140,7 +140,7 @@ class TeachingLogbookController extends ReadController<ClassLogbook> {
       page.data!.group.allows('TIMETABLE_READ', subject: item.subjectId);
   void visit(LessonEntry entry) {
     if (canLoad && canVisit && entries.contains(entry)) {
-      page.shell.router.open(
+      page.shell.router.openRelated(
         Uri(
           pathSegments: [
             '',

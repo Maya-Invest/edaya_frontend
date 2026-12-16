@@ -1,29 +1,33 @@
-name: Quality / common
+name: Allocate one store build
 on:
   workflow_call:
     inputs:
       plan: {type: string, required: true}
-permissions:
-  contents: read
-  actions: read
+    outputs:
+      store_build:
+        value: ${{ jobs.reserve.outputs.store_build }}
+# Inherit the entry point token. Only release callers can grant writes.
 env:
   CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
   CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
+concurrency:
+  group: mobile-store-counter
+  queue: max
 jobs:
-  quality:
+  reserve:
+    if: fromJSON(inputs.plan).context.mode == 'release'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    outputs:
+      store_build: ${{ steps.reserve.outputs.store_build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: dart run tooling/repo/bin/workflow.dart quality common
-      - uses: ./.github/actions/stage
-        with:
-          stage: quality_common
-          scope: common
+      - id: reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/reserve-store-build.sh

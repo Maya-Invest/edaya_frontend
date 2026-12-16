@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
 
+import 'support/feature_fields.dart';
 import 'support/finance_fixture.dart';
 import 'fees_test.dart' show fee;
 
@@ -215,7 +216,7 @@ class _Data extends FinanceFixture<BillingController> {
       .levit
       .find<ChargeController>();
   T draftFor<T extends LevitController>(WidgetTester tester) =>
-      tester.element(find.text('Back')).levit.find<T>();
+      tester.element(foreground(find.text('Back'))).levit.find<T>();
 }
 
 void main() {

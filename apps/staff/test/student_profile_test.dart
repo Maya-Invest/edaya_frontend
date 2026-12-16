@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:convert';
 import 'package:edaya_staff/features/students/profile/annual_profile_controller.dart';
 import 'package:edaya_staff/features/students/subject_selection_controller.dart';
@@ -161,7 +162,7 @@ void main() {
       p.open('remove-annual-profile');
       await tester.pumpAndSettle();
       final b = tester
-          .element(find.text('Supprimer'))
+          .element(foreground(find.text('Supprimer')))
           .levit
           .find<AnnualProfileController>();
       await b.save();

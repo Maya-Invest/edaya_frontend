@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
@@ -63,9 +64,7 @@ class SchoolAdministrationPage
     if (!c.canLoad) {
       return Center(child: Text(t('Accès refusé', 'Access denied')));
     }
-    if (c.editing case final target?) {
-      return AdminEditor(target, key: ValueKey(target));
-    }
+
     return SingleChildScrollView(
       key: const PageStorageKey('administration'),
       child: DeskPage(
@@ -74,6 +73,8 @@ class SchoolAdministrationPage
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Desk.group,
           children: [
+            if (c.editing case final target?)
+              AdminEditor(target, key: ValueKey(target)),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -365,129 +366,132 @@ class AdminEditor extends LScopedView<AdminEditorController> {
       ],
       onChanged: c.saving ? null : change,
     );
-    return SingleChildScrollView(
-      child: DeskPage(
-        title: title,
-        reading: true,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.inset,
-          children: [
-            if (c.action == AdminAction.preferences)
-              for (final key in policyKeys)
-                select(l.label(key), c.policy(key), {
-                  'inherit': t(
-                    'Valeur de la plateforme',
-                    'Use platform default',
+    return StaffDialog(
+      onDismiss: c.cancel,
+      child: StaffScrollPage(
+        child: DeskPage(
+          title: title,
+          reading: true,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
+            children: [
+              if (c.action == AdminAction.preferences)
+                for (final key in policyKeys)
+                  select(l.label(key), c.policy(key), {
+                    'inherit': t(
+                      'Valeur de la plateforme',
+                      'Use platform default',
+                    ),
+                    'true': t('Activer si autorisé', 'Enable when allowed'),
+                    'false': t('Désactiver', 'Disable'),
+                  }, (v) => c.choose(key, v)),
+              if (c.action == AdminAction.notifications) ...[
+                for (final key in channels)
+                  if (c.page.allowed(key))
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.label(key)),
+                      value: c.enabled(key),
+                      onChanged: c.saving
+                          ? null
+                          : (v) => c.toggle(key, v == true),
+                    )
+                  else
+                    _Fact(l.label(key), l.label('locked')),
+                if (c.preferred != null && !c.page.allowed(c.preferred!))
+                  Text(
+                    t(
+                      'Le choix enregistré (${l.label(c.preferred!)}) est bloqué. Les messages restent dans la boîte de réception.',
+                      'The saved choice (${l.label(c.preferred!)}) is locked. Messages stay in the inbox.',
+                    ),
                   ),
-                  'true': t('Activer si autorisé', 'Enable when allowed'),
-                  'false': t('Désactiver', 'Disable'),
-                }, (v) => c.choose(key, v)),
-            if (c.action == AdminAction.notifications) ...[
-              for (final key in channels)
-                if (c.page.allowed(key))
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l.label(key)),
-                    value: c.enabled(key),
-                    onChanged: c.saving
-                        ? null
-                        : (v) => c.toggle(key, v == true),
-                  )
-                else
-                  _Fact(l.label(key), l.label('locked')),
-              if (c.preferred != null && !c.page.allowed(c.preferred!))
+                select(
+                  l.label('preferred'),
+                  c.preferred ?? '',
+                  {
+                    '': c.allowed.isEmpty
+                        ? t('Boîte de réception uniquement', 'Inbox only')
+                        : t('Choisir un canal', 'Choose a channel'),
+                    if (c.preferred != null && !c.page.allowed(c.preferred!))
+                      c.preferred!: t(
+                        'Conserver la valeur bloquée',
+                        'Keep locked choice',
+                      ),
+                    for (final key in c.allowed) key: l.label(key),
+                  },
+                  (v) => c.prefer(v == '' ? null : v),
+                ),
                 Text(
                   t(
-                    'Le choix enregistré (${l.label(c.preferred!)}) est bloqué. Les messages restent dans la boîte de réception.',
-                    'The saved choice (${l.label(c.preferred!)}) is locked. Messages stay in the inbox.',
+                    'Si ce canal est indisponible ou refusé par le destinataire, le message reste dans l’application.',
+                    'If that channel is unavailable or the recipient opts out, the message stays in the app.',
                   ),
                 ),
-              select(
-                l.label('preferred'),
-                c.preferred ?? '',
-                {
-                  '': c.allowed.isEmpty
-                      ? t('Boîte de réception uniquement', 'Inbox only')
-                      : t('Choisir un canal', 'Choose a channel'),
-                  if (c.preferred != null && !c.page.allowed(c.preferred!))
-                    c.preferred!: t(
-                      'Conserver la valeur bloquée',
-                      'Keep locked choice',
+              ],
+              if (c.action == AdminAction.transfer) ...[
+                Text(l.transferWarning),
+                TextField(
+                  enabled: !c.saving,
+                  onChanged: c.emailChanged,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: t(
+                      'Courriel du nouveau propriétaire',
+                      'New owner email',
                     ),
-                  for (final key in c.allowed) key: l.label(key),
-                },
-                (v) => c.prefer(v == '' ? null : v),
-              ),
-              Text(
-                t(
-                  'Si ce canal est indisponible ou refusé par le destinataire, le message reste dans l’application.',
-                  'If that channel is unavailable or the recipient opts out, the message stays in the app.',
-                ),
-              ),
-            ],
-            if (c.action == AdminAction.transfer) ...[
-              Text(l.transferWarning),
-              TextField(
-                enabled: !c.saving,
-                onChanged: c.emailChanged,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: t(
-                    'Courriel du nouveau propriétaire',
-                    'New owner email',
                   ),
                 ),
-              ),
-              select(t('Langue du courriel', 'Email language'), c.locale, {
-                'fr': 'Français',
-                'en': 'English',
-              }, c.setLocale),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
+                select(t('Langue du courriel', 'Email language'), c.locale, {
+                  'fr': 'Français',
+                  'en': 'English',
+                }, c.setLocale),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    t(
+                      'Conserver mon accès personnel après le transfert',
+                      'Keep my staff membership after transfer',
+                    ),
+                  ),
+                  value: c.retain,
+                  onChanged: c.saving ? null : c.setRetain,
+                ),
+                Text(
                   t(
-                    'Conserver mon accès personnel après le transfert',
-                    'Keep my staff membership after transfer',
+                    'Une nouvelle invitation remplace tout transfert en attente.',
+                    'A new invitation replaces any pending transfer.',
                   ),
                 ),
-                value: c.retain,
-                onChanged: c.saving ? null : c.setRetain,
-              ),
-              Text(
-                t(
-                  'Une nouvelle invitation remplace tout transfert en attente.',
-                  'A new invitation replaces any pending transfer.',
+              ],
+              if (target.row case final row?) ...[
+                Text(row['email'], style: context.type.titleMedium),
+                Text(
+                  c.action == AdminAction.resend
+                      ? t(
+                          'Le lien précédent ne fonctionnera plus.',
+                          'The previous link will stop working.',
+                        )
+                      : t(
+                          'Le lien sera immédiatement invalidé.',
+                          'The link will stop working immediately.',
+                        ),
                 ),
-              ),
+              ],
+              if (issue != null)
+                Text(issue, style: TextStyle(color: context.colors.error)),
+              DeskGroup([
+                FilledButton(
+                  onPressed: c.valid ? c.save : null,
+                  child: Text(submit),
+                ),
+                OutlinedButton(
+                  onPressed: c.saving ? null : c.cancel,
+                  child: Text(t('Annuler', 'Cancel')),
+                ),
+              ]),
             ],
-            if (target.row case final row?) ...[
-              Text(row['email'], style: context.type.titleMedium),
-              Text(
-                c.action == AdminAction.resend
-                    ? t(
-                        'Le lien précédent ne fonctionnera plus.',
-                        'The previous link will stop working.',
-                      )
-                    : t(
-                        'Le lien sera immédiatement invalidé.',
-                        'The link will stop working immediately.',
-                      ),
-              ),
-            ],
-            if (issue != null)
-              Text(issue, style: TextStyle(color: context.colors.error)),
-            DeskGroup([
-              FilledButton(
-                onPressed: c.valid ? c.save : null,
-                child: Text(submit),
-              ),
-              OutlinedButton(
-                onPressed: c.saving ? null : c.cancel,
-                child: Text(t('Annuler', 'Cancel')),
-              ),
-            ]),
-          ],
+          ),
         ),
       ),
     );

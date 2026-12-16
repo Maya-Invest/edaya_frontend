@@ -65,85 +65,95 @@ class DirectoryGrid extends LScopedView<GridController> {
                         child: Column(
                           children: [
                             const Divider(height: 1),
-                            InkWell(
-                              key: ValueKey(record['id']),
-                              onTap: () => !selecting
-                                  ? controller.directory.open(record)
-                                  : controller.directory.toggleRow(record),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: Desk.inset,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  spacing: Desk.related,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        if (selecting)
-                                          LSelectorBuilder(
-                                            () =>
-                                                directory.checked(record['id']),
-                                            (checked) => Checkbox(
-                                              value: checked,
-                                              onChanged: (_) =>
-                                                  directory.toggleRow(record),
-                                            ),
-                                          ),
-                                        Expanded(
-                                          child: Text(
-                                            name(record),
-                                            style: context.type.titleMedium,
-                                          ),
-                                        ),
-                                        if (record['academicBadge'] != null)
-                                          academicBadge(context, record),
-                                        if (!selecting)
-                                          actions?.call(record) ??
-                                              const Icon(
-                                                Icons.chevron_right,
-                                                size: Desk.icon,
-                                              ),
-                                      ],
+                            LSelectorBuilder(
+                              () => directory.highlighted == record['id'],
+                              (selected) => Material(
+                                color: selected
+                                    ? context.colors.selectionFill
+                                    : Colors.transparent,
+                                child: InkWell(
+                                  key: ValueKey(record['id']),
+                                  onTap: () => !selecting
+                                      ? controller.directory.open(record)
+                                      : controller.directory.toggleRow(record),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: Desk.inset,
                                     ),
-                                    Wrap(
-                                      spacing: Desk.group,
-                                      runSpacing: Desk.micro,
+                                    child: Column(
                                       crossAxisAlignment:
-                                          WrapCrossAlignment.center,
+                                          CrossAxisAlignment.stretch,
+                                      spacing: Desk.related,
                                       children: [
-                                        for (final f
-                                            in fields
-                                                .skip(1)
-                                                .take(fields.length - 2))
-                                          if (f.role == DeskField.status)
-                                            statusBadge(context, record)
-                                          else if (f.text(record) != '—')
-                                            Text.rich(
-                                              TextSpan(
-                                                children: [
-                                                  TextSpan(
-                                                    text: '${f.name}  ',
-                                                    style: context
-                                                        .type
-                                                        .bodySmall!
-                                                        .copyWith(
-                                                          color: context
-                                                              .colors
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                  ),
-                                                  TextSpan(
-                                                    text: f.text(record),
-                                                  ),
-                                                ],
+                                        Row(
+                                          children: [
+                                            if (selecting)
+                                              LSelectorBuilder(
+                                                () => directory.checked(
+                                                  record['id'],
+                                                ),
+                                                (checked) => Checkbox(
+                                                  value: checked,
+                                                  onChanged: (_) => directory
+                                                      .toggleRow(record),
+                                                ),
                                               ),
-                                              style: context.type.bodyMedium,
+                                            Expanded(
+                                              child: Text(
+                                                name(record),
+                                                style: context.type.titleMedium,
+                                              ),
                                             ),
+                                            if (record['academicBadge'] != null)
+                                              academicBadge(context, record),
+                                            if (!selecting)
+                                              actions?.call(record) ??
+                                                  const Icon(
+                                                    Icons.chevron_right,
+                                                    size: Desk.icon,
+                                                  ),
+                                          ],
+                                        ),
+                                        Wrap(
+                                          spacing: Desk.group,
+                                          runSpacing: Desk.micro,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            for (final f
+                                                in fields
+                                                    .skip(1)
+                                                    .take(fields.length - 2))
+                                              if (f.role == DeskField.status)
+                                                statusBadge(context, record)
+                                              else if (f.text(record) != '—')
+                                                Text.rich(
+                                                  TextSpan(
+                                                    children: [
+                                                      TextSpan(
+                                                        text: '${f.name}  ',
+                                                        style: context
+                                                            .type
+                                                            .bodySmall!
+                                                            .copyWith(
+                                                              color: context
+                                                                  .colors
+                                                                  .onSurfaceVariant,
+                                                            ),
+                                                      ),
+                                                      TextSpan(
+                                                        text: f.text(record),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  style:
+                                                      context.type.bodyMedium,
+                                                ),
+                                          ],
+                                        ),
                                       ],
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),

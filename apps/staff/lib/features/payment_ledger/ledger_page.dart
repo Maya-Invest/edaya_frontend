@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -53,12 +54,13 @@ class LedgerPage extends LScopedView<LedgerController> {
         ),
       );
     }
+    Widget? editor;
     if (mode != null && c.allowed(mode)) {
       if (mode == LedgerAction.reverse && c.target.isNotEmpty) {
-        return _Reverse(c.target, key: ValueKey(c.target));
+        editor = _Reverse(c.target, key: ValueKey(c.target));
       }
       if (mode != LedgerAction.reverse) {
-        return _Payee(mode, key: ValueKey(mode));
+        editor = _Payee(mode, key: ValueKey(mode));
       }
     }
     final notice = switch (c.notice) {
@@ -77,33 +79,37 @@ class LedgerPage extends LScopedView<LedgerController> {
       LedgerNotice.requested => t('Document demandé.', 'Document requested.'),
       null => null,
     };
-    return SingleChildScrollView(
-      controller: c.scroll,
-      key: const PageStorageKey('payments'),
-      child: DeskPage(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.inset,
-          children: [
-            if (mode != null)
-              DeskGroup([
-                Text(
-                  t(
-                    'Cette opération est indisponible.',
-                    'This action is unavailable.',
+    return StaffLayers(
+      dialog: editor,
+      onCancel: c.close,
+      child: SingleChildScrollView(
+        controller: c.scroll,
+        key: const PageStorageKey('payments'),
+        child: DeskPage(
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
+            children: [
+              if (mode != null && editor == null)
+                DeskGroup([
+                  Text(
+                    t(
+                      'Cette opération est indisponible.',
+                      'This action is unavailable.',
+                    ),
                   ),
-                ),
-                TextButton(
-                  onPressed: c.close,
-                  child: Text(t('Retour', 'Back')),
-                ),
-              ]),
-            const _Search(),
-            if (c.busy) const LinearProgressIndicator(),
-            if (notice != null)
-              Semantics(liveRegion: true, child: Text(notice)),
-            result(context, c, (data) => _Ledger(data)),
-          ],
+                  TextButton(
+                    onPressed: c.close,
+                    child: Text(t('Retour', 'Back')),
+                  ),
+                ]),
+              const _Search(),
+              if (c.busy) const LinearProgressIndicator(),
+              if (notice != null)
+                Semantics(liveRegion: true, child: Text(notice)),
+              result(context, c, (data) => _Ledger(data)),
+            ],
+          ),
         ),
       ),
     );

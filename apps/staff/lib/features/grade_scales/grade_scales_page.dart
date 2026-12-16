@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -27,7 +28,7 @@ class GradeScalesPage extends LScopedView<GradeScalesController> {
     final editor = target == null
         ? null
         : GradeScaleEditor(target, key: ValueKey(target));
-    if (editor != null && target!.action.metadata) return editor;
+
     final matches = c.matches;
     final list = SingleChildScrollView(
       key: const PageStorageKey('grade-scales'),
@@ -115,7 +116,12 @@ class GradeScalesPage extends LScopedView<GradeScalesController> {
           excluding: editor != null,
           child: ExcludeSemantics(excluding: editor != null, child: list),
         ),
-        ?editor,
+        if (editor != null)
+          StaffDialog(
+            framed: !target!.action.metadata,
+            onDismiss: c.dismiss,
+            child: editor,
+          ),
       ],
     );
   }

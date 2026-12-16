@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/class_context.dart';
@@ -40,7 +41,7 @@ class SchoolTimetablePlanner extends LScopedView<GenerationController> {
         action: TextButton(onPressed: close, child: Text(t('Retour', 'Back'))),
       );
     }
-    return SingleChildScrollView(
+    return StaffScrollPage(
       key: ValueKey((c.review, c.setup, c.stale)),
       child: DeskPage(
         title: t('Générer les emplois du temps', 'Generate timetables'),

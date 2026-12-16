@@ -3,16 +3,23 @@ import { pathToFileURL } from 'node:url'
 
 // A skipped reusable workflow can leave a green run. Verify the exact graph
 // for this entry independently of the qualification artifact.
-export function validate(results, app) {
+export function validate(results, app, event) {
   function requireJob(name, wanted = true) {
     if (results[name]?.result !== (wanted ? 'success' : 'skipped'))
       throw Error('Unexpected result for ' + name)
+  }
+  // PRs have no release jobs at all. A push or dispatch must still prove
+  // that every release job was either successful or intentionally skipped.
+  const pullRequest = event === 'pull_request'
+  function requireReleaseJob(name, wanted) {
+    if (!pullRequest) return requireJob(name, wanted)
+    if (wanted || name in results) throw Error('Unexpected PR release job ' + name)
   }
   requireJob('prepare')
   const {ctx, plan: encoded, rust, release} = results.prepare.outputs
   const context = JSON.parse(ctx)
   const {mode, selected, tasks} = context
-  if (context.app !== app || (release === 'true') !== (mode === 'release'))
+  if ((pullRequest && mode !== 'pr') || context.app !== app || (release === 'true') !== (mode === 'release'))
     throw Error('Mismatched workflow identity')
   if (context.docs) {
     if (selected.length || encoded || rust) throw Error('Invalid empty selection')
@@ -35,7 +42,7 @@ export function validate(results, app) {
     building ||= build
     requireJob(platform, build)
     if (platform === 'web') requireJob('browser', build)
-    requireJob('publish_' + platform, mode === 'release' && build)
+    requireReleaseJob('publish_' + platform, mode === 'release' && build)
   }
   const publishing = mode === 'release' && building
   const verify = publishing || mode === 'branch' || tasks[app].includes('verify')
@@ -46,8 +53,8 @@ export function validate(results, app) {
       plan.common !== publishing || plan.api !== publishing || plan.reserve !== reserve ||
       plan.rust !== integration || (rust || '') !== (integration ? context.backend : ''))
     throw Error('Mismatched preparation or verification plan')
-  if (app !== 'admin') requireJob('reserve', reserve)
-  requireJob('release_checks', publishing)
+  if (app !== 'admin') requireReleaseJob('reserve', reserve)
+  requireReleaseJob('release_checks', publishing)
   requireJob('quality', verify)
   requireJob('unit', verify)
   requireJob('integration', integration)
@@ -59,5 +66,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const summary = ['## ' + process.env.APP + ' CI', '', '| Task | Result |', '|---|---|']
   for (const [name, job] of Object.entries(results)) summary.push('| ' + name + ' | ' + job.result + ' |')
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')
-  validate(results, process.env.APP)
+  validate(results, process.env.APP, process.env.GITHUB_EVENT_NAME)
 }

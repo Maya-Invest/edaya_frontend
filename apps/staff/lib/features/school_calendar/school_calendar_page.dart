@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/school_dates.dart';
@@ -37,17 +38,16 @@ class SchoolCalendarPage extends LScopedView<SchoolCalendarController> {
       _ => t('Calendrier scolaire', 'School calendar'),
     };
     return SingleChildScrollView(
-      key: ValueKey((c.action, c.target?.id)),
       child: DeskPage(
-        title: c.action == null ? null : title,
         body: result(context, c, (data) {
           if (c.work.yearId == null) {
             return DeskEmpty(
               t('Sélectionnez une année scolaire.', 'Select a school year.'),
             );
           }
+          Widget? editor;
           if (c.action == 'delete') {
-            return DeskPanel(
+            editor = DeskPanel(
               children: [
                 _Event(c.target!, review: true),
                 if (c.failed)
@@ -73,13 +73,21 @@ class SchoolCalendarPage extends LScopedView<SchoolCalendarController> {
                 ]),
               ],
             );
+          } else if (c.action != null) {
+            editor = const _Editor();
           }
-          if (c.action != null) return const _Editor();
           final count = c.filtered.length;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Desk.section,
             children: [
+              if (editor != null)
+                StaffDialog(
+                  onDismiss: c.close,
+                  child: StaffScrollPage(
+                    child: DeskPage(title: title, body: editor),
+                  ),
+                ),
               DeskCollectionToolbar(
                 search: DeskSearchField(
                   field: c.search,

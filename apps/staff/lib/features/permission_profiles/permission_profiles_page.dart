@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -5,7 +6,7 @@ import 'package:edaya_staff/router/staff_router.dart';
 import 'package:edaya_staff/services/staff_session.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
 import 'package:levit_flutter/levit_flutter.dart';
 import 'permission_labels.dart';
 import 'permission_profile_editor.dart';
@@ -36,17 +37,20 @@ class PermissionProfilesPage extends LScopedView<PermissionProfilesController> {
     return result(context, c, (catalog) {
       final target = c.target;
       final selected = c.selected;
-      if (target != null) return PermissionProfileEditor(target);
-      return CallbackShortcuts(
-        bindings: {
-          if (selected != null && !c.accountOpen)
-            const SingleActivator(LogicalKeyboardKey.escape): c.back,
-        },
+      return StaffLayers(
+        dialog: target == null ? null : PermissionProfileEditor(target),
+        wide: true,
+        onCancel: c.dismiss,
+        panel: selected == null
+            ? null
+            : StaffScrollPage(
+                key: PageStorageKey(selected.id),
+                child: _detail(context, c, catalog, selected),
+              ),
+        onClose: c.back,
         child: SingleChildScrollView(
-          key: PageStorageKey(selected?.id ?? 'permission-profiles'),
-          child: selected == null
-              ? _list(context, c, catalog)
-              : _detail(context, c, catalog, selected),
+          key: const PageStorageKey('permission-profiles'),
+          child: _list(context, c, catalog),
         ),
       );
     });
@@ -192,7 +196,7 @@ class PermissionProfilesPage extends LScopedView<PermissionProfilesController> {
     );
   }
 
-  Widget _detail(
+  DeskPage _detail(
     BuildContext context,
     PermissionProfilesController c,
     PermissionCatalog catalog,

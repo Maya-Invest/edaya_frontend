@@ -304,7 +304,11 @@ class CorrectionsController extends ReadController<CorrectionRead>
     } else {
       shell.router.open(
         next,
-        from: id != null && changes['correction'] != null ? uri : null,
+        from: id != null && changes['correction'] != null
+            ? uri
+            : !changes.containsKey('correction')
+            ? parent
+            : null,
       );
     }
   }
@@ -369,7 +373,7 @@ class CorrectionsController extends ReadController<CorrectionRead>
   }
 
   void back() {
-    if (active && !busy && parent != null) shell.router.open(parent!);
+    if (active && !busy && parent != null) shell.router.returnTo(parent!);
   }
 
   void close() => _go({'correction': null, 'action': null});

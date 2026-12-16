@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -87,7 +88,7 @@ class StaffEditor extends LScopedView<StaffEditorController> {
     );
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.cancel},
-      child: SingleChildScrollView(
+      child: StaffScrollPage(
         child: DeskPage(
           title: title,
           reading: true,

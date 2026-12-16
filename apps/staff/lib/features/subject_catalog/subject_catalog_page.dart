@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
@@ -99,20 +100,31 @@ class _Catalog extends LScopedView<SubjectCatalogController> {
     }
     if (!c.canLoad) return Text(t('Accès refusé.', 'Access denied.'));
     return result(context, c, (catalog) {
-      if (c.target case final target?) {
-        return SubjectEditor(target, key: ValueKey(target));
-      }
-      if (c.request != null) {
+      final target = c.target;
+      if (c.request != null && target == null) {
         return DeskGroup([
           Text(t('Action indisponible.', 'Action unavailable.')),
           TextButton(onPressed: c.close, child: Text(t('Retour', 'Back'))),
         ]);
       }
-      if (c.detail) return const SubjectProgression();
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.group,
         children: [
+          if (c.detail)
+            StaffDialog(
+              panel: true,
+              onDismiss: c.back,
+              child: const SubjectProgression(),
+            ),
+          if (target != null)
+            StaffDialog(
+              wide: true,
+              scroll: true,
+              onDismiss: c.close,
+              child: SubjectEditor(target, key: ValueKey(target)),
+            ),
           _Toolbar(catalog),
           if (c.issue case final issue?)
             Semantics(

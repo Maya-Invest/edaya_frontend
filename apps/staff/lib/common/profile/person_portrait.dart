@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:edaya_api_client/edaya_api_client.dart';
@@ -54,7 +55,7 @@ class PersonPortrait extends LScopedView<PersonPortraitController> {
     final t = context.t;
     final bytes = c.image;
     final turns = c.turns;
-    return DeskGroup([
+    final portrait = DeskGroup([
       if (bytes != null)
         ClipOval(
           child: RotatedBox(
@@ -106,6 +107,9 @@ class PersonPortrait extends LScopedView<PersonPortraitController> {
           style: TextStyle(color: context.colors.error),
         ),
     ]);
+    return c.dirty
+        ? StaffDialog(onDismiss: c.cancel, scroll: true, child: portrait)
+        : portrait;
   }
 }
 

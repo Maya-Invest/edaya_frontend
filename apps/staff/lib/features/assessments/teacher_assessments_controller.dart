@@ -135,7 +135,7 @@ class TeacherAssessmentsController extends ReadController<List<TeacherGroup>> {
         !WorkspaceLink.evaluations.allows(work.can)) {
       return;
     }
-    profile.page.shell.router.open(
+    profile.page.shell.router.openRelated(
       Uri(
         pathSegments: [
           '',

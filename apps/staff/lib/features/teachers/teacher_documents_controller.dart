@@ -70,7 +70,7 @@ class TeacherDocumentsController extends ReadController<DocumentData>
       data?.templates[key]?['titles']?[language] ?? key;
   void plan() {
     if (planning && !busy) {
-      profile.page.shell.router.open(
+      profile.page.shell.router.openRelated(
         Uri(
           path: '/configuration/tools',
           queryParameters: const {

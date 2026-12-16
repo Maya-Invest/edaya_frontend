@@ -1,9 +1,9 @@
+import 'support/feature_fields.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/class_groups/class_assignments_controller.dart';
 import 'package:edaya_staff/features/class_groups/class_groups_page.dart';
 import 'package:edaya_staff/features/grade_levels/grade_level_links.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_testing.dart';
 import 'support/structure_fixture.dart';
@@ -82,10 +82,8 @@ class _Setup extends StructureFixture {
   }
 }
 
-ClassAssignmentsController editor(WidgetTester t) => t
-    .element(find.byType(TextField).last)
-    .levit
-    .find<ClassAssignmentsController>();
+ClassAssignmentsController editor(WidgetTester t) =>
+    t.element(featureFields.last).levit.find<ClassAssignmentsController>();
 void main() {
   testWidgets(
     'active staff, eligible permissions, stable retry id, edit and remove',
@@ -131,7 +129,7 @@ void main() {
       expect(f.writes.last['id'], f.writes.first['id']);
       await tester.tap(find.byTooltip('Remove staff assignment'));
       await tester.pumpAndSettle();
-      expect(find.text('Awa active · Coach'), findsOneWidget);
+      expect(foreground(find.text('Awa active · Coach')), findsOneWidget);
       await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
       expect(f.writes.last, {'staffAssignmentId': f.writes.first['id']});

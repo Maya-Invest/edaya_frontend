@@ -1,9 +1,11 @@
-name: Quality / app
+name: Rust integration
 on:
   workflow_call:
     inputs:
       plan: {type: string, required: true}
       app: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
 permissions:
   contents: read
   actions: read
@@ -14,18 +16,30 @@ env:
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
   MOBILE_APP: ${{ inputs.app }}
+  SUITE: ${{ inputs.app == 'common' && 'api' || inputs.app == 'admin' && 'admin' || format('{0}_v2', inputs.app) }}
 jobs:
-  quality:
+  integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: dart run tooling/repo/bin/workflow.dart quality "$MOBILE_APP"
+      - uses: ./.github/actions/checks/rust
+        with:
+          app: ${{ inputs.app }}
+          backend-token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: failure()
+        with:
+          name: diagnostics-${{ env.SUITE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            .ci-evidence/integration/*.json
+            .integration-results/*.summary.json
       - uses: ./.github/actions/stage
         with:
-          stage: quality_${{ inputs.app }}
+          stage: integration_${{ env.SUITE }}
           scope: ${{ inputs.app }}

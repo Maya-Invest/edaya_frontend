@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -36,7 +37,7 @@ Widget entryForm<T extends Object>(
   };
   return CallbackShortcuts(
     bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.cancel},
-    child: SingleChildScrollView(
+    child: StaffScrollPage(
       child: DeskPage(
         title: title,
         reading: true,

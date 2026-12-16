@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/school_dates.dart';
@@ -37,38 +38,42 @@ class AcademicCalendarPage extends LScopedView<AcademicCalendarController> {
     final c = controller;
     final t = context.t;
     if (!c.current) return Text(t('Accès refusé', 'Access denied'));
-    if (c.target case final target?) {
-      return CalendarEditor(target, key: ValueKey(target));
-    }
+    final target = c.target;
     final years = c.years;
     final failed = c.retryNeeded;
-    return SingleChildScrollView(
-      child: DeskPage(
-        reading: true,
+    return StaffLayers(
+      dialog: target == null
+          ? null
+          : CalendarEditor(target, key: ValueKey(target)),
+      onCancel: c.close,
+      child: SingleChildScrollView(
+        child: DeskPage(
+          reading: true,
 
-        body: Column(
-          spacing: Desk.inset,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (c.catalog != null) const _Filters(),
-            if (c.notice != null || failed) const _Notice(),
-            if (c.catalog != null && years.isEmpty)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Desk.related,
-                children: [
-                  Text(
-                    c.filtered
-                        ? t(
-                            'Aucune année ne correspond aux filtres.',
-                            'No years match the filters.',
-                          )
-                        : t('Aucune année scolaire.', 'No school years yet.'),
-                  ),
-                ],
-              ),
-            for (final year in years) _Year(year, key: ValueKey(year.id)),
-          ],
+          body: Column(
+            spacing: Desk.inset,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (c.catalog != null) const _Filters(),
+              if (c.notice != null || failed) const _Notice(),
+              if (c.catalog != null && years.isEmpty)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Desk.related,
+                  children: [
+                    Text(
+                      c.filtered
+                          ? t(
+                              'Aucune année ne correspond aux filtres.',
+                              'No years match the filters.',
+                            )
+                          : t('Aucune année scolaire.', 'No school years yet.'),
+                    ),
+                  ],
+                ),
+              for (final year in years) _Year(year, key: ValueKey(year.id)),
+            ],
+          ),
         ),
       ),
     );

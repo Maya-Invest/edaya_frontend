@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/directory/directory_controller.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -96,72 +97,103 @@ class AccountInvitations extends LScopedView<AccountInvitationsController> {
                 'No delivery methods available.',
               ),
             ),
-          if (c.action == InvitationAction.delivery) ...[
-            DeskGroup([
-              for (final key in c.methods)
-                ChoiceChip(
-                  label: Text(method(key)),
-                  selected: c.method == key,
-                  onSelected: c.busy ? null : (_) => c.choose(key),
+          if (c.action != null)
+            StaffDialog(
+              scroll: true,
+              onDismiss: c.cancel,
+              child: DeskPanel(
+                children: [
+                  Text(
+                    c.action == InvitationAction.delivery ? send : revoke,
+                    style: context.type.titleMedium,
+                  ),
+                  if (c.action == InvitationAction.delivery) ...[
+                    DeskGroup([
+                      for (final key in c.methods)
+                        ChoiceChip(
+                          label: Text(method(key)),
+                          selected: c.method == key,
+                          onSelected: c.busy ? null : (_) => c.choose(key),
+                        ),
+                    ]),
+                    TextField(
+                      autofocus: true,
+                      readOnly: c.busy,
+                      controller: c.address,
+                      keyboardType: c.method == 'email'
+                          ? TextInputType.emailAddress
+                          : TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: method(c.method),
+                        helperMaxLines: 4,
+                        helperText: c.keep
+                            ? t(
+                                'Laissez vide pour conserver ${pending!['contactValue']}.',
+                                'Leave blank to keep ${pending['contactValue']}.',
+                              )
+                            : null,
+                      ),
+                    ),
+                    DeskGroup([
+                      cancel,
+                      FilledButton(
+                        onPressed: c.busy ? null : () => c.submit(lang),
+                        child: Text(send),
+                      ),
+                    ]),
+                  ] else if (c.action == InvitationAction.revoke &&
+                      pending != null) ...[
+                    Text(
+                      t(
+                        'Révoquer l’invitation de ${pending['contactValue']} ?',
+                        'Revoke the invitation to ${pending['contactValue']}?',
+                      ),
+                    ),
+                    DeskGroup([
+                      cancel,
+                      FilledButton(
+                        onPressed: c.busy ? null : () => c.submit(lang),
+                        child: Text(t('Confirmer', 'Confirm')),
+                      ),
+                    ]),
+                  ],
+                  if (c.busy) const LinearProgressIndicator(),
+                  if (c.issue case final issue?)
+                    Text(switch (issue) {
+                      InvitationIssue.invalid => t(
+                        'Vérifiez le destinataire.',
+                        'Check the destination.',
+                      ),
+                      InvitationIssue.unavailable => t(
+                        'Mode indisponible pour ce numéro.',
+                        'Method unavailable for this number.',
+                      ),
+                      InvitationIssue.failed => t(
+                        'Échec de la demande. Réessayez.',
+                        'Request failed. Try again.',
+                      ),
+                    }, style: TextStyle(color: context.colors.error)),
+                ],
+              ),
+            )
+          else ...[
+            if (c.busy) const LinearProgressIndicator(),
+            if (c.issue case final issue?)
+              Text(switch (issue) {
+                InvitationIssue.invalid => t(
+                  'Vérifiez le destinataire.',
+                  'Check the destination.',
                 ),
-            ]),
-            TextField(
-              autofocus: true,
-              readOnly: c.busy,
-              controller: c.address,
-              keyboardType: c.method == 'email'
-                  ? TextInputType.emailAddress
-                  : TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: method(c.method),
-                helperMaxLines: 4,
-                helperText: c.keep
-                    ? t(
-                        'Laissez vide pour conserver ${pending!['contactValue']}.',
-                        'Leave blank to keep ${pending['contactValue']}.',
-                      )
-                    : null,
-              ),
-            ),
-            DeskGroup([
-              cancel,
-              FilledButton(
-                onPressed: c.busy ? null : () => c.submit(lang),
-                child: Text(send),
-              ),
-            ]),
-          ] else if (c.action == InvitationAction.revoke &&
-              pending != null) ...[
-            Text(
-              t(
-                'Révoquer l’invitation de ${pending['contactValue']} ?',
-                'Revoke the invitation to ${pending['contactValue']}?',
-              ),
-            ),
-            DeskGroup([
-              cancel,
-              FilledButton(
-                onPressed: c.busy ? null : () => c.submit(lang),
-                child: Text(t('Confirmer', 'Confirm')),
-              ),
-            ]),
+                InvitationIssue.unavailable => t(
+                  'Mode indisponible pour ce numéro.',
+                  'Method unavailable for this number.',
+                ),
+                InvitationIssue.failed => t(
+                  'Échec de la demande. Réessayez.',
+                  'Request failed. Try again.',
+                ),
+              }, style: TextStyle(color: context.colors.error)),
           ],
-          if (c.busy) const LinearProgressIndicator(),
-          if (c.issue case final issue?)
-            Text(switch (issue) {
-              InvitationIssue.invalid => t(
-                'Vérifiez le destinataire.',
-                'Check the destination.',
-              ),
-              InvitationIssue.unavailable => t(
-                'Mode indisponible pour ce numéro.',
-                'Method unavailable for this number.',
-              ),
-              InvitationIssue.failed => t(
-                'Échec de la demande. Réessayez.',
-                'Request failed. Try again.',
-              ),
-            }, style: TextStyle(color: context.colors.error)),
           if (c.history) ...[
             if (data.history.isEmpty)
               Text(t('Aucune invitation.', 'No invitations.')),

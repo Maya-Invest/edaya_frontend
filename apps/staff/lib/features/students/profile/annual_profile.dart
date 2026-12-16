@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -33,14 +34,16 @@ class StudentAnnualProfile extends LScopedView<AnnualProfileController> {
             'enrollmentDate',
           ),
       };
-      return DeskPanel(
+      Widget view(bool active) => DeskPanel(
         children: [
           DeskGroup([
             Text(
               "${t('Informations annuelles', 'Year details')} · $year",
               style: context.type.titleMedium,
             ),
-            if (!c.editing && !c.removing && c.canManage) ...[
+            if (!(active && c.editing) &&
+                !(active && c.removing) &&
+                c.canManage) ...[
               TextButton(
                 onPressed: () => c.profile.open('edit-annual-profile'),
                 child: Text(t('Modifier', 'Edit')),
@@ -52,7 +55,7 @@ class StudentAnnualProfile extends LScopedView<AnnualProfileController> {
                 ),
             ],
           ]),
-          if (c.editing) ...[
+          if ((active && c.editing)) ...[
             DropdownButtonFormField<String>(
               decoration: InputDecoration(labelText: statusLabel),
               initialValue: status == null ? null : c.status,
@@ -80,7 +83,7 @@ class StudentAnnualProfile extends LScopedView<AnnualProfileController> {
               Text(t('Aucune information annuelle.', 'No year details yet.')),
             for (final fact in facts.entries)
               Text('${fact.key} · ${fact.value}'),
-            if (c.removing)
+            if ((active && c.removing))
               Text(
                 t(
                   'Supprimer ces informations pour cette année scolaire ?',
@@ -88,7 +91,7 @@ class StudentAnnualProfile extends LScopedView<AnnualProfileController> {
                 ),
               ),
           ],
-          if (c.editing || c.removing) ...[
+          if ((active && c.editing) || (active && c.removing)) ...[
             if (c.failed)
               Text(
                 t(
@@ -105,20 +108,28 @@ class StudentAnnualProfile extends LScopedView<AnnualProfileController> {
               ),
               FilledButton(
                 onPressed: c.busy ? null : c.save,
-                style: c.removing
+                style: (active && c.removing)
                     ? FilledButton.styleFrom(
                         backgroundColor: context.colors.error,
                         foregroundColor: context.colors.onError,
                       )
                     : null,
                 child: Text(
-                  c.removing
+                  (active && c.removing)
                       ? t('Supprimer', 'Remove')
                       : t('Enregistrer', 'Save'),
                 ),
               ),
             ]),
           ],
+        ],
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          view(false),
+          if (c.editing || c.removing)
+            StaffDialog(scroll: true, onDismiss: c.cancel, child: view(true)),
         ],
       );
     });

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/features/grade_scales/grade_scale.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -21,10 +22,14 @@ class SubjectProgression extends LView<SubjectCatalogController> {
       tooltip: t('Retour aux matières', 'Back to subjects'),
     );
     if (item == null || !c.inspect) {
-      return DeskGroup([
-        Text(t('Matière introuvable.', 'Subject not found.')),
-        back,
-      ]);
+      return StaffScrollPage(
+        child: DeskPage(
+          primary: back,
+          body: DeskGroup([
+            Text(t('Matière introuvable.', 'Subject not found.')),
+          ]),
+        ),
+      );
     }
     final category = c.data?.label(item)?.label(categoriesKind, context.labels);
     final details = [
@@ -41,11 +46,9 @@ class SubjectProgression extends LView<SubjectCatalogController> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.back},
       child: Focus(
         autofocus: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.inset,
-          children: [
-            DeskGroup([
+        child: StaffScrollPage(
+          child: DeskPage(
+            primary: DeskGroup([
               back,
               if (c.manage) ...[
                 OutlinedButton(
@@ -60,45 +63,51 @@ class SubjectProgression extends LView<SubjectCatalogController> {
                 ),
               ],
             ]),
-            Semantics(
-              header: true,
-              child: Text(
-                t(item.name, item.english),
-                style: context.type.titleLarge,
-              ),
-            ),
-            Text(
-              details.join('  ·  '),
-              style: context.type.bodyMedium?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
-            ),
-            DeskCollectionToolbar(
-              summary: t(
-                'Chapitres · ${item.chapters.length}',
-                'Chapters · ${item.chapters.length}',
-              ),
-              primary: c.chapters
-                  ? FilledButton.icon(
-                      onPressed: () => c.open(SubjectAction.addChapter),
-                      focusNode: c.chapterFocus,
-                      icon: const Icon(Icons.add, size: Desk.icon),
-                      label: Text(t('Ajouter un chapitre', 'Add chapter')),
-                    )
-                  : null,
-            ),
-            if (item.chapters.isEmpty)
-              Text(
-                t(
-                  'Aucun chapitre pour cette matière.',
-                  'No chapters for this subject.',
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Desk.inset,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    t(item.name, item.english),
+                    style: context.type.titleLarge,
+                  ),
                 ),
-              ),
-            for (final chapter in item.chapters) ...[
-              const Divider(height: 1),
-              _Chapter(chapter, key: ValueKey(chapter.id)),
-            ],
-          ],
+                Text(
+                  details.join('  ·  '),
+                  style: context.type.bodyMedium?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+                DeskCollectionToolbar(
+                  summary: t(
+                    'Chapitres · ${item.chapters.length}',
+                    'Chapters · ${item.chapters.length}',
+                  ),
+                  primary: c.chapters
+                      ? FilledButton.icon(
+                          onPressed: () => c.open(SubjectAction.addChapter),
+                          focusNode: c.chapterFocus,
+                          icon: const Icon(Icons.add, size: Desk.icon),
+                          label: Text(t('Ajouter un chapitre', 'Add chapter')),
+                        )
+                      : null,
+                ),
+                if (item.chapters.isEmpty)
+                  Text(
+                    t(
+                      'Aucun chapitre pour cette matière.',
+                      'No chapters for this subject.',
+                    ),
+                  ),
+                for (final chapter in item.chapters) ...[
+                  const Divider(height: 1),
+                  _Chapter(chapter, key: ValueKey(chapter.id)),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

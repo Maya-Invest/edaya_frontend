@@ -291,7 +291,7 @@ class SubjectCatalogController extends ReadController<SubjectCatalog>
           SubjectAction.editChapter,
           SubjectAction.removeChapter,
         }.contains(request)) {
-      parent.shell.router.replace(destination.toString());
+      parent.shell.router.returnTo(destination);
       return;
     }
     final focus = detail
@@ -310,7 +310,7 @@ class SubjectCatalogController extends ReadController<SubjectCatalog>
 
   void reference(ReferenceCatalogKind kind) {
     if (!here || busy || !kind.canRead(work)) return;
-    parent.shell.router.open(
+    parent.shell.router.openRelated(
       Uri(
         path: kind.categories
             ? '/configuration/other/subject-categories'

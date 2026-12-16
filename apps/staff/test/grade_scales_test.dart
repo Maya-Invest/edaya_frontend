@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:async';
 import 'package:edaya_staff/features/grade_scales/grade_scale.dart';
 import 'package:edaya_staff/features/grade_scales/grade_scales_page.dart';
@@ -271,7 +272,7 @@ void main() {
       await f.mount(tester, query: '?modal=create');
       final editor = f.editor(tester);
       expect(editor.ready, isFalse);
-      final inputs = find.byType(TextField);
+      final inputs = featureFields;
       await tester.enterText(inputs.first, 'Example');
       expect(editor.fields['shortName']!.text, 'Example');
       await tester.enterText(inputs.at(4), '0');
@@ -302,8 +303,8 @@ void main() {
     final f = _Fixture();
     await f.mount(tester, query: '?modal=edit&modalTarget=source');
     expect(find.text('Fixed minimum · 0'), findsOneWidget);
-    expect(find.byType(TextField), findsNWidgets(5));
-    expect(find.byType(EditableText), findsNWidgets(5));
+    expect(foreground(find.byType(TextField)), findsNWidgets(5));
+    expect(foreground(find.byType(EditableText)), findsNWidgets(5));
     f.editor(tester).close();
     await tester.pumpAndSettle();
     f.router.open(
@@ -311,7 +312,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Fixed minimum · 0'), findsOneWidget);
-    expect(find.byType(SelectableText), findsNothing);
+    expect(foreground(find.byType(SelectableText)), findsNothing);
     final editor = f.editor(tester);
     expect(editor.interval!.id, 'low');
     f.error = 409;

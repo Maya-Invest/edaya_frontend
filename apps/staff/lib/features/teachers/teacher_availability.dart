@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_web_design/edaya.dart';
@@ -23,11 +24,16 @@ class TeacherAvailability extends LScopedView<TeacherAvailabilityController> {
   ) {
     final t = context.t, c = controller;
     return result(context, c, (data) {
-      if (c.editor) return const _RuleEditor();
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
+          if (c.editor)
+            StaffDialog(
+              scroll: true,
+              onDismiss: c.profile.dismiss,
+              child: const _RuleEditor(),
+            ),
           DeskCollectionToolbar(
             summary: context.labels.resultCount(data.length),
             primary: c.manage

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -6,7 +7,7 @@ import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_staff/features/students/profile/student_profile_controller.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
 import 'package:levit_flutter/levit_flutter.dart';
 import 'incidents_controller.dart';
 import 'incident_editor_controller.dart';
@@ -96,7 +97,7 @@ class IncidentsPage extends LScopedView<IncidentsController> {
             icon: const Icon(Icons.close),
           )
         : null;
-    final body = result(
+    Widget body(bool inspect) => result(
       context,
       c,
       (data) => Column(
@@ -112,10 +113,18 @@ class IncidentsPage extends LScopedView<IncidentsController> {
               ),
               style: TextStyle(color: context.colors.error),
             ),
-          if (editing) ...[
-            if (student) Text(title, style: context.type.titleMedium),
-            _IncidentEditor(action, key: ValueKey(c.uri)),
-          ] else if (c.record != null)
+          if (editing && (student || inspect || c.id == null))
+            StaffDialog(
+              wide: true,
+              onDismiss: c.close,
+              child: StaffScrollPage(
+                child: DeskPage(
+                  title: title,
+                  body: _IncidentEditor(action, key: ValueKey(c.uri)),
+                ),
+              ),
+            ),
+          if (inspect && c.record != null)
             const _IncidentDetail()
           else ...[
             const _Filters(),
@@ -132,23 +141,19 @@ class IncidentsPage extends LScopedView<IncidentsController> {
         ],
       ),
     );
-    if (student) return body;
-    return CallbackShortcuts(
-      bindings: {
-        if (editing || c.id != null)
-          const SingleActivator(LogicalKeyboardKey.escape): c.close,
-      },
-      child: Focus(
-        autofocus: true,
-        child: SingleChildScrollView(
-          key: ValueKey((c.id, action)),
-          child: DeskPage(
-            title: editing || c.record != null ? title : null,
-            primary: tools,
-            body: body,
-          ),
-        ),
-      ),
+    if (student) return body(false);
+    return StaffLayers(
+      onClose: c.close,
+      panel: c.id == null
+          ? null
+          : StaffScrollPage(
+              child: DeskPage(
+                title: c.record == null ? null : summary(c.record!),
+                primary: tools,
+                body: body(true),
+              ),
+            ),
+      child: SingleChildScrollView(child: DeskPage(body: body(false))),
     );
   }
 }
@@ -315,29 +320,33 @@ class _IncidentDetail extends LView<IncidentsController> {
       children: [
         _Summary(r),
         if (c.action == 'delete')
-          DeskPanel(
-            children: [
-              Text(
-                t('Supprimer cet incident ?', 'Delete this incident?'),
-                style: context.type.titleMedium,
-              ),
-              DeskGroup([
-                TextButton(
-                  onPressed: c.busy ? null : c.close,
-                  child: Text(t('Annuler', 'Cancel')),
+          StaffDialog(
+            scroll: true,
+            onDismiss: c.close,
+            child: DeskPanel(
+              children: [
+                Text(
+                  t('Supprimer cet incident ?', 'Delete this incident?'),
+                  style: context.type.titleMedium,
                 ),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.colors.error,
-                    foregroundColor: context.colors.onError,
+                DeskGroup([
+                  TextButton(
+                    onPressed: c.busy ? null : c.close,
+                    child: Text(t('Annuler', 'Cancel')),
                   ),
-                  onPressed: c.busy
-                      ? null
-                      : () => c.perform('delete', r, context.labels.language),
-                  child: Text(l('delete')),
-                ),
-              ]),
-            ],
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: context.colors.error,
+                      foregroundColor: context.colors.onError,
+                    ),
+                    onPressed: c.busy
+                        ? null
+                        : () => c.perform('delete', r, context.labels.language),
+                    child: Text(l('delete')),
+                  ),
+                ]),
+              ],
+            ),
           )
         else
           DeskGroup([

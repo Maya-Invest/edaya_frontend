@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/directory/directory_controller.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -42,9 +43,6 @@ class StudentProfilePage extends LScopedView<StudentProfileController> {
     final mode = c.action;
     final action = context.labels.studentAction;
     final student = c.data;
-    if (mode == 'subject-selection') {
-      return SubjectSelectionPage(profile: c, key: ValueKey(c.target));
-    }
     final menus = [
       if (c.can('STUDENT_MANAGE')) ...[
         'edit-profile',
@@ -197,47 +195,57 @@ class StudentProfilePage extends LScopedView<StudentProfileController> {
       );
     }
 
-    return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.close},
-      child: FocusScope(
-        autofocus: true,
-        child:
-            mode != null &&
-                mode != 'add-incident' &&
-                mode != 'add-absence' &&
-                mode != 'placement-history' &&
-                !c.editingAnnual &&
-                !const {'report-comments', 'homeroom-comment'}.contains(mode) &&
-                !c.editingDocument
-            ? StudentEditor(mode, key: ValueKey((mode, c.target)))
-            : SingleChildScrollView(
-                key: ValueKey(id),
-                child: DeskPage(
-                  title: student == null
-                      ? t('Fiche élève', 'Student profile')
-                      : name(student),
-                  primary: DeskGroup([
-                    if (menus.isNotEmpty)
-                      PopupMenuButton<String>(
-                        tooltip: t('Actions du profil', 'Profile actions'),
-                        onSelected: c.open,
-                        itemBuilder: (_) => [
-                          for (final key in menus)
-                            PopupMenuItem(value: key, child: Text(action(key))),
-                        ],
-                      ),
-                    IconButton(
-                      focusNode: c.closeFocus,
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).closeButtonTooltip,
-                      icon: const Icon(Icons.close),
-                      onPressed: c.close,
-                    ),
-                  ]),
-                  body: result(context, c, body),
+    final editing =
+        mode != null &&
+        !const {
+          'add-incident',
+          'add-absence',
+          'placement-history',
+          'report-comments',
+          'homeroom-comment',
+        }.contains(mode) &&
+        !c.editingAnnual &&
+        !c.editingDocument;
+    return StaffLayers(
+      dialog: mode == 'subject-selection'
+          ? SubjectSelectionPage(profile: c, key: ValueKey(c.target))
+          : editing
+          ? StudentEditor(mode, key: ValueKey((mode, c.target)))
+          : null,
+      wide: mode == 'edit-profile',
+      assistant: mode == 'subject-selection',
+      onCancel: c.close,
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.close},
+        child: FocusScope(
+          autofocus: true,
+          child: StaffScrollPage(
+            key: ValueKey(id),
+            child: DeskPage(
+              title: student == null
+                  ? t('Fiche élève', 'Student profile')
+                  : name(student),
+              primary: DeskGroup([
+                if (menus.isNotEmpty)
+                  PopupMenuButton<String>(
+                    tooltip: t('Actions du profil', 'Profile actions'),
+                    onSelected: c.open,
+                    itemBuilder: (_) => [
+                      for (final key in menus)
+                        PopupMenuItem(value: key, child: Text(action(key))),
+                    ],
+                  ),
+                IconButton(
+                  focusNode: c.closeFocus,
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: c.close,
                 ),
-              ),
+              ]),
+              body: result(context, c, body),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -288,6 +296,7 @@ class _Guardians extends LScopedView<ContactsController> {
                     ].join(' · '),
                   ),
                   trailing: const Icon(Icons.chevron_right),
+                  focusNode: profile.linkFocus(person['id']),
                   onTap: () => c.openGuardian(person),
                 ),
                 if (manage)

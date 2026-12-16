@@ -10,17 +10,22 @@ permissions:
   actions: read
 jobs:
   quality:
-    uses: ./.github/workflows/_quality_common.yml
+    uses: ./.github/workflows/_check.yml
     with:
+      app: common
+      task: quality
       plan: ${{ inputs.plan }}
   unit:
-    uses: ./.github/workflows/_unit_common.yml
+    uses: ./.github/workflows/_check.yml
     with:
+      app: common
+      task: unit
       plan: ${{ inputs.plan }}
   api:
     if: fromJSON(inputs.plan).api
-    uses: ./.github/workflows/_integration_api.yml
+    uses: ./.github/workflows/_integration.yml
     with:
+      app: common
       plan: ${{ inputs.plan }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

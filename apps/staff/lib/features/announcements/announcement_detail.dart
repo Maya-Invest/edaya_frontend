@@ -19,7 +19,7 @@ class _Detail extends LScopedView<AudienceNamesController> {
     final targets = audience(row);
     final editing = c.manage && row['status'] == 'draft';
     final l = context.labels;
-    return SingleChildScrollView(
+    return StaffScrollPage(
       child: DeskPage(
         title: row['title'],
         reading: true,

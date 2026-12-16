@@ -18,6 +18,8 @@ To repeat a single suite from `apps/staff`, run `python3 -B tool/live/replay.py 
 
 For a visual check of the synthetic demo, set `STAFF_ROUTE_CAPTURES` to a local directory when running the `routes` suite. Each passing case saves a viewport screenshot named after its milestone, such as `R076.png`. By default the suite saves no screenshots.
 
+Use `workspace` to check the browser history within one running app. Its [inspection journey](workspace.mjs) opens a student from Dashboard through Students. Cancel returns to the profile, Close returns to Students, then browser Back and Forward revisit Dashboard and Students. It also checks Escape with unsaved changes, both discard choices, and Back and Close from a linked guardian. The [navigation widget tests](../../test/staff_navigation_test.dart) cover the full route registry, transitions, reduced motion and the 1024 px breakpoint.
+
 | Suite | Worker | What changes in the disposable demo |
 |---|---:|---|
 | calendars | 14980 | Create four school events and check month groups and class week navigation in English at 1440 and 390 px and in French dark mode at 1179 and 768 px. Set `STAFF_ROUTE_CAPTURES` to save both screens at each width. |
@@ -27,7 +29,7 @@ For a visual check of the synthetic demo, set `STAFF_ROUTE_CAPTURES` to a local 
 | changes | 14980 | Add, edit and remove a chapter from a class. Preview a permission change, save it and check its effect on a staff member. |
 | families | 14982 | Collect feedback from ten guardian accounts, verify anonymous moderation and publication, reload a draft announcement and reply to a guardian. |
 | menu | 14980 | Fold School, reload, find a hidden link, clear search and open the seeded student directory using the sidebar, rail and phone drawer. Open Filter, select pending portraits, check the count, reset with the icon and switch to List from Table actions. |
-| workspace | 14980 | Switch school years, navigate dashboard destinations, manage invitations and access, edit calendar entries and review support grants. |
+| workspace | 14980 | Switch school years, navigate dashboard destinations, inspect a student and linked guardian, manage invitations and access, edit calendar entries and review support grants. |
 | pupils | 14980 | Enroll and transfer pupils, edit profiles, publish portraits and retry a partial card batch. |
 | recovery | 14980 | Recover a failed billing run, then submit a portrait as a guardian and review it as staff. |
 | teachers | 14984 | Create a teacher, use the local invitation mailbox, schedule and move lessons, issue and void documents. |

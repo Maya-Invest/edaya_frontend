@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/profile/person_portrait.dart';
@@ -270,19 +271,19 @@ class StudentEditor extends LScopedView<StudentEditorController> {
             ),
           }, style: TextStyle(color: context.colors.error)),
         if (c.busy) const LinearProgressIndicator(),
-        DeskGroup([
-          TextButton(
-            onPressed: c.busy ? null : c.cancel,
-            child: Text(t('Annuler', 'Cancel')),
-          ),
-          FilledButton(
-            onPressed: c.busy ? null : () => c.save(labels.language),
-            child: Text(t('Enregistrer', 'Save')),
-          ),
-        ]),
       ],
     );
-    return SingleChildScrollView(
+    return StaffScrollPage(
+      footer: DeskGroup([
+        TextButton(
+          onPressed: c.busy ? null : c.cancel,
+          child: Text(t('Annuler', 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: c.busy ? null : () => c.save(labels.language),
+          child: Text(t('Enregistrer', 'Save')),
+        ),
+      ]),
       key: ValueKey(mode),
       child: DeskPage(
         title: action(mode),

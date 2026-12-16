@@ -1,0 +1,32 @@
+publish_android:
+  needs: [prepare, qualification, reserve]
+  if: >-
+    !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+    fromJSON(needs.prepare.outputs.plan).apps.__app__.build.android
+  permissions:
+    contents: read
+    actions: read
+    deployments: write
+  uses: ./.github/workflows/_publish_play.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}
+    app: __app__
+    store_build: ${{ needs.reserve.outputs.store_build }}
+  secrets:
+    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+publish_ios:
+  needs: [prepare, qualification, reserve]
+  if: >-
+    !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+    fromJSON(needs.prepare.outputs.plan).apps.__app__.build.ios
+  permissions:
+    contents: read
+    actions: read
+    deployments: write
+  uses: ./.github/workflows/_upload_testflight.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}
+    app: __app__
+    store_build: ${{ needs.reserve.outputs.store_build }}
+  secrets:
+    APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}

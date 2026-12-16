@@ -67,7 +67,7 @@ class AccountNotificationsController extends AccountEditor {
       router.address.queryParameters['return'] == 'profile';
   void back() {
     if (!current || saving) return;
-    router.open(
+    router.returnTo(
       Uri(
         path: '/dashboard',
         queryParameters: returnToProfile

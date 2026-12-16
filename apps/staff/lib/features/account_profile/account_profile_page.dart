@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
@@ -45,84 +46,105 @@ class AccountProfilePage extends LScopedView<AccountProfileController> {
       'notifications' => AccountNotificationsPage(work, embedded: true),
       _ => _Identity(work),
     };
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ModalBarrier(
-          color: context.colors.scrim.withValues(alpha: .36),
-          onDismiss: c.close,
-          barrierSemanticsDismissible: false,
-        ),
-        SafeArea(
-          minimum: EdgeInsets.fromLTRB(
-            inset,
-            inset,
-            inset,
-            inset + MediaQuery.viewInsetsOf(context).bottom,
+    return StaffReveal(
+      kind: StaffPresentation.dialog,
+      framed: true,
+      onDismiss: c.close,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ModalBarrier(
+            color: context.colors.scrim.withValues(alpha: .36),
+            onDismiss: c.close,
+            barrierSemanticsDismissible: false,
           ),
-          child: Center(
-            child: SizedBox(
-              width: 720,
-              height: 640,
-              // Keep the tabs under the pointer when switching between
-              // the short profile and longer notification/security forms.
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: Material(
-                  color: context.colors.surface,
-                  elevation: 5,
-                  borderRadius: BorderRadius.circular(Desk.dialogRadius),
-                  clipBehavior: Clip.antiAlias,
-                  child: Semantics(
-                    scopesRoute: true,
-                    namesRoute: true,
-                    label: title,
-                    explicitChildNodes: true,
-                    child: CallbackShortcuts(
-                      bindings: {
-                        const SingleActivator(LogicalKeyboardKey.escape):
-                            c.close,
-                      },
-                      child: FocusScope(
-                        autofocus: true,
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.all(inset),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: Desk.group,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Focus(
-                                      focusNode: c.heading,
-                                      child: Semantics(
-                                        header: true,
-                                        child: Text(
-                                          title,
-                                          style: context.type.headlineMedium,
+          SafeArea(
+            minimum: EdgeInsets.fromLTRB(
+              inset,
+              inset,
+              inset,
+              inset + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Center(
+              child: SizedBox(
+                width: 720,
+                height: MediaQuery.sizeOf(context).width >= 768
+                    ? (MediaQuery.sizeOf(context).height * .8).clamp(0.0, 640.0)
+                    : 640,
+                // Keep the tabs under the pointer when switching between
+                // the short profile and longer notification/security forms.
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Material(
+                    color: context.colors.surface,
+                    elevation: 5,
+                    borderRadius: BorderRadius.circular(Desk.dialogRadius),
+                    clipBehavior: Clip.antiAlias,
+                    child: Semantics(
+                      scopesRoute: true,
+                      namesRoute: true,
+                      label: title,
+                      explicitChildNodes: true,
+                      child: CallbackShortcuts(
+                        bindings: {
+                          const SingleActivator(LogicalKeyboardKey.escape):
+                              c.close,
+                        },
+                        child: FocusScope(
+                          autofocus: true,
+                          child: Padding(
+                            padding: EdgeInsets.all(inset),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: Desk.group,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Focus(
+                                        focusNode: c.heading,
+                                        child: Semantics(
+                                          header: true,
+                                          child: Text(
+                                            title,
+                                            style: context.type.headlineMedium,
+                                          ),
                                         ),
                                       ),
                                     ),
+                                    IconButton(
+                                      tooltip: close,
+                                      onPressed: c.close,
+                                      icon: const Icon(Icons.close),
+                                    ),
+                                  ],
+                                ),
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        MediaQuery.sizeOf(context).height * .25,
                                   ),
-                                  IconButton(
-                                    tooltip: close,
-                                    onPressed: c.close,
-                                    icon: const Icon(Icons.close),
+                                  child: SingleChildScrollView(
+                                    primary: false,
+                                    child: DeskTabs(
+                                      values: {
+                                        'profile': t('Profil', 'Profile'),
+                                        'notifications': 'Notifications',
+                                        'security': t('Sécurité', 'Security'),
+                                      },
+                                      selected: tab,
+                                      onSelected: c.select,
+                                    ),
                                   ),
-                                ],
-                              ),
-                              DeskTabs(
-                                values: {
-                                  'profile': t('Profil', 'Profile'),
-                                  'notifications': 'Notifications',
-                                  'security': t('Sécurité', 'Security'),
-                                },
-                                selected: tab,
-                                onSelected: c.select,
-                              ),
-                              KeyedSubtree(key: ValueKey(tab), child: body),
-                            ],
+                                ),
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    key: ValueKey(tab),
+                                    child: body,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -132,8 +154,8 @@ class AccountProfilePage extends LScopedView<AccountProfileController> {
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

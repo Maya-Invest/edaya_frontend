@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/school_dates.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -48,54 +49,58 @@ class StudentAttendance extends LScopedView<StudentAttendanceController> {
               ),
             }, style: TextStyle(color: context.colors.error)),
           if (controller.editing)
-            Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 500),
-                child: DeskPanel(
-                  children: [
-                    Text(
-                      t('Déclarer une absence', 'Record absence'),
-                      style: context.type.titleMedium,
-                    ),
-                    TextField(
-                      controller: controller.date,
-                      enabled: !controller.busy,
-                      keyboardType: TextInputType.datetime,
-                      decoration: InputDecoration(
-                        labelText: 'Date',
-                        hintText: t('JJ/MM/AAAA', 'YYYY-MM-DD'),
+            StaffDialog(
+              scroll: true,
+              onDismiss: controller.profile.close,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 500),
+                  child: DeskPanel(
+                    children: [
+                      Text(
+                        t('Déclarer une absence', 'Record absence'),
+                        style: context.type.titleMedium,
                       ),
-                    ),
-                    DeskGroup([
-                      for (final key in ['absent', 'late'])
-                        ChoiceChip(
-                          selected: controller.status == key,
-                          label: Text(labels.mark(key)),
-                          onSelected: controller.busy
-                              ? null
-                              : (_) => controller.change(key),
+                      TextField(
+                        controller: controller.date,
+                        enabled: !controller.busy,
+                        keyboardType: TextInputType.datetime,
+                        decoration: InputDecoration(
+                          labelText: 'Date',
+                          hintText: t('JJ/MM/AAAA', 'YYYY-MM-DD'),
                         ),
-                    ]),
-                    DeskGroup([
-                      TextButton(
-                        onPressed: controller.busy
-                            ? null
-                            : controller.profile.close,
-                        child: Text(t('Annuler', 'Cancel')),
                       ),
-                      FilledButton(
-                        onPressed: controller.busy
-                            ? null
-                            : () => controller.save(labels.language),
-                        child: Text(t('Enregistrer', 'Save')),
-                      ),
-                    ]),
-                  ],
+                      DeskGroup([
+                        for (final key in ['absent', 'late'])
+                          ChoiceChip(
+                            selected: controller.status == key,
+                            label: Text(labels.mark(key)),
+                            onSelected: controller.busy
+                                ? null
+                                : (_) => controller.change(key),
+                          ),
+                      ]),
+                      DeskGroup([
+                        TextButton(
+                          onPressed: controller.busy
+                              ? null
+                              : controller.profile.close,
+                          child: Text(t('Annuler', 'Cancel')),
+                        ),
+                        FilledButton(
+                          onPressed: controller.busy
+                              ? null
+                              : () => controller.save(labels.language),
+                          child: Text(t('Enregistrer', 'Save')),
+                        ),
+                      ]),
+                    ],
+                  ),
                 ),
               ),
-            )
-          else ...[
+            ),
+          ...[
             DeskCollectionToolbar(
               primary: controller.canRecord
                   ? FilledButton.icon(

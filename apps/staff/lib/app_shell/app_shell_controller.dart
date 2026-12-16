@@ -151,7 +151,7 @@ class AppShellController extends LevitController with LevitTimeMixin {
 
   void navigate(WorkspaceLink entry) {
     if (current && entries.contains(entry)) {
-      router.open(entry.uri(classId: selectedClass));
+      router.openMain(entry.uri(classId: selectedClass));
     }
   }
 
@@ -165,7 +165,7 @@ class AppShellController extends LevitController with LevitTimeMixin {
           await session.logout();
         }
       case AccountAction.support:
-        router.open(Uri(path: '/support'));
+        router.openRelated(Uri(path: '/support'));
       default:
         if (profileOpen) return;
         final currentRoute = route;

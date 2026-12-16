@@ -1,4 +1,4 @@
-name: Unit / common
+name: Build Admin Web
 on:
   workflow_call:
     inputs:
@@ -12,8 +12,9 @@ env:
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
+  MOBILE_APP: admin
 jobs:
-  unit:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -22,16 +23,8 @@ jobs:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199
-        with:
-          ruby-version: '3.3'
-          bundler-cache: true
-          working-directory: tooling/apple
-      - run: dart run tooling/repo/bin/workflow.dart unit common
-      - run: bundle exec ruby test/release_test.rb
-        working-directory: tooling/apple
-      - run: node --test .github/scripts/*.test.mjs
+      - run: dart run tooling/repo/bin/workflow.dart build-web
       - uses: ./.github/actions/stage
         with:
-          stage: unit_common
-          scope: common
+          stage: web_admin
+          scope: admin

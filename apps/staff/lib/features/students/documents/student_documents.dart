@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -22,7 +23,7 @@ class StudentDocuments extends LScopedView<StudentDocumentsController> {
     StudentDocumentsController controller,
   ) {
     final c = controller, t = context.t, language = context.labels.language;
-    if (c.annual) return const AnnualReportForm();
+
     final warning = t(
       'Les fichiers déjà téléchargés restent disponibles sur les appareils concernés.',
       'Previously downloaded copies remain on their devices.',
@@ -212,25 +213,31 @@ class StudentDocuments extends LScopedView<StudentDocumentsController> {
               ),
               style: TextStyle(color: context.colors.error),
             ),
-          if (c.form)
-            form()
-          else
-            DeskPanel(
-              children: [
-                Text(warning),
-                DeskCollectionToolbar(
-                  summary: context.labels.resultCount(c.keys.length),
-                ),
-                if (c.keys.isEmpty)
-                  Text(
-                    t('Aucun document disponible.', 'No documents available.'),
-                  ),
-                for (final key in c.keys) ...[
-                  const Divider(height: 1),
-                  template(key),
-                ],
-              ],
+          if (c.annual)
+            StaffDialog(
+              assistant: true,
+              scroll: true,
+              onDismiss: c.close,
+              child: const AnnualReportForm(),
             ),
+          if (c.form && !c.annual)
+            StaffDialog(scroll: true, onDismiss: c.close, child: form()),
+          DeskPanel(
+            children: [
+              Text(warning),
+              DeskCollectionToolbar(
+                summary: context.labels.resultCount(c.keys.length),
+              ),
+              if (c.keys.isEmpty)
+                Text(
+                  t('Aucun document disponible.', 'No documents available.'),
+                ),
+              for (final key in c.keys) ...[
+                const Divider(height: 1),
+                template(key),
+              ],
+            ],
+          ),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/models/school_dates.dart';
@@ -24,12 +25,17 @@ class TeacherAssignments extends LScopedView<TeacherAssignmentsController> {
   ) {
     final t = context.t, c = controller;
     return result(context, c, (data) {
-      if (c.editor) return AssignmentEditor(c);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
-          if (c.request) ...[
+          if (c.editor)
+            StaffDialog(
+              scroll: true,
+              onDismiss: c.profile.dismiss,
+              child: AssignmentEditor(c),
+            ),
+          if (c.request && !c.editor) ...[
             Text(
               t(
                 'Affectation introuvable. Sélectionnez une ligne pour continuer.',

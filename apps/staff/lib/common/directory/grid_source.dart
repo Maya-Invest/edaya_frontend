@@ -43,7 +43,7 @@ class GridSource extends DataGridSource {
         for (final (i, cell) in row.getCells().indexed)
           LSelectorBuilder(
             () => (
-              current: directory.selected == person['id'],
+              current: directory.highlighted == person['id'],
               checked: directory.checked(person['id']),
               selecting: directory.selecting,
             ),

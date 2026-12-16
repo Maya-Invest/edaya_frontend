@@ -1,0 +1,11 @@
+qualification:
+  needs: [__needs__]
+  if: >-
+    !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+    fromJSON(needs.prepare.outputs.plan).apps.__app__.check &&
+    !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+  uses: ./.github/workflows/_qualify_app.yml
+  with:
+    app: __app__
+    plan: ${{ needs.prepare.outputs.plan }}
+    store_build: __store_build__

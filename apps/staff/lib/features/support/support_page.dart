@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/widgets/scoped_dialog.dart';
 import 'package:edaya_shared/design.dart';
 import 'package:edaya_staff/common/copy.dart';
@@ -44,10 +45,14 @@ class SupportPage extends LScopedView<SupportController> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        EdayaBrandLogo(
-                          width: 120,
-                          white:
-                              Theme.of(context).brightness == Brightness.dark,
+                        if (c.router.related != null)
+                          BackButton(onPressed: c.router.backToCaller),
+                        Flexible(
+                          child: EdayaBrandLogo(
+                            width: 120,
+                            white:
+                                Theme.of(context).brightness == Brightness.dark,
+                          ),
                         ),
                         const Preferences(),
                       ],
@@ -134,10 +139,13 @@ class SupportPage extends LScopedView<SupportController> {
                             ),
                             tone: DeskTone.warning,
                           ),
+                        const _SupportList(),
                         if (c.caseId != null)
-                          const _CaseDetail()
-                        else
-                          const _SupportList(),
+                          StaffDialog(
+                            panel: true,
+                            onDismiss: c.closeCase,
+                            child: const _CaseDetail(),
+                          ),
                       ],
                     ],
                     const Divider(height: 1),
@@ -355,44 +363,48 @@ class _CaseDetail extends LView<SupportController> {
   @override
   Widget buildView(BuildContext context, SupportController c) {
     final t = context.t;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Desk.inset,
-      children: [
-        Align(
+    return StaffScrollPage(
+      child: DeskPage(
+        primary: Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: c.closeCase,
             child: Text(t('Retour aux dossiers', 'Back to cases')),
           ),
         ),
-        if (c.detail case final row?) ...[
-          Text(row['subject'], style: context.type.titleLarge),
-          _status(context, row['status']),
-          SelectionArea(child: Text(row['description'])),
-          for (final reply in c.visibleReplies(row)) ...[
-            const Divider(),
-            Text(
-              _date(context, reply['createdAt']),
-              style: context.type.bodySmall,
-            ),
-            SelectionArea(child: Text(reply['text'])),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Desk.inset,
+          children: [
+            if (c.detail case final row?) ...[
+              Text(row['subject'], style: context.type.titleLarge),
+              _status(context, row['status']),
+              SelectionArea(child: Text(row['description'])),
+              for (final reply in c.visibleReplies(row)) ...[
+                const Divider(),
+                Text(
+                  _date(context, reply['createdAt']),
+                  style: context.type.bodySmall,
+                ),
+                SelectionArea(child: Text(reply['text'])),
+              ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: () => _edit(context, c, SupportAction.reply, row),
+                  child: Text(t('Répondre', 'Reply')),
+                ),
+              ),
+            ] else
+              Text(
+                t(
+                  'Ce dossier est introuvable sur cette page.',
+                  'Case not found on this page.',
+                ),
+              ),
           ],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton(
-              onPressed: () => _edit(context, c, SupportAction.reply, row),
-              child: Text(t('Répondre', 'Reply')),
-            ),
-          ),
-        ] else
-          Text(
-            t(
-              'Ce dossier est introuvable sur cette page.',
-              'Case not found on this page.',
-            ),
-          ),
-      ],
+        ),
+      ),
     );
   }
 }
@@ -569,7 +581,13 @@ class SchoolSupport extends LScopedView<SupportController> {
               'School suspended. Support is still available.',
             ),
           ),
-        if (c.caseId != null) const _CaseDetail() else const _SupportList(),
+        const _SupportList(),
+        if (c.caseId != null)
+          StaffDialog(
+            panel: true,
+            onDismiss: c.closeCase,
+            child: const _CaseDetail(),
+          ),
       ],
     );
   }

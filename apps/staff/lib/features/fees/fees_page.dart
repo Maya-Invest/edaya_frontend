@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
@@ -82,11 +83,12 @@ class FeesPage extends LScopedView<FeesController> {
       );
     }
     return result(context, c, (_) {
+      Widget? editor;
       if (c.request case final target?) {
-        return _Editor(target, key: ValueKey(target));
+        editor = _Editor(target, key: ValueKey(target));
       }
       if (c.assigning && c.assignable) {
-        return FeeAssignment(
+        editor = FeeAssignment(
           [c.item!],
           fixedId: c.id,
           cancel: c.close,
@@ -94,7 +96,8 @@ class FeesPage extends LScopedView<FeesController> {
           key: ValueKey(c.item),
         );
       }
-      if (c.modal != null || c.assigning || c.id != null && c.item == null) {
+      if (editor == null &&
+          (c.modal != null || c.assigning || c.id != null && c.item == null)) {
         return SingleChildScrollView(
           child: DeskPage(
             reading: true,
@@ -108,84 +111,95 @@ class FeesPage extends LScopedView<FeesController> {
           ),
         );
       }
-      if (c.item case final fee?) return _Detail(fee, key: ValueKey(fee));
+      final fee = c.item;
       final items = c.matched;
-      return SingleChildScrollView(
-        key: const PageStorageKey('fees'),
-        controller: c.scroll,
-        child: DeskPage(
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.group,
-            children: [
-              DeskCollectionToolbar(
-                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
-                reset: c.additionalFilterCount > 0
-                    ? () => c.filter(stage: 'all', kind: 'all')
-                    : null,
-                primary: c.manage
-                    ? FilledButton.icon(
-                        icon: const Icon(Icons.add, size: Desk.icon),
-                        onPressed: () => c.view(null, FeeAction.create),
-                        label: Text(context.labels.action(FeeAction.create)),
-                      )
-                    : null,
-                search: DeskSearchField(
-                  field: c.search,
-                  label: t('Rechercher des frais', 'Search fees'),
-                  onChanged: c.type,
-                  submit: c.submit,
-                ),
+      return StaffLayers(
+        panel: fee == null ? null : _Detail(fee, key: ValueKey(fee)),
+        onClose: () => c.view(null),
+        dialog: editor,
+        onCancel: c.close,
+        wide: c.assigning,
+        child: SingleChildScrollView(
+          key: const PageStorageKey('fees'),
+          controller: c.scroll,
+          child: DeskPage(
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Desk.group,
+              children: [
+                DeskCollectionToolbar(
+                  resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                  reset: c.additionalFilterCount > 0
+                      ? () => c.filter(stage: 'all', kind: 'all')
+                      : null,
+                  primary: c.manage
+                      ? FilledButton.icon(
+                          icon: const Icon(Icons.add, size: Desk.icon),
+                          onPressed: () => c.view(null, FeeAction.create),
+                          label: Text(context.labels.action(FeeAction.create)),
+                        )
+                      : null,
+                  search: DeskSearchField(
+                    field: c.search,
+                    label: t('Rechercher des frais', 'Search fees'),
+                    onChanged: c.type,
+                    submit: c.submit,
+                  ),
 
-                filter: DeskFilterMenu(
-                  label: t('Filtrer', 'Filter'),
-                  active: c.additionalFilterCount,
-                  children: [
-                    DeskFilterChoice(
-                      label: t('Catégorie', 'Category'),
-                      value: c.category,
-                      values: {
-                        'all': t('Tout', 'All'),
-                        for (final k in categories) k: context.labels.label(k),
-                      },
-                      onChanged: (value) => c.filter(kind: value),
-                    ),
-                    DeskFilterChoice(
-                      label: t('Statut', 'Status'),
-                      value: c.status,
-                      values: {
-                        'all': t('Tout', 'All'),
-                        for (final k in statuses) k: context.labels.label(k),
-                      },
-                      onChanged: (value) => c.filter(stage: value),
-                    ),
-                  ],
-                ),
-                summary: items.length == 1
-                    ? t('1 résultat', '1 result')
-                    : t('${items.length} résultats', '${items.length} results'),
-                menu: DeskCollectionMenu(
-                  commands: {
-                    t('Actualiser', 'Refresh'): c.refresh,
-                    if (items.isNotEmpty)
-                      t('Exporter en CSV', 'Export CSV'): c.export,
-                  },
-                  label: t('Actions du tableau', 'Table actions'),
-                ),
-              ),
-              if (c.payments) const _Overview(null),
-              if (items.isEmpty)
-                Text(
-                  c.filtered
-                      ? t('Aucun résultat.', 'No matching fees.')
+                  filter: DeskFilterMenu(
+                    label: t('Filtrer', 'Filter'),
+                    active: c.additionalFilterCount,
+                    children: [
+                      DeskFilterChoice(
+                        label: t('Catégorie', 'Category'),
+                        value: c.category,
+                        values: {
+                          'all': t('Tout', 'All'),
+                          for (final k in categories)
+                            k: context.labels.label(k),
+                        },
+                        onChanged: (value) => c.filter(kind: value),
+                      ),
+                      DeskFilterChoice(
+                        label: t('Statut', 'Status'),
+                        value: c.status,
+                        values: {
+                          'all': t('Tout', 'All'),
+                          for (final k in statuses) k: context.labels.label(k),
+                        },
+                        onChanged: (value) => c.filter(stage: value),
+                      ),
+                    ],
+                  ),
+                  summary: items.length == 1
+                      ? t('1 résultat', '1 result')
                       : t(
-                          'Aucun frais pour cette année.',
-                          'No fees this year.',
+                          '${items.length} résultats',
+                          '${items.length} results',
                         ),
-                )
-              else
-                _FeeList(items),
-            ],
+                  menu: DeskCollectionMenu(
+                    commands: {
+                      t('Actualiser', 'Refresh'): c.refresh,
+                      if (items.isNotEmpty)
+                        t('Exporter en CSV', 'Export CSV'): c.export,
+                    },
+                    label: t('Actions du tableau', 'Table actions'),
+                  ),
+                ),
+                if (c.payments) const _Overview(null),
+                if (items.isEmpty)
+                  Text(
+                    c.filtered
+                        ? t('Aucun résultat.', 'No matching fees.')
+                        : t(
+                            'Aucun frais pour cette année.',
+                            'No fees this year.',
+                          ),
+                  )
+                else
+                  _FeeList(items),
+              ],
+            ),
           ),
         ),
       );

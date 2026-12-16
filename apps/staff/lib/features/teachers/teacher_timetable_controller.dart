@@ -150,7 +150,7 @@ class TeacherTimetableController extends ReadController<YearAgenda> {
     final String key = assessment
         ? e['assessmentId'] ?? e['id']
         : e['lessonSessionId'] ?? e['id'];
-    profile.formRouter.open(
+    profile.formRouter.openRelated(
       Uri(
         pathSegments: [
           '',

@@ -19,7 +19,7 @@ class ContactsController extends ReadController<List<Json>> {
       return;
     }
     final directory = profile.directory;
-    directory.shell.router.open(
+    directory.shell.router.openRelated(
       Uri(path: Destination.guardians.detail(person['id'])),
       from: directory.query.address(id: id),
     );

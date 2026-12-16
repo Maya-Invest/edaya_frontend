@@ -1,3 +1,4 @@
+import 'support/feature_fields.dart';
 import 'dart:convert';
 import 'package:edaya_staff/app_shell/staff_app.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -170,7 +171,7 @@ class _Page {
         find
             .descendant(
               of: find.byType(CampaignsPage),
-              matching: find.byType(Text),
+              matching: foreground(find.byType(Text)),
             )
             .last,
       )

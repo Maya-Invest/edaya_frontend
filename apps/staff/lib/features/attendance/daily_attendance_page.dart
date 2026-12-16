@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/school_dates.dart';
@@ -28,7 +29,7 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
         : row != null
         ? date(row['date'])
         : t('Appel quotidien', 'Daily attendance');
-    return SingleChildScrollView(
+    final page = StaffScrollPage(
       key: ValueKey((c.id, c.creating)),
       child: DeskPage(
         title: detail ? title : null,
@@ -57,6 +58,13 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
         }),
       ),
     );
+    return detail
+        ? StaffReveal(
+            kind: StaffPresentation.task,
+            onDismiss: c.close,
+            child: page,
+          )
+        : page;
   }
 }
 

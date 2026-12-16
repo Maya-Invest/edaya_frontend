@@ -1,38 +1,32 @@
-name: Common
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Common / PR
 on:
-  push:
-    branches: ['**']
-    paths: &paths
+  pull_request:
+    branches: [main, staging]
+    paths:
       - 'packages/**'
       - 'branding/**'
-      - 'tooling/**'
-      - 'android-signing/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - 'analysis_options.yaml'
-      - '.github/scripts/**'
-      - '.github/actions/**'
-      - '.github/workflows/common.yml'
-      - '.github/workflows/_common.yml'
-      - '.github/workflows/_quality_common.yml'
-      - '.github/workflows/_unit_common.yml'
-      - '.github/workflows/_qualify_check.yml'
-      - '.github/workflows/_integration_api.yml'
+      - '.github/workflows/common-*.yml'
       - '.github/workflows/_shared.yml'
       - '.github/workflows/_gate.yml'
       - '.github/workflows/_prepare.yml'
-      - '.github/workflows/_prepare_rust.yml'
+      - 'tooling/**'
+      - 'android-signing/**'
+      - '.github/actionlint.yaml'
+      - '.github/ci/**'
+      - '.github/scripts/**'
+      - '.github/actions/**'
       - '.github/workflows/_fingerprint.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_integration.yml'
+      - '.github/workflows/_common.yml'
+      - '.github/workflows/_qualify_check.yml'
       - '!**/*.md'
       - '!**/docs/**'
-  pull_request:
-    branches: [main, staging]
-    paths: *paths
-  workflow_dispatch:
-    inputs:
-      target: {type: choice, options: [staging, production], default: staging, description: Validation target}
-      source_ref: {type: string, description: Optional mobile revision for validation}
-      backend_ref: {type: string, description: Optional Rust revision for validation}
 permissions:
   contents: read
   actions: read
@@ -45,9 +39,6 @@ jobs:
     uses: ./.github/workflows/_shared.yml
     with:
       app: common
-      target: ${{ inputs.target || 'staging' }}
-      source_ref: ${{ inputs.source_ref }}
-      backend_ref: ${{ inputs.backend_ref }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   checks:

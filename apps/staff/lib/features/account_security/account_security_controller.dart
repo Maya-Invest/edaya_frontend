@@ -315,7 +315,8 @@ class AccountSecurityController extends LevitController with LevitTasksMixin {
   void close() {
     if (!canClose || busy || !current) return;
     if (_uri.path == '/account/security') {
-      if (fromSupport) return support();
+      if (_router.related != null) return _router.backToCaller();
+      if (fromSupport) return _router.returnTo(Uri(path: '/support'));
       if (_session.admission.value == Admission.onboarding) {
         final query = _uri.queryParameters;
         final step = query['return'] == 'onboarding'
@@ -351,7 +352,7 @@ class AccountSecurityController extends LevitController with LevitTasksMixin {
     );
   }
 
-  void support() => _router.open(Uri(path: '/support'));
+  void support() => _router.openRelated(Uri(path: '/support'));
   void signOut() {
     if (!current || busy) return;
     unawaited(_session.logout());

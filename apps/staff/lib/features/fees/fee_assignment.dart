@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -65,7 +66,7 @@ class FeeAssignment extends LScopedView<FeeAssignmentController> {
     };
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): cancel},
-      child: SingleChildScrollView(
+      child: StaffScrollPage(
         child: DeskPage(
           reading: true,
           title: t('Attribuer les frais', 'Assign fee'),

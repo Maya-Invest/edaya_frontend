@@ -1,9 +1,10 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
 import 'package:levit_flutter/levit_flutter.dart';
 import 'event_preview.dart';
 import 'school_event.dart';
@@ -33,46 +34,31 @@ class SchoolNotificationsPage
     return result(context, c, (_) {
       final event = c.selected;
       final mode = c.editor;
-      return CallbackShortcuts(
-        bindings: {
-          if (event != null && mode == null)
-            const SingleActivator(LogicalKeyboardKey.escape): () =>
-                c.open(null),
-        },
-        child: Focus(
-          autofocus: event != null && mode == null,
-          child: SingleChildScrollView(
-            key: PageStorageKey('notifications-${event?.key ?? mode}'),
-            controller: event == null && mode == null ? c.scroll : null,
-            child: DeskPage(
-              reading: true,
-              title:
-                  event?.label(context.labels) ??
-                  (mode == null ? null : 'Notifications'),
-
-              primary: mode != null
-                  ? null
-                  : event != null
-                  ? TextButton.icon(
-                      onPressed: () => c.open(null),
-                      icon: const Icon(Icons.arrow_back, size: Desk.icon),
-                      label: Text(t('Tous les modèles', 'All templates')),
-                    )
-                  : null,
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Desk.group,
-                children: [
-                  if (mode != null)
-                    SettingsEditor(mode, event, key: ValueKey((mode, event))),
-                  if (event != null)
-                    _Detail(event, key: ValueKey(event))
-                  else if (mode == null)
-                    const _Templates(),
-                ],
+      return StaffLayers(
+        panel: event == null
+            ? null
+            : StaffScrollPage(
+                key: PageStorageKey(event.key),
+                child: DeskPage(
+                  title: event.label(context.labels),
+                  reading: true,
+                  primary: TextButton.icon(
+                    onPressed: () => c.open(null),
+                    icon: const Icon(Icons.arrow_back, size: Desk.icon),
+                    label: Text(t('Tous les modèles', 'All templates')),
+                  ),
+                  body: _Detail(event, key: ValueKey(event)),
+                ),
               ),
-            ),
-          ),
+        onClose: () => c.open(null),
+        dialog: mode == null
+            ? null
+            : SettingsEditor(mode, event, key: ValueKey((mode, event))),
+        onCancel: c.closeEditor,
+        scroll: true,
+        child: SingleChildScrollView(
+          controller: c.scroll,
+          child: const DeskPage(reading: true, body: _Templates()),
         ),
       );
     });

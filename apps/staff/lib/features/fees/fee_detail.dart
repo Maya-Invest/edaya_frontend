@@ -9,7 +9,7 @@ class _Detail extends LView<FeesController> {
     final l = context.labels;
     final t = l.t;
     final category = l.label(fee.category);
-    return SingleChildScrollView(
+    return StaffScrollPage(
       child: DeskPage(
         title: fee.name,
         reading: true,
@@ -150,37 +150,41 @@ class _Runs extends LScopedView<FeeRunsController> {
             ),
           ],
           if (c.page.retrying)
-            DeskPanel(
-              children: [
-                Text(
-                  c.retryId == null
-                      ? t(
-                          'Relance indisponible.',
-                          'This run cannot be retried.',
-                        )
-                      : t(
-                          'Relancer la facturation des élèves manquants ?',
-                          'Retry billing for students without this charge?',
-                        ),
-                ),
-                if (c.failed)
-                  _error(
-                    context,
-                    t('Relance non confirmée.', 'Retry not confirmed.'),
+            StaffDialog(
+              scroll: true,
+              onDismiss: c.page.close,
+              child: DeskPanel(
+                children: [
+                  Text(
+                    c.retryId == null
+                        ? t(
+                            'Relance indisponible.',
+                            'This run cannot be retried.',
+                          )
+                        : t(
+                            'Relancer la facturation des élèves manquants ?',
+                            'Retry billing for students without this charge?',
+                          ),
                   ),
-                DeskGroup([
-                  TextButton(
-                    autofocus: true,
-                    onPressed: c.busy ? null : c.page.close,
-                    child: Text(t('Annuler', 'Cancel')),
-                  ),
-                  if (c.retryId != null)
-                    FilledButton(
-                      onPressed: c.busy ? null : c.confirm,
-                      child: Text(retry),
+                  if (c.failed)
+                    _error(
+                      context,
+                      t('Relance non confirmée.', 'Retry not confirmed.'),
                     ),
-                ]),
-              ],
+                  DeskGroup([
+                    TextButton(
+                      autofocus: true,
+                      onPressed: c.busy ? null : c.page.close,
+                      child: Text(t('Annuler', 'Cancel')),
+                    ),
+                    if (c.retryId != null)
+                      FilledButton(
+                        onPressed: c.busy ? null : c.confirm,
+                        child: Text(retry),
+                      ),
+                  ]),
+                ],
+              ),
             ),
           if (runs.isEmpty)
             Text(

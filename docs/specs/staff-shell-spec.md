@@ -68,6 +68,16 @@ Use one right-hand inspection region at half the window from 1024. Below that wi
 
 Keep one inspection. Related links replace the visible record. Contextual Back restores the previous record, tab and focused link. Close returns directly to the original list with its anchor. Direct entry without valid origin returns to the target’s own collection. Resolve identity independently from loaded rows. Hide unauthorized domains. Keep one available domain addressable without a strip. Multiple independent domains use square underlined route links with accessible horizontal movement. Preserve true unavailability and independent retry. Ordinary bounded mutations never appear inline in inspection.
 
+### Navigation feedback and return paths
+
+Use StaffLayers for an inspection above its live collection. Keep the source row selected and preserve filters, loaded pages and scroll position. In a wide window dim the covered work area with the theme scrim at 32% and slide the inspection in from the right. Below 1024 keep the shell in place and use a short body transition. Keep the same record header through a tab change. Search, filters, rows, redirects and ordinary tab changes do not replay the entrance.
+
+Use StaffDialog above the calling record, list or tab for an editor or confirmation. Cover the inactive shell with a 36% scrim and use one focus scope for the foreground. Retain existing discard and busy checks for all dismissal paths. Keep native dialogs and menus on their own transition. Use StaffScrollPage for a pinned heading and one scrolling body. Keep long actions reachable with the keyboard visible or text enlarged. Import and timetable generation share an inset assistant with a 900 px width limit and 32 px clearance from 1024, otherwise 16 px. Bulk attendance, grade entry, finance checks and assignment management retain the full work area and a visible return.
+
+Use Desk.standard for the opening fade with a slide or a centered scale from 0.97. Use Desk.quick for body changes and the return to the caller. Desk.motion removes travel and delay when motion is disabled. The barrier, focus boundary, current record and visible exit remain. Access loss and changes of workspace take effect immediately.
+
+Cancel dismisses the current edit. Back returns to the previous authorized record or task. Close on a record returns to the originating collection. Escape acts on the topmost surface. Consume an existing matching history entry from the same workspace where possible. Replace a direct link with the feature’s validated fallback. Never infer a return by counting a fixed number of browser steps. Keep caller references local to the current session and out of query parameters.
+
 ### Worked example — Students
 
 Use /school/students with q, class, status, photoReview, sort, sortDir and supported view. Show published portrait and name, school and global identifiers, current class and enrollment state. Optional data depends on authorization. Never request or display protected health information as a default enrichment. Follow the feature’s distinct read and edit grants.
@@ -76,6 +86,7 @@ Use /school/students with q, class, status, photoReview, sort, sortDir and suppo
 - Preserve Profile, Enrollment, Attendance, Grades, Report card, Incidents, Finance and Documents in that order when authorized. Enrollment uses /enrollments. Resolve legacy schooling routes there with their valid query. A domain is directly loadable and has its own state.
 - Report card keeps the period or annual picker and actions, Overall result, Rank and dated Status, then captured modules, subjects and comments. Reflow the summaries as a group. Keep reportPeriod, annualTarget and reportVersion scoped to that result. Never substitute a draft for a published result.
 - A guardian link opens /school/guardians/{id} as one reading context. Back restores the student’s Profile. Close from that guardian returns directly to the original student results. Reloading a guardian with no valid origin returns to Guardians. Editing a student profile uses modal=edit-profile on the authorized student address. Dismissing the editor restores Profile.
+- Starting from Dashboard, open Students, filter the list, inspect a student and edit the profile. Cancel restores that student. Close returns to the same filtered list. Browser Back now returns to Dashboard. Browser Forward returns to the filtered list. Repeat from a class roster and follow a guardian link before closing.
 
 ### My account
 

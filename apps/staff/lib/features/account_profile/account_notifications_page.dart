@@ -23,7 +23,24 @@ class AccountNotificationsPage extends LView<StaffRouter> {
     // after its exit guard has resolved and rehydrate it when returning.
     if (!embedded &&
         controller.address.queryParameters['modal'] == 'account-profile') {
-      return const SizedBox.shrink();
+      return SingleChildScrollView(
+        child: DeskPage(
+          reading: true,
+          title: 'Notifications',
+          body: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: null,
+              icon: const BackButtonIcon(),
+              label: Text(
+                controller.address.queryParameters['return'] == 'profile'
+                    ? context.t('Mon profil', 'My profile')
+                    : context.t('Tableau de bord', 'Dashboard'),
+              ),
+            ),
+          ),
+        ),
+      );
     }
     return _NotificationsEditor(work, embedded);
   }

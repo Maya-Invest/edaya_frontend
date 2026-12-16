@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/message_date.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -31,19 +32,17 @@ class ImportPage extends LScopedView<ImportController> {
         step == 'history' ||
         step == 'files' ||
         (d != null && (step == 'preview' || step == 'execution'));
-    return SingleChildScrollView(
+    return StaffScrollPage(
       key: ValueKey(batch),
       controller: c.scroll,
       child: DeskPage(
         reading: true,
         title: t('Importer des données', 'Import data'),
-        primary: collection
-            ? null
-            : TextButton.icon(
-                onPressed: busy ? null : c.tools.close,
-                icon: const Icon(Icons.arrow_back, size: Desk.icon),
-                label: Text(t('Outils', 'Tools')),
-              ),
+        primary: TextButton.icon(
+          onPressed: busy ? null : c.tools.close,
+          icon: const Icon(Icons.arrow_back, size: Desk.icon),
+          label: Text(t('Outils', 'Tools')),
+        ),
         refresh: collection || d == null && batch == null
             ? null
             : IconButton(
@@ -245,7 +244,6 @@ class _ImportMenu extends LView<ImportController> {
         ...commands,
         if (c.batchId != null || c.step == 'history')
           t('Actualiser', 'Refresh'): c.busy ? null : c.refresh,
-        t('Outils', 'Tools'): c.busy ? null : c.tools.close,
       },
     );
   }

@@ -40,7 +40,7 @@ class TeacherFeedbackController extends ReadController<List<Json>> {
 
   void open(Json row) {
     if (current && canLoad) {
-      teacher.page.shell.router.open(
+      teacher.page.shell.router.openRelated(
         Uri(
           pathSegments: [
             '',

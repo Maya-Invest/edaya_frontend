@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -30,9 +31,7 @@ class FeedbackTemplatesPage extends LScopedView<FeedbackTemplatesController> {
       return Center(child: Text(t('Accès refusé', 'Access denied')));
     }
     return result(context, c, (_) {
-      if (c.target case final target?) {
-        return FeedbackEditor(target, key: ValueKey(target));
-      }
+      final target = c.target;
       final templates = c.visible;
       final notice = switch (c.notice) {
         TemplateAction.create => t('Modèle créé.', 'Template created.'),
@@ -40,69 +39,77 @@ class FeedbackTemplatesPage extends LScopedView<FeedbackTemplatesController> {
         TemplateAction.archive => t('Modèle archivé.', 'Template archived.'),
         null => null,
       };
-      return SingleChildScrollView(
-        controller: c.scroll,
-        key: const PageStorageKey('feedback-templates'),
-        child: DeskPage(
-          reading: true,
+      return StaffLayers(
+        dialog: target == null
+            ? null
+            : FeedbackEditor(target, key: ValueKey(target)),
+        onCancel: c.closeEditor,
+        child: SingleChildScrollView(
+          controller: c.scroll,
+          key: const PageStorageKey('feedback-templates'),
+          child: DeskPage(
+            reading: true,
 
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.inset,
-            children: [
-              DeskCollectionToolbar(
-                filter: DeskQuickFilter(
-                  label: t('Afficher les archivés', 'Show archived'),
-                  selected: c.archived,
-                  onPressed: c.toggleArchived,
-                ),
-                resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
-                reset: c.archived ? c.toggleArchived : null,
-                menu: DeskCollectionMenu(
-                  label: t('Actions du tableau', 'Table actions'),
-                  commands: {t('Actualiser', 'Refresh'): c.refresh},
-                ),
-                primary: c.manage
-                    ? FilledButton.icon(
-                        onPressed: () => c.open(TemplateAction.create),
-                        icon: const Icon(Icons.add, size: Desk.icon),
-                        label: Text(t('Nouveau modèle', 'New template')),
-                      )
-                    : null,
-                search: DeskSearchField(
-                  field: c.search,
-                  label: t('Rechercher un modèle', 'Search templates'),
-                  submit: c.submit,
-                  onChanged: c.type,
-                ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Desk.inset,
+              children: [
+                DeskCollectionToolbar(
+                  filter: DeskQuickFilter(
+                    label: t('Afficher les archivés', 'Show archived'),
+                    selected: c.archived,
+                    onPressed: c.toggleArchived,
+                  ),
+                  resetLabel: t('Réinitialiser les filtres', 'Reset filters'),
+                  reset: c.archived ? c.toggleArchived : null,
+                  menu: DeskCollectionMenu(
+                    label: t('Actions du tableau', 'Table actions'),
+                    commands: {t('Actualiser', 'Refresh'): c.refresh},
+                  ),
+                  primary: c.manage
+                      ? FilledButton.icon(
+                          onPressed: () => c.open(TemplateAction.create),
+                          icon: const Icon(Icons.add, size: Desk.icon),
+                          label: Text(t('Nouveau modèle', 'New template')),
+                        )
+                      : null,
+                  search: DeskSearchField(
+                    field: c.search,
+                    label: t('Rechercher un modèle', 'Search templates'),
+                    submit: c.submit,
+                    onChanged: c.type,
+                  ),
 
-                summary: templates.length == 1
-                    ? t('1 modèle', '1 template')
-                    : t(
-                        '${templates.length} modèles',
-                        '${templates.length} templates',
+                  summary: templates.length == 1
+                      ? t('1 modèle', '1 template')
+                      : t(
+                          '${templates.length} modèles',
+                          '${templates.length} templates',
+                        ),
+                ),
+                if (c.unavailable)
+                  DeskGroup([
+                    Text(
+                      t(
+                        'Cette action est indisponible.',
+                        'This action is unavailable.',
                       ),
-              ),
-              if (c.unavailable)
-                DeskGroup([
-                  Text(
-                    t(
-                      'Cette action est indisponible.',
-                      'This action is unavailable.',
                     ),
+                    TextButton(
+                      onPressed: c.closeEditor,
+                      child: Text(t('Retour aux modèles', 'Back to templates')),
+                    ),
+                  ]),
+                if (notice != null)
+                  Semantics(liveRegion: true, child: Text(notice)),
+                if (templates.isEmpty)
+                  Text(
+                    t('Aucun modèle à afficher.', 'No templates to display.'),
                   ),
-                  TextButton(
-                    onPressed: c.closeEditor,
-                    child: Text(t('Retour aux modèles', 'Back to templates')),
-                  ),
-                ]),
-              if (notice != null)
-                Semantics(liveRegion: true, child: Text(notice)),
-              if (templates.isEmpty)
-                Text(t('Aucun modèle à afficher.', 'No templates to display.')),
-              for (final template in templates)
-                _Template(template, key: ValueKey(template['id'])),
-            ],
+                for (final template in templates)
+                  _Template(template, key: ValueKey(template['id'])),
+              ],
+            ),
           ),
         ),
       );
@@ -245,7 +252,7 @@ class FeedbackEditor extends LScopedView<FeedbackEditorController> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.cancel},
       child: Focus(
         autofocus: true,
-        child: SingleChildScrollView(
+        child: StaffScrollPage(
           child: DeskPage(
             reading: true,
             title: title,

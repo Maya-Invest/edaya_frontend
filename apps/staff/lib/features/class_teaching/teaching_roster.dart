@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/school_dates.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -30,12 +31,6 @@ class TeachingRoster extends LScopedView<TeachingRosterController> {
   Widget buildView(BuildContext context, TeachingRosterController controller) {
     final c = controller, t = context.t;
     if (!c.canLoad) return Text(t('Accès refusé.', 'Access denied.'));
-    if (c.editing) {
-      return SizedBox(
-        height: MediaQuery.sizeOf(context).height * .7,
-        child: SubjectSelectionPage(roster: c),
-      );
-    }
     return result(
       context,
       c,
@@ -43,6 +38,12 @@ class TeachingRoster extends LScopedView<TeachingRosterController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.related,
         children: [
+          if (c.editing)
+            StaffDialog(
+              assistant: true,
+              onDismiss: c.dismiss,
+              child: SubjectSelectionPage(roster: c),
+            ),
           if (picking) ...[
             Text(
               t(

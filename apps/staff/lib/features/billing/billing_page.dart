@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -41,10 +42,7 @@ class BillingPage extends LScopedView<BillingController> {
         ),
       );
     }
-    if (c.assigning && c.canAssign) {
-      return FeeAssignment(c.data!.fees, cancel: c.close, done: c.assigned);
-    }
-    if (c.id case final id?) return _ChargePage(id, key: ValueKey(id));
+    final id = c.id;
     final issue = switch (c.issue) {
       BillingIssue.more => t(
         'Chargement interrompu. Réessayez.',
@@ -64,58 +62,76 @@ class BillingPage extends LScopedView<BillingController> {
       ),
       null => null,
     };
-    return SingleChildScrollView(
-      key: const PageStorageKey('billing'),
-      controller: c.scroll,
-      child: DeskPage(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Desk.inset,
-          children: [
-            if (c.assigning && c.data != null)
-              DeskGroup([
-                Text(t('Attribution indisponible.', 'Assignment unavailable.')),
-                TextButton(
-                  onPressed: c.close,
-                  child: Text(t('Retour', 'Back')),
-                ),
-              ]),
-            const _Filters(),
-            if (c.busy) const LinearProgressIndicator(),
-            if (c.recipients > 0)
-              DeskPanel(
-                children: [
+    return StaffLayers(
+      panel: id == null ? null : _ChargePage(id, key: ValueKey(id)),
+      onClose: c.view,
+      dialog: c.assigning && c.canAssign
+          ? FeeAssignment(c.data!.fees, cancel: c.close, done: c.assigned)
+          : null,
+      onCancel: c.close,
+      wide: true,
+      child: SingleChildScrollView(
+        key: const PageStorageKey('billing'),
+        controller: c.scroll,
+        child: DeskPage(
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Desk.inset,
+            children: [
+              if (c.assigning && !c.canAssign && c.data != null)
+                DeskGroup([
                   Text(
-                    t(
-                      'Créer des documents de relance pour ${c.recipients} comptes en retard ? Aucun message ne sera envoyé.',
-                      'Prepare reminder documents for ${c.recipients} overdue accounts? No message will be sent.',
-                    ),
+                    t('Attribution indisponible.', 'Assignment unavailable.'),
                   ),
-                  DeskGroup([
-                    TextButton(
-                      onPressed: c.busy ? null : c.dismiss,
-                      child: Text(t('Annuler', 'Cancel')),
-                    ),
-                    FilledButton(
-                      onPressed: c.busy ? null : c.confirm,
-                      child: Text(t('Créer les documents', 'Create documents')),
-                    ),
-                  ]),
-                ],
-              ),
-            if (c.issued case final r?)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  t(
-                    '${r.issued} demandes acceptées · ${r.denied} refusées',
-                    '${r.issued} requested · ${r.denied} declined',
+                  TextButton(
+                    onPressed: c.close,
+                    child: Text(t('Retour', 'Back')),
+                  ),
+                ]),
+              const _Filters(),
+              if (c.busy) const LinearProgressIndicator(),
+              if (c.recipients > 0)
+                StaffDialog(
+                  onDismiss: c.dismiss,
+                  scroll: true,
+                  child: DeskPanel(
+                    children: [
+                      Text(
+                        t(
+                          'Créer des documents de relance pour ${c.recipients} comptes en retard ? Aucun message ne sera envoyé.',
+                          'Prepare reminder documents for ${c.recipients} overdue accounts? No message will be sent.',
+                        ),
+                      ),
+                      DeskGroup([
+                        TextButton(
+                          onPressed: c.busy ? null : c.dismiss,
+                          child: Text(t('Annuler', 'Cancel')),
+                        ),
+                        FilledButton(
+                          onPressed: c.busy ? null : c.confirm,
+                          child: Text(
+                            t('Créer les documents', 'Create documents'),
+                          ),
+                        ),
+                      ]),
+                    ],
                   ),
                 ),
-              ),
-            if (issue != null) Semantics(liveRegion: true, child: Text(issue)),
-            result(context, c, (data) => _List(data.charges)),
-          ],
+              if (c.issued case final r?)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    t(
+                      '${r.issued} demandes acceptées · ${r.denied} refusées',
+                      '${r.issued} requested · ${r.denied} declined',
+                    ),
+                  ),
+                ),
+              if (issue != null)
+                Semantics(liveRegion: true, child: Text(issue)),
+              result(context, c, (data) => _List(data.charges)),
+            ],
+          ),
         ),
       ),
     );

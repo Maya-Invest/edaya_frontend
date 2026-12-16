@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
@@ -114,13 +115,13 @@ class _Section extends LView<SchoolProfileController> {
       ProfileSection.timetable => t('Emploi du temps', 'Timetable'),
     };
     final editing = c.active == section;
-    return Column(
+    Widget view(bool editing) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
         Focus(
-          key: c.anchors[section],
-          focusNode: c.headings[section],
+          key: editing ? null : c.anchors[section],
+          focusNode: editing ? null : c.headings[section],
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -192,6 +193,19 @@ class _Section extends LView<SchoolProfileController> {
           TextButton(
             onPressed: c.busy ? null : c.load,
             child: Text(t('Actualiser les images', 'Reload images')),
+          ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        view(false),
+        if (editing)
+          StaffDialog(
+            wide: true,
+            scroll: true,
+            onDismiss: c.closeEditor,
+            child: view(true),
           ),
       ],
     );

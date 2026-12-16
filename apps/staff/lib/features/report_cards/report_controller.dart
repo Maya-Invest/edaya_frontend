@@ -238,7 +238,7 @@ class ReportController extends ReadController<ReportData> {
 
   void reviewQueue() {
     if (active && !busy && corrections) {
-      shell.router.open(
+      shell.router.openRelated(
         Uri(
           path: '/school/corrections',
           queryParameters: {'workflow': 'grades'},

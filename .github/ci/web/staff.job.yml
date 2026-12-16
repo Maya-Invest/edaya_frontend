@@ -1,0 +1,19 @@
+validate:
+  needs: [prepare]
+  if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs }}
+  runs-on: ubuntu-24.04
+  timeout-minutes: 60
+  env:
+    CI_SOURCE_SHA: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
+    CI_BACKEND_SHA: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
+    TARGET: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
+    RELEASE_MODE: 'false'
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ env.CI_SOURCE_SHA }}
+        persist-credentials: false
+    - uses: ./.github/actions/setup
+    - uses: ./.github/actions/checks/staff
+      with:
+        web: ${{ contains(fromJSON(needs.prepare.outputs.ctx).tasks.staff, 'web') }}

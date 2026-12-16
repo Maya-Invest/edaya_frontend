@@ -1,3 +1,4 @@
+import 'package:edaya_staff/common/widgets/staff_layers.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
@@ -28,7 +29,6 @@ class StaffPermissions extends LScopedView<StaffPermissionsController> {
         labels = PermissionLabels(context.labels.language);
     if (!c.canLoad) return Text(t('Accès refusé', 'Access denied'));
     return result(context, c, (data) {
-      if (c.mode case final mode?) return StaffPermissionEditor(mode, c.target);
       String scopes(List<Json> values) => {
         for (final row in values)
           if (row['kind'] == 'school')
@@ -144,6 +144,13 @@ class StaffPermissions extends LScopedView<StaffPermissionsController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.inset,
         children: [
+          if (c.mode case final mode?)
+            StaffDialog(
+              scroll: true,
+              wide: true,
+              onDismiss: c.person.page.dismiss,
+              child: StaffPermissionEditor(mode, c.target),
+            ),
           DeskCollectionToolbar(
             primary: c.manage
                 ? FilledButton.icon(
