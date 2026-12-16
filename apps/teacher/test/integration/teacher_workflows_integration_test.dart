@@ -90,10 +90,10 @@ Future<void> until(WidgetTester tester, Finder finder) async {
 
 Future<void> reveal(WidgetTester tester, Finder finder) async {
   FocusManager.instance.primaryFocus?.unfocus();
-  await tester.pump(const Duration(milliseconds: 350));
+  // Both waits pump real frames. Scroll immediately once the target exists,
+  // then let hit testing account for any route or layout transition.
   await until(tester, finder);
   await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-  await tester.pump(const Duration(milliseconds: 350));
   await until(tester, finder.hitTestable());
 }
 

@@ -328,7 +328,7 @@ void main() {
     expect(
       runner,
       contains(
-        "github.event_name == 'pull_request' && (inputs.app == 'guardian' || inputs.app == 'teacher')",
+        "github.event_name == 'pull_request' && inputs.app == 'guardian'",
       ),
     );
     expect(
