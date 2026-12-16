@@ -48,6 +48,7 @@ runs:
       with:
         path: ${{ steps.flutter.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.pub.outputs.cache-primary-key }}
+    # A successful restore step can still be a miss. Record both cache outcomes.
     - name: Report cache reuse
       shell: bash
       env:
