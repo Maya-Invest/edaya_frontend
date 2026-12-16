@@ -13,7 +13,7 @@ on:
       # Release authority comes from the caller event, never a checked-out script.
       release:
         value: >-
-          ${{ inputs.app != 'common' && inputs.app != 'staff' &&
+          ${{ inputs.app != 'common' &&
               (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) &&
               (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
               inputs.source_ref == '' && inputs.backend_ref == '' && 'true' || 'false' }}
@@ -35,7 +35,7 @@ jobs:
       mode: >-
         ${{ (inputs.release || (github.event_name == 'push' &&
             (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'))) &&
-            ((inputs.app == 'common' || inputs.app == 'staff') && 'pr' || 'release') ||
+            (inputs.app == 'common' && 'pr' || 'release') ||
             (github.event_name == 'push' && 'branch' || 'pr') }}
       target: >-
         ${{ github.event_name == 'workflow_dispatch' && !inputs.release && inputs.target ||

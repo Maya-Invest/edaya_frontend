@@ -18,6 +18,7 @@ on:
       - '.github/workflows/_prepare_rust.yml'
       - '.github/workflows/_qualify_app.yml'
       - '.github/workflows/_report.yml'
+      - 'tooling/web/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
@@ -90,6 +91,7 @@ jobs:
     if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
     uses: ./.github/workflows/_pr_web.yml
     with:
+      app: admin
       plan: ${{ needs.prepare.outputs.plan }}
   qualification:
     needs: [prepare, rust, quality, unit, integration, web]

@@ -5,20 +5,22 @@ Each app and Common have separate Push, PR and Deploy workflows. GitHub applies 
 | Scope | Push | Pull request | Deploy | Publication |
 | --- | --- | --- | --- | --- |
 | Common | [Push](../../.github/workflows/common-push.yml) | [PR](../../.github/workflows/common-pr.yml) | [Deploy](../../.github/workflows/common-deploy.yml) | Shared checks only |
-| Staff | [Push](../../.github/workflows/staff-push.yml) | [PR](../../.github/workflows/staff-pr.yml) | [Deploy](../../.github/workflows/staff-deploy.yml) | Web validation only |
-| Guardian | [Push](../../.github/workflows/guardian-push.yml) | [PR](../../.github/workflows/guardian-pr.yml) | [Deploy](../../.github/workflows/guardian-deploy.yml) | Android and iOS |
-| Teacher | [Push](../../.github/workflows/teacher-push.yml) | [PR](../../.github/workflows/teacher-pr.yml) | [Deploy](../../.github/workflows/teacher-deploy.yml) | Android and iOS |
+| Staff | [Push](../../.github/workflows/staff-push.yml) | [PR](../../.github/workflows/staff-pr.yml) | [Deploy](../../.github/workflows/staff-deploy.yml) | Staff Worker |
+| Guardian | [Push](../../.github/workflows/guardian-push.yml) | [PR](../../.github/workflows/guardian-pr.yml) | [Deploy](../../.github/workflows/guardian-deploy.yml) | Web Worker, Android and iOS |
+| Teacher | [Push](../../.github/workflows/teacher-push.yml) | [PR](../../.github/workflows/teacher-pr.yml) | [Deploy](../../.github/workflows/teacher-deploy.yml) | Web Worker, Android and iOS |
 | Admin | [Push](../../.github/workflows/admin-push.yml) | [PR](../../.github/workflows/admin-pr.yml) | [Deploy](../../.github/workflows/admin-deploy.yml) | Admin Worker |
+| Entry | [Push](../../.github/workflows/entry-push.yml) | [PR](../../.github/workflows/entry-pr.yml) | [Deploy](../../.github/workflows/entry-deploy.yml) | Shared app Worker |
 
-Each run pins its Rust commit and restores its own generated client and lockfile. Push and PR entries have read-only permissions. Only the Deploy entries for Admin, Guardian and Teacher include publication jobs. Each publishing app repeats the shared checks within its own release so the evidence matches its source, backend and attempt.
+Each run pins its Rust commit and restores its own generated client and lockfile. Push and PR entries have read-only permissions. Each app has its own Deploy publication jobs. Each Flutter app repeats the shared checks within its own release so the evidence matches its source, backend and attempt.
 
 ### Push and PR scheduling
 
-All five [Push and PR preparation jobs](../../.github/ci/prepare/automatic.yml) use one checkout per workflow. Each runs the gate first and freezes the client only for selected work. Common, Admin, Guardian and Teacher compute the execution plan from those same inputs before any analysis starts. Downstream jobs restore and verify the frozen artifact in their own checkouts.
+All six [Push and PR preparation jobs](../../.github/ci/prepare/automatic.yml) use one checkout per workflow. Each runs the gate first and freezes the client only for selected work. Common, Entry, Admin, Guardian and Teacher compute the execution plan from those same inputs before any analysis starts. Downstream jobs restore and verify the frozen artifact in their own checkouts.
 
 The [Push and PR scheduler](../../tooling/repo/bin/push_checks.dart) keeps the existing test exclusions and evidence checks.
 
-- Staff runs two required jobs. The first runs Levit, Dart analysis and the first third of sorted test files. The second runs the rest. On PRs a third runner builds the release web app and tests its login offline in parallel. Check the two finish times after large suite changes to keep the split balanced.
+- Staff runs diagnostics and three test groups in parallel. PRs also run a separate browser check.
+- Entry checks its static bundle and role links on Push and PR.
 - Common runs shared package tests alongside tooling tests followed by the remaining packages one at a time. Both processes must succeed before Ruby, Node and evidence recording.
 - Admin, Guardian and Teacher run Levit before Dart analysis. Unit tests run on a separate runner. Guardian and Teacher retain the additional production login check.
 
@@ -34,15 +36,13 @@ Each matching push starts one entry per scope. The branch determines which entry
 
 | Event | Entry | Work in each matching app |
 | --- | --- | --- |
-| Push outside `staging` and `main` | Push | Analysis and unit tests |
+| Push outside `staging` and `main` | Push | Flutter analysis and unit tests or static Entry checks |
 | PR into `staging` or `main` | PR | Affected checks, integrations and unsigned builds |
 | Push to `staging` | Deploy | Qualify changed deliveries for the staging Worker, Google Play internal or TestFlight |
 | Push to `main` | Deploy | Qualify changed deliveries for the production Worker, Play production review or App Review |
 | Manual run (`workflow_dispatch`) | Deploy | Validate the selected app and all supported builds by default. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
 
-For a release retry, choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common and Staff cannot publish. Staff runs analysis and tests on every matching run and adds its offline browser check on PR and Deploy. The target input selects the pinned client. The Staff browser test intercepts production API calls locally.
-
-Staff Push and PR checks run diagnostics and analysis in parallel with three Flutter test groups. The groups take every third file from the same sorted test list, starting at offsets zero, one and two. PRs also run the offline browser check using the same headless Chromium setup as Admin and Guardian. Deploy still runs its full validation and browser checks in sequence.
+For a release retry, choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common only validates. Staff Deploy runs analysis, unit tests, shared checks and the web build before qualification.
 
 The old aggregate PR report is retired. Avoid making every app report a mandatory check on every PR. GitHub can leave a [path-filtered required check pending](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
@@ -56,14 +56,16 @@ Each entry watches only the reusable workflows it calls, including nested calls.
 | Web design package | Admin, Staff and Common |
 | Vendored Syncfusion runtime | Admin and Staff |
 | Admin Dart code | Admin analysis, unit tests, Flutter integration, web build and offline browser check |
-| Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
+| Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration, web checks and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
+| Guardian or Teacher web directory | Only the matching web build and browser check |
+| Entry assets | Static bundle, browser navigation and association checks |
 | App Android or iOS directory | Only that app's matching platform build |
 | Apple or Android build tooling | Shared checks and the matching platform for both native apps |
 | App unit tests or integration tests | Analysis and unit tests, or the corresponding integration suite, respectively |
 | Shared runtime packages | Shared checks and independent runs for every consuming app |
 | Shared package tests | Shared checks only |
 
-Release planning reads only the current app's receipts. It retries missing or stale deliveries for that app. An affected Admin web build also checks the active Worker for rollbacks. Every publication requires shared checks, the API suite, app verification and integration, and evidence for each planned build. Only a native delivery reserves a store number.
+Release planning reads only the current app's receipts. Only a native build can reserve a store number. Web-only changes skip store deliveries even when receipts are missing. Native changes reconcile the two stores for that app. A web job runs for an affected web target even if its last publication receipt is current.
 
 ## Execution and recovery
 
@@ -71,34 +73,39 @@ The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the
 
 Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. Grant **Contents: Read-only** on `Maya-Invest/edaya_backend_rust` for the gate, preparation and all integration jobs. If the gate reports HTTP 404 for an existing Rust ref such as `dev`, check that the token includes the Rust repository. A token scoped to selected repositories may predate it. After updating access, rerun all jobs on the affected branch tip.
 
-Flutter preparation generates and freezes one client and lockfile. When an integration is selected, the run obtains one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The same [Rust action](../../.github/ci/checks/checks.rust.action.yml) runs the API, Guardian and Teacher suites. The browser release smoke test uses the Playwright version locked in `apps/admin`.
+Flutter preparation generates and freezes one client and lockfile. When an integration is selected, the run obtains one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The same [Rust action](../../.github/ci/checks/checks.rust.action.yml) runs the API, Guardian and Teacher suites. The browser release smoke test uses the Playwright version locked in `tooling/web`.
 
 Guardian integration and the Admin web check use four-vCPU Blacksmith Linux runners on PRs. Both use [the Chromium action](../../.github/ci/checks/checks.chromium.action.yml) with their own locked Playwright installation. On PRs the action installs only the headless shell and launches it to check the runner libraries. If that fails it installs system dependencies and retries installation. The PDF and browser checks still run. Deploy keeps the full Chromium installation with system dependencies.
 
-Teacher PR integration uses two vCPUs and runs scenarios serially against the isolated fixture. Teacher workflow tests wait for controls to become visible and tappable before interacting with them. After a successful suite, the PR log shows each registered scenario ID and its elapsed milliseconds from Flutter test events. These timings exclude fixture startup and test discovery. Teacher needs no Chromium installation.
+Teacher PR integration uses two vCPUs and runs scenarios serially against the isolated fixture. Teacher workflow tests wait for controls to become visible and tappable before interacting with them. After a successful suite, the PR log shows each registered scenario ID and its elapsed milliseconds from Flutter test events. These timings exclude fixture startup and test discovery. The Teacher integration job needs no Chromium installation.
 
-Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Each app has a separate check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
+Shared analysis, unit tests and API verification must succeed before Flutter publication. Each application runs its own verification and builds concurrently. Each app has a separate check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
 The execution plan records the selection and previous receipts. Native decisions use reachable runtime packages, platform files, configuration and pinned tools. For configuration held outside Git, increment the matching repository variable when a change affects the delivered app. The variables are `GUARDIAN_ANDROID_CONFIG_REVISION`, `GUARDIAN_IOS_CONFIG_REVISION`, `TEACHER_ANDROID_CONFIG_REVISION` and `TEACHER_IOS_CONFIG_REVISION`. Never put secrets in revision values.
 
-Publication records a dedicated GitHub deployment task per environment, app and platform after delivery. **The first release of an app includes each of its destinations without a receipt.** An inaccessible history blocks the decision. Each app and store shares a publication lock across environments. Each Worker has its own lock.
+Publication records a dedicated GitHub deployment task per environment, app and platform after delivery. The first native release includes both stores when neither has a receipt. An inaccessible history blocks the decision. Each app and store shares a publication lock across environments. Each Worker has its own lock.
 
 Publishers recheck the current branch head and receipts after restoring qualified artifacts. A higher native build already published from either branch blocks an obsolete allocation. Retry by rerunning all jobs on the current branch tip. Each attempt restores only its own qualified binaries. A completed Play release remains unchanged when retrying Apple. A production iOS release counts as delivered after App Review submission. A retry after a successful upload and failed submission allocates a new iOS build.
 
-## Admin Web
+## Web Workers
 
-| Target | Cloudflare Worker | Domain | Rust API |
-| --- | --- | --- | --- |
-| Staging | `edaya-webadmin-dart-staging` | `staging.admin-dart.edayaplus.com` | `https://staging.api-rs.edayaplus.com` |
-| Production | `edaya-webadmin-dart` | `admin-dart.edayaplus.com` | `https://api-rs.edayaplus.com` |
+| Mobile directory | Staging on `staging` | Production on `main` |
+| --- | --- | --- |
+| `apps/admin` | `edaya-staging-admin` | `edaya-production-admin` |
+| `apps/staff` | `edaya-staging-staff` | `edaya-production-staff` |
+| `apps/guardian` | `edaya-staging-guardian` | `edaya-production-guardian` |
+| `apps/teacher` | `edaya-staging-teacher` | `edaya-production-teacher` |
+| `apps/entry` | `edaya-staging-app` | `edaya-production-app` |
 
-Configure the account ID variable `CLOUDFLARE_ACCOUNT_ID` and an environment secret `CLOUDFLARE_API_TOKEN` scoped to Worker version reads, asset uploads, deployment and the corresponding custom domains. Verify DNS, TLS and HTTP-to-HTTPS redirect for both hosts. Apply the environment's Rust origin configuration before first sign-in. Admin uses a dedicated static SPA Worker. Developer endpoints and preview URLs stay disabled.
+**Publication leaves the Workers unbound.** The [shared configuration](../../tooling/web/worker.mjs) omits routes and custom domains and disables workers.dev and preview URLs. Existing Admin and Staff sites keep serving their current hosts. Configure the `CLOUDFLARE_ACCOUNT_ID` variable and `CLOUDFLARE_API_TOKEN` secret for each GitHub environment. The token needs Worker reads, asset uploads and deployment rights for the intended account. Only the guarded publishing step receives it. No DNS changes are part of this pipeline.
 
-The [Admin PR workflow](../../.github/workflows/_pr_web.yml) builds and checks the staged bundle in one workspace. It records `web_admin` before the browser checks and `test_web` after the Cloudflare dry run and asset comparison. Qualification requires both records to match the same web digest. Deploy runs the same checks in a separate job against the downloaded artifact.
+The four Flutter web bundles use `https://staging.api.edayaplus.com` or `https://api.edayaplus.com`. CI passes `PIN_WEB_API=true`, sets `PRODUCTION` from the branch and disables test OTP access. The new builds ignore saved API preferences. The web setting does not change native invitation selection. Before binding any hosts, confirm the canonical API serves the intended Rust environment, validate CORS and authentication, and reconcile outstanding invitation issuers. Test installed-app handoff on devices and check the association files on the real domains before switching traffic.
 
-The [Admin web build](../../apps/admin/README.md#web-release-fonts) packages Skwasm, the CanvasKit fallback and local WOFF2 fonts. Chromium checks both renderers offline before the Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. Admin Flutter integration uses the pinned Rust fixture independently of this browser check.
+The [Entry bundle](../../apps/entry/web/index.html) uses the four future role hosts, with the `staging.` prefix in staging. It serves the existing mobile association files with JSON headers. Chromium tests the role links, bookmarks, both invitation prefixes, fragment preservation and unknown paths. Entry uses the standard frozen preparation and qualification records. It needs no Flutter compilation or Rust test fixture.
 
-The publisher checks the live site even when the Worker version is unchanged. A navigation to `/users` must return the qualified `index.html`. If the HTML hash differs, the check removes at most one recognized Cloudflare Web Analytics script immediately before `</body>` and compares the hash again. JavaScript, Wasm and the font manifest must match the qualified files byte for byte.
+The [web workflows](../../.github/ci/web/) stage each bundle under `.release/<app>/web`. Admin tests Skwasm, CanvasKit and WOFF2 fonts. Staff checks signed-out login and the two school invitation fragments. The [Guardian](../../apps/guardian/tool/main_web.dart) and [Teacher](../../apps/teacher/tool/main_web.dart) web launchers enable path URLs before starting their existing apps. Their browser checks load the public FlutterFire SDK scripts and intercept application requests to verify login, invitation handoff and refresh. Each Deploy checks the downloaded bundle, runs `cf deploy --dry-run`, checks the resulting Worker configuration, exercises the HTTP responses with the pinned Miniflare runtime and compares all assets with the staged files. Both `web_<app>` and `test_web` must match the same digest. Qualification checks the digest again before publication.
+
+The publisher rejects split traffic and compares the active Worker version message to the qualified SHA-256. It skips identical uploads, restores a rolled-back version when the web target is selected, and confirms the active version before writing a GitHub deployment receipt. This check uses the Cloudflare API because the existing public domains serve other deployments. To retry a failed web-only run without broadening its scope, rerun all jobs for the same push while it remains the branch tip. A manual release of Guardian or Teacher also evaluates both stores.
 
 ## Native release credentials
 
@@ -226,7 +233,7 @@ CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the App
 | Input | Reuse policy |
 | --- | --- |
 | Flutter and Pub | Exact SDK revision and platform. Pub tries the lockfile hash, then the most recent download cache for that SDK. Every job still runs `dart pub get --enforce-lockfile`. |
-| Android and iOS | Release builds and same-repository PRs enable Gradle User Home saves and save missing Swift dependencies after a successful build. SwiftPM shares bare repositories for a compatible Xcode build and CPU. Each app resolves its own pins and keeps its own binary artifacts. |
+| Web Worker, Android and iOS | Release builds and same-repository PRs enable Gradle User Home saves and save missing Swift dependencies after a successful build. SwiftPM shares bare repositories for a compatible Xcode build and CPU. Each app resolves its own pins and keeps its own binary artifacts. |
 | Web and integration tools | Admin and Staff validation cache npm downloads by app lockfile. Fixture builds and consumers cache Bun registry downloads by the backend lockfile. Both use locked installs. The Cloudflare publisher keeps npm caching disabled. |
 | Workflow lint | The actionlint archive is checked against the pinned SHA-256 checksum before extraction. |
 

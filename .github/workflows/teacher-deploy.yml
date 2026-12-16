@@ -13,8 +13,10 @@ on:
       - '.github/workflows/teacher-*.yml'
       - '.github/workflows/_build_android.yml'
       - '.github/workflows/_build_ios.yml'
+      - '.github/workflows/_build_web.yml'
       - '.github/workflows/_check.yml'
       - '.github/workflows/_common.yml'
+      - '.github/workflows/_deploy_cloudflare.yml'
       - '.github/workflows/_fingerprint.yml'
       - '.github/workflows/_gate.yml'
       - '.github/workflows/_integration.yml'
@@ -26,7 +28,9 @@ on:
       - '.github/workflows/_reserve_store_build.yml'
       - '.github/workflows/_shared.yml'
       - '.github/workflows/_submit_app_review.yml'
+      - '.github/workflows/_test_web_release.yml'
       - '.github/workflows/_upload_testflight.yml'
+      - 'tooling/web/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
@@ -144,8 +148,21 @@ jobs:
       release_mode: ${{ needs.prepare.outputs.release == 'true' }}
     secrets:
       IOS_SIGNING_BUNDLE: ${{ needs.prepare.outputs.release == 'true' && secrets.IOS_SIGNING_BUNDLE || '' }}
+  web:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.build.web
+    uses: ./.github/workflows/_build_web.yml
+    with:
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+  browser:
+    needs: [prepare, web]
+    uses: ./.github/workflows/_test_web_release.yml
+    with:
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
   qualification:
-    needs: [prepare, quality, unit, integration, release_checks, reserve, android, ios]
+    needs: [prepare, quality, unit, integration, release_checks, reserve, android, ios, web, browser]
     if: >-
       !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
       fromJSON(needs.prepare.outputs.plan).apps.teacher.check &&
@@ -155,7 +172,9 @@ jobs:
       needs.release_checks.result == (fromJSON(needs.prepare.outputs.plan).common && 'success' || 'skipped') &&
       needs.reserve.result == (fromJSON(needs.prepare.outputs.plan).reserve && 'success' || 'skipped') &&
       needs.android.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.android && 'success' || 'skipped') &&
-      needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios && 'success' || 'skipped')
+      needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios && 'success' || 'skipped') &&
+      needs.web.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.web && 'success' || 'skipped') &&
+      needs.browser.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.web && 'success' || 'skipped')
     uses: ./.github/workflows/_qualify_app.yml
     with:
       app: teacher
@@ -193,8 +212,23 @@ jobs:
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
       APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+  publish_web:
+    needs: [prepare, qualification]
+    if: >-
+      !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+      fromJSON(needs.prepare.outputs.plan).apps.teacher.build.web
+    permissions:
+      contents: read
+      actions: read
+      deployments: write
+    uses: ./.github/workflows/_deploy_cloudflare.yml
+    with:
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   report:
-    needs: [prepare, quality, unit, integration, release_checks, reserve, android, ios, qualification, publish_android, publish_ios]
+    needs: [prepare, quality, unit, integration, release_checks, reserve, android, ios, web, browser, qualification, publish_android, publish_ios, publish_web]
     if: always()
     uses: ./.github/workflows/_report.yml
     with:

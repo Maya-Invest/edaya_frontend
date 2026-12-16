@@ -24,6 +24,7 @@ on:
       - '.github/workflows/_report.yml'
       - '.github/workflows/_shared.yml'
       - '.github/workflows/_test_web_release.yml'
+      - 'tooling/web/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
@@ -106,11 +107,13 @@ jobs:
     if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
     uses: ./.github/workflows/_build_web.yml
     with:
+      app: admin
       plan: ${{ needs.prepare.outputs.plan }}
   browser:
     needs: [prepare, web]
     uses: ./.github/workflows/_test_web_release.yml
     with:
+      app: admin
       plan: ${{ needs.prepare.outputs.plan }}
   qualification:
     needs: [prepare, quality, unit, integration, release_checks, web, browser]
@@ -139,6 +142,7 @@ jobs:
       deployments: write
     uses: ./.github/workflows/_deploy_cloudflare.yml
     with:
+      app: admin
       plan: ${{ needs.prepare.outputs.plan }}
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

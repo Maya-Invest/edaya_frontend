@@ -8,17 +8,22 @@ export function validate(results, app, event, ref) {
   const branch = event === 'push' && !protectedRef
   const pr = event === 'pull_request'
   const deploy = event === 'workflow_dispatch' || (event === 'push' && protectedRef)
-  const platforms = app === 'admin' ? ['web'] : ['android', 'ios']
-  const expected = new Set(['prepare', 'quality', 'unit', 'qualification'])
-  if (pr) expected.add('rust')
-  if (!branch) {
-    expected.add('integration')
-    for (const platform of platforms) expected.add(platform)
-    if (deploy && app === 'admin') expected.add('browser')
+  const entry = app === 'entry'
+  const native = ['guardian', 'teacher'].includes(app)
+  const integrated = native || app === 'admin'
+  const platforms = native ? ['android', 'ios', 'web'] : ['web']
+  const expected = new Set(['prepare', 'qualification'])
+  if (!entry) {
+    expected.add('quality')
+    expected.add('unit')
   }
+  if (pr && integrated) expected.add('rust')
+  if (!branch && integrated) expected.add('integration')
+  if (!branch || entry) for (const platform of platforms) expected.add(platform)
   if (deploy) {
-    expected.add('release_checks')
-    if (app !== 'admin') expected.add('reserve')
+    expected.add('browser')
+    if (!entry) expected.add('release_checks')
+    if (native) expected.add('reserve')
     for (const platform of platforms) expected.add('publish_' + platform)
   }
   for (const name of Object.keys(results))
@@ -38,7 +43,7 @@ export function validate(results, app, event, ref) {
   }
   requireJob('prepare')
   const {ctx, plan: encoded, release} = results.prepare.outputs
-  const rust = pr ? results.rust.outputs?.revision : results.prepare.outputs.rust
+  const rust = pr && integrated ? results.rust.outputs?.revision : results.prepare.outputs.rust
   const context = JSON.parse(ctx)
   const {mode, selected, tasks} = context
   const publishingRef = deploy && protectedRef && (event === 'push' || release === 'true')
@@ -57,35 +62,40 @@ export function validate(results, app, event, ref) {
     throw Error('Mismatched application scope')
   const row = plan.apps[app]
   let building = false
+  let reserve = false
+  const requested = tasks[app]
+  const nativeRequested = requested.includes('ios') || requested.includes('android')
   for (const platform of platforms) {
     const key = platform + '_' + app
     const input = row.hashes[platform]
-    const build = mode === 'release'
-      ? plan.previous[key]?.input !== input || (platform === 'web' && tasks[app].includes(platform))
-      : mode === 'pr' && tasks[app].includes(platform)
+    let build = mode === 'branch' ? entry : requested.includes(platform)
+    if (mode === 'release' && platform !== 'web') {
+      build = nativeRequested && plan.previous[key]?.input !== input
+      reserve ||= build
+    }
     if (!input || row.build[platform] !== build) throw Error('Invalid build scope for ' + key)
     building ||= build
-    if (!branch) {
-      requireJob(platform, build)
-      if (deploy && platform === 'web') requireJob('browser', build)
-    }
+    if (!branch || entry) requireJob(platform, build)
+    if (deploy && platform === 'web') requireJob('browser', build)
     if (deploy) requireJob('publish_' + platform, mode === 'release' && build)
   }
-  const publishing = mode === 'release' && building
-  const verify = publishing || mode === 'branch' || tasks[app].includes('verify')
-  const integration = publishing || (mode !== 'branch' && tasks[app].includes('integration'))
+  const shared = !entry && mode === 'release' && building
+  const verify = !entry && (shared || branch || requested.includes('verify'))
+  const integration = integrated && (shared || (!branch && requested.includes('integration')))
   const check = verify || integration || building
-  if (pr) requireJob('rust', integration)
-  const reserve = publishing && app !== 'admin'
+  const fixture = integration || shared
+  if (pr && integrated) requireJob('rust', fixture)
   if (row.check !== check || row.verify !== verify || row.integration !== integration ||
-      plan.common !== publishing || plan.api !== publishing || plan.reserve !== reserve ||
-      plan.rust !== integration || (rust || '') !== (integration ? context.backend : ''))
+      plan.common !== shared || plan.api !== shared || plan.reserve !== reserve ||
+      plan.rust !== fixture || (rust || '') !== (fixture ? context.backend : ''))
     throw Error('Mismatched preparation or verification plan')
-  if (deploy && app !== 'admin') requireJob('reserve', reserve)
-  if (deploy) requireJob('release_checks', publishing)
-  requireJob('quality', verify)
-  requireJob('unit', verify)
-  if (!branch) requireJob('integration', integration)
+  if (deploy && native) requireJob('reserve', reserve)
+  if (deploy && !entry) requireJob('release_checks', shared)
+  if (!entry) {
+    requireJob('quality', verify)
+    requireJob('unit', verify)
+  }
+  if (!branch && integrated) requireJob('integration', integration)
   requireJob('qualification', check)
 }
 

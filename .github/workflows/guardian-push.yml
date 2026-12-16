@@ -15,6 +15,7 @@ on:
       - '.github/workflows/_prepare_push.yml'
       - '.github/workflows/_qualify_app.yml'
       - '.github/workflows/_report.yml'
+      - 'tooling/web/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'

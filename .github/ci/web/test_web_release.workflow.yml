@@ -1,7 +1,8 @@
-name: Verify compiled Admin
+name: Verify compiled web release
 on:
   workflow_call:
     inputs:
+      app: {type: string, required: true}
       plan: {type: string, required: true}
 permissions:
   contents: read
@@ -12,7 +13,7 @@ env:
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
-  MOBILE_APP: admin
+  MOBILE_APP: ${{ inputs.app }}
 jobs:
   browser:
     runs-on: blacksmith-2vcpu-ubuntu-2404
@@ -25,6 +26,6 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: stage-admin-web_admin-${{ github.run_id }}-${{ github.run_attempt }}
+          name: stage-${{ inputs.app }}-web_${{ inputs.app }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: .
-      # include admin browser steps
+      # include web browser steps

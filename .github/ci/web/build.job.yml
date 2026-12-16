@@ -1,6 +1,7 @@
 web:
   needs: [prepare]
-  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
+  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.__app__.build.web
   uses: ./.github/workflows/__web_workflow__.yml
   with:
+    app: __app__
     plan: ${{ needs.prepare.outputs.plan }}

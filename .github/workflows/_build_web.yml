@@ -1,7 +1,8 @@
-name: Build Admin Web
+name: Build web release
 on:
   workflow_call:
     inputs:
+      app: {type: string, required: true}
       plan: {type: string, required: true}
 permissions:
   contents: read
@@ -12,7 +13,7 @@ env:
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
-  MOBILE_APP: admin
+  MOBILE_APP: ${{ inputs.app }}
 jobs:
   build:
     runs-on: blacksmith-2vcpu-ubuntu-2404
@@ -26,5 +27,5 @@ jobs:
       - run: dart run tooling/repo/bin/workflow.dart build-web
       - uses: ./.github/actions/stage
         with:
-          stage: web_admin
-          scope: admin
+          stage: web_${{ inputs.app }}
+          scope: ${{ inputs.app }}

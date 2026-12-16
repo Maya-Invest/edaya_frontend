@@ -314,7 +314,9 @@ class PasswordlessLoginForm extends LView<LoginController> {
           ],
         );
       }),
-      if (showApiSwitcher && !DeveloperSettingsConfig.production) ...[
+      if (showApiSwitcher &&
+          !DeveloperSettingsConfig.production &&
+          !DeveloperSettingsConfig.pinnedWebApi) ...[
         const SizedBox(height: 16),
         LWatch(
           () => DevApiUrlSettings(

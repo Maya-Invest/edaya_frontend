@@ -20,7 +20,7 @@ const events = {
   'pr': 'pull_request',
   'deploy': 'workflow_dispatch',
 };
-final scopes = [...destinations.keys, 'staff', 'common'];
+final scopes = ['admin', 'guardian', 'teacher', 'staff', 'entry', 'common'];
 
 Set<String> calledWorkflows(YamlMap entry) {
   final paths = <String>{};
@@ -226,7 +226,9 @@ void main() {
     final entries = scopes;
     for (final trigger in events.keys) {
       for (final example in {
-        'apps/admin/tool/release-check.ts': ['admin'],
+        'tooling/web/worker.mjs': entries,
+        'apps/entry/web/.well-known/assetlinks.json': ['entry'],
+        'apps/guardian/web/index.html': ['guardian'],
         'external_packages/Syncfusion/version/Flutter/Packages/flutter_charts/lib/charts.dart':
             ['admin', 'staff'],
         'apps/staff/lib/main.dart': ['staff'],
@@ -243,7 +245,9 @@ void main() {
           if (trigger == 'pr') ...['guardian', 'teacher'],
         ],
         '.github/actions/checks/rust/action.yml': [
-          ...destinations.keys,
+          'admin',
+          'guardian',
+          'teacher',
           'common',
         ],
         'apps/guardian/lib/main.dart': ['guardian'],
@@ -252,25 +256,30 @@ void main() {
           '.github/workflows/guardian-$event.yml': ['guardian'],
         'apps/teacher/README.md': <String>[],
         'docs/setup.md': <String>[],
-        'pubspec.lock': entries,
-        'packages/edaya_shared/lib/session.dart': entries,
+        'pubspec.lock': entries.where((name) => name != 'entry').toList(),
+        'packages/edaya_shared/lib/session.dart': entries
+            .where((name) => name != 'entry')
+            .toList(),
         'packages/edaya_auth/test/login.dart': ['common'],
         'tooling/apple/release.rb': ['guardian', 'teacher', 'common'],
-        '.github/workflows/_prepare_staff.yml': [
-          if (trigger == 'deploy') 'staff',
-        ],
+        '.github/workflows/_prepare_staff.yml': <String>[],
         '.github/workflows/_prepare_pr.yml': [if (trigger == 'pr') ...entries],
         '.github/workflows/_prepare_push.yml': [
           if (trigger == 'push') ...entries,
         ],
         '.github/workflows/_prepare.yml': [if (trigger == 'deploy') ...entries],
         '.github/workflows/_gate.yml': [if (trigger == 'deploy') ...entries],
-        '.github/workflows/_staff.yml': ['staff'],
-        '.github/workflows/_build_web.yml': [if (trigger == 'deploy') 'admin'],
-        '.github/workflows/_test_web_release.yml': [
-          if (trigger == 'deploy') 'admin',
+        '.github/workflows/_staff.yml': [if (trigger != 'deploy') 'staff'],
+        '.github/workflows/_build_web.yml': [
+          if (trigger == 'deploy') ...entries.where(destinations.containsKey),
         ],
-        '.github/workflows/_pr_web.yml': [if (trigger == 'pr') 'admin'],
+        '.github/workflows/_test_web_release.yml': [
+          if (trigger == 'deploy') ...entries.where(destinations.containsKey),
+        ],
+        '.github/workflows/_pr_web.yml': [
+          if (trigger == 'pr') ...['admin', 'guardian', 'teacher'],
+          if (trigger != 'deploy') 'entry',
+        ],
         for (final platform in ['ios', 'android']) ...{
           '.github/workflows/_build_$platform.yml': [
             if (trigger == 'deploy') ...['guardian', 'teacher'],
@@ -280,13 +289,19 @@ void main() {
           ],
         },
         '.github/workflows/_integration.yml': [
-          if (trigger != 'push') ...[...destinations.keys, 'common'],
+          if (trigger != 'push') ...[
+            'admin',
+            'guardian',
+            'teacher',
+            if (trigger == 'deploy') 'staff',
+            'common',
+          ],
         ],
         '.github/workflows/_publish_play.yml': [
           if (trigger == 'deploy') ...['guardian', 'teacher'],
         ],
         '.github/workflows/_deploy_cloudflare.yml': [
-          if (trigger == 'deploy') 'admin',
+          if (trigger == 'deploy') ...entries.where(destinations.containsKey),
         ],
       }.entries) {
         expect(
@@ -404,15 +419,18 @@ void main() {
       steps
           .where((s) => s['uses'] == './.github/actions/stage')
           .map((s) => s['with']['stage']),
-      ['web_admin', 'test_web'],
+      [r'web_${{ inputs.app }}', 'test_web'],
     );
     expect(
       steps.singleWhere(
         (s) => s['uses'] == './.github/actions/checks/chromium',
       )['with']['directory'],
-      'apps/admin',
+      'tooling/web',
     );
-    expect(steps[steps.length - 3]['run'], 'bun tool/release-check.ts');
+    expect(
+      steps[steps.length - 3]['run'],
+      contains('bun tooling/web/release-check.ts'),
+    );
     expect(steps[steps.length - 2]['run'], contains('--dry-run'));
     expect(steps[steps.length - 2]['run'], contains('diff -qr'));
   });
@@ -856,11 +874,10 @@ void main() {
       steps.singleWhere((step) => step['id'] == 'plan')['if'],
       contains("inputs.app != 'staff'"),
     );
-    expect(workflow('_prepare_staff')['jobs'].keys, ['gate', 'prepare']);
     final release = workflow(
       '_shared',
     )['on']['workflow_call']['outputs']['release']['value'];
-    expect(release, contains("inputs.app != 'staff'"));
+    expect(release, isNot(contains("inputs.app != 'staff'")));
     expect(release, contains("inputs.app != 'common'"));
     expect(
       release,
@@ -874,6 +891,8 @@ void main() {
       final branch = event.key == 'push';
       final pr = event.key == 'pr';
       final deploy = event.key == 'deploy';
+      final staticEntry = scope == 'entry';
+      final integrated = !staticEntry && scope != 'staff';
       final releaseCapable = destinations.containsKey(scope) && deploy;
       test('$name schedules only the intended jobs and permissions', () {
         final entry = workflow(name);
@@ -891,15 +910,12 @@ void main() {
         );
         expect(
           calls.contains('.github/workflows/_prepare_rust.yml'),
-          !branch && scope != 'staff',
+          deploy || (pr && integrated),
         );
-        expect(
-          calls.contains('.github/workflows/_fingerprint.yml'),
-          deploy && scope != 'staff',
-        );
+        expect(calls.contains('.github/workflows/_fingerprint.yml'), deploy);
         expect(
           calls.contains('.github/workflows/_common.yml'),
-          (scope == 'common' && deploy) || releaseCapable,
+          deploy && !staticEntry,
         );
         final label = {
           'push': 'Push',
@@ -917,11 +933,7 @@ void main() {
           expect(job['uses'], startsWith('./.github/workflows/_'));
         }
         expect(jobs['prepare']['with']['app'], scope);
-        final preparation = !deploy
-            ? '_prepare_${event.key}'
-            : scope == 'staff'
-            ? '_prepare_staff'
-            : '_shared';
+        final preparation = !deploy ? '_prepare_${event.key}' : '_shared';
         expect(jobs['prepare']['uses'], './.github/workflows/$preparation.yml');
         if (deploy) {
           final inputs = entry['on']['workflow_dispatch']['inputs'];
@@ -953,7 +965,7 @@ void main() {
           }
           expect(entry['permissions'].values, everyElement('read'));
         }
-        if (pr && scope != 'staff') {
+        if (pr && integrated) {
           expect(jobs['rust']['needs'], ['prepare']);
           expect(jobs['rust']['if'], contains('.rust'));
           final dependent = jobs[scope == 'common' ? 'api' : 'integration'];
@@ -985,7 +997,7 @@ void main() {
           expect(jobs['qualification']['needs'], ['prepare', ...checks]);
           return;
         }
-        if (scope == 'staff') {
+        if (scope == 'staff' && !deploy) {
           expect(
             jobs.keys,
             unorderedEquals(['prepare', 'validate', if (pr) 'browser']),
@@ -1071,11 +1083,12 @@ void main() {
             ),
           ),
         );
-        expect(jobs.containsKey('integration'), !branch);
+        expect(jobs.containsKey('integration'), !branch && integrated);
+        expect(jobs.containsKey('unit'), !staticEntry);
+        expect(jobs.containsKey('quality'), !staticEntry);
         for (final job in [
-          if (!branch) 'integration',
-          'quality',
-          'unit',
+          if (!branch && integrated) 'integration',
+          if (!staticEntry) ...['quality', 'unit'],
           if (!combined) 'qualification',
         ]) {
           expect(jobs[job]['with']['app'], scope);
@@ -1085,15 +1098,25 @@ void main() {
             expect(jobs[job]['if'], "needs.prepare.outputs.plan != ''");
           }
         }
-        for (final job in ['quality', 'unit']) {
+        for (final job in [
+          if (!staticEntry) ...['quality', 'unit'],
+        ]) {
           expect(jobs[job]['uses'], './.github/workflows/_check.yml');
           expect(jobs[job]['with']['task'], job);
         }
-        expect(jobs.containsKey('release_checks'), releaseCapable);
-        expect(jobs.containsKey('reserve'), releaseCapable && scope != 'admin');
-        expect(jobs.containsKey('browser'), deploy && scope == 'admin');
+        expect(
+          jobs.containsKey('release_checks'),
+          releaseCapable && !staticEntry,
+        );
+        expect(
+          jobs.containsKey('reserve'),
+          releaseCapable && applicationPaths.containsKey(scope),
+        );
+        expect(jobs.containsKey('browser'), deploy);
         for (final platform in ['web', 'ios', 'android']) {
-          final supported = !branch && destinations[scope]!.contains(platform);
+          final supported =
+              (!branch || staticEntry) &&
+              destinations[scope]!.contains(platform);
           expect(jobs.containsKey(platform), supported);
           expect(
             jobs.containsKey('publish_$platform'),
@@ -1101,10 +1124,10 @@ void main() {
           );
           if (!supported) continue;
           final build = jobs[platform];
-          final target = pr ? 'pr' : 'build';
+          final target = deploy ? 'build' : 'pr';
           expect(build['uses'], './.github/workflows/_${target}_$platform.yml');
           expect(build['if'], contains('.build.$platform'));
-          if (platform != 'web') expect(build['with']['app'], scope);
+          expect(build['with']['app'], scope);
           if (!releaseCapable) {
             expect(build['secrets'], isNull);
             expect(build['with']['release_mode'], isNull);
@@ -1126,7 +1149,7 @@ void main() {
       });
     }
   }
-  test('only Admin web publication receives Cloudflare credentials', () {
+  test('only qualified web publication receives Cloudflare credentials', () {
     const token = 'CLOUDFLARE_API_TOKEN';
     const reference = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
     for (final app in scopes) {
@@ -1134,7 +1157,10 @@ void main() {
         final jobs = workflow('$app-$event')['jobs'] as YamlMap;
         for (final name in jobs.keys) {
           final secrets = jobs[name]['secrets'];
-          if (app == 'admin' && name == 'publish_web') {
+          if (destinations.containsKey(app) &&
+              event == 'deploy' &&
+              name == 'publish_web') {
+            expect(jobs[name]['with']['app'], app);
             expect(secrets, {token: reference});
           } else {
             expect(secrets?[token], isNull, reason: name.toString());
@@ -1174,6 +1200,7 @@ void main() {
           caller['concurrency']['group'],
           contains(name == '_deploy_cloudflare' ? 'target' : 'inputs.app'),
         );
+        expect(caller['concurrency']['group'], contains('inputs.app'));
         final job = caller['jobs']['publish'];
         expect(job['strategy'], isNull);
         expect(job['steps'].map((s) => s['id']), contains('guard'));

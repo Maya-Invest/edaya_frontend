@@ -14,7 +14,12 @@ String rustOrigin(String value) {
   if (uri.hasAuthority &&
       uri.userInfo.isEmpty &&
       uri.origin == value &&
-      (const [
+      ((value == apiUrl &&
+              const [
+                'https://api.edayaplus.com',
+                'https://staging.api.edayaplus.com',
+              ].contains(value)) ||
+          const [
             'https://api-rs.edayaplus.com',
             'https://staging.api-rs.edayaplus.com',
           ].contains(value) ||

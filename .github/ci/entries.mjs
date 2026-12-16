@@ -7,11 +7,11 @@ import { paths } from './triggers/paths.mjs'
 const read = name => readFileSync(new URL(name + '.yml', import.meta.url), 'utf8').trimEnd()
 const indent = text => text.replace(/^/gm, '  ')
 const triggers = {push: 'Push', pr: 'PR', deploy: 'Deploy'}
-const apps = ['common', 'staff', 'guardian', 'teacher', 'admin']
-const canPublish = app => ['guardian', 'teacher', 'admin'].includes(app)
+const apps = ['common', 'staff', 'guardian', 'teacher', 'admin', 'entry']
+const canPublish = app => app !== 'common'
 
 // These are separate call graphs. Branch checks have no fixture job and
-// Staff has neither a release plan nor a Rust integration suite.
+// Staff and Entry have no dedicated Rust integration suite.
 function preparation(name, {plan = false, rust = false} = {}) {
   const header = read('prepare/header').replace('__name__', name)
   return [
@@ -79,13 +79,13 @@ function jobs(app, event) {
   const deploy = event === 'deploy'
   const publish = canPublish(app) && deploy
   const native = app === 'guardian' || app === 'teacher'
-  const prepare = deploy ? (app === 'staff' ? '_prepare_staff' : '_shared') : '_prepare_' + event
+  const prepare = deploy ? '_shared' : '_prepare_' + event
   const add = (name, platform = '') => {
     const needs = parts.flatMap(part => [...part.matchAll(/^([a-zA-Z_][a-zA-Z0-9_-]*):$/gm)].map(m => m[1]))
     parts.push(read(name + '.job')
       .replaceAll('__app__', app)
       .replaceAll('__prepare__', prepare)
-      .replaceAll('__web_workflow__', pr ? '_pr_web' : '_build_web')
+      .replaceAll('__web_workflow__', deploy ? '_build_web' : '_pr_web')
       .replaceAll('__release__', publish ? '${{ inputs.release || false }}' : 'false')
       .replaceAll('__integration_needs__', pr ? 'prepare, rust' : 'prepare')
       .replaceAll('__fixture_check__', pr ? ' && needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend' : '')
@@ -100,33 +100,33 @@ function jobs(app, event) {
   }
 
   add(deploy ? 'prepare/deploy' : 'prepare/automatic')
-  if (pr && app !== 'staff') add('prepare/pr-fixture')
-  if (app === 'staff') {
-    add(deploy ? 'web/staff' : 'web/staff-push')
+  if (pr && app !== 'staff' && app !== 'entry') add('prepare/pr-fixture')
+  if (app === 'staff' && !deploy) {
+    add('web/staff-push')
     if (pr) add('web/staff-browser')
   } else if (app === 'common') {
     add(deploy ? 'checks/common' : 'checks/verify')
     if (pr) add('checks/api')
     add(pr ? 'evidence/common-pr' : 'evidence/common')
   } else {
-    add('checks/verify')
-    if (!branch) {
-      add('checks/integration')
-      if (publish) add('checks/release')
+    if (app !== 'entry') add('checks/verify')
+    if (!branch || app === 'entry') {
+      if (native || app === 'admin') add('checks/integration')
+      if (publish && app !== 'entry') add('checks/release')
       if (native) {
         if (publish) add('native/reserve')
         for (const platform of ['android', 'ios'])
           add(publish ? 'native/build' : 'native/unsigned', platform)
-      } else {
-        add('web/admin-build')
-        if (deploy) add('web/admin-browser')
       }
+      add('web/build')
+      if (deploy) add('web/browser')
     }
     if (pr && native) {
       add('evidence/native-pr')
     } else {
       add('evidence/qualify')
-      if (publish) add(native ? 'publish/stores' : 'publish/admin')
+      if (publish && native) add('publish/stores')
+      if (publish) add('publish/web')
       add('evidence/report')
     }
   }
@@ -195,8 +195,8 @@ function nativeSteps(content, pr) {
 }
 
 // PRs check the staged bundle in place. Deploy verifies the transferred copy.
-function adminSteps(content) {
-  return content.replace(/^      # include admin (build|browser) steps$/gm,
+function webSteps(content) {
+  return content.replace(/^      # include web (build|browser) steps$/gm,
     (_, phase) => read('web/' + phase + '.steps'))
 }
 
@@ -218,14 +218,13 @@ for (const path of readdirSync(sources, {recursive:true})) {
     ? join('workflows', '_' + name + '.yml')
     : join('actions', ...name.split('.'), 'action.yml')
   const content = readFileSync(join(sources, path), 'utf8')
-  emit(output, adminSteps(nativeSteps(preparationSteps(content, false), false)))
+  emit(output, webSteps(nativeSteps(preparationSteps(content, false), false)))
 }
 
 emit(join('workflows', '_prepare_push.yml'), automaticPreparation(false))
 emit(join('workflows', '_prepare_pr.yml'), automaticPreparation(true))
 for (const platform of ['ios', 'android'])
   emit(join('workflows', '_pr_' + platform + '.yml'), nativePR(platform))
-emit(join('workflows', '_prepare_staff.yml'), preparation('Staff preparation'))
 emit(join('workflows', '_shared.yml'), preparation('Shared preparation', {plan:true, rust:true}))
 emit(join('workflows', 'cache-warm.yml'), read('triggers/cache-warm') + '\n')
 

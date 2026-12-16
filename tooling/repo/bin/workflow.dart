@@ -95,7 +95,7 @@ Future<void> main(List<String> args) async {
         ]);
       } else {
         await runUnitTests(app: scope);
-        if (scope != 'admin') {
+        if (applicationPaths.containsKey(scope)) {
           await run([
             'flutter',
             'test',
@@ -106,25 +106,58 @@ Future<void> main(List<String> args) async {
         }
       }
     case 'build-web':
-      final dir = '$root/apps/admin';
-      await run([
-        'dart',
-        'tool/build_web.dart',
-        '--dart-define=API_URL=${adminUrl(target)}',
-        '--dart-define=PRODUCTION=${target == "production"}',
-      ], cwd: dir);
-      final output = Directory(webDirectory);
+      final app = env['MOBILE_APP']!;
+      final output = Directory(webDirectory(app));
       if (output.existsSync()) {
         throw StateError('Web destination already exists');
       }
-      final source = Directory('$dir/build/web');
+      final dir = '$root/apps/$app';
+      final entry = app == 'entry';
+      if (!entry) {
+        await run([
+          if (app == 'admin') ...[
+            'dart',
+            'tool/build_web.dart',
+          ] else ...[
+            'flutter',
+            'build',
+            'web',
+            '--release',
+            '--no-pub',
+            '--no-web-resources-cdn',
+            '--no-wasm-dry-run',
+            '--pwa-strategy=none',
+            if (applicationPaths.containsKey(app))
+              '--target=tool/main_web.dart',
+          ],
+          ...releaseDartDefines(target),
+          '--dart-define=PIN_WEB_API=true',
+          '--output=build/ci-web',
+        ], cwd: dir);
+      }
+      final source = Directory(entry ? '$dir/web' : '$dir/build/ci-web');
       for (final file in files(source.path)) {
         final relative = file.path.substring(source.path.length + 1);
         if (relative == '.last_build_id') continue;
-        final staged = File('$webDirectory/$relative');
+        final staged = File('${output.path}/$relative');
         staged.parent.createSync(recursive: true);
-        file.copySync(staged.path);
+        if (entry && relative == 'index.html') {
+          staged.writeAsStringSync(
+            file.readAsStringSync().replaceAll(
+              '__PREFIX__',
+              target == 'staging' ? 'staging.' : '',
+            ),
+          );
+        } else {
+          file.copySync(staged.path);
+        }
       }
+      if (entry) {
+        for (final asset in entryAssets.entries) {
+          File('$root/${asset.key}').copySync('${output.path}/${asset.value}');
+        }
+      }
+      webFiles(app);
     default:
       throw ArgumentError('Unknown workflow task');
   }

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 const nativeApps = ['guardian', 'teacher']
 const integratedApps = ['admin', ...nativeApps]
-const apps = [...integratedApps, 'staff']
+const apps = [...integratedApps, 'staff', 'entry']
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
 // Keep the gate output bounded even for large PRs. Combine changes by union,
@@ -14,10 +14,12 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
   let common = false, api = false
   const add = (name, ...jobs) => jobs.forEach(job => tasks[name].add(job))
   function runtime(name, native = true) {
-    if (name === 'staff') return add(name, 'verify', 'web')
-    add(name, 'verify', 'integration')
-    if (name === 'admin') add(name, 'web')
-    else {
+    add(name, 'web')
+    if (name === 'entry') return
+    add(name, 'verify')
+    if (name === 'staff') return
+    add(name, 'integration')
+    if (nativeApps.includes(name)) {
       add(name, 'android')
       if (native || target === 'production') add(name, 'ios')
     }
@@ -27,7 +29,7 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
     for (const name of apps) runtime(name)
   }
   if (app && ![...apps, 'common'].includes(app)) throw Error('Invalid workflow scope')
-  if (['common', 'staff'].includes(app) && mode === 'release') throw Error('Checks cannot publish')
+  if (app === 'common' && mode === 'release') throw Error('Checks cannot publish')
   if (!paths?.length) full()
   else for (const path of paths) {
     if (path.endsWith('.md') || path.includes('/docs/')) continue
@@ -40,7 +42,11 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       continue
     }
     const workflow = /^\.github\/workflows\/([a-z_]+)(?:-(?:push|pr|deploy))?\.yml$/.exec(path)?.[1]
-    if (path.startsWith('apps/staff/') || ['staff', '_staff', '_prepare_staff'].includes(workflow) ||
+    if (path.startsWith('apps/entry/')) {
+      runtime('entry')
+      continue
+    }
+    if (path.startsWith('apps/staff/') || ['staff', '_staff'].includes(workflow) ||
         path.startsWith('.github/actions/checks/staff/')) {
       if (!path.startsWith('apps/staff/tracker/')) runtime('staff')
       continue
@@ -50,7 +56,8 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       const [, name, file] = match
       if (/^(test\/integration\/|integration_test\/|test_driver\/)/.test(file)) add(name, 'integration')
       else if (/^(test\/|analysis_options\.yaml$)/.test(file)) add(name, 'verify')
-      else if (name === 'admin' && /^(web\/|tool\/|package(-lock)?\.json|cloudflare\.config\.ts)/.test(file)) add(name, 'web')
+      else if (file.startsWith('web/') || file === 'tool/main_web.dart' ||
+          (name === 'admin' && file.startsWith('tool/'))) add(name, 'web')
       else if (name !== 'admin' && /^(android|ios)\//.test(file)) add(name, file.split('/')[0])
       else {
         const portable = /^(lib|assets)\//.test(file)
@@ -71,9 +78,10 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
         ['_build_android', '_pr_android', '_publish_play'].includes(workflow)) {
       common = true
       for (const name of nativeApps) add(name, 'android')
-    } else if (['_build_web', '_pr_web', '_test_web_release', '_deploy_cloudflare'].includes(workflow)) {
+    } else if (['_build_web', '_pr_web', '_test_web_release', '_deploy_cloudflare'].includes(workflow) ||
+        path.startsWith('tooling/web/')) {
       common = true
-      add('admin', 'web')
+      for (const name of apps) add(name, 'web')
     } else if (/^tooling\/integration_tests\//.test(path)) {
       common = api = true
       if (/\/(features|scenarios)\.json$/.test(path)) {
@@ -97,10 +105,10 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       common = true
       runtime('staff')
       add('guardian', 'integration')
-      add('admin', 'web')
+      for (const name of apps) add(name, 'web')
     } else if (workflow === '_check') {
       common = true
-      for (const name of integratedApps) add(name, 'verify')
+      for (const name of [...integratedApps, 'staff']) add(name, 'verify')
     } else {
       full()
       break
@@ -113,7 +121,7 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
   if (app === 'common') common = true
   if (mode === 'branch') {
     api = false
-    for (const name of selected) tasks[name] = new Set(['verify'])
+    for (const name of selected) tasks[name] = new Set([name === 'entry' ? 'web' : 'verify'])
   }
   return {
     app, selected, common, api, docs: !common && !selected.length,

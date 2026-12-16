@@ -8,14 +8,29 @@ import 'client.dart';
 typedef Json = Map<String, dynamic>;
 const destinations = {
   'admin': ['web'],
-  'guardian': ['android', 'ios'],
-  'teacher': ['android', 'ios'],
+  'staff': ['web'],
+  'entry': ['web'],
+  'guardian': ['android', 'ios', 'web'],
+  'teacher': ['android', 'ios', 'web'],
 };
 
 String fingerprint(Object value) => digest(utf8.encode(jsonEncode(value)));
-String adminUrl(String target) => environment(target) == 'production'
-    ? 'https://api-rs.edayaplus.com'
-    : 'https://staging.api-rs.edayaplus.com';
+
+const webTools = [
+  'tooling/web/cloudflare.config.ts',
+  'tooling/web/worker.mjs',
+  'tooling/web/package-lock.json',
+];
+final entryAssets = {
+  'packages/edaya_shared/assets/brand/edaya-horizontal-couleur.png': 'logo.png',
+  for (final font in [
+    'Inter-Regular.ttf',
+    'Poppins-SemiBold.ttf',
+    'Inter-OFL.txt',
+    'Poppins-OFL.txt',
+  ])
+    'packages/edaya_shared/assets/fonts/$font': font,
+};
 
 Set<String> reachable(String start, Map<String, List<String>> graph) {
   final seen = <String>{};
@@ -45,7 +60,8 @@ bool runtimeFile(String path, String platform) {
     return local.startsWith('$platform/');
   }
   if (local.startsWith('tool/')) {
-    return local == 'tool/worker.mjs' || local == 'tool/build_web.dart';
+    return platform == 'web' &&
+        const ['tool/build_web.dart', 'tool/main_web.dart'].contains(local);
   }
   return !['analysis_options.yaml', '.metadata', '.gitignore'].contains(local);
 }
@@ -54,6 +70,36 @@ Future<Json> inputHashes(String target, String app) async {
   if (app == 'common') return {};
   final platforms = destinations[app];
   if (platforms == null) throw StateError('Unknown application $app');
+  final cache = <String, String>{};
+  String hash(String path) => cache.putIfAbsent(
+    path,
+    () => digest(File(p.join(root, path)).readAsBytesSync()),
+  );
+  final webInputs = [
+    for (final path in [...webTools, 'tooling/repo/bin/workflow.dart'])
+      hash(path),
+  ];
+  if (app == 'entry') {
+    final source = fingerprint({
+      for (final file in files('$root/apps/entry/web'))
+        p.relative(file.path, from: root): hash(
+          p.relative(file.path, from: root),
+        ),
+      for (final path in entryAssets.keys) path: hash(path),
+    });
+    return {
+      app: {
+        'source': source,
+        'web': fingerprint([
+          target,
+          app,
+          source,
+          webInputs,
+          hash('.github/workflows/_build_web.yml'),
+        ]),
+      },
+    };
+  }
   final packages =
       jsonFile(p.join(root, '.dart_tool/package_graph.json'))['packages']
           as List;
@@ -104,11 +150,6 @@ Future<Json> inputHashes(String target, String app) async {
     ],
     quiet: true,
   )).split('\x00').where((path) => path.isNotEmpty).toList()..sort();
-  final cache = <String, String>{};
-  String hash(String path) => cache.putIfAbsent(
-    path,
-    () => digest(File(p.join(root, path)).readAsBytesSync()),
-  );
   final client = checkClient();
   final selected = paths
       .where(
@@ -123,9 +164,7 @@ Future<Json> inputHashes(String target, String app) async {
   final base = {
     'target': target,
     'app': app,
-    'defines': app == 'admin'
-        ? [adminUrl(target), target == 'production']
-        : releaseDartDefines(target),
+    'defines': releaseDartDefines(target),
     'dependencies': {for (final dep in deps) dep: lock[dep]},
     'override': loadYaml(
       File(p.join(root, 'pubspec.yaml')).readAsStringSync(),
@@ -144,7 +183,7 @@ Future<Json> inputHashes(String target, String app) async {
           base,
           platform,
           hash('.github/workflows/_build_$platform.yml'),
-          if (platform == 'web') hash('tooling/repo/bin/workflow.dart'),
+          if (platform == 'web') webInputs,
           if (platform == 'android')
             [
               hash('tooling/repo/lib/src/android.dart'),
@@ -217,6 +256,14 @@ Json planFor(Json context, Json hashes, Json receipts) {
       )) {
     throw StateError('Invalid tasks for $app');
   }
+  final entry = app == 'entry';
+  final integrated = app != 'staff' && !entry;
+  if ((!integrated && requested.contains('integration')) ||
+      (entry && (requested.length != 1 || requested.single != 'web'))) {
+    throw StateError('Unsupported checks for $app');
+  }
+  final nativeRequested =
+      requested.contains('ios') || requested.contains('android');
   final build = <String, bool>{};
   for (final platform in platforms) {
     final previous = receipts['${platform}_$app'];
@@ -229,15 +276,21 @@ Json planFor(Json context, Json hashes, Json receipts) {
     build[platform] = switch (mode) {
       'pr' => requested.contains(platform),
       'release' =>
-        previous?['input'] != candidate ||
-            (platform == 'web' && requested.contains(platform)),
+        platform == 'web'
+            ? requested.contains('web')
+            : nativeRequested && previous?['input'] != candidate,
+      'branch' => entry,
       _ => false,
     };
   }
   final publishing = mode == 'release' && build.containsValue(true);
+  final shared = publishing && !entry;
   final integration =
-      publishing || (mode != 'branch' && requested.contains('integration'));
-  final verify = publishing || requested.contains('verify') || mode == 'branch';
+      integrated &&
+      (publishing || (mode != 'branch' && requested.contains('integration')));
+  final verify =
+      !entry &&
+      (publishing || requested.contains('verify') || mode == 'branch');
   final check = verify || integration || build.containsValue(true);
   return {
     'context': context,
@@ -250,10 +303,10 @@ Json planFor(Json context, Json hashes, Json receipts) {
         'hashes': hashes[app],
       },
     },
-    'common': publishing,
-    'api': publishing,
-    'rust': integration,
-    'reserve': publishing && app != 'admin',
+    'common': shared,
+    'api': shared,
+    'rust': integration || shared,
+    'reserve': publishing && (build['android'] == true || build['ios'] == true),
     'previous': receipts,
   };
 }

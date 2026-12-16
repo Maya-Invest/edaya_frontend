@@ -10,7 +10,7 @@ jobs:
       mode: >-
         ${{ (inputs.release || (github.event_name == 'push' &&
             (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'))) &&
-            ((inputs.app == 'common' || inputs.app == 'staff') && 'pr' || 'release') ||
+            (inputs.app == 'common' && 'pr' || 'release') ||
             (github.event_name == 'push' && 'branch' || 'pr') }}
       target: >-
         ${{ github.event_name == 'workflow_dispatch' && !inputs.release && inputs.target ||

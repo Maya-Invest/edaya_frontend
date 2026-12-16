@@ -33,7 +33,6 @@ Future<Map<String, dynamic>> identity(String target) async {
     'sourceCommit': sha,
     'backendCommit': client['backendCommit'],
     'schemaFingerprint': client['schemaFingerprint'],
-    'adminApiUrl': adminUrl(target),
     'environment': environment(target),
     'apiUrl': releaseApiUrl(target),
     'runId': env['GITHUB_RUN_ID'] ?? 'local',
@@ -82,9 +81,16 @@ List<String> buildFiles(String stage, String target, bool release) {
   return ['$dir/apple-build.json', '$dir/ios/edaya-$app-$target.ipa'];
 }
 
-const webDirectory = '.release/admin/web';
-Map<String, String> webFiles() {
-  final dir = Directory(p.join(root, webDirectory));
+String webDirectory(String app) {
+  if (destinations[app]?.contains('web') != true) {
+    throw ArgumentError('Unknown web app $app');
+  }
+  return '.release/$app/web';
+}
+
+Map<String, String> webFiles(String app) {
+  final directory = webDirectory(app);
+  final dir = Directory(p.join(root, directory));
   if (dir
       .listSync(recursive: true, followLinks: false)
       .any((entry) => entry is Link)) {
@@ -93,11 +99,17 @@ Map<String, String> webFiles() {
   final manifest = hashes(dir.path);
   for (final name in [
     'index.html',
-    'main.dart.js',
-    'main.dart.wasm',
-    'main.dart.mjs',
-    'flutter_bootstrap.js',
-    'assets/FontManifest.json',
+    if (app == 'entry') ...[
+      '_headers',
+      '.well-known/assetlinks.json',
+      '.well-known/apple-app-site-association',
+      ...entryAssets.values,
+    ] else ...[
+      'main.dart.js',
+      'flutter_bootstrap.js',
+      'assets/FontManifest.json',
+      if (app == 'admin') ...['main.dart.wasm', 'main.dart.mjs'],
+    ],
   ]) {
     if (!manifest.containsKey(name)) {
       throw StateError('Missing web asset $name');
@@ -105,19 +117,18 @@ Map<String, String> webFiles() {
   }
   return {
     for (final entry in manifest.entries)
-      '$webDirectory/${entry.key}': entry.value,
+      '$directory/${entry.key}': entry.value,
   };
 }
 
 String webDigest(String target, Map<String, String> manifest) => fingerprint([
   environment(target),
   manifest,
-  fileHash('apps/admin/cloudflare.config.ts'),
-  fileHash('apps/admin/tool/worker.mjs'),
+  for (final path in webTools) fileHash(path),
 ]);
 
 Map<String, String> stageFiles(String stage, String target, bool release) {
-  if (stage == 'web_admin') return webFiles();
+  if (stage.startsWith('web_')) return webFiles(stage.substring(4));
   final paths = switch (stage) {
     _ when nativeStages.containsKey(stage) => buildFiles(
       stage,
@@ -162,6 +173,11 @@ Future<void> recordStage(String stage, String target) async {
   final input = await verifyPrepared(target);
   final recordPath = '.ci-evidence/stages/$stage.json';
   final plan = executionPlan(input);
+  final app = plan['context']['app'] as String;
+  if ((stage.startsWith('web_') || stage == 'test_web') &&
+      !requiredStages(plan, app).contains(stage)) {
+    throw StateError('Unplanned web stage $stage');
+  }
   if (nativeStages.containsKey(stage) &&
       input['release'] == true &&
       input['storeBuild'] == null) {
@@ -180,8 +196,8 @@ Future<void> recordStage(String stage, String target) async {
   writeJson(p.join(root, recordPath), {
     'stage': stage,
     'plan': fingerprint(plan),
-    if (stage == 'web_admin' || stage == 'test_web')
-      'webDigest': webDigest(target, webFiles()),
+    if (stage == 'web_$app' || stage == 'test_web')
+      'webDigest': webDigest(target, webFiles(app)),
     'inputs': input,
     'files': files,
   });
@@ -279,11 +295,11 @@ Future<void> finalize(String target) async {
     final expected = {...input};
     if (!nativeStages.containsKey(stage)) expected.remove('storeBuild');
     validateStage(record, stage, expected, files);
-    if (nativeStages.containsKey(stage) || stage == 'web_admin') {
+    if (nativeStages.containsKey(stage) || stage == 'web_$app') {
       artifacts[stage] = files;
     }
-    if (stage == 'web_admin' || stage == 'test_web') {
-      web = webDigest(target, webFiles());
+    if (stage == 'web_$app' || stage == 'test_web') {
+      web = webDigest(target, webFiles(app));
       requireEqual(record['webDigest'], web, 'verified web payload');
     }
     if (stage.startsWith('integration_')) {
@@ -322,12 +338,12 @@ Future<void> verifyPublication(String platform, String target) async {
   for (final entry in input.entries) {
     requireEqual(report[entry.key], entry.value, 'qualified ${entry.key}');
   }
-  requireEqual(report['checks'], {
-    'verification': true,
-    'integration': true,
-  }, 'qualification');
   final plan = executionPlan(input);
   final selected = env['MOBILE_APP']!;
+  requireEqual(report['checks'], {
+    'verification': true,
+    'integration': selected != 'entry',
+  }, 'qualification');
   requireEqual(report['application'], selected, 'qualified application');
   requireEqual(report['plan'], fingerprint(plan), 'qualified plan');
   requireEqual(
@@ -341,9 +357,8 @@ Future<void> verifyPublication(String platform, String target) async {
     'planned publication',
   );
   if (platform == 'web') {
-    requireEqual(selected, 'admin', 'web application');
-    final manifest = webFiles();
-    requireEqual(report['artifacts']['web_admin'], manifest, 'web files');
+    final manifest = webFiles(selected);
+    requireEqual(report['artifacts']['web_$selected'], manifest, 'web files');
     requireEqual(
       report['webDigest'],
       webDigest(target, manifest),

@@ -86,7 +86,9 @@ class ApiSettings extends StatelessWidget {
   final AdminSession s;
   @override
   Widget build(BuildContext context) {
-    if (production || inspecting) return const SizedBox.shrink();
+    if (production || inspecting || targets.length < 2) {
+      return const SizedBox.shrink();
+    }
     final t = s.t;
     return TextButton.icon(
       icon: const Icon(Icons.dns_outlined),

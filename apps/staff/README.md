@@ -69,7 +69,7 @@ The screenshots in `.ci-evidence/staff/` use synthetic data. Do not commit captu
 
 ## Verify a release build locally
 
-Build into a separate directory to preserve the running demo. The release origin defaults to the Rust production API. The browser check intercepts requests locally, supplies a signed-out session and verifies that the demo URL redirects to the ordinary login. Neither command deploys the app.
+Build into a separate directory to preserve the running demo. Local releases default to the Rust production API. [Web CI](../../docs/reference/ci-setup.md#web-workers) explicitly selects the canonical API for its environment. The browser check intercepts requests locally, supplies a signed-out session and verifies that the demo URL redirects to the ordinary login. Neither command deploys the app.
 
 ```sh
 (cd apps/staff && flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --output=build/release)

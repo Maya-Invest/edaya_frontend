@@ -6,5 +6,5 @@
       - run: dart run tooling/repo/bin/workflow.dart build-web
       - uses: ./.github/actions/stage
         with:
-          stage: web_admin
-          scope: admin
+          stage: web_${{ inputs.app }}
+          scope: ${{ inputs.app }}

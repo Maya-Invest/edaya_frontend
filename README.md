@@ -74,7 +74,7 @@ Remove Android forwarding with `adb -s DEVICE_ID reverse --remove tcp:19210`.
 
 ## Releases
 
-[Admin Web](docs/reference/ci-setup.md#admin-web) deploys to its own Cloudflare Worker. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
+[Web CI](docs/reference/ci-setup.md#web-workers) publishes separate unbound Cloudflare Workers for Admin, Staff, Guardian, Teacher and Entry. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
 
 ## Layout
 

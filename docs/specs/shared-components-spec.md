@@ -6,6 +6,7 @@ Normative for the current Guardian and Teacher apps. Extend these components bef
 |---|---|---|
 | AppTheme / EdayaColors / EdayaTypography | shared `lib/src/app/` | Light/dark/system entry points, generated tokens and bundled fonts. AppTheme paints the canvas inside full-page transitions, including Home to Calendar in both apps. |
 | EdayaBrandLogo | shared `lib/src/ui/` | Supplied color/white horizontal, vertical, symbol artwork; minimum size and clear space; artwork width remains bounded in stretched layouts |
+| Shared web entry | [Role links and recovery](../../apps/entry/web/index.html) | Use the supplied wordmark and bundled fonts. Resolve each link from its fixed role and the build environment. |
 | Admin Web presentation imports | shared `lib/design.dart` | Exposes the theme, tokens, logo and data state without importing native school plugins. Current examples are `apps/admin/lib/app/admin_app.dart` and `features/login/login.dart`. |
 | EDAYA Design Pack | [Web library](../../packages/edaya_web_design/lib/edaya.dart) and [usage](../../apps/admin/design/README.md) | Desk owns rhythm, breakpoints and density. edayaWebTheme and DeskColors own type and accessible ink pairs. Keep routes, grants, backend records and translations outside the library. |
 | DeskPage, DeskGroup, DeskPanel | [Web components](../../packages/edaya_web_design/lib/components.dart) | Use one frame in FeatureView. Wrap related controls. Group independent settings in a panel. Preserve a shared left edge on narrow pages. |
@@ -59,7 +60,7 @@ Submitted marks remain read-only in the teacher grading list. MarksCorrectionsPa
 
 ## Account authentication
 
-The shared `DevApiUrlSettings` picker appears below the live Guardian and Teacher sign-in forms when `PRODUCTION=false`. Local debug builds default to `false`. Profile and release builds default to `true`. TestFlight and Play internal staging builds explicitly set `false`, and public store builds set `true`. To exercise the staging behavior locally, run `flutter run --release --dart-define=PRODUCTION=false` from either app directory.
+The shared `DevApiUrlSettings` picker appears below the live Guardian and Teacher sign-in forms when `PRODUCTION=false` and the web build has no API pin. CI passes `PIN_WEB_API=true` for web bundles, which hides the picker and keeps sign-in on the compiled origin. Local debug builds default to `false`. Profile and release builds default to `true`. TestFlight and Play internal staging builds explicitly set `false`, and public store builds set `true`. To exercise the staging behavior locally, run `flutter run --release --dart-define=PRODUCTION=false` from either app directory.
 
 Saving or resetting the API persists the choice, clears the previous authentication challenge and terms acceptance, and reloads the selected API's terms and methods. The picker is disabled during a sign-in submission. Production always uses the compiled URL. Account settings additionally require debug mode.
 

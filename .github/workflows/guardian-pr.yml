@@ -16,8 +16,10 @@ on:
       - '.github/workflows/_native_pr_report.yml'
       - '.github/workflows/_pr_android.yml'
       - '.github/workflows/_pr_ios.yml'
+      - '.github/workflows/_pr_web.yml'
       - '.github/workflows/_prepare_pr.yml'
       - '.github/workflows/_prepare_rust.yml'
+      - 'tooling/web/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
@@ -102,8 +104,15 @@ jobs:
       target: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
       source_sha: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
       backend_sha: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
+  web:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.guardian.build.web
+    uses: ./.github/workflows/_pr_web.yml
+    with:
+      app: guardian
+      plan: ${{ needs.prepare.outputs.plan }}
   report:
-    needs: [prepare, rust, quality, unit, integration, android, ios]
+    needs: [prepare, rust, quality, unit, integration, android, ios, web]
     if: always()
     uses: ./.github/workflows/_native_pr_report.yml
     with:
@@ -118,4 +127,5 @@ jobs:
             needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.guardian.verify && 'success' || 'skipped') &&
             needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.guardian.integration && 'success' || 'skipped') &&
             needs.android.result == (fromJSON(needs.prepare.outputs.plan).apps.guardian.build.android && 'success' || 'skipped') &&
-            needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.guardian.build.ios && 'success' || 'skipped') }}
+            needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.guardian.build.ios && 'success' || 'skipped') &&
+            needs.web.result == (fromJSON(needs.prepare.outputs.plan).apps.guardian.build.web && 'success' || 'skipped') }}

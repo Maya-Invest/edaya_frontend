@@ -1,7 +1,8 @@
-name: Verify compiled Admin
+name: Verify compiled web release
 on:
   workflow_call:
     inputs:
+      app: {type: string, required: true}
       plan: {type: string, required: true}
 permissions:
   contents: read
@@ -12,7 +13,7 @@ env:
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
-  MOBILE_APP: admin
+  MOBILE_APP: ${{ inputs.app }}
 jobs:
   browser:
     runs-on: blacksmith-2vcpu-ubuntu-2404
@@ -25,7 +26,7 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: stage-admin-web_admin-${{ github.run_id }}-${{ github.run_attempt }}
+          name: stage-${{ inputs.app }}-web_${{ inputs.app }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: .
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
@@ -34,26 +35,37 @@ jobs:
         with:
           node-version: '22.22.0'
           cache: npm
-          cache-dependency-path: apps/admin/package-lock.json
+          cache-dependency-path: tooling/web/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: apps/admin
-      - name: Prepare Chromium for Admin
+        working-directory: tooling/web
+      - name: Prepare Chromium
         uses: ./.github/actions/checks/chromium
         with:
-          directory: apps/admin
-      - name: Verify routing, API selection and offline browser behavior
-        working-directory: apps/admin
+          directory: tooling/web
+      - name: Install Staff browser dependencies
+        if: inputs.app == 'staff'
+        working-directory: apps/staff
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the compiled web application
         env:
-          ADMIN_BUILD: ${{ github.workspace }}/.release/admin/web
-        run: bun tool/release-check.ts
-      - name: Verify the Cloudflare dry run matches the tested assets
-        working-directory: apps/admin
-        env:
-          ADMIN_BUILD: ${{ github.workspace }}/.release/admin/web
+          WEB_BUILD: ${{ github.workspace }}/.release/${{ inputs.app }}/web
         run: |
-          node_modules/.bin/cf deploy "$ADMIN_BUILD" --mode "$TARGET" --dry-run
-          diff -qr "$ADMIN_BUILD" .cloudflare/output/v1/workers/default/assets
+          case "$MOBILE_APP" in
+            admin) ADMIN_BUILD="$WEB_BUILD" bun tooling/web/release-check.ts ;;
+            staff) bun apps/staff/tool/release_browser.mjs ;;
+            guardian|teacher) node tooling/web/mobile-browser.mjs ;;
+            entry) node tooling/web/entry-browser.mjs ;;
+            *) exit 1 ;;
+          esac
+      - name: Verify the Cloudflare dry run matches the tested assets
+        working-directory: tooling/web
+        env:
+          WEB_BUILD: ${{ github.workspace }}/.release/${{ inputs.app }}/web
+        run: |
+          node_modules/.bin/cf deploy "$WEB_BUILD" --mode "$TARGET" --dry-run
+          node verify-output.mjs
+          diff -qr "$WEB_BUILD" .cloudflare/output/v1/workers/default/assets
       - uses: ./.github/actions/stage
         with:
           stage: test_web
-          scope: admin
+          scope: ${{ inputs.app }}

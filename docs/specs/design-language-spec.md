@@ -10,6 +10,10 @@ Visual tokens follow **EDAYA 1.0.0** (`packages/edaya_shared/design-system/token
 
 ---
 
+### Shared web entry
+
+The [static entry page](../../apps/entry/web/index.html) uses the supplied horizontal color wordmark on the light canvas, bundled Poppins for the heading and Inter for the four role links. Keep the role links accessible by keyboard and available for recovery on unknown paths.
+
 ### Flutter Web shells
 
 The [app shell](app-shell-spec.md) owns surface choice, frame, focus, navigation, return and state transitions. Use its Admin profile for platform work. The [Staff profile](staff-shell-spec.md) binds only the school workspace and defines its context, navigation, collection and task contracts. Both web apps share the Admin pack. Staff uses its own school and year selector, a single subject per inspection, selectable text for facts and inset dialogs for short edits. Long tasks have a page route. These profiles have no effect on native navigation.

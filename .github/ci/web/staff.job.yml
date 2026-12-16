@@ -1,7 +1,0 @@
-validate:
-  needs: [prepare]
-  if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs }}
-  uses: ./.github/workflows/_staff.yml
-  with:
-    ctx: ${{ needs.prepare.outputs.ctx }}
-    web: true

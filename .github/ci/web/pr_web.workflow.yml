@@ -1,7 +1,8 @@
-name: Build and verify Admin Web for PRs
+name: Build and verify web bundle
 on:
   workflow_call:
     inputs:
+      app: {type: string, required: true}
       plan: {type: string, required: true}
 permissions:
   contents: read
@@ -12,11 +13,11 @@ env:
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: 'false'
   CI_PLAN: ${{ inputs.plan }}
-  MOBILE_APP: admin
+  MOBILE_APP: ${{ inputs.app }}
 jobs:
   build:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 60
     steps:
-      # include admin build steps
-      # include admin browser steps
+      # include web build steps
+      # include web browser steps

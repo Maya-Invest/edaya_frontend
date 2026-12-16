@@ -50,10 +50,13 @@ runs:
     - name: Build Staff web release
       if: inputs.web == 'true'
       shell: bash
-      working-directory: apps/staff
-      run: flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --output=build/release
+      env:
+        MOBILE_APP: staff
+      run: dart run tooling/repo/bin/workflow.dart build-web
     - name: Verify the compiled Staff login offline
       if: inputs.web == 'true'
       shell: bash
       working-directory: apps/staff
+      env:
+        WEB_BUILD: ${{ github.workspace }}/.release/staff/web
       run: bun tool/release_browser.mjs
