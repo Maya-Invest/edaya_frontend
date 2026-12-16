@@ -36,6 +36,7 @@ runs:
         channel: ${{ steps.flutter.outputs.CHANNEL }}
     - run: dart pub get --enforce-lockfile
       shell: bash
+    # Parallel preparation jobs share keys. Only one needs to save each cache.
     - name: Seed Flutter SDK
       if: inputs.seed == 'true' && steps.sdk.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
