@@ -2,7 +2,7 @@ name: Validate Staff
 description: Analyze and test Staff, optionally checking a release build with intercepted network requests.
 inputs:
   group:
-    description: Staff test file group for push and PR checks.
+    description: Staff diagnostics, test group or browser check for Push and PR.
     default: all
   web:
     description: Run the compiled browser test.
@@ -10,7 +10,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Validate Staff file group
+    - name: Run Staff validation group
       if: inputs.group != 'all' && inputs.group != 'browser'
       shell: bash
       env:
@@ -37,12 +37,23 @@ runs:
       if: inputs.web == 'true'
       with:
         bun-version: '1.4.4'
+    - name: Install locked Staff browser tools
+      if: inputs.web == 'true'
+      shell: bash
+      working-directory: apps/staff
+      run: npm ci --ignore-scripts --no-audit --no-fund
+    - name: Prepare Chromium for Staff
+      if: inputs.web == 'true'
+      uses: ./.github/actions/checks/chromium
+      with:
+        directory: apps/staff
+    - name: Build Staff web release
+      if: inputs.web == 'true'
+      shell: bash
+      working-directory: apps/staff
+      run: flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --output=build/release
     - name: Verify the compiled Staff login offline
       if: inputs.web == 'true'
       shell: bash
       working-directory: apps/staff
-      run: |
-        npm ci --ignore-scripts --no-audit --no-fund
-        node_modules/.bin/playwright install --with-deps chromium
-        flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --output=build/release
-        bun tool/release_browser.mjs
+      run: bun tool/release_browser.mjs

@@ -20,7 +20,7 @@ export function paths(app, workflows) {
   ]
   if (app === 'staff') return [
     ...inputs, '.github/actions/flutter/**', '.github/actions/setup/**',
-    '.github/scripts/gate.mjs', '.github/actions/checks/staff/**', '!apps/staff/tracker/**',
+    '.github/scripts/gate.mjs', '.github/actions/checks/staff/**', '.github/actions/checks/chromium/**', '!apps/staff/tracker/**',
     '!tooling/repo/lib/src/rust_worker.dart',
     '!**/*.md', '!**/docs/**',
   ]

@@ -42,6 +42,8 @@ Each matching push starts one entry per scope. The branch determines which entry
 
 For a release retry, choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common and Staff cannot publish. Staff runs analysis and tests on every matching run and adds its offline browser check on PR and Deploy. The target input selects the pinned client. The Staff browser test intercepts production API calls locally.
 
+Staff Push and PR checks run diagnostics and analysis in parallel with three Flutter test groups. The groups take every third file from the same sorted test list, starting at offsets zero, one and two. PRs also run the offline browser check using the same headless Chromium setup as Admin and Guardian. Deploy still runs its full validation and browser checks in sequence.
+
 The old aggregate PR report is retired. Avoid making every app report a mandatory check on every PR. GitHub can leave a [path-filtered required check pending](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
 ## Change selection
@@ -201,7 +203,9 @@ Release workflows proceed automatically after successful qualification. Deployme
 
 App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 
-Linux jobs use Blacksmith `blacksmith-2vcpu-ubuntu-2404` except for Android PR builds, which use [four vCPUs](https://docs.blacksmith.sh/blacksmith-runners/overview.md) on `blacksmith-4vcpu-ubuntu-2404`. Apple Silicon jobs use Blacksmith `blacksmith-6vcpu-macos-15`. Enable both pools for this repository in the Blacksmith GitHub App. The cache warmer targets both pools. Linux jobs use the pinned Blacksmith checkout for the mobile repository except for the final Push and PR reports. Those jobs fetch only `.github/scripts/report.mjs` at the triggering SHA with the pinned GitHub checkout. Separate backend checkouts also use the GitHub action.
+Guardian PRs compile the existing Dart CLI in preparation with the locked workspace. The final [report job](../../.github/workflows/_guardian_pr_report.yml) downloads this attempt’s tool, prepared inputs and Guardian stage artifacts. It runs the same `ci finalize` checks and uploads the qualification record without a second Flutter installation. The report runs even when a prerequisite fails and includes the actual qualification step outcome. Push, Deploy and the other apps keep their existing qualification paths.
+
+Linux jobs use Blacksmith `blacksmith-2vcpu-ubuntu-2404` except for Android PR builds, Guardian PR integration and the combined Admin PR web job, which use [four vCPUs](https://docs.blacksmith.sh/blacksmith-runners/overview.md) on `blacksmith-4vcpu-ubuntu-2404`. Apple Silicon jobs use Blacksmith `blacksmith-6vcpu-macos-15`. Enable both pools for this repository in the Blacksmith GitHub App. The cache warmer targets both pools. Linux jobs use the pinned Blacksmith checkout for the mobile repository except for standalone Push and PR reports. Those jobs fetch only `.github/scripts/report.mjs` at the triggering SHA with the pinned GitHub checkout. Separate backend checkouts also use the GitHub action.
 
 Both iOS PR builds use `blacksmith-6vcpu-macos-15` with Xcode 26.1.1. The generated PR workflows run the same unsigned compilation commands as Deploy validation and cannot accept distribution credentials. The release planner hashes the separate Deploy build workflows.
 

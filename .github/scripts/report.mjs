@@ -89,8 +89,18 @@ export function validate(results, app, event, ref) {
   requireJob('qualification', check)
 }
 
+// Guardian PRs run qualification as a step inside the final report job.
+// Pass its actual outcome through the same validation as a separate job.
+export function withQualification(results, outcome, app, event) {
+  if (outcome === undefined) return results
+  if (app !== 'guardian' || event !== 'pull_request' || Object.hasOwn(results, 'qualification'))
+    throw Error('Unexpected inline qualification')
+  return {...results, qualification: {result: outcome}}
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const results = JSON.parse(process.env.RESULTS)
+  const results = withQualification(JSON.parse(process.env.RESULTS),
+    process.env.QUALIFICATION_RESULT, process.env.APP, process.env.GITHUB_EVENT_NAME)
   const summary = ['## ' + process.env.APP + ' CI', '', '| Task | Result |', '|---|---|']
   for (const [name, job] of Object.entries(results)) summary.push('| ' + name + ' | ' + job.result + ' |')
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')

@@ -1,0 +1,34 @@
+name: Qualify Guardian PR
+description: Run the validator compiled in this attempt against the frozen client and mandatory stage evidence.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: guardian-checker-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/qualification
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: prepared-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        pattern: stage-guardian-*-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .
+        merge-multiple: true
+    - name: Validate mandatory stages and checksums
+      shell: bash
+      run: |
+        test "$GITHUB_EVENT_NAME" = pull_request
+        test "$MOBILE_APP" = guardian
+        test "$(git rev-parse HEAD)" = "$CI_SOURCE_SHA"
+        cmp pubspec.lock .release/pubspec.lock
+        checker="$RUNNER_TEMP/qualification/guardian-checker"
+        chmod +x "$checker"
+        "$checker" ci finalize "$TARGET"
+    - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: qualified-guardian-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .ci-evidence/qualification.json
+        include-hidden-files: true
+        if-no-files-found: error

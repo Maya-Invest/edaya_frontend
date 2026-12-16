@@ -69,7 +69,7 @@ function prerequisites(app, needs) {
     if (!Object.hasOwn(flags, name)) throw Error('Missing qualification rule for ' + name)
     const selected = 'fromJSON(needs.prepare.outputs.plan).' + flags[name]
     return 'needs.' + name + ".result == (" + selected + " && 'success' || 'skipped')"
-  }).join(app === 'common' ? ' &&\n      ' : ' &&\n    ')
+  })
 }
 
 function jobs(app, event) {
@@ -94,7 +94,8 @@ function jobs(app, event) {
       .replaceAll('__store_build__', native && publish ? '${{ needs.reserve.outputs.store_build }}' : "''")
       .replaceAll('__platform__', platform)
       .replaceAll('__PLATFORM__', platform.toUpperCase())
-      .replaceAll('__prerequisites__', () => prerequisites(app, needs))
+      .replace(/^( +)(.*)__prerequisites__/gm, (_, spacing, prefix) =>
+        spacing + prefix + prerequisites(app, needs).join(' &&\n' + spacing))
       .replaceAll('__needs__', needs.join(', ')))
   }
 
@@ -121,9 +122,13 @@ function jobs(app, event) {
         if (deploy) add('web/admin-browser')
       }
     }
-    add('evidence/qualify')
-    if (publish) add(native ? 'publish/stores' : 'publish/admin')
-    add('evidence/report')
+    if (pr && app === 'guardian') {
+      add('evidence/guardian-pr')
+    } else {
+      add('evidence/qualify')
+      if (publish) add(native ? 'publish/stores' : 'publish/admin')
+      add('evidence/report')
+    }
   }
   return parts.join('\n')
 }
@@ -169,7 +174,8 @@ function automaticPreparation(pr) {
     .replace('__target__', pr ? "${{ github.base_ref == 'main' && 'production' || 'staging' }}" : 'staging')
     .replace('__base__', pr ? '${{ github.event.pull_request.base.sha }}' : '${{ github.event.before }}')
     .replace('__guard__', guard.join('\n          '))
-  return preparationSteps(template, true) + '\n'
+  const checker = pr ? read('prepare/guardian-checker.steps') + '\n' : ''
+  return preparationSteps(template, true) + '\n' + checker
 }
 
 // Share the unsigned compiler commands without adding signing inputs or

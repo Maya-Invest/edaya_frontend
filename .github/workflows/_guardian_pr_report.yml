@@ -1,0 +1,39 @@
+name: Guardian PR evidence and report
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+      results: {type: string, required: true}
+      plan: {type: string, required: true}
+      qualify: {type: boolean, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    if: always()
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate Guardian PR evidence
+        id: qualification
+        if: inputs.qualify && !cancelled()
+        uses: ./.github/actions/qualify-guardian-pr
+        env:
+          CI_SOURCE_SHA: ${{ github.sha }}
+          CI_BACKEND_SHA: ${{ fromJSON(inputs.plan || '{}').context.backend }}
+          TARGET: ${{ fromJSON(inputs.plan || '{}').context.target }}
+          CI_PLAN: ${{ inputs.plan }}
+          MOBILE_APP: ${{ inputs.app }}
+          RELEASE_MODE: 'false'
+      - name: Report Guardian PR results
+        if: always()
+        run: node .github/scripts/report.mjs
+        env:
+          APP: ${{ inputs.app }}
+          RESULTS: ${{ inputs.results }}
+          QUALIFICATION_RESULT: ${{ steps.qualification.outcome }}

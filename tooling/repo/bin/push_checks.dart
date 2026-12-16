@@ -6,22 +6,24 @@ import 'workflow.dart' as workflow;
 
 const _excluded = 'integration || staging || design-review';
 
-// The first worker also runs diagnostics. Split whole files to avoid loading
-// every Flutter suite on both runners. Both runners see the same pinned tree.
+// Stripe the sorted list so suites from the same feature land on different
+// runners. A new test is included automatically, once, without a manifest.
+const staffGroups = ['first', 'second', 'third'];
+
 List<String> staffFiles(String group, String directory) {
+  final offset = staffGroups.indexOf(group);
+  if (offset < 0) throw ArgumentError('Unknown Staff group $group');
   final tests = [
     for (final file in files(p.join(directory, 'test')))
       if (file.path.endsWith('_test.dart'))
         p.relative(file.path, from: directory),
   ];
-  if (tests.length < 2) throw StateError('Staff needs two nonempty groups');
-  // On Blacksmith, 30/45 left the diagnostics worker 64 seconds behind.
-  final split = (tests.length ~/ 3).clamp(1, tests.length - 1);
-  return switch (group) {
-    'first' => tests.sublist(0, split),
-    'second' => tests.sublist(split),
-    _ => throw ArgumentError('Unknown Staff group $group'),
-  };
+  if (tests.length < staffGroups.length) {
+    throw StateError('Staff needs ${staffGroups.length} nonempty groups');
+  }
+  return [
+    for (var i = offset; i < tests.length; i += staffGroups.length) tests[i],
+  ];
 }
 
 Future<void> _quality(String app) async {
@@ -68,11 +70,12 @@ Future<void> _otherPackages() async {
 
 Future<void> main(List<String> args) async {
   switch (args) {
+    case ['staff', 'quality']:
+      await _quality('staff');
     case ['staff', final group]:
       final directory = '$root/apps/staff';
       final tests = staffFiles(group, directory);
       stdout.writeln('Staff $group group: ${tests.length} test files');
-      if (group == 'first') await _quality('staff');
       await _flutter(directory, tests);
     case ['quality', final app]
         when const ['guardian', 'teacher', 'admin'].contains(app):

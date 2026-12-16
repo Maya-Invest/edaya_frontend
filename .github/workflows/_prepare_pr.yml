@@ -107,3 +107,13 @@ jobs:
           path: .ci-evidence/execution-plan.json
           include-hidden-files: true
           if-no-files-found: error
+      - name: Compile Guardian qualification tool
+        if: inputs.app == 'guardian' && !fromJSON(steps.gate.outputs.ctx).docs
+        run: dart compile exe tooling/repo/bin/repo.dart -o "$RUNNER_TEMP/guardian-checker"
+      - name: Transfer Guardian qualification tool
+        if: inputs.app == 'guardian' && !fromJSON(steps.gate.outputs.ctx).docs
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: guardian-checker-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/guardian-checker
+          if-no-files-found: error

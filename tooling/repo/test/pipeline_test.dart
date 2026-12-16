@@ -50,8 +50,9 @@ YamlList rustSteps() =>
 void main() {
   test('Staff groups partition all test files exactly once', () {
     final dir = p.join(root, 'apps/staff');
-    final first = push.staffFiles('first', dir);
-    final second = push.staffFiles('second', dir);
+    final groups = [
+      for (final group in push.staffGroups) push.staffFiles(group, dir),
+    ];
     final all =
         Directory(p.join(dir, 'test'))
             .listSync(recursive: true, followLinks: false)
@@ -60,15 +61,65 @@ void main() {
             .map((f) => p.relative(f.path, from: dir))
             .toList()
           ..sort();
-    expect([...first, ...second], all);
-    expect(first, hasLength(all.length ~/ 3));
-    expect(second, isNotEmpty);
+    expect(groups.expand((group) => group), unorderedEquals(all));
+    for (final (index, group) in groups.indexed) {
+      expect(group, isNotEmpty);
+      expect(group, [
+        for (var i = index; i < all.length; i += groups.length) all[i],
+      ]);
+    }
     expect(() => push.staffFiles('other', dir), throwsArgumentError);
     expect(
       () => push.staffFiles('first', p.join(dir, 'missing')),
       throwsStateError,
     );
   });
+
+  test(
+    'Guardian PR finalizes and reports the actual outcome on one runner',
+    () {
+      final setup =
+          workflow('_prepare_pr')['jobs']['prepare']['steps'] as YamlList;
+      final compile = setup.singleWhere(
+        (s) => s['name'] == 'Compile Guardian qualification tool',
+      );
+      expect(compile['if'], contains("inputs.app == 'guardian'"));
+      expect(
+        compile['run'],
+        contains('dart compile exe tooling/repo/bin/repo.dart'),
+      );
+      final job = workflow('_guardian_pr_report')['jobs']['report'];
+      final steps = job['steps'] as YamlList;
+      expect(job['if'], 'always()');
+      expect(steps.first['with']['ref'], r'${{ github.sha }}');
+      expect(steps[1]['id'], 'qualification');
+      expect(steps[1]['if'], 'inputs.qualify && !cancelled()');
+      expect(steps[1]['uses'], './.github/actions/qualify-guardian-pr');
+      expect(steps.last['if'], 'always()');
+      expect(steps.last['run'], 'node .github/scripts/report.mjs');
+      expect(
+        steps.last['env']['QUALIFICATION_RESULT'],
+        r'${{ steps.qualification.outcome }}',
+      );
+      final action = loadYaml(
+        File(
+          p.join(root, '.github/actions/qualify-guardian-pr/action.yml'),
+        ).readAsStringSync(),
+      );
+      final checks = action['runs']['steps'] as YamlList;
+      expect(checks.first['with']['name'], setup.last['with']['name']);
+      expect(checks[1]['with']['name'], startsWith('prepared-'));
+      expect(checks[2]['with']['pattern'], startsWith('stage-guardian-'));
+      expect(checks[3]['run'], contains('ci finalize'));
+      expect(checks.last['with']['name'], startsWith('qualified-guardian-'));
+      for (final step in checks.where((s) => s['uses'] != null)) {
+        expect(
+          step['with']['name'] ?? step['with']['pattern'],
+          endsWith(r'-${{ github.run_id }}-${{ github.run_attempt }}'),
+        );
+      }
+    },
+  );
 
   test('push and PR reports only fetch the pinned validation script', () {
     final job = workflow('_report')['jobs']['report'];
@@ -172,6 +223,10 @@ void main() {
         ],
         '.github/ci/publish/stores.job.yml': ['common'],
         '.github/actions/checks/staff/action.yml': ['staff', 'common'],
+        '.github/actions/checks/chromium/action.yml': entries,
+        '.github/workflows/_guardian_pr_report.yml': [
+          if (trigger == 'pr') 'guardian',
+        ],
         '.github/actions/checks/rust/action.yml': [
           ...destinations.keys,
           'common',
@@ -931,8 +986,8 @@ void main() {
           if (!deploy) {
             expect(jobs['validate']['strategy']['fail-fast'], false);
             expect(jobs['validate']['strategy']['matrix']['group'], [
-              'first',
-              'second',
+              'quality',
+              ...push.staffGroups,
             ]);
             expect(jobs['validate']['with']['group'], r'${{ matrix.group }}');
           } else {
@@ -952,7 +1007,19 @@ void main() {
         );
         expect(jobs['report']['with']['app'], scope);
         expect(jobs['report']['if'], 'always()');
-        final guard = jobs['qualification']['if'] as String;
+        final combined = pr && scope == 'guardian';
+        final qualifier = jobs[combined ? 'report' : 'qualification'];
+        final guard =
+            (combined ? qualifier['with']['qualify'] : qualifier['if'])
+                as String;
+        if (combined) {
+          expect(jobs.containsKey('qualification'), isFalse);
+          expect(
+            qualifier['uses'],
+            './.github/workflows/_guardian_pr_report.yml',
+          );
+          expect(qualifier['with']['results'], r'${{ toJSON(needs) }}');
+        }
         final row = 'apps.$scope';
         final flags = {
           'quality': '$row.verify',
@@ -967,7 +1034,7 @@ void main() {
           'reserve': 'reserve',
         };
         expect(guard, contains("needs.prepare.result == 'success'"));
-        for (final dependency in jobs['qualification']['needs']) {
+        for (final dependency in qualifier['needs']) {
           if (dependency == 'prepare') continue;
           expect(
             guard,
@@ -980,7 +1047,7 @@ void main() {
           );
         }
         expect(
-          jobs['qualification']['needs'],
+          qualifier['needs'],
           unorderedEquals(
             jobs.keys.where(
               (k) =>
@@ -994,7 +1061,7 @@ void main() {
           if (!branch) 'integration',
           'quality',
           'unit',
-          'qualification',
+          if (!combined) 'qualification',
         ]) {
           expect(jobs[job]['with']['app'], scope);
           if (!branch || job == 'qualification') {

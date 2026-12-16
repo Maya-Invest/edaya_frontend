@@ -22,7 +22,7 @@ The generator follows each local workflow call, including nested calls, to gener
 
 | Editable file | Output |
 | --- | --- |
-| [web/staff-push.job.yml](web/staff-push.job.yml) | Two required validation groups for Staff Push and PR |
+| [web/staff-push.job.yml](web/staff-push.job.yml) | Separate diagnostics and three test groups for Staff Push and PR |
 | [web/staff.job.yml](web/staff.job.yml) | Full Staff validation on Deploy |
 | [web/staff-browser.job.yml](web/staff-browser.job.yml) | Independent browser check for Staff PRs |
 | [checks/integration.workflow.yml](checks/integration.workflow.yml) | [Reusable workflow](../workflows/_integration.yml) |
@@ -34,6 +34,8 @@ The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. The 
 In preparation workflows, the generator expands the `# include client steps` and `# include plan steps` markers from [client.steps.yml](prepare/client.steps.yml) and [plan.steps.yml](prepare/plan.steps.yml). Keep those step lists unconditional. Push and PR add gate conditions to each step. Deploy applies them at the job level. Native validation steps come from [Android](native/android.steps.yml) and [iOS](native/ios.steps.yml). The [native PR template](native/pr.yml) uses those steps without distribution credentials. Same-repository PRs can seed Gradle, macOS Flutter and Pub, and Swift dependencies. The [Swift cache saves](native/ios-cache.steps.yml) follow a successful native build and use the primary restore keys. The Deploy workflows retain their signing and publication controls. The generator copies other `*.workflow.yml` and `*.action.yml` files byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
 
 Admin PRs combine the [web build](web/build.steps.yml) and [browser checks](web/browser.steps.yml) on one runner. Deploy splits those steps across the build and verification workflows and transfers the staged bundle between them. Both paths produce separate `web_admin` and `test_web` evidence.
+
+Guardian PRs [compile the existing CLI](prepare/guardian-checker.steps.yml) in preparation. The [final report](evidence/guardian_pr_report.workflow.yml) qualifies the prepared inputs and stage evidence on the same runner, then validates the actual qualification outcome along with the upstream job results. Keep this report unconditional so a failed prerequisite cannot turn into a skipped green run.
 
 For a new job, put the job ID at column zero so the generator can include it in `__needs__` for qualification and reporting. For a new app prerequisite, map its ID to the plan flag in `prerequisites()` in [entries.mjs](entries.mjs). The generator fills `__prerequisites__` with the expected result of each dependency. Use `__app__`, `__platform__` and `__PLATFORM__` for names. The generator fills `__release__` and `__store_build__` where applicable. Push and PR entries stay read-only. Update the [report tests](../scripts/workflows.test.mjs) and [workflow tests](../../tooling/repo/test/pipeline_test.dart) when the expected jobs change.
 

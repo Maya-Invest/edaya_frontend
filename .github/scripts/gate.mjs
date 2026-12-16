@@ -93,6 +93,11 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
         path === '.github/scripts/fixture.mjs' || path === 'tooling/repo/lib/src/rust_worker.dart') {
       common = api = true
       for (const name of integratedApps) add(name, 'integration')
+    } else if (path.startsWith('.github/actions/checks/chromium/')) {
+      common = true
+      runtime('staff')
+      add('guardian', 'integration')
+      add('admin', 'web')
     } else if (workflow === '_check') {
       common = true
       for (const name of integratedApps) add(name, 'verify')

@@ -25,6 +25,7 @@ on:
       - '.github/actions/setup/**'
       - '.github/scripts/gate.mjs'
       - '.github/actions/checks/staff/**'
+      - '.github/actions/checks/chromium/**'
       - '!apps/staff/tracker/**'
       - '!tooling/repo/lib/src/rust_worker.dart'
       - '!**/*.md'

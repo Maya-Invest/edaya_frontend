@@ -1,0 +1,12 @@
+report:
+  needs: [__needs__]
+  if: always()
+  uses: ./.github/workflows/_guardian_pr_report.yml
+  with:
+    app: guardian
+    results: ${{ toJSON(needs) }}
+    plan: ${{ needs.prepare.outputs.plan }}
+    qualify: >-
+      ${{ needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+          fromJSON(needs.prepare.outputs.plan).apps.guardian.check &&
+          __prerequisites__ }}
