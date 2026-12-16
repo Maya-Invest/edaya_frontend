@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 import '../bin/backend_ref.dart' as backend;
+import '../bin/push_checks.dart' as push;
 
 final _workflows = <String, YamlMap>{};
 YamlMap workflow(String name) => _workflows.putIfAbsent(name, () {
@@ -47,6 +48,57 @@ YamlList rustSteps() =>
         as YamlList;
 
 void main() {
+  test('Staff groups partition all test files exactly once', () {
+    final dir = p.join(root, 'apps/staff');
+    final first = push.staffFiles('first', dir);
+    final second = push.staffFiles('second', dir);
+    final all =
+        Directory(p.join(dir, 'test'))
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('_test.dart'))
+            .map((f) => p.relative(f.path, from: dir))
+            .toList()
+          ..sort();
+    expect([...first, ...second], all);
+    expect(first, hasLength(all.length * 2 ~/ 5));
+    expect(second, isNotEmpty);
+    expect(() => push.staffFiles('other', dir), throwsArgumentError);
+    expect(
+      () => push.staffFiles('first', p.join(dir, 'missing')),
+      throwsStateError,
+    );
+  });
+
+  test('branch planning reuses frozen inputs and skips unselected work', () {
+    final branch = workflow('_prepare_push');
+    final job = branch['jobs']['prepare'];
+    final steps = job['steps'] as YamlList;
+    expect(steps.first['with']['fetch-depth'], 0);
+    expect(steps.first['with']['persist-credentials'], false);
+    expect(steps[1]['run'], 'node .github/ci/entries.mjs --check');
+    expect(steps[2]['id'], 'gate');
+    expect(steps[2]['env']['MODE'], 'branch');
+    expect(job['outputs']['ctx'], r'${{ steps.gate.outputs.ctx }}');
+    expect(job['outputs']['plan'], r'${{ steps.plan.outputs.plan }}');
+    final plan = steps.indexWhere((s) => s['id'] == 'plan');
+    expect(plan, greaterThan(3));
+    expect(steps[plan - 1]['with']['name'], startsWith('prepared-'));
+    expect(steps.last['with']['name'], startsWith('execution-plan-'));
+    for (final step in steps.skip(3)) {
+      expect(step['if'], contains('!fromJSON(steps.gate.outputs.ctx).docs'));
+      expect(step['uses'], isNot('./.github/actions/setup'));
+    }
+    for (final step in steps.skip(plan)) {
+      expect(step['if'], contains("inputs.app != 'staff'"));
+    }
+    final seed = steps.singleWhere(
+      (s) => s['uses'] == './.github/actions/flutter',
+    )['with']['seed'];
+    expect(seed, contains("github.ref == 'refs/heads/dev'"));
+    expect(seed, contains('github.event.repository.default_branch'));
+  });
+
   test('app paths select the right entries before any job starts', () {
     // These workflows use only *, ** and ordered exclusions.
     bool matches(String entry, String file, String event) {
@@ -100,7 +152,14 @@ void main() {
         'packages/edaya_shared/lib/session.dart': entries,
         'packages/edaya_auth/test/login.dart': ['common'],
         'tooling/apple/release.rb': ['guardian', 'teacher', 'common'],
-        '.github/workflows/_prepare_staff.yml': ['staff'],
+        '.github/workflows/_prepare_staff.yml': [
+          if (trigger != 'push') 'staff',
+        ],
+        '.github/workflows/_prepare_push.yml': [
+          if (trigger == 'push') ...entries,
+        ],
+        '.github/workflows/_prepare.yml': [if (trigger != 'push') ...entries],
+        '.github/workflows/_gate.yml': [if (trigger != 'push') ...entries],
         '.github/workflows/_staff.yml': ['staff'],
         '.github/workflows/_build_web.yml': [if (trigger != 'push') 'admin'],
         '.github/workflows/_build_ios.yml': [
@@ -518,11 +577,7 @@ void main() {
       'fingerprint',
       'rust',
     ]);
-    expect(workflow('_prepare_push')['jobs'].keys, [
-      'gate',
-      'prepare',
-      'fingerprint',
-    ]);
+    expect(workflow('_prepare_push')['jobs'].keys, ['prepare']);
     expect(workflow('_prepare_staff')['jobs'].keys, ['gate', 'prepare']);
     final release = workflow(
       '_shared',
@@ -561,7 +616,7 @@ void main() {
         );
         expect(
           calls.contains('.github/workflows/_fingerprint.yml'),
-          scope != 'staff',
+          !branch && scope != 'staff',
         );
         expect(
           calls.contains('.github/workflows/_common.yml'),
@@ -583,10 +638,10 @@ void main() {
           expect(job['uses'], startsWith('./.github/workflows/_'));
         }
         expect(jobs['prepare']['with']['app'], scope);
-        final preparation = scope == 'staff'
-            ? '_prepare_staff'
-            : branch
+        final preparation = branch
             ? '_prepare_push'
+            : scope == 'staff'
+            ? '_prepare_staff'
             : '_shared';
         expect(jobs['prepare']['uses'], './.github/workflows/$preparation.yml');
         if (deploy) {
@@ -633,6 +688,17 @@ void main() {
           expect(jobs['validate']['needs'], ['prepare']);
           expect(jobs['validate']['uses'], './.github/workflows/_staff.yml');
           expect(jobs['validate']['with']['web'], !branch);
+          if (branch) {
+            expect(jobs['validate']['strategy']['fail-fast'], false);
+            expect(jobs['validate']['strategy']['matrix']['group'], [
+              'first',
+              'second',
+            ]);
+            expect(jobs['validate']['with']['group'], r'${{ matrix.group }}');
+          } else {
+            expect(jobs['validate']['strategy'], isNull);
+            expect(jobs['validate']['with']['group'], isNull);
+          }
           final steps =
               workflow('_staff')['jobs']['validate']['steps'] as YamlList;
           expect(steps.last['uses'], './.github/actions/checks/staff');

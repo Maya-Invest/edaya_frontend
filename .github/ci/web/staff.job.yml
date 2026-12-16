@@ -4,4 +4,4 @@ validate:
   uses: ./.github/workflows/_staff.yml
   with:
     ctx: ${{ needs.prepare.outputs.ctx }}
-    web: __web__
+    web: true

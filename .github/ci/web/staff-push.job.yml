@@ -1,0 +1,12 @@
+validate:
+  needs: [prepare]
+  if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs }}
+  strategy:
+    fail-fast: false
+    matrix:
+      group: [first, second]
+  uses: ./.github/workflows/_staff.yml
+  with:
+    ctx: ${{ needs.prepare.outputs.ctx }}
+    web: false
+    group: ${{ matrix.group }}

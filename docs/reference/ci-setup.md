@@ -12,6 +12,16 @@ Each app and Common have separate Push, PR and Deploy workflows. GitHub applies 
 
 Each run pins its Rust commit and restores its own generated client and lockfile. Push and PR entries have read-only permissions. Only the Deploy entries for Admin, Guardian and Teacher include publication jobs. Each publishing app repeats the shared checks within its own release so the evidence matches its source, backend and attempt.
 
+### Push scheduling
+
+All five [Push preparation jobs](../../.github/ci/prepare/prepare_push.workflow.yml) use one checkout per workflow. Each runs the gate first and freezes the client only for selected work. Common, Admin, Guardian and Teacher compute the execution plan from those same inputs before any analysis starts. Downstream jobs restore and verify the frozen artifact in their own checkouts.
+
+The [push scheduler](../../tooling/repo/bin/push_checks.dart) keeps the existing test exclusions and evidence checks.
+
+- Staff runs two required jobs. The first runs Levit, Dart analysis and the first 40% of sorted test files. The second runs the rest. Check the two finish times after large suite changes to keep the split balanced.
+- Common runs shared package tests alongside tooling tests followed by the remaining packages one at a time. Both processes must succeed before Ruby, Node and evidence recording.
+- Admin, Guardian and Teacher run Levit before Dart analysis. Unit tests run on a separate runner. Guardian and Teacher retain the additional production login check.
+
 ## Editing CI
 
 Edit the [grouped CI sources](../../.github/ci/README.md) and run `node .github/ci/entries.mjs` from the repository root. Commit the regenerated workflows and actions alongside their sources. Run `node .github/ci/entries.mjs --check` to verify them without writing. GitHub loads [workflows from the top level](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) of `.github/workflows/` and [composite actions](https://docs.github.com/en/actions/tutorials/create-actions/create-a-composite-action) from individual action directories.

@@ -1,0 +1,14 @@
+- id: plan
+  env:
+    PLAY_VERSION_CODE_BASE: ${{ vars.PLAY_VERSION_CODE_BASE || '1000000' }}
+    GUARDIAN_ANDROID_CONFIG_REVISION: ${{ vars.GUARDIAN_ANDROID_CONFIG_REVISION }}
+    GUARDIAN_IOS_CONFIG_REVISION: ${{ vars.GUARDIAN_IOS_CONFIG_REVISION }}
+    TEACHER_ANDROID_CONFIG_REVISION: ${{ vars.TEACHER_ANDROID_CONFIG_REVISION }}
+    TEACHER_IOS_CONFIG_REVISION: ${{ vars.TEACHER_IOS_CONFIG_REVISION }}
+  run: dart run tooling/repo/bin/workflow.dart plan
+- uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+  with:
+    name: execution-plan-${{ github.run_id }}-${{ github.run_attempt }}
+    path: .ci-evidence/execution-plan.json
+    include-hidden-files: true
+    if-no-files-found: error

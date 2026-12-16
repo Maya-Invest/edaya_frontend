@@ -77,14 +77,13 @@ function jobs(app, event) {
   const deploy = event === 'deploy'
   const publish = canPublish(app) && deploy
   const native = app === 'guardian' || app === 'teacher'
-  const prepare = app === 'staff' ? '_prepare_staff' : branch ? '_prepare_push' : '_shared'
+  const prepare = branch ? '_prepare_push' : app === 'staff' ? '_prepare_staff' : '_shared'
   const add = (name, platform = '') => {
     const needs = parts.flatMap(part => [...part.matchAll(/^([a-zA-Z_][a-zA-Z0-9_-]*):$/gm)].map(m => m[1]))
     parts.push(read(name + '.job')
       .replaceAll('__app__', app)
       .replaceAll('__prepare__', prepare)
       .replaceAll('__release__', publish ? '${{ inputs.release || false }}' : 'false')
-      .replaceAll('__web__', String(!branch))
       .replaceAll('__verify__', branch ? "needs.prepare.outputs.plan != ''" :
         "needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps." + app + ".verify")
       .replaceAll('__store_build__', native && publish ? '${{ needs.reserve.outputs.store_build }}' : "''")
@@ -96,7 +95,7 @@ function jobs(app, event) {
 
   add(deploy ? 'prepare/deploy' : 'prepare/automatic')
   if (app === 'staff') {
-    add('web/staff')
+    add(branch ? 'web/staff-push' : 'web/staff')
   } else if (app === 'common') {
     add(branch ? 'checks/verify' : 'checks/common')
     add('evidence/common')
@@ -130,8 +129,24 @@ function emit(path, content) {
   outputs.set(path, content)
 }
 
-// Keep reusable workflows and composite actions byte-identical. In particular,
-// the release planner hashes the SDK action and the platform build workflows.
+// Push shares the client and plan steps with PR and Deploy. In the single
+// push job the gate controls each step instead of a downstream job.
+function preparationSteps(content, branch) {
+  return content.replace(/^      # include (client|plan) steps$/gm, (_, section) => {
+    const ctx = branch ? 'steps.gate.outputs.ctx' : 'inputs.ctx'
+    let steps = read('prepare/' + section + '.steps').replaceAll('__ctx__', ctx)
+    if (branch) {
+      const selected = '!fromJSON(' + ctx + ').docs'
+      const guard = selected + (section === 'plan' ? " && inputs.app != 'staff'" : '')
+      if (/^(?:- |  )if:/m.test(steps)) throw Error('Unexpected conditional in ' + section + ' steps')
+      steps = steps.replace(/^- /gm, () => '- if: ${{ ' + guard + ' }}\n  ')
+    }
+    return steps.replace(/^/gm, '      ')
+  })
+}
+
+// Keep the SDK action and the platform build workflows byte-identical.
+// The release planner hashes those files.
 for (const path of readdirSync(sources, {recursive:true})) {
   const match = /^(.+)\.(workflow|action)\.yml$/.exec(basename(path))
   if (!match) continue
@@ -139,11 +154,11 @@ for (const path of readdirSync(sources, {recursive:true})) {
   const output = kind === 'workflow'
     ? join('workflows', '_' + name + '.yml')
     : join('actions', ...name.split('.'), 'action.yml')
-  emit(output, readFileSync(join(sources, path), 'utf8'))
+  const content = readFileSync(join(sources, path), 'utf8')
+  emit(output, preparationSteps(content, name === 'prepare_push'))
 }
 
 emit(join('workflows', '_prepare_staff.yml'), preparation('Staff preparation'))
-emit(join('workflows', '_prepare_push.yml'), preparation('Branch preparation', {plan:true}))
 emit(join('workflows', '_shared.yml'), preparation('Shared preparation', {plan:true, rust:true}))
 emit(join('workflows', 'cache-warm.yml'), read('triggers/cache-warm') + '\n')
 

@@ -4,6 +4,7 @@ on:
     inputs:
       ctx: {type: string, required: true}
       web: {type: boolean, required: true}
+      group: {type: string, default: all}
 permissions:
   contents: read
   actions: read
@@ -25,3 +26,4 @@ jobs:
       - uses: ./.github/actions/checks/staff
         with:
           web: ${{ inputs.web }}
+          group: ${{ inputs.group }}

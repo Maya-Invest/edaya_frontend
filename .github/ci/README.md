@@ -22,14 +22,15 @@ The generator follows each local workflow call, including nested calls, to gener
 
 | Editable file | Output |
 | --- | --- |
-| [web/staff.job.yml](web/staff.job.yml) | A job included in each Staff entry |
+| [web/staff-push.job.yml](web/staff-push.job.yml) | Two required validation groups on Staff pushes |
+| [web/staff.job.yml](web/staff.job.yml) | Full Staff validation with the browser check on PR and Deploy |
 | [checks/integration.workflow.yml](checks/integration.workflow.yml) | [Reusable workflow](../workflows/_integration.yml) |
 | [web/checks.staff.action.yml](web/checks.staff.action.yml) | [Composite action](../actions/checks/staff/action.yml) |
 | [triggers/cache-warm.yml](triggers/cache-warm.yml) | [Default-branch cache maintenance](../workflows/cache-warm.yml) |
 
-The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. It also composes three preparation workflows from [prepare](prepare/). Staff needs only the gate and prepared client. Other Push entries add a fingerprint plan. PR and Deploy for the remaining scopes can also prepare a Rust fixture.
+The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. The [Push preparation job](prepare/prepare_push.workflow.yml) runs the gate, prepares the client and computes the plan in one checkout. Staff skips the plan. PR and Deploy retain separate jobs and can prepare a Rust fixture for scopes other than Staff.
 
-The generator copies `*.workflow.yml` and `*.action.yml` byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
+In preparation workflows, the generator expands the `# include client steps` and `# include plan steps` markers from [client.steps.yml](prepare/client.steps.yml) and [plan.steps.yml](prepare/plan.steps.yml). Keep those step lists unconditional. Push adds the gate conditions to each step. PR and Deploy apply them at the job level. The generator copies other `*.workflow.yml` and `*.action.yml` files byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
 
 For a new job, put the job ID at column zero so the generator can include it in `__needs__` for qualification and reporting. For a new app prerequisite, map its ID to the plan flag in `prerequisites()` in [entries.mjs](entries.mjs). The generator fills `__prerequisites__` with the expected result of each dependency. Use `__app__`, `__platform__` and `__PLATFORM__` for names. The generator fills `__release__` and `__store_build__` where applicable. Push and PR entries stay read-only. Update the [report tests](../scripts/workflows.test.mjs) and [workflow tests](../../tooling/repo/test/pipeline_test.dart) when the expected jobs change.
 

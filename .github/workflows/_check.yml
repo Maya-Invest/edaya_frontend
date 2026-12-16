@@ -38,7 +38,10 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
           working-directory: tooling/apple
-      - run: dart run tooling/repo/bin/workflow.dart "$TASK" "$MOBILE_APP"
+      - name: Run Flutter checks
+        env:
+          CHECKS: ${{ fromJSON(inputs.plan).context.mode == 'branch' && 'push_checks' || 'workflow' }}
+        run: dart run "tooling/repo/bin/$CHECKS.dart" "$TASK" "$MOBILE_APP"
       - run: bundle exec ruby test/release_test.rb
         if: inputs.app == 'common' && inputs.task == 'unit'
         working-directory: tooling/apple
