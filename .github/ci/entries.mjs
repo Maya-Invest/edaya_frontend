@@ -58,8 +58,9 @@ function trigger(app, event, jobs) {
 // omitted by the plan may be skipped, and every planned job must succeed.
 function prerequisites(app, needs) {
   const row = 'apps.' + app + '.'
+  const verify = app === 'common' ? 'common' : row + 'verify'
   const flags = {
-    quality: row + 'verify', unit: row + 'verify', integration: row + 'integration',
+    quality: verify, unit: verify, integration: row + 'integration', rust: 'rust', api: 'api',
     android: row + 'build.android', ios: row + 'build.ios',
     web: row + 'build.web', browser: row + 'build.web',
     release_checks: 'common', reserve: 'reserve',
@@ -68,23 +69,26 @@ function prerequisites(app, needs) {
     if (!Object.hasOwn(flags, name)) throw Error('Missing qualification rule for ' + name)
     const selected = 'fromJSON(needs.prepare.outputs.plan).' + flags[name]
     return 'needs.' + name + ".result == (" + selected + " && 'success' || 'skipped')"
-  }).join(' &&\n    ')
+  }).join(app === 'common' ? ' &&\n      ' : ' &&\n    ')
 }
 
 function jobs(app, event) {
   const parts = []
   const branch = event === 'push'
+  const pr = event === 'pr'
   const deploy = event === 'deploy'
   const publish = canPublish(app) && deploy
   const native = app === 'guardian' || app === 'teacher'
-  const prepare = branch ? '_prepare_push' : app === 'staff' ? '_prepare_staff' : '_shared'
+  const prepare = deploy ? (app === 'staff' ? '_prepare_staff' : '_shared') : '_prepare_' + event
   const add = (name, platform = '') => {
     const needs = parts.flatMap(part => [...part.matchAll(/^([a-zA-Z_][a-zA-Z0-9_-]*):$/gm)].map(m => m[1]))
     parts.push(read(name + '.job')
       .replaceAll('__app__', app)
       .replaceAll('__prepare__', prepare)
       .replaceAll('__release__', publish ? '${{ inputs.release || false }}' : 'false')
-      .replaceAll('__verify__', branch ? "needs.prepare.outputs.plan != ''" :
+      .replaceAll('__integration_needs__', pr ? 'prepare, rust' : 'prepare')
+      .replaceAll('__fixture_check__', pr ? ' && needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend' : '')
+      .replaceAll('__verify__', branch || app === 'common' ? "needs.prepare.outputs.plan != ''" :
         "needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps." + app + ".verify")
       .replaceAll('__store_build__', native && publish ? '${{ needs.reserve.outputs.store_build }}' : "''")
       .replaceAll('__platform__', platform)
@@ -94,11 +98,14 @@ function jobs(app, event) {
   }
 
   add(deploy ? 'prepare/deploy' : 'prepare/automatic')
+  if (pr && app !== 'staff') add('prepare/pr-fixture')
   if (app === 'staff') {
-    add(branch ? 'web/staff-push' : 'web/staff')
+    add(deploy ? 'web/staff' : 'web/staff-push')
+    if (pr) add('web/staff-browser')
   } else if (app === 'common') {
-    add(branch ? 'checks/verify' : 'checks/common')
-    add('evidence/common')
+    add(deploy ? 'checks/common' : 'checks/verify')
+    if (pr) add('checks/api')
+    add(pr ? 'evidence/common-pr' : 'evidence/common')
   } else {
     add('checks/verify')
     if (!branch) {
@@ -129,13 +136,13 @@ function emit(path, content) {
   outputs.set(path, content)
 }
 
-// Push shares the client and plan steps with PR and Deploy. In the single
-// push job the gate controls each step instead of a downstream job.
-function preparationSteps(content, branch) {
+// Automatic checks keep gate, client and plan in one checkout. Deploy
+// keeps its separate jobs and applies conditions at the job boundary.
+function preparationSteps(content, automatic) {
   return content.replace(/^      # include (client|plan) steps$/gm, (_, section) => {
-    const ctx = branch ? 'steps.gate.outputs.ctx' : 'inputs.ctx'
+    const ctx = automatic ? 'steps.gate.outputs.ctx' : 'inputs.ctx'
     let steps = read('prepare/' + section + '.steps').replaceAll('__ctx__', ctx)
-    if (branch) {
+    if (automatic) {
       const selected = '!fromJSON(' + ctx + ').docs'
       const guard = selected + (section === 'plan' ? " && inputs.app != 'staff'" : '')
       if (/^(?:- |  )if:/m.test(steps)) throw Error('Unexpected conditional in ' + section + ' steps')
@@ -145,8 +152,47 @@ function preparationSteps(content, branch) {
   })
 }
 
-// Keep the SDK action and the platform build workflows byte-identical.
-// The release planner hashes those files.
+function automaticPreparation(pr) {
+  const guard = pr ? [
+    'test "$GITHUB_EVENT_NAME" = pull_request',
+    'case "$GITHUB_BASE_REF" in main|staging) ;; *) exit 1 ;; esac',
+  ] : [
+    'test "$GITHUB_EVENT_NAME" = push',
+    'test "$GITHUB_REF_TYPE" = branch',
+    'case "$GITHUB_REF" in refs/heads/main|refs/heads/staging) exit 1 ;; esac',
+  ]
+  const template = read('prepare/automatic')
+    .replace('__name__', pr ? 'Pull request' : 'Branch')
+    .replace('__mode__', pr ? 'pr' : 'branch')
+    .replace('__target__', pr ? "${{ github.base_ref == 'main' && 'production' || 'staging' }}" : 'staging')
+    .replace('__base__', pr ? '${{ github.event.pull_request.base.sha }}' : '${{ github.event.before }}')
+    .replace('__guard__', guard.join('\n          '))
+  return preparationSteps(template, true) + '\n'
+}
+
+// Share the unsigned compiler commands without adding signing inputs or
+// environments to PRs. Keep the hashed Deploy workflows byte-identical.
+function nativeSteps(content, pr) {
+  const template = content.replace('      # include ios environment', () => read('native/ios.env'))
+  return template.replace(/^      # include (android|ios) validation steps$/gm, (_, platform) => {
+    const steps = read('native/' + platform + '.steps')
+    if (!pr) return steps
+    return steps.replace("        if: ${{ !inputs.release_mode }}\n", '')
+      .replace('${{ !inputs.release_mode }}', 'true')
+      .replace('${{ inputs.release_mode }}', 'false')
+  })
+}
+
+function nativePR(platform) {
+  const ios = platform === 'ios'
+  const template = read('native/pr')
+    .replaceAll('__platform__', platform)
+    .replaceAll('__label__', ios ? 'iOS' : 'Android')
+    .replace('__runner__', ios ? 'blacksmith-6vcpu-macos-15' : 'blacksmith-4vcpu-ubuntu-2404')
+    .replace('      # include ios environment\n', ios ? '      # include ios environment\n' : '')
+  return nativeSteps(template, true) + '\n'
+}
+
 for (const path of readdirSync(sources, {recursive:true})) {
   const match = /^(.+)\.(workflow|action)\.yml$/.exec(basename(path))
   if (!match) continue
@@ -155,9 +201,13 @@ for (const path of readdirSync(sources, {recursive:true})) {
     ? join('workflows', '_' + name + '.yml')
     : join('actions', ...name.split('.'), 'action.yml')
   const content = readFileSync(join(sources, path), 'utf8')
-  emit(output, preparationSteps(content, name === 'prepare_push'))
+  emit(output, nativeSteps(preparationSteps(content, false), false))
 }
 
+emit(join('workflows', '_prepare_push.yml'), automaticPreparation(false))
+emit(join('workflows', '_prepare_pr.yml'), automaticPreparation(true))
+for (const platform of ['ios', 'android'])
+  emit(join('workflows', '_pr_' + platform + '.yml'), nativePR(platform))
 emit(join('workflows', '_prepare_staff.yml'), preparation('Staff preparation'))
 emit(join('workflows', '_shared.yml'), preparation('Shared preparation', {plan:true, rust:true}))
 emit(join('workflows', 'cache-warm.yml'), read('triggers/cache-warm') + '\n')

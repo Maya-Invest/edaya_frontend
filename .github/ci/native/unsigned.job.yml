@@ -1,7 +1,7 @@
 __platform__:
   needs: [prepare]
   if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.__app__.build.__platform__
-  uses: ./.github/workflows/_build___platform__.yml
+  uses: ./.github/workflows/_pr___platform__.yml
   with:
     app: __app__
     plan: ${{ needs.prepare.outputs.plan }}

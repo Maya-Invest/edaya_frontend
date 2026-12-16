@@ -22,15 +22,16 @@ The generator follows each local workflow call, including nested calls, to gener
 
 | Editable file | Output |
 | --- | --- |
-| [web/staff-push.job.yml](web/staff-push.job.yml) | Two required validation groups on Staff pushes |
-| [web/staff.job.yml](web/staff.job.yml) | Full Staff validation with the browser check on PR and Deploy |
+| [web/staff-push.job.yml](web/staff-push.job.yml) | Two required validation groups for Staff Push and PR |
+| [web/staff.job.yml](web/staff.job.yml) | Full Staff validation on Deploy |
+| [web/staff-browser.job.yml](web/staff-browser.job.yml) | Independent browser check for Staff PRs |
 | [checks/integration.workflow.yml](checks/integration.workflow.yml) | [Reusable workflow](../workflows/_integration.yml) |
 | [web/checks.staff.action.yml](web/checks.staff.action.yml) | [Composite action](../actions/checks/staff/action.yml) |
 | [triggers/cache-warm.yml](triggers/cache-warm.yml) | [Default-branch cache maintenance](../workflows/cache-warm.yml) |
 
-The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. The [Push preparation job](prepare/prepare_push.workflow.yml) runs the gate, prepares the client and computes the plan in one checkout. Staff skips the plan. PR and Deploy retain separate jobs and can prepare a Rust fixture for scopes other than Staff.
+The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. The [Push and PR preparation template](prepare/automatic.yml) runs the gate, prepares the client and computes the plan in one checkout. Staff skips the plan. PRs prepare the Rust fixture alongside other checks when required. Only integration jobs consume it. Deploy keeps separate preparation jobs.
 
-In preparation workflows, the generator expands the `# include client steps` and `# include plan steps` markers from [client.steps.yml](prepare/client.steps.yml) and [plan.steps.yml](prepare/plan.steps.yml). Keep those step lists unconditional. Push adds the gate conditions to each step. PR and Deploy apply them at the job level. The generator copies other `*.workflow.yml` and `*.action.yml` files byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
+In preparation workflows, the generator expands the `# include client steps` and `# include plan steps` markers from [client.steps.yml](prepare/client.steps.yml) and [plan.steps.yml](prepare/plan.steps.yml). Keep those step lists unconditional. Push and PR add gate conditions to each step. Deploy applies them at the job level. Native validation steps come from [Android](native/android.steps.yml) and [iOS](native/ios.steps.yml). The [native PR template](native/pr.yml) uses those steps without distribution credentials or cache writes. The Deploy workflows retain their signing and publication controls. The generator copies other `*.workflow.yml` and `*.action.yml` files byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
 
 For a new job, put the job ID at column zero so the generator can include it in `__needs__` for qualification and reporting. For a new app prerequisite, map its ID to the plan flag in `prerequisites()` in [entries.mjs](entries.mjs). The generator fills `__prerequisites__` with the expected result of each dependency. Use `__app__`, `__platform__` and `__PLATFORM__` for names. The generator fills `__release__` and `__store_build__` where applicable. Push and PR entries stay read-only. Update the [report tests](../scripts/workflows.test.mjs) and [workflow tests](../../tooling/repo/test/pipeline_test.dart) when the expected jobs change.
 

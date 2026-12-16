@@ -2,7 +2,7 @@ name: Validate Staff
 description: Analyze and test Staff, optionally checking a release build with intercepted network requests.
 inputs:
   group:
-    description: Staff test file group for push checks.
+    description: Staff test file group for push and PR checks.
     default: all
   web:
     description: Run the compiled browser test.
@@ -10,8 +10,8 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Validate Staff push group
-      if: inputs.group != 'all'
+    - name: Validate Staff file group
+      if: inputs.group != 'all' && inputs.group != 'browser'
       shell: bash
       env:
         GROUP: ${{ inputs.group }}

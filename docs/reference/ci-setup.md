@@ -12,13 +12,13 @@ Each app and Common have separate Push, PR and Deploy workflows. GitHub applies 
 
 Each run pins its Rust commit and restores its own generated client and lockfile. Push and PR entries have read-only permissions. Only the Deploy entries for Admin, Guardian and Teacher include publication jobs. Each publishing app repeats the shared checks within its own release so the evidence matches its source, backend and attempt.
 
-### Push scheduling
+### Push and PR scheduling
 
-All five [Push preparation jobs](../../.github/ci/prepare/prepare_push.workflow.yml) use one checkout per workflow. Each runs the gate first and freezes the client only for selected work. Common, Admin, Guardian and Teacher compute the execution plan from those same inputs before any analysis starts. Downstream jobs restore and verify the frozen artifact in their own checkouts.
+All five [Push and PR preparation jobs](../../.github/ci/prepare/automatic.yml) use one checkout per workflow. Each runs the gate first and freezes the client only for selected work. Common, Admin, Guardian and Teacher compute the execution plan from those same inputs before any analysis starts. Downstream jobs restore and verify the frozen artifact in their own checkouts.
 
-The [push scheduler](../../tooling/repo/bin/push_checks.dart) keeps the existing test exclusions and evidence checks.
+The [Push and PR scheduler](../../tooling/repo/bin/push_checks.dart) keeps the existing test exclusions and evidence checks.
 
-- Staff runs two required jobs. The first runs Levit, Dart analysis and the first third of sorted test files. The second runs the rest. Check the two finish times after large suite changes to keep the split balanced.
+- Staff runs two required jobs. The first runs Levit, Dart analysis and the first third of sorted test files. The second runs the rest. On PRs a third runner builds the release web app and tests its login offline in parallel. Check the two finish times after large suite changes to keep the split balanced.
 - Common runs shared package tests alongside tooling tests followed by the remaining packages one at a time. Both processes must succeed before Ruby, Node and evidence recording.
 - Admin, Guardian and Teacher run Levit before Dart analysis. Unit tests run on a separate runner. Guardian and Teacher retain the additional production login check.
 
@@ -197,9 +197,9 @@ Release workflows proceed automatically after successful qualification. Deployme
 
 App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 
-Linux jobs use Blacksmith `blacksmith-2vcpu-ubuntu-2404`. Apple Silicon jobs use Blacksmith `blacksmith-6vcpu-macos-15`. Enable both pools for this repository in the Blacksmith GitHub App. The cache warmer targets both pools. Linux jobs use the pinned Blacksmith checkout for the mobile repository except for the final Push reports. Those jobs fetch only `.github/scripts/report.mjs` at the triggering SHA with the pinned GitHub checkout. Separate backend checkouts also use the GitHub action.
+Linux jobs use Blacksmith `blacksmith-2vcpu-ubuntu-2404` except for Android PR builds, which use [four vCPUs](https://docs.blacksmith.sh/blacksmith-runners/overview.md) on `blacksmith-4vcpu-ubuntu-2404`. Apple Silicon jobs use Blacksmith `blacksmith-6vcpu-macos-15`. Enable both pools for this repository in the Blacksmith GitHub App. The cache warmer targets both pools. Linux jobs use the pinned Blacksmith checkout for the mobile repository except for the final Push and PR reports. Those jobs fetch only `.github/scripts/report.mjs` at the triggering SHA with the pinned GitHub checkout. Separate backend checkouts also use the GitHub action.
 
-Unsigned Teacher PR builds use `macos-15-intel` so they can run alongside Guardian on a separate [GitHub-hosted runner pool](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Both use Xcode 26.1.1 and produce the same required iOS evidence. Guardian, manual validation and signed builds use `blacksmith-6vcpu-macos-15` on Apple Silicon.
+Both iOS PR builds use `blacksmith-6vcpu-macos-15` with Xcode 26.1.1. The generated PR workflows run the same unsigned compilation commands as Deploy validation and cannot accept distribution credentials. The release planner hashes the separate Deploy build workflows.
 
 If GitHub reports an `abandoned` build, check the job annotations for runner availability. When a hosted runner could not pick up the job, choose **Re-run all jobs** once capacity is available. Prepared inputs and stage artifacts are scoped to the run attempt, so a partial retry cannot reuse the previous attempt’s evidence.
 
@@ -222,7 +222,7 @@ CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the App
 
 The Rust repository’s `branch_check.yml` and `deploy.yml` package a separate Linux x64 fixture on pushes. The artifact name is `mobile-fixture-v1-linux-x64-<backend SHA>-<attempt>` and retention is seven days. The [mobile fetcher](../../.github/scripts/fixture.mjs) requires a successful push from that repository and revision, checks the artifact digest and validates the archive layout and embedded revision. Bump the fixture version in both repositories if the format or runtime contract changes.
 
-To reuse backend artifacts, the existing `BACKEND_CHECKOUT_TOKEN` also needs **Actions read** on `Maya-Invest/edaya_backend_rust`. With only **Contents read**, or if an artifact is pending, expired or invalid, [fixture preparation](../../.github/ci/prepare/prepare_rust.workflow.yml) queues fallback jobs by ref and backend commit. They check the exact compiled cache after entering the queue. The first miss builds locally. Subsequent jobs reuse that package when available. Manual dispatch can read this cache but does not save a compiled fixture. Each run uploads a fresh attempt-scoped copy and executes its own integration tests. Test evidence, release files and signing material stay out of these caches.
+To reuse backend artifacts, the existing `BACKEND_CHECKOUT_TOKEN` also needs **Actions read** on `Maya-Invest/edaya_backend_rust`. PRs check the exact compiled cache after an unavailable backend artifact and verify its contents and revision before reuse. This lookup runs in parallel with unit tests, analysis and builds. Integration requires a matching fixture revision. On a miss, [fixture preparation](../../.github/ci/prepare/prepare_rust.workflow.yml) queues fallback jobs by ref and backend commit. They check the exact compiled cache after entering the queue. The first miss builds locally. Subsequent jobs reuse that package when available. Manual dispatch can read this cache but does not save a compiled fixture. Each run uploads a fresh attempt-scoped copy and executes its own integration tests. Test evidence, release files and signing material stay out of these caches.
 
 ## Measuring CI
 

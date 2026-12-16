@@ -13,14 +13,11 @@ on:
       - '.github/workflows/admin-*.yml'
       - '.github/workflows/_build_web.yml'
       - '.github/workflows/_check.yml'
-      - '.github/workflows/_fingerprint.yml'
-      - '.github/workflows/_gate.yml'
       - '.github/workflows/_integration.yml'
-      - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_prepare_pr.yml'
       - '.github/workflows/_prepare_rust.yml'
       - '.github/workflows/_qualify_app.yml'
       - '.github/workflows/_report.yml'
-      - '.github/workflows/_shared.yml'
       - '.github/workflows/_test_web_release.yml'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
@@ -51,9 +48,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
 jobs:
   prepare:
-    uses: ./.github/workflows/_shared.yml
+    uses: ./.github/workflows/_prepare_pr.yml
     with:
       app: admin
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  rust:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).rust
+    uses: ./.github/workflows/_prepare_rust.yml
+    with:
+      ctx: ${{ needs.prepare.outputs.ctx }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   quality:
@@ -73,8 +78,8 @@ jobs:
       app: admin
       plan: ${{ needs.prepare.outputs.plan }}
   integration:
-    needs: [prepare]
-    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.integration
+    needs: [prepare, rust]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.integration && needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend
     uses: ./.github/workflows/_integration.yml
     with:
       app: admin
@@ -93,10 +98,11 @@ jobs:
     with:
       plan: ${{ needs.prepare.outputs.plan }}
   qualification:
-    needs: [prepare, quality, unit, integration, web, browser]
+    needs: [prepare, rust, quality, unit, integration, web, browser]
     if: >-
       !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
       fromJSON(needs.prepare.outputs.plan).apps.admin.check &&
+      needs.rust.result == (fromJSON(needs.prepare.outputs.plan).rust && 'success' || 'skipped') &&
       needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.verify && 'success' || 'skipped') &&
       needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.verify && 'success' || 'skipped') &&
       needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.integration && 'success' || 'skipped') &&
@@ -108,7 +114,7 @@ jobs:
       plan: ${{ needs.prepare.outputs.plan }}
       store_build: ''
   report:
-    needs: [prepare, quality, unit, integration, web, browser, qualification]
+    needs: [prepare, rust, quality, unit, integration, web, browser, qualification]
     if: always()
     uses: ./.github/workflows/_report.yml
     with:

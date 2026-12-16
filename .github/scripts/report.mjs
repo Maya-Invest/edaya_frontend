@@ -6,9 +6,11 @@ import { pathToFileURL } from 'node:url'
 export function validate(results, app, event, ref) {
   const protectedRef = ['refs/heads/main', 'refs/heads/staging'].includes(ref)
   const branch = event === 'push' && !protectedRef
+  const pr = event === 'pull_request'
   const deploy = event === 'workflow_dispatch' || (event === 'push' && protectedRef)
   const platforms = app === 'admin' ? ['web'] : ['android', 'ios']
   const expected = new Set(['prepare', 'quality', 'unit', 'qualification'])
+  if (pr) expected.add('rust')
   if (!branch) {
     expected.add('integration')
     for (const platform of platforms) expected.add(platform)
@@ -35,7 +37,8 @@ export function validate(results, app, event, ref) {
       throw Error('Unexpected result for ' + name + '. Expected ' + expected + ', got ' + actual)
   }
   requireJob('prepare')
-  const {ctx, plan: encoded, rust, release} = results.prepare.outputs
+  const {ctx, plan: encoded, release} = results.prepare.outputs
+  const rust = pr ? results.rust.outputs?.revision : results.prepare.outputs.rust
   const context = JSON.parse(ctx)
   const {mode, selected, tasks} = context
   const publishingRef = deploy && protectedRef && (event === 'push' || release === 'true')
@@ -72,6 +75,7 @@ export function validate(results, app, event, ref) {
   const verify = publishing || mode === 'branch' || tasks[app].includes('verify')
   const integration = publishing || (mode !== 'branch' && tasks[app].includes('integration'))
   const check = verify || integration || building
+  if (pr) requireJob('rust', integration)
   const reserve = publishing && app !== 'admin'
   if (row.check !== check || row.verify !== verify || row.integration !== integration ||
       plan.common !== publishing || plan.api !== publishing || plan.reserve !== reserve ||

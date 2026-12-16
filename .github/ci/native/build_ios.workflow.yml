@@ -30,56 +30,9 @@ jobs:
       CI_SOURCE_SHA: ${{ inputs.source_sha }}
       CI_BACKEND_SHA: ${{ inputs.backend_sha }}
       RELEASE_MODE: ${{ inputs.release_mode }}
-      DEVELOPER_DIR: /Applications/Xcode_26.1.1.app/Contents/Developer
-      FASTLANE_SKIP_UPDATE_CHECK: '1'
-      FASTLANE_OPT_OUT_USAGE: '1'
+      # include ios environment
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ inputs.source_sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        id: setup
-        with:
-          native-app: ${{ inputs.app }}
-          seed-flutter: ${{ inputs.release_mode }}
-      - name: Identify Xcode build
-        id: xcode
-        run: |
-          build=$(xcodebuild -version | awk '/^Build version/ {print $3}')
-          test -n "$build"
-          echo "build=$build" >> "$GITHUB_OUTPUT"
-      # Share bare repositories at a stable path. Each app resolves its own pins.
-      - name: Restore shared Swift repositories
-        id: repositories
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: .cache/swiftpm/repositories
-          key: swift-repos-v1-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('apps/guardian/ios/**/Package.resolved', 'apps/teacher/ios/**/Package.resolved') }}
-          restore-keys: swift-repos-v1-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-
-      - name: Stage repositories for Xcode
-        if: steps.repositories.outputs.cache-matched-key != ''
-        run: |
-          dest="apps/$MOBILE_APP/build/ios/SourcePackages/repositories"
-          mkdir -p "$dest"
-          rsync -a .cache/swiftpm/repositories/ "$dest/"
-      - name: Restore pinned Swift artifacts
-        id: swift
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: apps/${{ inputs.app }}/build/ios/SourcePackages/artifacts
-          key: swiftpm-${{ inputs.app }}-${{ steps.setup.outputs.sdk-key }}-${{ steps.xcode.outputs.build }}-${{ hashFiles(format('apps/{0}/ios/**/Package.resolved', inputs.app), 'pubspec.lock') }}
-      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199
-        with:
-          ruby-version: '3.3'
-          bundler-cache: true
-          working-directory: tooling/apple
-      - name: Compile iOS app without distribution signing
-        if: ${{ !inputs.release_mode }}
-        env:
-          BUNDLE_GEMFILE: ${{ github.workspace }}/tooling/apple/Gemfile
-        run: bundle exec dart run edaya_repo:repo ci native ios "$TARGET"
+      # include ios validation steps
       - name: Export and verify distribution IPA
         if: inputs.release_mode
         env:

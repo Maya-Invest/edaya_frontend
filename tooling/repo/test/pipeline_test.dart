@@ -70,20 +70,27 @@ void main() {
     );
   });
 
-  test('push reports only fetch the pinned validation script', () {
+  test('push and PR reports only fetch the pinned validation script', () {
     final job = workflow('_report')['jobs']['report'];
     final steps = job['steps'] as YamlList;
     expect(job['if'], 'always()');
-    expect(job['env']['BRANCH_PUSH'], contains("github.event_name == 'push'"));
     expect(
-      job['env']['BRANCH_PUSH'],
+      job['env']['SPARSE_REPORT'],
+      contains("github.event_name == 'pull_request'"),
+    );
+    expect(
+      job['env']['SPARSE_REPORT'],
+      contains("github.event_name == 'push'"),
+    );
+    expect(
+      job['env']['SPARSE_REPORT'],
       contains("github.ref != 'refs/heads/main'"),
     );
     expect(
-      job['env']['BRANCH_PUSH'],
+      job['env']['SPARSE_REPORT'],
       contains("github.ref != 'refs/heads/staging'"),
     );
-    expect(steps.first['if'], "env.BRANCH_PUSH == 'true'");
+    expect(steps.first['if'], "env.SPARSE_REPORT == 'true'");
     expect(steps.first['with']['ref'], r'${{ github.sha }}');
     expect(steps.first['with']['persist-credentials'], false);
     expect(
@@ -91,7 +98,7 @@ void main() {
       '/.github/scripts/report.mjs',
     );
     expect(steps.first['with']['sparse-checkout-cone-mode'], false);
-    expect(steps[1]['if'], "env.BRANCH_PUSH != 'true'");
+    expect(steps[1]['if'], "env.SPARSE_REPORT != 'true'");
     expect(steps[1]['uses'], startsWith('useblacksmith/checkout@'));
     expect(steps.last['run'], 'node .github/scripts/report.mjs');
     expect(steps.last['if'], isNull);
@@ -180,18 +187,24 @@ void main() {
         'packages/edaya_auth/test/login.dart': ['common'],
         'tooling/apple/release.rb': ['guardian', 'teacher', 'common'],
         '.github/workflows/_prepare_staff.yml': [
-          if (trigger != 'push') 'staff',
+          if (trigger == 'deploy') 'staff',
         ],
+        '.github/workflows/_prepare_pr.yml': [if (trigger == 'pr') ...entries],
         '.github/workflows/_prepare_push.yml': [
           if (trigger == 'push') ...entries,
         ],
-        '.github/workflows/_prepare.yml': [if (trigger != 'push') ...entries],
-        '.github/workflows/_gate.yml': [if (trigger != 'push') ...entries],
+        '.github/workflows/_prepare.yml': [if (trigger == 'deploy') ...entries],
+        '.github/workflows/_gate.yml': [if (trigger == 'deploy') ...entries],
         '.github/workflows/_staff.yml': ['staff'],
         '.github/workflows/_build_web.yml': [if (trigger != 'push') 'admin'],
-        '.github/workflows/_build_ios.yml': [
-          if (trigger != 'push') ...['guardian', 'teacher'],
-        ],
+        for (final platform in ['ios', 'android']) ...{
+          '.github/workflows/_build_$platform.yml': [
+            if (trigger == 'deploy') ...['guardian', 'teacher'],
+          ],
+          '.github/workflows/_pr_$platform.yml': [
+            if (trigger == 'pr') ...['guardian', 'teacher'],
+          ],
+        },
         '.github/workflows/_integration.yml': [
           if (trigger != 'push') ...[...destinations.keys, 'common'],
         ],
@@ -484,11 +497,50 @@ void main() {
     );
   });
 
-  test('only unsigned Teacher PRs use the Intel macOS pool', () {
-    final ios = workflow('_build_ios')['jobs']['ios'];
+  test('unsigned PR builds use Blacksmith without signing or cache writes', () {
+    for (final platform in ['ios', 'android']) {
+      final flow = workflow('_pr_$platform');
+      final job = flow['jobs'][platform];
+      expect(flow['on']['workflow_call']['secrets'], isNull);
+      expect(job['environment'], isNull);
+      expect(job['env']['RELEASE_MODE'], 'false');
+      expect(
+        job['runs-on'],
+        platform == 'ios'
+            ? 'blacksmith-6vcpu-macos-15'
+            : 'blacksmith-4vcpu-ubuntu-2404',
+      );
+      final steps = job['steps'] as YamlList;
+      expect(steps.last['with']['stage'], platform + r'_${{ inputs.app }}');
+      expect(
+        steps.any(
+          (step) => step['run']?.contains('ci native $platform') == true,
+        ),
+        isTrue,
+      );
+      expect(
+        steps.any(
+          (step) => step['uses']?.startsWith('actions/cache/save@') == true,
+        ),
+        isFalse,
+      );
+      if (platform == 'android') {
+        expect(
+          steps.singleWhere(
+            (step) =>
+                step['uses']?.startsWith('gradle/actions/setup-gradle@') ==
+                true,
+          )['with']['cache-read-only'],
+          true,
+        );
+      }
+    }
+    final ios = workflow('_pr_ios')['jobs']['ios'];
     expect(
-      ios['runs-on'],
-      r"${{ github.event_name == 'pull_request' && !inputs.release_mode && inputs.app == 'teacher' && 'macos-15-intel' || 'blacksmith-6vcpu-macos-15' }}",
+      (ios['steps'] as YamlList).singleWhere(
+        (s) => s['id'] == 'setup',
+      )['with']['seed-flutter'],
+      false,
     );
     expect(
       ios['env']['DEVELOPER_DIR'],
@@ -552,6 +604,15 @@ void main() {
       final cache = steps.singleWhere((step) => step['id'] == 'compiled');
       expect(cache['with']['key'], contains('env.CI_BACKEND_SHA'));
       expect(cache['with']['restore-keys'], isNull);
+      final hot = jobs['backend']['steps'] as YamlList;
+      final lookup = hot.singleWhere((step) => step['id'] == 'lookup');
+      expect(lookup['if'], contains("github.event_name == 'pull_request'"));
+      expect(lookup['with'], cache['with']);
+      expect(
+        hot.singleWhere((step) => step['id'] == 'warm')['run'],
+        'node .github/scripts/fixture.mjs cached',
+      );
+      expect(hot.last['if'], contains("steps.warm.outputs.revision != ''"));
       final build = steps.singleWhere(
         (step) => step['uses'] == './.github/actions/build-fixture',
       );
@@ -605,6 +666,28 @@ void main() {
       'rust',
     ]);
     expect(workflow('_prepare_push')['jobs'].keys, ['prepare']);
+    final pr = workflow('_prepare_pr');
+    expect(pr['jobs'].keys, ['prepare']);
+    final job = pr['jobs']['prepare'];
+    expect(
+      job['env']['TARGET'],
+      contains("github.base_ref == 'main' && 'production'"),
+    );
+    final steps = job['steps'] as YamlList;
+    expect(steps.first['with']['ref'], r'${{ github.sha }}');
+    expect(steps[2]['env']['MODE'], 'pr');
+    expect(
+      steps[2]['env']['BASE_SHA'],
+      r'${{ github.event.pull_request.base.sha }}',
+    );
+    expect(steps[2]['run'], contains('pull_request'));
+    for (final step in steps.skip(3)) {
+      expect(step['if'], contains('!fromJSON(steps.gate.outputs.ctx).docs'));
+    }
+    expect(
+      steps.singleWhere((step) => step['id'] == 'plan')['if'],
+      contains("inputs.app != 'staff'"),
+    );
     expect(workflow('_prepare_staff')['jobs'].keys, ['gate', 'prepare']);
     final release = workflow(
       '_shared',
@@ -621,6 +704,7 @@ void main() {
     for (final event in events.entries) {
       final name = '$scope-${event.key}';
       final branch = event.key == 'push';
+      final pr = event.key == 'pr';
       final deploy = event.key == 'deploy';
       final releaseCapable = destinations.containsKey(scope) && deploy;
       test('$name schedules only the intended jobs and permissions', () {
@@ -643,11 +727,11 @@ void main() {
         );
         expect(
           calls.contains('.github/workflows/_fingerprint.yml'),
-          !branch && scope != 'staff',
+          deploy && scope != 'staff',
         );
         expect(
           calls.contains('.github/workflows/_common.yml'),
-          (scope == 'common' && !branch) || releaseCapable,
+          (scope == 'common' && deploy) || releaseCapable,
         );
         final label = {
           'push': 'Push',
@@ -665,8 +749,8 @@ void main() {
           expect(job['uses'], startsWith('./.github/workflows/_'));
         }
         expect(jobs['prepare']['with']['app'], scope);
-        final preparation = branch
-            ? '_prepare_push'
+        final preparation = !deploy
+            ? '_prepare_${event.key}'
             : scope == 'staff'
             ? '_prepare_staff'
             : '_shared';
@@ -701,8 +785,31 @@ void main() {
           }
           expect(entry['permissions'].values, everyElement('read'));
         }
+        if (pr && scope != 'staff') {
+          expect(jobs['rust']['needs'], ['prepare']);
+          expect(jobs['rust']['if'], contains('.rust'));
+          final dependent = jobs[scope == 'common' ? 'api' : 'integration'];
+          expect(dependent['needs'], ['prepare', 'rust']);
+          expect(
+            dependent['if'],
+            contains(
+              'needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend',
+            ),
+          );
+          for (final job in ['quality', 'unit', 'android', 'ios', 'web']) {
+            if (jobs.containsKey(job)) expect(jobs[job]['needs'], ['prepare']);
+          }
+        }
         if (scope == 'common') {
-          final checks = branch ? ['quality', 'unit'] : ['checks'];
+          final checks = deploy
+              ? ['checks']
+              : [if (pr) 'rust', 'quality', 'unit', if (pr) 'api'];
+          if (pr) {
+            final guard = jobs['qualification']['with']['checks_passed'];
+            for (final job in checks) {
+              expect(guard, contains('needs.$job.result =='));
+            }
+          }
           expect(
             jobs.keys,
             unorderedEquals(['prepare', ...checks, 'qualification']),
@@ -711,11 +818,19 @@ void main() {
           return;
         }
         if (scope == 'staff') {
-          expect(jobs.keys, unorderedEquals(['prepare', 'validate']));
+          expect(
+            jobs.keys,
+            unorderedEquals(['prepare', 'validate', if (pr) 'browser']),
+          );
           expect(jobs['validate']['needs'], ['prepare']);
           expect(jobs['validate']['uses'], './.github/workflows/_staff.yml');
-          expect(jobs['validate']['with']['web'], !branch);
-          if (branch) {
+          expect(jobs['validate']['with']['web'], deploy);
+          if (pr) {
+            expect(jobs['browser']['needs'], ['prepare']);
+            expect(jobs['browser']['with']['group'], 'browser');
+            expect(jobs['browser']['with']['web'], true);
+          }
+          if (!deploy) {
             expect(jobs['validate']['strategy']['fail-fast'], false);
             expect(jobs['validate']['strategy']['matrix']['group'], [
               'first',
@@ -745,6 +860,7 @@ void main() {
           'quality': '$row.verify',
           'unit': '$row.verify',
           'integration': '$row.integration',
+          'rust': 'rust',
           'android': '$row.build.android',
           'ios': '$row.build.ios',
           'web': '$row.build.web',
@@ -805,7 +921,8 @@ void main() {
           );
           if (!supported) continue;
           final build = jobs[platform];
-          expect(build['uses'], './.github/workflows/_build_$platform.yml');
+          final target = pr && platform != 'web' ? 'pr' : 'build';
+          expect(build['uses'], './.github/workflows/_${target}_$platform.yml');
           expect(build['if'], contains('.build.$platform'));
           if (platform != 'web') expect(build['with']['app'], scope);
           if (!releaseCapable) {

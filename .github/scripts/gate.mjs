@@ -64,11 +64,11 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       runtime('admin')
       runtime('staff')
     } else if (path.startsWith('tooling/apple/') || path.startsWith('.github/actions/upload-ios/') ||
-        ['_build_ios', '_upload_testflight', '_submit_app_review'].includes(workflow)) {
+        ['_build_ios', '_pr_ios', '_upload_testflight', '_submit_app_review'].includes(workflow)) {
       common = true
       for (const name of nativeApps) add(name, 'ios')
     } else if (path.startsWith('android-signing/') || /^tooling\/repo\/lib\/src\/(android|play)\.dart$/.test(path) ||
-        ['_build_android', '_publish_play'].includes(workflow)) {
+        ['_build_android', '_pr_android', '_publish_play'].includes(workflow)) {
       common = true
       for (const name of nativeApps) add(name, 'android')
     } else if (['_build_web', '_test_web_release', '_deploy_cloudflare'].includes(workflow)) {

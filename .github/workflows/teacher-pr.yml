@@ -11,17 +11,14 @@ on:
       - 'pubspec.lock'
       - 'analysis_options.yaml'
       - '.github/workflows/teacher-*.yml'
-      - '.github/workflows/_build_android.yml'
-      - '.github/workflows/_build_ios.yml'
       - '.github/workflows/_check.yml'
-      - '.github/workflows/_fingerprint.yml'
-      - '.github/workflows/_gate.yml'
       - '.github/workflows/_integration.yml'
-      - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_pr_android.yml'
+      - '.github/workflows/_pr_ios.yml'
+      - '.github/workflows/_prepare_pr.yml'
       - '.github/workflows/_prepare_rust.yml'
       - '.github/workflows/_qualify_app.yml'
       - '.github/workflows/_report.yml'
-      - '.github/workflows/_shared.yml'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
@@ -48,9 +45,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
 jobs:
   prepare:
-    uses: ./.github/workflows/_shared.yml
+    uses: ./.github/workflows/_prepare_pr.yml
     with:
       app: teacher
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  rust:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).rust
+    uses: ./.github/workflows/_prepare_rust.yml
+    with:
+      ctx: ${{ needs.prepare.outputs.ctx }}
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   quality:
@@ -70,8 +75,8 @@ jobs:
       app: teacher
       plan: ${{ needs.prepare.outputs.plan }}
   integration:
-    needs: [prepare]
-    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.integration
+    needs: [prepare, rust]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.integration && needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend
     uses: ./.github/workflows/_integration.yml
     with:
       app: teacher
@@ -81,7 +86,7 @@ jobs:
   android:
     needs: [prepare]
     if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.build.android
-    uses: ./.github/workflows/_build_android.yml
+    uses: ./.github/workflows/_pr_android.yml
     with:
       app: teacher
       plan: ${{ needs.prepare.outputs.plan }}
@@ -91,7 +96,7 @@ jobs:
   ios:
     needs: [prepare]
     if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios
-    uses: ./.github/workflows/_build_ios.yml
+    uses: ./.github/workflows/_pr_ios.yml
     with:
       app: teacher
       plan: ${{ needs.prepare.outputs.plan }}
@@ -99,10 +104,11 @@ jobs:
       source_sha: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
       backend_sha: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
   qualification:
-    needs: [prepare, quality, unit, integration, android, ios]
+    needs: [prepare, rust, quality, unit, integration, android, ios]
     if: >-
       !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
       fromJSON(needs.prepare.outputs.plan).apps.teacher.check &&
+      needs.rust.result == (fromJSON(needs.prepare.outputs.plan).rust && 'success' || 'skipped') &&
       needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
       needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
       needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.integration && 'success' || 'skipped') &&
@@ -114,7 +120,7 @@ jobs:
       plan: ${{ needs.prepare.outputs.plan }}
       store_build: ''
   report:
-    needs: [prepare, quality, unit, integration, android, ios, qualification]
+    needs: [prepare, rust, quality, unit, integration, android, ios, qualification]
     if: always()
     uses: ./.github/workflows/_report.yml
     with:

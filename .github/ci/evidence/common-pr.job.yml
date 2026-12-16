@@ -1,0 +1,8 @@
+qualification:
+  needs: [__needs__]
+  if: "!cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != ''"
+  uses: ./.github/workflows/_qualify_check.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}
+    checks_passed: >-
+      ${{ __prerequisites__ }}

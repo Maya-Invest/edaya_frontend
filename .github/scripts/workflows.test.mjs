@@ -123,6 +123,9 @@ test('selection unions paths and accounts for the trigger and destination', () =
   }
   assert.deepEqual(impact(['.github/workflows/_build_android.yml']).tasks,
     {guardian:['android'], teacher:['android']})
+  for (const platform of ['android','ios'])
+    assert.deepEqual(impact(['.github/workflows/_pr_' + platform + '.yml']).tasks,
+      {guardian:[platform], teacher:[platform]})
   assert.deepEqual(impact(['tooling/flutter_integration/route_inventory.dart']).tasks,
     {admin:['verify'], guardian:['verify'], teacher:['verify']})
   assert.equal(impact(['packages/edaya_shared/test/widget_test.dart']).docs, false)
@@ -392,7 +395,9 @@ test('a Teacher iOS PR needs no Android, web, store or other application work', 
   validate(results,'teacher', 'workflow_dispatch')
   assert.throws(() => validate(results,'teacher','pull_request'), /Unexpected job/)
   for (const job of ['reserve','publish_ios','publish_android','release_checks']) delete results[job]
+  results.rust = skip
   validate(results,'teacher','pull_request')
+  assert.throws(() => validate({...results,rust:{result:'success'}},'teacher','pull_request'))
   assert.throws(() => validate({...results,ios:{result:'abandoned'},qualification:skip},
     'teacher','pull_request'), /ios was abandoned.*re-run all jobs/)
   assert.throws(() => validate(results,'teacher','push'))
@@ -401,4 +406,19 @@ test('a Teacher iOS PR needs no Android, web, store or other application work', 
   plan.apps.teacher.build.ios = false
   results.prepare.outputs.plan = JSON.stringify(plan)
   assert.throws(() => validate(results,'teacher','pull_request'),/Invalid build scope/)
+})
+test('PR integrations require the verified revision from the parallel fixture job', () => {
+  const app = 'teacher'
+  const context = {mode:'pr',backend:'rust',...impact(['apps/teacher/integration_test/a.dart'],{app})}
+  const teacher = {check:true, verify:false, integration:true, build:{ios:false,android:false}, hashes:{ios:'a',android:'b'}}
+  const plan = {context,common:false,api:false,rust:true,reserve:false,apps:{teacher}}
+  const skip = {result:'skipped'}
+  const results = {prepare:{result:'success',outputs:{ctx:JSON.stringify(context),plan:JSON.stringify(plan),release:'false'}},
+    quality:skip,unit:skip,android:skip,ios:skip,qualification:{result:'success'},integration:{result:'success'}}
+  const check = rust => validate({...results,rust},app,'pull_request')
+  check({result:'success',outputs:{revision:context.backend}})
+  for (const result of ['abandoned','skipped','cancelled','failure'])
+    assert.throws(() => check({result,outputs:{revision:context.backend}}))
+  assert.throws(() => check({result:'success',outputs:{revision:'stale'}}))
+  assert.throws(() => validate(results,app,'pull_request'),/Missing job rust/)
 })

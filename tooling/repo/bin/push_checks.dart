@@ -1,4 +1,4 @@
-// Branch-only scheduling. Release and PR checks still use workflow.dart.
+// Push and PR scheduling. Deploy checks still use workflow.dart.
 import 'dart:io';
 import 'package:edaya_repo/src/runtime.dart';
 import 'package:path/path.dart' as p;

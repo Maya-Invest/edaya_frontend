@@ -1,4 +1,4 @@
-name: Branch preparation
+name: __name__ preparation
 on:
   workflow_call:
     inputs:
@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 60
     env:
       CI_SOURCE_SHA: ${{ github.sha }}
-      TARGET: staging
+      TARGET: __target__
       RELEASE_MODE: 'false'
     outputs:
       ctx: ${{ steps.gate.outputs.ctx }}
@@ -36,15 +36,13 @@ jobs:
         run: node .github/ci/entries.mjs --check
       - id: gate
         env:
-          MODE: branch
+          MODE: __mode__
           APP: ${{ inputs.app }}
           SOURCE_REF: ${{ github.sha }}
-          BASE_SHA: ${{ github.event.before }}
+          BASE_SHA: __base__
           BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
         run: |
-          test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF_TYPE" = branch
-          case "$GITHUB_REF" in refs/heads/main|refs/heads/staging) exit 1 ;; esac
+          __guard__
           test "$(git rev-parse HEAD)" = "$CI_SOURCE_SHA"
           node .github/scripts/gate.mjs
       - name: Pin the selected backend and execution context
