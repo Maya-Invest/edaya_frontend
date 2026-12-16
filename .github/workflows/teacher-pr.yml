@@ -103,7 +103,11 @@ jobs:
     if: >-
       !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
       fromJSON(needs.prepare.outputs.plan).apps.teacher.check &&
-      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
+      needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
+      needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.integration && 'success' || 'skipped') &&
+      needs.android.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.android && 'success' || 'skipped') &&
+      needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios && 'success' || 'skipped')
     uses: ./.github/workflows/_qualify_app.yml
     with:
       app: teacher

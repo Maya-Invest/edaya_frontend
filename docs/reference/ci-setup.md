@@ -185,7 +185,9 @@ Store accounts, highest uploaded versions and production push delivery still nee
 
 Release workflows proceed automatically after successful qualification. Deployment retains its configured GitHub environment approvals and protections. No additional repository opt-in variable is required.
 
-The report checks for missing, failed, cancelled or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
+App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
+
+If GitHub reports an `abandoned` build, check the job annotations for runner availability. When a hosted runner could not pick up the job, choose **Re-run all jobs** once capacity is available. Prepared inputs and stage artifacts are scoped to the run attempt, so a partial retry cannot reuse the previous attempt’s evidence.
 
 CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the Apple release bundle are pinned.
 

@@ -54,6 +54,23 @@ function trigger(app, event, jobs) {
   return lines.join('\n')
 }
 
+// An unassigned hosted job can report "abandoned" in needs. Only a job
+// omitted by the plan may be skipped, and every planned job must succeed.
+function prerequisites(app, needs) {
+  const row = 'apps.' + app + '.'
+  const flags = {
+    quality: row + 'verify', unit: row + 'verify', integration: row + 'integration',
+    android: row + 'build.android', ios: row + 'build.ios',
+    web: row + 'build.web', browser: row + 'build.web',
+    release_checks: 'common', reserve: 'reserve',
+  }
+  return needs.filter(name => name !== 'prepare').map(name => {
+    if (!Object.hasOwn(flags, name)) throw Error('Missing qualification rule for ' + name)
+    const selected = 'fromJSON(needs.prepare.outputs.plan).' + flags[name]
+    return 'needs.' + name + ".result == (" + selected + " && 'success' || 'skipped')"
+  }).join(' &&\n    ')
+}
+
 function jobs(app, event) {
   const parts = []
   const branch = event === 'push'
@@ -73,6 +90,7 @@ function jobs(app, event) {
       .replaceAll('__store_build__', native && publish ? '${{ needs.reserve.outputs.store_build }}' : "''")
       .replaceAll('__platform__', platform)
       .replaceAll('__PLATFORM__', platform.toUpperCase())
+      .replaceAll('__prerequisites__', () => prerequisites(app, needs))
       .replaceAll('__needs__', needs.join(', ')))
   }
 

@@ -73,7 +73,8 @@ jobs:
     if: >-
       !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
       fromJSON(needs.prepare.outputs.plan).apps.admin.check &&
-      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.verify && 'success' || 'skipped') &&
+      needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.verify && 'success' || 'skipped')
     uses: ./.github/workflows/_qualify_app.yml
     with:
       app: admin

@@ -393,6 +393,8 @@ test('a Teacher iOS PR needs no Android, web, store or other application work', 
   assert.throws(() => validate(results,'teacher','pull_request'), /Unexpected job/)
   for (const job of ['reserve','publish_ios','publish_android','release_checks']) delete results[job]
   validate(results,'teacher','pull_request')
+  assert.throws(() => validate({...results,ios:{result:'abandoned'},qualification:skip},
+    'teacher','pull_request'), /ios was abandoned.*re-run all jobs/)
   assert.throws(() => validate(results,'teacher','push'))
   assert.throws(() => validate({...results,ios:skip},'teacher','pull_request'))
   assert.throws(() => validate({...results,android:{result:'success'}},'teacher','pull_request'))

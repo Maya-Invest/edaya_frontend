@@ -608,6 +608,32 @@ void main() {
         );
         expect(jobs['report']['with']['app'], scope);
         expect(jobs['report']['if'], 'always()');
+        final guard = jobs['qualification']['if'] as String;
+        final row = 'apps.$scope';
+        final flags = {
+          'quality': '$row.verify',
+          'unit': '$row.verify',
+          'integration': '$row.integration',
+          'android': '$row.build.android',
+          'ios': '$row.build.ios',
+          'web': '$row.build.web',
+          'browser': '$row.build.web',
+          'release_checks': 'common',
+          'reserve': 'reserve',
+        };
+        expect(guard, contains("needs.prepare.result == 'success'"));
+        for (final dependency in jobs['qualification']['needs']) {
+          if (dependency == 'prepare') continue;
+          expect(
+            guard,
+            contains(
+              'needs.$dependency.result == (fromJSON(needs.prepare.outputs.plan).${flags[dependency]!} '
+              "&& 'success' || 'skipped')",
+            ),
+            reason:
+                '$name must reject abandoned or unexpectedly skipped $dependency jobs',
+          );
+        }
         expect(
           jobs['qualification']['needs'],
           unorderedEquals(

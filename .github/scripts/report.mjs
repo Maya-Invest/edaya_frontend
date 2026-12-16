@@ -21,12 +21,18 @@ export function validate(results, app, event, ref) {
   }
   for (const name of Object.keys(results))
     if (!expected.has(name)) throw Error('Unexpected job ' + name)
-  for (const name of expected)
+  for (const name of expected) {
     if (!Object.hasOwn(results, name)) throw Error('Missing job ' + name)
+    // Show the original scheduling problem before any dependent skipped jobs.
+    if (results[name]?.result === 'abandoned')
+      throw Error(name + ' was abandoned by GitHub Actions. Check the runner annotations and re-run all jobs so the evidence belongs to one attempt.')
+  }
 
   function requireJob(name, wanted = true) {
-    if (results[name]?.result !== (wanted ? 'success' : 'skipped'))
-      throw Error('Unexpected result for ' + name)
+    const actual = results[name]?.result
+    const expected = wanted ? 'success' : 'skipped'
+    if (actual !== expected)
+      throw Error('Unexpected result for ' + name + '. Expected ' + expected + ', got ' + actual)
   }
   requireJob('prepare')
   const {ctx, plan: encoded, rust, release} = results.prepare.outputs

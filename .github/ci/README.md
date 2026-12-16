@@ -31,7 +31,7 @@ The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. It a
 
 The generator copies `*.workflow.yml` and `*.action.yml` byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
 
-For a new job, put the job ID at column zero so the generator can include it in `__needs__` for qualification and reporting. Use `__app__`, `__platform__` and `__PLATFORM__` for names. The generator fills `__release__` and `__store_build__` where applicable. Push and PR entries stay read-only. Update the [report tests](../scripts/workflows.test.mjs) and [workflow tests](../../tooling/repo/test/pipeline_test.dart) when the expected jobs change.
+For a new job, put the job ID at column zero so the generator can include it in `__needs__` for qualification and reporting. For a new app prerequisite, map its ID to the plan flag in `prerequisites()` in [entries.mjs](entries.mjs). The generator fills `__prerequisites__` with the expected result of each dependency. Use `__app__`, `__platform__` and `__PLATFORM__` for names. The generator fills `__release__` and `__store_build__` where applicable. Push and PR entries stay read-only. Update the [report tests](../scripts/workflows.test.mjs) and [workflow tests](../../tooling/repo/test/pipeline_test.dart) when the expected jobs change.
 
 ## Regenerate and verify
 
