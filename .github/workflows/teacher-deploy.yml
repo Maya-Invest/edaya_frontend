@@ -1,6 +1,48 @@
 # Generated from .github/ci. Run node .github/ci/entries.mjs to update.
 name: Teacher / Deploy
 on:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'apps/teacher/**'
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/teacher-*.yml'
+      - '.github/workflows/_build_android.yml'
+      - '.github/workflows/_build_ios.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_common.yml'
+      - '.github/workflows/_fingerprint.yml'
+      - '.github/workflows/_gate.yml'
+      - '.github/workflows/_integration.yml'
+      - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - '.github/workflows/_publish_play.yml'
+      - '.github/workflows/_qualify_app.yml'
+      - '.github/workflows/_report.yml'
+      - '.github/workflows/_reserve_store_build.yml'
+      - '.github/workflows/_shared.yml'
+      - '.github/workflows/_submit_app_review.yml'
+      - '.github/workflows/_upload_testflight.yml'
+      - '!packages/*/test/**'
+      - 'tooling/repo/**'
+      - '!tooling/repo/test/**'
+      - '!packages/edaya_web_design/**'
+      - 'tooling/integration_tests/**'
+      - '!tooling/integration_tests/test/**'
+      - 'tooling/flutter_integration/**'
+      - '.github/actions/**'
+      - '.github/scripts/**'
+      - '!.github/scripts/*.test.mjs'
+      - 'tooling/apple/**'
+      - '!tooling/apple/test/**'
+      - 'android-signing/**'
+      - '!.github/actions/checks/staff/**'
+      - '!**/*.md'
+      - '!**/docs/**'
   workflow_dispatch:
     inputs:
       target: {type: choice, options: [staging, production], default: staging, description: Validation target}
@@ -19,8 +61,8 @@ jobs:
     uses: ./.github/workflows/_shared.yml
     with:
       app: teacher
-      release: ${{ inputs.release }}
-      target: ${{ inputs.target }}
+      release: ${{ inputs.release || false }}
+      target: ${{ inputs.target || 'staging' }}
       source_ref: ${{ inputs.source_ref }}
       backend_ref: ${{ inputs.backend_ref }}
     secrets:

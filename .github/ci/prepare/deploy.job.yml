@@ -1,9 +1,9 @@
 prepare:
-  uses: ./.github/workflows/_shared.yml
+  uses: ./.github/workflows/__prepare__.yml
   with:
     app: __app__
     release: __release__
-    target: ${{ inputs.target }}
+    target: ${{ inputs.target || 'staging' }}
     source_ref: ${{ inputs.source_ref }}
     backend_ref: ${{ inputs.backend_ref }}
   secrets:

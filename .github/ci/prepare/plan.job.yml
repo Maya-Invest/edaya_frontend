@@ -1,0 +1,5 @@
+fingerprint:
+  needs: [gate, prepare]
+  uses: ./.github/workflows/_fingerprint.yml
+  with:
+    ctx: ${{ needs.gate.outputs.ctx }}

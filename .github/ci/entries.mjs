@@ -10,45 +10,93 @@ const triggers = {push: 'Push', pr: 'PR', deploy: 'Deploy'}
 const apps = ['common', 'staff', 'guardian', 'teacher', 'admin']
 const canPublish = app => ['guardian', 'teacher', 'admin'].includes(app)
 
-function trigger(app, event) {
-  const header = read('triggers/' + event)
-  if (event !== 'deploy')
-    return [header, ...paths(app).map(path => "    - '" + path + "'")].join('\n')
-  if (!canPublish(app)) return header
-  return header + '\n    release: {type: boolean, default: false, description: Release the current staging or main branch tip}'
+// These are separate call graphs. Branch checks have no fixture job and
+// Staff has neither a release plan nor a Rust integration suite.
+function preparation(name, {plan = false, rust = false} = {}) {
+  const header = read('prepare/header').replace('__name__', name)
+  return [
+    header,
+    ...(plan ? ['      plan:', '        value: ${{ jobs.fingerprint.outputs.plan }}'] : []),
+    ...(rust ? ['      rust:', '        value: ${{ jobs.rust.outputs.revision }}'] : []),
+    read('prepare/inputs'),
+    ...(plan ? [indent(read('prepare/plan.job'))] : []),
+    ...(rust ? [indent(read('prepare/fixture.job'))] : []),
+    '',
+  ].join('\n')
+}
+
+// Collect only the local workflow dependencies reachable from this entry.
+// Paths are generated from the same calls as jobs, including nested calls.
+function workflowPaths(jobs) {
+  const seen = new Set()
+  function visit(content) {
+    for (const [, name] of content.matchAll(/^ +uses: \.\/\.github\/workflows\/([\w-]+\.yml)$/gm)) {
+      if (seen.has(name)) continue
+      seen.add(name)
+      const child = outputs.get(join('workflows', name))
+      if (!child) throw Error('Missing reusable workflow: ' + name)
+      visit(child)
+    }
+  }
+  visit(indent(jobs))
+  return [...seen].sort().map(name => '.github/workflows/' + name)
+}
+
+function trigger(app, event, jobs) {
+  const automatic = read('triggers/' + (event === 'deploy' ? 'release-push' : event))
+  const filters = paths(app, workflowPaths(jobs)).map(path => "    - '" + path + "'")
+  const lines = [automatic, ...filters]
+  if (event === 'deploy') {
+    lines.push(read('triggers/deploy'))
+    if (canPublish(app))
+      lines.push('    release: {type: boolean, default: false, description: Release the current staging or main branch tip}')
+  }
+  return lines.join('\n')
 }
 
 function jobs(app, event) {
   const parts = []
-  const releaseCapable = canPublish(app) && event !== 'pr'
+  const branch = event === 'push'
+  const deploy = event === 'deploy'
+  const publish = canPublish(app) && deploy
   const native = app === 'guardian' || app === 'teacher'
+  const prepare = app === 'staff' ? '_prepare_staff' : branch ? '_prepare_push' : '_shared'
   const add = (name, platform = '') => {
-    // Fragments declare job IDs at column zero. Qualification and the final
-    // report depend on every preceding job, including jobs skipped by the plan.
     const needs = parts.flatMap(part => [...part.matchAll(/^([a-zA-Z_][a-zA-Z0-9_-]*):$/gm)].map(m => m[1]))
     parts.push(read(name + '.job')
       .replaceAll('__app__', app)
-      .replaceAll('__release__', releaseCapable ? '${{ inputs.release }}' : 'false')
-      .replaceAll('__store_build__', native && releaseCapable ? '${{ needs.reserve.outputs.store_build }}' : "''")
+      .replaceAll('__prepare__', prepare)
+      .replaceAll('__release__', publish ? '${{ inputs.release || false }}' : 'false')
+      .replaceAll('__web__', String(!branch))
+      .replaceAll('__verify__', branch ? "needs.prepare.outputs.plan != ''" :
+        "needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps." + app + ".verify")
+      .replaceAll('__store_build__', native && publish ? '${{ needs.reserve.outputs.store_build }}' : "''")
       .replaceAll('__platform__', platform)
       .replaceAll('__PLATFORM__', platform.toUpperCase())
       .replaceAll('__needs__', needs.join(', ')))
   }
-  add(event === 'deploy' ? 'prepare/deploy' : 'prepare/automatic')
-  if (!canPublish(app)) {
-    add(app === 'staff' ? 'web/staff' : 'checks/common')
+
+  add(deploy ? 'prepare/deploy' : 'prepare/automatic')
+  if (app === 'staff') {
+    add('web/staff')
+  } else if (app === 'common') {
+    add(branch ? 'checks/verify' : 'checks/common')
+    add('evidence/common')
   } else {
-    add('checks/app')
-    if (releaseCapable) add('checks/release')
-    if (native) {
-      if (releaseCapable) add('native/reserve')
-      for (const platform of ['android', 'ios'])
-        add(releaseCapable ? 'native/build' : 'native/unsigned', platform)
-    } else {
-      add('web/admin-build')
+    add('checks/verify')
+    if (!branch) {
+      add('checks/integration')
+      if (publish) add('checks/release')
+      if (native) {
+        if (publish) add('native/reserve')
+        for (const platform of ['android', 'ios'])
+          add(publish ? 'native/build' : 'native/unsigned', platform)
+      } else {
+        add('web/admin-build')
+      }
     }
     add('evidence/qualify')
-    if (releaseCapable) add(native ? 'publish/stores' : 'publish/admin')
+    if (publish) add(native ? 'publish/stores' : 'publish/admin')
     add('evidence/report')
   }
   return parts.join('\n')
@@ -76,12 +124,17 @@ for (const path of readdirSync(sources, {recursive:true})) {
   emit(output, readFileSync(join(sources, path), 'utf8'))
 }
 
+emit(join('workflows', '_prepare_staff.yml'), preparation('Staff preparation'))
+emit(join('workflows', '_prepare_push.yml'), preparation('Branch preparation', {plan:true}))
+emit(join('workflows', '_shared.yml'), preparation('Shared preparation', {plan:true, rust:true}))
+
 for (const app of apps) {
   for (const [event, label] of Object.entries(triggers)) {
+    const graph = jobs(app, event)
     emit(join('workflows', app + '-' + event + '.yml'), [
       '# Generated from .github/ci. Run node .github/ci/entries.mjs to update.',
       'name: ' + app[0].toUpperCase() + app.slice(1) + ' / ' + label,
-      'on:', indent(trigger(app, event)), read('triggers/defaults'), 'jobs:', indent(jobs(app, event)), '',
+      'on:', indent(trigger(app, event, graph)), read('triggers/defaults'), 'jobs:', indent(graph), '',
     ].join('\n'))
   }
 }

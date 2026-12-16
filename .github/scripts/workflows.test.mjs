@@ -123,6 +123,8 @@ test('entry names, web packages and Staff changes keep their own scope', () => {
   const web = ['packages/edaya_web_design/lib/layout.dart', 'external_packages/Syncfusion/grid.dart']
   assert.deepEqual(impact(web).selected, ['admin', 'staff'])
   assert.deepEqual(impact(['apps/staff/lib/main.dart']).selected, ['staff'])
+  for (const name of ['_staff', '_prepare_staff'])
+    assert.deepEqual(impact(['.github/workflows/' + name + '.yml']).selected, ['staff'])
   assert.equal(impact(['apps/admin/lib/main.dart'], {app:'staff'}).docs, true)
   assert.equal(impact(['apps/staff/docs/setup.md'], {app:'staff'}).docs, true)
   assert.deepEqual(impact([...web, 'apps/staff/lib/main.dart', 'apps/teacher/test/day.dart'],
@@ -282,6 +284,57 @@ test('diff, fallback and release history remain within a single workflow', () =>
   assert.throws(() => impact(undefined,{app:'common',mode:'release'}))
   assert.deepEqual(impact(['pubspec.lock'], {app:'common'}).selected, [])
 })
+test('branch reports require only verification jobs, even for platform changes', () => {
+  for (const app of apps) {
+    const path = app === 'admin' ? 'web/index.html' : 'ios/Runner/App.swift'
+    const context = {mode:'branch', backend:'rust', ...impact(['apps/' + app + '/' + path],{app,mode:'branch'})}
+    const hashes = app === 'admin' ? {web:'w'} : {android:'a',ios:'i'}
+    const build = Object.fromEntries(Object.keys(hashes).map(platform => [platform, false]))
+    const row = {check:true,verify:true,integration:false,hashes,build}
+    const plan = {context,common:false,api:false,rust:false,reserve:false,apps:{[app]:row}}
+    const success = {result:'success'}
+    const results = {prepare:{...success,outputs:{ctx:JSON.stringify(context),plan:JSON.stringify(plan),release:'false'}},
+      quality:success,unit:success,qualification:success}
+    const check = jobs => validate(jobs,app,'push','refs/heads/feature')
+    check(results)
+    for (const name of ['release_checks','integration','reserve','android','ios','web','browser','publish_ios'])
+      assert.throws(() => check({...results,[name]:{result:'skipped'}}), /Unexpected job/)
+    for (const name of Object.keys(results)) {
+      const missing = {...results}
+      delete missing[name]
+      assert.throws(() => check(missing), /Missing job/)
+      assert.throws(() => check({...results,[name]:{result:'skipped'}}), /Unexpected result/)
+    }
+    assert.throws(() => validate(results,app,'push','refs/heads/staging'))
+    assert.throws(() => validate(results,app,'pull_request'))
+    assert.throws(() => validate(results,app,'workflow_dispatch'))
+  }
+})
+test('a documentation-only push can skip verification but cannot include release jobs', () => {
+  const context = {mode:'branch', ...impact(['docs/help.md'],{app:'admin',mode:'branch'})}
+  const skipped = {result:'skipped'}
+  const results = {prepare:{result:'success',outputs:{ctx:JSON.stringify(context),release:'false'}},
+    quality:skipped, unit:skipped, qualification:skipped}
+  const check = jobs => validate(jobs,'admin','push','refs/heads/topic')
+  check(results)
+  assert.throws(() => check({...results,publish_web:skipped}), /Unexpected job/)
+  assert.throws(() => check({...results,quality:{result:'success'}}), /Unexpected result/)
+})
+test('a release with current receipts keeps the deployment graph and skips delivery', () => {
+  const context = {mode:'release', backend:'rust',
+    ...impact(['apps/guardian/ios/Runner/App.swift'],{app:'guardian',mode:'release'})}
+  const guardian = {check:false,verify:false,integration:false,hashes:{ios:'a',android:'b'},build:{ios:false,android:false}}
+  const previous = {ios_guardian:{input:'a'},android_guardian:{input:'b'}}
+  const plan = {context,common:false,api:false,rust:false,reserve:false,previous,apps:{guardian}}
+  const results = {prepare:{result:'success',outputs:{ctx:JSON.stringify(context),release:'true',plan:JSON.stringify(plan)}}}
+  for (const name of ['quality','unit','integration','release_checks','reserve','android','ios',
+    'qualification','publish_ios','publish_android']) results[name] = {result:'skipped'}
+  const check = jobs => validate(jobs,'guardian','push','refs/heads/staging')
+  check(results)
+  assert.throws(() => check({...results,publish_ios:{result:'success'}}), /Unexpected result/)
+  delete results.reserve
+  assert.throws(() => check(results), /Missing job/)
+})
 test('an Admin release checks every prerequisite and only its own jobs', () => {
   const context = {mode:'release', backend:'rust', ...impact(['apps/admin/lib/main.dart'],{app:'admin',mode:'release'})}
   const admin = {check:true,verify:true,integration:true,hashes:{web:'input'},build:{web:true}}
@@ -290,13 +343,17 @@ test('an Admin release checks every prerequisite and only its own jobs', () => {
   for (const job of ['prepare','quality','unit','release_checks','integration','web','browser','qualification','publish_web'])
     results[job] = {result:'success'}
   results.prepare.outputs = {ctx:JSON.stringify(context),rust:context.backend,release:'true',plan:JSON.stringify(plan)}
-  validate(results,'admin')
-  assert.throws(() => validate(results,'teacher'))
+  const check = jobs => validate(jobs,'admin','push','refs/heads/main')
+  check(results)
+  validate(results,'admin','push','refs/heads/staging')
+  validate(results,'admin','workflow_dispatch','refs/heads/main')
+  assert.throws(() => validate(results,'admin','workflow_dispatch','refs/heads/topic'), /identity/)
+  assert.throws(() => validate(results,'teacher','push','refs/heads/main'))
   for (const job of Object.keys(results))
     for (const result of ['skipped','failure','cancelled',undefined])
-      assert.throws(() => validate({...results,[job]:{result}},'admin'))
+      assert.throws(() => check({...results,[job]:{result}}))
   results.prepare.outputs.rust = 'other'
-  assert.throws(() => validate(results,'admin'))
+  assert.throws(() => check(results))
 })
 test('a Teacher iOS PR needs no Android, web, store or other application work', () => {
   const context = {mode:'pr',backend:'rust',...impact(['apps/teacher/ios/Runner/App.swift'],{app:'teacher'})}
@@ -308,7 +365,7 @@ test('a Teacher iOS PR needs no Android, web, store or other application work', 
   for (const job of ['reserve','quality','unit','release_checks','integration','android','publish_ios','publish_android'])
     results[job] = skip
   validate(results,'teacher', 'workflow_dispatch')
-  assert.throws(() => validate(results,'teacher','pull_request'), /PR release job/)
+  assert.throws(() => validate(results,'teacher','pull_request'), /Unexpected job/)
   for (const job of ['reserve','publish_ios','publish_android','release_checks']) delete results[job]
   validate(results,'teacher','pull_request')
   assert.throws(() => validate(results,'teacher','push'))

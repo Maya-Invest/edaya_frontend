@@ -6,8 +6,3 @@ checks:
     plan: ${{ needs.prepare.outputs.plan }}
   secrets:
     BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-qualification:
-  needs: [prepare, checks]
-  uses: ./.github/workflows/_qualify_check.yml
-  with:
-    plan: ${{ needs.prepare.outputs.plan }}

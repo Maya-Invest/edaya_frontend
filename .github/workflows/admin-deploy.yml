@@ -1,6 +1,48 @@
 # Generated from .github/ci. Run node .github/ci/entries.mjs to update.
 name: Admin / Deploy
 on:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/admin-*.yml'
+      - '.github/workflows/_build_web.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_common.yml'
+      - '.github/workflows/_deploy_cloudflare.yml'
+      - '.github/workflows/_fingerprint.yml'
+      - '.github/workflows/_gate.yml'
+      - '.github/workflows/_integration.yml'
+      - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - '.github/workflows/_qualify_app.yml'
+      - '.github/workflows/_report.yml'
+      - '.github/workflows/_shared.yml'
+      - '.github/workflows/_test_web_release.yml'
+      - '!packages/*/test/**'
+      - 'tooling/repo/**'
+      - '!tooling/repo/test/**'
+      - 'external_packages/Syncfusion/**'
+      - '!tooling/repo/lib/src/android.dart'
+      - '!tooling/repo/lib/src/play.dart'
+      - 'tooling/integration_tests/**'
+      - '!tooling/integration_tests/test/**'
+      - 'tooling/flutter_integration/**'
+      - '.github/actions/**'
+      - '.github/scripts/**'
+      - '!.github/scripts/*.test.mjs'
+      - '!tooling/flutter_integration/levit_fixtures.dart'
+      - '!.github/scripts/reserve-store-build.sh'
+      - '!.github/actions/upload-ios/**'
+      - '!.github/actions/store-identity/**'
+      - '!.github/actions/checks/staff/**'
+      - '!**/*.md'
+      - '!**/docs/**'
   workflow_dispatch:
     inputs:
       target: {type: choice, options: [staging, production], default: staging, description: Validation target}
@@ -19,8 +61,8 @@ jobs:
     uses: ./.github/workflows/_shared.yml
     with:
       app: admin
-      release: ${{ inputs.release }}
-      target: ${{ inputs.target }}
+      release: ${{ inputs.release || false }}
+      target: ${{ inputs.target || 'staging' }}
       source_ref: ${{ inputs.source_ref }}
       backend_ref: ${{ inputs.backend_ref }}
     secrets:

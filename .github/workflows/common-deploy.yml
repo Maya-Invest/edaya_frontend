@@ -1,6 +1,32 @@
 # Generated from .github/ci. Run node .github/ci/entries.mjs to update.
 name: Common / Deploy
 on:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/common-*.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_common.yml'
+      - '.github/workflows/_fingerprint.yml'
+      - '.github/workflows/_gate.yml'
+      - '.github/workflows/_integration.yml'
+      - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - '.github/workflows/_qualify_check.yml'
+      - '.github/workflows/_shared.yml'
+      - 'tooling/**'
+      - 'android-signing/**'
+      - '.github/actionlint.yaml'
+      - '.github/ci/**'
+      - '.github/scripts/**'
+      - '.github/actions/**'
+      - '!**/*.md'
+      - '!**/docs/**'
   workflow_dispatch:
     inputs:
       target: {type: choice, options: [staging, production], default: staging, description: Validation target}
@@ -19,7 +45,7 @@ jobs:
     with:
       app: common
       release: false
-      target: ${{ inputs.target }}
+      target: ${{ inputs.target || 'staging' }}
       source_ref: ${{ inputs.source_ref }}
       backend_ref: ${{ inputs.backend_ref }}
     secrets:

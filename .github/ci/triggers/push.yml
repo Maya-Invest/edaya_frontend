@@ -1,3 +1,3 @@
 push:
-  branches: ['**']
+  branches: ['**', '!main', '!staging']
   paths:

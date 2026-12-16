@@ -1,5 +1,5 @@
 prepare:
-  uses: ./.github/workflows/_shared.yml
+  uses: ./.github/workflows/__prepare__.yml
   with:
     app: __app__
   secrets:

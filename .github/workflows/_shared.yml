@@ -54,7 +54,6 @@ jobs:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
   fingerprint:
     needs: [gate, prepare]
-    if: inputs.app != 'staff'
     uses: ./.github/workflows/_fingerprint.yml
     with:
       ctx: ${{ needs.gate.outputs.ctx }}

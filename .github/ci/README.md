@@ -14,7 +14,9 @@ Edit CI in this folder. Each of the five scopes has a **Push**, **PR** and **Dep
 | [evidence](evidence/) | Stage artifacts, qualification and the final report |
 | [publish](publish/) | Cloudflare, Google Play, TestFlight and App Review |
 
-[entries.mjs](entries.mjs) orders the jobs. The [gate](../scripts/gate.mjs) selects work from a diff and the [planner](../../tooling/repo/lib/src/execution.dart) compares release fingerprints. The [report](../scripts/report.mjs) checks the completed jobs against that plan.
+[entries.mjs](entries.mjs) selects jobs by scope and trigger. **Push** handles branches outside `main` and `staging` and runs checks only. **PR** adds the applicable integration and unsigned build jobs. **Deploy** handles pushes to `main` and `staging` plus manual runs. Only Admin, Guardian and Teacher Deploy can publish.
+
+The generator follows each local workflow call, including nested calls, to generate that entry’s reusable workflow path filters. Add a job only to entries that can run it. Reserve `if` for decisions that need the [diff](../scripts/gate.mjs), [release fingerprints](../../tooling/repo/lib/src/execution.dart), dispatch inputs or earlier job results. The [report](../scripts/report.mjs) checks the expected jobs and their outcomes for the current app, event and branch.
 
 ## From source to GitHub
 
@@ -24,9 +26,11 @@ Edit CI in this folder. Each of the five scopes has a **Push**, **PR** and **Dep
 | [checks/integration.workflow.yml](checks/integration.workflow.yml) | [Reusable workflow](../workflows/_integration.yml) |
 | [web/checks.staff.action.yml](web/checks.staff.action.yml) | [Composite action](../actions/checks/staff/action.yml) |
 
-The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. It copies `*.workflow.yml` and `*.action.yml` byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
+The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. It also composes three preparation workflows from [prepare](prepare/). Staff needs only the gate and prepared client. Other Push entries add a fingerprint plan. PR and Deploy for the remaining scopes can also prepare a Rust fixture.
 
-For a new job, put the job ID at column zero so the generator can include it in `__needs__` for qualification and reporting. Use `__app__`, `__platform__` and `__PLATFORM__` for names. The generator fills `__release__` and `__store_build__` where applicable. PR entries must stay read-only. Update the [report tests](../scripts/workflows.test.mjs) when the expected jobs change.
+The generator copies `*.workflow.yml` and `*.action.yml` byte for byte into GitHub’s required layout. Dots in an action name separate directories. Edit the grouped source files and commit the corresponding outputs in `.github/workflows/` and `.github/actions/` together.
+
+For a new job, put the job ID at column zero so the generator can include it in `__needs__` for qualification and reporting. Use `__app__`, `__platform__` and `__PLATFORM__` for names. The generator fills `__release__` and `__store_build__` where applicable. Push and PR entries stay read-only. Update the [report tests](../scripts/workflows.test.mjs) and [workflow tests](../../tooling/repo/test/pipeline_test.dart) when the expected jobs change.
 
 ## Regenerate and verify
 

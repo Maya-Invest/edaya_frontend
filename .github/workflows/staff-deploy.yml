@@ -1,6 +1,34 @@
 # Generated from .github/ci. Run node .github/ci/entries.mjs to update.
 name: Staff / Deploy
 on:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'apps/staff/**'
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/staff-*.yml'
+      - '.github/workflows/_gate.yml'
+      - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_prepare_staff.yml'
+      - '.github/workflows/_staff.yml'
+      - '!packages/*/test/**'
+      - 'tooling/repo/**'
+      - '!tooling/repo/test/**'
+      - 'external_packages/Syncfusion/**'
+      - '!tooling/repo/lib/src/android.dart'
+      - '!tooling/repo/lib/src/play.dart'
+      - '.github/actions/flutter/**'
+      - '.github/actions/setup/**'
+      - '.github/scripts/gate.mjs'
+      - '.github/actions/checks/staff/**'
+      - '!apps/staff/tracker/**'
+      - '!tooling/repo/lib/src/rust_worker.dart'
+      - '!**/*.md'
+      - '!**/docs/**'
   workflow_dispatch:
     inputs:
       target: {type: choice, options: [staging, production], default: staging, description: Validation target}
@@ -15,11 +43,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
 jobs:
   prepare:
-    uses: ./.github/workflows/_shared.yml
+    uses: ./.github/workflows/_prepare_staff.yml
     with:
       app: staff
       release: false
-      target: ${{ inputs.target }}
+      target: ${{ inputs.target || 'staging' }}
       source_ref: ${{ inputs.source_ref }}
       backend_ref: ${{ inputs.backend_ref }}
     secrets:
@@ -27,19 +55,7 @@ jobs:
   validate:
     needs: [prepare]
     if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      CI_SOURCE_SHA: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
-      CI_BACKEND_SHA: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
-      TARGET: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
-      RELEASE_MODE: 'false'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ env.CI_SOURCE_SHA }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - uses: ./.github/actions/checks/staff
-        with:
-          web: ${{ contains(fromJSON(needs.prepare.outputs.ctx).tasks.staff, 'web') }}
+    uses: ./.github/workflows/_staff.yml
+    with:
+      ctx: ${{ needs.prepare.outputs.ctx }}
+      web: true

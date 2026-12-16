@@ -2,7 +2,7 @@
 name: Common / Push
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!main', '!staging']
     paths:
       - 'packages/**'
       - 'branding/**'
@@ -10,21 +10,18 @@ on:
       - 'pubspec.lock'
       - 'analysis_options.yaml'
       - '.github/workflows/common-*.yml'
-      - '.github/workflows/_shared.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_fingerprint.yml'
       - '.github/workflows/_gate.yml'
       - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_prepare_push.yml'
+      - '.github/workflows/_qualify_check.yml'
       - 'tooling/**'
       - 'android-signing/**'
       - '.github/actionlint.yaml'
       - '.github/ci/**'
       - '.github/scripts/**'
       - '.github/actions/**'
-      - '.github/workflows/_fingerprint.yml'
-      - '.github/workflows/_prepare_rust.yml'
-      - '.github/workflows/_check.yml'
-      - '.github/workflows/_integration.yml'
-      - '.github/workflows/_common.yml'
-      - '.github/workflows/_qualify_check.yml'
       - '!**/*.md'
       - '!**/docs/**'
 permissions:
@@ -36,21 +33,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
 jobs:
   prepare:
-    uses: ./.github/workflows/_shared.yml
+    uses: ./.github/workflows/_prepare_push.yml
     with:
       app: common
     secrets:
       BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
-  checks:
+  quality:
     needs: [prepare]
     if: needs.prepare.outputs.plan != ''
-    uses: ./.github/workflows/_common.yml
+    uses: ./.github/workflows/_check.yml
     with:
+      task: quality
+      app: common
       plan: ${{ needs.prepare.outputs.plan }}
-    secrets:
-      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  unit:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != ''
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: unit
+      app: common
+      plan: ${{ needs.prepare.outputs.plan }}
   qualification:
-    needs: [prepare, checks]
+    needs: [prepare, quality, unit]
     uses: ./.github/workflows/_qualify_check.yml
     with:
       plan: ${{ needs.prepare.outputs.plan }}

@@ -1,0 +1,16 @@
+quality:
+  needs: [prepare]
+  if: __verify__
+  uses: ./.github/workflows/_check.yml
+  with:
+    task: quality
+    app: __app__
+    plan: ${{ needs.prepare.outputs.plan }}
+unit:
+  needs: [prepare]
+  if: __verify__
+  uses: ./.github/workflows/_check.yml
+  with:
+    task: unit
+    app: __app__
+    plan: ${{ needs.prepare.outputs.plan }}

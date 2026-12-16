@@ -39,7 +39,8 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       continue
     }
     const workflow = /^\.github\/workflows\/([a-z_]+)(?:-(?:push|pr|deploy))?\.yml$/.exec(path)?.[1]
-    if (path.startsWith('apps/staff/') || workflow === 'staff' || path.startsWith('.github/actions/checks/staff/')) {
+    if (path.startsWith('apps/staff/') || ['staff', '_staff', '_prepare_staff'].includes(workflow) ||
+        path.startsWith('.github/actions/checks/staff/')) {
       if (!path.startsWith('apps/staff/tracker/')) runtime('staff')
       continue
     }

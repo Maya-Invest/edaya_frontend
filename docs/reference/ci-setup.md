@@ -10,7 +10,7 @@ Each app and Common have separate Push, PR and Deploy workflows. GitHub applies 
 | Teacher | [Push](../../.github/workflows/teacher-push.yml) | [PR](../../.github/workflows/teacher-pr.yml) | [Deploy](../../.github/workflows/teacher-deploy.yml) | Android and iOS |
 | Admin | [Push](../../.github/workflows/admin-push.yml) | [PR](../../.github/workflows/admin-pr.yml) | [Deploy](../../.github/workflows/admin-deploy.yml) | Admin Worker |
 
-Each run pins its Rust commit and restores its own generated client and lockfile. A publishing app repeats the shared checks within its own release so the evidence matches its source, backend and attempt. PR entries omit store reservations, signing secrets, write permissions and publishers.
+Each run pins its Rust commit and restores its own generated client and lockfile. Push and PR entries have read-only permissions. Only the Deploy entries for Admin, Guardian and Teacher include publication jobs. Each publishing app repeats the shared checks within its own release so the evidence matches its source, backend and attempt.
 
 ## Editing CI
 
@@ -20,21 +20,23 @@ For external dispatch callers, use `<scope>-deploy.yml` with the existing `workf
 
 ## Trigger behavior
 
-| Trigger | Work in each matching app |
-| --- | --- |
-| Push outside staging and main | Analysis and unit tests |
-| PR into staging or main | Affected checks, integrations and unsigned builds |
-| Push to staging | Qualify changed deliveries for the staging Worker, Google Play internal or TestFlight |
-| Push to main | Qualify changed deliveries for the production Worker, Play production review or App Review |
-| Deploy (workflow_dispatch) | Validate the selected app, including all its supported builds. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
+Each matching push starts one entry per scope. The branch determines which entry GitHub runs.
 
-For a release retry, choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Deploy defaults to validation. Common and Staff cannot publish. Staff runs analysis and tests on every matching run and adds its offline browser check on PRs, Deploy runs and pushes to staging or main. The target input selects the pinned client. The Staff browser test intercepts production API calls locally.
+| Event | Entry | Work in each matching app |
+| --- | --- | --- |
+| Push outside `staging` and `main` | Push | Analysis and unit tests |
+| PR into `staging` or `main` | PR | Affected checks, integrations and unsigned builds |
+| Push to `staging` | Deploy | Qualify changed deliveries for the staging Worker, Google Play internal or TestFlight |
+| Push to `main` | Deploy | Qualify changed deliveries for the production Worker, Play production review or App Review |
+| Manual run (`workflow_dispatch`) | Deploy | Validate the selected app and all supported builds by default. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
+
+For a release retry, choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common and Staff cannot publish. Staff runs analysis and tests on every matching run and adds its offline browser check on PR and Deploy. The target input selects the pinned client. The Staff browser test intercepts production API calls locally.
 
 The old aggregate PR report is retired. Avoid making every app report a mandatory check on every PR. GitHub can leave a [path-filtered required check pending](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
 ## Change selection
 
-Pushes compare the previous tip with the new one. PRs compare the base SHA with the tested merge commit. The [gate](../../.github/scripts/gate.mjs) examines both sides of renames and limits the result to the current entry. Missing history expands validation within that app only. Documentation-only changes skip app workflows. Each publishing app’s report verifies that the jobs selected by the plan actually succeeded.
+Each entry watches only the reusable workflows it calls, including nested calls. Pushes compare the previous tip with the new one. PRs compare the base SHA with the tested merge commit. The [gate](../../.github/scripts/gate.mjs) examines both sides of renames and limits the result to the current entry. Missing history expands validation within that app only. Documentation-only changes skip app workflows. Each publishing app’s report verifies the job list for its entry and checks the results against the plan.
 
 | PR change | Work |
 | --- | --- |

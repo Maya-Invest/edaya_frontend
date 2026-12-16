@@ -3,23 +3,39 @@ import { pathToFileURL } from 'node:url'
 
 // A skipped reusable workflow can leave a green run. Verify the exact graph
 // for this entry independently of the qualification artifact.
-export function validate(results, app, event) {
+export function validate(results, app, event, ref) {
+  const protectedRef = ['refs/heads/main', 'refs/heads/staging'].includes(ref)
+  const branch = event === 'push' && !protectedRef
+  const deploy = event === 'workflow_dispatch' || (event === 'push' && protectedRef)
+  const platforms = app === 'admin' ? ['web'] : ['android', 'ios']
+  const expected = new Set(['prepare', 'quality', 'unit', 'qualification'])
+  if (!branch) {
+    expected.add('integration')
+    for (const platform of platforms) expected.add(platform)
+    if (app === 'admin') expected.add('browser')
+  }
+  if (deploy) {
+    expected.add('release_checks')
+    if (app !== 'admin') expected.add('reserve')
+    for (const platform of platforms) expected.add('publish_' + platform)
+  }
+  for (const name of Object.keys(results))
+    if (!expected.has(name)) throw Error('Unexpected job ' + name)
+  for (const name of expected)
+    if (!Object.hasOwn(results, name)) throw Error('Missing job ' + name)
+
   function requireJob(name, wanted = true) {
     if (results[name]?.result !== (wanted ? 'success' : 'skipped'))
       throw Error('Unexpected result for ' + name)
-  }
-  // PRs have no release jobs at all. A push or dispatch must still prove
-  // that every release job was either successful or intentionally skipped.
-  const pullRequest = event === 'pull_request'
-  function requireReleaseJob(name, wanted) {
-    if (!pullRequest) return requireJob(name, wanted)
-    if (wanted || name in results) throw Error('Unexpected PR release job ' + name)
   }
   requireJob('prepare')
   const {ctx, plan: encoded, rust, release} = results.prepare.outputs
   const context = JSON.parse(ctx)
   const {mode, selected, tasks} = context
-  if ((pullRequest && mode !== 'pr') || context.app !== app || (release === 'true') !== (mode === 'release'))
+  const publishingRef = deploy && protectedRef && (event === 'push' || release === 'true')
+  const expectedMode = branch ? 'branch' : publishingRef ? 'release' : 'pr'
+  if ((!branch && !deploy && event !== 'pull_request') || context.app !== app ||
+      mode !== expectedMode || release !== String(publishingRef))
     throw Error('Mismatched workflow identity')
   if (context.docs) {
     if (selected.length || encoded || rust) throw Error('Invalid empty selection')
@@ -32,7 +48,7 @@ export function validate(results, app, event) {
     throw Error('Mismatched application scope')
   const row = plan.apps[app]
   let building = false
-  for (const platform of app === 'admin' ? ['web'] : ['android', 'ios']) {
+  for (const platform of platforms) {
     const key = platform + '_' + app
     const input = row.hashes[platform]
     const build = mode === 'release'
@@ -40,9 +56,11 @@ export function validate(results, app, event) {
       : mode === 'pr' && tasks[app].includes(platform)
     if (!input || row.build[platform] !== build) throw Error('Invalid build scope for ' + key)
     building ||= build
-    requireJob(platform, build)
-    if (platform === 'web') requireJob('browser', build)
-    requireReleaseJob('publish_' + platform, mode === 'release' && build)
+    if (!branch) {
+      requireJob(platform, build)
+      if (platform === 'web') requireJob('browser', build)
+    }
+    if (deploy) requireJob('publish_' + platform, mode === 'release' && build)
   }
   const publishing = mode === 'release' && building
   const verify = publishing || mode === 'branch' || tasks[app].includes('verify')
@@ -53,11 +71,11 @@ export function validate(results, app, event) {
       plan.common !== publishing || plan.api !== publishing || plan.reserve !== reserve ||
       plan.rust !== integration || (rust || '') !== (integration ? context.backend : ''))
     throw Error('Mismatched preparation or verification plan')
-  if (app !== 'admin') requireReleaseJob('reserve', reserve)
-  requireReleaseJob('release_checks', publishing)
+  if (deploy && app !== 'admin') requireJob('reserve', reserve)
+  if (deploy) requireJob('release_checks', publishing)
   requireJob('quality', verify)
   requireJob('unit', verify)
-  requireJob('integration', integration)
+  if (!branch) requireJob('integration', integration)
   requireJob('qualification', check)
 }
 
@@ -66,5 +84,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const summary = ['## ' + process.env.APP + ' CI', '', '| Task | Result |', '|---|---|']
   for (const [name, job] of Object.entries(results)) summary.push('| ' + name + ' | ' + job.result + ' |')
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')
-  validate(results, process.env.APP, process.env.GITHUB_EVENT_NAME)
+  validate(results, process.env.APP, process.env.GITHUB_EVENT_NAME, process.env.GITHUB_REF)
 }
