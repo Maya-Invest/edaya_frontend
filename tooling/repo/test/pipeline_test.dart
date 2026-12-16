@@ -75,51 +75,66 @@ void main() {
     );
   });
 
-  test(
-    'Guardian PR finalizes and reports the actual outcome on one runner',
-    () {
-      final setup =
-          workflow('_prepare_pr')['jobs']['prepare']['steps'] as YamlList;
-      final compile = setup.singleWhere(
-        (s) => s['name'] == 'Compile Guardian qualification tool',
-      );
-      expect(compile['if'], contains("inputs.app == 'guardian'"));
+  test('Native PR finalizes and reports the actual outcome on one runner', () {
+    final setup =
+        workflow('_prepare_pr')['jobs']['prepare']['steps'] as YamlList;
+    final compile = setup.singleWhere(
+      (s) => s['name'] == 'Compile native qualification tool',
+    );
+    expect(
+      compile['if'],
+      "(inputs.app == 'guardian' || inputs.app == 'teacher') && !fromJSON(steps.gate.outputs.ctx).docs",
+    );
+    expect(setup.last['if'], compile['if']);
+    expect(
+      compile['run'],
+      contains('dart compile exe tooling/repo/bin/repo.dart'),
+    );
+    final job = workflow('_native_pr_report')['jobs']['report'];
+    final steps = job['steps'] as YamlList;
+    expect(job['if'], 'always()');
+    expect(steps.first['with']['ref'], r'${{ github.sha }}');
+    expect(steps[1]['id'], 'qualification');
+    expect(steps[1]['if'], 'inputs.qualify && !cancelled()');
+    expect(steps[1]['uses'], './.github/actions/qualify-native-pr');
+    expect(steps.last['if'], 'always()');
+    expect(steps.last['run'], 'node .github/scripts/report.mjs');
+    expect(
+      steps.last['env']['QUALIFICATION_RESULT'],
+      r'${{ steps.qualification.outcome }}',
+    );
+    final action = loadYaml(
+      File(
+        p.join(root, '.github/actions/qualify-native-pr/action.yml'),
+      ).readAsStringSync(),
+    );
+    final checks = action['runs']['steps'] as YamlList;
+    expect(steps[1]['env']['MOBILE_APP'], r'${{ inputs.app }}');
+    expect(
+      setup.last['with']['name'],
+      startsWith(r'${{ inputs.app }}-checker-'),
+    );
+    expect(
+      checks.first['with']['name'],
+      setup.last['with']['name'].replaceAll('inputs.app', 'env.MOBILE_APP'),
+    );
+    expect(checks[1]['with']['name'], startsWith('prepared-'));
+    expect(
+      checks[2]['with']['pattern'],
+      startsWith(r'stage-${{ env.MOBILE_APP }}-'),
+    );
+    expect(checks[3]['run'], contains('ci finalize'));
+    expect(
+      checks.last['with']['name'],
+      startsWith(r'qualified-${{ env.MOBILE_APP }}-'),
+    );
+    for (final step in checks.where((s) => s['uses'] != null)) {
       expect(
-        compile['run'],
-        contains('dart compile exe tooling/repo/bin/repo.dart'),
+        step['with']['name'] ?? step['with']['pattern'],
+        endsWith(r'-${{ github.run_id }}-${{ github.run_attempt }}'),
       );
-      final job = workflow('_guardian_pr_report')['jobs']['report'];
-      final steps = job['steps'] as YamlList;
-      expect(job['if'], 'always()');
-      expect(steps.first['with']['ref'], r'${{ github.sha }}');
-      expect(steps[1]['id'], 'qualification');
-      expect(steps[1]['if'], 'inputs.qualify && !cancelled()');
-      expect(steps[1]['uses'], './.github/actions/qualify-guardian-pr');
-      expect(steps.last['if'], 'always()');
-      expect(steps.last['run'], 'node .github/scripts/report.mjs');
-      expect(
-        steps.last['env']['QUALIFICATION_RESULT'],
-        r'${{ steps.qualification.outcome }}',
-      );
-      final action = loadYaml(
-        File(
-          p.join(root, '.github/actions/qualify-guardian-pr/action.yml'),
-        ).readAsStringSync(),
-      );
-      final checks = action['runs']['steps'] as YamlList;
-      expect(checks.first['with']['name'], setup.last['with']['name']);
-      expect(checks[1]['with']['name'], startsWith('prepared-'));
-      expect(checks[2]['with']['pattern'], startsWith('stage-guardian-'));
-      expect(checks[3]['run'], contains('ci finalize'));
-      expect(checks.last['with']['name'], startsWith('qualified-guardian-'));
-      for (final step in checks.where((s) => s['uses'] != null)) {
-        expect(
-          step['with']['name'] ?? step['with']['pattern'],
-          endsWith(r'-${{ github.run_id }}-${{ github.run_attempt }}'),
-        );
-      }
-    },
-  );
+    }
+  });
 
   test('push and PR reports only fetch the pinned validation script', () {
     final job = workflow('_report')['jobs']['report'];
@@ -224,8 +239,8 @@ void main() {
         '.github/ci/publish/stores.job.yml': ['common'],
         '.github/actions/checks/staff/action.yml': ['staff', 'common'],
         '.github/actions/checks/chromium/action.yml': entries,
-        '.github/workflows/_guardian_pr_report.yml': [
-          if (trigger == 'pr') 'guardian',
+        '.github/workflows/_native_pr_report.yml': [
+          if (trigger == 'pr') ...['guardian', 'teacher'],
         ],
         '.github/actions/checks/rust/action.yml': [
           ...destinations.keys,
@@ -313,7 +328,7 @@ void main() {
     expect(
       runner,
       contains(
-        "github.event_name == 'pull_request' && inputs.app == 'guardian'",
+        "github.event_name == 'pull_request' && (inputs.app == 'guardian' || inputs.app == 'teacher')",
       ),
     );
     expect(
@@ -1007,7 +1022,7 @@ void main() {
         );
         expect(jobs['report']['with']['app'], scope);
         expect(jobs['report']['if'], 'always()');
-        final combined = pr && scope == 'guardian';
+        final combined = pr && ['guardian', 'teacher'].contains(scope);
         final qualifier = jobs[combined ? 'report' : 'qualification'];
         final guard =
             (combined ? qualifier['with']['qualify'] : qualifier['if'])
@@ -1016,7 +1031,7 @@ void main() {
           expect(jobs.containsKey('qualification'), isFalse);
           expect(
             qualifier['uses'],
-            './.github/workflows/_guardian_pr_report.yml',
+            './.github/workflows/_native_pr_report.yml',
           );
           expect(qualifier['with']['results'], r'${{ toJSON(needs) }}');
         }

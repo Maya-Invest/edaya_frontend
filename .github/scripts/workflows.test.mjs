@@ -98,6 +98,7 @@ test('timings separate overlapping work, qualification and publication', () => {
     job('Report Guardian PR results', 20, 21),
   ]}
   assert.equal(measure(run,[report]).qualification,20)
+  assert.equal(measure(run,[{...report,steps:[job('Validate native PR evidence',7,19)]}]).qualification,19)
   assert.throws(() => measure(run, [jobs[1]]))
   assert.throws(() => summarize([metrics]))
   assert.deepEqual(summarize([3, 9, 2, 1, 4].map(total => ({total}))).total, {median: 3, p95: 9})
@@ -371,26 +372,27 @@ test('a release with current receipts keeps the deployment graph and skips deliv
   delete results.reserve
   assert.throws(() => check(results), /Missing job/)
 })
-test('Guardian PRs still validate the exact job list and the qualification step', () => {
+for (const app of ['guardian','teacher']) test(app + ' PRs validate the exact job list and qualification step', () => {
   const context = {mode:'pr',backend:'rust',
-    ...impact(['apps/guardian/ios/Runner/App.swift'],{app:'guardian'})}
-  const guardian = {check:true,verify:false,integration:false,build:{ios:true,android:false},hashes:{ios:'a',android:'b'}}
-  const plan = {context,common:false,api:false,rust:false,reserve:false,previous:{},apps:{guardian}}
+    ...impact(['apps/'+app+'/ios/Runner/App.swift'],{app})}
+  const row = {check:true,verify:false,integration:false,build:{ios:true,android:false},hashes:{ios:'a',android:'b'}}
+  const plan = {context,common:false,api:false,rust:false,reserve:false,previous:{},apps:{[app]:row}}
   const skipped = {result:'skipped'}
   const success = {result:'success'}
   const results = {prepare:{...success,outputs:{ctx:JSON.stringify(context),plan:JSON.stringify(plan),release:'false'}},
     rust:skipped,quality:skipped,unit:skipped,integration:skipped,android:skipped,ios:success}
-  const check = (needs, outcome) => validate(withQualification(needs,outcome,'guardian','pull_request'),
-    'guardian','pull_request','refs/pull/15/merge')
+  const check = (needs, outcome) => validate(withQualification(needs,outcome,app,'pull_request'),
+    app,'pull_request','refs/pull/15/merge')
   check(results,'success')
   for (const result of ['skipped','failure','cancelled','abandoned',undefined]) {
     assert.throws(() => check(results,result))
     assert.throws(() => check({...results,ios:{result}},'success'))
   }
+  assert.throws(() => check({...results,integration:success},'success'), /integration/)
   assert.throws(() => check({...results,qualification:success},'success'))
-  assert.throws(() => withQualification(results,'success','guardian','push'))
-  assert.throws(() => withQualification(results,'success','teacher','pull_request'))
-  const docs = {mode:'pr',...impact(['docs/help.md'],{app:'guardian'})}
+  assert.throws(() => withQualification(results,'success',app,'push'))
+  assert.throws(() => withQualification(results,'success','admin','pull_request'))
+  const docs = {mode:'pr',...impact(['docs/help.md'],{app})}
   const empty = {...results,ios:skipped,prepare:{...success,outputs:{ctx:JSON.stringify(docs),release:'false'}}}
   check(empty,'skipped')
   assert.throws(() => check(empty,'success'))

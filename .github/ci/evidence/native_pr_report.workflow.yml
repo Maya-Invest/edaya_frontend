@@ -1,4 +1,4 @@
-name: Guardian PR evidence and report
+name: Native PR evidence and report
 on:
   workflow_call:
     inputs:
@@ -19,10 +19,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Validate Guardian PR evidence
+      - name: Validate native PR evidence
         id: qualification
         if: inputs.qualify && !cancelled()
-        uses: ./.github/actions/qualify-guardian-pr
+        uses: ./.github/actions/qualify-native-pr
         env:
           CI_SOURCE_SHA: ${{ github.sha }}
           CI_BACKEND_SHA: ${{ fromJSON(inputs.plan || '{}').context.backend }}
@@ -30,7 +30,7 @@ jobs:
           CI_PLAN: ${{ inputs.plan }}
           MOBILE_APP: ${{ inputs.app }}
           RELEASE_MODE: 'false'
-      - name: Report Guardian PR results
+      - name: Report native PR results
         if: always()
         run: node .github/scripts/report.mjs
         env:

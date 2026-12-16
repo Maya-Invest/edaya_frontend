@@ -89,11 +89,11 @@ export function validate(results, app, event, ref) {
   requireJob('qualification', check)
 }
 
-// Guardian PRs run qualification as a step inside the final report job.
+// Native PRs run qualification as a step inside the final report job.
 // Pass its actual outcome through the same validation as a separate job.
 export function withQualification(results, outcome, app, event) {
   if (outcome === undefined) return results
-  if (app !== 'guardian' || event !== 'pull_request' || Object.hasOwn(results, 'qualification'))
+  if (!['guardian', 'teacher'].includes(app) || event !== 'pull_request' || Object.hasOwn(results, 'qualification'))
     throw Error('Unexpected inline qualification')
   return {...results, qualification: {result: outcome}}
 }

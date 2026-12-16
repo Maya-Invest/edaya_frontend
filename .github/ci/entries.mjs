@@ -122,8 +122,8 @@ function jobs(app, event) {
         if (deploy) add('web/admin-browser')
       }
     }
-    if (pr && app === 'guardian') {
-      add('evidence/guardian-pr')
+    if (pr && native) {
+      add('evidence/native-pr')
     } else {
       add('evidence/qualify')
       if (publish) add(native ? 'publish/stores' : 'publish/admin')
@@ -174,7 +174,7 @@ function automaticPreparation(pr) {
     .replace('__target__', pr ? "${{ github.base_ref == 'main' && 'production' || 'staging' }}" : 'staging')
     .replace('__base__', pr ? '${{ github.event.pull_request.base.sha }}' : '${{ github.event.before }}')
     .replace('__guard__', guard.join('\n          '))
-  const checker = pr ? read('prepare/guardian-checker.steps') + '\n' : ''
+  const checker = pr ? read('prepare/native-checker.steps') + '\n' : ''
   return preparationSteps(template, true) + '\n' + checker
 }
 

@@ -12,8 +12,8 @@ on:
       - 'analysis_options.yaml'
       - '.github/workflows/guardian-*.yml'
       - '.github/workflows/_check.yml'
-      - '.github/workflows/_guardian_pr_report.yml'
       - '.github/workflows/_integration.yml'
+      - '.github/workflows/_native_pr_report.yml'
       - '.github/workflows/_pr_android.yml'
       - '.github/workflows/_pr_ios.yml'
       - '.github/workflows/_prepare_pr.yml'
@@ -105,7 +105,7 @@ jobs:
   report:
     needs: [prepare, rust, quality, unit, integration, android, ios]
     if: always()
-    uses: ./.github/workflows/_guardian_pr_report.yml
+    uses: ./.github/workflows/_native_pr_report.yml
     with:
       app: guardian
       results: ${{ toJSON(needs) }}

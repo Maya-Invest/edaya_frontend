@@ -13,12 +13,11 @@ on:
       - '.github/workflows/teacher-*.yml'
       - '.github/workflows/_check.yml'
       - '.github/workflows/_integration.yml'
+      - '.github/workflows/_native_pr_report.yml'
       - '.github/workflows/_pr_android.yml'
       - '.github/workflows/_pr_ios.yml'
       - '.github/workflows/_prepare_pr.yml'
       - '.github/workflows/_prepare_rust.yml'
-      - '.github/workflows/_qualify_app.yml'
-      - '.github/workflows/_report.yml'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
@@ -103,26 +102,20 @@ jobs:
       target: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
       source_sha: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
       backend_sha: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
-  qualification:
-    needs: [prepare, rust, quality, unit, integration, android, ios]
-    if: >-
-      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
-      fromJSON(needs.prepare.outputs.plan).apps.teacher.check &&
-      needs.rust.result == (fromJSON(needs.prepare.outputs.plan).rust && 'success' || 'skipped') &&
-      needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
-      needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
-      needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.integration && 'success' || 'skipped') &&
-      needs.android.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.android && 'success' || 'skipped') &&
-      needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios && 'success' || 'skipped')
-    uses: ./.github/workflows/_qualify_app.yml
-    with:
-      app: teacher
-      plan: ${{ needs.prepare.outputs.plan }}
-      store_build: ''
   report:
-    needs: [prepare, rust, quality, unit, integration, android, ios, qualification]
+    needs: [prepare, rust, quality, unit, integration, android, ios]
     if: always()
-    uses: ./.github/workflows/_report.yml
+    uses: ./.github/workflows/_native_pr_report.yml
     with:
       app: teacher
       results: ${{ toJSON(needs) }}
+      plan: ${{ needs.prepare.outputs.plan }}
+      qualify: >-
+        ${{ needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+            fromJSON(needs.prepare.outputs.plan).apps.teacher.check &&
+            needs.rust.result == (fromJSON(needs.prepare.outputs.plan).rust && 'success' || 'skipped') &&
+            needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
+            needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
+            needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.integration && 'success' || 'skipped') &&
+            needs.android.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.android && 'success' || 'skipped') &&
+            needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios && 'success' || 'skipped') }}

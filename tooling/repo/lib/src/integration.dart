@@ -36,6 +36,7 @@ Map<String, dynamic> evaluate(
   bool onlyRegistered = false,
 }) {
   final tests = <int, String>{}, outcomes = <int, Map<String, dynamic>>{};
+  final started = <int, int>{};
   final errors = <String>[], completed = <bool>[];
   List<String>? routes;
   var inventories = 0;
@@ -54,7 +55,9 @@ Map<String, dynamic> evaluate(
             !RegExp(
               r'\((?:setUpAll|tearDownAll)\)$',
             ).hasMatch(test['name'] as String)) {
-          tests[test['id'] as int] = test['name'] as String;
+          final id = test['id'] as int;
+          tests[id] = test['name'] as String;
+          if (event['time'] case final int time) started[id] = time;
         }
       case 'testDone':
         outcomes[event['testID'] as int] = event;
@@ -81,6 +84,11 @@ Map<String, dynamic> evaluate(
             r'\[([a-z0-9][a-z0-9.-]+)\]',
           ).firstMatch(entry.value)?[1],
           'name': entry.value,
+          if ((started[entry.key], outcome?['time']) case (
+            int start,
+            int end,
+          ) when end >= start)
+            'durationMs': end - start,
           'status': outcome == null
               ? 'blocked'
               : outcome['skipped'] == true
@@ -414,6 +422,16 @@ Future<void> integration({String? suite, bool validateOnly = false}) async {
       failures.forEach((id, status) => stderr.writeln('[$id] $status'));
     }
     summaries[name] = report;
+    // Only log validated registry IDs and elapsed times, never the widget output.
+    if (name == 'teacher_v2' &&
+        report['ok'] == true &&
+        Platform.environment['GITHUB_EVENT_NAME'] == 'pull_request') {
+      for (final test in report['tests'] as List) {
+        if (test['durationMs'] case final int ms) {
+          stdout.writeln('Scenario ${test['id']} ${ms}ms');
+        }
+      }
+    }
     stdout.writeln('$name: ${report['ok'] == true ? 'PASS' : 'FAIL'}');
   }
   final ok = summaries.values.every((row) => row['ok'] == true);
