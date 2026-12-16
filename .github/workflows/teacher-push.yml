@@ -28,6 +28,7 @@ on:
       - '.github/actions/**'
       - '.github/scripts/**'
       - '!.github/scripts/*.test.mjs'
+      - '!.github/scripts/timings.mjs'
       - 'tooling/apple/**'
       - '!tooling/apple/test/**'
       - 'android-signing/**'

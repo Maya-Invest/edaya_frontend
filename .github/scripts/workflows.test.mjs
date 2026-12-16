@@ -9,7 +9,7 @@ import { Readable } from 'node:stream'
 import { changedPaths, impact, rustRevision, validateTarget } from './gate.mjs'
 import { bindStoreBuild, destinationsFor, guard, latest } from './publication.mjs'
 import { validate } from './report.mjs'
-import { measure, summarize } from './timings.mjs'
+import { cacheStats, measure, summarize } from './timings.mjs'
 import { liveDigest, publishAdmin, servingVersion, smoke } from '../../apps/admin/tool/deploy.mjs'
 import { worker } from '../../apps/admin/tool/worker.mjs'
 
@@ -23,7 +23,7 @@ test('the grouped sources reproduce all workflows and actions and detect obsolet
     {cwd:dir, stdio:'pipe'})
   generate()
   generate('--check')
-  const entries = readdirSync(output).filter(name => !name.startsWith('_'))
+  const entries = readdirSync(output).filter(name => !name.startsWith('_') && name !== 'cache-warm.yml')
   assert.equal(entries.length, 15)
   for (const app of [...apps, 'staff', 'common']) {
     for (const event of ['push', 'pr', 'deploy']) assert.ok(entries.includes(app + '-' + event + '.yml'))
@@ -57,6 +57,23 @@ test('only this release attempt can bind a single valid store number', () => {
     assert.throws(() => bindStoreBuild(input, context, '21697886'))
   for (const number of ['0', '-2', '1.2', '99990000', undefined])
     assert.throws(() => bindStoreBuild(data, context, number))
+})
+test('cache stats distinguish exact restores, fallbacks and misses inside Flutter setup', () => {
+  const logs = [
+    'Cache hit for: flutter-linux-abc\nCache hit for restore-key: flutter-pub-linux-xyz',
+    'Cache not found for input keys: flutter-macos-abc\nCache hit for: flutter-pub-macos-abc',
+    'Cache hit for: flutter-linux-abc\nCache not found for input keys: flutter-pub-linux-abc',
+    'Cache hit for: flutter-pub-linux-abc\nFlutter SDK cache hit `true`, Pub cache `fallback`',
+    'Flutter SDK cache hit `false`, Pub cache `exact`',
+    'Flutter SDK cache hit `true`, Pub cache `miss`',
+  ]
+  const jobs = logs.map((_,id) => ({id,conclusion:'success',steps:[{
+    name:'Run ./.github/actions/' + (id ? 'setup' : 'flutter'),conclusion:'success',
+    started_at:new Date(0).toISOString(),completed_at:new Date(5000).toISOString(),
+  }]}))
+  assert.deepEqual(cacheStats(jobs,id => logs[id]),{
+    setups:6,setupSeconds:30,sdkHits:4,sdkMisses:2,pubHits:2,pubFallbacks:2,pubMisses:2,
+  })
 })
 test('timings separate overlapping work, qualification and publication', () => {
   const at = seconds => new Date(seconds * 1000).toISOString()
@@ -94,8 +111,16 @@ test('selection unions paths and accounts for the trigger and destination', () =
   assert.deepEqual(impact(['apps/admin/tool/release-check.ts']).tasks, {admin:['web']})
   assert.deepEqual(impact(['tooling/integration_tests/lib/src/config/integration_config.dart']).selected, apps)
   assert.equal(impact(['.github/workflows/_integration.yml'], {app: 'common'}).api, true)
-  assert.deepEqual(impact(['.github/actions/checks/rust/action.yml']).tasks,
-    {admin:['integration'], guardian:['integration'], teacher:['integration']})
+  for (const path of ['.github/actions/checks/rust/action.yml','.github/actions/build-fixture/action.yml',
+    '.github/actions/checks/bun/action.yml','.github/scripts/fixture.mjs']) {
+    assert.deepEqual(impact([path]).tasks, {admin:['integration'], guardian:['integration'], teacher:['integration']})
+    assert.equal(impact([path], {app:'common'}).api,true)
+  }
+  for (const path of ['.github/workflows/cache-warm.yml','.github/scripts/timings.mjs']) {
+    assert.deepEqual(impact([path]).selected,[])
+    assert.equal(impact([path]).common,true)
+    assert.equal(impact([path]).api,false)
+  }
   assert.deepEqual(impact(['.github/workflows/_build_android.yml']).tasks,
     {guardian:['android'], teacher:['android']})
   assert.deepEqual(impact(['tooling/flutter_integration/route_inventory.dart']).tasks,

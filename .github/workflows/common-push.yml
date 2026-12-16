@@ -22,6 +22,7 @@ on:
       - '.github/ci/**'
       - '.github/scripts/**'
       - '.github/actions/**'
+      - '.github/workflows/cache-warm.yml'
       - '!**/*.md'
       - '!**/docs/**'
 permissions:

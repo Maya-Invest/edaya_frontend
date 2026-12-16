@@ -1,6 +1,6 @@
 # Flutter CI
 
-Edit CI in this folder. Each of the five scopes has a **Push**, **PR** and **Deploy** entry. The [workflow map](../../docs/reference/ci-setup.md) links the 15 entries and explains release eligibility.
+Edit CI in this folder. Each of the five scopes has a **Push**, **PR** and **Deploy** entry. The [workflow map](../../docs/reference/ci-setup.md) links the 15 entries and explains release eligibility. [Flutter cache maintenance](triggers/cache-warm.yml) is a separate scheduled and manual workflow on the default branch.
 
 ## Where to make changes
 
@@ -25,6 +25,7 @@ The generator follows each local workflow call, including nested calls, to gener
 | [web/staff.job.yml](web/staff.job.yml) | A job included in each Staff entry |
 | [checks/integration.workflow.yml](checks/integration.workflow.yml) | [Reusable workflow](../workflows/_integration.yml) |
 | [web/checks.staff.action.yml](web/checks.staff.action.yml) | [Composite action](../actions/checks/staff/action.yml) |
+| [triggers/cache-warm.yml](triggers/cache-warm.yml) | [Default-branch cache maintenance](../workflows/cache-warm.yml) |
 
 The generator assembles `*.job.yml` fragments into `<scope>-<trigger>.yml`. It also composes three preparation workflows from [prepare](prepare/). Staff needs only the gate and prepared client. Other Push entries add a fingerprint plan. PR and Deploy for the remaining scopes can also prepare a Rust fixture.
 
@@ -45,3 +46,5 @@ dart run edaya_repo:repo ci workflows
 ```
 
 Automatic runs and the local linter check for missing, changed or obsolete outputs. Review and remove any retired output when renaming its source. The generator never deletes files. The SDK action and the three platform build workflows contribute to release fingerprints.
+
+See [cache policy and fixture reuse](../../docs/reference/ci-setup.md#cache-policy-and-fixture-reuse) for the backend artifact contract, access requirements, cache keys and measurement commands.

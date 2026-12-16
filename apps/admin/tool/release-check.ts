@@ -215,8 +215,10 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   signedIn = true
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true })
-  await boot('/operations?tab=jobs', button('Retry'))
-  await button('Retry').click()
+  const rowActions = button('More actions')
+  await boot('/operations?tab=jobs', rowActions)
+  await rowActions.click()
+  await page.getByRole('menuitem', { name: 'Retry', exact: true }).click()
   const reason = page.getByRole('textbox', { name: 'Reason' })
   await reason.click()
   // DOM focus arrives before Flutter connects its input listener. Flutter
@@ -231,7 +233,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
       .waitFor()
   await visible('Request failed. Please retry.')
   await button('Confirm').click()
-  await visible('No matching records.')
+  await visible('No jobs found.')
   assert.equal(retries.length, 2)
   assert.deepEqual(retries[0], retries[1])
   assert(retries[0].requestId)

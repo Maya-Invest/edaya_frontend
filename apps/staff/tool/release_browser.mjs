@@ -5,12 +5,19 @@ import { chromium } from 'playwright'
 
 const origin = 'http://127.0.0.1:14176'
 const build = resolve(import.meta.dir, '../build/release')
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  args: process.env.CI === 'true' ? ['--use-gl=angle', '--use-angle=swiftshader'] : [],
+})
 try {
-  const page = await browser.newPage({ serviceWorkers: 'block' })
+  // Flutter parses navigator.languages before Staff reads its language preference.
+  // The C locale on headless runners is invalid for Intl.Locale.
+  const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
   const errors = []
   const requests = new Set()
-  page.on('pageerror', error => errors.push(error.name))
+  page.on('pageerror', error => {
+    console.error('Staff browser error', error.message)
+    errors.push(error.name)
+  })
   await page.route('**/*', async route => {
     const request = route.request()
     const url = new URL(request.url())
@@ -37,6 +44,7 @@ try {
   })
   await page.addInitScript(() => localStorage.setItem('edaya-staff-language', 'en'))
   await page.goto(origin + '/login/demo')
+  assert.equal(await page.evaluate(() => navigator.languages[0]), 'en-US')
   await page.waitForURL(origin + '/login')
   await page.getByRole('textbox', { name: 'Email' }).waitFor()
   await page.getByRole('button', { name: 'Send code' }).waitFor()

@@ -1,4 +1,4 @@
-name: Build Rust fixture
+name: Prepare Rust fixture
 on:
   workflow_call:
     inputs:
@@ -7,64 +7,77 @@ on:
       BACKEND_CHECKOUT_TOKEN: {required: true}
     outputs:
       revision:
-        value: ${{ jobs.fixture.outputs.revision }}
+        value: ${{ jobs.backend.outputs.revision || jobs.fallback.outputs.revision }}
 permissions:
   contents: read
   actions: read
 env:
-  CI_SOURCE_SHA: ${{ fromJSON(inputs.ctx).source }}
   CI_BACKEND_SHA: ${{ fromJSON(inputs.ctx).backend }}
-  TARGET: ${{ fromJSON(inputs.ctx).target }}
-  RELEASE_MODE: ${{ fromJSON(inputs.ctx).mode == 'release' }}
-  CI_CONTEXT: ${{ inputs.ctx }}
 jobs:
-  fixture:
-    outputs:
-      revision: ${{ steps.package.outputs.revision }}
+  backend:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.fetch.outputs.revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: Maya-Invest/edaya_backend_rust
-          ref: ${{ env.CI_BACKEND_SHA }}
-          token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+          sparse-checkout: .github/scripts
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - name: Verify the backend push artifact
+        id: fetch
+        env:
+          GH_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+        run: node .github/scripts/fixture.mjs fetch
+      - if: steps.fetch.outputs.revision != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          bun-version: '1.4.4'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+          name: rust-fixture-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fixture.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+  fallback:
+    needs: backend
+    if: needs.backend.outputs.revision == ''
+    # Only cold builds queue. A second app checks the cache after the first saves.
+    concurrency:
+      group: mobile-fixture-v1-${{ github.ref }}-${{ fromJSON(inputs.ctx).backend }}
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      revision: ${{ steps.cached.outputs.revision || steps.verify.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          path: |
-            ~/.cargo/bin/worker-build
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: rust-worker-0.9.0-1.92.0-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
-      - name: Install the backend's pinned build tools
-        run: |
-          test "$(git rev-parse HEAD)" = "$CI_BACKEND_SHA"
-          rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
-          export RUSTUP_TOOLCHAIN=1.92.0
-          echo "RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" >> "$GITHUB_ENV"
-          if [[ "$(worker-build --version 2>/dev/null || true)" != "0.9.0" ]]; then
-            cargo install --locked --version 0.9.0 worker-build
-          fi
-          (cd tooling/cloudflare && bun install --frozen-lockfile --ignore-scripts)
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Restore compiled fixture
+        id: compiled
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: target
-          key: rust-fixtures-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ env.CI_BACKEND_SHA }}
-          restore-keys: rust-fixtures-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-      - name: Package fixture CLI and local Worker
-        id: package
-        run: |
-          cargo xtask build fixtures
-          git rev-parse HEAD > fixture-revision
-          echo "revision=$(cat fixture-revision)" >> "$GITHUB_OUTPUT"
-          tar -czf "$RUNNER_TEMP/fixture.tar.gz" fixture-revision target/debug/xtask .local/worker
+          path: ${{ runner.temp }}/fixture.tar.gz
+          key: mobile-fixture-v1-${{ runner.os }}-${{ runner.arch }}-1.92.0-0.9.0-${{ env.CI_BACKEND_SHA }}-${{ hashFiles('.github/actions/build-fixture/action.yml') }}
+      - name: Check the cached revision
+        id: cached
+        if: steps.compiled.outputs.cache-hit == 'true'
+        run: node .github/scripts/fixture.mjs cached
+      - uses: ./.github/actions/build-fixture
+        if: steps.cached.outputs.revision == ''
+        with:
+          backend-token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+      - id: verify
+        if: steps.cached.outputs.revision == ''
+        run: node .github/scripts/fixture.mjs verify
+      - name: Save compiled fixture
+        if: github.event_name != 'workflow_dispatch' && steps.compiled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/fixture.tar.gz
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: rust-fixture-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/fixture.tar.gz
-          include-hidden-files: true
+          compression-level: 0
           if-no-files-found: error

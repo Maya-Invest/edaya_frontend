@@ -5,7 +5,7 @@ export function paths(app, workflows) {
   ]
   if (app === 'common') return [
     ...shared, 'tooling/**', 'android-signing/**', '.github/actionlint.yaml',
-    '.github/ci/**', '.github/scripts/**', '.github/actions/**',
+    '.github/ci/**', '.github/scripts/**', '.github/actions/**', '.github/workflows/cache-warm.yml',
     '!**/*.md', '!**/docs/**',
   ]
 
@@ -28,7 +28,7 @@ export function paths(app, workflows) {
   return [
     ...inputs, 'tooling/integration_tests/**', '!tooling/integration_tests/test/**',
     'tooling/flutter_integration/**', '.github/actions/**', '.github/scripts/**',
-    '!.github/scripts/*.test.mjs',
+    '!.github/scripts/*.test.mjs', '!.github/scripts/timings.mjs',
     ...(native ? [
       'tooling/apple/**', '!tooling/apple/test/**', 'android-signing/**',
     ] : [

@@ -29,9 +29,46 @@ export function measure(run, jobs) {
     cacheStepsSkipped: cache.filter(s => s.conclusion === 'skipped').length,
   }
 }
+const repo = process.env.GITHUB_REPOSITORY || 'Maya-Invest/edaya_mobile'
 function fetchApi(path){
-  const repo = process.env.GITHUB_REPOSITORY || 'Maya-Invest/edaya_mobile'
   return JSON.parse(execFileSync('gh',['api','repos/'+repo+'/actions/runs/'+path],{encoding:'utf8',maxBuffer:10_000_000}))
+}
+
+// Inspect the results inside the composite step. A successful restore step
+// alone is not proof of a cache hit. Never print job logs.
+export function cacheStats(jobs, log) {
+  const rows = jobs.filter(job => job.conclusion === 'success').flatMap(job =>
+    job.steps.filter(step => step.conclusion === 'success' && /^Run \.\/\.github\/actions\/(flutter|setup)$/.test(step.name))
+      .map(step => ({seconds:duration(step), text:log(job.id)})))
+  if (!rows.length) throw Error('No Flutter setup steps found')
+  const totals = {sdkHits:0, sdkMisses:0, pubHits:0, pubFallbacks:0, pubMisses:0}
+  for (const {text} of rows) {
+    const result = text.match(/Flutter SDK cache hit `(true|false)`, Pub cache `(exact|fallback|miss)`/)
+    if (result) {
+      totals[result[1] === 'true' ? 'sdkHits' : 'sdkMisses']++
+      totals[{exact:'pubHits',fallback:'pubFallbacks',miss:'pubMisses'}[result[2]]]++
+      continue
+    }
+    // Historical runs predate the explicit cache report.
+    if (/Cache hit for: flutter-(linux|macos)-/i.test(text)) totals.sdkHits++
+    else if (/Cache not found for input keys: flutter-(linux|macos)-/i.test(text)) totals.sdkMisses++
+    if (/Cache hit for restore-key: flutter-pub-(linux|macos)-/i.test(text)) totals.pubFallbacks++
+    else if (/Cache hit for: flutter-pub-(linux|macos)-/i.test(text)) totals.pubHits++
+    else if (/Cache not found for input keys: flutter-pub-(linux|macos)-/i.test(text)) totals.pubMisses++
+  }
+  return {
+    setups: rows.length, setupSeconds: sum(rows.map(row => row.seconds)),
+    ...totals,
+  }
+}
+
+function jobLog(id) {
+  try {
+    return execFileSync('gh', ['api', 'repos/'+repo+'/actions/jobs/'+id+'/logs'],
+      {encoding:'utf8',maxBuffer:32_000_000,stdio:'pipe'})
+  } catch {
+    throw Error('Cannot read job log ' + id)
+  }
 }
 export function summarize(rows) {
   if (rows.length < 5) throw Error('Supply at least five comparable completed runs per group')
@@ -43,6 +80,16 @@ export function summarize(rows) {
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const ids = process.argv.slice(2)
+  if (ids[0] === '--cache') {
+    if (ids.length < 2) throw Error('Expected one or more run IDs')
+    console.table(ids.slice(1).map(id => {
+      if (!/^\d+$/.test(id)) throw Error('Invalid run ID')
+      const data = fetchApi(id+'/jobs?per_page=100')
+      if (data.jobs.length !== data.total_count) throw Error('Incomplete job list for ' + id)
+      return {id,...cacheStats(data.jobs,jobLog)}
+    }))
+    process.exit(0)
+  }
   const split = ids.indexOf('--')
   if(split < 5 || ids.length-split < 6 || new Set(ids).size !== ids.length) throw Error('Expected five distinct baseline and candidate run IDs separated by --')
   for (const [name, group] of [['baseline',ids.slice(0,split)],['candidate',ids.slice(split+1)]]) {

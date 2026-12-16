@@ -355,6 +355,92 @@ void main() {
       throwsStateError,
     );
   });
+  test('cache maintenance is isolated from app checks and publication', () {
+    final warm = workflow('cache-warm');
+    expect(warm['permissions'], {'contents': 'read'});
+    final job = warm['jobs']['warm'];
+    expect(job['if'], contains('github.event.repository.default_branch'));
+    expect(job['strategy']['matrix']['runner'], ['ubuntu-24.04', 'macos-15']);
+    expect(job['steps'].last['uses'], './.github/actions/flutter');
+    expect(job['steps'].last['with']['seed'], 'true');
+    final flutter = loadYaml(
+      File(
+        p.join(root, '.github/actions/flutter/action.yml'),
+      ).readAsStringSync(),
+    );
+    final steps = flutter['runs']['steps'] as YamlList;
+    final sdk = steps.singleWhere((step) => step['id'] == 'sdk')['with'];
+    final pub = steps.singleWhere((step) => step['id'] == 'pub')['with'];
+    expect(sdk['restore-keys'], isNull);
+    expect(pub['key'], contains("hashFiles('pubspec.lock')"));
+    expect(pub['restore-keys'], r'${{ steps.flutter.outputs.PUB-CACHE-KEY }}-');
+    expect(
+      steps.any((step) => step['run'] == 'dart pub get --enforce-lockfile'),
+      isTrue,
+    );
+  });
+
+  test(
+    'native PRs restore shared dependencies without saving large caches',
+    () {
+      final android =
+          workflow('_build_android')['jobs']['android']['steps'] as YamlList;
+      final gradle = android.singleWhere(
+        (step) =>
+            step['uses']?.startsWith('gradle/actions/setup-gradle@') == true,
+      );
+      expect(gradle['with']['cache-read-only'], r'${{ !inputs.release_mode }}');
+      final ios = workflow('_build_ios')['jobs']['ios']['steps'] as YamlList;
+      final setup = ios.singleWhere((step) => step['id'] == 'setup');
+      expect(setup['with']['seed-flutter'], r'${{ inputs.release_mode }}');
+      final repositories = ios.singleWhere(
+        (step) => step['id'] == 'repositories',
+      )['with'];
+      expect(repositories['path'], '.cache/swiftpm/repositories');
+      expect(repositories['key'], isNot(contains('inputs.app')));
+      final artifacts = ios.singleWhere(
+        (step) => step['id'] == 'swift',
+      )['with'];
+      expect(artifacts['path'], contains('inputs.app'));
+      expect(artifacts['restore-keys'], isNull);
+      final saves = ios.where(
+        (step) => step['uses']?.startsWith('actions/cache/save@') == true,
+      );
+      expect(saves, hasLength(2));
+      for (final save in saves) {
+        expect(save['if'], startsWith('inputs.release_mode &&'));
+      }
+    },
+  );
+
+  test(
+    'fixture fallback queues by revision and preserves attempt isolation',
+    () {
+      final jobs = workflow('_prepare_rust')['jobs'];
+      final fallback = jobs['fallback'];
+      expect(fallback['concurrency']['queue'], 'max');
+      expect(
+        fallback['concurrency']['group'],
+        contains('fromJSON(inputs.ctx).backend'),
+      );
+      expect(fallback['if'], "needs.backend.outputs.revision == ''");
+      final steps = fallback['steps'] as YamlList;
+      final cache = steps.singleWhere((step) => step['id'] == 'compiled');
+      expect(cache['with']['key'], contains('env.CI_BACKEND_SHA'));
+      expect(cache['with']['restore-keys'], isNull);
+      final build = steps.singleWhere(
+        (step) => step['uses'] == './.github/actions/build-fixture',
+      );
+      expect(build['if'], "steps.cached.outputs.revision == ''");
+      for (final job in jobs.values) {
+        expect(
+          job['steps'].last['with']['name'],
+          r'rust-fixture-${{ github.run_id }}-${{ github.run_attempt }}',
+        );
+      }
+    },
+  );
+
   test('one flat entry per scope and trigger with disjoint push branches', () {
     final entries = <String>[];
     for (final file in files(p.join(root, '.github/workflows'))) {
@@ -362,6 +448,8 @@ void main() {
       expect(p.basename(p.dirname(file.path)), 'workflows');
       if (name.startsWith('_')) {
         expect(workflow(name)['on'].keys, ['workflow_call'], reason: name);
+      } else if (name == 'cache-warm') {
+        expect(workflow(name)['on'].keys, ['schedule', 'workflow_dispatch']);
       } else {
         entries.add(name);
       }

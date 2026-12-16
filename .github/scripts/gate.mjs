@@ -34,7 +34,8 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
     if (/^(docs\/|spec\/levit\/|store-screenshots\/)/.test(path)) continue
     // Generated paths below identify the affected platforms. The source
     // alone also schedules Common so it can catch a missed regeneration.
-    if (path.startsWith('.github/ci/')) {
+    if (path.startsWith('.github/ci/') || path === '.github/workflows/cache-warm.yml' ||
+        path === '.github/scripts/timings.mjs') {
       common = true
       continue
     }
@@ -88,7 +89,8 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       common = true
       runtime(workflow)
     } else if (['_integration', '_prepare_rust'].includes(workflow) ||
-        path.startsWith('.github/actions/checks/rust/') || path === 'tooling/repo/lib/src/rust_worker.dart') {
+        /^\.github\/actions\/(build-fixture|checks\/(bun|rust))\//.test(path) ||
+        path === '.github/scripts/fixture.mjs' || path === 'tooling/repo/lib/src/rust_worker.dart') {
       common = api = true
       for (const name of integratedApps) add(name, 'integration')
     } else if (workflow === '_check') {

@@ -44,8 +44,8 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
-          # PR entries are isolated to that PR. Signed releases seed shared dependencies.
-          cache-read-only: ${{ !inputs.release_mode && github.event_name != 'pull_request' }}
+          # A PR's multi-GB Gradle cache cannot warm another PR.
+          cache-read-only: ${{ !inputs.release_mode }}
       - name: Compile app with development signing
         if: ${{ !inputs.release_mode }}
         env:

@@ -26,6 +26,12 @@ jobs:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - name: Cache checksummed actionlint archive
+        if: inputs.app == 'common' && inputs.task == 'quality'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/repo-tools/actionlint-*/archive.tar.gz
+          key: actionlint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tooling/repo/lib/src/tools.dart') }}
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199
         if: inputs.app == 'common' && inputs.task == 'unit'
         with:

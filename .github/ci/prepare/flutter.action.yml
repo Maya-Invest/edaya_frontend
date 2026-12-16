@@ -2,7 +2,7 @@ name: Set up locked Flutter workspace
 description: Restore the pinned SDK and Pub packages, then install the locked workspace dependencies.
 inputs:
   seed:
-    description: Save cache misses on the verified staging or production release revision.
+    description: Save missing entries on a release or in default-branch maintenance.
     default: 'false'
 outputs:
   sdk-key:
@@ -29,6 +29,7 @@ runs:
       with:
         path: ${{ steps.flutter.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.flutter.outputs.PUB-CACHE-KEY }}-${{ hashFiles('pubspec.lock') }}
+        restore-keys: ${{ steps.flutter.outputs.PUB-CACHE-KEY }}-
     - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
       with:
         flutter-version: ${{ steps.flutter.outputs.VERSION }}
@@ -51,5 +52,5 @@ runs:
       shell: bash
       env:
         SDK_HIT: ${{ steps.sdk.outputs.cache-hit }}
-        PUB_HIT: ${{ steps.pub.outputs.cache-hit }}
-      run: echo "Flutter SDK cache hit \`${SDK_HIT:-false}\`, Pub cache hit \`${PUB_HIT:-false}\`" >> "$GITHUB_STEP_SUMMARY"
+        PUB_HIT: ${{ steps.pub.outputs.cache-hit == 'true' && 'exact' || steps.pub.outputs.cache-matched-key != '' && 'fallback' || 'miss' }}
+      run: echo "Flutter SDK cache hit \`${SDK_HIT:-false}\`, Pub cache \`$PUB_HIT\`" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -20,7 +20,8 @@ runs:
       if: inputs.web == 'true'
       with:
         node-version: '22.22.0'
-        package-manager-cache: false
+        cache: npm
+        cache-dependency-path: apps/staff/package-lock.json
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
       if: inputs.web == 'true'
       with:

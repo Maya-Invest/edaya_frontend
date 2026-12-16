@@ -59,7 +59,7 @@ The gate pins the mobile commit and Rust revision. Branch and PR runs prefer the
 
 Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. Grant **Contents: Read-only** on `Maya-Invest/edaya_backend_rust` for the gate, preparation and all integration jobs. If the gate reports HTTP 404 for an existing Rust ref such as `dev`, check that the token includes the Rust repository. A token scoped to selected repositories may predate it. After updating access, rerun all jobs on the affected branch tip.
 
-Flutter preparation generates and freezes one client and lockfile. When any integration is selected, the run packages one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The same [Rust action](../../.github/ci/checks/checks.rust.action.yml) runs the API, Guardian and Teacher suites. The browser release smoke test uses the Playwright version locked in `apps/admin`.
+Flutter preparation generates and freezes one client and lockfile. When an integration is selected, the run obtains one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The same [Rust action](../../.github/ci/checks/checks.rust.action.yml) runs the API, Guardian and Teacher suites. The browser release smoke test uses the Playwright version locked in `apps/admin`.
 
 Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Each app has a separate check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
@@ -193,7 +193,24 @@ CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the App
 
 `.ci-evidence/qualification.json` records source identity and mandatory outcomes. `.release/<app>/manifest.json` records source commit, environment, tool version, API fingerprint, artifact hashes and status. Consumer evidence includes backend commit and generated-client checksums. Evidence is an output; it does not pin another repository's future release. Private fixtures are disposable and logs are sanitized before they become retained evidence.
 
+## Cache policy and fixture reuse
+
+[Maintenance / Flutter caches](../../.github/workflows/cache-warm.yml) warms Linux and macOS every Monday and Thursday at 05:23 UTC on the default branch. It can also run manually there after an SDK change. It has read-only repository access and no release steps. Pushes to the default branch and releases can populate Linux misses. Either native release can populate macOS misses. [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) allows feature branches to read the default branch’s caches.
+
+| Input | Reuse policy |
+| --- | --- |
+| Flutter and Pub | Exact SDK revision and platform. Pub tries the lockfile hash, then the most recent download cache for that SDK. Every job still runs `dart pub get --enforce-lockfile`. |
+| Android and iOS | Only release builds save Gradle and Swift caches. SwiftPM shares bare repositories for a compatible Xcode build and CPU. Each app resolves its own pins and keeps its own binary artifacts. |
+| Web and integration tools | Admin and Staff validation cache npm downloads by app lockfile. Fixture builds and consumers cache Bun registry downloads by the backend lockfile. Both use locked installs. The Cloudflare publisher keeps npm caching disabled. |
+| Workflow lint | The actionlint archive is checked against the pinned SHA-256 checksum before extraction. |
+
+The Rust repository’s `branch_check.yml` and `deploy.yml` package a separate Linux x64 fixture on pushes. The artifact name is `mobile-fixture-v1-linux-x64-<backend SHA>-<attempt>` and retention is seven days. The [mobile fetcher](../../.github/scripts/fixture.mjs) requires a successful push from that repository and revision, checks the artifact digest and validates the archive layout and embedded revision. Bump the fixture version in both repositories if the format or runtime contract changes.
+
+To reuse backend artifacts, the existing `BACKEND_CHECKOUT_TOKEN` also needs **Actions read** on `Maya-Invest/edaya_backend_rust`. With only **Contents read**, or if an artifact is pending, expired or invalid, [fixture preparation](../../.github/ci/prepare/prepare_rust.workflow.yml) queues fallback jobs by ref and backend commit. They check the exact compiled cache after entering the queue. The first miss builds locally. Subsequent jobs reuse that package when available. Manual dispatch can read this cache but does not save a compiled fixture. Each run uploads a fresh attempt-scoped copy and executes its own integration tests. Test evidence, release files and signing material stay out of these caches.
+
 ## Measuring CI
+
+Use `node .github/scripts/timings.mjs --cache RUN_ID [RUN_ID ...]` for Flutter SDK and Pub restore counts from available job logs. The report separates Pub fallback restores from exact hits. Setup seconds are combined runner time across successful setup steps, including overlapping jobs. Check the fixture job summary for the backend artifact result.
 
 Use a read-only GitHub CLI session and run `node .github/scripts/timings.mjs B1 B2 B3 B4 B5 -- C1 C2 C3 C4 C5` with completed run IDs. Choose equivalent target, workload, SDK, runner and cache conditions. Keep full releases, incremental releases and check runs in separate comparisons. The script rejects retries, failed runs and incomplete job lists.
 

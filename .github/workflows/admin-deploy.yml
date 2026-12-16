@@ -36,6 +36,7 @@ on:
       - '.github/actions/**'
       - '.github/scripts/**'
       - '!.github/scripts/*.test.mjs'
+      - '!.github/scripts/timings.mjs'
       - '!tooling/flutter_integration/levit_fixtures.dart'
       - '!.github/scripts/reserve-store-build.sh'
       - '!.github/actions/upload-ios/**'

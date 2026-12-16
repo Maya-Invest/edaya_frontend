@@ -127,6 +127,7 @@ for (const path of readdirSync(sources, {recursive:true})) {
 emit(join('workflows', '_prepare_staff.yml'), preparation('Staff preparation'))
 emit(join('workflows', '_prepare_push.yml'), preparation('Branch preparation', {plan:true}))
 emit(join('workflows', '_shared.yml'), preparation('Shared preparation', {plan:true, rust:true}))
+emit(join('workflows', 'cache-warm.yml'), read('triggers/cache-warm') + '\n')
 
 for (const app of apps) {
   for (const [event, label] of Object.entries(triggers)) {
