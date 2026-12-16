@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         app: [guardian, teacher]
-    runs-on: macos-15
+    runs-on: blacksmith-6vcpu-macos-15
     environment: staging
     timeout-minutes: 180
     env:

@@ -20,7 +20,7 @@ permissions:
   contents: read
 jobs:
   preparation:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 45
     outputs:
       source_sha: ${{ steps.revisions.outputs.source_sha }}
@@ -35,7 +35,7 @@ jobs:
         run: |
           echo "::error::Re-run all jobs to reserve a store build for this attempt."
           exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         with:
           ref: ${{ inputs.source_ref }}
           persist-credentials: false
@@ -49,7 +49,7 @@ jobs:
           MATCH_BRANCH: ${{ inputs.match_backend_branch }}
           BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
         run: dart tooling/repo/bin/backend_ref.dart
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         with:
           repository: Maya-Invest/edaya_backend
           ref: ${{ steps.backend.outputs.ref }}

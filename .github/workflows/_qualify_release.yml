@@ -18,7 +18,7 @@ permissions:
 jobs:
   reserve_build:
     name: Reserve store build number
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     permissions:
       contents: write
       actions: read
@@ -26,7 +26,7 @@ jobs:
       store_build: ${{ steps.reserve.outputs.store_build }}
       attempt: ${{ steps.reserve.outputs.attempt }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         with:
           persist-credentials: false
       - id: reserve

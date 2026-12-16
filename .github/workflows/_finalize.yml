@@ -13,7 +13,7 @@ permissions:
 jobs:
   qualification:
     name: Full validation
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 60
     env:
       CI: 'true'
@@ -26,7 +26,7 @@ jobs:
         env:
           RESULTS: ${{ inputs.job_results }}
         run: echo "$RESULTS" | jq -e '. as $r | ["preparation","quality","unit","android_guardian","android_teacher","ios_guardian","ios_teacher","integration_api","integration_guardian_v2","integration_teacher_v2"] | all(.[]; $r[.].result == "success")'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         with:
           ref: ${{ inputs.source_sha }}
           fetch-depth: 0

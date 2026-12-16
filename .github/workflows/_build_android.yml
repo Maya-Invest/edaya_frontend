@@ -15,7 +15,7 @@ permissions:
 jobs:
   android:
     name: Android build
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     environment: ${{ inputs.release_mode && inputs.target || '' }}
     timeout-minutes: 180
     env:
@@ -26,7 +26,7 @@ jobs:
       CI_BACKEND_SHA: ${{ inputs.backend_sha }}
       RELEASE_MODE: ${{ inputs.release_mode }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         with:
           ref: ${{ inputs.source_sha }}
           fetch-depth: 0
