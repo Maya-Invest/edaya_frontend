@@ -16,9 +16,21 @@ ASSETS = APP.parents[1] / "packages/edaya_shared/assets"
 OUT = APP / "build/design-pack"
 TOKENS = json.loads((HERE / "tokens.json").read_text())
 GUIDE = APP / "DESIGN.md"
+SHELL = APP.parents[1] / "docs/specs/app-shell-spec.md"
 META = APP / ".impeccable/design.json"
-SCREENS = ["tenants-en", "tenants-fr", "overview-en", "overview-fr", "users-en",
-           "operations-en", "settings-fr", "account-en", "login-fr", "month-en", "month-fr", "week-en", "week-fr"]
+DIRECTORIES = {
+    "tenants": "Schools", "invitations": "Creation invitations", "users": "Operators",
+    "integrations": "Integrations", "support": "Support cases", "access": "Temporary access",
+    "operations": "Notifications", "jobs": "Jobs", "activity": "Admin activity",
+}
+SCREENS = {
+    **{f"{page}-{locale}": name for page, name in DIRECTORIES.items() for locale in ("en", "fr")},
+    "overview-en": "Overview", "overview-fr": "Overview", "settings-fr": "Settings",
+    "account-en": "Account", "login-fr": "Sign-in", "month-en": "Month calendar",
+    "month-fr": "Month calendar", "week-en": "Week calendar", "week-fr": "Week calendar",
+}
+DARK = {"overview-fr", "tenants-fr", "activity-fr", "access-fr", "integrations-fr",
+        "jobs-fr", "account-en", "month-fr", "week-fr"}
 WIDTHS = [320, 390, 768, 951, 1024, 1179, 1440]
 # Name, kind, example, purpose, background, foreground, radius, padding, type.
 PARTS = {
@@ -222,12 +234,20 @@ def publish(body):
     for license_file in sorted((ASSETS / "fonts").glob("*OFL.txt")):
         licenses.append(license_file)
     captures = {s: {w: embed(APP / f"build/pack/{s}-{w}.png") for w in WIDTHS} for s in SCREENS}
-    variables = dict(decisions=(HERE / "decisions.html").read_text(),
+    names = {key: f"{name} · {key[-2:].upper()} · {'Dark' if key in DARK else 'Light'}"
+             for key, name in SCREENS.items()}
+    # Crop the full Flutter renders in CSS using measured bounds, so comparisons
+    # cannot accidentally drift to an independently maintained mock table.
+    tables = {key: json.loads((APP / f"build/pack/{key}-1179-grid.json").read_text())
+              for key in SCREENS if key[:-3] in DIRECTORIES}
+    variables = dict(names=json.dumps(names), tables=json.dumps(tables),
+                     decisions=(HERE / "decisions.html").read_text(),
                      examples=(HERE / "decisions.js").read_text(),
                      calendar=(HERE / "calendar.html").read_text().replace("@@calendarPreview@@",captures["month-en"][1179]), first=captures["tenants-en"][1179], fonts="\n".join(fonts), tokens=json.dumps(TOKENS),
                      captures=json.dumps(captures), system=article(body),
                      patterns=article((HERE / "patterns.md").read_text()),
                      contracts=article((HERE / "contracts.md").read_text()),
+                     appShell=article(SHELL.read_text()),
                      calendarRules=article((HERE / "calendar.md").read_text()),
                      review=article((HERE / "page-review.md").read_text()),
                      licenses=html.escape("\n\n".join(f.read_text() for f in licenses)),
@@ -239,6 +259,7 @@ def publish(body):
     archive = OUT.parent / "EDAYA-Design-Pack.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
         package.write(book, book.name)
+        package.write(SHELL, "docs/specs/app-shell-spec.md")
         for item in [GUIDE, META, APP / "PRODUCT.md", APP / "AGENTS.md", HERE / "build.py",
                      HERE / "guide.html", HERE / "tokens.json", HERE / "calendar.html",
                      HERE / "decisions.html", HERE / "decisions.js",
@@ -247,6 +268,9 @@ def publish(body):
                      *sorted((APP / "lib/design").glob("*.dart")), APP / "test/design_pack_test.dart",
                      APP / "test/admin_layout_test.dart"]:
             package.write(item, "apps/admin/" + item.relative_to(APP).as_posix())
+        shared = APP.parents[1] / "packages/edaya_web_design"
+        for item in [shared / "pubspec.yaml", *sorted((shared / "lib").glob("*.dart"))]:
+            package.write(item, item.relative_to(APP.parents[1]).as_posix())
         identity = ASSETS.parent / "design-system"
         package.write(identity / "tokens.json", "packages/edaya_shared/design-system/tokens.json")
         for name, digest in json.loads((identity / "assets.json").read_text()).items():

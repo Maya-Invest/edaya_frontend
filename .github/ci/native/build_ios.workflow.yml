@@ -1,0 +1,46 @@
+name: _iOS build
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+      store_build: {type: string, default: ''}
+      app: {type: string, required: true}
+      target: {type: string, required: true}
+      source_sha: {type: string, required: true}
+      backend_sha: {type: string, required: true}
+      release_mode: {type: boolean, default: false}
+    secrets:
+      IOS_SIGNING_BUNDLE: {required: false}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ios:
+    name: iOS build
+    # Split concurrent native PR builds across hosted pools. Releases stay on ARM64.
+    runs-on: ${{ github.event_name == 'pull_request' && !inputs.release_mode && inputs.app == 'teacher' && 'macos-15-intel' || 'blacksmith-6vcpu-macos-15' }}
+    environment: ${{ inputs.release_mode && inputs.target || '' }}
+    timeout-minutes: 180
+    env:
+      CI_PLAN: ${{ inputs.plan }}
+      EDAYA_STORE_BUILD: ${{ inputs.store_build }}
+      MOBILE_APP: ${{ inputs.app }}
+      CI: 'true'
+      TARGET: ${{ inputs.target }}
+      CI_SOURCE_SHA: ${{ inputs.source_sha }}
+      CI_BACKEND_SHA: ${{ inputs.backend_sha }}
+      RELEASE_MODE: ${{ inputs.release_mode }}
+      # include ios environment
+    steps:
+      # include ios validation steps
+      - name: Export and verify distribution IPA
+        if: inputs.release_mode
+        env:
+          IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
+        run: bundle exec fastlane ios build
+        working-directory: tooling/apple
+      # include ios cache saves
+      - uses: ./.github/actions/stage
+        with:
+          scope: ${{ inputs.app }}
+          stage: ios_${{ inputs.app }}

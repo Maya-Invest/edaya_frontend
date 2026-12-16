@@ -311,7 +311,7 @@ try {
     await button('Add operator').waitFor()
     await same()
     const search = defer('/platform-users')
-    await fill('Search', 'audit')
+    await fill('Search operators', 'audit')
     await page.keyboard.press('Enter')
     await page.waitForURL(/q=audit/)
     await search.started

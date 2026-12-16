@@ -1,0 +1,11 @@
+name: Cache Rust fixture dependencies
+description: Cache registry downloads for the pinned Rust checkout. Always run the locked install.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: test -s .ci/rust/tooling/cloudflare/bun.lock
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.bun/install/cache
+        key: fixture-bun-v1-${{ runner.os }}-${{ runner.arch }}-1.4.4-${{ hashFiles('.ci/rust/tooling/cloudflare/bun.lock') }}

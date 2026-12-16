@@ -77,6 +77,7 @@ abstract final class ApiBaseUrlConfig {
 
   /// Leave locally configured integration servers and untagged links alone.
   static String? invitationTarget(String? backend) {
+    if (DeveloperSettingsConfig.pinnedWebApi) return null;
     if (backend != '0' && backend != '1') return null;
     if (_productionApi) {
       return backend == '1' ? rustProductionUrl : productionUrl;
@@ -105,6 +106,11 @@ abstract final class ApiBaseUrlConfig {
 
   /// Loads any persisted override before dependency injection starts.
   static Future<void> load() async {
+    if (DeveloperSettingsConfig.pinnedWebApi) {
+      _resolved = defaultUrl;
+      _hasOverride = false;
+      return;
+    }
     if (_productionApi) {
       final prefs = await SharedPreferences.getInstance();
       _resolved =
@@ -136,7 +142,10 @@ abstract final class ApiBaseUrlConfig {
 
   /// Persists an override, or resets to the build default for a null URL.
   static Future<bool> saveOverride(String? rawUrl) async {
-    if (DeveloperSettingsConfig.production) return false;
+    if (DeveloperSettingsConfig.production ||
+        DeveloperSettingsConfig.pinnedWebApi) {
+      return false;
+    }
     if (rawUrl == null) return clearOverride();
     final normalized = _coerceUrlForPlatform(_normalizeUrl(rawUrl));
     if (normalized == _resolved) {
@@ -154,7 +163,10 @@ abstract final class ApiBaseUrlConfig {
 
   /// Clears the persisted override and reverts to the compile-time URL.
   static Future<bool> clearOverride() async {
-    if (DeveloperSettingsConfig.production) return false;
+    if (DeveloperSettingsConfig.production ||
+        DeveloperSettingsConfig.pinnedWebApi) {
+      return false;
+    }
     final prefs = await SharedPreferences.getInstance();
     if (!await prefs.remove(_prefKey)) {
       throw StateError('Could not reset the API URL');

@@ -1,0 +1,47 @@
+{
+  "id": "R072",
+  "url": "/dashboard",
+  "contract": "88c0211beb0a6cc5",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "DirectorDashboardView and the existing Flutter pilot. .ci-evidence/staff/R072/svelte-{desktop,mobile}.png on disposable Rust 14983.",
+    "grantsStatesAndActions": "Authenticated overview scoped by school, year and optional period. Destination grants gate each link. Missing year, empty, loading, error and retry.",
+    "repetition": "The dashboard repeats owner identity, totals and school context already present in the shell. The pilot omits direct action links outside portraits.",
+    "inputsAsLabels": "Svelte period is a real selector. Keep single facts as text.",
+    "fullScreenPopups": "No dashboard-owned dialog apart from the shared account action.",
+    "otherFindings": "Svelte phone uses tall cards and mixes English calendar dates into French. Pilot class links currently lead to the school list."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Concise actionable metrics, distinct tasks with grant-filtered destinations and daily-class resolution, contextual health, upcoming items and risk links without redundant school identity."
+  },
+  "placement": {
+    "featureAndFiles": "features/dashboard extending the existing controller and Admin page. Keep rendering and navigation decisions separate.",
+    "controllerAndScopes": "Levit ReadController scoped by selected workspace and year. Profile children inherit their student and class. Controller owns URL state, request generations, subscriptions and any editors.",
+    "rustOperationsAndGrants": "Rust getSchoolOverview for selected year and period and ShellDataController current classes. Route by destination dependencies and class scope."
+  },
+  "build": {
+    "implementation": "Extended DashboardController and DashboardPage using class-aware workspace links for five metrics, six permitted task kinds, subject and class context, overview areas and the calendar. Rust year and period checks guard stale reads.",
+    "testResults": "dashboard_test.dart passed within a 25-test run. Tested 6 action routes, filtered photos, class risk, daily attendance, calendar and dashboard return at 320px and 2× text. Also denied links, zero versus absent values, empty data and school mismatch. Five dashboard tests passed in the final 32-test run including published-only order, draft fallback, invalid school and year choices."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R072/svelte-{desktop,mobile}.png with cycle9 flutter-{desktop,mobile}.png. Simplified duplicate values, compacted phone metrics and matched the third term on the synthetic school.",
+    "visualImprovement": "Single school context, actionable metrics in place of repeated totals, class risk with a direct route and localized calendar replace the pilot summary.",
+    "impeccable": "Admin typography, split phone metrics, semantic buttons and 2× text tests. Missing values are distinct from zero.",
+    "emil": "No overlay transitions for routine drill-downs. Links give direct feedback and restore overview on return. Read generations prevent stale period results.",
+    "behaviorAndAccessParity": "Rust overview and shell class names carry school/year checks. Destination permissions gate all links. Covered absent and zero data, error and retry control. Published periods take precedence. Chromium selected Trimestre 2 on the dashboard and retained it on the grade correction queue in the same tab.",
+    "otherSourceActions": "Six task kinds, date context, first matching classes for attendance and evaluation, incomplete portraits, class risk, financial and calendar detail."
+  },
+  "scenarios": {
+    "web.scenario.0011": "Authenticated Rust overview returned 200 and rendered metrics.",
+    "web.scenario.0012": "Fixture actions and class links navigate to their exact destinations. Chromium opened events and students.",
+    "web.scenario.0013": "Missing and zero values remain distinct. Foreign school data fails closed.",
+    "web.scenario.0239": "Desktop and phone direct loads captured.",
+    "web.scenario.0364": "Chromium showed account details and profile/security links.",
+    "web.scenario.0395": "Dashboard route mounted. Navigation and return to overview tested in dashboard_test.dart."
+  },
+  "modalActions": {
+    "account-profile": "Shared shell account modal opens in a bounded panel. Verified the account deep link from dashboard."
+  },
+  "seededChecks": ["dashboard"]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "R045",
+  "url": "/configuration/other/discipline",
+  "contract": "f36f9fbb76bc0b53",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b other/discipline route, discipline-page.svelte.ts, DisciplinaryCatalogList and DisciplinaryActionFormModal on Vite 15173 and Rust 14985, owner Cocody. See .ci-evidence/staff/R045/svelte-{desktop,narrow,create}.png.",
+    "grantsStatesAndActions": "Shell other-settings membership, then school-scope DISCIPLINE_READ for the catalog and DISCIPLINE_VALIDATE for changes per Rust services/school_life/incidents. List, empty, retry, live search in name or description, kind and reset, filtered CSV. Create/edit sanction or reward with suggested short name, severity, duration, description. Confirm removal, retain records on forbidden in-use deletion.",
+    "repetition": "The selected sidebar, uppercase subtitle and count all introduce the catalog. Edit repeats the record name above the name input. The five-link navigation takes a third of the narrow screen.",
+    "inputsAsLabels": "No disabled inputs used as labels. Keep the table, mobile layout and deletion prompt text-only.",
+    "fullScreenPopups": "At 360px the create dialog covers almost the full screen and clips the last input under the footer. Use a dedicated inline editor with an inset confirmation for deletion.",
+    "otherFindings": "Severity and Description column labels collide at 360px. Row text is truncated. Search and filtering need visible active state. A stale modalTarget must never convert edit into create."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use one title, a compact menu for related catalogs, count beside results and visible kind controls. Allow long names and descriptions to wrap. At narrow widths show each action with severity and duration once. Keep dirty edits through retry, require positive whole-number input and verify CSV order and query restoration."
+  },
+  "placement": {
+    "featureAndFiles": "features/discipline_catalog with DisciplineCatalogPage and DisciplineCatalogController, scoped action editor and a shared CatalogSiblings menu. Reuse DeskPage, DeskSearchField, CSV service and common discard dialog.",
+    "controllerAndScopes": "Workspace route owns the read controller, filters and debounce. Key the child scope by action and target, own text fields and draft there. Guard duplicate writes and discard on navigation. Keep the account overlay independent.",
+    "rustOperationsAndGrants": "Bound SchoolClient.disciplinaryActions.listAll, configureDisciplinaryAction and removeDisciplinaryAction. School grant checks on read and again before write, reject foreign schools. Keep the same generated id on retry, show failed removal without removing the row."
+  },
+  "build": {
+    "implementation": "features/discipline_catalog with DisciplineCatalogController, page and scoped editor. Uses common short-name helper, generated UUID, CSV service, CatalogSiblings and school-bound Rust client. Slot R045 registered in AppShellPage.",
+    "testResults": "25 tests passed across discipline_catalog_test.dart, reference_catalog_test.dart, workspace_navigation_test.dart and school_profile_test.dart. Coverage includes 320px at 200%, denied read, restricted edits, unknown target, suggested and manual names, minimum numeric values, and filter persistence. Real isolated Rust accepted create, edit and delete. Simulated HTTP 403 prevented removal. Confirmed CSV and restored state after reload."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R045/svelte-{desktop,narrow,create}.png with flutter-{desktop,empty,created,fr-list,fr-dark-mobile}.png. Owner, Rust 14985. Direct dark create link and list use the same Cocody data. CRUD used the disposable R130 school.",
+    "visualImprovement": "No header collisions. At 360px all fields and both actions fit in the page. The menu leaves room for search and filters, and the row shows the description, severity and duration without truncation.",
+    "impeccable": "Inspected English light, French dark, empty, applied filters, field feedback and narrow rows. Verified 320px at 200% in tests. The selected category is a choice control, the stored category is plain text with an Admin status tone.",
+    "emil": "Direct create focused the name. Escape on a dirty record offered a small discard dialog. Keep editing retained the draft. Cancel on deletion and profile Escape kept the original two ref values, kind and q. No Chromium errors.",
+    "behaviorAndAccessParity": "Owner write cycle and read-only widget cases passed. Educator with no Other settings access received denial on both landing and direct create link without reading the catalog. Rust school-wide reads require DISCIPLINE_READ. Writes additionally require DISCIPLINE_VALIDATE. Client enforced those checks.",
+    "otherSourceActions": "Exact filtered export downloaded as disciplinary-catalog.csv with four original headers and only the matching reward. Reopening after refresh showed persisted severity. Simulated 403 from remove showed the blocked or in-use message and preserved the original entry. Real removal returned 200 and a fresh load remained empty."
+  },
+  "scenarios": {
+    "web.scenario.0168": "Opened catalog with a granted owner and checked the empty state, linked catalogs and populated row. flutter-{desktop,created}.png.",
+    "web.scenario.0169": "Sanction hid the reward. Reward plus description search survived reload and filtered the CSV. flutter-{no-matches,filtered}.png.",
+    "web.scenario.0170": "Created a three-day reward, updated severity and short name, canceled delete, simulated protected removal, deleted and reloaded. flutter-{created,edit,saved,delete,protected,deleted}.png.",
+    "web.scenario.0205": "Playwright direct /configuration/other/discipline loaded the catalog via the bound Rust client. flutter-desktop.png.",
+    "web.scenario.0361": "Deep link ?modal=create focused the first input. Escape returned to a clean list. flutter-fr-{dark,dark-mobile,list}.png."
+  },
+  "modalActions": {
+    "account-profile": "Profile opened over results. Closing preserved both filters and secondary parameters. flutter-profile.png.",
+    "create": "Inline. Zero severity failed locally, then a valid reward saved once. flutter-{invalid,form,created}.png.",
+    "edit": "Row menu used modalTarget, discard kept the draft and save persisted a new severity of 3. flutter-{edit,discard,saved}.png.",
+    "delete": "Checked cancel, simulated protected result, successful remove and reload. flutter-{delete,protected,deleted,empty}.png."
+  },
+  "seededChecks": ["audit-r045"]
+}

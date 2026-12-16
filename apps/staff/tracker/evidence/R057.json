@@ -1,0 +1,50 @@
+{
+  "id": "R057",
+  "url": "/configuration/structure/classes",
+  "contract": "eeb3bce2da2e0786",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b structure/classes/+layout.svelte, ClassGroupsList and ClassGroupFormModal. Synthetic owner, Sixième with two classes on Rust 14983. See .ci-evidence/staff/R057/svelte-{desktop,mobile,create}.png.",
+    "grantsStatesAndActions": "SCHOOL_STRUCTURE_READ or SCHOOL_CONFIGURE for Classes. SCHOOL_CONFIGURE to create. Grade and year selection, q, levelQ, match name, identifier and level, counts, attendance mode, CSV and optional columns. New class name suggested from siblings. Capacity, attendance, homeroom staff and short name. Class selection leads to R060 via R058.",
+    "repetition": "The selected grade is repeated below every class name and again in a disabled create selector.",
+    "inputsAsLabels": "Create uses a disabled selector showing the fixed grade and cycle. Use plain text.",
+    "fullScreenPopups": "At 360×780 the Svelte class form covers almost the entire screen.",
+    "otherFindings": "The attendance column falls outside the phone viewport. Add and export are behind More actions. Distinguish initial empty from an empty search."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show the level once, display attendance and counts in responsive rows without horizontal clipping. Expose create and CSV actions. Retain q, levelQ, preferences and year. Use an in-page form, labeled fixed level, suggested name, validation and failed-save recovery. Link only mounted class details."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_groups/class_groups_page.dart, class_groups_controller.dart, scoped class editor and tests. Reuse the grade selection controls and URL codec from features/grade_levels and TablePreferences plus CSV.",
+    "controllerAndScopes": "Scoped list controller by workspace and selected grade with local filters, URL synchronization and counts. Child create controller holds fields, suggestions, submit and discard guard. Inherited level editor uses R061.",
+    "rustOperationsAndGrants": "gradeLevels, classGroups and enrollment counts via the selected school/year client. Read active staff choices as permitted. createClassGroup under SCHOOL_CONFIGURE. Refresh list and shell counts on confirmed write."
+  },
+  "build": {
+    "implementation": "ClassGroupsPage with GradeLevelsPage child, ClassGroupsController and scoped ClassEditorController. Account/school column preferences, scoped search, export, grant-checked coordinator options and Rust createClassGroup. ShellDataController exposes active enrollment counts only for visible classes. Supports grade and year changes.",
+    "testResults": "17 combined tests including five new class-group cases in test/class_groups_test.dart. Dark 320px 2× text, inactive staff exclusion, name and code suggestions, retry, duplicate submissions, reader-only access, columns, CSV, query and dirty exit. Chromium rendered synthetic Sixième groups with two attendance modes and inline create in desktop and phone layouts."
+  },
+  "compare": {
+    "beforeAfter": "Svelte versus Flutter on synthetic Rust 14983, .ci-evidence/staff/R057/{svelte,flutter}-{desktop,mobile,create}.png. Also see flutter-filled, created, account and columns.",
+    "visualImprovement": "The grade appears once in an operable selector. Class names, count and attendance all fit on a 360px screen. Class creation shows a suggested name and explicit controls with no drawer covering the page.",
+    "impeccable": "Reviewed phone and desktop renderings against source. Admin styling, grouped responsive rows, calls to action in view. Impeccable detect returned []. Dark 320px large type fixture passed.",
+    "emil": "Keyboard and pointer checks included profile close, add, field changes, a dropdown choice and a single Rust command. No custom animation or full-screen popup. The class count updates from two to three after a successful save.",
+    "behaviorAndAccessParity": "Name and ID or grade search, q and levelQ, scope, active student counts, configured attendance and coordinator, CSV and optional columns. Reader creation rejected even on deep link. A disposable class created successfully with daily attendance and capacity. Class profile entry is enabled alongside R060.",
+    "otherSourceActions": "Retained direct class creation while reserving create-level for grade creation. Inherited grade actions were exercised under the Classes path. The shell supplement provides active enrollment counts for visible classes."
+  },
+  "scenarios": {
+    "web.scenario.0152": "Flutter showed the two original Sixième classes with counts 6 and 6 and distinct attendance modes. Downloaded class-groups.csv in Chromium and opened column preferences.",
+    "web.scenario.0153": "Created a synthetic class from the suggested name with capacity 31 and daily attendance. Rust create-class-group returned 200. Class refresh showed three classes and zero enrollments for the new one.",
+    "web.scenario.0199": "Direct URL opened Classes with the correct active level in both phone and desktop layouts.",
+    "web.scenario.0350": "Direct ?modal=create opened an in-page form with 6ème 3 as the suggested name and short name."
+  },
+  "modalActions": {
+    "account-profile": "Opened and closed the owner profile from the class list.",
+    "create": "Verified direct and in-app forms, validation and a successful class creation.",
+    "create-level": "Direct create-level retained Classes and opened the grade form.",
+    "delete-level": "Direct delete-level resolved to Details and blocked deletion of the class-bearing level.",
+    "edit-level": "Classes edit-level resolved the grade editor on Details.",
+    "level-grading": "Classes level-grading normalized to edit-level on Details."
+  },
+  "seededChecks": ["audit-r057"]
+}

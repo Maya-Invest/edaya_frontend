@@ -1,0 +1,42 @@
+{
+  "id": "R034",
+  "url": "/configuration",
+  "contract": "f92fcf7a933deac7",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b configuration/+page.ts. Opened as the synthetic owner against isolated Rust 14983. See .ci-evidence/staff/R034/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Structure workspace grants apply on the destination. Drop query state and resolve the default structure level. Grade selection and level search from /configuration do not carry over.",
+    "repetition": "No redirect content. The duplicate selected level and Details labels occur on the R061 destination.",
+    "inputsAsLabels": "No fields are mounted by this loader. R061 handles read-only values.",
+    "fullScreenPopups": "No independent popup. The destination owns any requested modal.",
+    "otherFindings": "Drop query state and resolve the default structure level. Grade selection and level search from /configuration do not carry over."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Drop query state and resolve the default structure level. Grade selection and level search from /configuration do not carry over. Route without a second page. Verify direct load, grants, one destination, account profile, canonicalization and Back/reload."
+  },
+  "placement": {
+    "featureAndFiles": "features/grade_levels/grade_level_links.dart plus StaffRouter and grade level link tests. Drop query state and resolve the default structure level. Grade selection and level search from /configuration do not carry over.",
+    "controllerAndScopes": "StaffRouter owns the redirect. GradeLevelsPage receives the resulting URI. No extra controller or duplicate mounted surface.",
+    "rustOperationsAndGrants": "Revalidate WorkspaceLink.structure admission before navigation. All Rust reads and writes belong to the destination details scope."
+  },
+  "build": {
+    "implementation": "StaffRouter delegates /configuration to gradeLevelRedirect under structure access. The target discards query parameters, then R061 resolves the first level.",
+    "testResults": "Grade-level tests, plus owner Chromium redirect from /configuration?gradeLevel=wrong&levelQ=ignored. Details loaded ci-gl-6 without stale query or search."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte 1b96db6b and Flutter owner captures in .ci-evidence/staff/R034/{svelte,flutter}-{desktop,mobile}.png. Destination tested against Rust 14983.",
+    "visualImprovement": "One grade selector, compact facts, a distinct current grading policy, and an accessible in-page editor replace repeated identity labels and a phone-covering popup.",
+    "impeccable": "Checked responsive target layout at 1366px and 360px with Admin controls and restrained hierarchy. Staff Impeccable detect returned [].",
+    "emil": "Redirect introduces no intermediate screen or custom transition. Chromium verified the account overlay opens and dismisses on the resolved page.",
+    "behaviorAndAccessParity": "Grade-level tests, plus owner Chromium redirect from /configuration?gradeLevel=wrong&levelQ=ignored. Details loaded ci-gl-6 without stale query or search. The router checks school structure access before redirecting. The target retains its action-specific grants.",
+    "otherSourceActions": "This entry is redirect-only. R061 covers the canonical page, owner CRUD, year calculation, profile access, stale URL handling and narrow screen."
+  },
+  "scenarios": {
+    "web.scenario.0407": "Chromium verified /configuration reached /configuration/structure/details with first grade and no stale filters."
+  },
+  "modalActions": {
+    "account-profile": "After the redirect, owner opened profile and dismissed it via Escape."
+  },
+  "seededChecks": ["audit-r034"]
+}

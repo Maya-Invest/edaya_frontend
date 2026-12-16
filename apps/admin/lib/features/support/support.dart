@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -47,91 +48,106 @@ class SupportView extends FeatureView<SupportController> {
         )
       : null;
   @override
-  List<Widget> content(Json data) => [
-    tabs({
-      'cases': t('Cases', 'Dossiers'),
-      'access': t('Temporary access', 'Accès temporaire'),
-    }),
-    if (tab == 'cases')
-      table(
-        data,
-        [
-          t('Case', 'Dossier'),
-          t('School', 'École'),
-          t('Status / priority', 'État / priorité'),
-          'Actions',
-        ],
-        (r) => [
-          Text(r['subject']),
-          Text(r['schoolId']),
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [badge(r['status']), badge(r['priority'])],
-          ),
-          recordActions(r, [
-            if (can('SUPPORT_MANAGE')) ...[
-              (t('Edit', 'Modifier'), () => caseEditor('update', r)),
-              (
-                t('Reply / note', 'Réponse / note'),
-                () => caseEditor('reply', r),
-              ),
-            ],
-            if (can('SUPPORT_ACCESS') &&
-                !['resolved', 'closed'].contains(r['status']))
-              (
-                t('Request access', 'Demander un accès'),
-                () => caseEditor('request', r),
-              ),
-          ]),
-        ],
-        tools: caseTools(),
-        sortValues: (r) => [
-          r['subject'],
-          r['schoolId'],
-          '${r['status']} ${r['priority']}',
-        ],
-      )
-    else
-      table(
-        data,
-        [
-          t('Case', 'Dossier'),
-          t('Operator', 'Opérateur'),
-          t('Status', 'État'),
-          'Actions',
-        ],
-        (r) => [
-          recordIdentity(r['caseId'], r['schoolId']),
-          Text(r['operatorId']),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              badge(r['status']),
-              Text(
-                timestamp(r['expiresAt'], stacked: true),
-                style: Theme.of(context).textTheme.bodySmall,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-          recordActions(r, [
-            if (r['operatorId'] == user.id && can('SUPPORT_ACCESS')) ...[
-              if (r['status'] == 'approved' &&
-                  DateTime.parse(r['expiresAt']).isAfter(DateTime.now()))
-                for (final a in r['actions'])
-                  (label(s, a), () => caseEditor('read', r, a)),
-              if (r['status'] != 'revoked')
-                (t('Revoke', 'Révoquer'), () => caseEditor('revoke', r)),
-            ],
-          ], showView: false),
-        ],
-        tools: caseTools(),
-        sortValues: (r) => [r['caseId'], r['operatorId'], r['status']],
-      ),
-  ];
+  List<Widget> content(Json data) {
+    bool hasCommand(Json grant) =>
+        grant['operatorId'] == user.id && grant['status'] != 'revoked';
+    final grants = rows(data);
+    final showCommands =
+        tab != 'cases' &&
+        can('SUPPORT_ACCESS') &&
+        (offset > 0 ||
+            data['total'] == null ||
+            grants.length < data['total'] ||
+            grants.any(hasCommand));
+    return [
+      tabs({
+        'cases': t('Cases', 'Dossiers'),
+        'access': t('Temporary access', 'Accès temporaire'),
+      }),
+      if (tab == 'cases')
+        table(
+          data,
+          [
+            (t('Case', 'Dossier'), DeskField.detail),
+            (t('School', 'École'), DeskField.identifier),
+            (t('Status / priority', 'État / priorité'), DeskField.pairedStatus),
+            ('Actions', DeskField.actions),
+          ],
+          (r) => [
+            Text(r['subject']),
+            Text(r['schoolId']),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Desk.micro,
+              children: [badge(r['status']), badge(r['priority'])],
+            ),
+            recordActions(r, [
+              if (can('SUPPORT_MANAGE')) ...[
+                (t('Edit', 'Modifier'), () => caseEditor('update', r)),
+                (
+                  t('Reply / note', 'Réponse / note'),
+                  () => caseEditor('reply', r),
+                ),
+              ],
+              if (can('SUPPORT_ACCESS') &&
+                  !['resolved', 'closed'].contains(r['status']))
+                (
+                  t('Request access', 'Demander un accès'),
+                  () => caseEditor('request', r),
+                ),
+            ]),
+          ],
+          tools: caseTools(),
+          sortValues: (r) => [
+            r['subject'],
+            r['schoolId'],
+            '${r['status']} ${r['priority']}',
+          ],
+        )
+      else
+        table(
+          data,
+          [
+            (t('Case', 'Dossier'), DeskField.detail),
+            (t('Operator', 'Opérateur'), DeskField.identifier),
+            (t('Status', 'État'), DeskField.timedStatus),
+            if (showCommands) ('Actions', DeskField.actions),
+          ],
+          (r) => [
+            recordIdentity(r['caseId'], r['schoolId']),
+            Text(r['operatorId']),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: Desk.micro,
+              children: [
+                badge(r['status']),
+                Text(
+                  timestamp(r['expiresAt'], stacked: true),
+                  style: Theme.of(context).textTheme.bodySmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+            if (showCommands)
+              recordActions(r, [
+                if (hasCommand(r)) ...[
+                  if (r['status'] == 'approved' &&
+                      DateTime.parse(r['expiresAt']).isAfter(DateTime.now()))
+                    for (final a in r['actions'])
+                      (label(s, a), () => caseEditor('read', r, a)),
+                  (t('Revoke', 'Révoquer'), () => caseEditor('revoke', r)),
+                ],
+              ], showView: false),
+          ],
+          tools: caseTools(),
+          sortValues: (r) => [r['caseId'], r['operatorId'], r['status']],
+        ),
+    ];
+  }
+
   Future<void> caseEditor(String kind, [Json? item, String? read]) async {
     final r = item ?? {};
     final api.PlatformSupport service = client;

@@ -1,0 +1,6 @@
+{
+  "id": "J13",
+  "contract": "8d34e479b6d3f276",
+  "confirmed": true,
+  "result": "On isolated Rust 14982 created an announcement for only the current synthetic owner. Delivery history showed one recipient and Sent. Personal inbox inspection left it unread, explicit mark changed receipt to Read, archive retained history. In a new browser session traversed the filtered personal inbox to the archived announcement, then checked a teacher review-only thread. Separate inspection of announcement.published preview, event and staff-filtered notification history (13 historical summaries), and a retained provider receipt for notice:staff%3A0 produced no command requests. Two test identities verified staff reply to a school thread, 409 on concurrent change, review, retry and resolve. Neither reply nor resolution appeared for the teacher thread. See R001D, R040D, R042, R083D and R096D browser evidence under .ci-evidence/staff. No external recipient or live delivery service used."
+}

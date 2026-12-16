@@ -1,0 +1,26 @@
+name: Prepare frozen Flutter inputs
+on:
+  workflow_call:
+    inputs:
+      ctx: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.ctx).source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.ctx).backend }}
+  TARGET: ${{ fromJSON(inputs.ctx).target }}
+  RELEASE_MODE: ${{ fromJSON(inputs.ctx).mode == 'release' }}
+  CI_CONTEXT: ${{ inputs.ctx }}
+jobs:
+  prepare:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      # include client steps

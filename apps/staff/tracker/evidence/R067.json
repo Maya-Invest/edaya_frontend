@@ -1,0 +1,47 @@
+{
+  "id": "R067",
+  "url": "/configuration/structure/subjects/level",
+  "contract": "9e0873e3fc021d30",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, subjects/level/[[level]]/+page.ts and lib/subject-level-redirect.ts. Synthetic owner in Chromium at Svelte 15174 with Rust 14984. See .ci-evidence/staff/R067/svelte-redirect.png.",
+    "grantsStatesAndActions": "Authenticated session, bootstrapped school and no level parameter. Preserve trimmed q only. Svelte applied default grade and removed incoming gradeLevel and modal.",
+    "repetition": "No independent title or data on the forwarding route. Destination review in R063 and R066.",
+    "inputsAsLabels": "No controls belong to the redirect itself.",
+    "fullScreenPopups": "R063 and R066 replace destination overlays with inline editors. The redirect itself adds no popup.",
+    "otherFindings": "The literal level route can collide with subject ids. Preserve its higher priority."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Authenticated session, bootstrapped school and no level parameter. Preserve trimmed q only. Svelte applied default grade and removed incoming gradeLevel and modal. Replace the address without a second history entry. Confirm the final state via URL and rendered content."
+  },
+  "placement": {
+    "featureAndFiles": "features/subject_catalog/subject_compatibility.dart in the existing SubjectCatalogPage and AppShellPage.",
+    "controllerAndScopes": "Levit scope keyed by workspace and incoming address. Ignore late results and replace only the current alias.",
+    "rustOperationsAndGrants": "Authenticated shell structure access and Rust destination reads. No separate mutation."
+  },
+  "build": {
+    "implementation": "features/subject_catalog/subject_compatibility.dart, SubjectLevelController runs after authenticated shell entry. The literal level link keeps trimmed search and selects no grade by itself.",
+    "testResults": "11/11 subject_catalog_test.dart tests passed. Formatting and Dart analysis clean. Chromium owner with local Rust 14984. Cold /level with padded Math, ignored incoming gradeLevel and create-subject produced q=Math and the default Sixième catalog. No writes or editors."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R067/svelte-redirect.png and flutter-redirect.png. Alias has no separate visual surface.",
+    "visualImprovement": "The R063 and R066 destination screens remove the repeated catalog metadata and full-screen overlays. Search results retain the chosen level and clear row labels.",
+    "impeccable": "Reviewed destination alignment, read-only metadata, action hierarchy and search context in Chromium. R063/R066 cover compact mobile and dark treatment.",
+    "emil": "No intermediate animation or confirmation required. Address replacement avoids an extra alias page. Alias tests record no writes.",
+    "behaviorAndAccessParity": "Cold /level with padded Math, ignored incoming gradeLevel and create-subject produced q=Math and the default Sixième catalog. No writes or editors.",
+    "otherSourceActions": "Authenticated routing leaves grants and writes to the resolved page. No new modal action originates in this alias."
+  },
+  "scenarios": {},
+  "modalActions": {
+    "account-profile": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for account-profile.",
+    "create-level": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for create-level.",
+    "create-subject": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for create-subject.",
+    "delete": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for delete.",
+    "delete-level": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for delete-level.",
+    "edit-level": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for edit-level.",
+    "edit-subject": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for edit-subject.",
+    "level-grading": "Legacy level drops unrelated keys before catalog entry. See R063 and R066 for level-grading."
+  },
+  "seededChecks": ["audit-r067"]
+}

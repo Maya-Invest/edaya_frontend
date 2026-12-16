@@ -1,0 +1,97 @@
+name: Prepare Rust fixture
+on:
+  workflow_call:
+    inputs:
+      ctx: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+    outputs:
+      revision:
+        value: ${{ jobs.backend.outputs.revision || jobs.fallback.outputs.revision }}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.ctx).backend }}
+jobs:
+  backend:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.fetch.outputs.revision || steps.warm.outputs.revision }}
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          sparse-checkout: |
+            .github/scripts
+            .github/actions/build-fixture
+          persist-credentials: false
+      - name: Verify the backend push artifact
+        id: fetch
+        env:
+          GH_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+        run: node .github/scripts/fixture.mjs fetch
+      # Warm PRs can verify an exact hit without entering the cold build queue.
+      - name: Look for an existing PR fixture
+        id: lookup
+        if: github.event_name == 'pull_request' && steps.fetch.outputs.revision == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/fixture.tar.gz
+          key: mobile-fixture-v1-${{ runner.os }}-${{ runner.arch }}-1.92.0-0.9.0-${{ env.CI_BACKEND_SHA }}-${{ hashFiles('.github/actions/build-fixture/action.yml') }}
+      - name: Verify the PR fixture before reuse
+        id: warm
+        if: steps.lookup.outputs.cache-hit == 'true'
+        run: node .github/scripts/fixture.mjs cached
+      - if: steps.fetch.outputs.revision != '' || steps.warm.outputs.revision != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rust-fixture-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fixture.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+  fallback:
+    needs: backend
+    if: needs.backend.outputs.revision == ''
+    # Only cold builds queue. A second app checks the cache after the first saves.
+    concurrency:
+      group: mobile-fixture-v1-${{ github.ref }}-${{ fromJSON(inputs.ctx).backend }}
+      queue: max
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 60
+    outputs:
+      revision: ${{ steps.cached.outputs.revision || steps.verify.outputs.revision }}
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Restore compiled fixture
+        id: compiled
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/fixture.tar.gz
+          key: mobile-fixture-v1-${{ runner.os }}-${{ runner.arch }}-1.92.0-0.9.0-${{ env.CI_BACKEND_SHA }}-${{ hashFiles('.github/actions/build-fixture/action.yml') }}
+      - name: Check the cached revision
+        id: cached
+        if: steps.compiled.outputs.cache-hit == 'true'
+        run: node .github/scripts/fixture.mjs cached
+      - uses: ./.github/actions/build-fixture
+        if: steps.cached.outputs.revision == ''
+        with:
+          backend-token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+      - id: verify
+        if: steps.cached.outputs.revision == ''
+        run: node .github/scripts/fixture.mjs verify
+      - name: Save compiled fixture
+        if: github.event_name != 'workflow_dispatch' && steps.compiled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/fixture.tar.gz
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rust-fixture-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fixture.tar.gz
+          compression-level: 0
+          if-no-files-found: error

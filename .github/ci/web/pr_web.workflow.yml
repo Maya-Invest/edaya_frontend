@@ -1,0 +1,23 @@
+name: Build and verify web bundle
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+      plan: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
+  TARGET: ${{ fromJSON(inputs.plan).context.target }}
+  RELEASE_MODE: 'false'
+  CI_PLAN: ${{ inputs.plan }}
+  MOBILE_APP: ${{ inputs.app }}
+jobs:
+  build:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      # include web build steps
+      # include web browser steps

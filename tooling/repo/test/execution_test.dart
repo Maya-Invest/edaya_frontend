@@ -83,6 +83,56 @@ void main() {
       }
     },
   );
+  test(
+    'web-only deploys require per-app browser evidence without any store receipt',
+    () {
+      for (final app in destinations.keys) {
+        final release = plan(
+          app,
+          ['web'],
+          mode: 'release',
+          missing: destinations[app]!,
+        );
+        final stages = requiredStages(release, app);
+        expect(release['reserve'], false);
+        expect(release['rust'], app != 'entry');
+        expect(stages, containsAll(['web_$app', 'test_web']));
+        expect(stages, isNot(contains('android_$app')));
+        expect(stages, isNot(contains('ios_$app')));
+        if (app == 'entry') expect(stages, ['web_entry', 'test_web']);
+        if (app == 'staff') {
+          expect(
+            stages,
+            containsAll(['quality_staff', 'unit_staff', 'integration_api']),
+          );
+        }
+        expect(
+          () => requiredStages(release, app == 'admin' ? 'teacher' : 'admin'),
+          throwsStateError,
+        );
+      }
+    },
+  );
+  test(
+    'a combined release reserves once and qualifies each selected bundle',
+    () {
+      for (final app in ['guardian', 'teacher']) {
+        final release = plan(
+          app,
+          ['android', 'ios', 'web'],
+          mode: 'release',
+          missing: ['web', 'ios'],
+        );
+        expect(release['reserve'], true);
+        expect(
+          requiredStages(release, app),
+          containsAll(['ios_$app', 'web_$app', 'test_web']),
+        );
+        expect(requiredStages(release, app), isNot(contains('android_$app')));
+        expect(runtimeFile('apps/$app/web/index.html', 'ios'), false);
+      }
+    },
+  );
   test('foreign receipts, tasks or hashes cannot expand the scope', () {
     final ctx = plan('guardian', ['android'])['context'];
     final local = {'guardian': hashes['guardian']};
@@ -144,7 +194,9 @@ void main() {
     'test changes and unrelated platform files do not affect native outputs',
     () {
       expect(runtimeFile('apps/admin/tool/build_web.dart', 'web'), true);
-      expect(runtimeFile('apps/admin/tool/release-check.ts', 'web'), false);
+      expect(runtimeFile('apps/staff/tool/release_browser.mjs', 'web'), false);
+      expect(runtimeFile('apps/teacher/tool/main_web.dart', 'android'), false);
+      expect(runtimeFile('apps/teacher/tool/main_web.dart', 'web'), true);
       expect(runtimeFile('apps/teacher/ios/App.swift', 'android'), false);
       expect(runtimeFile('apps/teacher/ios/App.swift', 'ios'), true);
       expect(

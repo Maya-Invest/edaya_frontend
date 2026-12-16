@@ -1,0 +1,131 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Teacher / PR
+on:
+  pull_request:
+    branches: [main, staging]
+    paths:
+      - 'apps/teacher/**'
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/teacher-*.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_integration.yml'
+      - '.github/workflows/_native_pr_report.yml'
+      - '.github/workflows/_pr_android.yml'
+      - '.github/workflows/_pr_ios.yml'
+      - '.github/workflows/_pr_web.yml'
+      - '.github/workflows/_prepare_pr.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - 'tooling/web/**'
+      - '!packages/*/test/**'
+      - 'tooling/repo/**'
+      - '!tooling/repo/test/**'
+      - '!packages/edaya_web_design/**'
+      - 'tooling/integration_tests/**'
+      - '!tooling/integration_tests/test/**'
+      - 'tooling/flutter_integration/**'
+      - '.github/actions/**'
+      - '.github/scripts/**'
+      - '!.github/scripts/*.test.mjs'
+      - '!.github/scripts/timings.mjs'
+      - 'tooling/apple/**'
+      - '!tooling/apple/test/**'
+      - 'android-signing/**'
+      - '!.github/actions/checks/staff/**'
+      - '!**/*.md'
+      - '!**/docs/**'
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_prepare_pr.yml
+    with:
+      app: teacher
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  rust:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).rust
+    uses: ./.github/workflows/_prepare_rust.yml
+    with:
+      ctx: ${{ needs.prepare.outputs.ctx }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  quality:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: quality
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+  unit:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: unit
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+  integration:
+    needs: [prepare, rust]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.integration && needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend
+    uses: ./.github/workflows/_integration.yml
+    with:
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  android:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.build.android
+    uses: ./.github/workflows/_pr_android.yml
+    with:
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+      target: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
+      source_sha: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
+      backend_sha: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
+  ios:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios
+    uses: ./.github/workflows/_pr_ios.yml
+    with:
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+      target: ${{ fromJSON(needs.prepare.outputs.ctx).target }}
+      source_sha: ${{ fromJSON(needs.prepare.outputs.ctx).source }}
+      backend_sha: ${{ fromJSON(needs.prepare.outputs.ctx).backend }}
+  web:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.teacher.build.web
+    uses: ./.github/workflows/_pr_web.yml
+    with:
+      app: teacher
+      plan: ${{ needs.prepare.outputs.plan }}
+  report:
+    needs: [prepare, rust, quality, unit, integration, android, ios, web]
+    if: always()
+    uses: ./.github/workflows/_native_pr_report.yml
+    with:
+      app: teacher
+      results: ${{ toJSON(needs) }}
+      plan: ${{ needs.prepare.outputs.plan }}
+      qualify: >-
+        ${{ needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+            fromJSON(needs.prepare.outputs.plan).apps.teacher.check &&
+            needs.rust.result == (fromJSON(needs.prepare.outputs.plan).rust && 'success' || 'skipped') &&
+            needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
+            needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.verify && 'success' || 'skipped') &&
+            needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.integration && 'success' || 'skipped') &&
+            needs.android.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.android && 'success' || 'skipped') &&
+            needs.ios.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.ios && 'success' || 'skipped') &&
+            needs.web.result == (fromJSON(needs.prepare.outputs.plan).apps.teacher.build.web && 'success' || 'skipped') }}

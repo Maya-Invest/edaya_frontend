@@ -1,0 +1,47 @@
+{
+  "id": "R006",
+  "url": "/classes/[classId]/evaluations",
+  "contract": "6fa71ffe545a7c23",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Class assessments · R006 Svelte phone capture shows Rendus and 6/6 touching at 360px. Subject, type, homework and CSV actions in EvaluationsList.svelte.",
+    "grantsStatesAndActions": "Rust getAssessmentEditorContext for the class and period. ASSESSMENT_MANAGE checked against subject and class for creation.",
+    "repetition": "Homework dates appear twice, once translated and again as a narrow ISO column.",
+    "inputsAsLabels": "Cards use labels, no disabled controls here.",
+    "fullScreenPopups": "The create modal hides the list and offers a second class selector.",
+    "otherFindings": "R006 Svelte phone capture shows Rendus and 6/6 touching at 360px. Subject, type, homework and CSV actions in EvaluationsList.svelte."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One local date, readable title and submission count, period and type filters, CSV and inline creation. Lock forms for closed periods and scoped subjects."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/assessments and assessments_page.dart",
+    "controllerAndScopes": "AssessmentsController and AssessmentEditorController within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Rust getAssessmentEditorContext for the class and period. ASSESSMENT_MANAGE checked against subject and class for creation."
+  },
+  "build": {
+    "implementation": "lib/features/assessments/assessments_page.dart, assessment.dart, assessments_controller.dart, assessment_editor.dart and assessment_editor_controller.dart",
+    "testResults": "Focused Flutter suite passed, assessments_test.dart and workspace_navigation_test.dart. 26 passed. Playwright with the disposable Rust demo returned 200 and no page errors."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte and Flutter at 360 px and desktop, including R006/flutter-term.png, flutter-filtered.png and flutter-create-mobile.png.",
+    "visualImprovement": "Every item displays one due date, with submissions on a separate line. No squeezed 6/6 against its label.",
+    "impeccable": "Checked wrapping of the full title, visible type, term and spacing around the row menu.",
+    "emil": "Opening Create uses the class workspace. Browser Back and discard guards keep accidental exits separate from Save.",
+    "behaviorAndAccessParity": "Rust editor context returned matching sections. Locked periods block mutation. Fixture exercises the create and delete payloads.",
+    "otherSourceActions": "Export downloaded evaluations.csv with three term-3 entries, header and both date fields."
+  },
+  "scenarios": {
+    "web.scenario.0110": "Selected Homework. URL changed to kind=homework with exactly two matching items in term 1.",
+    "web.scenario.0111": "Create opened with assigned subjects, class, type, title, dates and attachments. Fixture verified the homework deadline and class subject.",
+    "web.scenario.0112": "Row menu showed Edit and Delete. Isolated tests cover stale refusal. A real homework assessment was edited and removed after confirmation in the grading check.",
+    "web.scenario.0220": "Direct URL loaded the Rust class and three matching assignments in term 3.",
+    "web.scenario.0378": "Class navigation includes Assessments for the selected class."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, retaining active class context.",
+    "create": "Inline editor. Visual check of empty/disabled Save, fixture validation and exact creation payload."
+  },
+  "seededChecks": ["grading"]
+}

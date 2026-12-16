@@ -44,11 +44,12 @@ class IntegrationsView extends FeatureView<IntegrationsController> {
     table(
       data,
       [
-        t('Client', 'Client'),
-        t('School', 'École'),
-        t('Status', 'État'),
-        t('Requests · failures', 'Requêtes · échecs'),
-        'Actions',
+        (t('Client', 'Client'), DeskField.detail),
+        (t('School', 'École'), DeskField.text),
+        (t('Status', 'État'), DeskField.status),
+        (t('Requests', 'Requêtes'), DeskField.number),
+        (t('Failures', 'Échecs'), DeskField.number),
+        ('Actions', DeskField.actions),
       ],
       (r) => [
         recordIdentity(r['clientId'], "${r['keyPrefix']}…"),
@@ -60,7 +61,8 @@ class IntegrationsView extends FeatureView<IntegrationsController> {
               ? 'revoked'
               : 'inactive',
         ),
-        Text("${r['requestCount']} · ${r['failureCount']}"),
+        Text("${r['requestCount']}"),
+        Text("${r['failureCount']}"),
         recordActions(r, [
           if (can('S2S_CLIENT_MANAGE') &&
               r['revokedAt'] == null &&
@@ -75,7 +77,6 @@ class IntegrationsView extends FeatureView<IntegrationsController> {
           ],
         ]),
       ],
-      numeric: const {3},
       tools: search(
         label: t('Search clients', 'Chercher un client'),
         caption: 'Client',
@@ -103,6 +104,7 @@ class IntegrationsView extends FeatureView<IntegrationsController> {
             ? 'revoked'
             : 'inactive',
         r['requestCount'],
+        r['failureCount'],
       ],
     ),
   ];

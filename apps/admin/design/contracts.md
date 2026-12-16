@@ -11,9 +11,17 @@ Use Syncfusion for event calendars, date ranges and comparison tables in Flutter
 | Browse dated events | DeskCalendar on SfCalendar | The caller supplies dates, occurrences, zone, translations and callbacks. |
 | Select filter bounds | DateRangeDialog on SfDateRangePicker | The caller owns drafts, query submission and UTC boundaries. |
 | View trends | DeliveryChart on SfCartesianChart | Keep the reporting period, series labels and daily text equivalent. |
+| Search or refine a Staff collection | DeskCollectionToolbar with a single select, DeskQuickFilter or DeskFilterMenu | The feature owns the query, authorized choices, active count and commands. |
+| Find a destination in a long menu | DeskMenuSearch and DeskMenuHeading | The workspace owns authorized groups, query, focus, fold preferences and navigation. |
 | Enter a single value | Themed Material fields | Use existing validation, input types and submission workflow. |
 
 The named widgets above exist today. The contracts below also describe patterns to follow when a feature needs a new drawer, multi-step task, picker, timetable editor or batch operation. They do not enable permissions or new backend commands.
+
+## Searchable side menus
+
+Place DeskMenuSearch between the workspace identity and the scrollable links. Use the menu’s available width with 12 px insets and a stable 48 px field. Keep the clear action inside its trailing edge. Hide the shortcut hint and decorative icon before they compete with enlarged text. Give an icon rail a named search action that opens a temporary expanded menu. Keep the content edge fixed. Allow the entire menu to scroll when the keyboard leaves too little height.
+
+Use one controlled DeskMenuHeading per group. Align its text with the leading edge of row icons. Allow wrapping and expose expansion to assistive technology. Use a 40 px minimum on desktop and 48 px in a drawer. Rotate the chevron in 150 ms, immediately under reduced motion. Remove hidden rows from focus order. Show the active destination once in the folded heading. While filtering, show static section names above matching links. Keep the previous folds for clearing search.
 
 ## Alignment and density
 
@@ -72,15 +80,47 @@ Pin the title and action row of an editor dialog around an independently scrolla
 
 ## Collection behavior
 
+### Staff collection headers
+
+The app bar owns the main page title. Give each independent list, grid or related collection one DeskCollectionToolbar. Use a local heading only when needed to identify a tab, record or subcollection. Omit unavailable slots and empty menus. Keep the same toolbar in the empty state so a user can recover from a search with no matches.
+
+Start with live search where supported. Keep its leading icon and Enter shortcut. Omit a trailing submit button. Offer at most one secondary filter control. A single criterion can use a select or a DeskQuickFilter toggle. Put multiple criteria inside one anchored DeskFilterMenu labelled Filter (Filtrer). Use DeskFilterChoice for named options and DeskFilterPanel for ranges or more complex inputs. Count applied non-default criteria, excluding search, sort and workspace context. Show a separate reset icon with a localized tooltip only when the filters can be reset. Preserve search and scope. Escape dismisses the topmost popup.
+
+Align a single live insight, at most one primary action and a three-dot menu to the trailing edge, in that order. Combine secondary page actions with supported collection commands such as refresh, columns, sort, view, selection and export. Exclude filters and filter reset from that menu. Keep contextual row and selection actions with their targets. On small screens let the controls and insight wrap while keeping the primary action and menu together. Use the Staff compact theme with 40 px minimum input and button faces, 48 px button targets and room to grow at larger text sizes.
+
+For a collection inside a tab or a record, supply the optional `heading` only when it identifies a distinct section. Put counts or progress in `summary`. A collapsible history uses `expanded` and `onToggle` together, with the feature controller owning the state. The toggle stays on the leading edge and announces its expanded state. Preserve the enclosing record title. Keep a thread and its composer together as a conversation.
+
 ### List filters
 
-Keep primary search in the toolbar. Place all secondary criteria in a single popup anchored to the Filters button. Opening it leaves the table in place. Keep Columns independent. For example, Integrations keeps client search visible and places the school lookup in the popup. Schools keeps name search visible and places School access in the popup.
+For Admin lists, keep primary search in the toolbar. Place all secondary criteria in a single popup anchored to the Filters button. Opening it leaves the table in place. Keep Columns independent. For example, Integrations keeps client search visible and places the school lookup in the popup. Schools keeps name search visible and places School access in the popup.
 
 Show the number of applied criteria on the trigger when nonzero. Include the count in its accessible name. Exclude search text, defaults and unsubmitted edits. Count a date range once. Reset filters clears secondary criteria and preserves the search. Respect the collection’s submission policy. Escape closes the topmost popup without committing drafts and returns focus to its trigger. Keep every field reachable by keyboard and inside the viewport at increased text sizes.
 
 A list header owns its heading, meaningful result count, search, filter summary and authorized commands. Keep the query policy explicit per collection. Admin’s school search commits on Enter or its arrow. School access applies immediately. The operations filter panel and date bounds stay draft until Filter. For future immediate-facet collections use one panel, a count of active facets and a 250 ms search delay with immediate Enter and clear. Never mix immediate controls with an unexplained Apply action.
 
 ### Table sizing and sorting
+
+All directories use the same square grid, one-pixel horizontal dividers and a navigation-colored header. Use Inter throughout. Align every header and value to the same 12 px cell inset. Center content vertically. Keep a 40 px header and a 12 px gap above the count. In compact records, remove the extra horizontal inset and retain identity emphasis, field labels and authorized actions.
+
+| Element | Size and weight | Placement |
+| --- | --- | --- |
+| Column heading | 12 medium | Muted, 16 px sort marker, 4 px label gap |
+| Primary identity | 13 semibold | Leading, with or without a portrait |
+| Supporting text | 12 regular | Muted, 4 below the identity |
+| Value | 13 regular | Leading for text, trailing with tabular figures for numbers |
+| Status | 12 medium | Leading, 8 by 4 padding, 4 between stacked badges |
+| Inspection | 13 medium | Leading under Actions, 48 px target |
+| Result count | 12 regular | Muted, aligned with the identity group |
+
+Choose one density for each directory from its declared roles. Use 52 for standard rows and 72 whenever a column requires supporting text, paired badges, a stacked timestamp or a status with expiry. A short value, an empty detail or a hidden column never changes density. At default scale the current Flutter minima include both insets and space for the sort marker.
+
+| DeskField | Minimum width | Example |
+| --- | --- | --- |
+| identity / person / detail | 160 / 212 / 170 | Recipient, operator, school with city |
+| text / identifier | 116 / 182 | City, long school reference |
+| status / pairedStatus / timedStatus | 116 / 176 / 148 | Access, status and priority, approval with expiry |
+| timestamp / number | 124 / 128 | UTC date and time, attempts |
+| actions | 128 | View and overflow menu |
 
 Use the actual width inside the page gutters. Require both the 132 px average per visible column and the sum of the per-column minima. Include the action column in both calculations only when present. Measure translated headers with sort indicators, the 12 px cell insets and representative long values. Use stable widths for a given layout, locale and text scale. Avoid resizing columns as new batches arrive. Fall back to labelled records when either width check fails or when 14 px text scales above 16 px.
 
@@ -114,7 +154,7 @@ Omit Actions and its width budget only when the complete list is known to have n
 
 The persistent shell exposes only authorized locations. A context selector shows the committed scope until an explicit switch succeeds. Guard dirty work, invalidate stale requests and refresh permissions. A local term or class filter must not silently change the entire workspace. The platform operator shell remains independent.
 
-Use one inspection surface at a time. A wide record drawer can use half the window from 1024 and full width below. Its header contains identity, state, contextual Back, Close and at most two direct safe actions. Put secondary commands in overflow. Related records replace the current inspection with a reversible path. Restore scroll, active tab, source query and focus on return.
+Use one inspection surface at a time. For a record drawer, use half the window from 1024 and full width below. Use the [app shell](../../../docs/specs/app-shell-spec.md) to resolve focus ownership, the previous record and the return destination. Its header contains identity, state, contextual Back, Close and at most two direct safe actions. Put secondary commands in overflow. Related records replace the current inspection with a reversible path. Restore scroll, active tab, source query and focus on return.
 
 ### Facts and preferences
 

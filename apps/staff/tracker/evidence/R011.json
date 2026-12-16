@@ -1,0 +1,47 @@
+{
+  "id": "R011",
+  "url": "/classes/[classId]/report-cards",
+  "contract": "c4f41ccac3eb55cd",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "ReportCardsList, application/reports and R011/svelte-mobile plus term 1 · The fixed actions column clips the average header and conceals rank and status. The visible Draft filter always returns an empty list in Svelte.",
+    "grantsStatesAndActions": "REPORT_CARD_READ class gate, getClassReportRoster cursor and filters, generate for missing with REPORT_CARD_GENERATE, publish after review, REPORT_CARD_EXPORT permits published PDFs in batches up to 50.",
+    "repetition": "The number of results appears in the heading and footer.",
+    "inputsAsLabels": "No disabled input labels. The search is genuinely editable.",
+    "fullScreenPopups": "Selection opens a mobile drawer. Batch generation offers little progress feedback.",
+    "otherFindings": "The fixed actions column clips the average header and conceals rank and status. The visible Draft filter always returns an empty list in Svelte."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One total. Show generated drafts as a single filter, support draft and generated links, wrap score and rank. Query all missing students independent of search. Retain filters and surface partial batch retries."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/report_cards and app_shell/app_shell_page.dart",
+    "controllerAndScopes": "ClassReportsController and scoped ReportController within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "REPORT_CARD_READ class gate, getClassReportRoster cursor and filters, generate for missing with REPORT_CARD_GENERATE, publish after review, REPORT_CARD_EXPORT permits published PDFs in batches up to 50."
+  },
+  "build": {
+    "implementation": "lib/features/report_cards/class_reports_page.dart and class_reports_controller.dart",
+    "testResults": "Focused Flutter suite passed, report_cards_test.dart, student_documents_test.dart and workspace_navigation_test.dart. 20 passing checks with mock writes, plus real Rust reads on Chromium and SQLite publication tests."
+  },
+  "compare": {
+    "beforeAfter": "Compared R011/svelte-mobile, svelte-t1-mobile, flutter-mobile, flutter-desktop and flutter-generated-mobile on 6ème 1.",
+    "visualImprovement": "The Svelte mobile action column obscured marks. Flutter wraps status, grade, rank and action onto readable lines and displays one count.",
+    "impeccable": "Verified the first term in Chromium with missing ranks, generated and published states. Both filters remain visible without an overlay.",
+    "emil": "Open and Back retain the term and filter. Batch commands have a separate confirmation and pending count.",
+    "behaviorAndAccessParity": "GET class-roster returned six results. Selecting Generated returned four drafts. Both draft and generated URLs use the Rust draft status, avoiding Svelte’s always-empty Draft filter.",
+    "otherSourceActions": "Synthetic export split 51 items into 50 and 1, retried just the failed item and excluded other classes. Generation scans all missing pupils independently of visible filters."
+  },
+  "scenarios": {
+    "web.scenario.0118": "Changed status in Chromium. The query and the four visible rows matched the Rust draft selection.",
+    "web.scenario.0119": "Per-pupil preparation validates the selected missing row and uses the same guarded generation command. See report_cards_test.dart.",
+    "web.scenario.0120": "Test cursor followed both missing pupils and retried the failed second command with its original ID and timestamp.",
+    "web.scenario.0121": "Review and publish opened the selected record. Two outstanding submissions blocked it, authorized publication with all revisions tested separately.",
+    "web.scenario.0218": "Direct period 1 class roster showed two published and four generated results.",
+    "web.scenario.0380": "Report cards link mounted and verified in the all-grants navigation test and class shell."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, retaining the selected report scope."
+  },
+  "seededChecks": ["reports"]
+}

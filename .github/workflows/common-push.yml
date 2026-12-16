@@ -1,0 +1,59 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Common / Push
+on:
+  push:
+    branches: ['**', '!main', '!staging']
+    paths:
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/common-*.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_prepare_push.yml'
+      - '.github/workflows/_qualify_check.yml'
+      - 'tooling/**'
+      - 'android-signing/**'
+      - '.github/actionlint.yaml'
+      - '.github/ci/**'
+      - '.github/scripts/**'
+      - '.github/actions/**'
+      - '.github/workflows/cache-warm.yml'
+      - '!**/*.md'
+      - '!**/docs/**'
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_prepare_push.yml
+    with:
+      app: common
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  quality:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != ''
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: quality
+      app: common
+      plan: ${{ needs.prepare.outputs.plan }}
+  unit:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != ''
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: unit
+      app: common
+      plan: ${{ needs.prepare.outputs.plan }}
+  qualification:
+    needs: [prepare, quality, unit]
+    uses: ./.github/workflows/_qualify_check.yml
+    with:
+      plan: ${{ needs.prepare.outputs.plan }}

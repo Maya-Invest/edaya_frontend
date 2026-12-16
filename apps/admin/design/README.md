@@ -1,10 +1,22 @@
 # EDAYA Design Pack · Flutter Web
 
-The approved guidance applies only to Flutter Web Admin. The bundled Flutter implementation and token snapshot are version 1.1.1. Open EDAYA-Design-Pack.html in the release folder or ZIP for an offline reference with theme switching, width calculations and synthetic Flutter captures. Use the [contracts](contracts.md) for new work. The decision examples illustrate the approved behavior. The Flutter captures and widgets are the reviewed baseline and can predate these decisions. The source snapshot requires the edaya_mobile workspace to compile.
+Admin and Staff share this presentation pack through [edaya_web_design](../../../packages/edaya_web_design/lib/edaya.dart). The platform routes and permissions apply to Admin alone. The bundled Flutter implementation and token snapshot are version 1.3.0. Open EDAYA-Design-Pack.html in the release folder or ZIP for an offline reference with theme switching, width calculations and synthetic Flutter captures. Use the [contracts](contracts.md) for new work. The decision examples illustrate the approved behavior. The Flutter captures and widgets are the reviewed baseline and can predate these decisions. The source snapshot requires the edaya_mobile workspace to compile.
+
+### 1.3.0 searchable side menus and collection headers
+
+[DeskMenuSearch and DeskMenuHeading](../../../packages/edaya_web_design/lib/navigation.dart) add inline filtering and independent section toggles for long menus. They borrow state and callbacks from the consuming application. Existing pack users need no migration. The [Staff sidebar](../../staff/lib/app_shell/widgets/navigation.dart) demonstrates the [menu contract](contracts.md#searchable-side-menus). Check the [Staff tests](../../staff/test/staff_menu_test.dart) and [seeded browser journey](../../staff/tool/live/menu.mjs) for keyboard access, saved folds and compact layouts. Admin keeps its platform page finder.
+
+The [collection controls](../../../packages/edaya_web_design/lib/collection_toolbar.dart) implement the [Staff collection header](contracts.md#staff-collection-headers). The [directory toolbar](../../staff/lib/common/directory/directory_toolbar.dart) pairs live search and one filter control with a count, one optional primary action and the shared page and collection menu.
 
 ### Approved Admin guidance · 14 December 2026
 
 Use the Decisions section in the guide to try continuous loading, automatic accordion layout and group-wide stacking. Follow the [page review](page-review.md) when adopting the rules. Existing low-level field constraints in the snapshot are a floor for legacy widgets. Compose editor outlines at a minimum of 48 px using Desk.target. Apply content minima after Desk.showGrid checks the column average. Use the new toolbar popup in place of legacy inline filters. Supersede per-page navigation, wrapping tabs and independent row stacking in new implementations.
+
+### 1.2.0 directory tables
+
+Use Screens → Compare tables to inspect all nine Flutter directories at the same 1,179 px window width in English or French. The capture test exports each grid’s measured boundaries next to its screenshot. The offline guide uses these bounds to show the original grid and count.
+
+In FeatureView.table, pair each translated heading with a DeskField role. Replace numeric indices with DeskField.number. Supply one typed sort value per data column and keep any actions last. DeskGridLayout checks the available space. AdminGrid and the gallery share DeskDataGrid.directory, DeskGridCell and DeskGridSummary. The existing low-level grid constructor remains available. Identity emphasis, text insets and row heights remain stable as records change. Keyboard users can focus headings and cycle the sort. Check the [column rules](contracts.md#table-sizing-and-sorting) before adding a role.
 
 ### 1.1.1 corrections
 
@@ -13,6 +25,7 @@ Tab text now starts at the content edge. Search retains a field label after subm
 ## Choose a starting point
 
 - [Product](../PRODUCT.md) defines who the app serves. [Design system](../DESIGN.md) sets the rules. [Recipes](patterns.md) cover real pages, copy, states and review.
+- [App shell](../../../docs/specs/app-shell-spec.md) defines navigation, scope, collection ownership, the active surface and return behavior. Open Handbook → App shell or use the guide fragment `#handbook/appShell`. The chapter contains the common rules and the platform profile.
 - [Page brief and acceptance record](page-review.md) is a copyable checklist for implementation reviews.
 - [Component contracts](contracts.md) cover detailed anatomy and responsive states. [Calendar](calendar.md) defines dates, event inspection and schedule behavior.
 - [Source identity](../../../packages/edaya_shared/design-system/tokens.json) supplies the brand. Use the generated Flutter import and supplied artwork. [Desk](../lib/design/foundations.dart) and [theme](../lib/design/theme.dart) resolve web roles. [Published values](tokens.json) come from that runtime.
@@ -66,7 +79,7 @@ Widget directory({
 );
 ```
 
-Obtain current colors from Theme.of(context).colorScheme. Use DeskStatus with a localized label and DeskTone selected by the owning feature. Use Desk.navigation for the window, LayoutBuilder for local constraints and Desk.showGrid with MediaQuery.textScalerOf(context) followed by the content width check for rows. Apply Desk.motion to custom durations. Keep services and state out of lib/design.
+Obtain current colors from Theme.of(context).colorScheme. Staff’s [directory](../../staff/lib/common/directory/directory_page.dart) uses the same components. DeskSearch defaults to explicit submission. Staff uses DeskSearchField with the same layout and an editing controller owned by the directory scope. Campus accepts a product label and defaults to Admin. Use DeskStatus with a localized label and DeskTone selected by the owning feature. Use Desk.navigation for the window, LayoutBuilder for local constraints and Desk.showGrid with MediaQuery.textScalerOf(context) followed by the content width check for rows. Apply Desk.motion to custom durations. Keep services and state out of lib/design.
 
 ## Review and publication
 

@@ -1,0 +1,117 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Admin / PR
+on:
+  pull_request:
+    branches: [main, staging]
+    paths:
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/admin-*.yml'
+      - '.github/workflows/_check.yml'
+      - '.github/workflows/_integration.yml'
+      - '.github/workflows/_pr_web.yml'
+      - '.github/workflows/_prepare_pr.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - '.github/workflows/_qualify_app.yml'
+      - '.github/workflows/_report.yml'
+      - 'tooling/web/**'
+      - '!packages/*/test/**'
+      - 'tooling/repo/**'
+      - '!tooling/repo/test/**'
+      - 'external_packages/Syncfusion/**'
+      - '!tooling/repo/lib/src/android.dart'
+      - '!tooling/repo/lib/src/play.dart'
+      - 'tooling/integration_tests/**'
+      - '!tooling/integration_tests/test/**'
+      - 'tooling/flutter_integration/**'
+      - '.github/actions/**'
+      - '.github/scripts/**'
+      - '!.github/scripts/*.test.mjs'
+      - '!.github/scripts/timings.mjs'
+      - '!tooling/flutter_integration/levit_fixtures.dart'
+      - '!.github/scripts/reserve-store-build.sh'
+      - '!.github/actions/upload-ios/**'
+      - '!.github/actions/store-identity/**'
+      - '!.github/actions/checks/staff/**'
+      - '!**/*.md'
+      - '!**/docs/**'
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_prepare_pr.yml
+    with:
+      app: admin
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  rust:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).rust
+    uses: ./.github/workflows/_prepare_rust.yml
+    with:
+      ctx: ${{ needs.prepare.outputs.ctx }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  quality:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: quality
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+  unit:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.verify
+    uses: ./.github/workflows/_check.yml
+    with:
+      task: unit
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+  integration:
+    needs: [prepare, rust]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.integration && needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend
+    uses: ./.github/workflows/_integration.yml
+    with:
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  web:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.admin.build.web
+    uses: ./.github/workflows/_pr_web.yml
+    with:
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+  qualification:
+    needs: [prepare, rust, quality, unit, integration, web]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+      fromJSON(needs.prepare.outputs.plan).apps.admin.check &&
+      needs.rust.result == (fromJSON(needs.prepare.outputs.plan).rust && 'success' || 'skipped') &&
+      needs.quality.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.verify && 'success' || 'skipped') &&
+      needs.unit.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.verify && 'success' || 'skipped') &&
+      needs.integration.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.integration && 'success' || 'skipped') &&
+      needs.web.result == (fromJSON(needs.prepare.outputs.plan).apps.admin.build.web && 'success' || 'skipped')
+    uses: ./.github/workflows/_qualify_app.yml
+    with:
+      app: admin
+      plan: ${{ needs.prepare.outputs.plan }}
+      store_build: ''
+  report:
+    needs: [prepare, rust, quality, unit, integration, web, qualification]
+    if: always()
+    uses: ./.github/workflows/_report.yml
+    with:
+      app: admin
+      results: ${{ toJSON(needs) }}

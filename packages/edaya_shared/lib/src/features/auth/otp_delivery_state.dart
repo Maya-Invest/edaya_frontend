@@ -47,6 +47,10 @@ class OtpDeliveryState extends LevitController
   void selectPhoneMethod(String? value) => _phoneMethod.value = value;
   late final _phoneMethod = own(LxVar<String?>(null));
   late final phoneMethod = _phoneMethod.asReadable;
+  final _publicSignup = LxVar(false);
+  bool get publicSignup => _publicSignup.value;
+  final _discoverySucceeded = LxVar<bool?>(null);
+  bool? get discoverySucceeded => _discoverySucceeded.value;
   late final _phoneAvailable = own(LxVar(false));
   late final phoneAvailable = _phoneAvailable.asReadable;
   late final _teacherCodesAvailable = own(LxVar(false));
@@ -142,8 +146,9 @@ class OtpDeliveryState extends LevitController
         _revealFailed.value = true;
       }
     } catch (_) {
-      if (!_closed && generation == _revealGeneration)
+      if (!_closed && generation == _revealGeneration) {
         _revealFailed.value = true;
+      }
     } finally {
       if (!_closed && generation == _revealGeneration) _revealing.value = false;
     }
@@ -173,6 +178,9 @@ class OtpDeliveryState extends LevitController
   bool get canWhatsApp =>
       remaining.value == 0 && !busy() && status.value?.canWhatsApp == true;
   void start() {
+    // Ensure cleanup never needs to create a reactive during scope disposal,
+    // even if the user leaves before the first polling tick.
+    clearTestCode();
     WidgetsBinding.instance.addObserver(this);
     discoverMethods();
     startInterval('timer', const Duration(seconds: 1), (_) {
@@ -196,6 +204,8 @@ class OtpDeliveryState extends LevitController
   /// Discover the active API's capabilities and discard outstanding discoveries.
   void discoverMethods() {
     _discoveryGeneration++;
+    _publicSignup.value = false;
+    _discoverySucceeded.value = null;
     _phoneAvailable.value = false;
     _teacherCodesAvailable.value = false;
     prefixes = {};
@@ -212,6 +222,8 @@ class OtpDeliveryState extends LevitController
     try {
       final options = await auth.phoneDeliveryOptions();
       if (!_closed && generation == _discoveryGeneration) {
+        _publicSignup.value = options.publicSignup;
+        _discoverySucceeded.value = options.discoverySucceeded;
         prefixes = options.prefixes;
         _emailAvailable.value = options.emailAvailable;
         _phoneMethods.value = options.methods;
@@ -221,6 +233,8 @@ class OtpDeliveryState extends LevitController
       }
     } catch (_) {
       if (!_closed && generation == _discoveryGeneration) {
+        _publicSignup.value = false;
+        _discoverySucceeded.value = false;
         _phoneAvailable.value = false;
         _teacherCodesAvailable.value = false;
       }
@@ -253,8 +267,9 @@ class OtpDeliveryState extends LevitController
           !busy() &&
           auth.pendingChallenge == challenge) {
         refresh();
-        if (visible && auth.testOtpEnabled && !testingAvailable.value)
+        if (visible && auth.testOtpEnabled && !testingAvailable.value) {
           await _discoverTesting();
+        }
       }
     } catch (_) {
       /* Keep the current challenge on an unavailable status request. */

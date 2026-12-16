@@ -1,0 +1,38 @@
+{
+  "id": "R125",
+  "url": "/account_linking/[role]/[token]",
+  "contract": "e5903421ad48e8dc",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Frontend 1b96db6b account_linking/[role]/[token]/+page.ts. Anonymous Chromium on local Vite reached /invite/staff/not-a-real-invitation?b=1. See .ci-evidence/staff/auth/svelte-link.png.",
+    "grantsStatesAndActions": "Public redirect only. Resolve issuer and escape both path components. Invitation preview and redemption are owned by R127.",
+    "repetition": "Empty redirect component. Avoid a second preview or claim request.",
+    "inputsAsLabels": "No form rendered.",
+    "fullScreenPopups": "No popup. Preserve direct navigation.",
+    "otherFindings": "The Svelte deployment also relies on a hosting redirect. Flutter path routing must handle direct browser and fragment links and avoid forwarding arbitrary query values."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use one redirect, retain encoded segments and issuer for validation, let the invitation controller reject malformed input. Verify opaque fragment handoff and absence of writes."
+  },
+  "placement": {
+    "featureAndFiles": "router/staff_router.dart linkingTarget resolves to features/invite/invite_page.dart.",
+    "controllerAndScopes": "StaffRouter owns history. Only the destination claim controller reads the invitation.",
+    "rustOperationsAndGrants": "No API request in the redirect. R127 owns preview, identity and acceptance on the configured Rust origin."
+  },
+  "build": {
+    "implementation": "StaffRouter.linkingTarget maps the incoming address before mounting InvitePage. PathUrlStrategy preserves fragments. No independent form or claim handler.",
+    "testResults": "login_test.dart covers percent encoding, missing segments, preserved duplicate issuers and filtered extras. Chromium verified an invalid token and a real local creation invitation via alias, including double-click and refresh."
+  },
+  "compare": {
+    "beforeAfter": "See .ci-evidence/staff/auth/svelte-link.png and invite-flutter-rust-{issuer,invalid,accept,onboarding}.png. Both redirects reached the R127 destination and kept the issuer.",
+    "visualImprovement": "No separate visual surface. R127 carries the improved invitation layout and plain text identity. Redirect introduces no intermediate form or dialog.",
+    "impeccable": "Verified that a single destination owns the title and primary action. Repeated issuers do not open another claim.",
+    "emil": "No transition delay or additional submit. A double-click resulted in one completion and the setup URL omitted the token.",
+    "behaviorAndAccessParity": "Live Rust 14985 returned 400 on the invalid fragment. Valid school creation verified once and completed once, ?b=1 retained, unrelated query discarded, refresh restored R130 without another claim.",
+    "otherSourceActions": "Local Flutter path routing covers the hosting alias and fragment-only handoff. No production hosting change made."
+  },
+  "scenarios": {},
+  "modalActions": {},
+  "seededChecks": ["audit-r125"]
+}

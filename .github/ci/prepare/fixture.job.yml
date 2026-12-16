@@ -1,0 +1,8 @@
+rust:
+  needs: [gate, fingerprint]
+  if: needs.fingerprint.outputs.plan != '' && fromJSON(needs.fingerprint.outputs.plan).rust
+  uses: ./.github/workflows/_prepare_rust.yml
+  with:
+    ctx: ${{ needs.gate.outputs.ctx }}
+  secrets:
+    BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

@@ -1,0 +1,52 @@
+{
+  "id": "R100",
+  "url": "/school/staff/[id]/permissions",
+  "contract": "d378c1c01d9a6d44",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Reviewed StaffDetailTabBar, StaffPermissionsTab, StaffPermissionFormModal, StaffDefaultScopesModal and ApplyStaffPermissionProfileModal. See .ci-evidence/staff/R100/svelte-{R100,small,edit}.png against the synthetic directory.",
+    "grantsStatesAndActions": "STAFF_READ for the staff record. ACCESS_CONTROL_READ for default scopes, effective access, profile order and manual assignments. ACCESS_CONTROL_MANAGE for edits, preview, reorder, binding and removal.",
+    "repetition": "Permissions appears on the tab and heading. The empty default scope is described twice.",
+    "inputsAsLabels": "Current scope values are textual. Dates and status are editable controls.",
+    "fullScreenPopups": "The phone page uses a full drawer, with another modal for adding a permission.",
+    "otherFindings": "Changing priority can change effective rights. Validate the operation target against the selected person and academic year and support rollback on server rejection."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one profile heading. Render default resources and custom overrides inline, distinguish effective rights from manual assignments and expose impact before confirmation. Respect reorder bounds and locked rows."
+  },
+  "placement": {
+    "featureAndFiles": "features/staff/permissions/ with shared StaffAccess, StaffScopePicker and PermissionLabels. Attach this tab when R060 and R063 verify the resource catalogs.",
+    "controllerAndScopes": "One year and staff-specific scope owns the read model. Separate controllers own default, binding and manual drafts. Reset all pending previews on field changes.",
+    "rustOperationsAndGrants": "Load current-year binding, effective assignment and manual assignment entities with ACCESS_CONTROL_READ. Gate preview, commit, remove, default and reorder commands by ACCESS_CONTROL_MANAGE."
+  },
+  "build": {
+    "implementation": "features/staff/permissions contains a year and staff scoped StaffPermissionsController and inline StaffPermissionEditorController. Shared StaffAccess, StaffScopePicker, PermissionLabels and permissionImpact present effective rights, scope names, warnings, local dates and ordered profiles. Read-only and direct URL guards run before editing.",
+    "testResults": "32 checks passed across staff_permissions_test.dart, staff_members_test.dart, staff_routes_test.dart and permission_profiles_test.dart. Covered invalid targets, audit only access, reorder bounds and failure, invalid dates, replacement previews and scoped actions at 320px and 200% type. Analyzer clean. Local Rust browser journeys passed both profile and manual CRUD, reorder, defaults and preview cancellation."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R100/svelte-{R100,small,edit}.png to flutter-{wide,small,edit-small,manual-preview,binding,reordered}.png. Isolated school and local seeded read-only directory.",
+    "visualImprovement": "Direct page content replaces the nested drawer, the editor stays within the shell on a phone and default resources display one meaningful summary. Expanding a profile reveals its effective scopes and precedence.",
+    "impeccable": "Checked phone and desktop, focus, empty states and long profile labels. Fixed clipped dropdown text and a technical ID in impact preview. Verified readable selection and year on the follow-up capture.",
+    "emil": "Checked save and discard transitions, selected class names, priority controls, impact before save and loading feedback. Corrected the return URL and confirmed the post-save list on Rust.",
+    "behaviorAndAccessParity": "Rust accepted scoped defaults, profile preview and binding, move, removal and manual add, deactivate and remove for a disposable staff member. Empty defaults produced the expected no-access warning on the next preview. Rejected moves preserve order in tests. Restricted readers see no edit commands.",
+    "otherSourceActions": "Confirmed the resource picker, current year, status and date validity, effective class names, repeated preview invalidation and priority order. The temporary binding and manual grant were removed and default selections restored."
+  },
+  "scenarios": {
+    "web.scenario.0049": "Assigned Maintain lesson logs under class 6ème 1, edited to inactive, removed and verified empty manual list. Added a second profile, moved it above the first, observed scope precedence and removed the temporary profile.",
+    "web.scenario.0282": "Local Rust read through canonical permissions and the old assignments alias, with profile return and query preservation. See flutter-wide.png.",
+    "web.scenario.0320": "Direct ?modal=add-permission opened the inline manual assignment editor in flutter-direct.png."
+  },
+  "modalActions": {
+    "account-profile": "Shared account panel opened on this tab. See flutter-account.png.",
+    "add-permission": "Browser add, review, commit, edit and status change. Test checks date order and preview invalidation.",
+    "apply-profile": "Applied Coordination and edited the QA classroom binding. Confirmed both impact reviews and their saved orders.",
+    "create": "Shared R097 creation editor is owned by the parent directory and retained on /permissions for STAFF_MANAGE.",
+    "default-scopes": "Previewed and saved class defaults. Removed the temporary selection and confirmed return to the refreshed tab.",
+    "delete": "The R101 protected staff confirmation remains owned by the profile. Access deletion uses separate target validation.",
+    "delete-permission": "Expanded individual permissions, removed the inactive grant and confirmed no individual permissions remained.",
+    "edit-profile": "Shared R101 identity editor is reached through Profile and the existing guarded deep link.",
+    "remove-profile": "Confirmed the selected Coordination profile in flutter-remove-profile.png. Removing it restored the original ordered list."
+  },
+  "seededChecks": ["audit-r100"]
+}

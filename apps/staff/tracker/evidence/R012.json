@@ -1,0 +1,45 @@
+{
+  "id": "R012",
+  "url": "/classes/[classId]/report-cards/[id]",
+  "contract": "feb74116f432ff79",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "ReportCardResultDetail, ReportSectionComments, ReportHomeroomComment and R012/svelte-t1-mobile · A raw period ID wraps and an already published record receives instructions to publish.",
+    "grantsStatesAndActions": "Rust results.get bounded to school, class, year and period. Check REPORT_CARD_REVIEW_COMMENTS, REPORT_CARD_PUBLISH and REPORT_CARD_EXPORT. Match version, grading and report revisions.",
+    "repetition": "The same subject and grade repeat as a section with only its own mark.",
+    "inputsAsLabels": "A frozen comment must remain text.",
+    "fullScreenPopups": "Drawer and separate section comment modal.",
+    "otherFindings": "A raw period ID wraps and an already published record receives instructions to publish."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use the active year and period names, collapse duplicate sections, distinguish a revised draft and the frozen result, show publication blockers for drafts, expose history and edit comments inline."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/report_cards and app_shell/app_shell_page.dart",
+    "controllerAndScopes": "ClassReportPage and ReportController with scoped ReportCommentsController within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Rust results.get bounded to school, class, year and period. Check REPORT_CARD_REVIEW_COMMENTS, REPORT_CARD_PUBLISH and REPORT_CARD_EXPORT. Match version, grading and report revisions."
+  },
+  "build": {
+    "implementation": "lib/features/report_cards/report.dart, report_controller.dart and report_page.dart",
+    "testResults": "Focused Flutter suite passed, report_cards_test.dart, student_documents_test.dart and workspace_navigation_test.dart. 20 passed. Five SQLite marks tests also passed, including recalculation, publication retry and rollback."
+  },
+  "compare": {
+    "beforeAfter": "R012/svelte-t1-mobile compared with flutter-mobile, desktop and comments captures.",
+    "visualImprovement": "Replaced the raw term identifier and duplicate subject headings with named term, module rows and one score per subject. Published results do not show the pending-draft instruction.",
+    "impeccable": "Checked teacher names and long subject labels on mobile. The heading stays legible and rank absence remains explicit.",
+    "emil": "Publication history expands in place. Nine comment editors live on the page with a guarded exit. Save remains unavailable until a change.",
+    "behaviorAndAccessParity": "Class mismatch blocked before student lookup. Published and revised states stay distinct. Publish passes the three reviewed revisions, and stale comments keep the typed value.",
+    "otherSourceActions": "History showed version 1 and the two dates. Frozen comments are text. Report links and PDF requests retain class, pupil and term."
+  },
+  "scenarios": {
+    "web.scenario.0122": "The published record displayed 15.00 / 20, B, named subjects, teachers and homeroom text. A draft showed its two outstanding assessments.",
+    "web.scenario.0123": "Opened section edits from the draft and inspected the nine labels. Fixture changed a targeted section and tested homeroom conflict preservation.",
+    "web.scenario.0124": "Widget test switched live and revised snapshots then explicitly published revision 7 using grading revision 3 and report configuration revision 4. Previous snapshot remained unchanged.",
+    "web.scenario.0219": "Direct class report read and student name resolved using Rust. The unavailable class fixture did not expose data."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, retaining the selected report scope."
+  },
+  "seededChecks": ["reports"]
+}

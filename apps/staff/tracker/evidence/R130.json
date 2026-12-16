@@ -1,0 +1,55 @@
+{
+  "id": "R130",
+  "url": "/onboarding",
+  "contract": "e6c8e010d80937c7",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Frontend 1b96db6b. Reviewed onboarding/+page.svelte, shell, step forms, state, draft stores and bootstrap. Playwright used a fresh owner invitation on Rust 14985. See .ci-evidence/staff/R130/svelte-{school,school-small,calendar,structure,staff,review}.png.",
+    "grantsStatesAndActions": "Signed-in user, accepted creation invitation or incomplete linked owner. Versioned curriculum, calendar and optional staff, draft and retry, membership and grant check before dashboard.",
+    "repetition": "Step number shown twice at 360px. Repeated period number and field label, class country and model, team hint and owner line in review.",
+    "inputsAsLabels": "Editable inputs in observed states. When provisioning locks edits, replace fixed dataset information with text.",
+    "fullScreenPopups": "No full-screen popup in observed flow. Subject chapters use a drawer. Keep reading details inline. Date picking stays inset.",
+    "otherFindings": "Sixième clipped to S at 1280 px. Source uses a polling loop to cap step history. QA mentions adding periods but rendered source and current calendar logic permit two semesters or three trimesters only."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Limit deep links to reached steps, retain account drafts, pin exact dataset versions and preserve calendar edits on changes. Validate school, periods, classes and unique invitees. Keep a single attempt across retries and recover membership before replacing changed commands. Verify all 16 scenarios."
+  },
+  "placement": {
+    "featureAndFiles": "features/onboarding with school, structure, staff and review views. Data models and Rust operations in data/. AdmissionGate and StaffRouter handle entry.",
+    "controllerAndScopes": "Page scope owns OnboardingController, step scopes own their form controllers. StaffSession owns identity and membership. Invalidate obsolete catalog responses and clear state on identity change.",
+    "rustOperationsAndGrants": "Rust profiles and effective grants, onboarding account-status, datasets list and exact version, provision and complete-wizard. Check membership and WORKSPACE_ACCESS before opening the school."
+  },
+  "build": {
+    "implementation": "features/onboarding/ contains a page-owned Levit controller, scoped school, structure and staff steps, read-only review, dataset service and version 8 draft storage. StaffSession checks invitation and account-status. StaffRouter enforces reached steps.",
+    "testResults": "69 Staff tests plus 3 draft migration/recovery tests passed. Two onboarding_browser.mjs runs on isolated Rust completed registration, claim, school setup, lost response, matching retry and dashboard reload. Second run also exercised invalid invite and subject details."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R130/{svelte,flutter}-{school,school-small,structure,staff,review}.png with the same CI curriculum and one Sixième class. See flutter-{chapters,semesters,review-fr-dark,success,retry}.png for alternate states.",
+    "visualImprovement": "One progress strip, full grade names and editable dates. The 1280px review fits the primary action and school, class and team details together. Inline chapters and grading expand without taking over the page.",
+    "impeccable": "Inspected 360px entry, 320px FR dark review and 1280px EN light. Period labels stay visible and the single-column recap wraps. Step widget tests exercise enlarged text.",
+    "emil": "Invalid submission focused the first field. Reduced-motion and inline chapter expansion verified. A dropped HTTP 200 showed a retry state. Recovery restored the summary and waited for Open dashboard.",
+    "behaviorAndAccessParity": "Clean signup, invitation, step ceilings, period edits, classes, invalid and optional invite actions, security round trip and dashboard reload passed. A separate --edit-retry run checked that an edit after a lost success caused one total provision request, restored the committed values and survived reload. Simulated linked owner admission resumed step 2.",
+    "otherSourceActions": "Legacy v7 draft and fingerprint migration covered by onboarding_draft_test.dart. Only exact curriculum versions go to Rust. Account security returned to step 3. External delivery to real staff was excluded from isolated runs."
+  },
+  "scenarios": {
+    "onboarding.42e55aed": "onboarding_browser.mjs observed step=1 after a real invitation claim.",
+    "onboarding.e57c845f": "Empty form focused School name and displayed required fields. See flutter-school-validation.png.",
+    "onboarding.c22b800a": "After supplying identity, city and currency the form advanced to Classes.",
+    "onboarding.945a7077": "Compared browser draft before and after reload and used the restored form. See flutter-school-small.png.",
+    "onboarding.40ac29b1": "Verified generated trimester dates in browser and automatic year edits in onboarding_school_test.dart.",
+    "onboarding.d1014d4a": "Verified semester ranges and transition back to trimesters. See flutter-semesters.png.",
+    "onboarding.e01f5552": "Current Svelte creates exactly two or three periods based on type. Verified adding and removing the third through this switch. No custom add or remove action in source.",
+    "onboarding.e4940928": "Selected the first program in Flutter and Svelte then added a Sixième class.",
+    "onboarding.932f8d73": "Current source shows chapters on Review. Opened a grade and subject and verified weight and chapters. See flutter-chapters.png.",
+    "onboarding.add98c1f": "One configured grade enabled Continue and reached step 3.",
+    "onboarding.f48c79a6": "Added a row in Chromium. Staff step tests covered valid role and identifier, duplicate and self-invites.",
+    "onboarding.d83c0f76": "Removing the draft row and selecting Skip this step reached the review without invites.",
+    "onboarding.73d6282c": "Invalid email kept step 3 open. See flutter-invalid-staff.png.",
+    "onboarding.e55eef72": "Review showed one grade, one class, twelve subjects and no invitations. Lost response retry reused both ids.",
+    "onboarding.10429f00": "Explicit Open dashboard reached /dashboard and a full reload restored authorized navigation.",
+    "onboarding.f3b74639": "Direct request for step=4 on a new setup returned to step=1."
+  },
+  "modalActions": {},
+  "seededChecks": ["audit-r130"]
+}

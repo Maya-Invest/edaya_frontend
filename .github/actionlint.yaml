@@ -1,5 +1,14 @@
+self-hosted-runner:
+  labels:
+    - blacksmith-2vcpu-ubuntu-2404
+    - blacksmith-4vcpu-ubuntu-2404
+    - blacksmith-6vcpu-macos-15
+
 # GitHub supports concurrency.queue. The pinned actionlint 1.7.12 schema predates it.
 paths:
+  '.github/workflows/_prepare_rust.yml':
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
   '.github/workflows/_reserve_store_build.yml':
     ignore:
       - '^unexpected key "queue" for "concurrency" section'

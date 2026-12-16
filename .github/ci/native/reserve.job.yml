@@ -1,0 +1,9 @@
+reserve:
+  needs: [prepare]
+  if: needs.prepare.outputs.release == 'true' && needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).reserve
+  permissions:
+    contents: write
+    actions: read
+  uses: ./.github/workflows/_reserve_store_build.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}

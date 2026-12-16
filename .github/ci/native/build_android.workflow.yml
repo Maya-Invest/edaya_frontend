@@ -1,0 +1,46 @@
+name: _Android build
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+      store_build: {type: string, default: ''}
+      app: {type: string, required: true}
+      target: {type: string, required: true}
+      source_sha: {type: string, required: true}
+      backend_sha: {type: string, required: true}
+      release_mode: {type: boolean, default: false}
+    secrets:
+      ANDROID_SIGNING_BUNDLE: {required: false}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    name: Android build
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    environment: ${{ inputs.release_mode && inputs.target || '' }}
+    timeout-minutes: 180
+    env:
+      CI_PLAN: ${{ inputs.plan }}
+      EDAYA_STORE_BUILD: ${{ inputs.store_build }}
+      MOBILE_APP: ${{ inputs.app }}
+      CI: 'true'
+      TARGET: ${{ inputs.target }}
+      CI_SOURCE_SHA: ${{ inputs.source_sha }}
+      CI_BACKEND_SHA: ${{ inputs.backend_sha }}
+      RELEASE_MODE: ${{ inputs.release_mode }}
+    steps:
+      # include android validation steps
+      - name: Build and verify signed APK and AAB
+        if: inputs.release_mode
+        env:
+          ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+          PLAY_VERSION_CODE_BASE: ${{ vars.PLAY_VERSION_CODE_BASE || '1000000' }}
+        run: dart run edaya_repo:repo build "$TARGET"
+      - name: Clean up restored signing material
+        if: always() && inputs.release_mode
+        run: dart run edaya_repo:repo ci signing-cleanup
+      - uses: ./.github/actions/stage
+        with:
+          scope: ${{ inputs.app }}
+          stage: android_${{ inputs.app }}

@@ -1,0 +1,70 @@
+diff --git a/skills/levit/references/tasks_and_loops.md b/skills/levit/references/tasks_and_loops.md
+--- a/skills/levit/references/tasks_and_loops.md
++++ b/skills/levit/references/tasks_and_loops.md
+@@ -60,5 +60,5 @@
+
+   Future<Product> ensureLoaded(String id) => items.fetch(id);
+-  Future<Product> reload(String id) => items.refresh(id);
++  Future<void> reload(String id) => items.refresh(id);
+ }
+
+diff --git a/skills/levit/references/testing_and_lints.md b/skills/levit/references/testing_and_lints.md
+--- a/skills/levit/references/testing_and_lints.md
++++ b/skills/levit/references/testing_and_lints.md
+@@ -68,5 +68,5 @@
+         home: LScope(
+           lifecycle: lifecycle,
+-          configure: (scope) => scope.put(CounterController.new),
++          configure: (scope) => scope.put<CounterController>(CounterController.new),
+           child: const CounterPage(),
+         ),
+@@ -87,4 +87,9 @@
+ }
+ ```
++
++In a `void` callback, Dart can infer `void` for the type argument of an
++expression like `(scope) => scope.put(CounterController.new)`. That registers
++under the wrong lookup type. Use an explicit type as above or a block body
++with `scope.put(CounterController.new);` as a statement.
+
+ ## Enabling `levit_lints`
+diff --git a/docs/using/ONBOARDING.md b/docs/using/ONBOARDING.md
+--- a/docs/using/ONBOARDING.md
++++ b/docs/using/ONBOARDING.md
+@@ -344,5 +344,5 @@
+       home: LScope(
+         lifecycle: lifecycle,
+-        configure: (scope) => scope.put(() => SessionController()),
++        configure: (scope) => scope.put<SessionController>(() => SessionController()),
+         child: const SessionView(),
+       ),
+diff --git a/packages/core/levit_flutter_core/lib/src/route_scope.dart b/packages/core/levit_flutter_core/lib/src/route_scope.dart
+--- a/packages/core/levit_flutter_core/lib/src/route_scope.dart
++++ b/packages/core/levit_flutter_core/lib/src/route_scope.dart
+@@ -175,5 +175,5 @@
+ /// ```dart
+ /// LRouteScope(
+-///   configure: (scope) => scope.put(() => DetailsController()),
++///   configure: (scope) => scope.put<DetailsController>(() => DetailsController()),
+ ///   child: const DetailsPage(),
+ /// )
+diff --git a/packages/core/levit_flutter_core/test/scope/scope_test.dart b/packages/core/levit_flutter_core/test/scope/scope_test.dart
+--- a/packages/core/levit_flutter_core/test/scope/scope_test.dart
++++ b/packages/core/levit_flutter_core/test/scope/scope_test.dart
+@@ -352,5 +352,7 @@
+           textDirection: TextDirection.ltr,
+           child: LScope(
+-            configure: (s) => s.put(() => AnotherController()..name = 'Parent'),
++            configure: (s) => s.put<AnotherController>(
++              () => AnotherController()..name = 'Parent',
++            ),
+             child: TestScopedView(),
+           ),
+@@ -358,5 +360,6 @@
+       );
+
+-      expect(find.text('Count: 0'), findsOneWidget);
++      final child = tester.element(find.text('Count: 0'));
++      expect(child.levit.find<AnotherController>().name, 'Parent');
+     });
+

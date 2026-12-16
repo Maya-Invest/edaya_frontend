@@ -19,7 +19,7 @@ Start with `LLM-Short.txt`. Open `LLM.txt` when the short doc is not enough.
 1. Identify the lifetime boundary first (app, route, feature, subtree, test).
 2. Prefer the `levit_flutter` kit in Flutter and `levit_dart` in pure Dart.
 3. Resolve widget dependencies through `context.levit.find` in the active scope.
-4. Call `LevitFlutter.ensureInitialized()` before `runApp`. Levit 0.1.1 enables reactive auto-linking by default.
+4. Call `LevitFlutter.ensureInitialized()` before `runApp`. Levit 0.2.0 enables reactive auto-linking by default.
 5. Keep business logic in controllers and stores.
 6. Read reactive values synchronously in `buildView` or use `LWatch` inside deferred builders.
 7. Include record IDs and other ownership inputs in `LScopedView.args` or a stable widget key.

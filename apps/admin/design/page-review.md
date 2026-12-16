@@ -12,6 +12,9 @@ Copy this file into the change review. Fill it in with synthetic data. Record un
 | Existing recipe, closest reference page and shared components | |
 | Data owner, stable row identity, typed sort and continuation policy | |
 | URL keys and what Back, refresh and dismissal restore | |
+| Surface, named exception, foreground owner and scroll owner | |
+| Related Back, chain Close, missing origin and revoked grant | |
+| Dirty dismissal, duplicate submit and saved-but-stale read retry | |
 | Save boundary, revision and conflict recovery | |
 | English and French headings, action and longest label | |
 

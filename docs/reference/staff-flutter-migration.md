@@ -2,14 +2,18 @@
 
 ## Boundary and authority
 
-Only Flutter Web Admin consumes the [EDAYA Design Pack](../../apps/admin/design/README.md) today. Keep the Staff implementation and its six specifications authoritative for Staff. Confirm versions and resolve differences in the relevant specification before changing the product. The pack version, the Flutter shared identity at 1.0.0 and the Staff web identity at 1.0.14 have separate release histories. Compare role by role before adopting a brand update.
+The [pre-port review](staff-pre-port.md) records source and Rust coverage. Use the [Admin EDAYA Design Pack](../../apps/admin/design/README.md) for Staff presentation and the current Staff source for routes, content, grants and actions. Use Levit 0.2.0 throughout and the Rust backend exclusively. The Staff shell walkthrough illustrates structure and navigation.
 
 - [Documentation](../../../edaya_frontend/docs/specs/documentation-spec.md) sets ownership and the documentation workflow.
-- [Design language](../../../edaya_frontend/docs/specs/design-language-spec.md) controls Staff brand, density and responsive behavior.
+- [Design language](../../../edaya_frontend/docs/specs/design-language-spec.md) documents the source appearance for comparison.
 - [App shell](../../../edaya_frontend/docs/specs/app-shell-spec.md) defines context, authorized navigation, headers and overlays.
 - [Shared components](../../../edaya_frontend/docs/specs/shared-components-spec.md) defines component responsibilities, variants and interactions.
 - [Route state](../../../edaya_frontend/docs/specs/route-state-spec.md) governs URL reconstruction, stale responses, drafts and mutation boundaries.
 - [Feature architecture](../../../edaya_frontend/docs/specs/feature-architecture-spec.md) section 7 is the route inventory and source for per-feature exceptions. Start with the [Staff brief](../../../edaya_frontend/apps/webapp/PRODUCT.md).
+
+## Shell references
+
+Use the [common Flutter Web shell](../specs/app-shell-spec.md) and [school workspace profile](../specs/staff-shell-spec.md) together. Trace each catalog feature to its assigned surface and named exception. The Admin pack includes only the common contract and platform profile. The [Staff example](staff-shell/README.md) runs separately with synthetic records and makes no API calls. Its controls document transitions, not a production route or new grant.
 
 ## What travels
 
@@ -22,13 +26,11 @@ Promote presentation primitives into a platform-neutral Flutter library when a s
 
 ## Profile differences
 
-- **Identity.** Preserve the supplied assets, Poppins and Inter. Staff starts light-only. Do not inherit Admin’s palette preference. Compare explicit on-color pairs after mapping.
-- **Type and space.** Admin uses 22 and 16 headings with 13 records. Staff uses page 28, reduced to 24 below 768, section 20 and Inter 14 and 12. Staff page insets are 24 from 768 and 16 below. Use 24, 16 and 8 group gaps.
-- **Controls.** Staff needs at least 44 hit areas, 44 fields with 8 corners and action radius 22. Preserve real hit areas, visible focus and an equivalent keyboard action.
-- **Shell.** Staff uses a sidebar from 1024 and a sheet below. Include school and academic year, preview changes before applying, guard dirty work, refresh grants and invalidate obsolete data. Carry class and local term only where the route requires them. Keep platform credentials and calls separate.
+- **Presentation.** Both apps consume [edaya_web_design](../../packages/edaya_web_design/lib/edaya.dart). Admin retains its original exports. The shared pack owns layout budgets, controls, Ink pairs, fonts, and light and dark themes. Staff owns appearance preferences separately.
+- **Shell.** Include school and academic year, preview changes before applying, guard dirty work, refresh grants and invalidate obsolete data. Keep platform credentials and calls separate.
 - **Collections.** Staff uses title and count, search, Filter and an overflow menu with the primary action first. Preserve blocked explanations and grant-based omissions. Use 250 ms search with immediate Enter and clear. One immediate facet panel retains search and context. Avoid Admin’s draft Apply model here. Query the authorized dataset on the server.
-- **Tables.** Staff header minimum 44, rows at least 48 and growing, horizontal padding 16 and zero vertical padding. Pin the 64 utility column at the right. Preserve the specified row, keyboard and menu behavior. Validate pinning, accessibility, scrolling and licensing before choosing a grid engine.
-- **Inspection.** Allow one drawer, 50vw from 1024 and full width below. Use two fact columns from 480 of actual content. Use 32rem dialogs, with 48rem only for approved cases. Keep the source list and route state stable through linked inspection.
+- **Tables.** Reuse the pack’s grid with server sorting and labelled compact records. Do not reproduce Svelte dimensions.
+- **Inspection.** Keep the shell and return path available. Use selectable facts and a bounded editor. Route longer tasks to a page.
 - **Dates and numbers.** Render calendar days in the school timezone. Preserve exact grade and money decimals, currency, rounding policy, locale, identifier formatting and official reporting periods. Avoid routing them through binary floating point.
 
 ## Pilot and rollout

@@ -1,0 +1,45 @@
+{
+  "id": "R028",
+  "url": "/classes/[classId]/teaching/[id]/students",
+  "contract": "9bfa2910f371ddc4",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Inspected subject-students.svelte.ts, subject-students.ts, SubjectEnrollmentModal and SubjectDetailHeader. Compared R028/svelte-students and svelte-students-phone on the synthetic class.",
+    "grantsStatesAndActions": "Class teaching gate, subject-scoped roster for now or a historical time. Manage only active optional offerings with ENROLLMENT_MANAGE. Current placements, annual or period choices, withdrawal and optimistic concurrency.",
+    "repetition": "Unassigned teacher appears both above and below the name. The list and drawer restate the subject.",
+    "inputsAsLabels": "The date field is an active control. Use text for facts and one date action.",
+    "fullScreenPopups": "The detail drawer fills the phone. Further bulk editing opens on top.",
+    "otherFindings": "Deep-linked delete is a class-offering deletion that Rust rejects as catalog managed. Do not send this action to the school-wide catalog delete command."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one subject header, bounded roster panel and route-owned tabs. Use school-local civil dates, explicit history-unavailable and empty states, current placement selection, guarded draft and revision checks. Catalog edits reuse grade subject edit. Explain blocked offering deletion and offer withdrawal."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_teaching/teaching_roster.dart and teaching_roster_controller.dart plus shared subject_selection_controller and page adapter.",
+    "controllerAndScopes": "ClassTeachingController owns detail, selected subject, header and URL actions. Roster controller scoped by class subject and rosterAt owns student choices, read state and selection. Existing subject selection controller owns checked enrollment edits.",
+    "rustOperationsAndGrants": "getClassSubjectRoster with at, active enrollments and students constrained to the class, getStudentSubjectEnrollments, manageStudentSubjectEnrollments. Enforce optional, offered and class ENROLLMENT_MANAGE. ACADEMIC_PROGRAM_MANAGE gates catalog and withdrawal."
+  },
+  "build": {
+    "implementation": "ClassTeachingPage renders TeachingRoster in its own Levit scope. Optional participation uses the shared SubjectSelectionPage constrained to the active offering ID and enrollment placements. Date changes update rosterAt, preserving the rest of the URL. Catalog edit and protected deletion help share the subject header.",
+    "testResults": "21 combined tests passed in teaching_roster_test.dart, class_teaching_test.dart, students_test.dart and student_profile_test.dart, including date changes, daylight saving, unavailable history, no-grant access, expired enrollments and exact single-offering bulk payload."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R028/svelte-students* with flutter-roster* for the same mathematics offering and same student at 1280px and 360px. The new page retains class context and has no overlaid drawer.",
+    "visualImprovement": "The instructor appears once. The date button, roster count and names remain visible without sideways scrolling or a full-screen popup.",
+    "impeccable": "Aligned DeskTabs, restrained text hierarchy, legible labeled date action and a single grouped list. Unavailable history gets explicit text instead of a zero count.",
+    "emil": "In-place school date changes and scoped editor, guarded discard, clear selection, no animated popup navigation. Chromium reduced-motion run had no rendering errors.",
+    "behaviorAndAccessParity": "Live get-class-subject-roster 200 for both current and historical links, one student now and unavailable history on 2026-09-01. Optional editing and stale-placement rejection were exercised with synthetic transport, without changing occupied classes.",
+    "otherSourceActions": "Shared profile action, chapter and logbook tabs, offering and grade editor paths. R027 and R026 track their own tab contents."
+  },
+  "scenarios": {
+    "web.subject-enrollment.roster.navigation": "Current and historical direct links rendered against Rust. Teaching roster tests check URL date change, DST conversion, expired placements and required class grants."
+  },
+  "modalActions": {
+    "account-profile": "Chromium opened Change photo from roster in flutter-account.png.",
+    "delete": "Legacy class deletion is rejected by Rust. The page explains catalog ownership and offers confirmed class withdrawal with revision checks.",
+    "edit-subject": "The shared grade editor handles subject changes. Catalog controller tests confirm return to teaching after cancel or save.",
+    "subject-roster": "Authorized optional offering, active student picker, revision-based annual selection and no foreign subject operations verified in teaching_roster_test.dart. Shared enrollment suite covers mixed choices and period behavior."
+  },
+  "seededChecks": ["intake"]
+}

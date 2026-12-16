@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syncfusion_flutter_calendar/calendar.dart';
+import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import 'package:syncfusion_localizations/syncfusion_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
@@ -257,7 +258,7 @@ void checkList(WidgetTester tester, String page, String locale, int width) {
   final grid = find.byType(DeskDataGrid);
   // At 768 the rail leaves 656, four pixels short of five columns.
   final wide =
-      width >= 951 ||
+      (page == 'integrations' ? width >= 1179 : width >= 951) ||
       width == 768 &&
           const {'tenants', 'users', 'support', 'access'}.contains(page);
   expect(grid, wide ? findsOneWidget : findsNothing);
@@ -266,6 +267,58 @@ void checkList(WidgetTester tester, String page, String locale, int width) {
   if (wide) {
     final table = tester.getRect(grid);
     expect(table.left, closeTo(edge, 1));
+    final sf = tester.widget<SfDataGrid>(find.byType(SfDataGrid));
+    expect(sf.headerRowHeight, Desk.tableHead);
+    expect(
+      sf.rowHeight,
+      const {'users', 'jobs'}.contains(page) ? Desk.row : Desk.detailedRow,
+    );
+    expect(sf.gridLinesVisibility, GridLinesVisibility.horizontal);
+    expect(sf.headerGridLinesVisibility, GridLinesVisibility.horizontal);
+    expect(sf.columns.last.width, closeTo(Desk.actions, .01));
+    final firstHeader = find
+        .descendant(
+          of: find.byWidget(sf.columns.first.label),
+          matching: find.byType(Text),
+        )
+        .first;
+    final firstCell = find.byType(DeskGridCell).first;
+    final text = find
+        .descendant(of: firstCell, matching: find.byType(Text))
+        .last;
+    final style = DefaultTextStyle.of(tester.element(text)).style;
+    expect(style.fontWeight, FontWeight.w600);
+    expect(style.fontSize, 13);
+    expect(tester.widget<Text>(firstHeader).style?.fontSize, 12);
+    expect(tester.widget<Text>(firstHeader).style?.fontWeight, FontWeight.w500);
+    expect(tester.getTopLeft(firstHeader).dx, closeTo(edge + Desk.inset, 1));
+    expect(
+      tester.getTopLeft(text).dx,
+      closeTo(edge + Desk.inset + (page == 'users' ? 28 + Desk.related : 0), 1),
+    );
+    if (page == 'users') {
+      final avatar = find
+          .descendant(of: grid, matching: find.byType(CircleAvatar))
+          .first;
+      expect(tester.getTopLeft(avatar).dx, closeTo(edge + Desk.inset, 1));
+    }
+    final summary = tester.getRect(find.byType(DeskGridSummary));
+    expect(summary.top, closeTo(table.bottom, 1));
+    const output = String.fromEnvironment('ADMIN_CAPTURES');
+    if (output.isNotEmpty && width == 1179) {
+      // Pair the full screen with measured grid bounds for the comparison view.
+      final file = File('$output/$page-$locale-$width-grid.json');
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(
+        jsonEncode([
+          table.left.round(),
+          table.top.round(),
+          table.width.round(),
+          (summary.bottom - table.top).round(),
+          sf.rowHeight.toInt(),
+        ]),
+      );
+    }
     final head = tester.getRect(
       find.descendant(of: grid, matching: find.text('Actions')),
     );
@@ -282,6 +335,29 @@ void checkList(WidgetTester tester, String page, String locale, int width) {
         tester.getRect(find.text(label).first).left,
         closeTo(head.left, 1),
       );
+    }
+    if (page == 'support') {
+      final badges = find.descendant(
+        of: grid,
+        matching: find.byType(DeskStatus),
+      );
+      for (final i in [0, 2]) {
+        final upper = tester.getRect(badges.at(i));
+        final lower = tester.getRect(badges.at(i + 1));
+        expect(lower.left, closeTo(upper.left, .1));
+        expect(lower.top - upper.bottom, closeTo(Desk.micro, .1));
+      }
+    }
+    if (page == 'integrations') {
+      for (final (title, value) in [
+        (en ? 'Requests' : 'Requêtes', '1842'),
+        (en ? 'Failures' : 'Échecs', '3'),
+      ]) {
+        expect(
+          tester.getRect(find.text(title)).right,
+          closeTo(tester.getRect(find.text(value)).right, 1),
+        );
+      }
     }
     if (page == 'jobs') {
       final heading = tester.getRect(find.text(en ? 'Attempts' : 'Tentatives'));

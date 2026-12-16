@@ -1,0 +1,47 @@
+{
+  "id": "R083",
+  "url": "/school/announcements",
+  "contract": "8c304e322b8a4935",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b school/announcements list, application service, query and creation dialog. Empty school on disposable Rust 14982, .ci-evidence/staff/R083/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "WORKSPACE_ACCESS with Rust filtering personal vs school records. q over title and body, status, priority, reset, latest-first progressive results, filtered CSV, create with COMMUNICATION_DRAFT_MANAGE, row and account navigation.",
+    "repetition": "An empty table still displays column names. Count is repeated after populated lists. Subject and priority can compete for width.",
+    "inputsAsLabels": "No input acting as a fact. Keep status and priority as text outside the actual editor and filters.",
+    "fullScreenPopups": "The create overlay leads straight to a second drawer. Use a page in the same shell for drafting and reviewing.",
+    "otherFindings": "Creation hides in the overflow on phones. Svelte list swallows optional read errors and treats them as empty."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show the primary action, a single count, inline filters, a real empty state and retry on failure. Retain filter query on return. Guard draft loss, use stable request IDs and export the entire matching set."
+  },
+  "placement": {
+    "featureAndFiles": "features/announcements with announcements_page, announcements_controller, announcement_records and a scoped action form. Reuse Admin pack, session, read results, CSV and dirty guard.",
+    "controllerAndScopes": "Workspace-bound AnnouncementsController owns filtering and paging. Keyed action controller owns dirty state, text, priority and retry identity.",
+    "rustOperationsAndGrants": "School-scoped announcements and target list, Rust personal access restrictions and createAnnouncement via SchoolClient. Only draft managers can create."
+  },
+  "build": {
+    "implementation": "AnnouncementsPage and scoped AnnouncementsController with search, filters, 30-row increment, CSV, direct links and ActionController for drafts. Added navigation and grant expectations for the workspace link.",
+    "testResults": "Dart analysis clean. All 13 tests across announcements_test.dart and workspace_navigation_test.dart passed including body search, status, priority, newest-first sorting, preserving repeated query keys, unauthorized deep links and responsive detail."
+  },
+  "compare": {
+    "beforeAfter": "See .ci-evidence/staff/R083/svelte-{mobile,populated}.png and flutter-{desktop,mobile,direct}.png. At 360 px Svelte reduces both titles to a few characters and divides a date across three lines. Flutter uses the row width for a title, excerpt and wrapping metadata.",
+    "visualImprovement": "New announcement, status, priority and export are discoverable. A single count replaces the redundant footer and the editor fits without nested scrolling.",
+    "impeccable": "Reviewed mobile and desktop list, filter prominence, focus, readable hierarchy and direct create. Subject and message are genuine editable controls. Added a two-line preview when different from the title.",
+    "emil": "Changing status updates both URL and visible rows. Cancel returns to the list. The editor opens normally and disables saving incomplete content.",
+    "behaviorAndAccessParity": "School-scoped list and targets, status Draft, content search pédagogique, CSV with all four source columns, query on detail, save and reload confirmed. Test coverage includes no unauthorized editing, filtering, role gates and repeated values.",
+    "otherSourceActions": "Reset, latest-first ordering, progress by 30 rows, result count, priority, account, direct and sidebar entry covered."
+  },
+  "scenarios": {
+    "web.scenario.0069": "Selected Draft and observed ?status=draft, two drafts and Reset. After deletion the same URL showed an empty match.",
+    "web.scenario.0070": "Created Practice review with message and normal priority. Rust returned 200 and opened new draft with filter retained.",
+    "web.scenario.0255": "Direct /school/announcements loaded authorized rows and targets.",
+    "web.scenario.0309": "Reloaded ?modal=create at 360 px, inspected empty fields then cancelled back to the directory.",
+    "web.scenario.0372": "Opened Announcements from the dashboard school section."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile then escaped, preserving ?status=draft.",
+    "create": "New announcement and direct modal key both render the same page. Save opens the new identifier."
+  },
+  "seededChecks": ["audit-r083"]
+}

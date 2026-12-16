@@ -1,0 +1,58 @@
+{
+  "id": "R117",
+  "url": "/school/teachers/[id]/documents",
+  "contract": "71491bb27f3d7fbe",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "TeacherDocumentsTab, GenerateTeacherDocumentFormModal, VoidDocumentFormModal and .ci-evidence/staff/R113/svelte-documents.png.",
+    "grantsStatesAndActions": "TIMETABLE_READ views history and generates the timetable PDF. DOCUMENT_VOID controls cancellation with a reason.",
+    "repetition": "A count of zero and empty message restate one result.",
+    "inputsAsLabels": "Issuances display text. The reason is a true input.",
+    "fullScreenPopups": "Stacked template and void dialogs replace the drawer content on phones.",
+    "otherFindings": "Prevent duplicate requests and downloads from untrusted external origins. Source also links to planning when allowed."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One empty state, inline generation and reason entry, truthful pending and issued controls, current teacher and year, safe Rust download and status refresh."
+  },
+  "placement": {
+    "featureAndFiles": "features/teachers/teacher_documents.dart under teacher detail.",
+    "controllerAndScopes": "TeacherDocumentsController in the active teacher tab, scoped form state and safe polling cleanup.",
+    "rustOperationsAndGrants": "TIMETABLE_READ for listDocumentTemplates, listDocumentIssuances, requestDocumentIssuance and grantDocumentDownload. DOCUMENT_VOID for voidDocumentIssuance."
+  },
+  "build": {
+    "implementation": "TeacherDocuments and scoped TeacherDocumentsController load history and templates, expand audit details, poll pending rows, generate, retry, void and request same-origin PDF transfers through the authenticated Rust client.",
+    "testResults": "Live Rust list 200 and missing generated timetable 409. 40 combined timetable, teacher and logbook tests passed. Browser exercise used an intercepted synthetic document transport for the successful path. The subsequent documents check verified real teacher issuance, PDF download and voiding on Rust."
+  },
+  "compare": {
+    "beforeAfter": "Compared R113/svelte-documents.png and flutter-documents.png plus R117/flutter-mock-issued, mock-void and mock-voided. Inline action, one empty message, lifecycle and audit facts instead of stacked modals.",
+    "visualImprovement": "Status and number readable at a glance. Voided copy no longer exposes download or void buttons. Reason is editable only during confirmation.",
+    "impeccable": "DeskPage and grouped teacher tabs. Compact wrapping and focused reason field, ordinary text instead of disabled controls.",
+    "emil": "Single action at a time, clear inline failure and guarded edits. Chromium synthetic transport recorded exactly one issue, grant, download and void.",
+    "behaviorAndAccessParity": "The school-scoped Rust projection can omit schoolId. Flutter rejects explicit mismatches and checks the teacher, template and year. DOCUMENT_VOID gates the reason. The live PDF and void history passed on the dedicated teacher fixture.",
+    "otherSourceActions": "Teacher and annual actions retain their own scopes. A missing generated timetable leads to guidance instead of a blank error."
+  },
+  "scenarios": {
+    "web.scenario.0059": "Live empty history and synthetic ready, download and void states confirmed.",
+    "web.scenario.0263": "Scoped teacher and templates loaded via real Rust. Direct route without TIMETABLE_READ has no queries.",
+    "web.scenario.0323": "Generate-document deep link tested in teachers_test.dart. Form rendering captured R113/flutter-generate.png."
+  },
+  "modalActions": {
+    "account-profile": "The shared bounded account panel was checked over Teachers in flutter-account-profile-list.png.",
+    "create": "Teacher creation belongs to the enclosing directory R113. Rust creation verified once with and once without invitation.",
+    "delete": "Confirmed removal on the selected disposable teacher only. Rust returned 200. See flutter-row-delete.png.",
+    "edit-profile": "Teacher header and row menu open the same inline correction. Checked cancel and save on Rust, flutter-row-edit.png and flutter-edited.png.",
+    "edit-annual-profile": "Profile-only action. Saved 21 hours in the selected year, flutter-annual-saved.png.",
+    "remove-annual-profile": "Profile-only action. Removed temporary yearly details with explicit confirmation and checked the empty state.",
+    "add-unavailability": "Availability-only editor. Saved the weekly 08:00–09:00 rule on Rust.",
+    "edit-unavailability": "Availability-only targeted edit. Confirmed one-off replacement in flutter-one-off.png.",
+    "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
+    "form": "Assignments tab owns creation and editing in R115. Other tabs do not mount this form.",
+    "delete-assignment": "R115 only. The other teacher tabs cannot delete assignments.",
+    "generate-document": "The scoped Rust history showed the teacher timetable as ready. The authenticated browser download returned PDF data.",
+    "void-document": "Rust stored the exact void reason and timestamp. Voided state hid both actions."
+  },
+  "seededChecks": [
+    "documents"
+  ]
+}

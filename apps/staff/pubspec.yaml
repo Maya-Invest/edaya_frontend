@@ -1,0 +1,39 @@
+name: edaya_staff
+description: EDAYA school staff workspace for Flutter Web.
+publish_to: none
+resolution: workspace
+version: 1.0.0+1
+environment:
+  sdk: ^3.11.1
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  edaya_web_design:
+    path: ../../packages/edaya_web_design
+  edaya_api_client:
+    path: ../../packages/edaya_api_client
+  edaya_auth:
+    path: ../../packages/edaya_auth
+  edaya_shared:
+    path: ../../packages/edaya_shared
+  go_router: ^17.3.0
+  http: ^1.6.0
+  html: ^0.15.6
+  intl: any
+  timezone: ^0.11.1
+  levit_devtools: ^0.2.0
+  levit_monitor: ^0.2.0
+  levit_flutter: ^0.2.0
+  syncfusion_flutter_datagrid:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datagrid
+  syncfusion_localizations:
+    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_localizations
+  web: ^1.1.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true

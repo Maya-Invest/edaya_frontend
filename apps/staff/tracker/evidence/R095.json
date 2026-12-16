@@ -1,0 +1,42 @@
+{
+  "id": "R095",
+  "url": "/school/marks-review",
+  "contract": "44e23974b760f444",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Legacy marks review redirected to grades, preserving approved status and search. .ci-evidence/staff/R095/svelte-{desktop,mobile}.png on disposable Rust 14983.",
+    "grantsStatesAndActions": "Any GRADE_VALIDATE, ATTENDANCE_VALIDATE, CLASS_LOGBOOK_VALIDATE, DISCIPLINE_VALIDATE, REPORT_CARD_REVIEW_COMMENTS or REPORT_CARD_PUBLISH. Server allowedActions gate decisions. Initial, empty, error, pending, archived, revisions, reissue and retry.",
+    "repetition": "No separate legacy heading or body.",
+    "inputsAsLabels": "No fields on the redirect.",
+    "fullScreenPopups": "No legacy modal.",
+    "otherFindings": "The 307 overrides conflicting workflow and leaves all other query parameters in the new address."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Replace the legacy route before rendering, preserve arbitrary query values and require the destination grants."
+  },
+  "placement": {
+    "featureAndFiles": "StaffRouter redirect into CorrectionsPage, without a second controller.",
+    "controllerAndScopes": "Reuse the destination CorrectionsController and shell scopes.",
+    "rustOperationsAndGrants": "No direct legacy API call. Same correction reads and guards as R085."
+  },
+  "build": {
+    "implementation": "StaffRouter resolves /school/marks-review into /school/corrections, forcing workflow=grades and retaining remaining parameters before CorrectionsPage reads.",
+    "testResults": "corrections_test.dart passed direct legacy entry, query retention, published period and date ranges with 320px at 2× text. Chromium confirmed the same destination from a conflicting workflow, search and status, with a successful Rust query."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R095/svelte-{desktop,mobile}.png and flutter-{desktop,mobile}.png on Rust 14983. Cycle8 exposed a term 1 mismatch. Cycle9 confirmed term 3 after applying the source published-period and order rules.",
+    "visualImprovement": "Active grades workflow, retained search, approved status and period now appear as visible selections in a single queue. The heading and empty state communicate different facts.",
+    "impeccable": "Desktop and 360px screenshots confirm clear labels and a concise empty result. Checked 320px with 2× text and the staff Impeccable scan.",
+    "emil": "The router replaces the alias before building the queue. No intermediate page or additional overlay. Chromium paint check passed.",
+    "behaviorAndAccessParity": "Both apps replace a conflicting workflow with grades and keep existing search and status. Only the shared correction route may load records. Grade period uses published choices when available and the final selectable term by default.",
+    "otherSourceActions": "No legacy-only controls. Shared correction filters, review and account actions remain available."
+  },
+  "scenarios": {
+    "web.school.corrections.legacy-route": "Opened /school/marks-review?workflow=discipline&status=approved&search=Synthetic, verified /school/corrections?workflow=grades&status=approved&search=Synthetic and Rust list response 200 on desktop and mobile."
+  },
+  "modalActions": {
+    "account-profile": "Account remains available through the shared shell on the resolved correction route, with the same bounded profile panel checked from dashboard."
+  },
+  "seededChecks": ["grading"]
+}

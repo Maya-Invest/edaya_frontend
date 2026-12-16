@@ -199,6 +199,8 @@ Use radii of 6 for compact tags, 8 for fields, actions and panels, and 12 for di
 ## Components
 
 ### Navigation and actions
+Use the [Flutter Web app shell](../../docs/specs/app-shell-spec.md) to choose the page, inspection, dialog or task. Keep the authorized destination, committed query and return target stable through resize and related-record navigation.
+
 Use AdminNavigation with one selected destination, the authorized page finder and account tools at the foot. Include tooltips for rail icons. Prefer standard Material icons at 18 for commands. Use one filled action per task with a 36 minimum face, 16 horizontal and 8 vertical padding. Use outlined companions with 12 horizontal padding and text actions within rows. Preserve padded 48 targets for standalone commands. Use restrained ink feedback on hover and press, visible keyboard focus, and null callbacks for disabled controls.
 
 **The section rule.** Keep a single row of tabs while all authorized labels fit. Otherwise use a single-open accordion with the current section expanded. Retain its URL, focus and state when the layout changes.
@@ -215,7 +217,7 @@ DeskStatus is read-only with 8 by 4 padding. Use a selectable chip with an acces
 Use DeskCalendar with SfCalendar for month, week and day inspection. Provide civil dates, scoped events and a visible timezone. Keep the 40 weekday header, 48 day rows, 64 time axis and 80 per hour. Split month and agenda from 720 content width. Reserve at least 848 for the week time grid. Use the compact strip and full selected-day agenda below that. Use SfDateRangePicker for date filters. Follow the [calendar contract](design/calendar.md).
 
 ### Records
-Use DeskDataGrid with Syncfusion SfDataGrid by default. Use AdminGrid with a 40 header, 52 single-line or 72 detailed rows and 12 side insets. Align the first header and record count with the leading edge of the identity group. When present, a 28 px avatar starts there and the text follows after 8 px. Keep identity first and authorized commands last. Omit the action column for a fully read-only collection. Provide a dedicated lookup panel for a task that starts with one verified identifier.
+Use DeskDataGrid with Syncfusion SfDataGrid by default. Use AdminGrid with a 40 header, 52 single-line or 72 detailed rows and 12 side insets. Declare the column roles once. Use the same height across the directory, including after filtering. Set Inter 12 medium headings, 13 semibold identities, 13 regular values and 12 regular supporting text. Leave 4 between stacked lines or badges. Align the first header and record count with the leading edge of the identity group. When present, a 28 px avatar starts there and the text follows after 8 px. Keep identity first and authorized commands last. Omit the action column for a fully read-only collection. Provide a dedicated lookup panel for a task that starts with one verified identifier.
 
 **The column rule.** Check both a 132 average per visible column and the sum of content minima. Protect identifiers, status pairs, date and UTC time, and the 128 action area when present. Switch to labelled records when either check fails or 14 scales above 16. Give Requests and Failures separate numeric sorts. Right-align numeric values and put the indicator before the heading. Keep active direction visible. Reveal neutral indicators on touch, hover or keyboard focus.
 

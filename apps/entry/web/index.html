@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>EDAYA · Choisir un espace</title>
+  <style>
+    @font-face {font-family: Inter; src: url(/Inter-Regular.ttf)}
+    @font-face {font-family: Poppins; font-weight: 600; src: url(/Poppins-SemiBold.ttf)}
+    body {margin: 0; display: grid; place-items: center; min-height: 100svh; font: 1rem/1.5 Inter, sans-serif; background: #f0f7ff; color: #1e293b}
+    main {width: min(26rem, calc(100% - 2rem)); padding: 2rem 0}
+    img {display: block; width: 10rem; margin: 0 auto 2rem}
+    h1 {font: 600 1.5rem/1.4 Poppins, sans-serif; text-align: center; margin: 0 0 1.5rem}
+    nav {display: grid; gap: .75rem}
+    a {display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; min-height: 1.5rem; color: inherit; text-decoration: none; background: white; border-radius: 1rem; box-shadow: 0 4px 12px #1e293b14}
+    a::after {content: "→"; color: #2563eb}
+    a:hover, a:focus-visible {background: #dbeafe; outline: 2px solid #2563eb}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/logo.png" alt="EDAYA">
+    <h1>Choisir un espace</h1>
+    <nav aria-label="Espaces">
+      <a id="guardian" href="https://__PREFIX__guardian.edayaplus.com/">Familles</a>
+      <a id="teacher" href="https://__PREFIX__teacher.edayaplus.com/">Enseignants</a>
+      <a id="staff" href="https://__PREFIX__staff.edayaplus.com/">Personnel scolaire</a>
+      <a id="admin" href="https://__PREFIX__admin.edayaplus.com/">Administration</a>
+    </nav>
+  </main>
+  <script>
+    const { pathname, search, hash } = location
+    const invitation = /^\/(?:invite|account_linking)\/(guardian|teacher|staff)\/.+/.exec(pathname)
+    const school = /^\/invite\/school-(creation|ownership)\/link\/?$/.test(pathname)
+    const bookmark = /^\/(dashboard|login|onboarding)(\/|$)/.test(pathname)
+    const hint = new URLSearchParams(search).get('portal')
+    const portal = ['guardian', 'teacher', 'staff', 'admin'].includes(hint) ? hint : null
+    const role = invitation?.[1] || (school ? 'staff' : bookmark ? (portal || 'staff') : pathname === '/' ? portal : null)
+    if (role) {
+      // The role's fixed origin is the only destination. Fragments never enter an HTTP request.
+      const origin = document.getElementById(role).origin
+      location.replace(origin + pathname + search + hash)
+    } else if (pathname !== '/') {
+      document.querySelector('h1').textContent = 'Lien inconnu. Choisissez votre espace.'
+    }
+  </script>
+</body>
+</html>

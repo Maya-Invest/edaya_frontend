@@ -1,0 +1,6 @@
+{
+  "id": "J01",
+  "contract": "1e5e58a03e70b469",
+  "confirmed": true,
+  "result": "Dedicated Rust 14984 Chromium. Anonymous root resolved to login, invalid OTP returned 400, corrected OTP opened /dashboard, reload restored the account, account security worked from the menu and direct URL. Clearing the isolated browser cookies and reloading a finance profile returned 401 and login. Back displayed no school or pupil content. Signed in again, sign-out returned 200 and Back stayed anonymous. See .ci-evidence/staff/J01/flutter-{anonymous,authenticated,security,direct-security,expired,expired-back,signed-out-back}.png. The R130 onboarding_browser.mjs run covers setup, return from security and recovery after a lost provisioning response. Repeated the browser run with the verified R072 dashboard on the cycle5 build and observed the same results."
+}

@@ -3,6 +3,7 @@ on:
   workflow_call:
     inputs:
       plan: {type: string, required: true}
+      checks_passed: {type: boolean, default: true}
 permissions:
   contents: read
   actions: read
@@ -14,10 +15,13 @@ env:
   CI_PLAN: ${{ inputs.plan }}
 jobs:
   qualification:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Reject incomplete PR checks
+        if: ${{ !inputs.checks_passed }}
+        run: exit 1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false

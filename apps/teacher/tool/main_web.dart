@@ -1,0 +1,8 @@
+import 'package:edaya_teacher_v2/main.dart' as app;
+import 'package:flutter_web_plugins/url_strategy.dart';
+
+// The shared entry Worker hands off invitations as paths, including on refresh.
+Future<void> main() {
+  usePathUrlStrategy();
+  return app.main();
+}

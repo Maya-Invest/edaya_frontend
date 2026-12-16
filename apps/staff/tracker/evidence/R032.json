@@ -1,0 +1,52 @@
+{
+  "id": "R032",
+  "url": "/classes/[classId]/timetable/[id]/details",
+  "contract": "012a821547882e84",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Reviewed SessionDetailsTab.svelte, planning-surface, planning-data event adapters and lesson actions. Disposable class starts empty. Obtain populated comparison after isolated lesson setup.",
+    "grantsStatesAndActions": "Class TIMETABLE_READ, inactive lesson actions blocked. Details carry subject, instructor, time and room. TIMETABLE_MANAGE for moves, edits and cancellation. Attendance and logbook gated independently.",
+    "repetition": "Heading, title and subject may match. Start and end have separate field wrappers.",
+    "inputsAsLabels": "Read-only values styled as input controls with borders and fixed height.",
+    "fullScreenPopups": "Detail drawer with additional overlays for commands.",
+    "otherFindings": "Homework and assessments must never expose lesson-only actions."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use tabs in the page. Keep a single time range, title and distinct subject. Include accessible alternatives to drag. Verify exact identities and guard submission against stale or canceled state."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_timetable session detail and schedule editor, with existing attendance scope.",
+    "controllerAndScopes": "ClassTimetableController owns selected occurrence, URL and permissions, ScheduleEditorController owns confirmation and request state.",
+    "rustOperationsAndGrants": "getClassTimetableWorkspace filtered by class and year, updateLessonSession, cancelLessonSession and rescheduleOccurrence under timetable management."
+  },
+  "build": {
+    "implementation": "Timetable event resolution by lessonSessionId, assessmentId or deadline. Details use one title, date and range, room, teacher, action eligibility and independent attendance and lesson scopes.",
+    "testResults": "40 combined timetable, teachers and logbook tests passed. Isolated Rust agenda and lesson editing checked via Chromium. Nonlesson and restricted targets rejected."
+  },
+  "compare": {
+    "beforeAfter": "R029/svelte-details and svelte-details-phone vs flutter-detail and flutter-detail-phone. Source repeats the subject title and time and encloses every field in an input-like box. Flutter uses one title and date range.",
+    "visualImprovement": "Normal text for values, distinct editing commands, responsive tabs and days, no overlaid drawer.",
+    "impeccable": "Compared the same synthetic lesson at desktop and 360px. Empty teacher and room use concise labels. Long text wraps.",
+    "emil": "Explicit cancel confirmation, Keep lesson path and in-place move editor. Browser reduced-motion checks had no render exceptions.",
+    "behaviorAndAccessParity": "Owner accessed the same lesson via week and direct URL, moved to 08:15 and edited title, returning to the correct week without duplicate events. Tested stale form, assessment exclusion, foreign and canceled lesson states.",
+    "otherSourceActions": "Session attendance and logbook have separate workflow verification in R031 and R033."
+  },
+  "scenarios": {
+    "web.scenario.0102": "Opened a real lesson from the class week in Chromium. Teacher and room facts, timing and commands visible.",
+    "web.scenario.0238": "Direct details location resolved the same class, session and displayed controls."
+  },
+  "modalActions": {
+    "account-profile": "Shared account shortcut preserved from R024. Workspace profile opens above the same active class.",
+    "new-session": "Chromium selected Mathematics and created one synthetic lesson via save-schedule 200, flutter-new, draft and created.",
+    "create-schedule": "Single-year weekly schedule editor in flutter-recurring. Widget test confirms weekday, dates and materialization.",
+    "attendance": "Lesson attendance targets the same class and active lesson under SessionAttendance. Excludes canceled events.",
+    "attendance-review": "AttendanceRegister owns review permissions and actions in R031.",
+    "reschedule": "Move and drag share a date and time confirmation. Chromium reschedule-occurrence 200, 08:00 to 08:15 on the isolated synthetic lesson.",
+    "edit-event": "Details-only edit verified. The refreshed list shows QA Algebra 024 after Save.",
+    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. The seeded scheduling check also confirmed cancellation with a new Rust read.",
+    "session-attendance": "SessionAttendance under the selected lesson, class and session key. R031 owns register verification.",
+    "session-logbook": "The lesson tab opens SessionLogbook, validated under R033. Synthetic tests cover workflow, locked correction and nonlesson rejection."
+  },
+  "seededChecks": ["scheduling"]
+}

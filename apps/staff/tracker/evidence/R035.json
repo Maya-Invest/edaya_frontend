@@ -1,0 +1,55 @@
+{
+  "id": "R035",
+  "url": "/configuration/academic",
+  "contract": "67317a068be47832",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, routes/(app)/configuration/academic/+layout.svelte and components/AcademicAdminView.svelte. Isolated Svelte 15174 and Rust demo 14984. French school owner, 2026–27 published year and three published periods. .ci-evidence/staff/R035/svelte-{desktop,mobile,create}.png at 1320×940 and 375×850.",
+    "grantsStatesAndActions": "ACADEMIC_CATALOG_READ or ACADEMIC_CATALOG_MANAGE for route. SCHOOL_CONFIGURE for year and period creation, editing and removal. SCHOOL_LIFECYCLE_MANAGE for publish or archive. q/status filters, expanded year or none, sorted years/periods, matching CSV, nine modal actions plus account overlay. Archive locks, one published year, dates, overlap and ownership must be rechecked. Save and subsequent refresh can fail independently.",
+    "repetition": "The title, eyebrow and create form description each explain the scope. Nested cards repeat status chips on rows even where the title already identifies the period type. Matching status across records is still per-record information.",
+    "inputsAsLabels": "No disabled fields as labels observed. Preserve the read-only year and period dates as text and the menu's explanations for unavailable actions. Name and short name are independent editable fields.",
+    "fullScreenPopups": "The create popup was inset on mobile. Creation and editing use multi-field forms with date inputs, so the keyboard competes for space. Publish confirms without the target record's name.",
+    "otherFindings": "The owner has configuration grants and the direct create link works, yet the captured toolbar has no visible create button. Narrow rows wrap their menus inconsistently, and a filter can leave the list blank. Year creation uses several consecutive writes with a partial-success risk."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show a discoverable Add year action and one title. Use aligned, expandable year and period rows with textual school dates and status, and a reset option for empty results. Open editors and confirmations inline from the existing query links, label every target and restore row focus on close. Guard dirty changes. Test direct URLs, hidden actions, 320 px layouts and large text, partial creation, duplicate writes, work replacement and read-only refresh retry."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/academic_calendar/academic_calendar_page.dart and academic_calendar_controller.dart. Local catalog, form controller and Rust service. Reuse DeskPage, DeskSearchField, DeskStatus, csv.dart and common/widgets/discard_changes.dart.",
+    "controllerAndScopes": "Page controller scoped to Workspace. Router owns q, status, year (including none), modal and modalTarget. A child scope keyed by action and record owns editor fields, focus, validation and exit guard. Keep state private and dispose by scope. Shell refresh updates the school calendar without changing the user's active year when still present.",
+    "rustOperationsAndGrants": "Bound SchoolClient.getAcademicContext via ShellDataController. SCHOOL_CONFIGURE for createAcademicYear, createAcademicPeriod and academicYears/academicPeriods get, save or delete. SCHOOL_LIFECYCLE_MANAGE for publishAcademicYear, publishAcademicPeriod and archiveAcademicYear. Recheck grants, year status, requested identity and school before writes. Preserve unchanged Rust timestamps and submit date-only edits. Refresh without replaying successful writes."
+  },
+  "build": {
+    "implementation": "lib/features/academic_calendar/ contains the page and scoped editor, AcademicCatalog projections and AcademicCalendarService. SchoolDates and newUuid helpers are shared with onboarding. ShellDataController refreshes the calendar and revalidates year context.",
+    "testResults": "Focused Dart analysis clean. All 10 academic_calendar_test.dart checks passed, plus 29 onboarding and timetable regression checks. Isolated Rust 14984 returned 200 for create, save, delete, publish and archive. A trial year and sole period were removed without a stale focus callback. Inclusive overlap, filtered CSV, reload, Back and Forward passed."
+  },
+  "compare": {
+    "beforeAfter": "Matching French owner after publication. See .ci-evidence/staff/R035/{svelte,flutter}-{desktop,mobile}-current.png at 1320 and 375 px. Compare {svelte,flutter}-create.png and flutter-mobile-dark.png.",
+    "visualImprovement": "The inline Add year button is available on both sizes. At 375px all period status and menu controls align, without nested cards. Archived years have one read-only explanation. Editors and confirmations stay in the shell, and each confirmation identifies its record.",
+    "impeccable": "Compared the rendered list with source, checked long dates in both languages, a narrow dark theme and a 320 px widget at 200% text. Fixed the repeated search label and removed repeated archived menu reasons.",
+    "emil": "Reduced-motion Chromium and widget tests. Escape closes row and filter menus. A dirty form prompts on exit. Closing an action restores focus and falls back to the year or creation button after removal. A dedicated deletion regression test covers removed rows.",
+    "behaviorAndAccessParity": "Svelte URL keys, status, search, expanded year, export, period types, default trimesters, date and parent validation, linked year restrictions and grant separation are covered. Browser owner writes were verified with real Rust. Denied links, cross-school records, context loss, incomplete year creation and refresh-only retry were exercised in isolated tests.",
+    "otherSourceActions": "Matching CSV download contains only the filtered year, the Add year wizard suggests dates and labels, editors preserve original timestamps on unchanged dates, invalid targets close and a selected year can be collapsed with year=none."
+  },
+  "scenarios": {
+    "web.scenario.0143": "Rust returned 200 for createAcademicYear and all three draft terms. See flutter-{create-defaults,created}.png.",
+    "web.scenario.0144": "Observed the existing published-year lock, archived that year, published its successor and verified state after refresh. See flutter-{publish-locked,published,lifecycle-reloaded}.png.",
+    "web.scenario.0145": "Chromium set text and status filters, reloaded and downloaded a matching CSV with the archived year excluded. See flutter-filters.png.",
+    "web.scenario.0207": "Direct /configuration/academic and direct ?modal=create entries loaded the list and editor. See flutter-{desktop,mobile,create}.png.",
+    "web.scenario.0386": "The French dashboard sidebar opened the calendar and canonicalized the expanded year. See flutter-desktop-current.png."
+  },
+  "modalActions": {
+    "account-profile": "Opened the header menu and entered the profile query in a 375 px viewport. Escape returned to the calendar. See flutter-account-{menu,profile}.png.",
+    "archive-year": "Archived the synthetic 2026–27 year and verified the archive lock after reload. See flutter-{archive-year,archived}.png.",
+    "create": "Created a full 2027–28 year and a one-day trial year. Rust created three and one periods respectively. See flutter-created.png.",
+    "create-period": "Boundary date overlap rejected, then a valid gap accepted for Winter break. See flutter-{invalid-overlap,create-period}.png.",
+    "delete-period": "Confirmed period removal over Rust. Repeated on the one-day trial year after the focus repair. See flutter-trial-delete-period.png.",
+    "delete-year": "Removed the empty trial draft and verified it disappeared after the catalog refresh. See flutter-{delete-year,trial-deleted}.png.",
+    "edit-period": "Renamed the first draft term to Autumn, saved and verified it during publication. See flutter-edit-period.png.",
+    "edit-year": "Entered a short name, saved the freshly loaded year and checked the 200 response. See flutter-edit-year.png.",
+    "publish-period": "Published Autumn and checked isPublished on reload. See flutter-{publish-period,published-period}.png.",
+    "publish-year": "Published the draft after archiving its predecessor. Rust returned published after reload. See flutter-{publish-year,lifecycle-reloaded}.png."
+  },
+  "seededChecks": ["audit-r035"]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "R115",
+  "url": "/school/teachers/[id]/assignments",
+  "contract": "518be6c91549aec4",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Reviewed TeacherAssignmentsTab, TeacherAssignmentFormModal, teacher-detail-mutations and assignTeacherCommand. Seeded .ci-evidence/staff/R113/svelte-assignments{,-form,-delete-assignment}.png.",
+    "grantsStatesAndActions": "STAFF_READ and current year, STAFF_MANAGE for assignment edits and removal. Separate homeroom and subject roles, multiple subjects on create, one on edit, dates, status, responsibility, and class timetable link.",
+    "repetition": "Class and subject are repeated in the title, responsibility and timetable link on consecutive rows.",
+    "inputsAsLabels": "No disabled input used as a label. Existing text displays punctuation placeholders for empty dates.",
+    "fullScreenPopups": "Two stacked surfaces obscure the list and selected teacher. Untargeted delete still renders an actionable dialog.",
+    "otherFindings": "A successful first subject can hide a second failed request. Preserve completed outcomes and retry only pending IDs."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One class heading and planning action per class, skip duplicate subject and responsibility. Inline editor and targeted confirmation. Require an end date when ended and retain original timestamps. Guard collisions and partial acceptance."
+  },
+  "placement": {
+    "featureAndFiles": "features/teachers/teacher_assignments.dart and teacher_assignments_controller.dart with shared TeacherForm and teacher_profile_page.dart.",
+    "controllerAndScopes": "Year and teacher scoped assignments read controller, child editor for individual targets or a single creation batch. Scope changes cancel stale UI completions.",
+    "rustOperationsAndGrants": "STAFF_READ current teacher assignments, class/subject catalog. STAFF_MANAGE plus Rust-required school ACCESS_CONTROL_MANAGE assignTeacher and removeTeacherAssignment. Refresh visible totals after mutation."
+  },
+  "build": {
+    "implementation": "TeacherAssignmentsController joins authorized yearly classes, subjects, offerings and assignments, grouped by class. AssignmentEditorController handles role, dates, responsibilities, collision checks, scoped removals and per-subject progress.",
+    "testResults": "18 teacher tests passed, including partial batch retry with stable IDs, unchanged instants, class appointment conversion, duplicate detection and stale deletion refusal. Local owner created two subject assignments and a homeroom, edited responsibility and removed the three test rows. All seven commands returned 200 with refreshed data, no browser exceptions."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R113/svelte-assignments.png and svelte-assignments-form.png to flutter-assignments.png, flutter-assignments-narrow.png, flutter-assignments-subjects.png, flutter-assignments-class.png and flutter-assignments-delete.png.",
+    "visualImprovement": "One class heading and timetable link for its subjects. Repeated role labels and placeholder dates disappear. Inline selection and specific confirmation replace layered forms.",
+    "impeccable": "Checked legible hierarchy, 360px wrapping, 1280px list, visible actions and full subject names. Untargeted removal shows a recovery message.",
+    "emil": "Selecting subjects gives immediate feedback. Verified busy submit, retained class after edit, partial-write recovery, dismissal and keyboard class selection.",
+    "behaviorAndAccessParity": "Teacher and year limits enforced. School STAFF_MANAGE plus Rust ACCESS_CONTROL_MANAGE for writes. Active and ended periods, original instants, single edit and multiple creation, duplicate prevention and targeted removal covered.",
+    "otherSourceActions": "Timetable links carry the resolved class ID and require TIMETABLE_READ. The destination timetable has a separate R029 milestone."
+  },
+  "scenarios": {
+    "web.scenario.0054": "Created Maths and English together and a separate homeroom, edited one, and removed only these three on the isolated Rust school.",
+    "web.scenario.0258": "Direct teacher assignments resolved five classes and ten assignments on demo. Verified phone and wide renders.",
+    "web.scenario.0321": "Form opened inline. Selected the class via keyboard and entered the subject choices.",
+    "web.scenario.0322": "Untargeted removal declined with guidance in flutter-assignments-invalid.png. Valid target confirmed inline and deleted."
+  },
+  "modalActions": {
+    "account-profile": "The shared bounded account panel was checked over Teachers in flutter-account-profile-list.png.",
+    "create": "Teacher creation belongs to the enclosing directory R113. Rust creation verified once with and once without invitation.",
+    "delete": "Confirmed removal on the selected disposable teacher only. Rust returned 200. See flutter-row-delete.png.",
+    "edit-profile": "Teacher header and row menu open the same inline correction. Checked cancel and save on Rust, flutter-row-edit.png and flutter-edited.png.",
+    "edit-annual-profile": "Profile-only action. Saved 21 hours in the selected year, flutter-annual-saved.png.",
+    "remove-annual-profile": "Profile-only action. Removed temporary yearly details with explicit confirmation and checked the empty state.",
+    "add-unavailability": "Availability-only editor. Saved the weekly 08:00–09:00 rule on Rust.",
+    "edit-unavailability": "Availability-only targeted edit. Confirmed one-off replacement in flutter-one-off.png.",
+    "delete-unavailability": "Availability-only action. Selected and removed the test rule, flutter-rule-remove.png and flutter-cleared.png.",
+    "form": "Single correction and multiple subject create use the same teacher and year protected editor.",
+    "delete-assignment": "Verified stale or missing ID refusal, named target and three Rust removals.",
+    "generate-document": "R117 only. Verified the document preparation view on the documents tab in flutter-generate.png.",
+    "void-document": "R117 only for authorized status and issuance ID. Other tabs cannot trigger a void."
+  },
+  "seededChecks": ["audit-r115"]
+}

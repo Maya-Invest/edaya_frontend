@@ -1,0 +1,61 @@
+name: Upload TestFlight
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+      app: {type: string, required: true}
+      store_build: {type: string, default: ''}
+    secrets:
+      APP_STORE_CONNECT_API_KEY_JSON: {required: false}
+# Inherit the entry point token. Only release callers can grant writes.
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
+  TARGET: ${{ fromJSON(inputs.plan).context.target }}
+  RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
+  CI_PLAN: ${{ inputs.plan }}
+  MOBILE_APP: ${{ inputs.app }}
+  EDAYA_STORE_BUILD: ${{ inputs.store_build }}
+  PLATFORM: ios
+  DEVELOPER_DIR: /Applications/Xcode_26.1.1.app/Contents/Developer
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_OPT_OUT_USAGE: '1'
+concurrency:
+  group: publish-ios-${{ inputs.app }}
+  queue: max
+jobs:
+  publish:
+    if: fromJSON(inputs.plan).context.mode == 'release'
+    environment: ${{ fromJSON(inputs.plan).context.target }}
+    runs-on: blacksmith-6vcpu-macos-15
+    timeout-minutes: 180
+    outputs:
+      publish: ${{ steps.guard.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      - id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/publication.mjs guard
+      - uses: ./.github/actions/upload-ios
+        if: steps.guard.outputs.publish == 'true'
+        with:
+          api-key: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+      - name: Record successful publication
+        if: steps.guard.outputs.publish == 'true' && env.TARGET == 'staging'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/publication.mjs record
+  review:
+    needs: [publish]
+    if: needs.publish.outputs.publish == 'true' && fromJSON(inputs.plan).context.target == 'production'
+    uses: ./.github/workflows/_submit_app_review.yml
+    with:
+      plan: ${{ inputs.plan }}
+      app: ${{ inputs.app }}
+      store_build: ${{ inputs.store_build }}
+    secrets:
+      APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}

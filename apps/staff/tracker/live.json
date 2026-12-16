@@ -1,0 +1,1234 @@
+[
+  {
+    "key": "years",
+    "ids": "S001 J03",
+    "task": "Switch years and reload the selected school scope.",
+    "result": {
+      "worker": "14980",
+      "action": "Selected the archived QA year in Flutter, reloaded, then switched back to the published year and reloaded again.",
+      "readback": "The live staff supplement returned 200 with the selected academic year header on both switches and both reloads. The picker displayed each matching year.",
+      "evidence": "tool/live/workspace.mjs"
+    }
+  },
+  {
+    "key": "invitation",
+    "ids": "R127 J02",
+    "task": "Check the terms and factor requirements of a real invitation.",
+    "result": {
+      "worker": "14984",
+      "action": "Ran the seeded Rust worker with enforced terms and privileged factor enrollment. Local static legal HTML was the input to Rust’s parser. Contact verification alone left submission disabled. Flutter sent the computed terms version with each of two requests.",
+      "readback": "Rust required enrollment without creating a session. A valid authenticator on the same request ID returned recovery codes and a session with secondFactorAt. The address cleared to /invite and Continue reached /onboarding. No external delivery.",
+      "evidence": "tool/live/invitation.mjs"
+    }
+  },
+  {
+    "key": "support",
+    "ids": "R131 R082 J03",
+    "task": "Approve and revoke a temporary support grant.",
+    "result": {
+      "worker": "14980",
+      "action": "An isolated platform operator requested five minutes of school.summary access for a new case. The owner approved in Flutter Support and revoked it from Administration.",
+      "readback": "Rust returned requested, approved and revoked for the same case and sole action. Reloaded Support displayed Revoked with no approval action.",
+      "evidence": "tool/live/support.mjs"
+    }
+  },
+  {
+    "key": "ownership",
+    "ids": "R082 J04",
+    "task": "Create, resend and revoke a synthetic owner invitation.",
+    "result": {
+      "worker": "14980",
+      "action": "Sent a local invitation for an unused synthetic address, resent it, then revoked it through Flutter. The recipient never accepted ownership.",
+      "readback": "Independent Rust list queries confirmed the same transfer ID, a changed revision on resend and revoked status. Reload showed Revoked with no Resend action.",
+      "evidence": "tool/live/workspace.mjs"
+    }
+  },
+  {
+    "key": "class-access",
+    "ids": "R059 J04",
+    "task": "Persist selected class permissions and remove the assignment.",
+    "result": {
+      "worker": "14980",
+      "action": "Created a new, unlinked staff member and assigned only View class rosters on 6ème 1 through Flutter.",
+      "readback": "The independent staff assignment list returned exactly CLASS_READ on one row. Removal through Flutter left zero matching assignments.",
+      "evidence": "tool/live/school.mjs"
+    }
+  },
+  {
+    "key": "calendar",
+    "ids": "R084",
+    "task": "Create, edit and delete a linked school event and check class copies.",
+    "result": {
+      "worker": "14980",
+      "action": "Created one event for both 6ème classes in the Flutter editor, renamed it, and deleted it through the grouped event view.",
+      "readback": "Rust returned the two selected class IDs, the same two event IDs after edit and no matching events after deletion.",
+      "evidence": "tool/live/school.mjs"
+    }
+  },
+  {
+    "key": "intake",
+    "ids": "R102 R013 R106 R017 R028 J06",
+    "task": "Assign optional subjects, move a new pupil and compare rosters and placement history.",
+    "result": {
+      "worker": "14980",
+      "action": "Registered and enrolled a new synthetic pupil, selected the optional PE offering for the full year in Flutter, then transferred the pupil from ci-6a to ci-6b.",
+      "readback": "The source placement closed. The destination became active with its own PE offering. Both roster queries agreed, the new enrollment view loaded, and the pupil appeared on the destination teaching roster.",
+      "evidence": "tool/live/pupils.mjs"
+    }
+  },
+  {
+    "key": "profile",
+    "ids": "R110 R021 R103 R014",
+    "task": "Save health details, relationship, identity, portrait and status for a disposable pupil.",
+    "result": {
+      "worker": "14980",
+      "action": "Edited the synthetic pupil’s identifier and health details, linked a guardian, changed pickup permission and set the pupil inactive. Published a synthetic portrait on a second pupil before card issuance.",
+      "readback": "Independent Rust queries returned the normalized identifier, saved health value, a single changed guardian link, inactive status and the photo attachment. No real pupil was used.",
+      "evidence": "tool/live/pupils.mjs"
+    }
+  },
+  {
+    "key": "cards",
+    "ids": "R013",
+    "task": "Issue a class roster and two student cards. Correct a missing portrait and retry only the failed card.",
+    "result": {
+      "worker": "14980",
+      "action": "Request a roster and two cards with only one portrait approved. Publish the missing portrait through a second session, then retry from the original roster.",
+      "readback": "The retry sent only the failed pupil ID. Exactly one roster request was sent. Separate Rust document-history reads showed both student-id-card.v1 issuances were ready.",
+      "evidence": "tool/live/pupils.mjs"
+    }
+  },
+  {
+    "key": "scheduling",
+    "ids": "R029 R030 R032 R121 J07",
+    "task": "Schedule and move a lesson, verify teacher and class views, collisions and cancellation.",
+    "result": {
+      "worker": "14984",
+      "action": "Assigned a new teacher with a weekly availability restriction. Generated seven lessons twice, opened the legacy route and details, then selected a conflicting slot. Flutter identified both class overlap and teacher unavailability.",
+      "readback": "After moving 09:15–10:00 to 17:00–17:45, fresh Rust class and teacher agendas agreed on ID, class and both timestamps. Confirmed cancellation in Flutter and re-read cancelled status.",
+      "evidence": "tool/live/teachers.mjs"
+    }
+  },
+  {
+    "key": "documents",
+    "ids": "R016 R105 R117 R121 R029 J16",
+    "task": "Issue, download and void student and teacher documents. Check class and teacher timetable PDFs.",
+    "result": {
+      "worker": "14984",
+      "action": "Flutter issued the class and teacher timetable, a school certificate and a four-field convocation in a new class with a scheduled teacher and pupil. Authenticated downloads produced complete PDFs.",
+      "readback": "The teacher history recorded ready status, then the exact void reason and timestamp. Both pupil views agreed on the certificate and convocation IDs and numbers. Voiding from one route persisted in the other.",
+      "evidence": "tool/live/teachers.mjs"
+    }
+  },
+  {
+    "key": "teacher-login",
+    "ids": "R120",
+    "task": "Check quick access on an isolated synthetic teacher without external delivery.",
+    "result": {
+      "worker": "14984",
+      "action": "Registered a new QA teacher, accepted a local invitation and used Flutter to create and send a code via the fixture mailbox.",
+      "readback": "The Rust status query returned active email issuance and Flutter offered renewal. No code was displayed or logged.",
+      "evidence": "tool/live/teachers.mjs"
+    }
+  },
+  {
+    "key": "daily",
+    "ids": "R004 R005 R104 R015 R085 J08",
+    "task": "Save daily attendance, justify, correct and review the resulting student history.",
+    "result": {
+      "worker": "14983",
+      "action": "Saved a draft for one pupil, submitted the three-person day and induced a real concurrent edit. Rust returned 409. Retried against the refreshed version and approved a second actor’s requested change.",
+      "readback": "The corrected mark persisted without overwriting the other pupils. A blank reason was refused, an excused justification persisted, and both student histories agreed with the official day.",
+      "evidence": "tool/live/attendance.mjs"
+    }
+  },
+  {
+    "key": "lesson",
+    "ids": "R024 R026 R031 R033 R085 J09",
+    "task": "Persist session attendance, a lesson record, correction and logbook export.",
+    "result": {
+      "worker": "14983",
+      "action": "Submit lesson attendance, save a class chapter, validate it, then request and approve a locked lesson revision. Check unavailable links for cancelled and assessment sessions.",
+      "readback": "Rust returned the revised official notes and both whole-class and period-filtered logbook exports downloaded as valid PDFs.",
+      "evidence": "tool/live/attendance.mjs"
+    }
+  },
+  {
+    "key": "incident",
+    "ids": "R086 R086D R109 R020 R085 J12",
+    "task": "Record an incident, apply a measure, resolve and compare both histories and review.",
+    "result": {
+      "worker": "14983",
+      "action": "Created and linked an incident to a QA pupil, applied a dated disciplinary action and resolved it with a reason. Approved the teacher’s correction in the review queue.",
+      "readback": "The Rust sanctions query matched pupil, action and notes. A new read showed the correction. Both student histories showed Resolved without private notes, and an unrelated pupil had an empty history.",
+      "evidence": "tool/live/attendance.mjs"
+    }
+  },
+  {
+    "key": "grading",
+    "ids": "R006 R007 R008 R009 R010 R010D R118 R019 R108 R085 R095 J10",
+    "task": "Save assessments, submit and correct marks and compare the persisted histories.",
+    "result": {
+      "worker": "14982",
+      "action": "Create, edit and delete homework with an attachment. Submit marks, request a teacher correction and approve it through the staff inbox. Exercise absent, exempt, withdrawn and rejected changes.",
+      "readback": "The real review queue contained the grade request. Both student histories showed 13 after approval from 9. Withdrawal and rejection preserved the other results.",
+      "evidence": "tool/live/grading.mjs"
+    }
+  },
+  {
+    "key": "reports",
+    "ids": "R011 R012 R111 R022 R105 R016 J10 J16",
+    "task": "Generate, revise, publish and download term and annual reports. Verify the published revision.",
+    "result": {
+      "worker": "14982",
+      "action": "Generate one pupil’s report and the remaining class reports. Save section and homeroom comments, publish and export. Publish a second period, combine the two with weights 1 and 3, then revise the first period after a new mark.",
+      "readback": "The term and annual PDF downloads matched their issuance IDs. Rust calculated 16 for the annual report. During revision the original 13, comments, sections, source marks and publication version were unchanged. Approval published the revised average of 14.",
+      "evidence": "tool/live/grading.mjs"
+    }
+  },
+  {
+    "key": "dashboard",
+    "ids": "R072 J17",
+    "task": "Follow the seeded dashboard tasks, calendar, class risks and attendance and check destinations.",
+    "result": {
+      "worker": "14980",
+      "action": "Clicked all three action items returned by the seed, a class risk, daily attendance, the school calendar, open incidents and the student count.",
+      "readback": "Eight expected routes opened. The class risk and attendance actions used ci-6b and the grading action used ci-6a. Browser Back returned to the live overview every time.",
+      "evidence": "tool/live/workspace.mjs"
+    }
+  },
+  {
+    "key": "fee-retry",
+    "ids": "R079 J11",
+    "task": "Retry a failed automatic billing run and check the saved counts and duplicate prevention.",
+    "result": {
+      "worker": "14980",
+      "action": "Retry a failed automatic fee run through Flutter, then replay the same request against Rust.",
+      "readback": "The original run completed with 12 charges created and 19 skipped. The replay returned the same run ID and left one record with the same created count.",
+      "evidence": "tool/live/recovery.mjs"
+    }
+  },
+  {
+    "key": "portrait-review",
+    "ids": "R110 R021",
+    "task": "Review a guardian-submitted portrait, persist a reasoned rejection and verify the guardian outcome.",
+    "result": {
+      "worker": "14980",
+      "action": "Upload and submit a demo portrait as a guardian. Open the pending submission in Staff and reject it with a reason.",
+      "readback": "The independent guardian photo query returned the exact rejection reason and the staff pending list was empty.",
+      "evidence": "tool/live/recovery.mjs"
+    }
+  },
+  {
+    "key": "audit-r001",
+    "ids": "R001",
+    "task": "Personal inbox",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/account/inbox` in Flutter.",
+      "readback": "The first page ended at message 25 and offered Load more. The original 54-message pagination and literal-search checks used the same Rust fixture."
+    }
+  },
+  {
+    "key": "audit-r001d",
+    "ids": "R001D",
+    "task": "Inbox item",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/account/inbox/notice%3Astaff%253A0` in Flutter.",
+      "readback": "The encoded ID selected Réunion pédagogique 01 with the right body, sender and read action. The prior Rust read receipt and unread count check remains applicable."
+    }
+  },
+  {
+    "key": "audit-r002",
+    "ids": "R002",
+    "task": "Personal notifications",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/account/notifications` in Flutter.",
+      "readback": "Personal preferences rendered the language and school alert controls. Previous saves, reloads, contact reset and signed photo upload ran on Rust."
+    }
+  },
+  {
+    "key": "audit-r003",
+    "ids": "R003",
+    "task": "Class entry",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/classes/ci-6a?probe=discard` in Flutter. The final address was `/classes/ci-6a/students`.",
+      "readback": "The class link dropped the obsolete query and showed six pupils on the class roster."
+    }
+  },
+  {
+    "key": "audit-r018",
+    "ids": "R018",
+    "task": "Class student finances",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/classes/ci-6a/students/ci-s1/finances` in Flutter.",
+      "readback": "Rust returned the scoped account statement. The 20,000 refund left 60,000, consistent with the prior ledger and invoice workflow."
+    }
+  },
+  {
+    "key": "audit-r023",
+    "ids": "R023",
+    "task": "Former subject list",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/classes/ci-6a/subjects?tag=a&tag=b` in Flutter. The final address was `/classes/ci-6a/teaching?tag=a&tag=b`.",
+      "readback": "The teaching list retained both tag values. Class offerings and progress loaded."
+    }
+  },
+  {
+    "key": "audit-r023d",
+    "ids": "R023D",
+    "task": "Former subject record",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/classes/ci-6a/subjects/ci-cs-6a-fr?tag=a&tag=b` in Flutter. The final address was `/classes/ci-6a/teaching/ci-cs-6a-fr/progression?tag=a&tag=b`.",
+      "readback": "Both tag values reached the selected French progression. Class and chapter data matched the requested offering."
+    }
+  },
+  {
+    "key": "audit-r025",
+    "ids": "R025",
+    "task": "Teaching default tab",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/classes/ci-6a/teaching/ci-cs-6a-fr?tag=a&tag=b` in Flutter. The final address was `/classes/ci-6a/teaching/ci-cs-6a-fr/progression?tag=a&tag=b`.",
+      "readback": "The default teaching tab retained both tags and opened the French progression for 6ème 1."
+    }
+  },
+  {
+    "key": "audit-r027",
+    "ids": "R027",
+    "task": "Verify grade-wide chapter actions from class progression.",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/changes.mjs",
+      "action": "Created a chapter from French class progression, reopened it from the catalog menu, edited it and confirmed removal.",
+      "readback": "The new subject-matter record belonged to French. The edit preserved its ID. Rust returned no matching row after deletion and the class list no longer displayed the chapter."
+    }
+  },
+  {
+    "key": "audit-r034",
+    "ids": "R034",
+    "task": "Configuration entry",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration?levelQ=ignored` in Flutter. The final address was `/configuration/structure/details?gradeLevel=ci-gl-6`.",
+      "readback": "The entry discarded the ignored level search and selected ci-gl-6. The live grade could be edited but deletion was blocked by its classes."
+    }
+  },
+  {
+    "key": "audit-r035",
+    "ids": "R035",
+    "task": "Academic calendar",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/academic` in Flutter. The final address was `/configuration/academic?year=2025-ci`.",
+      "readback": "The current year and third term loaded. The existing Rust evidence covers creation, overlap validation, publish, archive, deletion and CSV."
+    }
+  },
+  {
+    "key": "audit-r036",
+    "ids": "R036",
+    "task": "Old class paths",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/classes/ci-6a/assignments?q=6` in Flutter. The final address was `/configuration/structure/classes/ci-6a/assignments?q=6&gradeLevel=ci-gl-6`.",
+      "readback": "The nested alias selected the assignments tab for ci-6a, retained q=6 and resolved ci-gl-6."
+    }
+  },
+  {
+    "key": "audit-r037",
+    "ids": "R037",
+    "task": "Feedback templates",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/family-feedback-templates` in Flutter.",
+      "readback": "The default template had three questions and comments off. Existing Rust evidence covers create, update, archive and reload."
+    }
+  },
+  {
+    "key": "audit-r038",
+    "ids": "R038",
+    "task": "Old grade levels",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/grade-levels/ci-gl-6/extra?modal=grading` in Flutter. The final address was `/configuration/structure/details?modal=edit-level&gradeLevel=ci-gl-6`.",
+      "readback": "The nested alias opened the edit-level form for ci-gl-6. No grade was saved on entry."
+    }
+  },
+  {
+    "key": "audit-r039",
+    "ids": "R039",
+    "task": "Grading scales",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/grade-scales` in Flutter.",
+      "readback": "The default grading scale loaded four intervals and a score tester. Prior Rust CRUD and reload evidence covers scale and interval changes."
+    }
+  },
+  {
+    "key": "audit-r040",
+    "ids": "R040",
+    "task": "Notification log",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/notification-log` in Flutter.",
+      "readback": "Seeded delivery records and Load more rendered. The separate receipt and conversation exclusions match the previous history checks."
+    }
+  },
+  {
+    "key": "audit-r040d",
+    "ids": "R040D",
+    "task": "Delivery details",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/notification-log/notice%3Astaff%253A0` in Flutter.",
+      "readback": "The encoded receipt resolved to the first staff delivery and offered technical details. The earlier Rust trail check verified provider status without resending."
+    }
+  },
+  {
+    "key": "audit-r041",
+    "ids": "R041",
+    "task": "School notifications",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/notifications` in Flutter.",
+      "readback": "Event groups with channel controls loaded. The original Rust run exercised version conflict recovery, settings saves and CSV."
+    }
+  },
+  {
+    "key": "audit-r042",
+    "ids": "R042",
+    "task": "Notification template",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/notifications/announcement.published` in Flutter.",
+      "readback": "The announcement event opened a localized Rust preview with five variables. Previous saved channel changes and invitation restrictions were exercised on Rust."
+    }
+  },
+  {
+    "key": "audit-r043",
+    "ids": "R043",
+    "task": "Other settings landing",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/other?keep=a&keep=b` in Flutter. The final address was `/configuration/other/academic-disciplines?keep=a&keep=b`.",
+      "readback": "The owner landed on Academic disciplines with both keep parameters and the seeded empty state."
+    }
+  },
+  {
+    "key": "audit-r044",
+    "ids": "R044",
+    "task": "Academic disciplines",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/other/academic-disciplines` in Flutter.",
+      "readback": "The live list returned empty. The recorded owner CRUD check created, renamed, deactivated and deleted a discipline with Rust readbacks."
+    }
+  },
+  {
+    "key": "audit-r045",
+    "ids": "R045",
+    "task": "Disciplinary catalog",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/other/discipline` in Flutter.",
+      "readback": "The seeded school returned an empty action directory with CSV export. Prior Rust creation, update and deletion are documented with a final empty reload."
+    }
+  },
+  {
+    "key": "audit-r046",
+    "ids": "R046",
+    "task": "Old grading scales",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/other/grade-scales?tag=a&tag=b` in Flutter. The final address was `/configuration/grade-scales?tag=a&tag=b`.",
+      "readback": "The alias preserved both tags and selected the canonical grading scale and score tester."
+    }
+  },
+  {
+    "key": "audit-r047",
+    "ids": "R047",
+    "task": "Placement statuses",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/other/placement-statuses` in Flutter.",
+      "readback": "The empty placement status list loaded. The first review confirmed creation, rename, deactivation and removal in Rust."
+    }
+  },
+  {
+    "key": "audit-r048",
+    "ids": "R048",
+    "task": "Staff roles",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/other/staff-roles` in Flutter.",
+      "readback": "The role list loaded with no custom roles. The recorded CRUD check used an independent Rust read after each change."
+    }
+  },
+  {
+    "key": "audit-r049",
+    "ids": "R049",
+    "task": "Subject categories",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/other/subject-categories` in Flutter.",
+      "readback": "The catalog returned the empty state after loading. The earlier live language category creation, rename and deletion checks cover the editor."
+    }
+  },
+  {
+    "key": "audit-r050",
+    "ids": "R050",
+    "task": "Weekly grid",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/period-grid` in Flutter. The final address was `/configuration/period-grid?year=2025-ci`.",
+      "readback": "The published year’s grid loaded afternoon slots. Prior Rust evidence covers the second-year wizard and drawing, moving, resizing and deleting periods."
+    }
+  },
+  {
+    "key": "audit-r051",
+    "ids": "R051",
+    "task": "Permission profile catalog",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/permission-profiles` in Flutter.",
+      "readback": "The owner catalog and permission definitions loaded. The creation, preview and delete evidence is complemented by the new bound-profile check on R051D."
+    }
+  },
+  {
+    "key": "audit-r051d",
+    "ids": "R051D",
+    "task": "Verify impact for a profile attached to real fixture staff.",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/changes.mjs",
+      "action": "Assigned a new class reader profile to one disposable staff member. In Flutter added pupil read access and previewed the effects before saving.",
+      "readback": "Rust reported exactly the intended staff member and class. A fresh profile read was unchanged before Save. After Save the new permission was persisted and the expanded staff binding showed the class scope."
+    }
+  },
+  {
+    "key": "audit-r052",
+    "ids": "R052",
+    "task": "Old report models",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/report-cards?gradeLevel=ci-gl-5&drop=1` in Flutter. The final address was `/configuration/structure/subjects?gradeLevel=ci-gl-5`.",
+      "readback": "The obsolete list opened Subjects for ci-gl-5 and discarded the unrelated flag."
+    }
+  },
+  {
+    "key": "audit-r052d",
+    "ids": "R052D",
+    "task": "Old report model record",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/report-cards/old?gradeLevel=ci-gl-5&drop=1` in Flutter. The final address was `/configuration/structure/subjects?gradeLevel=ci-gl-5`.",
+      "readback": "A model ID did not open an editor. The catalog respected ci-gl-5 and discarded the other flag."
+    }
+  },
+  {
+    "key": "audit-r053",
+    "ids": "R053",
+    "task": "Legacy roles list",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/roles?drop=1` in Flutter. The final address was `/school/staff`.",
+      "readback": "The retired role matrix resolved to the staff directory with the stale query removed."
+    }
+  },
+  {
+    "key": "audit-r053d",
+    "ids": "R053D",
+    "task": "Legacy role link",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/roles/ci-st5?drop=1` in Flutter. The final address was `/school/staff/ci-st5/profile`.",
+      "readback": "The former role value selected the matching staff profile and cleared the stale query."
+    }
+  },
+  {
+    "key": "audit-r054",
+    "ids": "R054",
+    "task": "School profile",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/school` in Flutter.",
+      "readback": "Rust returned the branding slots, including the empty stamp. Prior live checks cover identity, asset upload, issuer details and timetable defaults."
+    }
+  },
+  {
+    "key": "audit-r055",
+    "ids": "R055",
+    "task": "Legacy staff list",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/staff?tag=a&tag=b` in Flutter. The final address was `/school/staff?tag=a&tag=b`.",
+      "readback": "The legacy staff list retained both tag values and rendered the directory."
+    }
+  },
+  {
+    "key": "audit-r055d",
+    "ids": "R055D",
+    "task": "Legacy staff record",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/staff/ci-st5?tag=a&tag=b` in Flutter. The final address was `/school/staff/ci-st5/profile?tag=a&tag=b`.",
+      "readback": "The matching staff profile and its invitation history loaded with both tags intact."
+    }
+  },
+  {
+    "key": "audit-r056",
+    "ids": "R056",
+    "task": "Structure entry",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure?gradeLevel=ci-gl-6&levelQ=Six` in Flutter. The final address was `/configuration/structure/details?gradeLevel=ci-gl-6&levelQ=Six`.",
+      "readback": "The details redirect retained the specified grade and level search and rendered its two classes."
+    }
+  },
+  {
+    "key": "audit-r057",
+    "ids": "R057",
+    "task": "Class directory",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/classes` in Flutter. The final address was `/configuration/structure/classes?gradeLevel=ci-gl-6`.",
+      "readback": "The grade-specific class list and Add class control loaded. Previous Rust creation verified daily attendance, suggested name and capacity."
+    }
+  },
+  {
+    "key": "audit-r058",
+    "ids": "R058",
+    "task": "Class default tab",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/classes/ci-6a?tag=a&tag=b` in Flutter. The final address was `/configuration/structure/classes/ci-6a/profile?tag=a&tag=b&gradeLevel=ci-gl-6`.",
+      "readback": "The alias preserved both tags and resolved the existing 6ème 1 profile and grade."
+    }
+  },
+  {
+    "key": "audit-r060",
+    "ids": "R060",
+    "task": "Class profile",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/classes/ci-6a/profile` in Flutter. The final address was `/configuration/structure/classes/ci-6a/profile?gradeLevel=ci-gl-6`.",
+      "readback": "The selected class showed six pupils, capacity 35 and session attendance. The prior synthetic class update and fresh attendance-mode read ran on Rust."
+    }
+  },
+  {
+    "key": "audit-r061",
+    "ids": "R061",
+    "task": "Grade levels",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/details` in Flutter. The final address was `/configuration/structure/details?gradeLevel=ci-gl-6`.",
+      "readback": "The default grade displayed a two-class deletion lock and grading settings. Existing Rust records also demonstrate unused-grade creation, update and removal."
+    }
+  },
+  {
+    "key": "audit-r062",
+    "ids": "R062",
+    "task": "Structure model links",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/details/report-cards/old/more?gradeLevel=ci-gl-5&drop=1` in Flutter. The final address was `/configuration/structure/subjects?gradeLevel=ci-gl-5`.",
+      "readback": "The nested report model redirect kept ci-gl-5, removed the unrelated field and displayed that grade’s subject catalog."
+    }
+  },
+  {
+    "key": "audit-r063",
+    "ids": "R063",
+    "task": "Subject catalog and report modules",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/subjects` in Flutter. The final address was `/configuration/structure/subjects?gradeLevel=ci-gl-6`.",
+      "readback": "The default catalog loaded modules and ungrouped subjects. The previous Rust write checks include category, module order, report threshold and removal."
+    }
+  },
+  {
+    "key": "audit-r064",
+    "ids": "R064",
+    "task": "Subject default tab",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/subjects/ci-subj-fr?tag=a&tag=b` in Flutter. The final address was `/configuration/structure/subjects/ci-subj-fr/progression?tag=a&tag=b&gradeLevel=ci-gl-6`.",
+      "readback": "The French subject opened its chapter list with both tags and the resolved grade."
+    }
+  },
+  {
+    "key": "audit-r065",
+    "ids": "R065",
+    "task": "Subject logbook",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/subjects/ci-subj-fr/logbook?q=Fran&tab=logbook&task=a` in Flutter. The final address was `/configuration/structure/subjects/ci-subj-fr/progression?q=Fran&gradeLevel=ci-gl-6`.",
+      "readback": "The subject-level logbook redirected to French progression with q=Fran. The obsolete tab and task were removed."
+    }
+  },
+  {
+    "key": "audit-r066",
+    "ids": "R066",
+    "task": "Persist grade catalog chapter changes across class and grade views.",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/changes.mjs",
+      "action": "Followed the class action into the grade subject editor. Created, revised and deleted a temporary chapter through Flutter.",
+      "readback": "The Rust subject-matter list returned the new chapter ID, the same ID with revised name and finally no such chapter. The prior subject edits, grade links and conflicts remain documented."
+    }
+  },
+  {
+    "key": "audit-r067",
+    "ids": "R067",
+    "task": "Legacy level selection",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/subjects/level?q=%20Math%20&drop=1` in Flutter. The final address was `/configuration/structure/subjects?q=Math&gradeLevel=ci-gl-6`.",
+      "readback": "The default grade catalog trimmed q to Math, dropped the unrelated field and showed Mathematics."
+    }
+  },
+  {
+    "key": "audit-r067d",
+    "ids": "R067D",
+    "task": "Legacy named level",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/structure/subjects/level/Cinqui%C3%A8me?q=%20Math%20&drop=1` in Flutter. The final address was `/configuration/structure/subjects?q=Math&gradeLevel=ci-gl-5`.",
+      "readback": "The encoded Cinquième name selected ci-gl-5 with trimmed search and no unrelated field."
+    }
+  },
+  {
+    "key": "audit-r068",
+    "ids": "R068",
+    "task": "Old subject paths",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/subjects/ci-subj-fr/logbook?q=Fran` in Flutter. The final address was `/configuration/structure/subjects/ci-subj-fr/progression?q=Fran&gradeLevel=ci-gl-6`.",
+      "readback": "The old nested logbook path reached the canonical French chapter list with the original search."
+    }
+  },
+  {
+    "key": "audit-r069",
+    "ids": "R069",
+    "task": "Tools and imports",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/tools` in Flutter.",
+      "readback": "Tools offered finance checks on the active school. J15 already demonstrated 14 real import types with interruption recovery and 294 unique lessons after regeneration."
+    }
+  },
+  {
+    "key": "audit-r070",
+    "ids": "R070",
+    "task": "Finance checks",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/tools/finance-checks` in Flutter.",
+      "readback": "Finance checks displayed scoped charge balances, including the waived charge. Existing Rust payment, reversal and ledger totals agree."
+    }
+  },
+  {
+    "key": "audit-r071",
+    "ids": "R071",
+    "task": "Assignment hub",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/configuration/tools/teacher-assignments` in Flutter.",
+      "readback": "The teacher and class assignments loaded, including Physique-Chimie. The original live test saved and removed both trial subject assignments."
+    }
+  },
+  {
+    "key": "audit-r073",
+    "ids": "R073",
+    "task": "Finance entry",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance?drop=1` in Flutter. The final address was `/finance/fees`.",
+      "readback": "The legacy entry removed the stale query and opened the nine-fee catalog."
+    }
+  },
+  {
+    "key": "audit-r074",
+    "ids": "R074",
+    "task": "Billing list",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance/billing` in Flutter.",
+      "readback": "The live billing table included the pending laboratory charge. Earlier Rust writes covered fee assignment, reminder batches and the seven successful document requests."
+    }
+  },
+  {
+    "key": "audit-r075",
+    "ids": "R075",
+    "task": "Charge overview",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance/billing/ci-svc-s2-tuition` in Flutter.",
+      "readback": "The specific tuition charge showed the pupil, installments and accepted terms. The prior Rust payment, credit release, reallocation, reduction, waiver and cancellation checks cover writes."
+    }
+  },
+  {
+    "key": "audit-r076",
+    "ids": "R076",
+    "task": "Charge history",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance/billing/ci-svc-s2-tuition/history` in Flutter.",
+      "readback": "The charge-specific settlement query returned dated ledger history. The original allocation and reversal workflow verified the changed entries."
+    }
+  },
+  {
+    "key": "audit-r077",
+    "ids": "R077",
+    "task": "Applied payments",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance/billing/ci-svc-s2-tuition/payments` in Flutter.",
+      "readback": "Rust returned the same tuition settlement with its bank transfer and receipt action. The existing receipt issuance returned 200."
+    }
+  },
+  {
+    "key": "audit-r078",
+    "ids": "R078",
+    "task": "Fee catalog",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance/fees` in Flutter.",
+      "readback": "Nine fees loaded with transport actions. The original seeded fee creation, update, archive and reactivation were read back on Rust."
+    }
+  },
+  {
+    "key": "audit-r080",
+    "ids": "R080",
+    "task": "Payment ledger",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance/payment` in Flutter.",
+      "readback": "The payment list included a recorded transfer. Prior cash, refund, reversal, receipt, settlement and filter checks persisted on Rust."
+    }
+  },
+  {
+    "key": "audit-r081",
+    "ids": "R081",
+    "task": "Legacy reconciliation",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/finance/reconciliation?status=all&view=a&view=b` in Flutter. The final address was `/configuration/tools/finance-checks?status=all&view=a&view=b`.",
+      "readback": "The alias retained status and both view values and displayed the waived charge on Finance checks."
+    }
+  },
+  {
+    "key": "audit-r083",
+    "ids": "R083",
+    "task": "Announcements",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/announcements` in Flutter.",
+      "readback": "The seeded list was empty before authoring. The original live owner-only publication and inbox receipt check covers the lifecycle."
+    }
+  },
+  {
+    "key": "audit-r083d",
+    "ids": "R083D",
+    "task": "Verify an announcement through its direct link and reload.",
+    "result": {
+      "worker": "14982",
+      "evidence": "tool/live/communications.mjs",
+      "action": "Created a synthetic draft in Rust and opened the matching detail in Flutter without sending it.",
+      "readback": "Edit was available for the draft. Reload returned the saved body. The earlier isolated owner-only scenario covers targeting, publish, archive and removal."
+    }
+  },
+  {
+    "key": "audit-r087",
+    "ids": "R087",
+    "task": "Campaigns",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/family-feedback` in Flutter.",
+      "readback": "The seeded draft appeared for five classes. Prior creation and preview checks ran on Rust."
+    }
+  },
+  {
+    "key": "audit-r088",
+    "ids": "R088",
+    "task": "Campaign default tab",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/family-feedback/ff-campaign-sch-edaya-ci-cocody` in Flutter. The final address was `/school/family-feedback/ff-campaign-sch-edaya-ci-cocody/setup`.",
+      "readback": "The base campaign opened Setup and displayed the correct frozen question list."
+    }
+  },
+  {
+    "key": "audit-r089",
+    "ids": "R089",
+    "task": "Campaign audience",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/family-feedback/ff-campaign-sch-edaya-ci-cocody/audience` in Flutter.",
+      "readback": "The campaign audience preview showed 210 eligible places across the selected classes before activation."
+    }
+  },
+  {
+    "key": "audit-r090",
+    "ids": "R090",
+    "task": "Review submitted comments and save a moderated summary.",
+    "result": {
+      "worker": "14982",
+      "evidence": "tool/live/communications.mjs",
+      "action": "Opened a class campaign on the isolated worker. Ten separate guardian accounts each submitted one scored response and a comment. Closed it and saved a theme from the moderation page.",
+      "readback": "Rust returned ten comments without pupil or guardian IDs. Staff displayed the comments and the new theme persisted for the selected teacher assignment."
+    }
+  },
+  {
+    "key": "audit-r091",
+    "ids": "R091",
+    "task": "Verify actual scores and summary publication at the privacy threshold.",
+    "result": {
+      "worker": "14982",
+      "evidence": "tool/live/communications.mjs",
+      "action": "Published the campaign with ten independent ratings of four. Opened the aggregate Results page and checked its Rust projection.",
+      "readback": "The distribution had ten ratings at four, with suppression off. The approved summary appeared and private comments were absent from the result and the rendered page. The prior small-class check covered suppression."
+    }
+  },
+  {
+    "key": "audit-r092",
+    "ids": "R092",
+    "task": "Campaign setup",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/family-feedback/ff-campaign-sch-edaya-ci-cocody/setup` in Flutter.",
+      "readback": "The intended template and all three questions appeared on Setup. Prior live actions cover editing, scheduling, opening, cancellation and closing."
+    }
+  },
+  {
+    "key": "audit-r093",
+    "ids": "R093",
+    "task": "Guardian directory",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/guardians` in Flutter.",
+      "readback": "The guardian directory contained 21 records. The prior creation and filtered versus selected export checks used synthetic Rust records."
+    }
+  },
+  {
+    "key": "audit-r094",
+    "ids": "R094",
+    "task": "Guardian record",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/guardians/ci-g1` in Flutter.",
+      "readback": "The linked guardian loaded with report and attendance preferences. The prior Rust run covers edits, linking, invitation actions, photo and deletion."
+    }
+  },
+  {
+    "key": "audit-r096",
+    "ids": "R096",
+    "task": "School messages",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/messages` in Flutter.",
+      "readback": "The fresh school opened with an empty message queue. The earlier seeded two-actor checks covered school and teacher filters and unread counts."
+    }
+  },
+  {
+    "key": "audit-r096d",
+    "ids": "R096D",
+    "task": "Verify a cross-account reply and resolution.",
+    "result": {
+      "worker": "14982",
+      "evidence": "tool/live/communications.mjs",
+      "action": "A separate guardian opened a school conversation. Staff read the original question, replied and marked it resolved in Flutter.",
+      "readback": "Both commands succeeded. Reload showed the saved reply and Resolved status, and no longer offered the resolve action. The original concurrent-reply test verifies conflict recovery."
+    }
+  },
+  {
+    "key": "audit-r097",
+    "ids": "R097",
+    "task": "Staff directory",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/staff` in Flutter.",
+      "readback": "The staff directory loaded the seeded team. The previous registration and assignment retry confirmed a single persisted staff record."
+    }
+  },
+  {
+    "key": "audit-r098",
+    "ids": "R098",
+    "task": "Staff default tab",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/staff/ci-st5?tag=a&tag=b` in Flutter. The final address was `/school/staff/ci-st5/profile?tag=a&tag=b`.",
+      "readback": "The bare staff ID retained both filter values and opened the correct staff profile."
+    }
+  },
+  {
+    "key": "audit-r099",
+    "ids": "R099",
+    "task": "Former assignment tab",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/staff/ci-st5/assignments?tag=a&tag=b` in Flutter. The final address was `/school/staff/ci-st5/permissions?tag=a&tag=b`.",
+      "readback": "The former assignments page preserved both tags and resolved to the staff permissions tab with its actual scope data."
+    }
+  },
+  {
+    "key": "audit-r100",
+    "ids": "R100",
+    "task": "Confirm the updated profile is effective for the assigned staff member.",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/changes.mjs",
+      "action": "Opened the assigned member’s permissions and expanded the changed profile after saving from R051D.",
+      "readback": "The effective profile showed View student dossiers and 6ème 1. Prior live checks cover manual grants, ordering, removal and default scopes."
+    }
+  },
+  {
+    "key": "audit-r101",
+    "ids": "R101",
+    "task": "Staff profile",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/staff/ci-st5/profile` in Flutter.",
+      "readback": "The correct active account and invitation history loaded. Prior Rust checks covered registration, change of details, deactivation, reactivation and deletion."
+    }
+  },
+  {
+    "key": "audit-r107",
+    "ids": "R107",
+    "task": "Student finances",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/students/ci-s1/finances` in Flutter.",
+      "readback": "The school statement returned the same refund and closing 60,000 balance as the class profile. The earlier Rust checks cover signed documents."
+    }
+  },
+  {
+    "key": "audit-r112",
+    "ids": "R112",
+    "task": "Legacy teacher assignments",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened the old teacher assignments link with a subject search, teacher, class and create intent.",
+      "readback": "The canonical hub retained q=Math, class=ci-6a and teacher=ci-t1. The create intent was stripped and the assignment row loaded."
+    }
+  },
+  {
+    "key": "audit-r113",
+    "ids": "R113",
+    "task": "Teacher directory",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/teachers` in Flutter.",
+      "readback": "The teacher directory returned five records. The original live invitation, registration, editing and removal checks remain applicable."
+    }
+  },
+  {
+    "key": "audit-r114",
+    "ids": "R114",
+    "task": "Teacher default tab",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/teachers/ci-t1?q=Mme` in Flutter. The final address was `/school/teachers/ci-t1/profile?q=Mme`.",
+      "readback": "The bare ID reached the teacher profile and retained q=Mme. The quick login action remained untriggered."
+    }
+  },
+  {
+    "key": "audit-r115",
+    "ids": "R115",
+    "task": "Teacher assignments",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/teachers/ci-t1/assignments` in Flutter.",
+      "readback": "The active mathematics assignment offered edit and removal. Earlier Rust evidence covers the two subject and homeroom assignments."
+    }
+  },
+  {
+    "key": "audit-r116",
+    "ids": "R116",
+    "task": "Teacher availability",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/school/teachers/ci-t1/availability` in Flutter.",
+      "readback": "The scoped availability view was empty. Prior real writes covered weekly and one-off rules and their activation and deletion."
+    }
+  },
+  {
+    "key": "audit-r119",
+    "ids": "R119",
+    "task": "Check a published teacher summary for an eligible class.",
+    "result": {
+      "worker": "14982",
+      "evidence": "tool/live/communications.mjs",
+      "action": "Loaded the teacher’s family feedback tab after the ten-person campaign published.",
+      "readback": "The teacher page showed the exact approved summary and no private comment text. This complements the original suppressed result below the threshold."
+    }
+  },
+  {
+    "key": "audit-r122",
+    "ids": "R122",
+    "task": "Check root routing with and without a session.",
+    "result": {
+      "worker": "14984",
+      "evidence": "tool/live/admission.mjs",
+      "action": "Opened the root signed out, then after verifying the local owner.",
+      "readback": "Anonymous navigation reached sign-in. Returning navigation opened the dashboard and rendered Students."
+    }
+  },
+  {
+    "key": "audit-r123",
+    "ids": "R123",
+    "task": "Design specimens",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/__design` in Flutter.",
+      "readback": "The debug-only reference opened its component samples. It has no school mutation workflow. The earlier release guard check remains separate."
+    }
+  },
+  {
+    "key": "audit-r124",
+    "ids": "R124",
+    "task": "Account security",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/account/security` in Flutter.",
+      "readback": "Current sign-in methods and factor status loaded. The original real reauthentication, linking and return checks cover account changes."
+    }
+  },
+  {
+    "key": "audit-r125",
+    "ids": "R125",
+    "task": "Verify a live school creation invitation through the legacy link.",
+    "result": {
+      "worker": "14984",
+      "evidence": "tool/live/admission.mjs",
+      "action": "Routed a new fixture invitation through account_linking with its token in the fragment and confirmed acceptance in Flutter.",
+      "readback": "The canonical invitation opened and the authenticated creation flow reached onboarding. Exactly one claim completed."
+    }
+  },
+  {
+    "key": "audit-r126",
+    "ids": "R126",
+    "task": "Invitation entry",
+    "result": {
+      "worker": "14980",
+      "evidence": "tool/live/routes.mjs",
+      "action": "Opened `/invite` in Flutter.",
+      "readback": "The link-free invitation displayed delivery instructions and sign-in. No invitation was redeemed."
+    }
+  },
+  {
+    "key": "audit-r128",
+    "ids": "R128",
+    "task": "Verify the sign-in flow against Rust.",
+    "result": {
+      "worker": "14984",
+      "evidence": "tool/live/admission.mjs",
+      "action": "Used a wrong OTP and the real local test OTP. Checked signup, portal guidance, support and reload.",
+      "readback": "The invalid code was rejected. The correct code opened Staff and the authenticated workspace survived reload."
+    }
+  },
+  {
+    "key": "audit-r129",
+    "ids": "R129",
+    "task": "Verify demo identity selection and admission.",
+    "result": {
+      "worker": "14984",
+      "evidence": "tool/live/admission.mjs",
+      "action": "Chose a demo account, backed out and selected the owner again. Completed authentication with Rust.",
+      "readback": "No write occurred during account selection. A fresh owner session reached the school workspace."
+    }
+  },
+  {
+    "key": "audit-r130",
+    "ids": "R130",
+    "task": "Verify school creation and recovery after an uncertain response.",
+    "result": {
+      "worker": "14984",
+      "evidence": "tool/live/admission.mjs",
+      "action": "Registered a new local account, accepted the invitation from R125 and completed setup. Dropped the first successful provision response and retried.",
+      "readback": "Rust returned 200 for the first save. The identity and request were reused. Reload preserved the completed school and dashboard."
+    }
+  }
+]

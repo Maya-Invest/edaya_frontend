@@ -30,8 +30,9 @@ const presets = {
 final defaultUrl = configured.replaceFirst(RegExp(r'/+$'), '');
 final targets = {
   'configured': defaultUrl,
-  for (final entry in presets.entries)
-    if (entry.value != defaultUrl) entry.key: entry.value,
+  if (!const bool.fromEnvironment('PIN_WEB_API'))
+    for (final entry in presets.entries)
+      if (entry.value != defaultUrl) entry.key: entry.value,
 };
 const targetKey = 'edaya:api-target';
 String preference(String key, Iterable<String> options, String fallback) {

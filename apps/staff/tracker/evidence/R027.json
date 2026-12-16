@@ -1,0 +1,50 @@
+{
+  "id": "R027",
+  "url": "/classes/[classId]/teaching/[id]/progression",
+  "contract": "841f7d7b258b6627",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Inspected SubjectProgressionTab.svelte, subject-progression-tab.svelte.ts, subject-matter.mutations.ts, SubjectDetailHeader and rendered R028/svelte-progression.png.",
+    "grantsStatesAndActions": "Teaching scope, class-specific progress and status, catalog chapter order, weights and hours. Loaded chapters are read-only in Svelte. New definitions actually affect the whole subject. School-wide program management required for chapter writes.",
+    "repetition": "Repeated subject, teacher and chapter title as description, duplicated percentage.",
+    "inputsAsLabels": "No disabled field in the list. Show status, order, estimates and notes as text.",
+    "fullScreenPopups": "Drawer plus modal. Narrow screens have no class context.",
+    "otherFindings": "Source flags newly authored chapters as editable only until a reload. All definitions come from the grade catalog and lesson events drive completion."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show one heading, one percentage and grouped chapter rows with status, deduplicated descriptions and class counts. Explicitly route writes through the shared catalog editor and label their grade-wide impact. Preserve query for tabs."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_teaching/teaching_progression.dart and scoped controller with class_teaching_page.dart. Reuse R066 catalog editor.",
+    "controllerAndScopes": "Levit controller per class offering. Only read links for the active offering. Keep grade catalog chapter commands with existing SubjectEditorController.",
+    "rustOperationsAndGrants": "subjectMatters plus classSubjectMatters joined by subjectMatterId. Grade subject edits require ACADEMIC_PROGRAM_MANAGE. School program management for configureSubjectMatter and removeSubjectMatter."
+  },
+  "build": {
+    "implementation": "TeachingProgressionController joins subjectMatters with class-specific chapter progress, ordered and deduplicated, with catalog links to R066 and restricted return addresses. Class teaching header owns offering and grade links.",
+    "testResults": "27 tests passed across class teaching, progression, roster and catalog. Includes legacy links, repeated query keys, catalog return and foreign progress rejection."
+  },
+  "compare": {
+    "beforeAfter": "Compared R028/svelte-progression* and R027/flutter-progression* at desktop and 360px on the same Mathématiques catalog. Nine chapters, class-specific counts and hours. All catalog changes are explicitly labeled grade-wide.",
+    "visualImprovement": "One responsive column, title printed once, shared status line and clear distinction between class progress and chapter definitions. Subject and chapter edits use bounded forms.",
+    "impeccable": "Long French chapter names wrap within DeskPanel rows. Teacher and progress appear once. All controls visible at 360px.",
+    "emil": "Immediate tab navigation. No layered drawers. The grade editor returns to the originating class and preserves search context on save and cancel.",
+    "behaviorAndAccessParity": "Rust class progress links, isolated archived/foreign denial, grade identity, chronology and read-only action tests. Catalog chapter writes reused from R066 and verified in its tests. No mutation of the occupied class.",
+    "otherSourceActions": "Live owner lesson, legacy redirect and modal deep links verified in cycle2 and cycle3 with local Rust only."
+  },
+  "scenarios": {
+    "web.scenario.0108": "Nine ordered class chapters, teacher, offering and class progress displayed.",
+    "web.scenario.0234": "Direct progression and bare ID locations resolve the selected class offering.",
+    "web.scenario.0339": "Direct edit-subject URL opened the catalog editor, then cancel returned to progression with search preserved."
+  },
+  "modalActions": {
+    "account-profile": "Account shortcut verified at the same class subject under R028/flutter-account.png.",
+    "edit-subject": "R027/flutter-editor-link opens existing grade editor. Cancel returned to class progression with q=math, flutter-editor-return.png.",
+    "delete": "Former class deletion rejected by Rust. Shared header shows protected catalog guidance and separate confirmed withdrawal.",
+    "subject-roster": "Shared subject header routes to Students where the optional enrollment editor is permission checked under R028.",
+    "add-chapter": "Selected Add chapter from class. Rust resolved the correct grade and subject, R027/flutter-create.png.",
+    "edit-chapter": "Restricted menu opens catalog editor with correct grade, modal target and return. Covered by teaching_progression_test.dart.",
+    "delete-chapter": "Explicit grade-wide delete confirmation handled by R066. Read-only grants and forged chapter IDs blocked."
+  },
+  "seededChecks": ["audit-r027"]
+}

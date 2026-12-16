@@ -1,0 +1,42 @@
+{
+  "id": "R038",
+  "url": "/configuration/grade-levels/[...path]",
+  "contract": "6518874e735b2368",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b configuration/grade-levels/[...path]/+page.ts and structure-navigation.ts. Opened as the synthetic owner against isolated Rust 14983. See .ci-evidence/staff/R038/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Structure workspace grants apply on the destination. Decode the first segment even for nested tails and translate create, edit, delete and grading. The grading alias opened edit-level for ci-gl-6.",
+    "repetition": "No redirect content. The duplicate selected level and Details labels occur on the R061 destination.",
+    "inputsAsLabels": "No fields are mounted by this loader. R061 handles read-only values.",
+    "fullScreenPopups": "No independent popup. The destination owns any requested modal.",
+    "otherFindings": "Decode the first segment even for nested tails and translate create, edit, delete and grading. The grading alias opened edit-level for ci-gl-6."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Decode the first segment even for nested tails and translate create, edit, delete and grading. The grading alias opened edit-level for ci-gl-6. Route without a second page. Verify direct load, grants, one destination, account profile, canonicalization and Back/reload."
+  },
+  "placement": {
+    "featureAndFiles": "features/grade_levels/grade_level_links.dart plus StaffRouter and grade level link tests. Decode the first segment even for nested tails and translate create, edit, delete and grading. The grading alias opened edit-level for ci-gl-6.",
+    "controllerAndScopes": "StaffRouter owns the redirect. GradeLevelsPage receives the resulting URI. No extra controller or duplicate mounted surface.",
+    "rustOperationsAndGrants": "Revalidate WorkspaceLink.structure admission before navigation. All Rust reads and writes belong to the destination details scope."
+  },
+  "build": {
+    "implementation": "gradeLevelRedirect decodes the first grade-levels segment and maps legacy create, edit, delete and grading requests. StaffRouter checks structure grants before entry.",
+    "testResults": "Unit coverage for all aliases, repeated parameters and escaped path. Isolated Chromium confirmed both bare /configuration/grade-levels and nested ci-gl-6/extra?modal=grading."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte 1b96db6b and Flutter owner captures in .ci-evidence/staff/R038/{svelte,flutter}-{desktop,mobile}.png. Destination tested against Rust 14983.",
+    "visualImprovement": "Grade editing appears inside the existing shell. At 360px all fields, year scale and save controls are visible without obscuring the menu.",
+    "impeccable": "Checked responsive target layout at 1366px and 360px with Admin controls and restrained hierarchy. Staff Impeccable detect returned [].",
+    "emil": "Redirect introduces no intermediate screen or custom transition. Chromium verified the account overlay opens and dismisses on the resolved page.",
+    "behaviorAndAccessParity": "Unit coverage for all aliases, repeated parameters and escaped path. Isolated Chromium confirmed both bare /configuration/grade-levels and nested ci-gl-6/extra?modal=grading. The router checks school structure access before redirecting. The target retains its action-specific grants.",
+    "otherSourceActions": "This entry is redirect-only. R061 covers the canonical page, owner CRUD, year calculation, profile access, stale URL handling and narrow screen."
+  },
+  "scenarios": {
+    "web.scenario.0404": "Bare route redirected to details and nested grade path opened edit-level for ci-gl-6."
+  },
+  "modalActions": {
+    "account-profile": "After resolving the bare alias, owner opened the profile at phone width then dismissed it via Escape."
+  },
+  "seededChecks": ["audit-r038"]
+}

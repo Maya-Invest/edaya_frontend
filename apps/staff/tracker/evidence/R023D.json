@@ -1,0 +1,42 @@
+{
+  "id": "R023D",
+  "url": "/classes/[classId]/subjects/[id]",
+  "contract": "390da859d85af70f",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Former class subject detail in subjects/[[id]]/+page.ts redirects via 307 to the class subject progression tab with the entire query.",
+    "grantsStatesAndActions": "Inherit teaching class gate, active year and subject access on the destination.",
+    "repetition": "No independent content or repeated facts.",
+    "inputsAsLabels": "No input control.",
+    "fullScreenPopups": "No direct overlay. Modal requests follow destination checks.",
+    "otherFindings": "Preserve repeated query keys and route parameters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Canonicalize to the class subject progression tab without rendering a second page. Preserve class identity, record when applicable and all query keys."
+  },
+  "placement": {
+    "featureAndFiles": "router/staff_router.dart, workspace_navigation.dart and class teaching destination.",
+    "controllerAndScopes": "StaffRouter redirects. ClassTeachingController owns destination state.",
+    "rustOperationsAndGrants": "No redirect-specific backend calls. Teaching grants and scoped catalog requests apply on the target."
+  },
+  "build": {
+    "implementation": "StaffRouter replaces subjects with teaching and adds progression to legacy class records.",
+    "testResults": "teaching_progression_test.dart checks class context, repeated query, modalTarget and missing action grants."
+  },
+  "compare": {
+    "beforeAfter": "Both Svelte 307 and Flutter StaffRouter resolve this legacy subjects ID to the same class progression. See .ci-evidence/staff/R027/flutter-legacy-progression.png.",
+    "visualImprovement": "The class-scoped R027 page replaces the nested drawer and retains search context.",
+    "impeccable": "Inherits verified R027 layout at desktop and phone width.",
+    "emil": "Single canonical route replacement without intermediate popups.",
+    "behaviorAndAccessParity": "Live canonical destination and search preserved. Repeated keys, denied writes and modal targets checked in widget tests.",
+    "otherSourceActions": "Redirect has no separate commands. Subject actions remain permission checked by R027."
+  },
+  "scenarios": {
+    "web.scenario.0297": "Chromium followed a legacy subjects ID to /classes/:classId/teaching/:id/progression and preserved q."
+  },
+  "modalActions": {
+    "account-profile": "Account shortcut verified at the same class subject under R028/flutter-account.png."
+  },
+  "seededChecks": ["audit-r023d"]
+}

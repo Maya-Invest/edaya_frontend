@@ -245,6 +245,8 @@ class AuthClient {
       bool available,
       bool emailAvailable,
       bool teacherCodesAvailable,
+      bool publicSignup,
+      bool discoverySucceeded,
       Map<String, List<String>> prefixes,
       List<String> methods,
       String? preferred,
@@ -272,6 +274,8 @@ class AuthClient {
           final preferred = method['defaultChannel'];
           return (
             available: true,
+            publicSignup: body['publicAccountRegistration'] == true,
+            discoverySucceeded: true,
             emailAvailable: emailAvailable,
             teacherCodesAvailable: teacherCodesAvailable,
             prefixes: {
@@ -292,6 +296,11 @@ class AuthClient {
     }
     return (
       available: false,
+      publicSignup:
+          response.statusCode < 400 &&
+          body is Map &&
+          body['publicAccountRegistration'] == true,
+      discoverySucceeded: response.statusCode < 400 && body is Map,
       emailAvailable: emailAvailable,
       teacherCodesAvailable: teacherCodesAvailable,
       prefixes: <String, List<String>>{},

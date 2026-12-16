@@ -1,5 +1,4 @@
 import '../../design/edaya.dart';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
@@ -12,7 +11,6 @@ class AdminGrid extends StatefulWidget {
   const AdminGrid({
     super.key,
     required this.tools,
-    this.numeric = const {},
     this.expandedTools,
     required this.columns,
     required this.records,
@@ -22,8 +20,7 @@ class AdminGrid extends StatefulWidget {
     required this.session,
   });
   final Widget? tools, expandedTools;
-  final Set<int> numeric;
-  final List<String> columns;
+  final List<DeskColumn> columns;
   final List<Json> records;
   final List<Widget> Function(Json) cells;
   final List<Object?> Function(Json) sortValues;
@@ -49,14 +46,10 @@ class _AdminGridState extends State<AdminGrid> {
   Widget build(BuildContext context) {
     final t = widget.session.t;
     final columns = widget.columns;
-    final last = columns.length - 1;
+    final last =
+        columns.length - (columns.last.$2 == DeskField.actions ? 1 : 0);
     final theme = Theme.of(context);
-    source.bodyStyle = theme.textTheme.bodyMedium!;
     final c = theme.colorScheme;
-    final header = theme.textTheme.labelLarge?.copyWith(
-      fontSize: 12,
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -77,7 +70,7 @@ class _AdminGridState extends State<AdminGrid> {
                 CheckedPopupMenuItem(
                   value: i,
                   checked: !hidden.contains(i),
-                  child: Text(columns[i]),
+                  child: Text(columns[i].$1),
                 ),
               const PopupMenuDivider(),
               PopupMenuItem(
@@ -118,96 +111,26 @@ class _AdminGridState extends State<AdminGrid> {
         ?widget.expandedTools,
         const SizedBox(height: Desk.related),
         LayoutBuilder(
-          builder: (context, box) {
-            final count = columns.length - hidden.length;
-            final scale = math.max(
-              1.0,
-              MediaQuery.textScalerOf(context).scale(14) / 14,
-            );
-            final actionWidth = Desk.actions * scale;
-            // Let the identity take spare width before spreading short values.
-            final available = box.maxWidth - actionWidth;
-            final identity = math.min(
-              box.maxWidth * .5,
-              available * (count == 2 ? 1 : .42),
-            );
-
-            final firstWidth = math.min(
-              identity,
-              available - (count - 2) * 112,
-            );
-            return DeskDataGrid(
-              source: source,
-              detailed: source.multiline,
-              onResize: (details) {
-                setState(
-                  () => widths[int.parse(details.column.columnName)] =
-                      details.width,
-                );
-                return true;
-              },
-              columns: [
-                for (final (i, title) in columns.indexed)
-                  GridColumn(
-                    columnName: '$i',
-                    visible: !hidden.contains(i),
-                    allowSorting: i != last,
-                    sortIconPosition: widget.numeric.contains(i)
-                        ? ColumnHeaderIconPosition.start
-                        : ColumnHeaderIconPosition.end,
-                    minimumWidth: i == last ? actionWidth : 112,
-                    maximumWidth: i == 0 ? box.maxWidth * .5 : double.nan,
-                    width: i == 0
-                        ? math.min(widths[i] ?? firstWidth, box.maxWidth * .5)
-                        : widths[i] ??
-                              (i == last
-                                  ? (count == 2
-                                        ? box.maxWidth - firstWidth
-                                        : actionWidth)
-                                  : math.max(
-                                      112.0,
-                                      (available - firstWidth) / (count - 2),
-                                    )),
-                    label: Align(
-                      widthFactor: widget.numeric.contains(i) ? null : 1,
-                      // Let the sort arrow follow a text label instead of
-                      // crowding the next column’s leading numeric arrow.
-                      alignment: widget.numeric.contains(i)
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Desk.inset,
-                        ),
-                        child: Tooltip(
-                          message: title,
-                          excludeFromSemantics: true,
-                          child: Text(
-                            title,
-                            style: header,
-                            textAlign: widget.numeric.contains(i)
-                                ? TextAlign.end
-                                : TextAlign.start,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
+          builder: (context, box) => DeskDataGrid.directory(
+            layout: DeskGridLayout(
+              columns,
+              box.maxWidth,
+              MediaQuery.textScalerOf(context),
+              hidden: hidden,
+            ),
+            source: source,
+            resized: widths,
+            onResize: (details) {
+              setState(
+                () => widths[int.parse(details.column.columnName)] =
+                    details.width,
+              );
+              return true;
+            },
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: 12,
-            horizontal: Desk.inset,
-          ),
-          child: Text(
-            resultSummary(widget.session, widget.records.length, widget.paged),
-            style: theme.textTheme.bodySmall,
-          ),
+        DeskGridSummary(
+          resultSummary(widget.session, widget.records.length, widget.paged),
         ),
       ],
     );
@@ -221,79 +144,49 @@ String resultSummary(AdminSession session, int count, bool paged) {
       : t('$count records', '$count résultats');
   if (!paged) return total;
   return t(
-    'Sorting applies to this page only',
-    'Le tri s’applique à cette page uniquement',
+    '$total · Sorting applies to this page only',
+    '$total · Le tri s’applique à cette page uniquement',
   );
 }
 
 // Each data row keeps its own controls when the grid reorders it. Never use
 // the visible row index to decide which record an action should mutate.
 class _PageSource extends DataGridSource {
-  final Set<int> numeric;
-  _PageSource(AdminGrid grid) : numeric = grid.numeric {
+  final List<DeskColumn> columns;
+  late final bool detailed = columns.any((c) => c.$2.detailed);
+  _PageSource(AdminGrid grid) : columns = grid.columns {
+    final actions = columns.last.$2 == DeskField.actions;
     for (final record in grid.records) {
       final values = grid.sortValues(record);
       final cells = grid.cells(record);
-      assert(values.length + 1 == grid.columns.length);
-      assert(cells.length == grid.columns.length);
-      multiline |= cells
-          .take(cells.length - 1)
-          .any(
-            (cell) =>
-                cell is Column ||
-                cell is Wrap ||
-                (cell is Text && (cell.data?.contains('\n') ?? false)),
-          );
+      assert(values.length + (actions ? 1 : 0) == columns.length);
+      assert(cells.length == columns.length);
       final row = DataGridRow(
         cells: [
           for (final (i, value) in values.indexed)
             DataGridCell(columnName: '$i', value: value),
-          DataGridCell(columnName: '${values.length}', value: null),
+          if (actions)
+            DataGridCell(columnName: '${values.length}', value: null),
         ],
       );
       rows.add(row);
       _content[row] = cells;
     }
   }
-  bool multiline = false;
   final _content = <DataGridRow, List<Widget>>{};
   @override
   final rows = <DataGridRow>[];
-  late TextStyle bodyStyle;
 
   @override
   DataGridRowAdapter buildRow(DataGridRow row) => DataGridRowAdapter(
     key: ObjectKey(row),
     cells: [
       for (final (index, cell) in _content[row]!.indexed)
-        Container(
-          alignment: numeric.contains(index)
-              ? Alignment.centerRight
-              : Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: Desk.inset),
-          child: DefaultTextStyle.merge(
-            textAlign: numeric.contains(index)
-                ? TextAlign.end
-                : TextAlign.start,
-            style: numeric.contains(index)
-                ? bodyStyle.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )
-                : index == 0
-                ? bodyStyle.copyWith(fontWeight: FontWeight.w500)
-                : bodyStyle,
-            child: cell is Text && cell.data != null
-                ? Tooltip(
-                    message: cell.data!,
-                    excludeFromSemantics: true,
-                    child: DefaultTextStyle.merge(
-                      maxLines: multiline ? 3 : 2,
-                      overflow: TextOverflow.ellipsis,
-                      child: cell,
-                    ),
-                  )
-                : cell,
-          ),
+        DeskGridCell(
+          field: columns[index].$2,
+          identity: index == 0,
+          detailed: detailed,
+          child: cell,
         ),
     ],
   );

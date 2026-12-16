@@ -72,7 +72,7 @@ article p{color:inherit;max-width:none}
 article li{padding:4px 0}
 article ul,article ol{padding-left:22px}
 #chapters{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
-#sample{--cell:12px;--control:48px}
+#sample{--cell:12px;--control:48px;container-type:inline-size}
 #sample .controls{align-items:flex-end;gap:8px}
 #schoolSearch{display:flex;gap:8px;align-items:center;max-width:100%;width:256px;border:1px solid var(--input);border-radius:8px;background:var(--surface);padding-inline:12px 4px}
 #schoolSearch:focus-within{outline:2px solid var(--primary)}
@@ -87,9 +87,27 @@ article ul,article ol{padding-left:22px}
 #sample label{min-width:0}
 #sample input,#sample select{min-height:var(--control);margin:0;line-height:1.5}
 #count{padding-inline:var(--cell);font-size:12px;margin:12px 0 0}
-#sample th:last-child{text-align:right}
-#sample td button{padding-inline:8px;margin-right:-8px}
-#sample td{overflow-wrap:anywhere}
+#sample table{margin-top:8px;table-layout:fixed;border:1px solid var(--divider)}
+#sample th:first-child{width:calc((100cqi - 128px) * .42)}
+#sample th:last-child{width:128px}
+#sample td{overflow-wrap:anywhere;height:72px;line-height:1.45;text-align:left}
+#sample td b{font-weight:600}
+#sample td small{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:var(--muted)}
+#sample td button{min-height:48px;min-width:48px;padding:0 8px 0 0;text-align:left;background:transparent}
+#sample td .tag{line-height:1.3}
+#sample tbody tr:hover{background:color-mix(in srgb,var(--primary) 3.5%,transparent)}
+#tables{max-width:891px;margin:auto}
+#tables .section{align-items:end}
+#tables .section>button{min-height:48px}
+#tableList figure{margin:24px 0 32px}
+#tableList figcaption{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#tableList strong{font-weight:600}
+#tableList small{color:var(--muted)}
+#tableList button{margin-left:auto}
+#tableList .crop{position:relative;overflow:hidden}
+#tableList img{position:absolute;max-width:none;display:block}
+#tableList .scroller{overflow:auto}
+#tableList .scroller:focus-visible{outline-offset:2px}
 table{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px}
 th,td{padding:6px var(--cell);text-align:left;border-bottom:1px solid var(--divider);height:52px}
 th{font-weight:500;color:var(--muted);font-size:12px;background:var(--navigation);height:40px}
@@ -100,15 +118,17 @@ footer{border-top:1px solid var(--divider);padding:24px 0;color:var(--muted);fon
 summary{cursor:pointer}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:1050px){.top{flex-wrap:wrap;gap:4px;padding:16px 0 6px}nav{order:3;width:100%;padding-left:0}.palette{grid-template-columns:repeat(4,1fr)}.hero{grid-template-columns:1fr 1fr}}
-@media(max-width:760px){main{padding:24px 0}.hero,.two{grid-template-columns:1fr;gap:24px}.mock{height:49vw}.palette{grid-template-columns:repeat(3,1fr)}.type{grid-template-columns:1fr 2fr}.type small:last-child{grid-column:2;text-align:left}.section{align-items:start;margin-top:24px}.controls label{max-width:100%}.row{flex-wrap:wrap}.brand{font-size:13px;gap:8px}.brand span{padding-left:8px}.top img{width:128px}#theme{padding:4px 8px}.box{padding:12px}#viewer{padding:4px}.tones{grid-template-columns:repeat(2,1fr)}.tone{padding:10px}#sample{--cell:8px}.swatch{font-size:12px}.controls{gap:10px}}
+@media(max-width:760px){main{padding:24px 0}.hero,.two{grid-template-columns:1fr;gap:24px}.mock{height:49vw}.palette{grid-template-columns:repeat(3,1fr)}.type{grid-template-columns:1fr 2fr}.type small:last-child{grid-column:2;text-align:left}.section{align-items:start;margin-top:24px}.controls label{max-width:100%}.row{flex-wrap:wrap}.brand{font-size:13px;gap:8px}.brand span{padding-left:8px}.top img{width:128px}#theme{padding:4px 8px}.box{padding:12px}#viewer{padding:4px}.tones{grid-template-columns:repeat(2,1fr)}.tone{padding:10px}.swatch{font-size:12px}.controls{gap:10px}}
 @media(max-width:420px){.brand span{display:none}.palette{grid-template-columns:repeat(2,1fr)}.hero .row{gap:8px}.hero button{padding:8px}.tones{grid-template-columns:1fr}.brand{font-size:12px}}
-@media(max-width:575px){
+@media(max-width:614px){
+#sample table{border:0;border-bottom:1px solid var(--divider)}
 #sample table,#sample tbody,#sample tr,#sample td{display:block}
 #sample thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
-#sample tr{border-top:1px solid var(--divider);padding:8px 0}
-#sample td{height:auto;border:0;text-align:left}
-#sample td:nth-child(2)::before,#sample td:nth-child(3)::before{content:attr(data-label);display:inline-block;min-width:100px;color:var(--muted)}
-#sample{--cell:4px}
+#sample tr{border-top:1px solid var(--divider);padding:12px 0}
+#sample td{height:auto;border:0;padding:0;text-align:left}
+#sample td+td{margin-top:8px}
+#sample td:nth-child(2)::before,#sample td:nth-child(3)::before{content:attr(data-label);display:block;margin-bottom:4px;font-size:12px;color:var(--muted)}
+#sample{--cell:0px}
 #sample label,#sample input,#sample select,#schoolSearch,#sample .controls>div{width:100%}
 #sample td button{padding:0;margin:0}
 }
@@ -141,7 +161,7 @@ article li:has(input){list-style:none}
 #exampleName[aria-invalid=true]{border-color:var(--error)}
 #exampleDialog .row{justify-content:flex-end;flex-wrap:wrap;padding:12px 24px;border-top:1px solid var(--divider);gap:8px}
 #sectionJump{width:100%;max-width:780px;display:block;margin:auto}
-@media(max-width:485px){#liveGrid iframe{height:360px}#sample .controls{gap:16px}}
+@media(max-width:485px){#liveGrid iframe{height:600px}#sample .controls{gap:16px}}
 </style>
 <header><div class="wrap top"><div class="brand row"><img src="data:image/png;base64,@@logo@@" id="logo" alt="EDAYA"><span>Design Pack</span></div>
 <nav aria-label="Design pack">
@@ -177,9 +197,9 @@ article li:has(input){list-style:none}
 </section>
 <section id="components" hidden><h1>Component library</h1>
 <p>Use the Syncfusion grid for comparable records. Check the form layout and recovery examples before wiring a new page to data.</p>
-<div class="section"><div><h2>Syncfusion DataGrid</h2><p id="gridIntro">DeskDataGrid sets the default grid style. Use the column headers to sort the sample rows.</p></div><button id="openGrid">Inspect Admin grid</button></div>
+<div class="section"><div><h2>Syncfusion DataGrid</h2><p id="gridIntro">Standard rows are 52 px high. Select a heading to sort.</p></div><button id="openGrid">Inspect Admin grid</button></div>
 <div id="liveGrid" class="demo"></div>
-<div class="section"><div><h2>Search and filters</h2><p>Search by school name. Open Filters to change access without moving the table. Reset filters keeps your search.</p></div><button id="clear">Clear all</button></div>
+<div class="section"><div><h2>Search and filters</h2><p>Detailed rows are 72 px high to fit the city below the school name. Open Filters to change access without moving the table.</p></div><button id="clear">Clear all</button></div>
 <div id="sample" class="box"><div class="controls">
 <div style="max-width:100%"><label for="q">School name</label><span id="schoolSearch"><input id="q" type="search" placeholder="Search schools"><button id="apply" aria-label="Search schools">→</button></span></div>
 <button popovertarget="filterPopup" id="filterToggle">Filters<span id="filterBadge" hidden>1</span></button>
@@ -187,7 +207,7 @@ article li:has(input){list-style:none}
 <div class="row"><strong id="filterHeading">Filters</strong><button popovertarget="filterPopup" popovertargetaction="hide" aria-label="Close filters">×</button></div>
 <label>School access<select id="filter" autofocus><option>All</option><option>Active</option><option>Suspended</option></select></label>
 <button id="resetAccess">Reset filters</button></div></div>
-<table><thead><tr><th>School</th><th>Access</th><th>Onboarding</th><th>Action</th></tr></thead><tbody id="schools"></tbody></table><p id="count" role="status"></p>
+<table><thead><tr><th>School</th><th>Access</th><th>Onboarding</th><th>Actions</th></tr></thead><tbody id="schools"></tbody></table><p id="count" role="status"></p>
 <div id="detail" class="box" hidden><h3 tabindex="-1"></h3><p></p><button>Close</button></div></div>
 
 <div class="section"><div><h2>Feedback and recovery</h2><p>Change the sample state to compare the message, available action and next step.</p></div>
@@ -208,22 +228,28 @@ article li:has(input){list-style:none}
 <div class="section"><h2>Component dimensions</h2></div><div class="two" id="sizes"></div>
 </section>
 @@calendar@@
-<section id="screens" hidden><h1>Screen library</h1>
-<p>These captures show the reviewed Flutter 1.1.1 baseline in its original themes. See Decisions and the Handbook for approved changes to adopt.</p>
+<section id="tables" hidden>
+<h1>Compare Admin tables</h1>
+<p>All nine directories at a window width of 1,179 px. Each example comes from the Flutter screen, including the result count. Open a screen to see its tools and compact layout.</p>
+<div class="section"><div class="controls"><label>Capture language<select id="tableLanguage"><option value="en">English</option><option value="fr">French</option></select></label></div><button data-go="screens">Screen library</button></div>
+<div id="tableList"></div>
+</section>
+<section id="screens" hidden><div class="section"><h1>Screen library</h1><button data-go="tables">Compare tables</button></div>
+<p>These Flutter captures use synthetic records and retain their original theme. See Decisions for the approved changes to filters and continuous loading.</p>
 <div class="section"><div class="controls"><label>Page and appearance<select id="route"></select></label><label>Window width<select id="width"></select></label></div><button id="zoom" aria-pressed="false">Actual size</button></div>
 <div id="viewer" tabindex="0"><img src="data:image/png;base64,@@first@@" id="screen" alt=""></div>
 </section>
 <section id="handbook" hidden><h1>Build and review</h1>
-<div id="chapters"><button data-chapter="system">Design system</button><button data-chapter="patterns">Page recipes and review</button><button data-chapter="contracts">Component contracts</button><button data-chapter="calendarRules">Calendar rules</button><button data-chapter="review">Page review</button></div>
+<div id="chapters"><button data-chapter="system">Design system</button><button data-chapter="appShell">App shell</button><button data-chapter="patterns">Page recipes and review</button><button data-chapter="contracts">Component contracts</button><button data-chapter="calendarRules">Calendar rules</button><button data-chapter="review">Page review</button></div>
 <select id="sectionJump" aria-label="Jump to a section"></select>
-<article id="system">@@system@@</article><article id="patterns" hidden>@@patterns@@</article><article id="contracts" hidden>@@contracts@@</article><article id="calendarRules" hidden>@@calendarRules@@</article><article id="review" hidden>@@review@@</article></section>
+<article id="system">@@system@@</article><article id="appShell" hidden>@@appShell@@</article><article id="patterns" hidden>@@patterns@@</article><article id="contracts" hidden>@@contracts@@</article><article id="calendarRules" hidden>@@calendarRules@@</article><article id="review" hidden>@@review@@</article></section>
 </main>
 <footer><div class="wrap"><span class="version"></span><details><summary>Inter and Poppins licenses</summary><pre>@@licenses@@</pre></details></div></footer>
 <script>
 const t=@@tokens@@, captures=@@captures@@, logos=[document.getElementById('logo').src.split(',')[1],'@@white@@']
 const $=id=>document.getElementById(id), all=s=>document.querySelectorAll(s)
 const png=data=>'data:image/png;base64,'+data
-const names=['Schools · EN · Light','Schools · FR · Dark','Overview · EN · Light','Overview · FR · Dark','Operators · EN · Light','Operations · EN · Light','Settings · FR · Light','Account · EN · Dark','Sign-in · FR · Light','Month calendar · EN · Light','Month calendar · FR · Dark','Week calendar · EN · Light','Week calendar · FR · Dark']
+const names=@@names@@, tables=@@tables@@
 const toneNames={neutral:'Unassigned',info:'In progress',success:'Active',warning:'Needs review',danger:'Suspended'}
 let dark=false
 function ratio(a,b){
@@ -306,7 +332,7 @@ function render(){
   $('schools').replaceChildren()
   for(const [name,city,access,state] of rows){
     const row=document.createElement('tr')
-    row.innerHTML='<td><b>'+name+'</b><br><small>'+city+' · CI</small></td><td>'+tag(access==='Active'?'success':'danger',access)+'</td><td>'+tag(state==='Completed'?'success':'info',state)+'</td><td><button>View</button></td>'
+    row.innerHTML='<td><b>'+name+'</b><small>'+city+' · CI</small></td><td>'+tag(access==='Active'?'success':'danger',access)+'</td><td>'+tag(state==='Completed'?'success':'info',state)+'</td><td><button>View</button></td>'
     row.cells[1].dataset.label='Access'
     row.cells[2].dataset.label='Onboarding'
     const button=row.querySelector('button')
@@ -321,7 +347,7 @@ function render(){
     }
     $('schools').append(row)
   }
-  $('count').textContent=rows.length?rows.length+(rows.length===1?' school':' schools'):'No schools match. Clear all to see all schools.'
+  $('count').textContent=rows.length?rows.length+(rows.length===1?' record':' records'):'No schools match. Clear all to see all schools.'
 }
 $('detail').querySelector('button').onclick=()=>{$('detail').hidden=true;opener.focus()}
 function searchSchools(){submittedSearch=$('q').value.trim().toLowerCase();render()}
@@ -330,7 +356,28 @@ $('q').onkeydown=e=>{if(e.key==='Enter')searchSchools()}
 $('filter').onchange=render
 $('resetAccess').onclick=()=>{$('filter').value='All';render();$('filter').focus()}
 $('clear').onclick=()=>{$('filter').value='All';$('q').value='';searchSchools();$('q').focus()}
-Object.keys(captures).forEach((key,i)=>$('route').add(new Option(names[i],key)))
+Object.entries(names).forEach(([key,name])=>$('route').add(new Option(name,key)))
+function compareTables(){
+  $('tableList').replaceChildren()
+  for(const [key,[x,y,w,h,row]] of Object.entries(tables)){
+    if(!key.endsWith('-'+$('tableLanguage').value))continue
+    const figure=document.createElement('figure')
+    figure.innerHTML='<figcaption><strong></strong><small></small><button>Open screen</button></figcaption><div class="scroller" tabindex="0"><div class="crop"><img alt=""></div></div>'
+    figure.querySelector('strong').textContent=names[key].split(' · ')[0]
+    figure.querySelector('small').textContent=row+' px rows · '+names[key].split(' · ')[2]
+    const open=figure.querySelector('button')
+    open.setAttribute('aria-label','Open '+names[key])
+    open.onclick=()=>{$('route').value=key;$('width').value='1179';location.hash='screens'}
+    const crop=figure.querySelector('.crop')
+    crop.style.cssText='width:'+w+'px;height:'+h+'px'
+    const img=crop.firstElementChild
+    img.src=png(captures[key][1179])
+    img.alt=names[key]+' table and result count'
+    img.style.cssText='left:-'+x+'px;top:-'+y+'px;width:1179px'
+    $('tableList').append(figure)
+  }
+}
+$('tableLanguage').onchange=compareTables
 Object.keys(captures['tenants-en']).forEach(w=>$('width').add(new Option(w+' px',w)))
 $('width').value='1179'
 function screen(){
@@ -359,7 +406,7 @@ $('month').onclick=()=>{calendarMode='month';fallbackCalendar()}
 $('week').onclick=()=>{calendarMode='week';fallbackCalendar()}
 $('calWidth').onchange=fallbackCalendar
 $('calLang').onchange=()=>mountExample('calendar')
-$('calendarRulesLink').onclick=()=>{document.querySelector('[data-chapter="calendarRules"]').click();location.hash='handbook'}
+$('calendarRulesLink').onclick=()=>{location.hash='handbook/calendarRules'}
 $('openGrid').onclick=()=>{$('route').value=dark?'tenants-fr':'tenants-en';$('width').value='1179';location.hash='screens'}
 let hasDemo
 async function mountExample(id){
@@ -384,7 +431,7 @@ async function mountExample(id){
   if(box.firstChild?.getAttribute('src')===src)return
   const frame=document.createElement('iframe')
   frame.title=calendar?'Interactive Syncfusion Calendar':'Interactive Syncfusion DataGrid'
-  frame.height=calendar?650:234
+  frame.height=calendar?650:274
   frame.src=src
   box.replaceChildren(frame)
 }
@@ -449,14 +496,20 @@ function show(){
   let id=location.hash.slice(1).split('/')[0]
   if(!Array.from(all('main>section')).some(s=>s.id===id))id='identity'
   all('main>section').forEach(s=>s.hidden=s.id!==id)
-  all('nav button').forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
+  all('nav button').forEach(b=>b.dataset.go===(id==='tables'?'screens':id)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
+  if(id==='handbook'){
+    const chapter=location.hash.split('/')[1]
+    const tab=Array.from(all('[data-chapter]')).find(b=>b.dataset.chapter===chapter)
+    if(tab)selectChapter(tab)
+  }
   if(id==='screens')screen()
+  if(id==='tables')compareTables()
   if(id==='calendar'||id==='components')mountExample(id)
   if(id==='decisions')refreshDecisions()
   if(id!=='decisions'||!wasDecisions)window.scrollTo(0,0)
 }
 all('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go})
-all('[data-chapter]').forEach(b=>b.onclick=()=>{
+function selectChapter(b){
   all('article').forEach(a=>a.hidden=a.id!==b.dataset.chapter)
   const headings=Array.from($(b.dataset.chapter).querySelectorAll('h2,h3'))
   const jump=$('sectionJump')
@@ -464,8 +517,12 @@ all('[data-chapter]').forEach(b=>b.onclick=()=>{
   headings.forEach((h,i)=>jump.add(new Option((h.tagName==='H3'?'– ':'')+h.textContent,i)))
   jump.onchange=()=>{if(jump.value!==''){const heading=headings[+jump.value];heading.tabIndex=-1;heading.focus();heading.scrollIntoView({block:'start'});jump.value=''}}
   all('[data-chapter]').forEach(a=>a===b?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))
+}
+all('[data-chapter]').forEach(b=>b.onclick=()=>{
+  selectChapter(b)
+  location.hash='handbook/'+b.dataset.chapter
 })
 window.onhashchange=show
-all('[data-chapter]')[0].click()
+selectChapter(all('[data-chapter]')[0])
 appearance();geometry();render();show()
 </script></html>

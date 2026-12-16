@@ -1,7 +1,8 @@
-name: Deploy Admin
+name: Deploy Cloudflare Worker
 on:
   workflow_call:
     inputs:
+      app: {type: string, required: true}
       plan: {type: string, required: true}
     secrets:
       CLOUDFLARE_API_TOKEN: {required: true}
@@ -12,21 +13,21 @@ env:
   TARGET: ${{ fromJSON(inputs.plan).context.target }}
   RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
   CI_PLAN: ${{ inputs.plan }}
-  MOBILE_APP: admin
+  MOBILE_APP: ${{ inputs.app }}
   PLATFORM: web
 concurrency:
-  group: admin-worker-${{ fromJSON(inputs.plan).context.target }}
+  group: ${{ inputs.app }}-worker-${{ fromJSON(inputs.plan).context.target }}
   queue: max
 jobs:
   publish:
     if: fromJSON(inputs.plan).context.mode == 'release'
     environment: ${{ fromJSON(inputs.plan).context.target }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 180
     outputs:
       publish: ${{ steps.guard.outputs.publish }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
@@ -45,7 +46,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
         if: steps.guard.outputs.publish == 'true'
-        working-directory: apps/admin
+        working-directory: tooling/web
       - run: dart run edaya_repo:repo ci verify-publication web "$TARGET"
         if: steps.guard.outputs.publish == 'true'
       - name: Recheck the source before uploading
@@ -61,7 +62,7 @@ jobs:
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing CLOUDFLARE_ACCOUNT_ID}"
           : "${CLOUDFLARE_API_TOKEN:?Missing CLOUDFLARE_API_TOKEN}"
-          node apps/admin/tool/deploy.mjs
+          node tooling/web/deploy.mjs
       - name: Record successful publication
         if: steps.guard.outputs.publish == 'true'
         env:

@@ -89,7 +89,7 @@ Future<void> execute(List<String> args) async {
       if (reference != null &&
           (backendRoot != null || Platform.environment['CI'] == 'true')) {
         throw ArgumentError(
-          'Use an explicit local reference or the manual validation workflow',
+          'Use an explicit local reference or the Deploy workflow with release disabled',
         );
       }
       await acquireClient(

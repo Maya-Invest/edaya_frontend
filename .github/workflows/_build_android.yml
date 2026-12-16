@@ -17,7 +17,7 @@ permissions:
 jobs:
   android:
     name: Android build
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     environment: ${{ inputs.release_mode && inputs.target || '' }}
     timeout-minutes: 180
     env:
@@ -30,7 +30,7 @@ jobs:
       CI_BACKEND_SHA: ${{ inputs.backend_sha }}
       RELEASE_MODE: ${{ inputs.release_mode }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ inputs.source_sha }}
           fetch-depth: 0
@@ -44,8 +44,8 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
-          # PR entries are isolated to that PR. Signed releases seed shared dependencies.
-          cache-read-only: ${{ !inputs.release_mode && github.event_name != 'pull_request' }}
+          # A PR's multi-GB Gradle cache cannot warm another PR.
+          cache-read-only: ${{ !inputs.release_mode }}
       - name: Compile app with development signing
         if: ${{ !inputs.release_mode }}
         env:

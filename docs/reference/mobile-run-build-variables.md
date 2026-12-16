@@ -45,10 +45,10 @@ These inputs are read by the repository tools or GitHub Actions on the build hos
 
 | Input | Source or default | Purpose |
 |---|---|---|
-| `target` / `TARGET` | CLI positional argument or workflow input, `staging` or `production`. Manual validation defaults to `staging`. | Selects the API, lock flag and release destination. Deployments from `staging` use staging, deployments from `main` use production. A PR validation build uses the target of its base branch. |
+| `target` / `TARGET` | CLI positional argument or workflow input, `staging` or `production`. Deploy validation defaults to `staging`. | Selects the API, lock flag and release destination. Deployments from `staging` use staging, deployments from `main` use production. A PR validation build uses the target of its base branch. |
 | `release_mode` / `RELEASE_MODE` | Reusable workflows default to `false`. The app workflow sets `true` only for a release on its matching branch. | Chooses distribution signing, artifact qualification and release handling. Both native validation and signed builds compile with Flutter `--release`. |
 | `app` / `MOBILE_APP` | CI sets `guardian` or `teacher` per job. The build tools default to both when omitted. | Selects the app to build. For direct Flutter commands the working directory selects the app. |
-| `source_ref`, `backend_ref` / `BACKEND_REF`, `match_backend_branch` / `MATCH_BRANCH` | Manual validation accepts optional revisions. Mobile defaults to the triggering SHA. Release backend defaults to `staging` or `main`. | Branch and PR checks enable branch matching, falling back to backend `dev` if the requested branch is absent. Locally, client generation accepts `--ref` or `--backend-root`. |
+| `source_ref`, `backend_ref` / `BACKEND_REF`, `match_backend_branch` / `MATCH_BRANCH` | Deploy validation accepts optional revisions. Mobile defaults to the triggering SHA. Release backend defaults to `staging` or `main`. | Branch and PR checks enable branch matching, falling back to backend `dev` if the requested branch is absent. Locally, client generation accepts `--ref` or `--backend-root`. |
 | `source_sha` / `CI_SOURCE_SHA`, `backend_sha` / `CI_BACKEND_SHA` | Resolved during preparation | Pin the mobile source, generated bindings and backend used by subsequent jobs. |
 | `store_build` / `EDAYA_STORE_BUILD`, `reservation_attempt` | CI reserves the next shared `mobile-store-build/` tag and binds it to the workflow attempt. | Supplies one build number for the changed platforms in this app run. Android adds the Play base. iOS encodes the counter as three numeric components. |
 | `PLAY_VERSION_CODE_BASE` | GitHub repository variable, default `1000000` | Android version code is the base plus the reserved build. Local Android builds without CI numbering use the app's pubspec version. |
@@ -62,7 +62,7 @@ These inputs are read by the repository tools or GitHub Actions on the build hos
 | `APP_STORE_CONNECT_API_KEY_JSON` | GitHub Actions secret for Apple publication | Authenticates TestFlight uploads and App Review operations. |
 | `BACKEND_CHECKOUT_TOKEN` | GitHub Actions secret for private backend checkout | Resolves the backend revision and reads the source used for client generation and integration fixtures. |
 
-Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [Guardian validation](../../.github/workflows/guardian.yml), [Teacher validation](../../.github/workflows/teacher.yml), [common checks](../../.github/workflows/common.yml) and [CI setup](ci-setup.md).
+Sources and signing formats are in the [Android builder](../../tooling/repo/lib/src/android.dart), [Apple release tool](../../tooling/apple/release.rb), [Guardian validation](../../.github/workflows/guardian-deploy.yml), [Teacher validation](../../.github/workflows/teacher-deploy.yml), [common checks](../../.github/workflows/common-deploy.yml) and [CI setup](ci-setup.md).
 
 ### Workflow-managed variables
 
@@ -77,7 +77,7 @@ Sources and signing formats are in the [Android builder](../../tooling/repo/lib/
 | `GRADLE_OPTS`, `JAVA_TOOL_OPTIONS` | Android validation enables Gradle caching. The signing verifier sets the Java language/country to English/US for parsing tool output. |
 | `GIT_TERMINAL_PROMPT`, `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0`, `GIT_CONFIG_VALUE_0` | Backend branch lookup configures a noninteractive, authenticated Git subprocess for that command. |
 
-The tracked workflow pins Flutter 3.44.8. Firebase project configuration and each app's store identifiers come from native/app configuration files. The API picker changes the identity and school HTTP endpoint. [Flutter setup](../../.github/actions/flutter/action.yml) · [Android workflow](../../.github/workflows/_build_android.yml) · [iOS workflow](../../.github/workflows/_build_ios.yml) · [Backend selection](../../tooling/repo/bin/backend_ref.dart)
+The tracked workflow pins Flutter 3.44.8. Firebase project configuration and each app's store identifiers come from native/app configuration files. The API picker changes the identity and school HTTP endpoint. [Flutter setup](../../.github/ci/prepare/flutter.action.yml) · [Android workflow](../../.github/ci/native/build_android.workflow.yml) · [iOS workflow](../../.github/ci/native/build_ios.workflow.yml) · [Backend selection](../../tooling/repo/bin/backend_ref.dart)
 
 ## Local integration, smoke and design-review runs
 

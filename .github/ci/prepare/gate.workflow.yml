@@ -1,0 +1,41 @@
+name: Execution gate
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+      source_ref: {type: string, default: ''}
+      backend_ref: {type: string, default: ''}
+      mode: {type: string, required: true}
+      target: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+    outputs:
+      ctx:
+        value: ${{ jobs.resolve.outputs.ctx }}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  resolve:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    outputs:
+      ctx: ${{ steps.gate.outputs.ctx }}
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check generated workflow entries
+        if: github.event_name != 'workflow_dispatch'
+        run: node .github/ci/entries.mjs --check
+      - id: gate
+        env:
+          MODE: ${{ inputs.mode }}
+          TARGET: ${{ inputs.target }}
+          APP: ${{ inputs.app }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BACKEND_REF: ${{ inputs.backend_ref }}
+          BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+        run: node .github/scripts/gate.mjs

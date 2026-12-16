@@ -1,0 +1,51 @@
+{
+  "id": "R030",
+  "url": "/classes/[classId]/timetable/[id]",
+  "contract": "6c958146c657087d",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "timetable/[id]/+page.ts returns 307 details preserving the query.",
+    "grantsStatesAndActions": "Inherit class timetable grant, destination checks and session eligibility.",
+    "repetition": "Redirect only.",
+    "inputsAsLabels": "No form.",
+    "fullScreenPopups": "No overlay.",
+    "otherFindings": "Repeated filters must remain in the URL."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Canonical details path preserving class, session and query, no intermediate UI."
+  },
+  "placement": {
+    "featureAndFiles": "StaffRouter and class timetable page.",
+    "controllerAndScopes": "Router forwards, existing class timetable scope validates selected session.",
+    "rustOperationsAndGrants": "No redirect-specific calls. TIMETABLE_READ and class scope on the destination."
+  },
+  "build": {
+    "implementation": "StaffRouter redirects bare timetable occurrences to details, respecting the timetable workspace grant and original query.",
+    "testResults": "Class timetable widget test verified session identity, preserved repeated q values and week. Chromium bare lesson route opened details."
+  },
+  "compare": {
+    "beforeAfter": "Svelte 307 and Flutter redirect target the same session details page. R029/flutter-detail* shows the result.",
+    "visualImprovement": "Uses R032 one-title, one-time-range facts layout and compact tabs.",
+    "impeccable": "No extra view or input-like facts. Layout checked at 360px.",
+    "emil": "Direct canonical location, no intermediate screen.",
+    "behaviorAndAccessParity": "Direct link opened the same synthetic session, with date, class and search intact. Foreign and restricted event rows are filtered.",
+    "otherSourceActions": "Canonical destination owns all action grants."
+  },
+  "scenarios": {
+    "web.scenario.0293": "Browser navigated to the bare synthetic lesson ID then resolved /details and moved the lesson."
+  },
+  "modalActions": {
+    "account-profile": "Shared account shortcut preserved from R024. Workspace profile opens above the same active class.",
+    "new-session": "Chromium selected Mathematics and created one synthetic lesson via save-schedule 200, flutter-new, draft and created.",
+    "create-schedule": "Single-year weekly schedule editor in flutter-recurring. Widget test confirms weekday, dates and materialization.",
+    "attendance": "Lesson attendance targets the same class and active lesson under SessionAttendance. Excludes canceled events.",
+    "attendance-review": "AttendanceRegister owns review permissions and actions in R031.",
+    "reschedule": "Move and drag share a date and time confirmation. Chromium reschedule-occurrence 200, 08:00 to 08:15 on the isolated synthetic lesson.",
+    "edit-event": "Details-only edit verified. The refreshed list shows QA Algebra 024 after Save.",
+    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. The seeded scheduling check also confirmed cancellation with a new Rust read.",
+    "session-attendance": "SessionAttendance under the selected lesson, class and session key. R031 owns register verification.",
+    "session-logbook": "The lesson tab opens SessionLogbook, validated under R033. Synthetic tests cover workflow, locked correction and nonlesson rejection."
+  },
+  "seededChecks": ["scheduling"]
+}

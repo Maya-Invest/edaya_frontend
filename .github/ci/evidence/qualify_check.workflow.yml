@@ -1,0 +1,41 @@
+name: Qualify check
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+      checks_passed: {type: boolean, default: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
+  TARGET: ${{ fromJSON(inputs.plan).context.target }}
+  RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
+  CI_PLAN: ${{ inputs.plan }}
+jobs:
+  qualification:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - name: Reject incomplete PR checks
+        if: ${{ !inputs.checks_passed }}
+        run: exit 1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: stage-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
+          merge-multiple: true
+      - name: Validate mandatory stages and checksums
+        run: dart run edaya_repo:repo ci finalize "$TARGET"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: qualified-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .ci-evidence/qualification.json
+          include-hidden-files: true
+          if-no-files-found: error

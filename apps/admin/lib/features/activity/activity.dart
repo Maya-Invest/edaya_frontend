@@ -1,3 +1,4 @@
+import '../../design/edaya.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -27,11 +28,11 @@ class ActivityView extends FeatureView<ActivityController>
     table(
       data,
       [
-        'Action',
-        t('Actor', 'Acteur'),
-        t('Outcome', 'Résultat'),
-        t('Date', 'Date'),
-        'Actions',
+        ('Action', DeskField.identity),
+        (t('Actor', 'Acteur'), DeskField.text),
+        (t('Outcome', 'Résultat'), DeskField.status),
+        (t('Date', 'Date'), DeskField.timestamp),
+        ('Actions', DeskField.actions),
       ],
       (r) => [
         Text(r['action']),

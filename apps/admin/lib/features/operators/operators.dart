@@ -38,10 +38,10 @@ class OperatorsView extends FeatureView<OperatorsController> {
     table(
       data,
       [
-        t('Email', 'Courriel'),
-        t('Status', 'État'),
-        t('Permissions', 'Autorisations'),
-        'Actions',
+        (t('Email', 'Courriel'), DeskField.person),
+        (t('Status', 'État'), DeskField.status),
+        (t('Permissions', 'Autorisations'), DeskField.number),
+        ('Actions', DeskField.actions),
       ],
       (r) => [
         Row(
@@ -84,7 +84,6 @@ class OperatorsView extends FeatureView<OperatorsController> {
             (t('Edit access', 'Modifier les accès'), () => operator(r)),
         ]),
       ],
-      numeric: const {2},
       tools: search(label: t('Search operators', 'Chercher un opérateur')),
       sortValues: (r) => [
         r['email'],

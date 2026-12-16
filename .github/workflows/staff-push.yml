@@ -1,0 +1,61 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Staff / Push
+on:
+  push:
+    branches: ['**', '!main', '!staging']
+    paths:
+      - 'apps/staff/**'
+      - 'packages/**'
+      - 'branding/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/staff-*.yml'
+      - '.github/workflows/_prepare_push.yml'
+      - '.github/workflows/_staff.yml'
+      - 'tooling/web/**'
+      - '!packages/*/test/**'
+      - 'tooling/repo/**'
+      - '!tooling/repo/test/**'
+      - 'external_packages/Syncfusion/**'
+      - '!tooling/repo/lib/src/android.dart'
+      - '!tooling/repo/lib/src/play.dart'
+      - '.github/actions/flutter/**'
+      - '.github/actions/setup/**'
+      - '.github/scripts/gate.mjs'
+      - '.github/scripts/publication.mjs'
+      - '.github/scripts/report.mjs'
+      - '.github/actions/restore-publication/**'
+      - '.github/actions/stage/**'
+      - '.github/actions/checks/staff/**'
+      - '.github/actions/checks/chromium/**'
+      - '!apps/staff/tracker/**'
+      - '!tooling/repo/lib/src/rust_worker.dart'
+      - '!**/*.md'
+      - '!**/docs/**'
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_prepare_push.yml
+    with:
+      app: staff
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  validate:
+    needs: [prepare]
+    if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [quality, first, second, third]
+    uses: ./.github/workflows/_staff.yml
+    with:
+      ctx: ${{ needs.prepare.outputs.ctx }}
+      web: false
+      group: ${{ matrix.group }}

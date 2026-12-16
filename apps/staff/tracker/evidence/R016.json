@@ -1,0 +1,63 @@
+{
+  "id": "R016",
+  "url": "/classes/[classId]/students/[id]/documents",
+  "contract": "c63cdfce5aedf165",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Class scoped StudentDocumentsTab, application/documents.ts and AnnualReportCardFormModal. Chromium seeded ci-s1, .ci-evidence/staff/R016/svelte-{desktop,mobile,generate-document,annual-report-card}.png.",
+    "grantsStatesAndActions": "STUDENT_READ plus template-specific grants, DOCUMENT_VOID for ready or failed copies. History, download, retry, issue from enrollment, finance, student or convocation, annual calculation, publication, and export.",
+    "repetition": "Nine Not issued labels repeat, and an expanded history repeats the latest copy. Missing identifiers consume space above the tabs.",
+    "inputsAsLabels": "Template is a fixed value in generation, show it in the heading. Reason and convocation fields must be editable.",
+    "fullScreenPopups": "The annual sheet covers nearly the entire phone over the full-height profile drawer. Keep it inline, preserving person, class and year.",
+    "otherFindings": "Distinguish generation rights, missing prerequisite enrollment and absent photo. Validate draft revisions and source periods before allowing annual publication."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One row per template, readable actions, latest state and opt-in earlier copies. Inline forms for generation, withdrawal and annual preparation. Preserve class and profile routes and grant checks."
+  },
+  "placement": {
+    "featureAndFiles": "features/students/documents with scoped student document history and separate annual report preparation. Shared student profile tabs and existing verified PDF transfer helpers.",
+    "controllerAndScopes": "Controllers own busy actions, request identifiers, form fields, history expansion, readiness and target/source selection for a single school, student and year.",
+    "rustOperationsAndGrants": "Rust document templates, issuances, membership, finance summary, annual results, report generation and publication, PDF issuance, download grant, retry and void. Recheck permissions and ownership before action."
+  },
+  "build": {
+    "implementation": "Class-scoped StudentProfilePage mounts the same StudentDocuments and AnnualReportForm as R105 after Rust classScope validation.",
+    "testResults": "Class URL, annual preparation and document generation form reached from isolated class context. Same shared commands covered in R105 and 25 passing tests."
+  },
+  "compare": {
+    "beforeAfter": "Svelte and Flutter documentation tab baselines .ci-evidence/staff/R105 and R016/{svelte,flutter}-{desktop,mobile,annual-report-card,generate-document}.png. Additional R105 flutter-{issued,void,voided}.png on synthetic record.",
+    "visualImprovement": "One compact row per template and inline Generate instead of nine identical not-issued statuses and hidden actions. Annual target and weights edit within the page. Missing sources and photo are explained.",
+    "impeccable": "Changed-file detector [] and Chromium at 360×780 and 1366×860. Grouped templates retain explicit action labels and full names.",
+    "emil": "Inspected the transition from request to issued copy and the void return. No stacked dialogs or overlay animation, and no Chromium overflow.",
+    "behaviorAndAccessParity": "Isolated Rust 14983 generated and served a synthetic certificate. Chromium verified browser PDF download and void with a reason. Tests cover finance denial, foreign copy exclusion, retry, annual contribution weights and stale publication revisions.",
+    "otherSourceActions": "Annual report controller uses persisted grading, validated source versions, reviewed revision keys and publication grant. Generation, publication and annual issuance executed against mocks only. General PDF issuance was verified live."
+  },
+  "scenarios": {
+    "web.scenario.0099": "Class student ci-6a roster context exposed certificate, enrollment, card, finance, convocation and annual options.",
+    "web.scenario.0229": "Direct URL rendered same document tab preserving class path while opening generation and annual preparation."
+  },
+  "modalActions": {
+    "account-profile": "Shared shell account menu and profile exercised in R102; same header applies to student detail.",
+    "add-absence": "Inherited manifest. Attendance tab R104 owns the absence form; not rendered in source profile or enrollment.",
+    "add-incident": "Incident creation is rendered by R109 only. Shared manifest does not mount it on this Svelte tab.",
+    "annual-report-card": "Isolated tests cover stale sources. Rust accepted weights of 1 and 3, calculated 16 and published the annual report. The class profile downloaded its PDF.",
+    "change-class": "Direct page loaded in Chromium and tests require explicit acknowledgment before dropping unavailable subjects.",
+    "change-status": "Profile action opens status chooser, inactive write asserted in student_profile_test.dart.",
+    "create": "R013 class roster creation defaults to active group.",
+    "edit-annual-profile": "R106 year action. Chromium changed repeating to No and Rust persisted it.",
+    "edit-health": "Profile-only health editor. Denied role stays out and permitted write covered by tests.",
+    "edit-note": "Selected note category update command exercised in student_profile_test.dart.",
+    "edit-profile": "Deep linked, typed and saved nationality through local Rust on Trial Synthetic.",
+    "enrollment-progression": "Legacy URL is cleared by Svelte StudentEnrollmentDetails and StaffRouter; no standalone editor.",
+    "generate-document": "Live synthetic schooling certificate generated and downloaded on 14983, class entry opened same generate screen. The documents check also issued and downloaded a four-field convocation from Rust.",
+    "guardian-relationship": "Read and updated pickup permission on a targeted guardian in tests.",
+    "link-guardian": "Live guardian picker loads guardiansRaw; scoped link payload tested.",
+    "note": "Created Progress test note via Rust and observed updated profile.",
+    "placement-history": "R106 lists the active class, year, date and status directly, same history is available from profile menu.",
+    "remove-annual-profile": "R106 confirmed removal in place on synthetic student and observed year data clear.",
+    "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
+    "subject-selection": "R013 and R017 share the scoped participation controller. Revision and placement are tested under R106.",
+    "void-document": "Live cancellation with a reason succeeded, tests restricted to owned ready or failed copies and DOCUMENT_VOID."
+  },
+  "seededChecks": ["documents", "reports"]
+}

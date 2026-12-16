@@ -1,0 +1,46 @@
+{
+  "id": "R042",
+  "url": "/configuration/notifications/[id]",
+  "contract": "5dfc4ade2a3be662",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b notifications/[[id]], NotificationTemplateDetail, preview panel, editor and catalog. Cocody owner. .ci-evidence/staff/R042/svelte-{desktop,mobile,edit}.png for announcement.published.",
+    "grantsStatesAndActions": "Same school lifecycle grant. Resolve a known key or return to list. Mutable email, push and phone flags, fixed in-app. Invitations rely on phone policy. Channel and locale preview, platform variables and technical event key, edit deep links, shared account, phone and language surfaces.",
+    "repetition": "Drawer restates the event in the trigger row below the heading. The preview and channel selection are different tasks but currently share similar headings.",
+    "inputsAsLabels": "No disabled inputs for stored values. Keep fixed channels and variables as text. Use selectable preview content without actionable links.",
+    "fullScreenPopups": "Detail drawer covers all of a 360px viewport. The edit deep link can leave the drawer covering the edit form. Replace with routed details and inline controls.",
+    "otherFindings": "Rust local adapter returns inbox content but can reject non-inbox previews when adapters are absent. Expose unavailable states honestly and prevent delayed responses overwriting later channel/locale choices. The current page does not edit message wording."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use one event name, a compact technical key, channel states and a distinctly read-only sample. Support locale changes independent of settings. Keep all variable names and labels and preserve the list query on return. Check invitation exclusions and stale saves."
+  },
+  "placement": {
+    "featureAndFiles": "features/school_notifications detail and preview share R041 list state. Unknown keys redirect via StaffRouter.",
+    "controllerAndScopes": "Scoped preview controller cancels stale requests, separate editor owns the versioned channel draft. Route and granted workspace determine identity.",
+    "rustOperationsAndGrants": "getNotificationTemplatePreview for known event, locale and permitted channel. updateSchoolNotificationConfiguration changes just the selected event. Recheck school scope and SCHOOL_LIFECYCLE_MANAGE. No send operation."
+  },
+  "build": {
+    "implementation": "lib/features/school_notifications. Routed detail in SchoolNotificationsPage, versioned SettingsEditor and cancellable EventPreviewController. Unknown event keys route to the list. HTML samples are parsed into inert text spans. Buttons and variables render as plain facts.",
+    "testResults": "Seven school_notifications_test.dart checks passed after correcting a field-key lookup. Covered all 14 event mappings and variable labels, inert HTML, unauthorized access, unknown keys, invitation restrictions, legacy phone choices, stale school identity and 320px at 200% text. Debug web build passed. Chromium on Rust 14985 confirmed locale and channel previews, dirty form cancellation, versioned update, reload and invitation restrictions. Opening Edit retained the French sample without another preview query."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte drawer and Flutter route at desktop and 360px. .ci-evidence/staff/R042/flutter-{desktop,mobile,mobile-dark,edit,variables,invitation}.png and svelte-{desktop,mobile,edit}.png.",
+    "visualImprovement": "The mobile edit form is visible without competing with a second layer. The preview stays below it with one event heading and a labelled return. Sample text and channel preferences are separated.",
+    "impeccable": "Reviewed English light and French dark views including 360px. Compact wrapping controls keep the sample and collapsed variables accessible. Phone policy replaces misleading event switches for invitations.",
+    "emil": "Edit preserves preview language and selection. Escape and Cancel restore the read view. Rapid independent locale loads are protected from stale responses. Verified no extra preview read on Edit.",
+    "behaviorAndAccessParity": "Real owner changed announcement.published Push, saved and verified after reload. English and French previews, SMS, WhatsApp and email queried successfully including explicit unavailable states. The fixed inbox behavior is explained. No sends. Invitation edit URLs do not expose event editing.",
+    "otherSourceActions": "Checked all five announcement variables and returned to list with repeated ref values, q and channel intact. Template wording stays read only. Unknown event keys recover to list."
+  },
+  "scenarios": {
+    "web.scenario.0213": "Direct announcement.published showed channel controls, sample and five variables. Direct account_invitation showed three preview channels and the phone policy action.",
+    "web.scenario.0359": "Entered via ?modal=edit, cancelled with Escape, reopened, changed Push and verified after reload."
+  },
+  "modalActions": {
+    "account-profile": "My profile opened above the detail. Escape restored the same event.",
+    "edit": "Verified deep link, Cancel, Save and the invitation restriction.",
+    "phone-policy": "Direct detail phone-policy query opened shared settings. Cancel returned to the event.",
+    "school-language": "Direct detail school-language query opened the editor. Cancel returned to the event."
+  },
+  "seededChecks": ["audit-r042"]
+}

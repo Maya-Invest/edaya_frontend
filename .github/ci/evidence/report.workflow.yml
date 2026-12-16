@@ -1,0 +1,34 @@
+name: Execution summary
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+      results: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    if: always()
+    env:
+      SPARSE_REPORT: ${{ github.event_name == 'pull_request' || github.event_name == 'push' && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/staging' }}
+    steps:
+      # The report only imports Node built-ins. Avoid waiting for a
+      # repository mirror to read a single script from the triggering commit.
+      - if: env.SPARSE_REPORT == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: /.github/scripts/report.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - if: env.SPARSE_REPORT != 'true'
+        uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          persist-credentials: false
+      - run: node .github/scripts/report.mjs
+        env:
+          RESULTS: ${{ inputs.results }}
+          APP: ${{ inputs.app }}

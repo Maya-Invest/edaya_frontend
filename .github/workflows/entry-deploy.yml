@@ -1,0 +1,101 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Entry / Deploy
+on:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'apps/entry/**'
+      - 'tooling/web/**'
+      - 'packages/edaya_shared/assets/brand/edaya-horizontal-couleur.png'
+      - 'packages/edaya_shared/assets/fonts/**'
+      - '.github/workflows/entry-*.yml'
+      - '.github/workflows/_build_web.yml'
+      - '.github/workflows/_deploy_cloudflare.yml'
+      - '.github/workflows/_fingerprint.yml'
+      - '.github/workflows/_gate.yml'
+      - '.github/workflows/_prepare.yml'
+      - '.github/workflows/_prepare_rust.yml'
+      - '.github/workflows/_qualify_app.yml'
+      - '.github/workflows/_report.yml'
+      - '.github/workflows/_shared.yml'
+      - '.github/workflows/_test_web_release.yml'
+      - '.github/actions/checks/chromium/**'
+      - '.github/scripts/gate.mjs'
+      - '.github/scripts/publication.mjs'
+      - '.github/scripts/report.mjs'
+      - 'tooling/repo/bin/workflow.dart'
+      - 'tooling/repo/lib/src/execution.dart'
+      - 'tooling/repo/lib/src/pipeline.dart'
+      - '!**/*.md'
+      - '!**/docs/**'
+  workflow_dispatch:
+    inputs:
+      target: {type: choice, options: [staging, production], default: staging, description: Validation target}
+      source_ref: {type: string, description: Optional mobile revision for validation}
+      backend_ref: {type: string, description: Optional Rust revision for validation}
+      release: {type: boolean, default: false, description: Release the current staging or main branch tip}
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_shared.yml
+    with:
+      app: entry
+      release: ${{ inputs.release || false }}
+      target: ${{ inputs.target || 'staging' }}
+      source_ref: ${{ inputs.source_ref }}
+      backend_ref: ${{ inputs.backend_ref }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  web:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.entry.build.web
+    uses: ./.github/workflows/_build_web.yml
+    with:
+      app: entry
+      plan: ${{ needs.prepare.outputs.plan }}
+  browser:
+    needs: [prepare, web]
+    uses: ./.github/workflows/_test_web_release.yml
+    with:
+      app: entry
+      plan: ${{ needs.prepare.outputs.plan }}
+  qualification:
+    needs: [prepare, web, browser]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+      fromJSON(needs.prepare.outputs.plan).apps.entry.check &&
+      needs.web.result == (fromJSON(needs.prepare.outputs.plan).apps.entry.build.web && 'success' || 'skipped') &&
+      needs.browser.result == (fromJSON(needs.prepare.outputs.plan).apps.entry.build.web && 'success' || 'skipped')
+    uses: ./.github/workflows/_qualify_app.yml
+    with:
+      app: entry
+      plan: ${{ needs.prepare.outputs.plan }}
+      store_build: ''
+  publish_web:
+    needs: [prepare, qualification]
+    if: >-
+      !cancelled() && needs.prepare.outputs.release == 'true' && needs.qualification.result == 'success' &&
+      fromJSON(needs.prepare.outputs.plan).apps.entry.build.web
+    permissions:
+      contents: read
+      actions: read
+      deployments: write
+    uses: ./.github/workflows/_deploy_cloudflare.yml
+    with:
+      app: entry
+      plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  report:
+    needs: [prepare, web, browser, qualification, publish_web]
+    if: always()
+    uses: ./.github/workflows/_report.yml
+    with:
+      app: entry
+      results: ${{ toJSON(needs) }}

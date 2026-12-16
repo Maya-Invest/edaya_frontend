@@ -2,6 +2,8 @@
 
 ## Start with the task
 
+Choose the surface in the [app shell](../../../docs/specs/app-shell-spec.md) before selecting controls. Keep an ordinary row command in its menu. Use inspection for additional facts and related data. Distinguish a single-save editor from a resumable task.
+
 Write one sentence naming the actor, the scope, the decision and the evidence of success. For example, an operator checking a school’s onboarding needs the organization, school name, access and onboarding result together before opening its record. Choose a recipe below. Match an existing route before creating a new layout.
 
 - Name the route, its stable identity key, grants, data owner, translated title and primary task.
@@ -10,13 +12,23 @@ Write one sentence naming the actor, the scope, the decision and the evidence of
 - Specify the longest realistic French and English values, unavailable fields, failure recovery, keyboard path and reduced-motion behavior.
 - Record any exception with its reason, affected widths, test and removal condition. Promote repeated exceptions to a reviewed component.
 
+## Finding a workspace page
+
+Follow the [Staff example](../../staff/lib/app_shell/widgets/navigation.dart) for a menu with many destinations. Pass the workspace controller’s text and focus handles into DeskMenuSearch. Bind its clear action only while there is text. Render the filtered groups in order and pass each section’s own expansion state to DeskMenuHeading. Set onToggle to null for a static search result heading. Check a match inside a folded group, a withheld grant, a clear and a return to the same page. Repeat from the icon rail and the mobile drawer.
+
 ## Overview and reporting
 
 Start with the snapshot and its timestamp. Put counts on one horizontal run where space permits. Align numeric baselines and label each measure. Group information by reporting period. Never let the delivery selector imply a change to the entire overview. Keep the invitation total scoped to its 30 days.
 
 Show delivery history beside attention items at adequate content width. Stack actionable items first on narrow layouts. Use the same UTC bounds for a point, a daily link and the destination filter. Leave a gap for unavailable outcomes. Draw measured zero at the baseline. Pair a series with a marker and label. Include daily figures for keyboard and non-visual access. Omit links and sections the actor cannot use.
 
-## Directory or activity list
+## Staff collection
+
+See the [Staff specimen](../../staff/lib/features/design_specimens/sample_collection.dart) and [Students toolbar](../../staff/lib/common/directory/directory_toolbar.dart). Put the title in the app bar. In DeskCollectionToolbar pair live search with one Filter button for status, class and pending portraits. Check that the reset icon appears after a change and preserves search. Place the count, Add student and the three-dot menu on the right. Check that the menu includes table and list commands and excludes filters. Repeat at narrow width and enlarged text.
+
+For an embedded collection, see [student placement history](../../staff/lib/features/students/profile/student_profile_page.dart) and [delivery attempts](../../staff/lib/features/notification_log/delivery_page.dart). Use the toolbar heading to name a subsection and the trailing summary to report its count. Check that expanding one channel leaves other channels unchanged. Keep record actions attached to the row that owns them.
+
+## Admin directory or activity list
 
 Use FeatureView for route state and its existing scroll frame. The order is DeskPage, optional sections, active scope, controls, applied filters, results and loading status. Use DeskTabs while the translated row fits and the [single-open accordion](contracts.md#responsive-sections) otherwise. On Settings and School Activities expand the current section in place and keep its existing URL key. Put an action on the heading only when it applies to that scope. Keep organization management inside DeskDisclosure on Schools. Never hide a selected organization in a collapsed panel.
 
@@ -24,7 +36,7 @@ Use DeskSearch for explicit submission and identify the entity in the label. Key
 
 Use AdminGrid for comparable rows. Align the identity heading and record count to the leading edge of the group, including its avatar when present. Align other text headings with their values. Put the human identity first, disambiguation below it and right-align numeric measures. Give Requests and Failures independent sort controls. Use typed sort keys and a deterministic identity for tie breaking. Freeze the identity and reserve 128 for actions when present. Omit the column for collections known to be entirely read-only. Keep it for mixed permissions and unknown future batches. Use the same record object for View and its menu after sorting. Identify sorting of partial results. Keep status labels separate from commands.
 
-Calculate layout from the actual box. A 951 window with a 240 sidebar and two 24 insets leaves 663. Five columns need at least 660. Also check the sum of the [content minima](contracts.md#table-sizing-and-sorting). The six-column Integrations view needs at least 792 and must become labelled records here. At 200% text always use records. Keep names, labels, selection and commands together. Never require horizontal scrolling to discover the only action. Test column changes, long text, removal of the last record and zero results.
+Declare column roles on the directory once. Use DeskGridLayout.fits for the compact switch, DeskDataGrid.directory for the sortable table and DeskGridSummary for both counts. Calculate layout from the actual box. A 951 window with a 240 sidebar and two 24 insets leaves 663. Five columns need at least 660. Also check the sum of the [content minima](contracts.md#table-sizing-and-sorting). The six-column Integrations view needs at least 792 and must become labelled records here. At 200% text always use records. Keep names, labels, selection and commands together. Never require horizontal scrolling to discover the only action. Test column changes, long text, removal of the last record and zero results.
 
 Use [infinite loading](contracts.md#infinite-loading) on every collection. Follow the supplied continuation automatically. Keep rows and focus during append and retry. Preserve the scroll anchor on return from inspection. Prevent requests after exhaustion. Keep the same loading behavior in compact records.
 

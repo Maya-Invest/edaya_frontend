@@ -1,0 +1,31 @@
+name: Verify compiled web release
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+      plan: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
+  TARGET: ${{ fromJSON(inputs.plan).context.target }}
+  RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
+  CI_PLAN: ${{ inputs.plan }}
+  MOBILE_APP: ${{ inputs.app }}
+jobs:
+  browser:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: stage-${{ inputs.app }}-web_${{ inputs.app }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
+      # include web browser steps

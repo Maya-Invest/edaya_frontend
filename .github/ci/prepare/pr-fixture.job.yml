@@ -1,0 +1,8 @@
+rust:
+  needs: [prepare]
+  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).rust
+  uses: ./.github/workflows/_prepare_rust.yml
+  with:
+    ctx: ${{ needs.prepare.outputs.ctx }}
+  secrets:
+    BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

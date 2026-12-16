@@ -17,7 +17,8 @@ permissions:
 jobs:
   ios:
     name: iOS build
-    runs-on: macos-15
+    # Split concurrent native PR builds across hosted pools. Releases stay on ARM64.
+    runs-on: ${{ github.event_name == 'pull_request' && !inputs.release_mode && inputs.app == 'teacher' && 'macos-15-intel' || 'blacksmith-6vcpu-macos-15' }}
     environment: ${{ inputs.release_mode && inputs.target || '' }}
     timeout-minutes: 180
     env:
@@ -42,21 +43,32 @@ jobs:
         id: setup
         with:
           native-app: ${{ inputs.app }}
-          seed-flutter: ${{ inputs.release_mode && inputs.app == 'guardian' }}
+          seed-flutter: ${{ inputs.release_mode }}
       - name: Identify Xcode build
         id: xcode
         run: |
           build=$(xcodebuild -version | awk '/^Build version/ {print $3}')
           test -n "$build"
           echo "build=$build" >> "$GITHUB_OUTPUT"
-      # Let Xcode resolve working checkouts from the app pins on every runner.
-      - name: Restore Swift packages
+      # Share bare repositories at a stable path. Each app resolves its own pins.
+      - name: Restore shared Swift repositories
+        id: repositories
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/swiftpm/repositories
+          key: swift-repos-v1-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('apps/guardian/ios/**/Package.resolved', 'apps/teacher/ios/**/Package.resolved') }}
+          restore-keys: swift-repos-v1-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-
+      - name: Stage repositories for Xcode
+        if: steps.repositories.outputs.cache-matched-key != ''
+        run: |
+          dest="apps/$MOBILE_APP/build/ios/SourcePackages/repositories"
+          mkdir -p "$dest"
+          rsync -a .cache/swiftpm/repositories/ "$dest/"
+      - name: Restore pinned Swift artifacts
         id: swift
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: |
-            apps/${{ inputs.app }}/build/ios/SourcePackages/repositories
-            apps/${{ inputs.app }}/build/ios/SourcePackages/artifacts
+          path: apps/${{ inputs.app }}/build/ios/SourcePackages/artifacts
           key: swiftpm-${{ inputs.app }}-${{ steps.setup.outputs.sdk-key }}-${{ steps.xcode.outputs.build }}-${{ hashFiles(format('apps/{0}/ios/**/Package.resolved', inputs.app), 'pubspec.lock') }}
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199
         with:
@@ -74,13 +86,25 @@ jobs:
           IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
         run: bundle exec fastlane ios build
         working-directory: tooling/apple
-      - name: Save Swift packages
-        if: (inputs.release_mode || github.event_name == 'pull_request') && steps.swift.outputs.cache-hit != 'true'
+      - name: Collect shared Swift repositories
+        if: inputs.release_mode && steps.repositories.outputs.cache-hit != 'true'
+        run: |
+          src="apps/$MOBILE_APP/build/ios/SourcePackages/repositories"
+          if [[ -d "$src" ]]; then
+            mkdir -p .cache/swiftpm/repositories
+            rsync -a "$src/" .cache/swiftpm/repositories/
+          fi
+      - name: Save shared Swift repositories
+        if: inputs.release_mode && steps.repositories.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: |
-            apps/${{ inputs.app }}/build/ios/SourcePackages/repositories
-            apps/${{ inputs.app }}/build/ios/SourcePackages/artifacts
+          path: .cache/swiftpm/repositories
+          key: ${{ steps.repositories.outputs.cache-primary-key }}
+      - name: Save pinned Swift artifacts
+        if: inputs.release_mode && steps.swift.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: apps/${{ inputs.app }}/build/ios/SourcePackages/artifacts
           key: ${{ steps.swift.outputs.cache-primary-key }}
       - uses: ./.github/actions/stage
         with:

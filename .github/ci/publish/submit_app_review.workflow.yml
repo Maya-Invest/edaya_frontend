@@ -1,0 +1,76 @@
+name: Submit App Review
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+      app: {type: string, required: true}
+      store_build: {type: string, default: ''}
+    secrets:
+      APP_STORE_CONNECT_API_KEY_JSON: {required: false}
+# Inherit the entry point token. Only release callers can grant writes.
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
+  TARGET: ${{ fromJSON(inputs.plan).context.target }}
+  RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
+  CI_PLAN: ${{ inputs.plan }}
+  MOBILE_APP: ${{ inputs.app }}
+  EDAYA_STORE_BUILD: ${{ inputs.store_build }}
+  PLATFORM: ios
+  DEVELOPER_DIR: /Applications/Xcode_26.1.1.app/Contents/Developer
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_OPT_OUT_USAGE: '1'
+jobs:
+  submit:
+    if: fromJSON(inputs.plan).context.mode == 'release'
+    runs-on: blacksmith-6vcpu-macos-15
+    environment: production
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: prepared-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qualified-${{ inputs.app }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .ci-evidence/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: receipts-ios-${{ inputs.app }}-upload-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .release/${{ inputs.app }}/
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: tooling/apple
+      - uses: ./.github/actions/store-identity
+      - id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/publication.mjs guard
+      - name: Check eligibility and submit the processed build
+        if: steps.guard.outputs.publish == 'true'
+        env:
+          APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+        working-directory: tooling/apple
+        run: |
+          test "$TARGET" = production
+          bundle exec fastlane ios check_review
+          bundle exec fastlane ios submit
+      - name: Record successful publication
+        if: steps.guard.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/publication.mjs record
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: steps.guard.outputs.publish == 'true'
+        with:
+          name: receipts-ios-${{ inputs.app }}-submit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .release/${{ inputs.app }}/apple-submission.json
+          include-hidden-files: true
+          if-no-files-found: error

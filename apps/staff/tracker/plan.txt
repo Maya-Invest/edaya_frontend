@@ -1,0 +1,157 @@
+# Access and workspace
+R128 | /login | - | Sign in | Email and phone, OTP delivery and expiry, enrollment, recovery, eligible registration, terms, outage and portal rejection.
+R129 | /login/demo | R128 | Demo login | Check the development switch and disabled redirect. Verify actual prefill behavior against the older picker scenarios. Keep shortcuts out of release.
+R124 | /account/security | R128 | Account security | Allow access without a school. Verify identifiers, unlink confirmation, MFA, recovery codes and return to the originating account section.
+R126 | /invite | R128 | Invitation entry | Show instructions for a missing link and language choice. Test the sign-in exit. Token acceptance belongs to the addressed invitation.
+R127 | /invite/[role]/[token] | R126 R124 | Invitation claim | Preserve role, token and issuer through authentication, explicit acceptance, invalid or revoked claims and retry. Reject a non-Rust issuer before sending a secret.
+R125 | /account_linking/[role]/[token] | R127 | Account linking redirect | Check hosted and local redirects. Encode role and token, retain the allowed issuer, redact secrets and avoid accepting on navigation.
+R130 | /onboarding | R128 R127 | Onboarding | School, Structure, Staff and Review. Verify step ceilings, saved drafts, term dates, invite validation, provisioning and resumption of the same attempt.
+R122 | / | R128 R130 | Root entry | Restore once, send anonymous users to login, finish authenticated routing, retry failures and discard late responses.
+S001 | (app) | R122 R124 | Authenticated shell | Check guarded navigation, account profile query and return, locale, theme, school and year, denied links, workspace disposal, dirty work, expired access, logout and the shared error view.
+R131 | /support | R128 | Support | Check account help, allowed support actions and recovery outside a school workspace. Keep school administration separate.
+R123 | /__design | S001 | Design specimens | Inventory the dev fixtures. Reuse Admin pack equivalents. Verify the release guard and absence of sample actions or navigation.
+# School and reference data
+R054 | /configuration/school | S001 | School profile | Identity, issuing details, branding slots, profile sections, year creation and publishing. Keep upload failures isolated.
+R035 | /configuration/academic | R054 | Academic calendar | Year selection, period definitions, date validation, publishing and locked state. Distinguish school dates from clock instants.
+R050 | /configuration/period-grid | R035 | Weekly grid | Period slots, breaks, collisions, keyboard editing and rollback. Check existing session dependencies.
+R039 | /configuration/grade-scales | R035 | Grading scales | Intervals, derived limits, draft lookup, referenced scales, edit and removal safeguards.
+R046 | /configuration/other/grade-scales | R039 | Old grading scales | Move to the grading scale list with the original query.
+R044 | /configuration/other/academic-disciplines | S001 | Academic disciplines | List, create, edit and delete with catalog grants and in-use errors.
+R047 | /configuration/other/placement-statuses | S001 | Placement statuses | Maintain status options and preserve existing student placements on blocked deletion.
+R048 | /configuration/other/staff-roles | S001 | Staff roles | Maintain descriptive roles separately from actual access rights. Check in-use deletion and read-only staff access.
+R045 | /configuration/other/discipline | S001 | Disciplinary catalog | Kinds, measures, filtering, validation and protected entries. Keep academic disciplines separate.
+R049 | /configuration/other/subject-categories | S001 | Subject categories | Manage names, dependencies and referenced categories with correct grants.
+R043 | /configuration/other | R044 R047 R048 R045 R049 | Other settings landing | Select the first permitted catalog in source order, retain the query and handle no permitted destination.
+# Academic structure
+R061 | /configuration/structure/details | R035 R039 | Grade levels | Selected gradeLevel, grading policy, create, edit, delete and stale selection. Reconcile model links with the current Subjects behavior.
+R056 | /configuration/structure | R061 | Structure entry | Forward the complete query to structure details.
+R034 | /configuration | R061 | Configuration entry | Open structure details with the source default and revalidate grants.
+R038 | /configuration/grade-levels/[...path] | R061 | Old grade levels | Resolve empty and nested tails. Decode the level and translate create, edit, delete and grading modal keys.
+R057 | /configuration/structure/classes | R061 | Class directory | Selected level, school year, filters, creation, attendance mode and empty states.
+R060 | /configuration/structure/classes/[id]/profile | R057 | Class profile | Edit class information, validate capacity and warn on attendance-mode changes without discarding records.
+R058 | /configuration/structure/classes/[id] | R060 | Class default tab | Forward the class identifier to its profile, preserving the query.
+R063 | /configuration/structure/subjects | R061 R044 R049 | Subject catalog and report modules | Scope by level, manage subjects, group modules, preserve report configuration, ordering and dependency checks.
+R066 | /configuration/structure/subjects/[id]/progression | R063 | Subject progression | Read and manage chapters for the selected subject with correct catalog authority and retry.
+R064 | /configuration/structure/subjects/[id] | R066 | Subject default tab | Preserve the query and open the selected subject progression.
+R065 | /configuration/structure/subjects/[id]/logbook | R066 | Subject logbook | Redirect catalog subjects to progression. Keep eligible non-catalog logbooks and their return context.
+R067 | /configuration/structure/subjects/level | R063 R128 | Legacy level selection | Bootstrap the session, retain trimmed search, and handle the missing level.
+R067D | /configuration/structure/subjects/level/[level] | R067 | Legacy named level | Resolve encoded ID or name to gradeLevel. Omit unknown levels and discard unrelated query keys.
+R068 | /configuration/subjects/[...path] | R063 R064 R065 R066 R067 R067D | Old subject paths | Map the empty path, record, progression, logbook and level tails to the structure URLs with query preservation.
+R052 | /configuration/report-cards | R063 | Old report models | Route to Subjects with gradeLevel only. Track the difference from the older models specification.
+R052D | /configuration/report-cards/[id] | R052 | Old report model record | Check a supplied model ID and the actual gradeLevel-only redirect. Never infer a model editor.
+R062 | /configuration/structure/details/report-cards/[...rest] | R063 | Structure model links | Test empty and nested report-card tails, retain only gradeLevel and reconcile the source redirect to Subjects.
+# Staff and access
+R051 | /configuration/permission-profiles | S001 | Permission profile catalog | Search, create, edit, delete, grant templates and binding impact preview. Separate a preview from effective authority.
+R051D | /configuration/permission-profiles/[id] | R051 | Permission profile details | Read one profile, inspect mixed scopes, check affected assignments and return to the same search.
+R097 | /school/staff | R048 R127 | Staff directory | Search, sort, filter, load more, invite, create and recover partially created accounts.
+R101 | /school/staff/[id]/profile | R097 | Staff profile | Personal and employment information, descriptive role, edit, invitation status and protected fields.
+R098 | /school/staff/[id] | R101 | Staff default tab | Keep query keys and select the staff profile for a bare staff ID.
+R100 | /school/staff/[id]/permissions | R101 R051D R060 R063 | Staff permissions | Profile binding, manual assignments, resource selections, impact, effective access and eligible reorder with boundaries and rollback.
+R099 | /school/staff/[id]/assignments | R100 R097 | Former assignment tab | Move to Permissions with the original query, or to Staff when the ID is absent.
+R055 | /configuration/staff | R097 | Legacy staff list | Move to the Staff directory with the source search parameters.
+R055D | /configuration/staff/[id] | R098 R055 | Legacy staff record | Retain staff identity and query through the canonical default tab.
+R053 | /configuration/roles | R097 | Legacy roles list | Open the Staff directory. Keep the obsolete role matrix unavailable.
+R053D | /configuration/roles/[role] | R098 R100 R053 | Legacy role link | Verify that the supplied value is treated as a staff ID by the loader. Check profile versus Permissions landing against the contract.
+R059 | /configuration/structure/classes/[id]/assignments | R060 R101 R100 | Class assignments | Class-level staff bindings, permissions and independent add or remove outcomes for the selected year.
+R036 | /configuration/classes/[...path] | R057 R058 R059 R060 | Old class paths | Test empty, record, profile and assignments tails. Preserve filters and identifiers through the structure redirect.
+R082 | /school/administration | R100 R054 | School administration | Owner and school access controls, restricted actions, confirmation and fresh grants. Distinguish Support and platform roles.
+# Teachers and assignments
+R113 | /school/teachers | R048 R127 | Teacher directory | Search, facets, sorting, paging, creation and invitation. Preserve the separate teacher query and staff grants.
+R120 | /school/teachers/[id]/profile | R113 | Teacher profile | Identity, annual information, correction and account state for the selected year.
+R114 | /school/teachers/[id] | R120 | Teacher default tab | Keep filters and open the teacher profile for a bare ID.
+R115 | /school/teachers/[id]/assignments | R120 R060 R063 | Teacher assignments | Create and remove subject and class appointments with correct scope, collisions and list refresh.
+R116 | /school/teachers/[id]/availability | R120 R050 | Teacher availability | Unavailable intervals, overlap validation and changes against the weekly grid.
+R117 | /school/teachers/[id]/documents | R120 R054 | Teacher documents | History, generation, download, void, issuance state and audit reasons.
+R071 | /configuration/tools/teacher-assignments | R115 R059 | Assignment hub | Teacher and class filters, search, year, grant-specific mutations and invalidation of both perspectives.
+R112 | /school/teacher-assignments | R071 | Legacy assignment hub | Move to the Tools assignment hub. Retain only non-empty q, class and teacher.
+# Guardians and students
+R093 | /school/guardians | S001 R127 | Guardian directory | Filters, matching totals, search, create and invitation flow with parent grants.
+R094 | /school/guardians/[id] | R093 | Guardian record | Contact changes, linked pupils, priorities, relationship commands, removal and invitation state. Exercise return from a pupil.
+R102 | /school/students | R060 R047 R093 | Student directory | Student query, filters, photo review, columns, selection, pagination, export, creation, subject selection and bulk outcomes.
+R110 | /school/students/[id]/profile | R102 R094 | Student profile | Visible IDs, correction, photos, personal and annual details, health grants, status, notes and guardian links. Retain list state.
+R103 | /school/students/[id] | R110 | Student default tab | Preserve the list query and open the school student profile by ID.
+R106 | /school/students/[id]/enrollments | R110 R063 R047 | Student enrollments | Placement history, class changes, subject choices, progression and prior schooling across years.
+R105 | /school/students/[id]/documents | R110 R054 | Student documents | Issued history, generation, download, invalidation and missing file behavior.
+R013 | /classes/[classId]/students | R102 R060 R106 | Class roster | Class-constrained search, filters, totals, create and export. Keep class context independent of the school directory.
+R003 | /classes/[classId] | R013 | Class entry | Resolve the requested class to its roster, including an inaccessible or stale class.
+R021 | /classes/[classId]/students/[id]/profile | R013 R110 | Class student profile | Recheck class scope for personal facts, health, guardian return, notes, status and photos. Restore the roster.
+R014 | /classes/[classId]/students/[id] | R021 | Class student default tab | Keep class ID, student ID and search through the default profile redirect.
+R017 | /classes/[classId]/students/[id]/enrollments | R021 R106 | Class student enrollments | Reuse placement history, progression and optional subjects. Verify roster return after a transfer.
+R016 | /classes/[classId]/students/[id]/documents | R021 R105 | Class student documents | Class-bound document issue, download and cancellation with independent authority.
+# Teaching and timetable
+R024 | /classes/[classId]/teaching | R013 R115 R063 | Class teaching | Search and offer subjects, enable or disable participation and check class-specific assignment grants.
+R027 | /classes/[classId]/teaching/[id]/progression | R024 R066 | Class progression | Chapter creation, updates, deletion and completion for a taught subject. Keep class progress distinct from the catalog.
+R025 | /classes/[classId]/teaching/[id] | R027 | Teaching default tab | Route the teaching ID to progression without losing class or filters.
+R028 | /classes/[classId]/teaching/[id]/students | R024 R106 | Subject roster | Resolve participating students, optional subject choices and scoped roster changes.
+R026 | /classes/[classId]/teaching/[id]/logbook | R027 R115 | Class logbook | Dated entries, authorized changes, correction requests, conflict handling and independent retry.
+R023 | /classes/[classId]/subjects | R024 | Former subject list | Forward to the same class teaching list with the complete query.
+R023D | /classes/[classId]/subjects/[id] | R023 R027 | Former subject record | Open the specified class subject progression with search intact.
+R029 | /classes/[classId]/timetable | R050 R116 R115 R024 | Class timetable | Week paging, planning, create schedule, move, edit, cancel, collisions, teacher availability, timezone and revision conflicts.
+R032 | /classes/[classId]/timetable/[id]/details | R029 | Session details | Resolve occurrence identity, type, participants, location and permitted rescheduling commands.
+R030 | /classes/[classId]/timetable/[id] | R032 | Session default tab | Preserve the occurrence ID and query when opening details.
+R033 | /classes/[classId]/timetable/[id]/logbook | R032 R026 | Session logbook | Lesson-only entries, subject context, review, correction and pending revision. Verify non-lesson denial.
+R121 | /school/teachers/[id]/timetable | R120 R029 | Teacher timetable | Single agenda scroller, correct teacher, week, date boundaries and links to class sessions.
+# Attendance and incidents
+R004 | /classes/[classId]/attendance | R013 R035 | Daily attendance | Daily-mode availability, completion filters, selected date, class and justified status.
+R005 | /classes/[classId]/attendance/[id] | R004 | Day register | Open the dated roster, reconcile drafts, mark and review entries, and retry only failed changes.
+R031 | /classes/[classId]/timetable/[id]/attendance | R032 R028 | Session attendance | Match the occurrence roster and attendance mode. Save roll call separately from a single correction or review.
+R104 | /school/students/[id]/attendance | R110 R005 R031 | Student attendance | Dated absences, justifications, corrections and decision history. Respect both attendance modes.
+R015 | /classes/[classId]/students/[id]/attendance | R021 R104 | Class student attendance | Filter to the class and check date, absence entry, decisions and return to the roster.
+R086 | /school/events | R045 R110 R101 | Incident register | Search and filter involvement, open and create incidents under the school discipline grants.
+R086D | /school/events/[id] | R086 | Incident record | Participants, takeover, measures, editing, resolution, deletion and required reasons with revision handling.
+R109 | /school/students/[id]/incidents | R110 R086D | Student incidents | Pupil involvement, incident creation, measures and confidential details for the permitted subject.
+R020 | /classes/[classId]/students/[id]/incidents | R021 R109 | Class student incidents | Scope involvement and incident creation to the selected class and pupil.
+# Assessments and reporting
+R006 | /classes/[classId]/evaluations | R024 R028 R035 R039 | Class assessments | Filter by type and term, distinguish homework, create assessments and keep locked periods read-only.
+R008 | /classes/[classId]/evaluations/[id]/details | R006 | Assessment details | Metadata, attachments, edit and delete, grading policy and stale record handling.
+R007 | /classes/[classId]/evaluations/[id] | R008 | Assessment default tab | Route a bare evaluation to Details with the class context and query.
+R010 | /classes/[classId]/homework | R006 | Legacy homework list | Use the permanent class evaluation redirect and verify filter behavior.
+R010D | /classes/[classId]/homework/[id] | R010 R007 | Legacy homework record | Preserve assessment identity through the permanent redirect and default Details tab.
+R009 | /classes/[classId]/evaluations/[id]/grading | R008 R028 | Grading | Keyboard entry, scale validation, draft versus official values, submission, corrections, withdrawal and partial batch results.
+R118 | /school/teachers/[id]/evaluations | R120 R006 R009 | Teacher assessments | Teacher-specific periods, assigned assessments, submission and grading access.
+R108 | /school/students/[id]/grades | R110 R009 | Student grades | Recorded marks, units, terms and missing values with grade-specific grants.
+R019 | /classes/[classId]/students/[id]/grades | R021 R108 | Class student grades | Grade history within the class and term. Preserve roster return and denied states.
+R011 | /classes/[classId]/report-cards | R009 R063 R005 R031 | Class report cards | Filter versions, generate per student or class, review, publish and export with revision guards.
+R012 | /classes/[classId]/report-cards/[id] | R011 | Report result | Selected result, comments, review, publication, version and export. Keep frozen values intact.
+R111 | /school/students/[id]/report-card | R110 R012 | Student report card | Annual and period snapshots, generation, comments, publication and document access by version.
+R022 | /classes/[classId]/students/[id]/report-card | R021 R111 | Class student report card | Verify class-bound period, annual result, versions, comments, publication and export.
+R085 | /school/corrections | R009 R005 R031 R026 R033 R086D R012 | Corrections | Independent queues, counts, filters, correction ID, old values, reasons and allowed decisions for every supported workflow.
+R095 | /school/marks-review | R085 | Former marks review | Force workflow=grades while retaining other filters. Check loader behavior before any page component mounts.
+# Fees and payments
+R078 | /finance/fees | R035 R060 | Fee catalog | Categories, creation, exact currency, installments, percentages and due dates.
+R079 | /finance/fees/[feeId] | R078 R106 | Fee record | Edit, archive, activate, assign to eligible pupils and recover failed billing with no duplicate charge.
+R073 | /finance | R078 | Finance entry | The loader opens Fees. Reconcile the older QA reference to Billing against the actual redirect.
+R074 | /finance/billing | R079 R102 | Billing list | Student and class filters, balances, paging, assignment and refresh after a new charge.
+R075 | /finance/billing/[id] | R074 | Charge overview | Amounts, debt, payment, allocation, waiver, adjustment and cancellation. Reconcile uncertain results before retrying.
+R080 | /finance/payment | R075 | Payment ledger | Search and filter payments, register, reverse, refund and retain receipt, currency and idempotency context.
+R077 | /finance/billing/[id]/payments | R075 R080 | Applied payments | Allocate and unallocate against a charge, check remaining balances, and preserve drawer state.
+R076 | /finance/billing/[id]/history | R075 R080 | Charge history | Ordered ledger events, reasons, version and permission-sensitive details for the same charge.
+R107 | /school/students/[id]/finances | R110 R077 R076 | Student finances | Pupil obligations, transactions, receipts and exact balances. Distinguish unknown, forbidden and zero.
+R018 | /classes/[classId]/students/[id]/finances | R021 R107 | Class student finances | Enforce class and pupil scope for the same charges, balances, receipts and actions.
+R070 | /configuration/tools/finance-checks | R077 R076 | Finance checks | Authorized discrepancies, filters, reconciliation results and explicit corrective actions with safe retry.
+R081 | /finance/reconciliation | R070 | Legacy reconciliation | Redirect to finance checks under Tools with the entire query.
+# Notifications and communications
+R002 | /account/notifications | S001 R124 | Personal notifications | Profile and notifications query, personal preferences, independent saves and return to the invoking URL.
+R041 | /configuration/notifications | S001 | School notifications | School notification rules, templates, status, channel settings and authorized edits.
+R042 | /configuration/notifications/[id] | R041 | Notification template | Selected key, channel content, placeholders, validation, edit and return.
+R040 | /configuration/notification-log | R041 | Notification log | Filter masked delivery history, distinguish accepted and delivered and check log grants.
+R040D | /configuration/notification-log/[id] | R040 | Delivery details | Inspect one masked attempt and outcome without resending or exposing a secret.
+R001 | /account/inbox | S001 R002 | Personal inbox | Personal items, unread count, selection, mark read and refresh independent of other queues.
+R001D | /account/inbox/[id] | R001 | Inbox item | Read a delivery, retain filters and restore focus. Verify the correct recipient and read transition.
+R096 | /school/messages | S001 R120 | School messages | Separate conversation queue, unread counts, filters and teacher review grants.
+R096D | /school/messages/[id] | R096 | School conversation | Thread, sender identity, reply, submission failure, read boundaries and return.
+R083 | /school/announcements | S001 R060 | Announcements | Filter by status and audience. Create announcements with distinct author and reader permissions.
+R083D | /school/announcements/[id] | R083 | Announcement details | Edit content, select and remove recipients, publish, archive and delete with confirmed outcomes.
+R084 | /school/calendar | R035 R029 | School calendar | Month navigation, spans, locations, type filters, create, edit and delete. Check current grouping before changing the calendar.
+# Family feedback
+R037 | /configuration/family-feedback-templates | S001 | Feedback templates | Question templates, revision history, editing and in-use rules.
+R087 | /school/family-feedback | R037 R115 | Campaigns | Filter by status, create from a template, check school and campaign authority.
+R092 | /school/family-feedback/[id]/setup | R087 | Campaign setup | Draft questions, schedule, opening and closing transitions with source eligibility rules.
+R088 | /school/family-feedback/[id] | R092 | Campaign default tab | Preserve the query and select Setup for a bare campaign ID.
+R089 | /school/family-feedback/[id]/audience | R092 R106 R094 | Campaign audience | Eligible recipients and targets, snapshots, exclusions and late changes.
+R090 | /school/family-feedback/[id]/moderation | R089 | Campaign moderation | Themes, comments, moderation outcomes and suppression of protected responses.
+R091 | /school/family-feedback/[id]/results | R090 | Campaign results | Target-specific aggregates, thresholds, retry, publication and access to suppressed results.
+R119 | /school/teachers/[id]/family-feedback | R120 R091 | Teacher feedback | Only authorized published results for this teacher, including threshold and unavailable states.
+# Operations and dashboard
+R069 | /configuration/tools | R102 R093 R097 R113 R057 R063 R066 R071 R074 R080 R029 | Tools and imports | Validate and resume each of the ten import types, row reports, partial failures and idempotent retries. Test timetable generation and regeneration for selected classes.
+R072 | /dashboard | S001 R061 R102 R013 R004 R006 R074 R086 | Dashboard | Period, timestamp, counts, calendar, class risk, portraits and each authorized action link. Verify absent data separately from zero.

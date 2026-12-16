@@ -1,8 +1,9 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { webApps } from '../../tooling/web/worker.mjs'
 
 const env = process.env
-const targets = ['android_guardian', 'ios_guardian', 'android_teacher', 'ios_teacher', 'web_admin']
+const targets = ['android_guardian', 'ios_guardian', 'android_teacher', 'ios_teacher', ...webApps.map(app => 'web_' + app)]
 const hex = /^[a-f0-9]{64}$/
 async function github(path, body) {
   const response = await fetch('https://api.github.com/repos/' + env.GITHUB_REPOSITORY + '/' + path, {
@@ -14,10 +15,13 @@ async function github(path, body) {
   return response.json()
 }
 
-export function destinationsFor(app) {
+export function destinationsFor(app, requested) {
   const keys = targets.filter(key => key.endsWith('_' + app))
   if (!keys.length) throw Error('Unknown release application')
-  return keys
+  if (!requested) return keys
+  // A web-only release must not depend on either store's history.
+  const native = requested.includes('android') || requested.includes('ios')
+  return keys.filter(key => key.startsWith('web_') ? requested.includes('web') : native)
 }
 
 export async function latest(key, target, api = github) {
@@ -70,7 +74,8 @@ export function bindStoreBuild(input, context, number) {
 async function run() {
   const [, , command] = process.argv
   if (command === 'history') {
-    const keys = destinationsFor(JSON.parse(env.CI_CONTEXT).app)
+    const { app, tasks } = JSON.parse(env.CI_CONTEXT)
+    const keys = destinationsFor(app, tasks[app])
     const rows = await Promise.all(keys.map(async key => [key, await latest(key, env.TARGET)]))
     writeFileSync('.ci-evidence/history.json', JSON.stringify(Object.fromEntries(rows)))
     return
@@ -118,7 +123,7 @@ async function run() {
     }
   }
   const payload = { key, input, digest, source: context.source, run: context.run,
-    attempt: context.attempt, build: report.storeBuild }
+    attempt: context.attempt, build: env.PLATFORM === 'web' ? undefined : report.storeBuild }
   const record = await github('deployments', { task: 'flutter-' + key, environment: env.TARGET,
     ref: context.source, payload, auto_merge: false, required_contexts: [],
     production_environment: env.TARGET === 'production' })

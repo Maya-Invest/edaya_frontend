@@ -10,6 +10,8 @@ abstract final class DeveloperSettingsConfig {
     defaultValue: !kDebugMode,
   );
 
+  static const pinnedWebApi = kIsWeb && bool.fromEnvironment('PIN_WEB_API');
+
   /// Account-screen developer settings are available in local debug builds.
   static const enabled = kDebugMode && !production;
 }

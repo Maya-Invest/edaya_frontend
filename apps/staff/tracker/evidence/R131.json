@@ -1,0 +1,40 @@
+{
+  "id": "R131",
+  "url": "/support",
+  "contract": "cba0a2fd6a110170",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Frontend 1b96db6b, /support/+page.svelte and school/administration/AdministrationView.svelte minimal. Disposable Rust demo, anonymous and staff owner, two schools. FR captures in .ci-evidence/staff/R131/svelte-{anon,desktop,narrow,form}.png at 1179 and 320 px.",
+    "grantsStatesAndActions": "Sign-in and security links without a session. Signed-in staff membership picker, suspended access notice, create case, reply, detail and 25-row shared pagination. Temporary access approval requires active owner, requested grant and unexpired deadline. Owner revocation remains available except after revocation. Query keys schoolId, offset and case.",
+    "repetition": "School administration heading and subtitle advertise unrelated preferences and ownership on this minimal page. New case and reply use the same generic administration title. Empty list still has two inactive paging controls.",
+    "inputsAsLabels": "No disabled inputs as labels observed. Use text for the only school when switching is impossible.",
+    "fullScreenPopups": "The narrow case form has insets. Keep bounded editors. Put full case reading in the same support route with a return action.",
+    "otherFindings": "Anonymous links touch with no page title. The narrow empty table clips the message and hides status. The school label touches the selector."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use a Support heading, separate actionable sign-in and security items, labelled school selection, wrapping case rows, a deliberate empty state and pagination only when available. Keep descriptive field labels in bounded scrolling dialogs with specific titles. Display only owner-eligible access decisions and never show internal replies."
+  },
+  "placement": {
+    "featureAndFiles": "features/support/support_page.dart renders the standalone page and case route. support_controller.dart owns account and URL state. A dialog-scoped SupportEditorController owns each draft, revision and submission.",
+    "controllerAndScopes": "SupportPage registers SupportController via LScopedView. Load scope checks session identity and route selection after awaits. Dialog state is fresh per edit and closes without retaining drafts or grant data. Retry unchanged submissions with the same request ID.",
+    "rustOperationsAndGrants": "Use staff-only authorizationProfiles and membership-bound SchoolClient.requestRoute POSTs to /core/school-administration/support/{context,list,grants,create,reply,decide-access}. Validate returned school, case and grant identity. Keep suspended support separate from workspace grants. No platform operations."
+  },
+  "build": {
+    "implementation": "Standalone SupportPage, URL-bound school, case and pagination, read-only grant summary and bounded editors. SupportController owns membership checks, loading and expiry. SupportEditorController owns draft validation, revision, request identity and submission. AdmissionGate and StaffRouter allow direct /support.",
+    "testResults": "flutter test --no-pub test/support_test.dart passed 5. dart analyze lib/features/support test/support_test.dart clean. Debug Flutter web build and disposable Chromium with Rust 14984 passed direct navigation, switching schools, case creation, reply and reading the persisted conversation."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte and Flutter desktop at 1179 px and narrow at 320 px in .ci-evidence/staff/R131/{svelte,flutter}-{anon,desktop,narrow,form}.png. Additional Flutter captures created, reply, detail, switch and selected.",
+    "visualImprovement": "At 320 px the heading describes support, the complete empty message fits, the case subject wraps and status remains visible. No inactive pager in the empty state. Anonymous entry separates sign-in and account security. The editor stays inset with persistent labels.",
+    "impeccable": "Checked FR rendered desktop and 320 px against the Admin pack. Impeccable changed-files detector returned []. EN dark 200% widget tests cover loading, validation and retry. Replaced SelectableText in case detail after Chromium exposed disabled textboxes. Verified prose semantics after rebuilding.",
+    "emil": "The keyboard moves from subject to description. Submit is locked during writes. The bounded editor keeps drafts on retry and disappears on success. The case route and explicit return link avoid a full-screen overlay.",
+    "behaviorAndAccessParity": "Live isolated Rust verified owner context, school switch, list, grants, creation, reply and case detail. HTTP fixture tests verified staff actor headers, suspended access, expiry, owner approval and revocation, stale school rejection, private reply filtering and unchanged request retries. Grant decisions were tested with fixtures.",
+    "otherSourceActions": "Anonymous sign-in and security links, locale selection, labelled school switch, direct case query and 25-row pagination shared by cases and grants."
+  },
+  "scenarios": {
+    "web.administration.support.direct": "Chromium loaded /support anonymously and after isolated Rust sign-in. Verified Cocody case list, opened and replied to a case, returned to list, switched to Central and checked the selected schoolId URL and empty list."
+  },
+  "modalActions": {},
+  "seededChecks": ["support"]
+}

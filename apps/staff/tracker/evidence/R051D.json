@@ -1,0 +1,45 @@
+{
+  "id": "R051D",
+  "url": "/configuration/permission-profiles/[id]",
+  "contract": "83d45a40eaf8e9cd",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b on Vite 15173, Chromium FR 1280×840 and 360×840, disposable Rust 14985 school with owner permissions. .ci-evidence/staff/R051/svelte-{detail,detail-small}.png.",
+    "grantsStatesAndActions": "ACCESS_CONTROL_READ or ACCESS_CONTROL_MANAGE. Manager plus valid modal target for mutations. Open an exact ID independently of the search filter, group permissions by family, show allowed scope types and deduplicated bound staff, review a profile change before saving, confirm removal and return.",
+    "repetition": "Drawer repeats the list title and profile summary. The scope badges repeat the same words for each permission.",
+    "inputsAsLabels": "No disabled input displays a fact. Preserve read-only values as text.",
+    "fullScreenPopups": "At 360 px the drawer covers the full workspace. Editing adds a second surface.",
+    "otherFindings": "Description squeezed to a narrow column beside actions. The allowed scope types need context to distinguish them from effective permissions."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One detail page with actions that wrap beneath the name. Explain allowed scopes, keep unknown codes, preserve the search and return focus. Show actual Rust impact changes and non-shadowed warnings before edit save, invalidate review on any change."
+  },
+  "placement": {
+    "featureAndFiles": "features/permission_profiles/permission_profiles_page.dart and permission_profiles_controller.dart share the route, list, detail and focus. permission_profile_editor.dart and permission_profile_editor_controller.dart own creation, edit and removal. permission_profile_service.dart binds only the active school client.",
+    "controllerAndScopes": "PermissionProfilesPage owns a single Levit scope keyed by workspace. A nested editor scope owns the draft, preview and discard guard. Keep URL search, item, modal and modalTarget in StaffRouter. Dispose stale requests and private data on account or school change.",
+    "rustOperationsAndGrants": "Use staffPermissionProfiles and staffPermissionProfileBindings with schoolId, GET /core/authorization/permission-catalog. Management requires ACCESS_CONTROL_MANAGE, configurePermissionProfile with previewOnly for edits, scope/render by academic year, and entity delete. Scope options never confer actual access."
+  },
+  "build": {
+    "implementation": "PermissionProfilesPage renders one selected ID in the shared catalog scope. PermissionProfileEditorController guards changed drafts, runs one review per command snapshot and only saves the reviewed snapshot. PermissionProfileService uses /core/authorization/scope/render with up to 40 entries grouped by year.",
+    "testResults": "All 11 permission_profiles_test.dart tests and focused analysis passed. Chromium with isolated Rust 14985 followed a search result, reloaded its exact URL, returned to the same search, edited it after two explicit previews, opened and dismissed the shared account panel, cancelled deletion once and confirmed it once. Matching results stayed absent after reload. The disposable template had no bindings. Tests used two years with one distinct staff ID, 21 changes, 42 before and after labels and warnings to exercise nonempty impact."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R051/{svelte,flutter}-{detail,detail-small}.png. See flutter-fr-detail-{dark,small}.png and flutter-{custom,impact,updated,remove,deleted}.png for the scoped changes.",
+    "visualImprovement": "On a 360 px screen the workspace header stays visible and the profile description spans the full content width. The payments section presents three shared scope choices once above five permissions. Mixed scopes retain their individual labels.",
+    "impeccable": "Checked French dark and English light across desktop and mobile. Admin typography and dividers group the choices. A distinct short name appears only if it adds information. The full-screen drawer and stacked edit popup have been removed.",
+    "emil": "Keyboard Escape restores the matching row after closing detail. Browser Back and direct reload worked with reduced motion. The review section takes focus and one action row stays available when scrolling. A changed draft requires a fresh preview.",
+    "behaviorAndAccessParity": "The Svelte detail route loads a selected record from the full catalog independently of the active filter. Flutter preserves this and returns to the same filter with no new list request. Read-only grants suppress edit and delete even on crafted URLs. Rust previews and configured scope types are distinct from effective grants.",
+    "otherSourceActions": "Verified a deleted or missing target returns safely. Unit tests exercise distinct staff across years, changes, non-shadowed warnings, unknown permission labels, stale preview rejection and delete rollback. The synthetic browser template was unbound. No existing personnel assignments were changed."
+  },
+  "scenarios": {
+    "web.configuration.permission-profiles.detail.navigation": "Opened Comptabilité and its multiple scope choices from the catalog. Browser Back returned to the same rows. A second filtered test reloaded one synthetic ID and returned to its description search. See flutter-{detail,custom,search}.png."
+  },
+  "modalActions": {
+    "account-profile": "The shared overlay opened above the selected ID and closed back to the same profile. See flutter-account.png.",
+    "create": "A detail URL with create and a stale modalTarget opened a blank creation editor, removed the target and returned to the same filtered detail on cancel in permission_profiles_test.dart.",
+    "edit": "Two Rust previews produced one confirmed edit. Changing the description invalidated the first preview. Updated permissions rendered in detail. See flutter-{impact,updated}.png.",
+    "delete": "Cancellation produced no delete. Confirming once issued one Rust entity delete, returned to the filtered list and remained absent on reload. See flutter-{remove,deleted}.png."
+  },
+  "seededChecks": ["audit-r051d"]
+}

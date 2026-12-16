@@ -1,0 +1,52 @@
+{
+  "id": "R039",
+  "url": "/configuration/grade-scales",
+  "contract": "6fd8f0440e4dc77f",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b GradeScalesList.svelte, GradeScaleFormModal.svelte and GradeIntervalFormModal.svelte. Synthetic owner against isolated Rust 14983. See .ci-evidence/staff/R039/svelte-{desktop,mobile,create}.png. The default scale has four thresholds at 0, 10, 14 and 16 out of 20.",
+    "grantsStatesAndActions": "Workspace admission through GRADE_SCALE_CONFIGURE or REPORT_CARD_CONFIGURE, writes with GRADE_SCALE_CONFIGURE. School list, q filter, CSV, scale expansion, rounded sample lookup, create/edit/delete metadata and add/edit/delete interval. URL modalTarget identifies scale or scale/interval. Default deletion, anchor changes, referenced scales and concurrent revision changes must be safe.",
+    "repetition": "Scale list title and eyebrow repeat the same noun. The generated description can restate every interval and its letter. Mobile uses tall individual rows despite showing only a single threshold.",
+    "inputsAsLabels": "Minimum is a disabled number field on populated scales and for the first interval. Keep the locked value as text. Chromium confirmed the disabled 0 for ci-gs-20 and ci-gs-20/ci-gs-20-d in .ci-evidence/staff/R039/svelte-{edit,interval}.png.",
+    "fullScreenPopups": "At 360×780 the create form almost fills the screen. Its footer cuts off the rounding and short name controls until scrolled.",
+    "otherFindings": "Add and CSV live behind overflow. The counted heading reads 1 barèmes. Thresholds require mental arithmetic to see the upper limit. The source masks forbidden list reads as empty."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use one title, result count and compact, readable interval rows with bounds derived from adjacent thresholds, including the final maximum. Keep stored descriptions, deduplicate synthesized summaries and show fixed minima as selectable text. A scrollable in-page editor handles long metadata tasks. Short interval tasks and destructive confirmations stay bounded. Verify precision, default protection, malformed targets, referenced conflicts, q/scale state, CSV and keyboard behavior."
+  },
+  "placement": {
+    "featureAndFiles": "features/grade_scales/grade_scales_page.dart, grade_scales_controller.dart, grade_scale.dart, grade_scale_editor.dart and its controller. test/grade_scales_test.dart. Use Admin DeskPage, DeskSearchField and shared csv.dart, short_name.dart and uuid.dart.",
+    "controllerAndScopes": "GradeScalesPage creates a page scope under AppShellController. GradeScalesController owns school list, q, scale, samples and permitted actions. A scoped editor keyed by modal, target and original revision owns draft, focus, validation, submit and dirty-exit checks. Reject stale returns on workspace replacement.",
+    "rustOperationsAndGrants": "SchoolClient.gradeScales.listAll({schoolId}) then configureGradeScale with requestId, expectedRevision and metadata, interval, remove-interval or delete. Shell grants GRADE_SCALE_CONFIGURE or REPORT_CARD_CONFIGURE. Mutations require GRADE_SCALE_CONFIGURE. Preserve saved rows on failures, distinguish revision conflicts, default/in-use and legacy intervals."
+  },
+  "build": {
+    "implementation": "features/grade_scales/grade_scales_page.dart, grade_scales_controller.dart, grade_scale.dart and grade_scale_editor{,_controller}.dart. The page scope owns q, scale, filtered CSV, sample input and lookup. Editor actions send revisioned metadata, interval, remove-interval or delete commands with stable retry identity. AppShellPage and WorkspaceNavigation provide access.",
+    "testResults": "Targeted analysis clean. Eleven isolated tests in test/grade_scales_test.dart passed. On disposable Rust 14983, Chromium created a scale, added two intervals, edited the second, renamed the scale, removed the second interval and deleted the temporary scale with HTTP 200. Reload confirmed deletion. Repeat submission, stale responses, in-use, read-only report access, dirty exit, duplicate thresholds and revision conflicts covered in widget tests."
+  },
+  "compare": {
+    "beforeAfter": "Matched the default Sur 20 scale and four thresholds in .ci-evidence/staff/R039/svelte-{desktop,mobile,create,edit,interval}.png and flutter-{desktop,mobile,create,edit,anchor}.png. French at 1366×860 and 360×780, English dark desktop in flutter-dark.png. The shared stacked layout was exercised at 320 px with 200% text.",
+    "visualImprovement": "All four ranges fit at phone width, where Svelte showed part of the second. The list shows both limits and the final inclusive maximum. A single heading and a singular result count replace the repeated eyebrow and 1 barèmes. The metadata page fits its rounding, short name and save controls without an overlay. The first lower bound is plain selectable text.",
+    "impeccable": "Impeccable context, source and rendered checks. Changed-file detector returned []. Admin spacing, consistent type, grouped limits and visible export affordance reduced the scan across repeated boxed intervals. Checked French light and English dark and enlarged widget text.",
+    "emil": "Immediate sample response, bounded dialog with autofocus and keyboard exit, in-page editing for longer work. Browser reload, Back, Forward and Escape correctly restored the URL-backed editor. No added entrance animation.",
+    "behaviorAndAccessParity": "School-scoped GRADE_SCALE_CONFIGURE can write. REPORT_CARD_CONFIGURE can inspect. Mocked default deletion and protected first interval deep links did not issue writes. Synthetic Rust round-trip covered both metadata and interval CRUD, preserving the default. Typed 13,999 on Sur 20 resolved to B · Bien after nearest rounding. Tests cover truncation, inclusive legacy lookup, precision, and score bounds.",
+    "otherSourceActions": "Verified sidebar from dashboard, q filter, scale=none and expanded URL state, profile open and Escape, and grade-scales.csv with the five header cells and Sur 20,0,20,4,default row. Source-generated descriptions remain searchable without duplicating the range data visually. See .ci-evidence/staff/R039/flutter-{sample,account,reload}.png."
+  },
+  "scenarios": {
+    "web.scenario.0162": "Default Sur 20, thresholds D, C, B, A and the last inclusive maximum rendered. See .ci-evidence/staff/R039/flutter-desktop.png.",
+    "web.scenario.0163": "Created Synthetic grade, added LOW and HIGH, renamed HIGH2, updated scale, deleted HIGH2 and deleted the temporary scale. Verified by Rust HTTP 200 and a new list on reload. See flutter-{anchor,edit,edit-interval,delete,delete-interval}.png.",
+    "web.scenario.0204": "Direct /configuration/grade-scales loaded the active school in Chromium. See .ci-evidence/staff/R039/flutter-mobile.png.",
+    "web.scenario.0355": "Direct ?modal=create opened the page editor on initial navigation and reload, with focus in the name field. See flutter-{create,reload}.png.",
+    "web.configuration.grade-scales.navigation": "Navigated from dashboard via Échelles de notation. Browser reached /configuration/grade-scales. See flutter-desktop.png."
+  },
+  "modalActions": {
+    "account-profile": "Mon profil opened the current account over the list. Escape returned to the same pathname. See flutter-account.png.",
+    "add-interval": "Added the first anchored interval and second at 10 on a temporary scale. Checked that the locked minimum appears as accessible text. See flutter-anchor.png.",
+    "create": "Opened ?modal=create and created a temporary scale via configureGradeScale metadata. See flutter-create.png.",
+    "edit": "Edited the temporary scale with intervals and confirmed the saved name. See flutter-edit.png.",
+    "delete": "Confirmed deletion of the unused temporary scale. Refresh left Sur 20 unchanged. See flutter-delete.png.",
+    "delete-interval": "Removed the second threshold and verified restored range 0 to 20. See flutter-delete-interval.png.",
+    "edit-interval": "Updated HIGH to HIGH2 through a scale/interval modalTarget. See flutter-edit-interval.png."
+  },
+  "seededChecks": ["audit-r039"]
+}

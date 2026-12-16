@@ -172,6 +172,44 @@ void main() {
     expect(Desk.showGrid(1600, 5, const TextScaler.linear(2)), isFalse);
   });
 
+  test(
+    'Directory widths follow the column roles and reserve the action area',
+    () {
+      const fields = [
+        ('Case', DeskField.detail),
+        ('School', DeskField.identifier),
+        ('Status / priority', DeskField.pairedStatus),
+        ('Actions', DeskField.actions),
+      ];
+      DeskGridLayout layout(double width) =>
+          DeskGridLayout(fields, width, TextScaler.noScaling);
+      expect(layout(655).fits, isFalse);
+      expect(layout(656).fits, isTrue);
+      expect(layout(663).widths, [177, 182, 176, 128]);
+      expect(
+        DeskGridLayout(fields, 663, const TextScaler.linear(1.1)).fits,
+        isFalse,
+      );
+      final readOnly = DeskGridLayout(
+        fields.take(3).toList(),
+        663,
+        TextScaler.noScaling,
+      );
+      expect(readOnly.widths.reduce((a, b) => a + b), closeTo(663, .001));
+      final hidden = DeskGridLayout(
+        fields,
+        663,
+        TextScaler.noScaling,
+        hidden: const {1},
+      );
+      expect(
+        hidden.widths[0] + hidden.widths[2] + hidden.widths[3],
+        closeTo(663, .001),
+      );
+      expect(hidden.widths[3], Desk.actions);
+    },
+  );
+
   testWidgets('Shared page edges, reading order and target sizes', (
     tester,
   ) async {
@@ -217,8 +255,11 @@ void main() {
 
   test('Pack stays independent of Admin state, routes and services', () {
     for (final file
-        in Directory('lib/design')
-            .listSync(recursive: true)
+        in [
+              Directory('lib/design'),
+              Directory('../../packages/edaya_web_design/lib'),
+            ]
+            .expand((dir) => dir.listSync(recursive: true))
             .whereType<File>()
             .where((f) => f.path.endsWith('.dart'))) {
       final src = file.readAsStringSync();
@@ -227,6 +268,8 @@ void main() {
       ).allMatches(src).map((m) => m[1]!)) {
         expect(
           uri.startsWith('package:flutter/') ||
+              (file.path.startsWith('lib/design/') &&
+                  uri.startsWith('package:edaya_web_design/')) ||
               uri == 'package:edaya_shared/design.dart' ||
               uri == 'package:syncfusion_flutter_calendar/calendar.dart' ||
               uri == 'package:syncfusion_flutter_datagrid/datagrid.dart' ||

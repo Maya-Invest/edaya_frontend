@@ -1,0 +1,53 @@
+{
+  "id": "R090",
+  "url": "/school/family-feedback/[id]/moderation",
+  "contract": "4f44e11e9d641f20",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Moderation · R090/svelte-mobile and moderation source. Direct link can land on a hidden tab with comments disabled.",
+    "grantsStatesAndActions": "Only moderate with explicit permission and target.canModerate. Save a theme only after closing and before purge.",
+    "repetition": "Target label repeats in the modal description and selector.",
+    "inputsAsLabels": "Restricted targets should read as text with a lock.",
+    "fullScreenPopups": "Nested theme modal covers the already full drawer.",
+    "otherFindings": "R090/svelte-mobile and moderation source. Direct link can land on a hidden tab with comments disabled."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one selected target, clear comments on switch, restrict reads before fetching and edit the summary inline."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/family_feedback and campaigns_page.dart",
+    "controllerAndScopes": "ModerationController and ThemeController within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Only moderate with explicit permission and target.canModerate. Save a theme only after closing and before purge."
+  },
+  "build": {
+    "implementation": "ModerationController and ThemeController limit reads by grant and assignment, retain the target in the theme editor and scope comments to the selected target.",
+    "testResults": "Focused Flutter suite passed, family_feedback_test.dart and workspace_navigation_test.dart. 21/21 passed. Chromium on the isolated 14982 Rust fixture. Reviewed 360px and desktop snapshots in .ci-evidence/staff/R090."
+  },
+  "compare": {
+    "beforeAfter": "Compared R090/svelte-mobile with Flutter direct disabled, opened, closed, theme and selected target states.",
+    "visualImprovement": "Long subjects wrap on phone. Restricted rows are named with a lock. The inline theme form retains the chosen assignment and avoids repeating its label.",
+    "impeccable": "Checked selection contrast, focus, hierarchy and wrapping on narrow and wide screens. Private text stays scoped to a target.",
+    "emil": "One choice updates the comments. Scoped reads prevent stale target replies, and the editor does not stack over the review.",
+    "behaviorAndAccessParity": "Zero comment result verified against Rust. Synthetic widget test switched between permitted assignments and refused the restricted ID. Non-moderator did not fetch private comments.",
+    "otherSourceActions": "Theme action saved the Math draft only while closed and enabled. Anonymous aggregate suppression checked separately."
+  },
+  "scenarios": {
+    "web.scenario.0082": "Selected Mathematics, switched target comments, saved theme and retained selection on reload of the review.",
+    "web.scenario.0254": "Direct disabled moderation explained the template setting and made no comment request.",
+    "web.scenario.0333": "Theme URL presented the selected assignment, required nonblank content and saved via the theme draft command."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, never a campaign command.",
+    "edit": "R092 direct edit loaded campaign fields and updated the title while preserving local times.",
+    "create": "R087 fresh creation opens Setup. ?modal=create remains a new, separate draft.",
+    "schedule": "R092 date check and inline confirmation. Scheduled on Rust 200.",
+    "open": "R092 unconfirmed intent makes no write. Explicit activation returned 200 and created 7 targets.",
+    "close": "R090 explicit closure froze the snapshot and enabled publication.",
+    "cancel": "Scheduled draft cancelled on confirmation. Archive became available.",
+    "theme": "R090 scoped editor confirmed Mathematics as selected and saved themes on Rust 200. Disabled for nonmoderators.",
+    "publish": "R091 requires a closed unpurged campaign, publish permission and confirmation.",
+    "archive": "R091 archive validated against the cancelled campaign. Removed lifecycle actions after success."
+  },
+  "seededChecks": ["audit-r090"]
+}

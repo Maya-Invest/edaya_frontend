@@ -74,11 +74,11 @@ class TenantsView extends FeatureView<TenantsController> {
         table(
           data,
           [
-            t('Recipient', 'Destinataire'),
-            t('Status', 'État'),
-            t('Delivery', 'Livraison'),
-            t('Expires', 'Expiration'),
-            t('Actions', 'Actions'),
+            (t('Recipient', 'Destinataire'), DeskField.identity),
+            (t('Status', 'État'), DeskField.status),
+            (t('Delivery', 'Livraison'), DeskField.status),
+            (t('Expires', 'Expiration'), DeskField.timestamp),
+            (t('Actions', 'Actions'), DeskField.actions),
           ],
           (r) => [
             Text(r['email']),
@@ -189,10 +189,10 @@ class TenantsView extends FeatureView<TenantsController> {
           table(
             data,
             [
-              t('School', 'École'),
-              t('Access', 'Accès'),
-              t('Onboarding', 'Configuration'),
-              t('Actions', 'Actions'),
+              (t('School', 'École'), DeskField.detail),
+              (t('Access', 'Accès'), DeskField.status),
+              (t('Onboarding', 'Configuration'), DeskField.status),
+              (t('Actions', 'Actions'), DeskField.actions),
             ],
             (r) => [
               recordIdentity(
