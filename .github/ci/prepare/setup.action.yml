@@ -5,7 +5,7 @@ inputs:
     description: App requiring native plugin registrations.
     default: ''
   seed-flutter:
-    description: Populate the shared macOS Flutter and Pub caches on release runs.
+    description: Save missing macOS Flutter and Pub caches for eligible PRs and releases.
     default: 'false'
 outputs:
   sdk-key:

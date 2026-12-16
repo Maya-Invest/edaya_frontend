@@ -211,12 +211,12 @@ CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the App
 
 ## Cache policy and fixture reuse
 
-[Maintenance / Flutter caches](../../.github/workflows/cache-warm.yml) warms Linux and Apple Silicon macOS every Monday and Thursday at 05:23 UTC on the default branch. It can also run manually there after an SDK change. It has read-only repository access and no release steps. During Linux preparation, pushes to `dev` or the default branch and release runs can save missing Flutter SDK and Pub caches. PRs and other branch checks only restore these caches. Either native release can populate Apple Silicon misses. Intel PR runners can download a cold SDK and use architecture-specific cache keys. [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) allows feature branches to read the default branch’s caches.
+[Maintenance / Flutter caches](../../.github/workflows/cache-warm.yml) warms Linux and Apple Silicon macOS every Monday and Thursday at 05:23 UTC on the default branch. It can also run manually there after an SDK change. It has read-only repository access and no release steps. During Linux preparation, pushes to `dev` or the default branch and release runs can save missing Flutter SDK and Pub caches. Linux PR jobs and other branch checks only restore these caches. On Apple Silicon, releases and same-repository PRs can populate missing Flutter SDK and Pub entries. A PR can reuse its own saves on later runs of that PR. Fork PRs only restore these native caches. [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) allows feature branches to read the default branch’s caches.
 
 | Input | Reuse policy |
 | --- | --- |
 | Flutter and Pub | Exact SDK revision and platform. Pub tries the lockfile hash, then the most recent download cache for that SDK. Every job still runs `dart pub get --enforce-lockfile`. |
-| Android and iOS | Only release builds save Gradle and Swift caches. SwiftPM shares bare repositories for a compatible Xcode build and CPU. Each app resolves its own pins and keeps its own binary artifacts. |
+| Android and iOS | Release builds and same-repository PRs enable Gradle User Home saves and save missing Swift dependencies after a successful build. SwiftPM shares bare repositories for a compatible Xcode build and CPU. Each app resolves its own pins and keeps its own binary artifacts. |
 | Web and integration tools | Admin and Staff validation cache npm downloads by app lockfile. Fixture builds and consumers cache Bun registry downloads by the backend lockfile. Both use locked installs. The Cloudflare publisher keeps npm caching disabled. |
 | Workflow lint | The actionlint archive is checked against the pinned SHA-256 checksum before extraction. |
 

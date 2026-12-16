@@ -173,14 +173,17 @@ function automaticPreparation(pr) {
 // Share the unsigned compiler commands without adding signing inputs or
 // environments to PRs. Keep the hashed Deploy workflows byte-identical.
 function nativeSteps(content, pr) {
-  const template = content.replace('      # include ios environment', () => read('native/ios.env'))
-  return template.replace(/^      # include (android|ios) validation steps$/gm, (_, platform) => {
-    const steps = read('native/' + platform + '.steps')
-    if (!pr) return steps
-    return steps.replace("        if: ${{ !inputs.release_mode }}\n", '')
-      .replace('${{ !inputs.release_mode }}', 'true')
-      .replace('${{ inputs.release_mode }}', 'false')
-  })
+  const seed = pr ? "env.SEED_NATIVE_CACHE == 'true'" : 'inputs.release_mode'
+  const readOnly = pr ? "env.SEED_NATIVE_CACHE != 'true'" : '!inputs.release_mode'
+  return content
+    .replace('      # include ios environment', () => read('native/ios.env'))
+    .replace(/^      # include (android|ios) validation steps$/gm, (_, platform) => {
+      const steps = read('native/' + platform + '.steps')
+      return pr ? steps.replace("        if: ${{ !inputs.release_mode }}\n", '') : steps
+    })
+    .replace('      # include ios cache saves', () => read('native/ios-cache.steps'))
+    .replaceAll('__seed_native__', seed)
+    .replaceAll('__cache_read_only__', readOnly)
 }
 
 function nativePR(platform) {
@@ -189,7 +192,7 @@ function nativePR(platform) {
     .replaceAll('__platform__', platform)
     .replaceAll('__label__', ios ? 'iOS' : 'Android')
     .replace('__runner__', ios ? 'blacksmith-6vcpu-macos-15' : 'blacksmith-4vcpu-ubuntu-2404')
-    .replace('      # include ios environment\n', ios ? '      # include ios environment\n' : '')
+    .replace(/^      # include ios (environment|cache saves)\n/gm, line => ios ? line : '')
   return nativeSteps(template, true) + '\n'
 }
 

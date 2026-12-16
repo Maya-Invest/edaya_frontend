@@ -23,6 +23,7 @@ jobs:
       CI_SOURCE_SHA: ${{ inputs.source_sha }}
       CI_BACKEND_SHA: ${{ inputs.backend_sha }}
       RELEASE_MODE: 'false'
+      SEED_NATIVE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
       DEVELOPER_DIR: /Applications/Xcode_26.1.1.app/Contents/Developer
       FASTLANE_SKIP_UPDATE_CHECK: '1'
       FASTLANE_OPT_OUT_USAGE: '1'
@@ -36,7 +37,7 @@ jobs:
         id: setup
         with:
           native-app: ${{ inputs.app }}
-          seed-flutter: false
+          seed-flutter: ${{ env.SEED_NATIVE_CACHE == 'true' }}
       - name: Identify Xcode build
         id: xcode
         run: |
@@ -72,6 +73,26 @@ jobs:
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/tooling/apple/Gemfile
         run: bundle exec dart run edaya_repo:repo ci native ios "$TARGET"
+      - name: Collect shared Swift repositories
+        if: env.SEED_NATIVE_CACHE == 'true' && steps.repositories.outputs.cache-hit != 'true'
+        run: |
+          src="apps/$MOBILE_APP/build/ios/SourcePackages/repositories"
+          if [[ -d "$src" ]]; then
+            mkdir -p .cache/swiftpm/repositories
+            rsync -a "$src/" .cache/swiftpm/repositories/
+          fi
+      - name: Save shared Swift repositories
+        if: env.SEED_NATIVE_CACHE == 'true' && steps.repositories.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/swiftpm/repositories
+          key: ${{ steps.repositories.outputs.cache-primary-key }}
+      - name: Save pinned Swift artifacts
+        if: env.SEED_NATIVE_CACHE == 'true' && steps.swift.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: apps/${{ inputs.app }}/build/ios/SourcePackages/artifacts
+          key: ${{ steps.swift.outputs.cache-primary-key }}
       - uses: ./.github/actions/stage
         with:
           scope: ${{ inputs.app }}

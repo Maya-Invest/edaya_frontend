@@ -497,13 +497,17 @@ void main() {
     );
   });
 
-  test('unsigned PR builds use Blacksmith without signing or cache writes', () {
+  test('unsigned Blacksmith builds seed native caches for internal PRs', () {
     for (final platform in ['ios', 'android']) {
       final flow = workflow('_pr_$platform');
       final job = flow['jobs'][platform];
       expect(flow['on']['workflow_call']['secrets'], isNull);
       expect(job['environment'], isNull);
       expect(job['env']['RELEASE_MODE'], 'false');
+      expect(
+        job['env']['SEED_NATIVE_CACHE'],
+        r"${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}",
+      );
       expect(
         job['runs-on'],
         platform == 'ios'
@@ -518,12 +522,6 @@ void main() {
         ),
         isTrue,
       );
-      expect(
-        steps.any(
-          (step) => step['uses']?.startsWith('actions/cache/save@') == true,
-        ),
-        isFalse,
-      );
       if (platform == 'android') {
         expect(
           steps.singleWhere(
@@ -531,7 +529,7 @@ void main() {
                 step['uses']?.startsWith('gradle/actions/setup-gradle@') ==
                 true,
           )['with']['cache-read-only'],
-          true,
+          r"${{ env.SEED_NATIVE_CACHE != 'true' }}",
         );
       }
     }
@@ -540,7 +538,7 @@ void main() {
       (ios['steps'] as YamlList).singleWhere(
         (s) => s['id'] == 'setup',
       )['with']['seed-flutter'],
-      false,
+      r"${{ env.SEED_NATIVE_CACHE == 'true' }}",
     );
     expect(
       ios['env']['DEVELOPER_DIR'],
@@ -552,12 +550,34 @@ void main() {
     )['with'];
     expect(repositories['key'], contains('runner.arch'));
     expect(repositories['restore-keys'], contains('runner.arch'));
+    final compile = steps.indexWhere(
+      (step) => step['run']?.contains('ci native ios') == true,
+    );
+    final saves = steps.where(
+      (step) => step['uses']?.startsWith('actions/cache/save@') == true,
+    );
+    expect(saves, hasLength(2));
+    for (final id in ['repositories', 'swift']) {
+      final restore = steps.singleWhere((step) => step['id'] == id);
+      final save = saves.singleWhere(
+        (step) => step['with']['path'] == restore['with']['path'],
+      );
+      expect(steps.indexOf(save), greaterThan(compile));
+      expect(
+        save['if'],
+        "env.SEED_NATIVE_CACHE == 'true' && steps.$id.outputs.cache-hit != 'true'",
+      );
+      expect(
+        save['with']['key'],
+        '\${{ steps.$id.outputs.cache-primary-key }}',
+      );
+    }
     expect(steps.last['uses'], './.github/actions/stage');
     expect(steps.last['with']['stage'], r'ios_${{ inputs.app }}');
   });
 
   test(
-    'native PRs restore shared dependencies without saving large caches',
+    'native Deploy workflows still restrict cache writes to release mode',
     () {
       final android =
           workflow('_build_android')['jobs']['android']['steps'] as YamlList;

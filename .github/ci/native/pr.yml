@@ -23,9 +23,11 @@ jobs:
       CI_SOURCE_SHA: ${{ inputs.source_sha }}
       CI_BACKEND_SHA: ${{ inputs.backend_sha }}
       RELEASE_MODE: 'false'
+      SEED_NATIVE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
       # include ios environment
     steps:
       # include __platform__ validation steps
+      # include ios cache saves
       - uses: ./.github/actions/stage
         with:
           scope: ${{ inputs.app }}

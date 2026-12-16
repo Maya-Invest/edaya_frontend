@@ -23,6 +23,7 @@ jobs:
       CI_SOURCE_SHA: ${{ inputs.source_sha }}
       CI_BACKEND_SHA: ${{ inputs.backend_sha }}
       RELEASE_MODE: 'false'
+      SEED_NATIVE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
@@ -39,7 +40,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
           # A PR's multi-GB Gradle cache cannot warm another PR.
-          cache-read-only: true
+          cache-read-only: ${{ env.SEED_NATIVE_CACHE != 'true' }}
       - name: Compile app with development signing
         env:
           GRADLE_OPTS: -Dorg.gradle.caching=true

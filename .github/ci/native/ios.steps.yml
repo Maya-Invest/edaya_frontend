@@ -7,7 +7,7 @@
         id: setup
         with:
           native-app: ${{ inputs.app }}
-          seed-flutter: ${{ inputs.release_mode }}
+          seed-flutter: ${{ __seed_native__ }}
       - name: Identify Xcode build
         id: xcode
         run: |
