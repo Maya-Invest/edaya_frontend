@@ -187,6 +187,8 @@ Release workflows proceed automatically after successful qualification. Deployme
 
 App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 
+Unsigned Teacher PR builds use `macos-15-intel` so they can run alongside Guardian on a separate [GitHub-hosted runner pool](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Both use Xcode 26.1.1 and produce the same required iOS evidence. Guardian, manual validation and signed builds use `macos-15` on Apple Silicon.
+
 If GitHub reports an `abandoned` build, check the job annotations for runner availability. When a hosted runner could not pick up the job, choose **Re-run all jobs** once capacity is available. Prepared inputs and stage artifacts are scoped to the run attempt, so a partial retry cannot reuse the previous attempt’s evidence.
 
 CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the Apple release bundle are pinned.
@@ -197,7 +199,7 @@ CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the App
 
 ## Cache policy and fixture reuse
 
-[Maintenance / Flutter caches](../../.github/workflows/cache-warm.yml) warms Linux and macOS every Monday and Thursday at 05:23 UTC on the default branch. It can also run manually there after an SDK change. It has read-only repository access and no release steps. Pushes to the default branch and releases can populate Linux misses. Either native release can populate macOS misses. [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) allows feature branches to read the default branch’s caches.
+[Maintenance / Flutter caches](../../.github/workflows/cache-warm.yml) warms Linux and Apple Silicon macOS every Monday and Thursday at 05:23 UTC on the default branch. It can also run manually there after an SDK change. It has read-only repository access and no release steps. Pushes to the default branch and releases can populate Linux misses. Either native release can populate Apple Silicon misses. Intel PR runners can download a cold SDK and use architecture-specific cache keys. [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) allows feature branches to read the default branch’s caches.
 
 | Input | Reuse policy |
 | --- | --- |

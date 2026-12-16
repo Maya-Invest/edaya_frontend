@@ -380,6 +380,26 @@ void main() {
     );
   });
 
+  test('only unsigned Teacher PRs use the Intel macOS pool', () {
+    final ios = workflow('_build_ios')['jobs']['ios'];
+    expect(
+      ios['runs-on'],
+      r"${{ github.event_name == 'pull_request' && !inputs.release_mode && inputs.app == 'teacher' && 'macos-15-intel' || 'macos-15' }}",
+    );
+    expect(
+      ios['env']['DEVELOPER_DIR'],
+      '/Applications/Xcode_26.1.1.app/Contents/Developer',
+    );
+    final steps = ios['steps'] as YamlList;
+    final repositories = steps.singleWhere(
+      (step) => step['id'] == 'repositories',
+    )['with'];
+    expect(repositories['key'], contains('runner.arch'));
+    expect(repositories['restore-keys'], contains('runner.arch'));
+    expect(steps.last['uses'], './.github/actions/stage');
+    expect(steps.last['with']['stage'], r'ios_${{ inputs.app }}');
+  });
+
   test(
     'native PRs restore shared dependencies without saving large caches',
     () {
