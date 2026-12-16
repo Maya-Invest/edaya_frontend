@@ -14,7 +14,7 @@ export function validate(results, app, event, ref) {
   if (!branch) {
     expected.add('integration')
     for (const platform of platforms) expected.add(platform)
-    if (app === 'admin') expected.add('browser')
+    if (deploy && app === 'admin') expected.add('browser')
   }
   if (deploy) {
     expected.add('release_checks')
@@ -67,7 +67,7 @@ export function validate(results, app, event, ref) {
     building ||= build
     if (!branch) {
       requireJob(platform, build)
-      if (platform === 'web') requireJob('browser', build)
+      if (deploy && platform === 'web') requireJob('browser', build)
     }
     if (deploy) requireJob('publish_' + platform, mode === 'release' && build)
   }

@@ -109,6 +109,7 @@ test('selection unions paths and accounts for the trigger and destination', () =
   assert.deepEqual(impact(['tooling/apple/release.rb']).tasks, {guardian:['ios'],teacher:['ios']})
   assert.deepEqual(impact(['apps/guardian/android/app/build.gradle']).tasks, {guardian:['android']})
   assert.deepEqual(impact(['apps/admin/tool/release-check.ts']).tasks, {admin:['web']})
+  assert.deepEqual(impact(['.github/workflows/_pr_web.yml']).tasks, {admin:['web']})
   assert.deepEqual(impact(['tooling/integration_tests/lib/src/config/integration_config.dart']).selected, apps)
   assert.equal(impact(['.github/workflows/_integration.yml'], {app: 'common'}).api, true)
   for (const path of ['.github/actions/checks/rust/action.yml','.github/actions/build-fixture/action.yml',
@@ -362,6 +363,21 @@ test('a release with current receipts keeps the deployment graph and skips deliv
   assert.throws(() => check({...results,publish_ios:{result:'success'}}), /Unexpected result/)
   delete results.reserve
   assert.throws(() => check(results), /Missing job/)
+})
+test('Admin PRs require the combined web job and its qualification', () => {
+  const context = {mode:'pr', backend:'rust', ...impact(['.github/workflows/_pr_web.yml'],{app:'admin'})}
+  const admin = {check:true,verify:false,integration:false,hashes:{web:'input'},build:{web:true}}
+  const plan = {context,reserve:false,common:false,api:false,rust:false,previous:{},apps:{admin}}
+  const skipped = {result:'skipped'}
+  const success = {result:'success'}
+  const results = {prepare:{...success,outputs:{ctx:JSON.stringify(context),release:'false',plan:JSON.stringify(plan)}},
+    rust:skipped, integration:skipped, quality:skipped, unit:skipped, web:success, qualification:success}
+  const check = jobs => validate(jobs,'admin','pull_request','refs/pull/15/merge')
+  check(results)
+  assert.throws(() => check({...results,browser:success}), /Unexpected job/)
+  for (const job of ['web','qualification'])
+    for (const result of ['skipped','failure','cancelled','abandoned'])
+      assert.throws(() => check({...results,[job]:{result}}))
 })
 test('an Admin release checks every prerequisite and only its own jobs', () => {
   const context = {mode:'release', backend:'rust', ...impact(['apps/admin/lib/main.dart'],{app:'admin',mode:'release'})}

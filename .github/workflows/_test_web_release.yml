@@ -37,13 +37,20 @@ jobs:
           cache-dependency-path: apps/admin/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: apps/admin
+      - name: Prepare Chromium for Admin
+        uses: ./.github/actions/checks/chromium
+        with:
+          directory: apps/admin
       - name: Verify routing, API selection and offline browser behavior
         working-directory: apps/admin
         env:
           ADMIN_BUILD: ${{ github.workspace }}/.release/admin/web
+        run: bun tool/release-check.ts
+      - name: Verify the Cloudflare dry run matches the tested assets
+        working-directory: apps/admin
+        env:
+          ADMIN_BUILD: ${{ github.workspace }}/.release/admin/web
         run: |
-          node_modules/.bin/playwright install --with-deps chromium
-          bun tool/release-check.ts
           node_modules/.bin/cf deploy "$ADMIN_BUILD" --mode "$TARGET" --dry-run
           diff -qr "$ADMIN_BUILD" .cloudflare/output/v1/workers/default/assets
       - uses: ./.github/actions/stage

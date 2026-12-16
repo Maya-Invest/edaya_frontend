@@ -1,0 +1,60 @@
+name: Build and verify Admin Web for PRs
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
+  TARGET: ${{ fromJSON(inputs.plan).context.target }}
+  RELEASE_MODE: 'false'
+  CI_PLAN: ${{ inputs.plan }}
+  MOBILE_APP: admin
+jobs:
+  build:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: dart run tooling/repo/bin/workflow.dart build-web
+      - uses: ./.github/actions/stage
+        with:
+          stage: web_admin
+          scope: admin
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.4'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.22.0'
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: apps/admin
+      - name: Prepare Chromium for Admin
+        uses: ./.github/actions/checks/chromium
+        with:
+          directory: apps/admin
+      - name: Verify routing, API selection and offline browser behavior
+        working-directory: apps/admin
+        env:
+          ADMIN_BUILD: ${{ github.workspace }}/.release/admin/web
+        run: bun tool/release-check.ts
+      - name: Verify the Cloudflare dry run matches the tested assets
+        working-directory: apps/admin
+        env:
+          ADMIN_BUILD: ${{ github.workspace }}/.release/admin/web
+        run: |
+          node_modules/.bin/cf deploy "$ADMIN_BUILD" --mode "$TARGET" --dry-run
+          diff -qr "$ADMIN_BUILD" .cloudflare/output/v1/workers/default/assets
+      - uses: ./.github/actions/stage
+        with:
+          stage: test_web
+          scope: admin

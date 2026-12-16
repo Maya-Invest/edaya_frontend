@@ -85,6 +85,7 @@ function jobs(app, event) {
     parts.push(read(name + '.job')
       .replaceAll('__app__', app)
       .replaceAll('__prepare__', prepare)
+      .replaceAll('__web_workflow__', pr ? '_pr_web' : '_build_web')
       .replaceAll('__release__', publish ? '${{ inputs.release || false }}' : 'false')
       .replaceAll('__integration_needs__', pr ? 'prepare, rust' : 'prepare')
       .replaceAll('__fixture_check__', pr ? ' && needs.rust.outputs.revision == fromJSON(needs.prepare.outputs.ctx).backend' : '')
@@ -117,6 +118,7 @@ function jobs(app, event) {
           add(publish ? 'native/build' : 'native/unsigned', platform)
       } else {
         add('web/admin-build')
+        if (deploy) add('web/admin-browser')
       }
     }
     add('evidence/qualify')
@@ -186,6 +188,12 @@ function nativeSteps(content, pr) {
     .replaceAll('__cache_read_only__', readOnly)
 }
 
+// PRs check the staged bundle in place. Deploy verifies the transferred copy.
+function adminSteps(content) {
+  return content.replace(/^      # include admin (build|browser) steps$/gm,
+    (_, phase) => read('web/' + phase + '.steps'))
+}
+
 function nativePR(platform) {
   const ios = platform === 'ios'
   const template = read('native/pr')
@@ -204,7 +212,7 @@ for (const path of readdirSync(sources, {recursive:true})) {
     ? join('workflows', '_' + name + '.yml')
     : join('actions', ...name.split('.'), 'action.yml')
   const content = readFileSync(join(sources, path), 'utf8')
-  emit(output, nativeSteps(preparationSteps(content, false), false))
+  emit(output, adminSteps(nativeSteps(preparationSteps(content, false), false)))
 }
 
 emit(join('workflows', '_prepare_push.yml'), automaticPreparation(false))

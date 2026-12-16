@@ -71,7 +71,7 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
         ['_build_android', '_pr_android', '_publish_play'].includes(workflow)) {
       common = true
       for (const name of nativeApps) add(name, 'android')
-    } else if (['_build_web', '_test_web_release', '_deploy_cloudflare'].includes(workflow)) {
+    } else if (['_build_web', '_pr_web', '_test_web_release', '_deploy_cloudflare'].includes(workflow)) {
       common = true
       add('admin', 'web')
     } else if (/^tooling\/integration_tests\//.test(path)) {

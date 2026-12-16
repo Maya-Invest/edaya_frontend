@@ -27,26 +27,4 @@ jobs:
         with:
           name: stage-admin-web_admin-${{ github.run_id }}-${{ github.run_attempt }}
           path: .
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version: '1.4.4'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: '22.22.0'
-          cache: npm
-          cache-dependency-path: apps/admin/package-lock.json
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: apps/admin
-      - name: Verify routing, API selection and offline browser behavior
-        working-directory: apps/admin
-        env:
-          ADMIN_BUILD: ${{ github.workspace }}/.release/admin/web
-        run: |
-          node_modules/.bin/playwright install --with-deps chromium
-          bun tool/release-check.ts
-          node_modules/.bin/cf deploy "$ADMIN_BUILD" --mode "$TARGET" --dry-run
-          diff -qr "$ADMIN_BUILD" .cloudflare/output/v1/workers/default/assets
-      - uses: ./.github/actions/stage
-        with:
-          stage: test_web
-          scope: admin
+      # include admin browser steps

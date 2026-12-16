@@ -18,13 +18,4 @@ jobs:
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 60
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
-        with:
-          ref: ${{ env.CI_SOURCE_SHA }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: dart run tooling/repo/bin/workflow.dart build-web
-      - uses: ./.github/actions/stage
-        with:
-          stage: web_admin
-          scope: admin
+      # include admin build steps

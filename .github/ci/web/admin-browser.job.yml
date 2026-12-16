@@ -1,0 +1,5 @@
+browser:
+  needs: [prepare, web]
+  uses: ./.github/workflows/_test_web_release.yml
+  with:
+    plan: ${{ needs.prepare.outputs.plan }}

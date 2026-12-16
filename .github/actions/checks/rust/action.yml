@@ -40,9 +40,9 @@ runs:
         bun install --frozen-lockfile --ignore-scripts
     - name: Install Chromium for Guardian certificate PDFs
       if: inputs.app == 'guardian'
-      working-directory: .ci/rust/tooling/cloudflare
-      shell: bash
-      run: node_modules/.bin/playwright install --with-deps chromium
+      uses: ./.github/actions/checks/chromium
+      with:
+        directory: .ci/rust/tooling/cloudflare
     - name: Run isolated Rust Worker
       env:
         EDAYA_RUST_ROOT: ${{ github.workspace }}/.ci/rust

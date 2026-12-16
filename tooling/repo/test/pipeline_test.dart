@@ -196,7 +196,11 @@ void main() {
         '.github/workflows/_prepare.yml': [if (trigger == 'deploy') ...entries],
         '.github/workflows/_gate.yml': [if (trigger == 'deploy') ...entries],
         '.github/workflows/_staff.yml': ['staff'],
-        '.github/workflows/_build_web.yml': [if (trigger != 'push') 'admin'],
+        '.github/workflows/_build_web.yml': [if (trigger == 'deploy') 'admin'],
+        '.github/workflows/_test_web_release.yml': [
+          if (trigger == 'deploy') 'admin',
+        ],
+        '.github/workflows/_pr_web.yml': [if (trigger == 'pr') 'admin'],
         for (final platform in ['ios', 'android']) ...{
           '.github/workflows/_build_$platform.yml': [
             if (trigger == 'deploy') ...['guardian', 'teacher'],
@@ -250,14 +254,25 @@ void main() {
   );
 
   test('Guardian installs the Rust PDF renderer before running the suite', () {
+    final runner = workflow('_integration')['jobs']['integration']['runs-on'];
+    expect(
+      runner,
+      contains(
+        "github.event_name == 'pull_request' && inputs.app == 'guardian'",
+      ),
+    );
+    expect(
+      runner,
+      contains(
+        "'blacksmith-4vcpu-ubuntu-2404' || 'blacksmith-2vcpu-ubuntu-2404'",
+      ),
+    );
     final steps = rustSteps();
     final install = steps.singleWhere(
-      (step) =>
-          step['run'] ==
-          'node_modules/.bin/playwright install --with-deps chromium',
+      (step) => step['uses'] == './.github/actions/checks/chromium',
     );
     expect(install['if'], "inputs.app == 'guardian'");
-    expect(install['working-directory'], '.ci/rust/tooling/cloudflare');
+    expect(install['with']['directory'], '.ci/rust/tooling/cloudflare');
     final index = steps.indexOf(install);
     expect(
       steps.take(index).map((step) => step['run']),
@@ -267,6 +282,69 @@ void main() {
       steps.skip(index + 1).map((step) => step['run']),
       contains(contains('test rust')),
     );
+  });
+
+  test('Chromium uses the locked shell with a dependency fallback on PRs', () {
+    final action = loadYaml(
+      File(
+        p.join(root, '.github/actions/checks/chromium/action.yml'),
+      ).readAsStringSync(),
+    );
+    final steps = action['runs']['steps'] as YamlList;
+    expect(steps.first['if'], "github.event_name == 'pull_request'");
+    expect(
+      steps.first['run'],
+      contains('playwright install --only-shell chromium'),
+    );
+    expect(steps.first['run'], contains('chromium.launch()'));
+    expect(
+      steps.first['run'],
+      contains('install --with-deps --only-shell chromium'),
+    );
+    expect(steps.last['if'], "github.event_name != 'pull_request'");
+    expect(
+      steps.last['run'],
+      'node_modules/.bin/playwright install --with-deps chromium',
+    );
+  });
+
+  test('Admin PR builds and tests the same staged bundle in one job', () {
+    final job = workflow('_pr_web')['jobs']['build'];
+    expect(job['runs-on'], 'blacksmith-4vcpu-ubuntu-2404');
+    final steps = job['steps'] as YamlList;
+    final deploy = workflow('_build_web')['jobs']['build']['steps'] as YamlList;
+    expect(steps.take(deploy.length), equals(deploy));
+    final browser =
+        workflow('_test_web_release')['jobs']['browser']['steps'] as YamlList;
+    final tools = browser.indexWhere(
+      (s) => s['uses']?.startsWith('oven-sh/setup-bun@') == true,
+    );
+    expect(steps.skip(deploy.length), equals(browser.skip(tools)));
+    expect(
+      steps.where((s) => s['uses'] == './.github/actions/setup'),
+      hasLength(1),
+    );
+    expect(
+      steps.where(
+        (s) => s['uses']?.startsWith('actions/download-artifact@') == true,
+      ),
+      isEmpty,
+    );
+    expect(
+      steps
+          .where((s) => s['uses'] == './.github/actions/stage')
+          .map((s) => s['with']['stage']),
+      ['web_admin', 'test_web'],
+    );
+    expect(
+      steps.singleWhere(
+        (s) => s['uses'] == './.github/actions/checks/chromium',
+      )['with']['directory'],
+      'apps/admin',
+    );
+    expect(steps[steps.length - 3]['run'], 'bun tool/release-check.ts');
+    expect(steps[steps.length - 2]['run'], contains('--dry-run'));
+    expect(steps[steps.length - 2]['run'], contains('diff -qr'));
   });
 
   test('mobile automation only reads Rust as an external EDaya repository', () {
@@ -931,7 +1009,7 @@ void main() {
         }
         expect(jobs.containsKey('release_checks'), releaseCapable);
         expect(jobs.containsKey('reserve'), releaseCapable && scope != 'admin');
-        expect(jobs.containsKey('browser'), !branch && scope == 'admin');
+        expect(jobs.containsKey('browser'), deploy && scope == 'admin');
         for (final platform in ['web', 'ios', 'android']) {
           final supported = !branch && destinations[scope]!.contains(platform);
           expect(jobs.containsKey(platform), supported);
@@ -941,7 +1019,7 @@ void main() {
           );
           if (!supported) continue;
           final build = jobs[platform];
-          final target = pr && platform != 'web' ? 'pr' : 'build';
+          final target = pr ? 'pr' : 'build';
           expect(build['uses'], './.github/workflows/_${target}_$platform.yml');
           expect(build['if'], contains('.build.$platform'));
           if (platform != 'web') expect(build['with']['app'], scope);

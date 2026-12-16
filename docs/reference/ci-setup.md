@@ -71,6 +71,8 @@ Set `BACKEND_CHECKOUT_TOKEN` as a repository Actions secret in `edaya_mobile`. G
 
 Flutter preparation generates and freezes one client and lockfile. When an integration is selected, the run obtains one fixture Worker and its command-line tool. Each API or app integration restores them into a private runner. Admin uses the shared Flutter integration job and a dedicated platform fixture. The same [Rust action](../../.github/ci/checks/checks.rust.action.yml) runs the API, Guardian and Teacher suites. The browser release smoke test uses the Playwright version locked in `apps/admin`.
 
+Guardian integration and the Admin web check use four-vCPU Blacksmith Linux runners on PRs. Both use [the Chromium action](../../.github/ci/checks/checks.chromium.action.yml) with their own locked Playwright installation. On PRs the action installs only the headless shell and launches it to check the runner libraries. If that fails it installs system dependencies and retries installation. The PDF and browser checks still run. Deploy keeps the full Chromium installation with system dependencies.
+
 Shared analysis, unit tests and API verification must succeed before publication. Each application runs its own verification and builds concurrently. Each app has a separate check result. A deployment qualifies each affected app using shared evidence and that app's required stages. A failing platform blocks the affected application's other changed platform. Successful deliveries in another app or store remain independent.
 
 The execution plan records the selection and previous receipts. Native decisions use reachable runtime packages, platform files, configuration and pinned tools. For configuration held outside Git, increment the matching repository variable when a change affects the delivered app. The variables are `GUARDIAN_ANDROID_CONFIG_REVISION`, `GUARDIAN_IOS_CONFIG_REVISION`, `TEACHER_ANDROID_CONFIG_REVISION` and `TEACHER_IOS_CONFIG_REVISION`. Never put secrets in revision values.
@@ -87,6 +89,8 @@ Publishers recheck the current branch head and receipts after restoring qualifie
 | Production | `edaya-webadmin-dart` | `admin-dart.edayaplus.com` | `https://api-rs.edayaplus.com` |
 
 Configure the account ID variable `CLOUDFLARE_ACCOUNT_ID` and an environment secret `CLOUDFLARE_API_TOKEN` scoped to Worker version reads, asset uploads, deployment and the corresponding custom domains. Verify DNS, TLS and HTTP-to-HTTPS redirect for both hosts. Apply the environment's Rust origin configuration before first sign-in. Admin uses a dedicated static SPA Worker. Developer endpoints and preview URLs stay disabled.
+
+The [Admin PR workflow](../../.github/workflows/_pr_web.yml) builds and checks the staged bundle in one workspace. It records `web_admin` before the browser checks and `test_web` after the Cloudflare dry run and asset comparison. Qualification requires both records to match the same web digest. Deploy runs the same checks in a separate job against the downloaded artifact.
 
 The [Admin web build](../../apps/admin/README.md#web-release-fonts) packages Skwasm, the CanvasKit fallback and local WOFF2 fonts. Chromium checks both renderers offline before the Cloudflare dry run. Its sorted asset manifest is verified again before deployment. The publisher checks the version currently serving all traffic, rejects traffic splits, and compares its message with the release digest. Admin Flutter integration uses the pinned Rust fixture independently of this browser check.
 
