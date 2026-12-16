@@ -355,6 +355,21 @@ void main() {
       throwsStateError,
     );
   });
+  test(
+    'Linux preparation seeds only on releases and dev or default branch pushes',
+    () {
+      final steps =
+          workflow('_prepare')['jobs']['prepare']['steps'] as YamlList;
+      final flutter = steps.singleWhere(
+        (step) => step['uses'] == './.github/actions/flutter',
+      );
+      expect(
+        flutter['with']['seed'],
+        r"${{ fromJSON(inputs.ctx).mode == 'release' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) }}",
+      );
+    },
+  );
+
   test('cache maintenance is isolated from app checks and publication', () {
     final warm = workflow('cache-warm');
     expect(warm['permissions'], {'contents': 'read'});

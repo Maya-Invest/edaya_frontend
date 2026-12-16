@@ -2,7 +2,7 @@ name: Set up locked Flutter workspace
 description: Restore the pinned SDK and Pub packages, then install the locked workspace dependencies.
 inputs:
   seed:
-    description: Save missing entries on a release or in default-branch maintenance.
+    description: Save missing entries on dev or default-branch pushes, releases or scheduled and manual cache maintenance.
     default: 'false'
 outputs:
   sdk-key:

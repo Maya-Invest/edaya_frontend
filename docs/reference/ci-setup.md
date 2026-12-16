@@ -201,7 +201,7 @@ CI uses Flutter 3.44.8, Bun 1.4.4 and Node 22.22.0. Repository tools and the App
 
 ## Cache policy and fixture reuse
 
-[Maintenance / Flutter caches](../../.github/workflows/cache-warm.yml) warms Linux and Apple Silicon macOS every Monday and Thursday at 05:23 UTC on the default branch. It can also run manually there after an SDK change. It has read-only repository access and no release steps. Pushes to the default branch and releases can populate Linux misses. Either native release can populate Apple Silicon misses. Intel PR runners can download a cold SDK and use architecture-specific cache keys. [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) allows feature branches to read the default branch’s caches.
+[Maintenance / Flutter caches](../../.github/workflows/cache-warm.yml) warms Linux and Apple Silicon macOS every Monday and Thursday at 05:23 UTC on the default branch. It can also run manually there after an SDK change. It has read-only repository access and no release steps. During Linux preparation, pushes to `dev` or the default branch and release runs can save missing Flutter SDK and Pub caches. PRs and other branch checks only restore these caches. Either native release can populate Apple Silicon misses. Intel PR runners can download a cold SDK and use architecture-specific cache keys. [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) allows feature branches to read the default branch’s caches.
 
 | Input | Reuse policy |
 | --- | --- |
