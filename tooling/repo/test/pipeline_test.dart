@@ -61,13 +61,40 @@ void main() {
             .toList()
           ..sort();
     expect([...first, ...second], all);
-    expect(first, hasLength(all.length * 2 ~/ 5));
+    expect(first, hasLength(all.length ~/ 3));
     expect(second, isNotEmpty);
     expect(() => push.staffFiles('other', dir), throwsArgumentError);
     expect(
       () => push.staffFiles('first', p.join(dir, 'missing')),
       throwsStateError,
     );
+  });
+
+  test('push reports only fetch the pinned validation script', () {
+    final job = workflow('_report')['jobs']['report'];
+    final steps = job['steps'] as YamlList;
+    expect(job['if'], 'always()');
+    expect(job['env']['BRANCH_PUSH'], contains("github.event_name == 'push'"));
+    expect(
+      job['env']['BRANCH_PUSH'],
+      contains("github.ref != 'refs/heads/main'"),
+    );
+    expect(
+      job['env']['BRANCH_PUSH'],
+      contains("github.ref != 'refs/heads/staging'"),
+    );
+    expect(steps.first['if'], "env.BRANCH_PUSH == 'true'");
+    expect(steps.first['with']['ref'], r'${{ github.sha }}');
+    expect(steps.first['with']['persist-credentials'], false);
+    expect(
+      steps.first['with']['sparse-checkout'],
+      '/.github/scripts/report.mjs',
+    );
+    expect(steps.first['with']['sparse-checkout-cone-mode'], false);
+    expect(steps[1]['if'], "env.BRANCH_PUSH != 'true'");
+    expect(steps[1]['uses'], startsWith('useblacksmith/checkout@'));
+    expect(steps.last['run'], 'node .github/scripts/report.mjs');
+    expect(steps.last['if'], isNull);
   });
 
   test('branch planning reuses frozen inputs and skips unselected work', () {

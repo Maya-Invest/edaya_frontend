@@ -15,7 +15,8 @@ List<String> staffFiles(String group, String directory) {
         p.relative(file.path, from: directory),
   ];
   if (tests.length < 2) throw StateError('Staff needs two nonempty groups');
-  final split = (tests.length * 2 ~/ 5).clamp(1, tests.length - 1);
+  // On Blacksmith, 30/45 left the diagnostics worker 64 seconds behind.
+  final split = (tests.length ~/ 3).clamp(1, tests.length - 1);
   return switch (group) {
     'first' => tests.sublist(0, split),
     'second' => tests.sublist(split),

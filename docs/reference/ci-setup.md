@@ -18,7 +18,7 @@ All five [Push preparation jobs](../../.github/ci/prepare/prepare_push.workflow.
 
 The [push scheduler](../../tooling/repo/bin/push_checks.dart) keeps the existing test exclusions and evidence checks.
 
-- Staff runs two required jobs. The first runs Levit, Dart analysis and the first 40% of sorted test files. The second runs the rest. Check the two finish times after large suite changes to keep the split balanced.
+- Staff runs two required jobs. The first runs Levit, Dart analysis and the first third of sorted test files. The second runs the rest. Check the two finish times after large suite changes to keep the split balanced.
 - Common runs shared package tests alongside tooling tests followed by the remaining packages one at a time. Both processes must succeed before Ruby, Node and evidence recording.
 - Admin, Guardian and Teacher run Levit before Dart analysis. Unit tests run on a separate runner. Guardian and Teacher retain the additional production login check.
 
@@ -197,7 +197,7 @@ Release workflows proceed automatically after successful qualification. Deployme
 
 App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 
-Linux jobs use Blacksmith `blacksmith-2vcpu-ubuntu-2404`. Apple Silicon jobs use Blacksmith `blacksmith-6vcpu-macos-15`. Enable both pools for this repository in the Blacksmith GitHub App. The cache warmer targets both pools. Linux workflow jobs use the pinned Blacksmith checkout for the mobile repository. Separate backend checkouts retain the GitHub action.
+Linux jobs use Blacksmith `blacksmith-2vcpu-ubuntu-2404`. Apple Silicon jobs use Blacksmith `blacksmith-6vcpu-macos-15`. Enable both pools for this repository in the Blacksmith GitHub App. The cache warmer targets both pools. Linux jobs use the pinned Blacksmith checkout for the mobile repository except for the final Push reports. Those jobs fetch only `.github/scripts/report.mjs` at the triggering SHA with the pinned GitHub checkout. Separate backend checkouts also use the GitHub action.
 
 Unsigned Teacher PR builds use `macos-15-intel` so they can run alongside Guardian on a separate [GitHub-hosted runner pool](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Both use Xcode 26.1.1 and produce the same required iOS evidence. Guardian, manual validation and signed builds use `blacksmith-6vcpu-macos-15` on Apple Silicon.
 
