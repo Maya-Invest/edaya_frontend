@@ -1,0 +1,12 @@
+report:
+  needs: [__needs__]
+  if: always()
+  uses: ./.github/workflows/_native_pr_report.yml
+  with:
+    app: __app__
+    results: ${{ toJSON(needs) }}
+    plan: ${{ needs.prepare.outputs.plan }}
+    qualify: >-
+      ${{ needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+          fromJSON(needs.prepare.outputs.plan).apps.__app__.check &&
+          __prerequisites__ }}

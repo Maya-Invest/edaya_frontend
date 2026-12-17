@@ -31,11 +31,11 @@ class _ArchiveWorkspaceState extends State<ArchiveWorkspace> {
   @override
   Widget build(BuildContext context) => selection == null
       ? widget.child
-      : FutureBuilder<void>(
-          future: selection,
+      : ScopedResult<void>(
+          future: selection!,
           builder: (_, snapshot) => snapshot.hasError
               ? Center(child: Text(context.tr.noAcademicYearsAvailable))
-              : snapshot.connectionState == ConnectionState.done
+              : !snapshot.isLoading
               ? widget.child
               : const Center(child: CircularProgressIndicator()),
         );

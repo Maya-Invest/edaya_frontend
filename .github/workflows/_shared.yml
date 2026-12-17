@@ -1,0 +1,67 @@
+name: Shared preparation
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+      release: {type: boolean, default: false}
+      target: {type: string, default: staging}
+      source_ref: {type: string, default: ''}
+      backend_ref: {type: string, default: ''}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+    outputs:
+      # Release authority comes from the caller event, never a checked-out script.
+      release:
+        value: >-
+          ${{ inputs.app != 'common' &&
+              (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) &&
+              (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+              inputs.source_ref == '' && inputs.backend_ref == '' && 'true' || 'false' }}
+      ctx:
+        value: ${{ jobs.gate.outputs.ctx }}
+      plan:
+        value: ${{ jobs.fingerprint.outputs.plan }}
+      rust:
+        value: ${{ jobs.rust.outputs.revision }}
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+jobs:
+  gate:
+    uses: ./.github/workflows/_gate.yml
+    with:
+      app: ${{ inputs.app }}
+      mode: >-
+        ${{ (inputs.release || (github.event_name == 'push' &&
+            (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'))) &&
+            (inputs.app == 'common' && 'pr' || 'release') ||
+            (github.event_name == 'push' && 'branch' || 'pr') }}
+      target: >-
+        ${{ github.event_name == 'workflow_dispatch' && !inputs.release && inputs.target ||
+            (github.base_ref || github.ref_name) == 'main' && 'production' || 'staging' }}
+      source_ref: ${{ inputs.source_ref || github.sha }}
+      backend_ref: ${{ inputs.backend_ref }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  prepare:
+    needs: [gate]
+    if: ${{ !fromJSON(needs.gate.outputs.ctx).docs }}
+    uses: ./.github/workflows/_prepare.yml
+    with:
+      ctx: ${{ needs.gate.outputs.ctx }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  fingerprint:
+    needs: [gate, prepare]
+    uses: ./.github/workflows/_fingerprint.yml
+    with:
+      ctx: ${{ needs.gate.outputs.ctx }}
+  rust:
+    needs: [gate, fingerprint]
+    if: needs.fingerprint.outputs.plan != '' && fromJSON(needs.fingerprint.outputs.plan).rust
+    uses: ./.github/workflows/_prepare_rust.yml
+    with:
+      ctx: ${{ needs.gate.outputs.ctx }}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

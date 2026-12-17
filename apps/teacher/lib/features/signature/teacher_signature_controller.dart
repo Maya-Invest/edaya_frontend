@@ -17,15 +17,23 @@ class TeacherSignatureController extends LevitController {
   final AppSessionController session;
   final SchoolClientFactory schoolClient;
   final http.Client _http;
-  final currentAttachmentId = LxVar<String?>(null);
-  final currentImage = LxVar<Uint8List?>(null);
-  final draft = LxVar<Uint8List?>(null);
+  final _currentAttachmentId = LxVar<String?>(null);
+  late final currentAttachmentId = _currentAttachmentId.asReadable;
+  final _currentImage = LxVar<Uint8List?>(null);
+  late final currentImage = _currentImage.asReadable;
+  final _draft = LxVar<Uint8List?>(null);
+  late final draft = _draft.asReadable;
   bool confirmingClose = false;
-  final loading = LxVar(false);
-  final saving = LxVar(false);
-  final error = LxVar('');
-  final message = LxVar('');
-  final identity = LxVar('');
+  final _loading = LxVar(false);
+  late final loading = _loading.asReadable;
+  final _saving = LxVar(false);
+  late final saving = _saving.asReadable;
+  final _error = LxVar('');
+  late final error = _error.asReadable;
+  final _message = LxVar('');
+  late final message = _message.asReadable;
+  final _identity = LxVar('');
+  late final identity = _identity.asReadable;
   Map<String, dynamic>? _intent;
   String? _attemptId;
   String? _clearRequestId;
@@ -45,60 +53,49 @@ class TeacherSignatureController extends LevitController {
   @override
   void onInit() {
     super.onInit();
-    for (final reactive in [
-      currentAttachmentId,
-      currentImage,
-      draft,
-      loading,
-      saving,
-      error,
-      message,
-      identity,
-    ]) {
-      autoDispose(reactive);
-    }
-    identity(sessionKey);
+
+    _identity.value = sessionKey;
     void changed() {
       if (sessionKey == identity.value) return;
       _generation++;
-      identity(sessionKey);
-      currentAttachmentId(null);
-      currentImage(null);
+      _identity.value = sessionKey;
+      _currentAttachmentId.value = null;
+      _currentImage.value = null;
       discardDraft();
-      loading(false);
-      saving(false);
-      error('');
-      message('');
+      _loading.value = false;
+      _saving.value = false;
+      _error.value = '';
+      _message.value = '';
       unawaited(load());
     }
 
-    autoDispose(session.grants.stream.listen((_) => changed()));
-    autoDispose(session.user.stream.listen((_) => changed()));
+    own(session.grants.stream.listen((_) => changed()));
+    own(session.user.stream.listen((_) => changed()));
     unawaited(load());
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _closed = true;
     _generation++;
     _intent = null;
     _attemptId = null;
     _http.close();
-    super.onClose();
+    await super.onClose();
   }
 
   void setDraft(Uint8List bytes) {
     if (!available || saving.value) return;
-    draft(bytes);
+    _draft.value = bytes;
     _intent = null;
     _attemptId = null;
     _putDone = false;
-    error('');
-    message('');
+    _error.value = '';
+    _message.value = '';
   }
 
   void discardDraft() {
-    draft(null);
+    _draft.value = null;
     _intent = null;
     _attemptId = null;
     _clearRequestId = null;
@@ -135,26 +132,26 @@ class TeacherSignatureController extends LevitController {
     final generation = _generation;
     final client = schoolClient();
     final id = session.grants.value!.actorId;
-    loading(true);
-    error('');
+    _loading.value = true;
+    _error.value = '';
     try {
       final teacher = await client.teachers.get(id);
       if (!_current(key, generation)) return;
       final attachmentId = teacher['signatureAttachmentId'] as String?;
       if (currentAttachmentId.value != attachmentId) {
-        currentImage(null);
+        _currentImage.value = null;
         _clearRequestId = null;
       }
-      currentAttachmentId(attachmentId);
+      _currentAttachmentId.value = attachmentId;
       final image = await _preview(client, attachmentId, key, generation);
       if (!_current(key, generation)) return;
-      currentImage(image);
+      _currentImage.value = image;
     } catch (_) {
       if (_current(key, generation)) {
-        error(systemL10n().teacherSignatureLoadError);
+        _error.value = systemL10n().teacherSignatureLoadError;
       }
     } finally {
-      if (_current(key, generation)) loading(false);
+      if (_current(key, generation)) _loading.value = false;
     }
   }
 
@@ -164,9 +161,9 @@ class TeacherSignatureController extends LevitController {
     final key = sessionKey;
     final generation = _generation;
     final client = schoolClient();
-    saving(true);
-    error('');
-    message('');
+    _saving.value = true;
+    _error.value = '';
+    _message.value = '';
     try {
       if (!_putDone &&
           _intent != null &&
@@ -217,14 +214,14 @@ class TeacherSignatureController extends LevitController {
       });
       if (!_current(key, generation)) return false;
       final savedId = teacher['signatureAttachmentId'] as String?;
-      currentAttachmentId(savedId);
+      _currentAttachmentId.value = savedId;
       final preview = savedId == intent['attachmentId']
           ? bytes
           : await _preview(client, savedId, key, generation);
       if (!_current(key, generation)) return false;
-      currentImage(preview);
+      _currentImage.value = preview;
       discardDraft();
-      message(systemL10n().teacherSignatureSaved);
+      _message.value = systemL10n().teacherSignatureSaved;
       return true;
     } catch (failure) {
       if (_current(key, generation)) {
@@ -234,11 +231,11 @@ class TeacherSignatureController extends LevitController {
           _attemptId = null;
           _putDone = false;
         }
-        error(systemL10n().teacherSignatureSaveError);
+        _error.value = systemL10n().teacherSignatureSaveError;
       }
       return false;
     } finally {
-      if (_current(key, generation)) saving(false);
+      if (_current(key, generation)) _saving.value = false;
     }
   }
 
@@ -248,8 +245,8 @@ class TeacherSignatureController extends LevitController {
     final key = sessionKey;
     final generation = _generation;
     final client = schoolClient();
-    saving(true);
-    error('');
+    _saving.value = true;
+    _error.value = '';
     try {
       _clearRequestId ??= newProfilePhotoRequestId();
       final teacher = await client.clearTeacherSignature({
@@ -258,20 +255,20 @@ class TeacherSignatureController extends LevitController {
       });
       if (!_current(key, generation)) return false;
       final savedId = teacher['signatureAttachmentId'] as String?;
-      currentAttachmentId(savedId);
+      _currentAttachmentId.value = savedId;
       final preview = await _preview(client, savedId, key, generation);
       if (!_current(key, generation)) return false;
-      currentImage(preview);
+      _currentImage.value = preview;
       discardDraft();
-      message(systemL10n().teacherSignatureRemoved);
+      _message.value = systemL10n().teacherSignatureRemoved;
       return true;
     } catch (_) {
       if (_current(key, generation)) {
-        error(systemL10n().teacherSignatureSaveError);
+        _error.value = systemL10n().teacherSignatureSaveError;
       }
       return false;
     } finally {
-      if (_current(key, generation)) saving(false);
+      if (_current(key, generation)) _saving.value = false;
     }
   }
 }

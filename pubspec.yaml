@@ -5,15 +5,19 @@ environment:
   sdk: ^3.11.1
 
 workspace:
+  - apps/admin
+  - apps/staff
   - apps/guardian
   - apps/teacher
   - packages/edaya_api_client
   - packages/edaya_auth
   - packages/edaya_shared
+  - packages/edaya_web_design
   - tooling/integration_tests
   - tooling/repo
 
 dev_dependencies:
+  levit_mcp: 0.2.0
   melos: ^8.0.0
 
 dependency_overrides:

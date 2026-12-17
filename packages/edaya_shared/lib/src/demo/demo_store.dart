@@ -62,15 +62,15 @@ class DemoStore {
     final path = p.join(await getDatabasesPath(), 'edaya-demo-$id.db');
     final db = await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onUpgrade: (db, oldVersion, _) async {
+        final row = (await db.query(
+          'school',
+          columns: ['body'],
+          where: 'id = 1',
+        )).single;
+        final school = jsonDecode(row['body'] as String) as Map;
         if (oldVersion < 2) {
-          final row = (await db.query(
-            'school',
-            columns: ['body'],
-            where: 'id = 1',
-          )).single;
-          final school = jsonDecode(row['body'] as String) as Map;
           void updateGrade(Map record) {
             final grading = record['grading'];
             if (grading is Map &&
@@ -92,10 +92,48 @@ class DemoStore {
           for (final report in school['results'] as List) {
             updateGrade(report as Map);
           }
-          await db.update('school', {
-            'body': jsonEncode(school),
-          }, where: 'id = 1');
         }
+        if (oldVersion < 3) {
+          final seed =
+              jsonDecode(
+                    await rootBundle.loadString(
+                      'packages/edaya_shared/assets/demo/school-v1.json',
+                    ),
+                  )
+                  as Map;
+          final oldSlots = (school['surveys'] as List).cast<Map>();
+          school['surveys'] = [
+            for (final slot in (seed['surveys'] as List).cast<Map>())
+              (() {
+                final previous = oldSlots
+                    .where(
+                      (old) =>
+                          old['studentId'] == slot['studentId'] &&
+                          old['campaignId'] == slot['campaignId'] &&
+                          (old['targetId'] == slot['targetId'] ||
+                              (old['targetId'] == null &&
+                                  old['context']?['subjectName'] ==
+                                      slot['context']['subjectName'])),
+                    )
+                    .firstOrNull;
+                return {
+                  ...slot,
+                  if (previous != null)
+                    for (final key in [
+                      'slotState',
+                      'receipt',
+                      'answers',
+                      'comment',
+                      'requestId',
+                    ])
+                      if (previous.containsKey(key)) key: previous[key],
+                };
+              })(),
+          ];
+        }
+        await db.update('school', {
+          'body': jsonEncode(school),
+        }, where: 'id = 1');
       },
       onCreate: (db, _) async {
         await db.execute(

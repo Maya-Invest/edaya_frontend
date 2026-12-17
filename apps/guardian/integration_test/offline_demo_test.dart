@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_guardian_v2/main.dart' as app;
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -28,12 +29,24 @@ void main() {
     final banner = find.textContaining(RegExp(r'^(Demo|Démo) · '));
     await waitFor(tester, () => banner.evaluate().isNotEmpty);
     expect(
-      EdayaRootScope.find<AppSessionController>().user.value?.name,
+      tester
+          .element(find.byType(MaterialApp).first)
+          .levit
+          .find<AppSessionController>()
+          .user
+          .value
+          ?.name,
       'Moussa Koné',
     );
-    final workspace = EdayaRootScope.find<StudentContextController>();
+    final workspace = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<StudentContextController>();
     await waitFor(tester, () => workspace.activeStudentId == 'demo-amina');
-    final client = EdayaRootScope.find<SchoolClientFactory>()();
+    final client = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<SchoolClientFactory>()();
     expect(client, isA<DemoSchoolClient>());
     final profile = await client.runCommand('update-guardian-profile', {
       'phone': '+2250102030405',
@@ -45,7 +58,11 @@ void main() {
     await app.main();
     await waitFor(tester, () => banner.evaluate().isNotEmpty);
     final resumed =
-        EdayaRootScope.find<SchoolClientFactory>()() as DemoSchoolClient;
+        tester
+                .element(find.byType(MaterialApp).first)
+                .levit
+                .find<SchoolClientFactory>()()
+            as DemoSchoolClient;
     expect(resumed.store.id, firstId);
     expect(
       (await resumed.getEntityByPublicName(
@@ -54,7 +71,10 @@ void main() {
       ))['phone'],
       '+2250102030405',
     );
-    final router = EdayaRootScope.find<GoRouter>();
+    final router = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<GoRouter>();
     final document = openGrantedDocument(
       resumed,
       'demo-amina-receipt-payment-receipt.v1',
@@ -124,7 +144,13 @@ void main() {
       tester,
       () =>
           button.evaluate().isNotEmpty &&
-          EdayaRootScope.find<AppSessionController>().user.value == null,
+          tester
+                  .element(find.byType(MaterialApp).first)
+                  .levit
+                  .find<AppSessionController>()
+                  .user
+                  .value ==
+              null,
     );
     expect(await DemoStore.resume(DemoRole.guardian), isNull);
   });

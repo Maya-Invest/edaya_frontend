@@ -19,7 +19,6 @@ import 'session_detail_controller.dart';
 
 HomeDayCategory _categoryForKind(String kind) {
   return switch (kind) {
-    'activity' => HomeDayCategory.activity,
     'assessment' => HomeDayCategory.assessment,
     _ => HomeDayCategory.lesson,
   };
@@ -47,8 +46,10 @@ class _MockSessionDetailPage extends LScopedView<StoreBoundController> {
   final String sessionId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -67,7 +68,6 @@ class _MockSessionDetailPage extends LScopedView<StoreBoundController> {
     final textTheme = Theme.of(context).textTheme;
     final logbook = controller.store.logbookForSession(sessionId);
     final assessment = controller.store.assessmentForSession(sessionId);
-    final activity = controller.store.activityForSession(sessionId);
 
     return PrototypeDetailScaffold(
       fallbackRoute: '/calendar',
@@ -99,14 +99,12 @@ class _MockSessionDetailPage extends LScopedView<StoreBoundController> {
                       label: switch (category) {
                         HomeDayCategory.lesson =>
                           context.tr.timetableSessionKindLesson,
-                        HomeDayCategory.activity =>
-                          context.tr.timetableSessionKindActivity,
+
                         HomeDayCategory.assessment =>
                           context.tr.timetableSessionKindAssessment,
                       },
                       tone: switch (category) {
                         HomeDayCategory.lesson => SemanticTone.info,
-                        HomeDayCategory.activity => SemanticTone.neutral,
                         HomeDayCategory.assessment => SemanticTone.warning,
                       },
                     ),
@@ -142,9 +140,7 @@ class _MockSessionDetailPage extends LScopedView<StoreBoundController> {
             HomeDayCategory.assessment => _MockAssessmentSection(
               assessment: assessment,
             ),
-            HomeDayCategory.activity => _MockActivitySection(
-              activity: activity,
-            ),
+
             HomeDayCategory.lesson => _LessonSection(
               logbook: logbook == null ? null : logbookEntryFromMock(logbook),
             ),
@@ -216,31 +212,6 @@ class _MockAssessmentSection extends StatelessWidget {
   }
 }
 
-class _MockActivitySection extends StatelessWidget {
-  const _MockActivitySection({required this.activity});
-
-  final MockActivityDetail? activity;
-
-  @override
-  Widget build(BuildContext context) {
-    final notes = activity?.staffComment;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: context.tr.staffComment),
-        SurfaceCard(
-          child: Text(
-            (notes == null || notes.isEmpty)
-                ? context.tr.noCommentHasBeenSharedForThisActivity
-                : notes,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
   const _LiveSessionDetailPage({required this.sessionId, this.kindHint});
 
@@ -249,8 +220,11 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
   final String sessionId;
 
   @override
-  SessionDetailController onConfigScope(LevitScope scope) {
-    return scope.put(
+  List<Object?> get args => [sessionId, kindHint];
+
+  @override
+  void onConfigureScope(LevitScope scope) {
+    scope.put<SessionDetailController>(
       () => SessionDetailController(
         sessionId: sessionId,
         academicYear: scope.find<AcademicYearController>(),
@@ -333,14 +307,12 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
                       label: switch (category) {
                         HomeDayCategory.lesson =>
                           context.tr.timetableSessionKindLesson,
-                        HomeDayCategory.activity =>
-                          context.tr.timetableSessionKindActivity,
+
                         HomeDayCategory.assessment =>
                           context.tr.timetableSessionKindAssessment,
                       },
                       tone: switch (category) {
                         HomeDayCategory.lesson => SemanticTone.info,
-                        HomeDayCategory.activity => SemanticTone.neutral,
                         HomeDayCategory.assessment => SemanticTone.warning,
                       },
                     ),
@@ -367,7 +339,6 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
           const SizedBox(height: PrototypeSpacing.sectionGap),
           switch (session.kind) {
             'assessment' => _AssessmentSection(controller: controller),
-            'activity' => _ActivitySection(controller: controller),
             _ => _LessonSection(logbook: controller.logbook.value),
           },
         ],
@@ -488,32 +459,6 @@ class _AssessmentSection extends StatelessWidget {
             ),
           ),
         ],
-      ],
-    );
-  }
-}
-
-class _ActivitySection extends StatelessWidget {
-  const _ActivitySection({required this.controller});
-
-  final SessionDetailController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final notes =
-        controller.activityNotes.value ?? controller.logbook.value?.content;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: context.tr.staffComment),
-        SurfaceCard(
-          child: Text(
-            (notes == null || notes.isEmpty)
-                ? context.tr.noCommentHasBeenSharedForThisActivity
-                : notes,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
       ],
     );
   }

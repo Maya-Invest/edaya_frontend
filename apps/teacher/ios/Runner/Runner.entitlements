@@ -4,5 +4,10 @@
 <dict>
 	<key>aps-environment</key>
 	<string>development</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:app.edayaplus.com</string>
+		<string>applinks:staging.app.edayaplus.com</string>
+	</array>
 </dict>
 </plist>

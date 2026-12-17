@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_teacher_v2/main.dart' as app;
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -28,21 +29,37 @@ void main() {
     final banner = find.textContaining(RegExp(r'^(Demo|Démo) · '));
     await waitFor(tester, () => banner.evaluate().isNotEmpty);
     expect(
-      EdayaRootScope.find<AppSessionController>().user.value?.name,
+      tester
+          .element(find.byType(MaterialApp).first)
+          .levit
+          .find<AppSessionController>()
+          .user
+          .value
+          ?.name,
       'Aminata Traoré',
     );
-    final workspace = EdayaRootScope.find<TeacherContextController>();
+    final workspace = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<TeacherContextController>();
     await waitFor(
       tester,
       () =>
           workspace.taughtClassSubjectIds.value.contains('demo-math-a') &&
           workspace.assignedClassGroupIds.value.contains('demo-class-b'),
     );
-    final client = EdayaRootScope.find<SchoolClientFactory>()();
+    final client = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<SchoolClientFactory>()();
     expect(client, isA<DemoSchoolClient>());
     await workspace.selectAssignment('demo-math-b');
     expect(workspace.activeAssignment?.classSubjectId, 'demo-math-b');
-    EdayaRootScope.find<GoRouter>().go('/progress');
+    tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<GoRouter>()
+        .go('/progress');
     final chapter = find.text('Fractions et proportions');
     await waitFor(tester, () => tester.any(chapter));
     final tr = tester.element(chapter).tr;
@@ -54,10 +71,20 @@ void main() {
     await tester.tap(recordedLesson);
     await tester.pumpAndSettle();
     expect(
-      EdayaRootScope.find<GoRouter>().routeInformationProvider.value.uri.path,
+      tester
+          .element(find.byType(MaterialApp).first)
+          .levit
+          .find<GoRouter>()
+          .routeInformationProvider
+          .value
+          .uri
+          .path,
       '/session/demo-math-b-lesson-0',
     );
-    final reportRouter = EdayaRootScope.find<GoRouter>();
+    final reportRouter = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<GoRouter>();
     reportRouter.go('/report-cards');
     final pupil = find.text('Inès Yao');
     await waitFor(tester, () => tester.any(pupil));
@@ -86,7 +113,11 @@ void main() {
           (tester.any(find.text(tr.comment)) ||
               tester.any(find.text(tr.gradebookMissing))),
     );
-    final profile = await client.runCommand('update-teacher-self-profile', {
+    final current = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<SchoolClientFactory>()();
+    final profile = await current.runCommand('update-teacher-self-profile', {
       'phone': '+2250102030405',
     });
     expect(profile['phone'], '+2250102030405');
@@ -96,7 +127,11 @@ void main() {
     await app.main();
     await waitFor(tester, () => banner.evaluate().isNotEmpty);
     final resumed =
-        EdayaRootScope.find<SchoolClientFactory>()() as DemoSchoolClient;
+        tester
+                .element(find.byType(MaterialApp).first)
+                .levit
+                .find<SchoolClientFactory>()()
+            as DemoSchoolClient;
     expect(resumed.store.id, firstId);
     expect(
       (await resumed.getEntityByPublicName(
@@ -105,7 +140,10 @@ void main() {
       ))['phone'],
       '+2250102030405',
     );
-    final router = EdayaRootScope.find<GoRouter>();
+    final router = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<GoRouter>();
     for (final route in [
       "/calendar",
       "/session/demo-math-a-lesson-1",
@@ -165,7 +203,13 @@ void main() {
       tester,
       () =>
           button.evaluate().isNotEmpty &&
-          EdayaRootScope.find<AppSessionController>().user.value == null,
+          tester
+                  .element(find.byType(MaterialApp).first)
+                  .levit
+                  .find<AppSessionController>()
+                  .user
+                  .value ==
+              null,
     );
     expect(await DemoStore.resume(DemoRole.teacher), isNull);
   });

@@ -5,13 +5,68 @@ import 'runtime.dart';
 
 String get generated =>
     p.join(root, 'packages/edaya_api_client/lib/src/generated');
+
+String get _generator =>
+    p.join(root, 'packages/edaya_api_client/tool/generate_api_bindings.dart');
+
+String _runtimeFingerprint() => digest(
+  utf8.encode(
+    jsonEncode({
+      for (final file in files(
+        p.join(root, 'packages/edaya_api_client/lib'),
+      ).where((file) => !file.path.contains('/src/generated/')))
+        p.relative(file.path, from: root): digest(file.readAsBytesSync()),
+    }),
+  ),
+);
+
+typedef ClientInputs = ({
+  String spec,
+  String specDigest,
+  String generatorHash,
+  String runtimeHash,
+  String key,
+});
+
+ClientInputs clientInputs(String backend, String sha) {
+  final spec = p.join(backend, 'contracts/openapi.json');
+  final specDigest = digest(File(spec).readAsBytesSync());
+  final generatorHash = digest(File(_generator).readAsBytesSync());
+  final runtimeHash = _runtimeFingerprint();
+  final key = digest(
+    utf8.encode(
+      jsonEncode([
+        commit(sha),
+        specDigest,
+        generatorHash,
+        runtimeHash,
+        Platform.version,
+        digest(File(p.join(backend, 'Cargo.lock')).readAsBytesSync()),
+        digest(File(p.join(root, 'pubspec.lock')).readAsBytesSync()),
+        digest(
+          File(
+            p.join(root, 'tooling/repo/lib/src/client.dart'),
+          ).readAsBytesSync(),
+        ),
+      ]),
+    ),
+  );
+  return (
+    spec: spec,
+    specDigest: specDigest,
+    generatorHash: generatorHash,
+    runtimeHash: runtimeHash,
+    key: key,
+  );
+}
+
 Future<Map<String, dynamic>> acquireClient(
   String target, {
   String? backendRoot,
   String? override,
 }) async {
   environment(target);
-  final backend = p.absolute(backendRoot ?? p.join(root, '.ci/edaya_backend'));
+  final backend = p.absolute(backendRoot ?? p.join(root, '.ci/rust'));
   if (backendRoot == null) {
     final ref = override ?? backendBranch(target);
     if (!Directory(p.join(backend, '.git')).existsSync()) {
@@ -19,7 +74,7 @@ Future<Map<String, dynamic>> acquireClient(
         'git',
         'clone',
         '--no-checkout',
-        'https://github.com/Maya-Invest/edaya_backend.git',
+        'https://github.com/Maya-Invest/edaya_backend_rust.git',
         backend,
       ], quiet: true);
     }
@@ -36,39 +91,19 @@ Future<Map<String, dynamic>> acquireClient(
   if (expected != null && sha != commit(expected)) {
     throw StateError('Backend differs from resolved candidate');
   }
-  if ((await run(
-    ['git', 'status', '--porcelain', '--untracked-files=no'],
-    cwd: backend,
-    quiet: true,
-  )).isNotEmpty) {
+  final allowModified =
+      backendRoot != null && Platform.environment['CI'] != 'true';
+  if (!allowModified &&
+      (await run(
+        ['git', 'status', '--porcelain', '--untracked-files=no'],
+        cwd: backend,
+        quiet: true,
+      )).isNotEmpty) {
     throw StateError('Client acquisition requires a clean backend checkout');
   }
-  final spec = p.join(backend, 'tooling/repo/fixtures/openapi.json');
-  final generator = p.join(
-    root,
-    'packages/edaya_api_client/tool/generate_api_bindings.dart',
-  );
-  final generatorHash = digest(File(generator).readAsBytesSync());
-  final runtimeHash = digest(
-    utf8.encode(
-      jsonEncode({
-        for (final file in files(
-          p.join(root, 'packages/edaya_api_client/lib'),
-        ).where((file) => !file.path.contains('/src/generated/')))
-          p.relative(file.path, from: root): digest(file.readAsBytesSync()),
-      }),
-    ),
-  );
-  final key = digest(
-    utf8.encode(
-      jsonEncode([
-        sha,
-        generatorHash,
-        runtimeHash,
-        Platform.version,
-        digest(File(p.join(root, 'pubspec.lock')).readAsBytesSync()),
-      ]),
-    ),
+  final (:spec, :specDigest, :generatorHash, :runtimeHash, :key) = clientInputs(
+    backend,
+    sha,
   );
   final cache = p.join(root, '.cache/clients', key);
   void restore(Map<String, dynamic> record) {
@@ -91,7 +126,11 @@ Future<Map<String, dynamic>> acquireClient(
 
   if (File(p.join(cache, 'record.json')).existsSync()) {
     final record = jsonFile(p.join(cache, 'record.json'));
-    if (record['cacheKey'] == key &&
+    if (record['formatVersion'] == 1 &&
+        record['schemaFingerprint'] == specDigest &&
+        record['runtimeFingerprint'] == runtimeHash &&
+        record['generator'] == generatorHash &&
+        record['cacheKey'] == key &&
         record['backendCommit'] == sha &&
         jsonEncode(record['artifacts']) ==
             jsonEncode(hashes(p.join(cache, 'client'))) &&
@@ -101,6 +140,9 @@ Future<Map<String, dynamic>> acquireClient(
       return record;
     }
   }
+  if (Directory(cache).existsSync()) {
+    Directory(cache).deleteSync(recursive: true);
+  }
   if (Directory(generated).existsSync()) {
     Directory(generated).deleteSync(recursive: true);
   }
@@ -108,7 +150,7 @@ Future<Map<String, dynamic>> acquireClient(
   await run([
     'dart',
     'run',
-    generator,
+    _generator,
     '--openapi',
     spec,
     '--bindings',
@@ -116,10 +158,13 @@ Future<Map<String, dynamic>> acquireClient(
     '--output-dir',
     generated,
   ]);
+  if (digest(File(spec).readAsBytesSync()) != specDigest) {
+    throw StateError('Rust contract changed during generation');
+  }
   final record = <String, dynamic>{
     'formatVersion': 1,
     'backendCommit': sha,
-    'schemaFingerprint': digest(File(spec).readAsBytesSync()),
+    'schemaFingerprint': specDigest,
     'artifacts': hashes(generated),
     'generator': generatorHash,
     'runtimeFingerprint': runtimeHash,
@@ -152,16 +197,9 @@ Map<String, dynamic> checkClient() {
       'Prepared client missing or modified; run generate client',
     );
   }
-  if (record['generator'] !=
-      digest(
-        File(
-          p.join(
-            root,
-            'packages/edaya_api_client/tool/generate_api_bindings.dart',
-          ),
-        ).readAsBytesSync(),
-      )) {
-    throw StateError('Client generator changed; regenerate client');
+  if (record['generator'] != digest(File(_generator).readAsBytesSync()) ||
+      record['runtimeFingerprint'] != _runtimeFingerprint()) {
+    throw StateError('Client generator or runtime changed; regenerate client');
   }
   if (record['bindingsChecksum'] !=
       digest(
@@ -176,15 +214,16 @@ Map<String, dynamic> checkClient() {
   return record;
 }
 
-Future<void> verifyBackend(String backend) async {
+Future<void> verifyBackend(String backend, {bool allowModified = false}) async {
   final record = checkClient();
   if (await run(['git', 'rev-parse', 'HEAD'], cwd: backend, quiet: true) !=
           record['backendCommit'] ||
-      (await run(
-        ['git', 'status', '--porcelain', '--untracked-files=no'],
-        cwd: backend,
-        quiet: true,
-      )).isNotEmpty) {
+      (!allowModified &&
+          (await run(
+            ['git', 'status', '--porcelain', '--untracked-files=no'],
+            cwd: backend,
+            quiet: true,
+          )).isNotEmpty)) {
     throw StateError('Integration backend differs from prepared client');
   }
 }

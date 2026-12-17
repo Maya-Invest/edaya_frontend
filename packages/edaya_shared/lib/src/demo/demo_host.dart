@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,45 +7,74 @@ import 'package:flutter/foundation.dart';
 import '../features/settings/app_settings_controller.dart';
 import '../l10n/l10n_extension.dart';
 import 'demo_store.dart';
+import '../features/settings/app_settings_models.dart';
 
 import 'school_clock.dart';
+import '../l10n/l10n_lookup.dart';
 
-class DemoHost extends StatefulWidget {
+class DemoHost extends LScopedView<DemoModeController> {
   const DemoHost({
     super.key,
     required this.role,
     required this.initial,
+    this.settings = AppSettingsSnapshot.defaults,
     required this.prepareLive,
-    required this.builder,
-  });
+    this.stopInspection,
+    required Widget Function(DemoStore?) builder,
+  }) : buildApp = builder;
   final DemoRole role;
   final DemoStore? initial;
+  final AppSettingsSnapshot settings;
   final Future<void> Function() prepareLive;
-  final Widget Function(DemoStore?) builder;
+  final Future<void> Function()? stopInspection;
+  final Widget Function(DemoStore?) buildApp;
   @override
-  State<DemoHost> createState() => _DemoHostState();
-}
-
-class _DemoHostState extends State<DemoHost> {
-  late DemoStore? store = widget.initial;
-  bool busy = false;
-  String retryLabel = '';
-  VoidCallback? retry;
-  @override
-  void initState() {
-    super.initState();
-    setClock();
+  void onConfigureScope(LevitScope scope) {
+    scope.put<DemoModeController>(
+      () => DemoModeController(
+        role,
+        initial,
+        prepareLive,
+        settings,
+        stopInspection: stopInspection,
+      ),
+    );
   }
 
-  void setClock() => SchoolClock.sample = store == null
-      ? null
-      : DateTime.utc(2026, 11, 10, 10, 15);
-  Future<void> changeMode(BuildContext from) async {
-    if (busy) return;
-    retryLabel = from.tr.retry;
-    final previous = store;
+  @override
+  Widget buildView(BuildContext context, DemoModeController mode) {
+    final state = mode.transition.value;
+    if (state.isLoading || state is LxError<void>) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: state.isLoading
+                ? const CircularProgressIndicator()
+                : FilledButton(
+                    onPressed: mode.retry,
+                    child: Text(mode.retryLabel),
+                  ),
+          ),
+        ),
+      );
+    }
+    return DemoAccess(
+      store: mode.store,
+      lifecycle: mode.lifecycle,
+      change: (from) => changeMode(from, mode),
+      child: KeyedSubtree(
+        key: ObjectKey(mode.lifecycle),
+        child: buildApp(mode.store),
+      ),
+    );
+  }
+
+  Future<void> changeMode(BuildContext from, DemoModeController mode) async {
+    if (mode.transition.value.isLoading) return;
+    final retryLabel = from.tr.retry;
+    final previous = mode.store;
     if (previous != null &&
-        await showDialog<bool>(
+        await showLevitDialog<bool>(
               context: from,
               builder: (context) => AlertDialog(
                 title: Text(context.tr.demoExit),
@@ -66,53 +96,88 @@ class _DemoHostState extends State<DemoHost> {
             true) {
       return;
     }
-    if (!mounted || busy) return;
-    await switchSession(previous);
+    if (!from.mounted || mode.isClosed || !identical(previous, mode.store))
+      return;
+    await mode.switchMode(retryLabel);
+  }
+}
+
+/// Outlives the mode scope. Never publish another session until cleanup
+/// finishes, including work admitted by descendants.
+class DemoModeController extends LevitController {
+  DemoModeController(
+    this.role,
+    this._store,
+    this.prepareLive,
+    this.settings, {
+    Future<void> Function()? stopInspection,
+  }) : _stopInspection = stopInspection;
+  Future<void> Function()? _stopInspection;
+
+  Future<void> _detachInspection() async {
+    final stop = _stopInspection;
+    if (stop == null) return;
+    await stop();
+    _stopInspection = null;
   }
 
-  Future<void> switchSession(DemoStore? previous) async {
-    setState(() {
-      busy = true;
-      retry = null;
-    });
+  AppSettingsSnapshot settings;
+  final DemoRole role;
+  final Future<void> Function() prepareLive;
+  DemoStore? _store;
+  DemoStore? get store => _store;
+  LevitScopeLifecycleController _lifecycle = LevitScopeLifecycleController();
+  LevitScopeLifecycleController get lifecycle => _lifecycle;
+  final _transition = LxVar<LxStatus<void>>(const LxSuccess(null));
+  LxReadable<LxStatus<void>> get transition => _transition.asReadable;
+  String retryLabel = '';
+  bool _entering = false;
+  Future<void>? _pending;
+
+  Future<void> switchMode(String label) {
+    if (_pending != null) return _pending!;
+    retryLabel = label;
+    _entering = _store == null;
+    return retry();
+  }
+
+  Future<void> retry() =>
+      _pending ??= _replace().whenComplete(() => _pending = null);
+
+  Future<void> _replace() async {
+    _transition.value = LxWaiting();
     try {
-      if (previous == null) {
-        store ??= await DemoStore.start(widget.role);
+      // Unmount the Navigator first. A frame alone does not drain tasks.
+      await WidgetsBinding.instance.endOfFrame;
+      await lifecycle.close();
+      if (isClosed) return;
+      if (_entering) {
+        _store ??= await DemoStore.start(role);
       } else {
-        // Remove route controllers before clearing their session's storage.
-        await WidgetsBinding.instance.endOfFrame;
-        await previous.erase();
-        store = null;
-        await widget.prepareLive();
+        if (_stopInspection != null) await _detachInspection();
+        await _store?.erase();
+        _store = null;
+        await prepareLive();
       }
-      await AppSettingsController.preload(prefix: store?.prefix ?? '');
-      setClock();
-    } catch (error, stack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(exception: error, stack: stack),
+      settings = await AppSettingsController.preload(
+        prefix: _store?.prefix ?? '',
       );
-      retry = () => switchSession(previous);
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (isClosed) return;
+      _lifecycle = LevitScopeLifecycleController();
+      _transition.value = const LxSuccess(null);
+    } catch (error, stack) {
+      if (!isClosed) _transition.value = LxError(error, stack);
     }
   }
 
   @override
-  Widget build(BuildContext context) => DemoAccess(
-    store: store,
-    change: changeMode,
-    child: busy || retry != null
-        ? MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: busy
-                    ? const CircularProgressIndicator()
-                    : FilledButton(onPressed: retry, child: Text(retryLabel)),
-              ),
-            ),
-          )
-        : KeyedSubtree(key: ValueKey(store?.id), child: widget.builder(store)),
-  );
+  Future<void> onBeforeClose() async {
+    await super.onBeforeClose();
+    await _pending;
+    await lifecycle.close();
+    if (_stopInspection != null) await _detachInspection();
+    await _store?.close();
+  }
 }
 
 class DemoAccess extends InheritedWidget {
@@ -120,9 +185,21 @@ class DemoAccess extends InheritedWidget {
     super.key,
     required this.store,
     required this.change,
+    required this.lifecycle,
     required super.child,
   });
   final DemoStore? store;
+  final LevitScopeLifecycleController lifecycle;
+  Widget buildFailure(BuildContext context, Object error) => MaterialApp(
+    home: Scaffold(
+      body: Center(
+        child: FilledButton(
+          onPressed: lifecycle.retry,
+          child: Text(systemL10n().retry),
+        ),
+      ),
+    ),
+  );
   final Future<void> Function(BuildContext) change;
   static DemoAccess? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DemoAccess>();
@@ -161,7 +238,7 @@ class DemoFrame extends StatelessWidget {
     if (DemoAccess.of(context)?.store == null) return child;
     final day = DateFormat.yMMMd(
       Localizations.localeOf(context).toString(),
-    ).format(SchoolClock.now());
+    ).format(SchoolClock.demoDate);
     return Column(
       children: [
         Material(

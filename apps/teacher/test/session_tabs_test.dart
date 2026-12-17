@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:edaya_teacher_v2/features/session/session_logbook_draft_storage.dart';
 
 import 'package:edaya_shared/edaya_shared.dart'
     show AppLocalizations, FeatureActionBar;
@@ -22,6 +23,43 @@ Future<void> openActions(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'logbook reports a failed local write without clearing the draft',
+    (tester) async {
+      final pending = <Completer<void>>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: LogbookForm(
+              initial: const LogbookEdit.chapter('chapter', false),
+              onDraft: (_) {
+                final write = Completer<void>();
+                pending.add(write);
+                return write.future;
+              },
+              onSave: (_) async => null,
+              close: () {},
+            ),
+          ),
+        ),
+      );
+      final field = find.byType(TextField).first;
+      await tester.enterText(field, 'old');
+      await tester.enterText(field, 'latest');
+      pending.first.completeError(StateError('old write'));
+      await tester.pump();
+      expect(find.text('Logbook not saved'), findsNothing);
+      pending.last.completeError(StateError('unavailable'));
+      await tester.pump();
+      expect(find.text('Logbook not saved'), findsOneWidget);
+      expect(find.text('latest'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
   testWidgets(
     'blocked finish explains the conflict and opens My profile from the action sheet',
     (tester) async {

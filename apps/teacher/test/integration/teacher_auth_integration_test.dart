@@ -2,6 +2,7 @@
 library;
 
 import 'package:edaya_auth/edaya_auth.dart';
+import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_teacher_v2/di/prototype_module.dart';
@@ -33,13 +34,26 @@ Future<void> until(WidgetTester tester, Finder finder) async {
   fail('Expected authentication outcome: $finder');
 }
 
-Future<void> expectAutofilledCode(
+Future<void> waitForRouteExit(WidgetTester tester, Finder page) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 10));
+  while (tester.any(page) && DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(page, findsNothing);
+}
+
+Future<void> enterTestCode(
   WidgetTester tester,
   String expected, {
   String field = 'auth-code',
 }) async {
   final finder = find.byKey(Key(field));
   final input = tester.widget<TextFormField>(finder).controller!;
+  final action = find.byKey(const Key('auth-test-reveal'));
+  await until(tester, action);
+  expect(input.text, isEmpty);
+  await tester.ensureVisible(action);
+  await tester.tap(action);
   final deadline = DateTime.now().add(const Duration(seconds: 15));
   while (input.text != expected && DateTime.now().isBefore(deadline)) {
     await tester.pump(const Duration(milliseconds: 100));
@@ -49,14 +63,13 @@ Future<void> expectAutofilledCode(
     tester.element(finder),
   )!.testCodeAutofilled;
   await until(tester, find.text(notice));
-  expect(find.byKey(const Key('auth-test-reveal')), findsNothing);
   expect(find.byKey(const Key('auth-test-copy')), findsNothing);
   expect(find.byKey(const Key('auth-test-code')), findsNothing);
 }
 
 Future<void> main() async {
   LiveApiWidgetTestBinding();
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
   final skip = await resolveIntegrationSkipReason();
   if (skip != null) {
     testWidgets('teacher auth disabled', (_) async {}, skip: true);
@@ -67,7 +80,7 @@ Future<void> main() async {
   Widget app() {
     return LScope(
       name: 'teacher-auth-${DateTime.now().microsecondsSinceEpoch}',
-      dependencyFactory: (current) {
+      configure: (current) {
         scope = current;
         registerPrototypeDependencies(
           current,
@@ -108,7 +121,7 @@ Future<void> main() async {
       'email',
       since,
     );
-    await expectAutofilledCode(tester, code);
+    await enterTestCode(tester, code);
     await submitAuth(tester);
     await until(tester, find.byType(HomePage));
     expect(scope.find<AppSessionController>().hasSchoolSession, isTrue);
@@ -129,6 +142,96 @@ Future<void> main() async {
     });
     await tester.pumpWidget(app());
   }
+
+  testWidgets(
+    '[teacher-v2.invitation.accept] signs in and accepts a first teaching profile using the reviewed claim',
+    (tester) async {
+      final owner = await PortalSession.signIn(
+        config: config.withSchoolOwnerEmail(),
+        actorKind: 'staff',
+        academicYearId: config.academicYearId,
+      );
+      final client = owner.schoolClient;
+      final school = await client.effectiveGrants();
+      final id = fixtureId('teacher-invite');
+      final email = '$id@integration.edaya.test';
+      final person = {
+        'schoolId': school.schoolId,
+        'firstName': 'Invited',
+        'lastName': 'Teacher',
+        'email': email,
+        'sendAccountInvitation': false,
+      };
+      final existing = AuthClient(baseUrl: config.baseUrl);
+      await client.registerGuardian({
+        ...person,
+        'id': '$id-guardian',
+        'requestId': fixtureId('register'),
+      });
+      var since = DateTime.now();
+      await client.sendAccountInvitation({
+        'kind': 'guardian',
+        'targetId': '$id-guardian',
+        'contactValue': email,
+      });
+      final guardianToken = await capturedOtp(email, 'invitation_email', since);
+      final guardian = await existing.verifyInvitation(guardianToken);
+      await existing.completeInvitation({
+        'claim': guardian['claim'],
+        'requestId': existing.newInvitationRequestId(),
+      });
+      final subject = (await existing.getSession()).data!.user.id;
+      await existing.signOut();
+
+      await client.registerTeacher({
+        ...person,
+        'id': id,
+        'requestId': fixtureId('register'),
+      });
+      since = DateTime.now();
+      await client.sendAccountInvitation({
+        'kind': 'teacher',
+        'targetId': id,
+        'contactValue': email,
+      });
+      final invite = await capturedInvitationRoute(email, since);
+      await mount(tester);
+      await until(tester, find.byKey(const Key('auth-identifier')));
+      scope.find<GoRouter>().go(invite);
+      await waitForRouteExit(tester, find.byType(teacher.LoginPage));
+      // The outgoing login form also has an auth-submit button.
+      await until(
+        tester,
+        find.descendant(
+          of: find.byType(InvitationPage),
+          matching: find.byKey(const Key('auth-submit')),
+        ),
+      );
+      final pending = scope.find<PendingInvitationStore>();
+      final claim = pending.review!['claim'];
+      expect(pending.review!['action'], 'sign_in');
+      await submitAuth(tester);
+      await until(tester, find.byKey(const Key('auth-identifier')));
+      await waitForRouteExit(tester, find.byType(InvitationPage));
+      await tester.enterText(find.byKey(const Key('auth-identifier')), email);
+      since = DateTime.now();
+      await submitAuth(tester);
+      await until(tester, find.byKey(const Key('auth-code')));
+      await tester.enterText(
+        find.byKey(const Key('auth-code')),
+        await capturedOtp(email, 'email', since),
+      );
+      await submitAuth(tester);
+      await until(tester, find.byType(InvitationPage));
+      await waitForRouteExit(tester, find.byType(teacher.LoginPage));
+      expect(pending.review!['claim'], claim);
+      expect(scope.find<AppSessionController>().hasSchoolSession, isFalse);
+      await submitAuth(tester);
+      await until(tester, find.byType(HomePage));
+      expect((await client.teachers.get(id))['subjectId'], subject);
+      expect(scope.find<AppSessionController>().grants.value?.actorId, id);
+    },
+  );
 
   for (final channel in ['whatsapp', 'sms-switch']) {
     testWidgets(
@@ -206,11 +309,7 @@ Future<void> main() async {
         await tester.tap(find.byKey(const Key('auth-link-submit')));
         await until(tester, find.byKey(const Key('auth-link-code')));
         final linkingCode = await capturedOtp(phone, 'whatsapp', since);
-        await expectAutofilledCode(
-          tester,
-          linkingCode,
-          field: 'auth-link-code',
-        );
+        await enterTestCode(tester, linkingCode, field: 'auth-link-code');
         await tester.ensureVisible(find.byKey(const Key('auth-link-submit')));
         await tester.tap(find.byKey(const Key('auth-link-submit')));
         await until(tester, find.text(phone));
@@ -273,7 +372,7 @@ Future<void> main() async {
         } finally {
           await setIntegrationClockOffset(Duration.zero);
         }
-        await expectAutofilledCode(tester, code);
+        await enterTestCode(tester, code);
         await tester.ensureVisible(find.byKey(const Key('auth-submit')));
         await submitAuth(tester);
         await until(tester, find.byType(HomePage));

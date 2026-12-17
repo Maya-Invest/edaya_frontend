@@ -1,0 +1,42 @@
+{
+  "id": "R010D",
+  "url": "/classes/[classId]/homework/[id]",
+  "contract": "0dda6779162924be",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Homework compatibility detail · Legacy homework/[[id]]/+page.ts carries both class and assessment IDs through the default tab.",
+    "grantsStatesAndActions": "Validate both segments and apply destination permissions.",
+    "repetition": "No second detail page needed.",
+    "inputsAsLabels": "No form in redirect.",
+    "fullScreenPopups": "Legacy destination is a drawer.",
+    "otherFindings": "Legacy homework/[[id]]/+page.ts carries both class and assessment IDs through the default tab."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Resolve the correct homework record within its class and drop stale legacy queries."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/assessments and router/staff_router.dart",
+    "controllerAndScopes": "StaffRouter within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Validate both segments and apply destination permissions."
+  },
+  "build": {
+    "implementation": "lib/router/staff_router.dart with term resolution in assessments_controller.dart",
+    "testResults": "Focused Flutter suite passed, assessments_test.dart and workspace_navigation_test.dart. Homework ID opens the matching assessment in Details and discards the old query. A Rust-backed term 3 record opened from a term 1 default."
+  },
+  "compare": {
+    "beforeAfter": "The redirect has no screen. Reviewed R008 mobile and desktop snapshots beside Svelte.",
+    "visualImprovement": "Canonical Details has one title, readable text dates and an inline tab strip.",
+    "impeccable": "Verified the destination spacing and hierarchy in R008/flutter-mobile.png.",
+    "emil": "No intermediate dialog, create or update command. The canonical page retains class context.",
+    "behaviorAndAccessParity": "Homework ID opens the matching assessment in Details and discards the old query. A Rust-backed term 3 record opened from a term 1 default.",
+    "otherSourceActions": "Only navigation is owned here. Actions belong to the canonical destination and check that page’s grants."
+  },
+  "scenarios": {
+    "web.scenario.0298": "Homework ID opens the matching assessment in Details and discards the old query. A Rust-backed term 3 record opened from a term 1 default."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, retaining active class context."
+  },
+  "seededChecks": ["grading"]
+}

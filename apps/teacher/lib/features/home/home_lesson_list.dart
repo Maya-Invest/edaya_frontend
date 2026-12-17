@@ -24,12 +24,13 @@ class HomeLessonList extends LScopedView<HomeTimetableController> {
   final tz.Location location;
 
   @override
-  HomeTimetableController onConfigScope(LevitScope scope) {
+  void onConfigureScope(LevitScope scope) {
     final client = scope.find<SchoolClientFactory>();
-    return scope.put(
+    scope.put<HomeTimetableController>(
       () => HomeTimetableController(
         classId: classId,
-        schoolNow: () => tz.TZDateTime.from(SchoolClock.now(), location),
+        schoolNow: () =>
+            tz.TZDateTime.from(SchoolClock.of(scope).read(), location),
         read: (range) async {
           final events = await fetchTeacherTimetableOccurrences(
             client(),

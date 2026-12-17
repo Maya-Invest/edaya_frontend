@@ -1,0 +1,63 @@
+{
+  "id": "R106",
+  "url": "/school/students/[id]/enrollments",
+  "contract": "4790dd7b19a3d33d",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "school/students/[[id]]/(tabs)/enrollments, AnnualProfile and student-enrollments-tab.svelte.ts on synthetic ci-s1. .ci-evidence/staff/R106/svelte-{desktop,mobile,edit-annual-profile,placement-history,change-class}.png on 14983.",
+    "grantsStatesAndActions": "ENROLLMENT_READ for year-specific participation, placement history and active class. ENROLLMENT_MANAGE for transfer and optional subjects. Preserve school and year, progression, annual status, repeating year, admission date, edit and remove.",
+    "repetition": "Three missing values repeat on mobile, in addition to two missing identifiers in the header.",
+    "inputsAsLabels": "Annual fields use text in read mode. Preserve text and use selectable controls only when editing.",
+    "fullScreenPopups": "Phone uses a full-height drawer under another dialog. Remove stacked sheets and put assignments in the page.",
+    "otherFindings": "Separate failure and refresh for participation, history and annual profile. Resolve the current year active enrollment before changing classes."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Collapse absent annual facts, use compact year and status, expose current placement and optional subjects with history on demand, preserve independent dirty drafts, grant checks and retry."
+  },
+  "placement": {
+    "featureAndFiles": "features/students/enrollments and shared profile and class-change actions, in-page scoped editors and tests.",
+    "controllerAndScopes": "Per selected student in workspace and year. Independent Levit reads for participation and histories. Discard stale replies after navigation.",
+    "rustOperationsAndGrants": "Rust year-specific student placement, profile and participation queries. ENROLLMENT_READ and separately checked management for mutation, class membership checks and immutable year context."
+  },
+  "build": {
+    "implementation": "StudentAnnualProfile and StudentParticipation scoped separately from history, inside StudentProfilePage. Reused SubjectSelectionController for single-student operations, scoped to active placement.",
+    "testResults": "Seven tests in student_profile_test.dart passed. Direct Rust save and remove annual profile 200 in Chromium. Updated grant review: annual record is independently STUDENT_READ/MANAGE. Placement history and optional courses are ENROLLMENT_READ/MANAGE."
+  },
+  "compare": {
+    "beforeAfter": "Svelte and Flutter .ci-evidence/staff/R106/{svelte,flutter}-{desktop,mobile,edit-annual-profile}.png. Live saves, removal confirmation and cleared state in flutter-annual-{saved,remove,cleared}.png.",
+    "visualImprovement": "Placement history fits on the phone with current year and participation. One empty annual message instead of three repeated unknown values. Editor and removal replace their own section inline.",
+    "impeccable": "Impeccable changed-file detector [] and rendered review. Adjusted tab wrap so profile and enrollment stay together on the phone.",
+    "emil": "No backdrop transitions. Keyboard dismissal and guard against unintended exits. New profile keeps directory instance alive while excluding list from focus and semantics.",
+    "behaviorAndAccessParity": "Independent permission tests for annual data versus placements, scoped year save/remove, direct enrollment return and single student subject revision. Live all-year placements, annual save and confirmed deletion succeeded.",
+    "otherSourceActions": "Profile photo preview and publication use shared PersonPortrait. Pending review preserves expectedVersion. Human identifier correction sends current value and requestId separately. The separate profile and portrait-review checks cover live uploads and a guardian-visible rejection in the disposable school."
+  },
+  "scenarios": {
+    "web.scenario.0039": "Live active placement, class, year, effective date and status shown in history at phone and desktop widths.",
+    "web.student-profile.school.enrollments": "Direct enrollments route rendered, annual details edited and removed on isolated synthetic student. Single-person participation and history tests passed."
+  },
+  "modalActions": {
+    "account-profile": "Shared shell account menu and profile exercised in R102; same header applies to student detail.",
+    "add-absence": "Inherited manifest. Attendance tab R104 owns the absence form; not rendered in source profile or enrollment.",
+    "add-incident": "Incident creation is rendered by R109 only. Shared manifest does not mount it on this Svelte tab.",
+    "annual-report-card": "Annual report generation belongs to documents (R105). This shared manifest action is not mounted by the source profile or enrollment tab.",
+    "change-class": "Direct page loaded in Chromium and tests require explicit acknowledgment before dropping unavailable subjects.",
+    "change-status": "Profile action opens status chooser, inactive write asserted in student_profile_test.dart.",
+    "create": "R102 directory registration is inherited; register plus enrollment verified in Chromium.",
+    "edit-annual-profile": "R106 year action. Chromium changed repeating to No and Rust persisted it.",
+    "edit-health": "Profile-only health editor. Denied role stays out and permitted write covered by tests.",
+    "edit-note": "Selected note category update command exercised in student_profile_test.dart.",
+    "edit-profile": "Deep linked, typed and saved nationality through local Rust on Trial Synthetic.",
+    "enrollment-progression": "Legacy URL is cleared by Svelte StudentEnrollmentDetails and StaffRouter; no standalone editor.",
+    "generate-document": "Documents tab R105 owns issuance. No document action in either source tab.",
+    "guardian-relationship": "Read and updated pickup permission on a targeted guardian in tests.",
+    "link-guardian": "Live guardian picker loads guardiansRaw; scoped link payload tested.",
+    "note": "Created Progress test note via Rust and observed updated profile.",
+    "placement-history": "R106 lists the active class, year, date and status directly, same history is available from profile menu.",
+    "remove-annual-profile": "R106 confirmed removal in place on synthetic student and observed year data clear.",
+    "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
+    "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
+    "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
+  },
+  "seededChecks": ["intake"]
+}

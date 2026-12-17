@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_auth/edaya_auth.dart';
@@ -6,7 +7,7 @@ import 'package:edaya_guardian_v2/features/context/academic_year_controller.dart
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Session implements AppSessionController {
@@ -109,28 +110,34 @@ void main() {
       final transport = _Transport();
       final client = api.createSchoolClient(transport);
       final storage = SessionStorage();
-      final years = AcademicYearController(
-        sessionStorage: storage,
-        session: session,
-        schoolClient: () => client,
+      final yearsScope = LevitTestScope();
+      final years = yearsScope.put(
+        () => AcademicYearController(
+          sessionStorage: storage,
+          session: session,
+          schoolClient: () => client,
+        ),
       );
-      years.onInit();
-      years.years([
+      addTearDown(yearsScope.close);
+      years.years.fixture = [
         {'id': 'current', 'startDate': '2026-01-01', 'status': 'published'},
         {'id': 'old', 'startDate': '2025-01-01', 'status': 'archived'},
-      ]);
-      final pupil = StudentContextController(
-        sessionStorage: storage,
-        session: session,
-        academicYear: years,
-        schoolClient: () => client,
+      ];
+      final pupilScope = LevitTestScope();
+      final pupil = pupilScope.put(
+        () => StudentContextController(
+          sessionStorage: storage,
+          session: session,
+          academicYear: years,
+          schoolClient: () => client,
+        ),
       );
-      pupil.onInit();
-      addTearDown(() {
-        pupil.onClose();
-        years.onClose();
+      addTearDown(pupilScope.close);
+      addTearDown(() async {
+        await pupilScope.close();
+        await yearsScope.close();
       });
-      pupil.linkedStudentIds(['slow', 'fast', 'empty']);
+      pupil.linkedStudentIds.fixture = ['slow', 'fast', 'empty'];
       final slow = pupil.selectStudent('slow');
       await pupil.selectStudent('fast', yearId: 'old');
       expect(pupil.activeStudentId, 'fast');
@@ -154,7 +161,7 @@ void main() {
       expect(pupil.isEnrolled.value, false);
       await pupil.selectStudent('fast');
       expect(pupil.activeYearId, 'current');
-      years.years([]);
+      years.years.fixture = [];
       transport.failYears = true;
       await pupil.selectStudent('fast');
       expect(pupil.activeStudentId, isNull);

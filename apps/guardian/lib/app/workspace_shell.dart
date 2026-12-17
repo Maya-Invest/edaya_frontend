@@ -185,10 +185,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         raw == '/account/profile' ||
         raw.startsWith('/fees/fee/') ||
         raw.startsWith('/fees/payment/') ||
-        raw.startsWith('/inbox/message/') ||
-        raw.startsWith('/inbox/avis/');
-    if (!overlay) _basePath = raw;
-    final path = overlay ? _basePath ?? '/home' : raw;
+        raw.startsWith('/inbox/message/');
+    if (!overlay)
+      _basePath = raw.startsWith('/inbox/avis/') ? '/inbox/avis' : raw;
+    final path = _basePath ?? '/home';
     final home = path == '/home';
     final account = path.startsWith('/account') || path == '/settings';
     final destination = destinations.where((d) => d.path == path).firstOrNull;

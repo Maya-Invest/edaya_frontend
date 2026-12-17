@@ -1,0 +1,9 @@
+api:
+  needs: [__integration_needs__]
+  if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).api__fixture_check__
+  uses: ./.github/workflows/_integration.yml
+  with:
+    app: __app__
+    plan: ${{ needs.prepare.outputs.plan }}
+  secrets:
+    BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

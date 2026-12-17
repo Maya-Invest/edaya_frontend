@@ -1315,11 +1315,11 @@
   ],
   "surveys": [
     {
-      "id": "demo-amina-survey",
+      "id": "demo-amina-survey-0",
       "schoolId": "demo-school",
       "campaignId": "demo-amina-survey",
       "studentId": "demo-amina",
-      "slotId": "demo-amina-slot",
+      "slotId": "demo-amina-slot-0",
       "slotState": "open",
       "context": {
         "studentName": "Amina Koné",
@@ -1327,14 +1327,31 @@
         "subjectName": "Mathématiques",
         "className": "6e A",
         "periodName": "Trimestre 1"
-      }
+      },
+      "targetId": "demo-target-demo-amina-0"
     },
     {
-      "id": "demo-youssef-survey",
+      "id": "demo-amina-survey-1",
+      "schoolId": "demo-school",
+      "campaignId": "demo-amina-survey",
+      "studentId": "demo-amina",
+      "slotId": "demo-amina-slot-1",
+      "slotState": "open",
+      "context": {
+        "studentName": "Amina Koné",
+        "teacherName": "Aminata Traoré",
+        "subjectName": "Sciences",
+        "className": "6e A",
+        "periodName": "Trimestre 1"
+      },
+      "targetId": "demo-target-demo-amina-1"
+    },
+    {
+      "id": "demo-youssef-survey-0",
       "schoolId": "demo-school",
       "campaignId": "demo-youssef-survey",
       "studentId": "demo-youssef",
-      "slotId": "demo-youssef-slot",
+      "slotId": "demo-youssef-slot-0",
       "slotState": "completed",
       "context": {
         "studentName": "Youssef Koné",
@@ -1345,7 +1362,27 @@
       },
       "receipt": {
         "completedAt": "2026-11-08T14:30:00Z"
-      }
+      },
+      "targetId": "demo-target-demo-youssef-0"
+    },
+    {
+      "id": "demo-youssef-survey-1",
+      "schoolId": "demo-school",
+      "campaignId": "demo-youssef-survey",
+      "studentId": "demo-youssef",
+      "slotId": "demo-youssef-slot-1",
+      "slotState": "completed",
+      "context": {
+        "studentName": "Youssef Koné",
+        "teacherName": "Aminata Traoré",
+        "subjectName": "Sciences",
+        "className": "6e B",
+        "periodName": "Trimestre 1"
+      },
+      "receipt": {
+        "completedAt": "2026-11-08T14:30:00Z"
+      },
+      "targetId": "demo-target-demo-youssef-1"
     }
   ],
   "conversations": [

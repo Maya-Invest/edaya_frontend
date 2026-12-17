@@ -126,11 +126,7 @@ extension DemoFamily on DemoSchool {
       'academicYearId': input['academicYearId'],
     };
     final id = input['occurrenceId'];
-    const tables = {
-      'lesson': 'lesson-sessions',
-      'assessment': 'assessments',
-      'activity': 'activity-sessions',
-    };
+    const tables = {'lesson': 'lesson-sessions', 'assessment': 'assessments'};
     for (final kind in {
       if (tables.containsKey(input['kind'])) input['kind'] as String,
       ...tables.keys,
@@ -157,7 +153,7 @@ extension DemoFamily on DemoSchool {
       final start = DateTime.parse(times['startsAt'] as String);
       final past = !DateTime.parse(
         times['endsAt'] as String,
-      ).isAfter(SchoolClock.now());
+      ).isAfter(SchoolClock.demoDate);
       if (past && row['status'] == 'cancelled') return missing;
       final placements = matching('enrollments', {
         ...pupil,
@@ -173,7 +169,6 @@ extension DemoFamily on DemoSchool {
       final subject = row['classSubjectId'] as String?;
       final anchorField = {
         'lesson': 'lessonSessionId',
-        'activity': 'activitySessionId',
         'assessment': 'assessmentId',
       }[kind]!;
       final attendance = matching('attendance', {
@@ -251,7 +246,6 @@ extension DemoFamily on DemoSchool {
                   (content.isNotEmpty || chapters.isNotEmpty)
               ? {'content': content, 'chapters': chapters}
               : null,
-          'activityNotes': kind == 'activity' ? row['notes'] : null,
           'assessment': kind == 'assessment'
               ? {
                   'description': row['description'],
@@ -591,7 +585,7 @@ extension DemoFamily on DemoSchool {
     List<Row> studentRows(String table) => matching(table, {
       'studentId': student,
     }).where((r) => visible(table, r)).toList();
-    final clock = SchoolClock.now();
+    final clock = SchoolClock.demoDate;
     final records = studentRows('attendance');
     final dayIds =
         (query('get-student-timetable', {
@@ -604,10 +598,7 @@ extension DemoFamily on DemoSchool {
     final ids = dayIds.map((e) => e['id']).toSet();
     final statuses = <String, String>{};
     for (final row in records) {
-      final id =
-          row['lessonSessionId'] ??
-          row['activitySessionId'] ??
-          row['assessmentId'];
+      final id = row['lessonSessionId'] ?? row['assessmentId'];
       if (id is String && ids.contains(id)) {
         statuses[id] = row['status'] as String;
       }
@@ -670,10 +661,11 @@ extension DemoFamily on DemoSchool {
             )
             .length,
         'surveys':
-            (familyQuery('list-guardian-family-feedback-campaigns', {}) as List)
-                .where(
-                  (r) => r['studentId'] == student && r['slotState'] == 'open',
-                )
+            (familyQuery('list-guardian-family-feedback-campaigns', {
+                      'studentId': student,
+                    })
+                    as List)
+                .where((r) => r['pendingTargets'] > 0)
                 .length,
         'unread': rows('message-deliveries')
             .where(
@@ -823,20 +815,64 @@ extension DemoFamily on DemoSchool {
           if (published) 'teacherComment': report['teacherComment'],
         };
       case 'list-guardian-family-feedback-campaigns':
-        return rows(
-          'surveys',
-        ).where((s) => linked(s['studentId']) && year == 'demo-2026').toList();
+        final eligible = rows('surveys').where(
+          (s) =>
+              linked(s['studentId']) &&
+              (student == null || student == s['studentId']) &&
+              year == 'demo-2026',
+        );
+        return [
+          for (final id in eligible.map((s) => s['campaignId']).toSet())
+            (() {
+              final slots = eligible
+                  .where((s) => s['campaignId'] == id)
+                  .toList();
+              final completed = slots
+                  .where((s) => s['slotState'] != 'open')
+                  .length;
+              return {
+                'campaignId': id,
+                'title': 'Avis des familles',
+                'completedTargets': completed,
+                'totalTargets': slots.length,
+                'pendingTargets': slots.length - completed,
+                'allowComment': false,
+                'status': 'open',
+                'targets': [
+                  for (final slot in slots)
+                    <String, dynamic>{
+                      ...slot,
+                      ...Map<String, dynamic>.from(slot['context'] as Map),
+                    },
+                ],
+              };
+            })(),
+        ];
       case 'get-guardian-family-feedback-questionnaire':
-        final survey = one('surveys', b['campaignId']);
-        if (survey['studentId'] != student) throw ApiError(404, name);
+        final survey = rows('surveys')
+            .where(
+              (s) =>
+                  s['campaignId'] == b['campaignId'] &&
+                  s['targetId'] == b['targetId'] &&
+                  s['studentId'] == student &&
+                  linked(student),
+            )
+            .firstOrNull;
+        if (survey == null) throw ApiError(404, name);
         final en = b['locale'] == 'en';
         return {
           ...survey,
-          'instrument': {
-            'version': '1',
-            'intro': en
-                ? 'Tell us about mathematics lessons.'
-                : 'Votre avis sur les cours de mathématiques.',
+          'allowComment': false,
+          'templateTitle': en
+              ? 'Tell us about mathematics lessons.'
+              : 'Votre avis sur les cours de mathématiques.',
+          'copy': {
+            'confidentialityNotice': en
+                ? 'Individual answers remain confidential.'
+                : 'Les réponses individuelles restent confidentielles.',
+            'scaleHelper': en
+                ? 'Choose a score from 1 to 5, or select Cannot assess.'
+                : 'Choisissez une note de 1 à 5, ou sélectionnez Je ne peux pas évaluer.',
             'scaleLabels': {
               for (var i = 1; i <= 5; i++) '$i': '$i',
               'cannot_assess': en ? 'Cannot assess' : 'Je ne peux pas évaluer',
@@ -844,15 +880,15 @@ extension DemoFamily on DemoSchool {
             'commentPrompt': en
                 ? 'Please avoid naming other students.'
                 : 'Évitez de nommer d’autres élèves.',
-            'items': [
-              {
-                'id': 'clarity',
-                'stem': en
-                    ? 'The homework instructions are clear.'
-                    : 'Les consignes des devoirs sont claires.',
-              },
-            ],
           },
+          'questions': [
+            {
+              'id': 'clarity',
+              'label': en
+                  ? 'The homework instructions are clear.'
+                  : 'Les consignes des devoirs sont claires.',
+            },
+          ],
         };
       default:
         throw ApiError(404, name);
@@ -862,18 +898,41 @@ extension DemoFamily on DemoSchool {
   Object? familyCommand(String name, Row b) {
     switch (name) {
       case 'submit-family-feedback-response':
-        final survey = one('surveys', b['campaignId']);
-        if (survey['studentId'] != b['studentId'] ||
-            survey['slotState'] != 'open') {
-          throw ApiError(409, 'Survey already completed');
+        final survey = rows('surveys').firstWhere(
+          (s) =>
+              s['campaignId'] == b['campaignId'] &&
+              s['targetId'] == b['targetId'] &&
+              s['studentId'] == b['studentId'] &&
+              linked(b['studentId']),
+          orElse: () => throw ApiError(404, name),
+        );
+        final sameRequest =
+            survey['requestId'] == b['requestId'] && b['requestId'] != null;
+        final completed = [
+          'completed',
+          'already_completed',
+        ].contains(survey['slotState']);
+        if (!completed) {
+          if (survey['slotState'] != 'open')
+            throw ApiError(409, 'Survey closed');
+          if (b['comment'] != null) throw ApiError(422, 'Comments disabled');
+          put('surveys', {
+            'id': survey['id'],
+            'slotState': 'completed',
+            'receipt': {'completedAt': DemoSchool.time},
+            'requestId': b['requestId'],
+            'answers': b['answers'],
+            'comment': b['comment'],
+          });
         }
-        return put('surveys', {
-          'id': survey['id'],
-          'slotState': 'completed',
-          'receipt': {'completedAt': DemoSchool.time},
-          'answers': b['answers'],
-          'comment': b['comment'],
-        });
+        return {
+          'campaignId': survey['campaignId'],
+          'targetId': survey['targetId'],
+          'slotId': survey['slotId'],
+          'studentId': survey['studentId'],
+          'status': 'completed',
+          'alreadyCompleted': completed && !sameRequest,
+        };
       case 'submit-student-photo':
         if (matching('student-photo-submissions', {
           'studentId': b['studentId'],

@@ -3,12 +3,8 @@ const profilePhotoExportSize = 640;
 const profilePhotoJpegMime = 'image/jpeg';
 const profilePhotoFileName = 'profile.jpg';
 
-int profilePhotoMaxBytes() {
-  return const int.fromEnvironment(
-    'PROFILE_PHOTO_MAX_BYTES',
-    defaultValue: defaultProfilePhotoMaxBytes,
-  );
-}
+/// Fallback for offline previews and encoder tests. Live uploads fetch school policy.
+int profilePhotoMaxBytes() => defaultProfilePhotoMaxBytes;
 
 class ProfilePhotoTooLargeException implements Exception {
   const ProfilePhotoTooLargeException();

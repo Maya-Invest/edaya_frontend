@@ -1,5 +1,17 @@
 # GitHub supports concurrency.queue. The pinned actionlint 1.7.12 schema predates it.
 paths:
-  '.github/workflows/deploy_*.yml':
+  '.github/workflows/_prepare_rust.yml':
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
+  '.github/workflows/_reserve_store_build.yml':
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
+  '.github/workflows/_deploy_cloudflare.yml':
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
+  '.github/workflows/_publish_play.yml':
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
+  '.github/workflows/_upload_testflight.yml':
     ignore:
       - '^unexpected key "queue" for "concurrency" section'

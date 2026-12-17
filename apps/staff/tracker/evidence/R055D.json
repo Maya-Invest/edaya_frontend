@@ -1,0 +1,42 @@
+{
+  "id": "R055D",
+  "url": "/configuration/staff/[id]",
+  "contract": "93566fc6577a8369",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Legacy staff ID loader and disposable Chromium capture .ci-evidence/staff/R097/svelte-R055D.png. It opens that staff profile via the canonical bare ID.",
+    "grantsStatesAndActions": "Redirect before rendering. Destination uses STAFF_READ. Preserve the original query.",
+    "repetition": "No intermediate view. Reusing the destination avoids a second heading.",
+    "inputsAsLabels": "No controls in the redirect.",
+    "fullScreenPopups": "No overlay in the loader.",
+    "otherFindings": "The retired role matrix must remain unavailable. Treat IDs as single encoded path segments."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Open that staff profile via the canonical bare ID with no transient page, no redirect loop and the original query."
+  },
+  "placement": {
+    "featureAndFiles": "features/staff/staff_routes.dart with router integration and dedicated staff_routes_test.dart.",
+    "controllerAndScopes": "Pure URI mapping in StaffRouter. The destination owns the only directory or record scope.",
+    "rustOperationsAndGrants": "No requests in the redirect. STAFF_READ remains enforced on the destination."
+  },
+  "build": {
+    "implementation": "staffRedirect in features/staff/staff_routes.dart normalizes the local URI within StaffRouter after the Staff grant check.",
+    "testResults": "Four staff_routes_test.dart tests passed, including the encoded ID and no-loop checks. The legacy member link kept the member and q=Aka in the canonical profile. Chromium reached the expected URL and destination with isolated Rust."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R097/svelte-R055D.png and flutter-R055D.png with the route loaders. The legacy member link kept the member and q=Aka in the canonical profile.",
+    "visualImprovement": "The redirect renders no intermediate page. The destination uses the same single identity summary from R101.",
+    "impeccable": "Inspected the final destination for repeated titles, nested overlays and boxed facts. It reuses the verified responsive Staff surface.",
+    "emil": "A single router redirect avoids a second transition. Browser checks under reduced motion reached the requested destination without a loop.",
+    "behaviorAndAccessParity": "The legacy member link kept the member and q=Aka in the canonical profile. The Staff read grant controls admission.",
+    "otherSourceActions": "The legacy loader performs no mutations. The destination handles the original supported actions."
+  },
+  "scenarios": {
+    "web.scenario.0299": "The legacy member link kept the member and q=Aka in the canonical profile. Verified in the disposable Chromium run."
+  },
+  "modalActions": {
+    "account-profile": "The mapping retains the incoming query for the shared account surface."
+  },
+  "seededChecks": ["audit-r055d"]
+}

@@ -1,3 +1,4 @@
+import 'package:edaya_shared/src/ui/scoped_editor.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -53,7 +54,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
   final bool guardian;
   final String? studentId, studentName;
   @override
-  ConversationController onConfigScope(LevitScope scope) => scope.put(
+  void onConfigureScope(LevitScope scope) => scope.put<ConversationController>(
     () => ConversationController(
       session: scope.find<AppSessionController>(),
       client: scope.find<SchoolClientFactory>(),
@@ -251,7 +252,10 @@ class ConversationPage extends LScopedView<ConversationController> {
   const ConversationPage({super.key, required this.conversationId});
   final String conversationId;
   @override
-  ConversationController onConfigScope(LevitScope scope) => scope.put(
+  List<Object?> get args => [conversationId];
+
+  @override
+  void onConfigureScope(LevitScope scope) => scope.put<ConversationController>(
     () => ConversationController(
       session: scope.find<AppSessionController>(),
       client: scope.find<SchoolClientFactory>(),
@@ -261,6 +265,10 @@ class ConversationPage extends LScopedView<ConversationController> {
   );
   @override
   Widget buildView(BuildContext context, ConversationController controller) {
+    final identity = controller.identity.value;
+    final viewer = controller.session.grants.value;
+    final error = controller.error.value;
+    final busy = controller.busy.value;
     final data = controller.detail.value;
     final row = data?['conversation'] as Map?;
     final messages = data?['messages'] as List? ?? const [];
@@ -284,7 +292,7 @@ class ConversationPage extends LScopedView<ConversationController> {
           builder: (context, bounds) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (controller.busy.value) const LinearProgressIndicator(),
+              if (busy) const LinearProgressIndicator(),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: controller.refresh,
@@ -312,14 +320,15 @@ class ConversationPage extends LScopedView<ConversationController> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
-                      if (controller.error.value.isNotEmpty)
+                      if (error.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Text(
-                            controller.error.value == 'CONVERSATION_CHANGED'
-                                ? context.tr.messagingChanged
-                                : context.tr.messagingFailed,
-                          ),
+                          child: Text(switch (error) {
+                            'CONVERSATION_CHANGED' =>
+                              context.tr.messagingChanged,
+                            'SEND_FAILED' => context.tr.messagingFailed,
+                            _ => context.tr.messagingUnavailable,
+                          }),
                         ),
                       if (data?['hasMore'] == true)
                         TextButton(
@@ -332,8 +341,8 @@ class ConversationPage extends LScopedView<ConversationController> {
                           outgoing: isOutgoingConversationMessage(
                             authorKind: message['authorKind'] as String,
                             authorId: message['authorId'] as String? ?? '',
-                            viewerKind: controller.session.grants.value?.kind,
-                            viewerId: controller.session.grants.value?.actorId,
+                            viewerKind: viewer?.kind,
+                            viewerId: viewer?.actorId,
                           ),
                           author:
                               '${message['authorKind'] == 'staff' ? '${context.tr.messagingSchoolAuthor} · ' : ''}${message['authorName']}',
@@ -351,9 +360,7 @@ class ConversationPage extends LScopedView<ConversationController> {
                   constraints: BoxConstraints(maxHeight: bounds.maxHeight * .8),
                   child: SingleChildScrollView(
                     child: _ReplyComposer(
-                      key: ValueKey(
-                        '${controller.identity.value}|$conversationId',
-                      ),
+                      key: ValueKey((identity, conversationId)),
                       controller: controller,
                       version: (row['version'] as num).toInt(),
                     ),
@@ -394,53 +401,55 @@ class _ReplyComposerState extends State<_ReplyComposer> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        spacing: 12,
-        children: [
-          TextField(
-            controller: text,
-            onChanged: (value) {
-              if (draftVersion == null && value.trim().isNotEmpty) {
-                draftVersion = widget.version;
-              }
-            },
-            enabled: !widget.controller.sending.value,
-            minLines: 2,
-            maxLines: 5,
-            maxLength: 10000,
-            decoration: InputDecoration(labelText: context.tr.messagingReply),
-          ),
-          FilledButton(
-            onPressed: widget.controller.sending.value
-                ? null
-                : () async {
-                    if (text.text.trim().isEmpty) return;
-                    final id = await widget.controller.send({
-                      'conversationId': widget.controller.conversationId,
-                      'expectedVersion': draftVersion ?? widget.version,
-                      'body': text.text.trim(),
-                    });
-                    if (id != null && mounted) {
-                      text.clear();
-                      draftVersion = null;
-                    } else if (mounted &&
-                        widget.controller.error.value ==
-                            'CONVERSATION_CHANGED') {
-                      draftVersion =
-                          ((widget.controller.detail.value?['conversation']
-                                      as Map?)?['version']
-                                  as num?)
-                              ?.toInt() ??
-                          widget.version;
-                    }
-                  },
-            child: Text(context.tr.messagingSend),
-          ),
-        ],
+  Widget build(BuildContext context) => LWatch(
+    () => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          spacing: 12,
+          children: [
+            TextField(
+              controller: text,
+              onChanged: (value) {
+                if (draftVersion == null && value.trim().isNotEmpty) {
+                  draftVersion = widget.version;
+                }
+              },
+              enabled: !widget.controller.sending.value,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: 10000,
+              decoration: InputDecoration(labelText: context.tr.messagingReply),
+            ),
+            FilledButton(
+              onPressed: widget.controller.sending.value
+                  ? null
+                  : () async {
+                      if (text.text.trim().isEmpty) return;
+                      final id = await widget.controller.send({
+                        'conversationId': widget.controller.conversationId,
+                        'expectedVersion': draftVersion ?? widget.version,
+                        'body': text.text.trim(),
+                      });
+                      if (id != null && mounted) {
+                        text.clear();
+                        draftVersion = null;
+                      } else if (mounted &&
+                          widget.controller.error.value ==
+                              'CONVERSATION_CHANGED') {
+                        draftVersion =
+                            ((widget.controller.detail.value?['conversation']
+                                        as Map?)?['version']
+                                    as num?)
+                                ?.toInt() ??
+                            widget.version;
+                      }
+                    },
+              child: Text(context.tr.messagingSend),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -459,28 +468,39 @@ class _ComposeMessage extends StatefulWidget {
   State<_ComposeMessage> createState() => _ComposeMessageState();
 }
 
-class _ComposeMessageState extends State<_ComposeMessage> {
-  final subject = TextEditingController(), body = TextEditingController();
+class _ComposeMessageDraft {
   Map<String, dynamic>? recipients;
   String destination = 'school';
-  bool includeChild = false, busy = false;
+  bool includeChild = false;
+  bool busy = false;
   String? warning;
   late final String identity;
+}
+
+class _ComposeMessageState
+    extends ScopedEditorState<_ComposeMessage, _ComposeMessageDraft> {
+  @override
+  _ComposeMessageDraft createDraft() => _ComposeMessageDraft();
+
+  final subject = TextEditingController(), body = TextEditingController();
+
   @override
   void initState() {
     super.initState();
-    identity = widget.controller.sessionKey;
+    draft.identity = widget.controller.sessionKey;
     unawaited(load());
   }
 
   Future<void> load() async {
     try {
       final value = await widget.controller.recipients(widget.studentId);
-      if (mounted && identity == widget.controller.sessionKey) {
-        setState(() => recipients = value);
+      if ((mounted && editor.isCurrent) &&
+          draft.identity == widget.controller.sessionKey) {
+        editor.edit((draft) => draft.recipients = value);
       }
     } catch (_) {
-      if (mounted) setState(() => warning = 'unavailable');
+      if (mounted && editor.isCurrent)
+        editor.edit((draft) => draft.warning = 'unavailable');
     }
   }
 
@@ -492,13 +512,13 @@ class _ComposeMessageState extends State<_ComposeMessage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (identity != widget.controller.sessionKey) {
+  Widget buildEditor(BuildContext context) {
+    if (draft.identity != widget.controller.sessionKey) {
       return const SizedBox.shrink();
     }
-    final teachers = recipients?['teachers'] as List? ?? const [];
-    final available = destination == 'school'
-        ? (recipients?['schoolAvailable'] == true)
+    final teachers = draft.recipients?['teachers'] as List? ?? const [];
+    final available = draft.destination == 'school'
+        ? (draft.recipients?['schoolAvailable'] == true)
         : true;
     return SafeArea(
       child: SingleChildScrollView(
@@ -517,17 +537,17 @@ class _ComposeMessageState extends State<_ComposeMessage> {
               context.tr.messagingNew,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            if (recipients == null && warning == null)
+            if (draft.recipients == null && draft.warning == null)
               const LinearProgressIndicator(),
-            if (recipients != null)
+            if (draft.recipients != null)
               DropdownButtonFormField<String>(
-                initialValue: destination,
+                initialValue: draft.destination,
                 isExpanded: true,
                 items: [
                   DropdownMenuItem(
                     value: 'school',
                     child: Text(
-                      '${context.tr.messagingSchool} · ${recipients!['schoolName']}',
+                      '${context.tr.messagingSchool} · ${draft.recipients!['schoolName']}',
                     ),
                   ),
                   for (final teacher in teachers)
@@ -539,38 +559,39 @@ class _ComposeMessageState extends State<_ComposeMessage> {
                       ),
                     ),
                 ],
-                onChanged: busy
+                onChanged: draft.busy
                     ? null
                     : (value) {
                         if (value != null) {
-                          setState(() {
-                            destination = value;
+                          editor.edit((draft) {
+                            draft.destination = value;
                             subject.clear();
                             body.clear();
                           });
                         }
                       },
               ),
-            if (destination != 'school')
+            if (draft.destination != 'school')
               Text(
                 '${widget.studentName ?? ''}\n${context.tr.messagingOversight}',
               ),
-            if (destination == 'school' && widget.studentId != null)
+            if (draft.destination == 'school' && widget.studentId != null)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   '${context.tr.messagingIncludeChild} · ${widget.studentName ?? ''}',
                 ),
-                value: includeChild,
-                onChanged: busy
+                value: draft.includeChild,
+                onChanged: draft.busy
                     ? null
-                    : (value) => setState(() => includeChild = value),
+                    : (value) =>
+                          editor.edit((draft) => draft.includeChild = value),
               ),
-            if (!available || warning == 'unavailable')
+            if (!available || draft.warning == 'unavailable')
               Text(context.tr.messagingUnavailable),
             TextField(
               controller: subject,
-              enabled: !busy,
+              enabled: !draft.busy,
               maxLength: 200,
               decoration: InputDecoration(
                 labelText: context.tr.messagingSubject,
@@ -578,23 +599,23 @@ class _ComposeMessageState extends State<_ComposeMessage> {
             ),
             TextField(
               controller: body,
-              enabled: !busy,
+              enabled: !draft.busy,
               minLines: 4,
               maxLines: 8,
               maxLength: 10000,
               decoration: InputDecoration(labelText: context.tr.messagingBody),
             ),
-            if (warning != null && warning != 'unavailable')
+            if (draft.warning != null && draft.warning != 'unavailable')
               Text(
-                warning == 'required'
+                draft.warning == 'required'
                     ? context.tr.messagingRequired
                     : context.tr.messagingFailed,
               ),
             FilledButton(
-              onPressed: busy || !available
+              onPressed: draft.busy || !available
                   ? null
                   : () async {
-                      if (identity != widget.controller.sessionKey) {
+                      if (draft.identity != widget.controller.sessionKey) {
                         subject.clear();
                         body.clear();
                         Navigator.of(context).pop();
@@ -602,34 +623,35 @@ class _ComposeMessageState extends State<_ComposeMessage> {
                       }
                       if (subject.text.trim().isEmpty ||
                           body.text.trim().isEmpty) {
-                        setState(() => warning = 'required');
+                        editor.edit((draft) => draft.warning = 'required');
                         return;
                       }
-                      setState(() {
-                        busy = true;
-                        warning = null;
+                      editor.edit((draft) {
+                        draft.busy = true;
+                        draft.warning = null;
                       });
                       final id = await widget.controller.send({
-                        'destination': destination == 'school'
+                        'destination': draft.destination == 'school'
                             ? 'school'
                             : 'teacher',
-                        if (destination != 'school') 'teacherId': destination,
-                        if (destination != 'school' || includeChild)
+                        if (draft.destination != 'school')
+                          'teacherId': draft.destination,
+                        if (draft.destination != 'school' || draft.includeChild)
                           'studentId': widget.studentId,
                         'subject': subject.text.trim(),
                         'body': body.text.trim(),
                       }, start: true);
                       if (!context.mounted) return;
-                      if (identity != widget.controller.sessionKey) {
+                      if (draft.identity != widget.controller.sessionKey) {
                         Navigator.of(context).pop();
                         return;
                       }
                       if (id != null) {
                         Navigator.of(context).pop(id);
                       } else {
-                        setState(() {
-                          busy = false;
-                          warning = 'failed';
+                        editor.edit((draft) {
+                          draft.busy = false;
+                          draft.warning = 'failed';
                         });
                       }
                     },

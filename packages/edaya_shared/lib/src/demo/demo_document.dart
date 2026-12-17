@@ -2,12 +2,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../app/edaya_root_scope.dart';
 import '../l10n/l10n_extension.dart';
 
-Future<void> showDemoDocument(String asset, String title) async {
-  final navigator =
-      EdayaRootScope.find<GoRouter>().routerDelegate.navigatorKey.currentState!;
+Future<void> showDemoDocument(
+  GoRouter router,
+  String asset,
+  String title,
+) async {
+  final navigator = router.routerDelegate.navigatorKey.currentState!;
   final path = 'packages/edaya_shared/assets/demo/$asset';
   await navigator.push<void>(
     MaterialPageRoute(

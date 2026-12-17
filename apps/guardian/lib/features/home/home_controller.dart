@@ -49,7 +49,6 @@ class HomeDayPlan {
       noSchoolDay != null || events.isNotEmpty || sessions.isNotEmpty;
 
   int get lessonCount => sessions.where((s) => s.kind == 'lesson').length;
-  int get activityCount => sessions.where((s) => s.kind == 'activity').length;
   int get assessmentCount =>
       sessions.where((s) => s.kind == 'assessment').length;
 }
@@ -73,45 +72,45 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
   int _dayPlanGeneration = 0;
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _dayPlanGeneration++;
-    super.onClose();
+    await super.onClose();
   }
 
-  final overdueFeeCount = LxVar(0);
-  final loadWarnings = LxVar<Set<String>>(const {});
-  final feeBalance = LxVar(0);
-  final feeCurrency = LxVar('XOF');
-  final unreadCount = LxVar(0);
-  final openCampaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
-  final photoNeedsAttention = LxVar(false);
-  final leftoverPapers = LxVar<List<DocumentIssuanceRecord>>(const []);
-  final financeAlerts = LxVar<List<HomeFinanceAlert>>(const []);
-  final latestBulletin = LxVar<ReportCardSummary?>(null);
-  final latestGrades = LxVar<List<GradeEntry>>(const []);
-  final todayPlan = LxVar<HomeDayPlan?>(null);
-  final tomorrowPlan = LxVar<HomeDayPlan?>(null);
-  final errorMessage = LxVar('');
-  final selectedDayOffset = LxVar(0);
+  final _overdueFeeCount = LxVar(0);
+  late final overdueFeeCount = _overdueFeeCount.asReadable;
+  final _loadWarnings = LxVar<Set<String>>(const {});
+  late final loadWarnings = _loadWarnings.asReadable;
+  final _feeBalance = LxVar(0);
+  late final feeBalance = _feeBalance.asReadable;
+  final _feeCurrency = LxVar('XOF');
+  late final feeCurrency = _feeCurrency.asReadable;
+  final _unreadCount = LxVar(0);
+  late final unreadCount = _unreadCount.asReadable;
+  final _openCampaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
+  late final openCampaigns = _openCampaigns.asReadable;
+  final _photoNeedsAttention = LxVar(false);
+  late final photoNeedsAttention = _photoNeedsAttention.asReadable;
+  final _leftoverPapers = LxVar<List<DocumentIssuanceRecord>>(const []);
+  late final leftoverPapers = _leftoverPapers.asReadable;
+  final _financeAlerts = LxVar<List<HomeFinanceAlert>>(const []);
+  late final financeAlerts = _financeAlerts.asReadable;
+  final _latestBulletin = LxVar<ReportCardSummary?>(null);
+  late final latestBulletin = _latestBulletin.asReadable;
+  final _latestGrades = LxVar<List<GradeEntry>>(const []);
+  late final latestGrades = _latestGrades.asReadable;
+  final _todayPlan = LxVar<HomeDayPlan?>(null);
+  late final todayPlan = _todayPlan.asReadable;
+  final _tomorrowPlan = LxVar<HomeDayPlan?>(null);
+  late final tomorrowPlan = _tomorrowPlan.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
+  final _selectedDayOffset = LxVar(0);
+  late final selectedDayOffset = _selectedDayOffset.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(overdueFeeCount);
-    autoDispose(loadWarnings);
-    autoDispose(feeBalance);
-    autoDispose(feeCurrency);
-    autoDispose(unreadCount);
-    autoDispose(openCampaigns);
-    autoDispose(photoNeedsAttention);
-    autoDispose(leftoverPapers);
-    autoDispose(financeAlerts);
-    autoDispose(latestBulletin);
-    autoDispose(latestGrades);
-    autoDispose(todayPlan);
-    autoDispose(tomorrowPlan);
-    autoDispose(errorMessage);
-    autoDispose(selectedDayOffset);
 
     for (final subscription in [
       _studentContext.classGroupId.stream,
@@ -119,10 +118,10 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
       _academicYear.selectedYearId.stream,
       _session.user.stream,
     ]) {
-      autoDispose(subscription.listen((_) => unawaited(load())));
+      own(subscription.listen((_) => unawaited(load())));
     }
 
-    autoDispose(
+    own(
       _studentContext.isLoading.stream.listen((loading) {
         if (!loading) unawaited(_loadCampaigns());
       }),
@@ -131,11 +130,11 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
   }
 
   void openCalendarDay(int dayOffset) {
-    selectedDayOffset(dayOffset);
+    _selectedDayOffset.value = dayOffset;
   }
 
   Future<void> load() async {
-    await runTask(() async {
+    await runLatestOrNull('load', (task) async {
       await Future.wait([
         _loadFees(),
         _loadInbox(),
@@ -144,6 +143,7 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
         _loadAcademicHighlights(),
         _loadDayPlans(),
       ]);
+      task.throwIfCancelled();
     });
   }
 
@@ -151,8 +151,8 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
     final studentId = _studentContext.activeStudentId;
     final yearId = _academicYear.selectedYearId.value;
     if (studentId == null || yearId == null) {
-      overdueFeeCount(0);
-      feeBalance(0);
+      _overdueFeeCount.value = 0;
+      _feeBalance.value = 0;
       return;
     }
 
@@ -164,66 +164,66 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
           .where((row) => row['status'] != 'cancelled')
           .map(StudentChargeLine.fromJson)
           .toList();
-      overdueFeeCount(
-        lines.where((line) => line.status == ChargeStatus.overdue).length,
-      );
-      feeBalance(
-        lines.fold<int>(0, (sum, line) => sum + line.remainingObligation),
+      _overdueFeeCount.value = lines
+          .where((line) => line.status == ChargeStatus.overdue)
+          .length;
+      _feeBalance.value = lines.fold<int>(
+        0,
+        (sum, line) => sum + line.remainingObligation,
       );
       _clearWarn('fees');
       if (lines.isNotEmpty) {
-        feeCurrency(lines.first.currency);
+        _feeCurrency.value = lines.first.currency;
       }
-      financeAlerts(
-        lines
-            .where(
-              (line) =>
-                  line.dueDate != null &&
-                  line.remainingObligation > 0 &&
-                  (line.status == ChargeStatus.overdue ||
-                      line.status == ChargeStatus.pending ||
-                      line.status == ChargeStatus.partial),
-            )
-            .map(
-              (line) => HomeFinanceAlert(
-                id: line.id,
-                label: line.label,
-                amount: line.remainingObligation,
-                currency: line.currency,
-                dueDate: line.dueDate!,
-                isOverdue: line.status == ChargeStatus.overdue,
-              ),
-            )
-            .toList()
-          ..sort((a, b) => a.dueDate.compareTo(b.dueDate)),
-      );
+      _financeAlerts.value =
+          lines
+              .where(
+                (line) =>
+                    line.dueDate != null &&
+                    line.remainingObligation > 0 &&
+                    (line.status == ChargeStatus.overdue ||
+                        line.status == ChargeStatus.pending ||
+                        line.status == ChargeStatus.partial),
+              )
+              .map(
+                (line) => HomeFinanceAlert(
+                  id: line.id,
+                  label: line.label,
+                  amount: line.remainingObligation,
+                  currency: line.currency,
+                  dueDate: line.dueDate!,
+                  isOverdue: line.status == ChargeStatus.overdue,
+                ),
+              )
+              .toList()
+            ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
     } on Object {
       _warn('fees');
     }
   }
 
   void _warn(String key) {
-    loadWarnings({...loadWarnings.value, key});
+    _loadWarnings.value = {...loadWarnings.value, key};
   }
 
   void _clearWarn(String key) {
     if (!loadWarnings.value.contains(key)) {
       return;
     }
-    loadWarnings({...loadWarnings.value}..remove(key));
+    _loadWarnings.value = {...loadWarnings.value}..remove(key);
   }
 
   Future<void> _loadInbox() async {
     final subjectId = _session.user.value?.id;
     if (subjectId == null) {
-      unreadCount(0);
+      _unreadCount.value = 0;
       return;
     }
     try {
       final rows = await _schoolClient().messageDeliveries.list(
         deliveriesForSubject(subjectId),
       );
-      unreadCount(rows.where((row) => row['status'] != 'read').length);
+      _unreadCount.value = rows.where((row) => row['status'] != 'read').length;
       _clearWarn('inbox');
     } on Object {
       _warn('inbox');
@@ -231,12 +231,15 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
   }
 
   int _campaignGeneration = 0;
+  GuardianPupilSelection? _campaignSelection;
 
   Future<void> _loadCampaigns() async {
     final generation = ++_campaignGeneration;
     final selection = _studentContext.verifiedSelection;
+    if (_campaignSelection != selection) _openCampaigns.value = const [];
+    _campaignSelection = selection;
     if (selection == null) {
-      openCampaigns(const []);
+      _openCampaigns.value = const [];
       return;
     }
     bool current() =>
@@ -249,9 +252,11 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
         studentId: selection.studentId,
       );
       if (current())
-        openCampaigns(items.where((item) => item.slotState == 'open').toList());
+        _openCampaigns.value = items
+            .where((item) => item.hasOpenTargets)
+            .toList();
     } on Object {
-      if (current()) openCampaigns(const []);
+      if (current()) _openCampaigns.value = const [];
     }
   }
 
@@ -259,8 +264,8 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
     final studentId = _studentContext.activeStudentId;
     final yearId = _academicYear.selectedYearId.value;
     if (studentId == null) {
-      photoNeedsAttention(false);
-      leftoverPapers(const []);
+      _photoNeedsAttention.value = false;
+      _leftoverPapers.value = const [];
       return;
     }
 
@@ -271,17 +276,15 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
           r'$limit': 20,
         }),
       );
-      photoNeedsAttention(
-        rows.any(
-          (row) => row['status'] == 'pending' || row['status'] == 'rejected',
-        ),
+      _photoNeedsAttention.value = rows.any(
+        (row) => row['status'] == 'pending' || row['status'] == 'rejected',
       );
     } on Object {
-      photoNeedsAttention(false);
+      _photoNeedsAttention.value = false;
     }
 
     if (yearId == null) {
-      leftoverPapers(const []);
+      _leftoverPapers.value = const [];
       return;
     }
 
@@ -291,22 +294,20 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
         studentId: studentId,
         academicYearId: yearId,
       );
-      leftoverPapers(
-        items
-            .where((item) => isLeftoverFamilyPaper(item.templateKey))
-            .where((item) => item.isDownloadable || item.isPending)
-            .toList(),
-      );
+      _leftoverPapers.value = items
+          .where((item) => isLeftoverFamilyPaper(item.templateKey))
+          .where((item) => item.isDownloadable || item.isPending)
+          .toList();
     } on Object {
-      leftoverPapers(const []);
+      _leftoverPapers.value = const [];
     }
   }
 
   Future<void> _loadAcademicHighlights() async {
     final studentId = _studentContext.activeStudentId;
     if (studentId == null) {
-      latestBulletin(null);
-      latestGrades(const []);
+      _latestBulletin.value = null;
+      _latestGrades.value = const [];
       return;
     }
 
@@ -316,7 +317,7 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
         publishedReportCardsForStudent(studentId),
       );
       if (reportRows.isEmpty) {
-        latestBulletin(null);
+        _latestBulletin.value = null;
       } else {
         final cards =
             reportRows
@@ -336,15 +337,15 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
                     b.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
                 return bDate.compareTo(aDate);
               });
-        latestBulletin(cards.first);
+        _latestBulletin.value = cards.first;
       }
     } on Object {
-      latestBulletin(null);
+      _latestBulletin.value = null;
     }
 
     final classGroupId = _studentContext.classGroupId.value;
     if (classGroupId == null) {
-      latestGrades(const []);
+      _latestGrades.value = const [];
       return;
     }
 
@@ -380,9 +381,12 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
         final bDate = b.date ?? DateTime.fromMillisecondsSinceEpoch(0);
         return bDate.compareTo(aDate);
       });
-      latestGrades(entries.where((entry) => entry.hasScore).take(3).toList());
+      _latestGrades.value = entries
+          .where((entry) => entry.hasScore)
+          .take(3)
+          .toList();
     } on Object {
-      latestGrades(const []);
+      _latestGrades.value = const [];
     }
   }
 
@@ -394,17 +398,17 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
         generation == _dayPlanGeneration &&
         studentId == _studentContext.activeStudentId &&
         yearId == _academicYear.selectedYearId.value;
-    todayPlan(null);
-    tomorrowPlan(null);
+    _todayPlan.value = null;
+    _tomorrowPlan.value = null;
     if (studentId == null || yearId == null) {
-      todayPlan(null);
-      tomorrowPlan(null);
+      _todayPlan.value = null;
+      _tomorrowPlan.value = null;
       return;
     }
 
     try {
       final client = _schoolClient();
-      final today = defaultCalendarDay();
+      final today = defaultCalendarDay(SchoolClock.of(this.scope).read());
       final weekStart = startOfWeek(today);
       final range = planningDateRangeForWeek(weekStart);
       final occurrences = await fetchStudentTimetableOccurrences(
@@ -428,12 +432,12 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
       }
 
       if (!isCurrent()) return;
-      todayPlan(_planForOffset(0, today, sessions, events));
-      tomorrowPlan(_planForOffset(1, today, sessions, events));
+      _todayPlan.value = _planForOffset(0, today, sessions, events);
+      _tomorrowPlan.value = _planForOffset(1, today, sessions, events);
     } on Object {
       if (!isCurrent()) return;
-      todayPlan(null);
-      tomorrowPlan(null);
+      _todayPlan.value = null;
+      _tomorrowPlan.value = null;
     }
   }
 

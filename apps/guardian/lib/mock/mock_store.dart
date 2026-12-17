@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:edaya_shared/edaya_shared.dart' show RevisionController;
 
 part 'models.dart';
 part 'fixtures.dart';
 
-class MockStore extends ChangeNotifier {
+class MockStore extends RevisionController {
   MockStore() {
     _schools.addAll(_defaultSchools);
     _students.addAll(_defaultStudents);
@@ -18,7 +18,6 @@ class MockStore extends ChangeNotifier {
     _academicPeriods.addAll(_defaultAcademicPeriods);
     _logbook.addAll(_buildDefaultLogbook());
     _assessmentDetails.addAll(_buildDefaultAssessmentDetails());
-    _activityDetails.addAll(_buildDefaultActivityDetails());
     _grades.addAll(_defaultGrades);
     _reportCards.addAll(_defaultReportCards);
     _feeLines.addAll(_defaultFees);
@@ -51,7 +50,6 @@ class MockStore extends ChangeNotifier {
   final List<MockTopic> _topics = [];
   final List<MockLogbookEntry> _logbook = [];
   final List<MockAssessmentDetail> _assessmentDetails = [];
-  final List<MockActivityDetail> _activityDetails = [];
   final List<MockAcademicPeriod> _academicPeriods = [];
   final List<MockGrade> _grades = [];
   final List<MockReportCard> _reportCards = [];
@@ -379,30 +377,22 @@ class MockStore extends ChangeNotifier {
 
   TimetableDaySummary timetableSummaryForDayOffset(int dayOffset) {
     if (noSchoolDayForOffset(dayOffset) != null) {
-      return const TimetableDaySummary(
-        lessonCount: 0,
-        activityCount: 0,
-        assessmentCount: 0,
-      );
+      return const TimetableDaySummary(lessonCount: 0, assessmentCount: 0);
     }
 
     final items = _upcomingAgenda.where((item) => item.dayOffset == dayOffset);
     var lessons = 0;
-    var activities = 0;
     var assessments = 0;
     for (final item in items) {
       switch (item.category) {
         case HomeDayCategory.lesson:
           lessons++;
-        case HomeDayCategory.activity:
-          activities++;
         case HomeDayCategory.assessment:
           assessments++;
       }
     }
     return TimetableDaySummary(
       lessonCount: lessons,
-      activityCount: activities,
       assessmentCount: assessments,
     );
   }
@@ -417,17 +407,17 @@ class MockStore extends ChangeNotifier {
     final normalized = DateTime(date.year, date.month, date.day);
     _calendarWeekStart = mondayOf(normalized);
     selectedDayIndex = normalized.weekday - DateTime.monday;
-    notifyListeners();
+    refresh();
   }
 
   void goToPreviousWeek() {
     _calendarWeekStart = _calendarWeekStart.subtract(const Duration(days: 7));
-    notifyListeners();
+    refresh();
   }
 
   void goToNextWeek() {
     _calendarWeekStart = _calendarWeekStart.add(const Duration(days: 7));
-    notifyListeners();
+    refresh();
   }
 
   void selectCalendarDayOffset(int dayOffset) {
@@ -465,22 +455,22 @@ class MockStore extends ChangeNotifier {
 
   void signIn() {
     isAuthenticated = true;
-    notifyListeners();
+    refresh();
   }
 
   void signOut() {
     isAuthenticated = false;
-    notifyListeners();
+    refresh();
   }
 
   void selectStudent(String id) {
     activeStudentId = id;
-    notifyListeners();
+    refresh();
   }
 
   void selectYearForSchool(String schoolId, String year) {
     _selectedYearBySchool[schoolId] = year;
-    notifyListeners();
+    refresh();
   }
 
   void selectYear(String year) {
@@ -489,17 +479,17 @@ class MockStore extends ChangeNotifier {
 
   void setScolariteTab(int index) {
     scolariteTab = index;
-    notifyListeners();
+    refresh();
   }
 
   void selectDay(int index) {
     selectedDayIndex = index;
-    notifyListeners();
+    refresh();
   }
 
   void selectSubject(String subject) {
     selectedSubject = subject;
-    notifyListeners();
+    refresh();
   }
 
   static const _subjectSlugs = <String, String>{
@@ -524,14 +514,14 @@ class MockStore extends ChangeNotifier {
     final period = _academicPeriods.firstWhere((item) => item.id == periodId);
     if (!period.isSelectable) return;
     selectedPeriodId = periodId;
-    notifyListeners();
+    refresh();
   }
 
   void markMessageRead(String id) {
     final msg = _messages.firstWhere((m) => m.id == id);
     if (msg.read) return;
     msg.read = true;
-    notifyListeners();
+    refresh();
   }
 
   MockSession? sessionById(String id) {
@@ -564,24 +554,9 @@ class MockStore extends ChangeNotifier {
     return assessmentDetailById(detailId);
   }
 
-  MockActivityDetail? activityForSession(String sessionId) {
-    final session = sessionById(sessionId);
-    final detailId = session?.activityDetailId;
-    if (detailId == null) return null;
-    return activityDetailById(detailId);
-  }
-
   MockAssessmentDetail? assessmentDetailById(String id) {
     try {
       return _assessmentDetails.firstWhere((detail) => detail.id == id);
-    } on Object {
-      return null;
-    }
-  }
-
-  MockActivityDetail? activityDetailById(String id) {
-    try {
-      return _activityDetails.firstWhere((detail) => detail.id == id);
     } on Object {
       return null;
     }

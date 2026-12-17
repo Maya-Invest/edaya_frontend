@@ -52,22 +52,24 @@ class HttpTransport implements Transport {
       headers['Content-Type'] = 'application/json';
     }
 
-    final yearId = getAcademicYearId?.call();
+    // Explicit platform calls must never inherit an active school profile.
+    final platform = headers['X-Actor-Kind'] == 'platform';
+    final yearId = platform ? null : getAcademicYearId?.call();
     if (yearId != null && yearId.isNotEmpty) {
       headers['X-Academic-Year-Id'] = yearId;
     }
 
-    final actorKind = getActorKind?.call();
+    final actorKind = platform ? 'platform' : getActorKind?.call();
     if (actorKind != null && actorKind.isNotEmpty) {
       headers['X-Actor-Kind'] = actorKind;
     }
 
-    final actorId = getActorId?.call();
+    final actorId = platform ? null : getActorId?.call();
     if (actorId != null && actorId.isNotEmpty) {
       headers['X-Actor-Id'] = actorId;
     }
 
-    final schoolId = getSchoolId?.call();
+    final schoolId = platform ? null : getSchoolId?.call();
     if (schoolId != null && schoolId.isNotEmpty) {
       headers['X-School-Id'] = schoolId;
     }

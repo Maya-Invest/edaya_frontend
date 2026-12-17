@@ -4,6 +4,8 @@ Live API tests in `tooling/integration_tests` exercise the same HTTP commands an
 
 ## What these tests cover
 
+Admin runs [live Flutter and API scenarios](../../apps/admin/test/integration/admin_integration_test.dart) in the app package. Run `dart run edaya_repo:repo test rust admin` from the workspace root. The dedicated Admin fixture provides synthetic users, private OTP delivery and the platform directory.
+
 ### Teacher (`teacher_portal_integration_test.dart`)
 
 - Sign-in and portal bootstrap (`effectiveGrants`, assignments, academic years/periods, class groups)
@@ -41,7 +43,7 @@ EDAYA_ACADEMIC_YEAR_ID=2025-ci \
 dart run edaya_repo:repo test integration
 ```
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Teacher_v2 debug builds fill the verification field automatically when the local server advertises test OTP access. Tap Verify to submit. Web and other Flutter clients use explicit Show test code and Copy controls with `PUBLIC_TEST_OTP_ACCESS=true` or `--dart-define=TEST_OTP_ACCESS=true` respectively. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. In both apps, tap Enter test code to fill the field, then tap Verify. Teacher debug builds enable discovery by default and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 ## What these tests do not cover
 

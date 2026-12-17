@@ -30,8 +30,10 @@ class _MockClassesPage extends LScopedView<StoreBoundController> {
   const _MockClassesPage();
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -88,8 +90,10 @@ class _MockClassRosterPage extends LScopedView<StoreBoundController> {
   final String classId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -155,8 +159,10 @@ class _MockStudentProfilePage extends LScopedView<StoreBoundController> {
   final String studentId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -237,41 +243,37 @@ class _LiveClassesPage extends LView<TeacherContextController> {
 
   @override
   Widget buildView(BuildContext context, TeacherContextController controller) {
-    return LWatch(() {
-      controller.assignments.value;
-      controller.activeAssignmentId.value;
-      final selectedClassId = GoRouterState.of(
-        context,
-      ).pathParameters['classId'];
-      final assignments = controller.assignments.value;
-      return AdaptiveContent(
-        child: assignments.isEmpty
-            ? EmptyState(title: context.tr.noAssignedClasses)
-            : ListView.separated(
-                padding: const EdgeInsets.all(PrototypeSpacing.md),
-                itemCount: assignments.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(height: PrototypeSpacing.xs),
-                itemBuilder: (context, i) {
-                  final a = assignments[i];
-                  final selected = selectedClassId == a.classGroupId;
-                  return ListRow(
-                    title: a.classLabel,
-                    subtitle: a.isHomeroom
-                        ? context.tr.homeroomTeacherLabel(a.subjectLabel)
-                        : a.subjectLabel,
-                    selected: selected,
-                    leading: Icon(
-                      a.isHomeroom ? Icons.star_outline : Icons.groups_outlined,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/classes/${a.classGroupId}'),
-                  );
-                },
-              ),
-      );
-    });
+    controller.assignments.value;
+    controller.activeAssignmentId.value;
+    final selectedClassId = GoRouterState.of(context).pathParameters['classId'];
+    final assignments = controller.assignments.value;
+    return AdaptiveContent(
+      child: assignments.isEmpty
+          ? EmptyState(title: context.tr.noAssignedClasses)
+          : ListView.separated(
+              padding: const EdgeInsets.all(PrototypeSpacing.md),
+              itemCount: assignments.length,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(height: PrototypeSpacing.xs),
+              itemBuilder: (context, i) {
+                final a = assignments[i];
+                final selected = selectedClassId == a.classGroupId;
+                return ListRow(
+                  title: a.classLabel,
+                  subtitle: a.isHomeroom
+                      ? context.tr.homeroomTeacherLabel(a.subjectLabel)
+                      : a.subjectLabel,
+                  selected: selected,
+                  leading: Icon(
+                    a.isHomeroom ? Icons.star_outline : Icons.groups_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/classes/${a.classGroupId}'),
+                );
+              },
+            ),
+    );
   }
 }
 
@@ -281,8 +283,8 @@ class _LiveClassRosterPage extends LScopedView<LiveRosterController> {
   final String classId;
 
   @override
-  LiveRosterController onConfigScope(LevitScope scope) {
-    scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<LiveClassWorkspaceController>(
       () => LiveClassWorkspaceController(
         classGroupId: classId,
         recordedOnly: false,
@@ -290,7 +292,7 @@ class _LiveClassRosterPage extends LScopedView<LiveRosterController> {
         schoolClient: scope.find<SchoolClientFactory>(),
       ),
     );
-    return scope.put(
+    scope.put<LiveRosterController>(
       () => LiveRosterController(
         classGroupId: classId,
         academicYear: scope.find<AcademicYearController>(),
@@ -396,70 +398,68 @@ class _LiveProgressTab extends LView<LiveClassWorkspaceController> {
     BuildContext context,
     LiveClassWorkspaceController controller,
   ) {
-    return LWatch(() {
-      controller.classSubjectOptions.value;
-      controller.selectedClassSubjectId.value;
-      controller.progressOverview.value;
-      controller.errorMessage.value;
-      final overview = controller.progressOverview.value;
-      return ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          if (controller.classSubjectOptions.value.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: controller.selectedClassSubjectId.value,
-              decoration: InputDecoration(
-                labelText: context.tr.teachingSelectSubject,
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final option in controller.classSubjectOptions.value)
-                  DropdownMenuItem(
-                    value: option.id,
-                    child: Text(option.subjectName),
-                  ),
-              ],
-              onChanged: controller.selectSubject,
+    controller.classSubjectOptions.value;
+    controller.selectedClassSubjectId.value;
+    controller.progressOverview.value;
+    controller.errorMessage.value;
+    final overview = controller.progressOverview.value;
+    return ListView(
+      padding: const EdgeInsets.all(PrototypeSpacing.md),
+      children: [
+        if (controller.classSubjectOptions.value.isNotEmpty)
+          DropdownButtonFormField<String>(
+            initialValue: controller.selectedClassSubjectId.value,
+            decoration: InputDecoration(
+              labelText: context.tr.teachingSelectSubject,
+              border: OutlineInputBorder(),
             ),
-          const SizedBox(height: PrototypeSpacing.sectionGap),
-          if (overview == null)
-            EmptyState(
-              title: context.tr.teachingProgressTab,
-              message: controller.errorMessage.value,
-            )
-          else ...[
-            Text(
-              context.tr.curriculum(overview.classSubjectCompletedPercentage),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text(
-              overview.chapterCount == 0
-                  ? context.tr.logbookEmptyCurriculum
-                  : context.tr.logbookChapterCounts(
-                      overview.completedChapterCount,
-                      overview.chapterCount,
-                      overview.ongoingChapterCount,
-                    ),
-            ),
-            const SizedBox(height: PrototypeSpacing.md),
-            for (final matter in overview.matters) ...[
-              ListRow(
-                title: matter.name,
-                subtitle: switch (matter.status) {
-                  TeachingMatterStatus.completed =>
-                    context.tr.matterStatusCompleted,
-                  TeachingMatterStatus.inProgress =>
-                    context.tr.matterStatusInProgress,
-                  TeachingMatterStatus.notStarted =>
-                    context.tr.matterStatusNotStarted,
-                },
-              ),
-              const SizedBox(height: PrototypeSpacing.xs),
+            items: [
+              for (final option in controller.classSubjectOptions.value)
+                DropdownMenuItem(
+                  value: option.id,
+                  child: Text(option.subjectName),
+                ),
             ],
+            onChanged: controller.selectSubject,
+          ),
+        const SizedBox(height: PrototypeSpacing.sectionGap),
+        if (overview == null)
+          EmptyState(
+            title: context.tr.teachingProgressTab,
+            message: controller.errorMessage.value,
+          )
+        else ...[
+          Text(
+            context.tr.curriculum(overview.classSubjectCompletedPercentage),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            overview.chapterCount == 0
+                ? context.tr.logbookEmptyCurriculum
+                : context.tr.logbookChapterCounts(
+                    overview.completedChapterCount,
+                    overview.chapterCount,
+                    overview.ongoingChapterCount,
+                  ),
+          ),
+          const SizedBox(height: PrototypeSpacing.md),
+          for (final matter in overview.matters) ...[
+            ListRow(
+              title: matter.name,
+              subtitle: switch (matter.status) {
+                TeachingMatterStatus.completed =>
+                  context.tr.matterStatusCompleted,
+                TeachingMatterStatus.inProgress =>
+                  context.tr.matterStatusInProgress,
+                TeachingMatterStatus.notStarted =>
+                  context.tr.matterStatusNotStarted,
+              },
+            ),
+            const SizedBox(height: PrototypeSpacing.xs),
           ],
         ],
-      );
-    });
+      ],
+    );
   }
 }
 
@@ -471,40 +471,44 @@ class _LiveClassLogbookTab extends LView<LiveClassWorkspaceController> {
     BuildContext context,
     LiveClassWorkspaceController controller,
   ) {
-    return LWatch(() {
-      final pageError = controller.logbookPageError.value;
-      final loadingMore = controller.loadingMore.value;
-      final entries = controller.logbookEntries.value;
-      if (entries.isEmpty) {
-        return EmptyState(
-          title: context.tr.logbook,
-          message: controller.errorMessage.value,
-        );
-      }
-      return ListView.separated(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        itemCount: entries.length + (controller.nextLogbookCursor.value == null ? 0 : 1),
-        separatorBuilder: (_, _) => const SizedBox(height: PrototypeSpacing.xs),
-        itemBuilder: (context, i) {
-          if (i == entries.length) {
-            return Column(children: [
-              if (pageError.isNotEmpty) Text(pageError),
-              TextButton(onPressed: loadingMore ? null : controller.loadMoreLogbook,
-                child: Text(pageError.isEmpty ? context.tr.showMore : context.tr.retry)),
-            ]);
-          }
-          final entry = entries[i];
-          return ListRow(
-            title: entry.displayLabel,
-            subtitle: entry.hasContent
-                ? context.tr.matterStatusCompleted
-                : context.tr.notRecorded,
-            onTap: () =>
-                context.go('/session/${entry.lessonSessionId}/logbook'),
-          );
-        },
+    final pageError = controller.logbookPageError.value;
+    final loadingMore = controller.loadingMore.value;
+    final entries = controller.logbookEntries.value;
+    if (entries.isEmpty) {
+      return EmptyState(
+        title: context.tr.logbook,
+        message: controller.errorMessage.value,
       );
-    });
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(PrototypeSpacing.md),
+      itemCount:
+          entries.length + (controller.nextLogbookCursor.value == null ? 0 : 1),
+      separatorBuilder: (_, _) => const SizedBox(height: PrototypeSpacing.xs),
+      itemBuilder: (context, i) {
+        if (i == entries.length) {
+          return Column(
+            children: [
+              if (pageError.isNotEmpty) Text(pageError),
+              TextButton(
+                onPressed: loadingMore ? null : controller.loadMoreLogbook,
+                child: Text(
+                  pageError.isEmpty ? context.tr.showMore : context.tr.retry,
+                ),
+              ),
+            ],
+          );
+        }
+        final entry = entries[i];
+        return ListRow(
+          title: entry.displayLabel,
+          subtitle: entry.hasContent
+              ? context.tr.matterStatusCompleted
+              : context.tr.notRecorded,
+          onTap: () => context.go('/session/${entry.lessonSessionId}/logbook'),
+        );
+      },
+    );
   }
 }
 
@@ -518,8 +522,8 @@ class _LiveStudentProfilePage extends LScopedView<LiveRosterController> {
   final String studentId;
 
   @override
-  LiveRosterController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<LiveRosterController>(
       () => LiveRosterController(
         classGroupId: classId,
         studentId: studentId,
@@ -532,48 +536,46 @@ class _LiveStudentProfilePage extends LScopedView<LiveRosterController> {
 
   @override
   Widget buildView(BuildContext context, LiveRosterController controller) {
-    return LWatch(() {
-      controller.students.value;
-      final student = controller.selectedStudent;
-      if (student == null) {
-        return PrototypeDetailScaffold(
-          title: context.tr.student,
-          body: EmptyState(title: context.tr.studentNotFound),
-        );
-      }
+    controller.students.value;
+    final student = controller.selectedStudent;
+    if (student == null) {
       return PrototypeDetailScaffold(
-        title: student.fullName,
-        fallbackRoute: '/classes/$classId',
-        body: ListView(
-          padding: const EdgeInsets.all(PrototypeSpacing.md),
-          children: [
-            SurfaceCard(
-              child: Row(
-                children: [
-                  PersonAvatar(
-                    initials: student.initials,
-                    photoUrl: student.photoUrl,
-                    radius: 28,
-                  ),
-                  const SizedBox(width: PrototypeSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          student.fullName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(controller.classLabel),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        title: context.tr.student,
+        body: EmptyState(title: context.tr.studentNotFound),
       );
-    });
+    }
+    return PrototypeDetailScaffold(
+      title: student.fullName,
+      fallbackRoute: '/classes/$classId',
+      body: ListView(
+        padding: const EdgeInsets.all(PrototypeSpacing.md),
+        children: [
+          SurfaceCard(
+            child: Row(
+              children: [
+                PersonAvatar(
+                  initials: student.initials,
+                  photoUrl: student.photoUrl,
+                  radius: 28,
+                ),
+                const SizedBox(width: PrototypeSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        student.fullName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(controller.classLabel),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

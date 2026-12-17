@@ -69,25 +69,25 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _loadGeneration++;
-    super.onClose();
+    await super.onClose();
   }
 
-  final summaries = LxVar<List<SubjectProgressSummary>>(const []);
-  final topicsBySubject = LxVar<Map<String, List<ProgressTopic>>>(const {});
-  final expandedSubjectIds = LxVar<Set<String>>({});
-  final overallProgress = LxVar(0.0);
-  final errorMessage = LxVar('');
+  final _summaries = LxVar<List<SubjectProgressSummary>>(const []);
+  late final summaries = _summaries.asReadable;
+  final _topicsBySubject = LxVar<Map<String, List<ProgressTopic>>>(const {});
+  late final topicsBySubject = _topicsBySubject.asReadable;
+  final _expandedSubjectIds = LxVar<Set<String>>({});
+  late final expandedSubjectIds = _expandedSubjectIds.asReadable;
+  final _overallProgress = LxVar(0.0);
+  late final overallProgress = _overallProgress.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(summaries);
-    autoDispose(topicsBySubject);
-    autoDispose(expandedSubjectIds);
-    autoDispose(overallProgress);
-    autoDispose(errorMessage);
 
     for (final subscription in [
       _studentContext.classGroupId.stream,
@@ -96,7 +96,7 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
       _studentContext.classLabel.stream,
       _academicYear.selectedYearId.stream,
     ]) {
-      autoDispose(subscription.listen((_) => unawaited(_select())));
+      own(subscription.listen((_) => unawaited(_select())));
     }
 
     unawaited(_select());
@@ -107,7 +107,7 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
     if (!next.add(subject)) {
       next.remove(subject);
     }
-    expandedSubjectIds(next);
+    _expandedSubjectIds.value = next;
   }
 
   List<ProgressTopic> topicsForSubject(String subject) =>
@@ -124,16 +124,16 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
     _lastScope = scope;
     final generation = ++_loadGeneration;
     _pending = null;
-    summaries(const []);
-    topicsBySubject(const {});
-    overallProgress(0);
-    errorMessage('');
+    _summaries.value = const [];
+    _topicsBySubject.value = const {};
+    _overallProgress.value = 0;
+    _errorMessage.value = '';
     if (scope == null) return Future.value();
     bool current() =>
         !isClosed && generation == _loadGeneration && _scope == scope;
 
     return _pending =
-        runTask(() async {
+        runLatestOrNull('_select', (task) async {
           try {
             final client = _schoolClient();
             final pupil = scope.pupil;
@@ -142,6 +142,7 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
               pupil.studentId,
               academicYearId: pupil.academicYearId,
             );
+            task.throwIfCancelled();
             if (!current()) return;
             final words = systemL10n();
             final options = await fetchClassSubjectOptions(
@@ -153,6 +154,7 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
               offeringId: subjectId,
               includeProgress: true,
             );
+            task.throwIfCancelled();
             if (!current()) return;
             final next = <SubjectProgressSummary>[];
             var sum = 0.0;
@@ -160,10 +162,13 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
               final overview = subjectId == null
                   ? CurriculumProgressOverview.fromOffering(option.offering)
                   : await fetchCurriculumProgressOverview(
+                      studentId: pupil.studentId,
+                      academicYearId: pupil.academicYearId,
                       client: client,
                       classSubject: option.offering,
                       matterFallback: words.unitFallback,
                     );
+              task.throwIfCancelled();
               if (!current()) return;
               final progress = overview.classSubjectCompletedPercentage / 100.0;
               sum += progress;
@@ -179,7 +184,7 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
                 ),
               );
               if (subjectId != null) {
-                topicsBySubject({
+                _topicsBySubject.value = {
                   option.id: [
                     for (final m in overview.matters)
                       ProgressTopic(
@@ -198,15 +203,17 @@ class ProgressController extends LevitController with LevitReactiveTasksMixin {
                         },
                       ),
                   ],
-                });
+                };
               }
             }
-            summaries(next);
-            overallProgress(next.isEmpty ? 0 : (sum / next.length).clamp(0, 1));
+            _summaries.value = next;
+            _overallProgress.value = next.isEmpty
+                ? 0
+                : (sum / next.length).clamp(0, 1);
           } catch (error) {
             if (current())
-              errorMessage(
-                systemL10n().couldNotLoadAcademicData(error.toString()),
+              _errorMessage.value = systemL10n().couldNotLoadAcademicData(
+                error.toString(),
               );
           }
         }).whenComplete(() {

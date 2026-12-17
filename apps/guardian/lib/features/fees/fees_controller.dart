@@ -22,19 +22,31 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
   final AcademicYearController _academicYear;
   final SchoolClientFactory _schoolClient;
 
-  final charges = LxVar<List<StudentChargeLine>>(const []);
-  final payments = LxVar<List<PaymentRecord>>(const []);
-  final summary = LxVar<FeesSummary?>(null);
-  final errorMessage = LxVar('');
+  final _charges = LxVar<List<StudentChargeLine>>(const []);
+  late final charges = _charges.asReadable;
+  final _payments = LxVar<List<PaymentRecord>>(const []);
+  late final payments = _payments.asReadable;
+  final _summary = LxVar<FeesSummary?>(null);
+  late final summary = _summary.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
-  final chargeTotals = LxVar<({int expected, int paid, int overdue})?>(null);
-  final historyStatus = LxVar(DataStatus.loading);
-  final nextChargeCursor = LxVar<String?>(null);
-  final nextPaymentCursor = LxVar<String?>(null);
-  final loadingCharges = LxVar(false);
-  final loadingPayments = LxVar(false);
-  final chargePageError = LxVar('');
-  final paymentPageError = LxVar('');
+  final _chargeTotals = LxVar<({int expected, int paid, int overdue})?>(null);
+  late final chargeTotals = _chargeTotals.asReadable;
+  final _historyStatus = LxVar(DataStatus.loading);
+  late final historyStatus = _historyStatus.asReadable;
+  final _nextChargeCursor = LxVar<String?>(null);
+  late final nextChargeCursor = _nextChargeCursor.asReadable;
+  final _nextPaymentCursor = LxVar<String?>(null);
+  late final nextPaymentCursor = _nextPaymentCursor.asReadable;
+  final _loadingCharges = LxVar(false);
+  late final loadingCharges = _loadingCharges.asReadable;
+  final _loadingPayments = LxVar(false);
+  late final loadingPayments = _loadingPayments.asReadable;
+  final _chargePageError = LxVar('');
+  late final chargePageError = _chargePageError.asReadable;
+  final _paymentPageError = LxVar('');
+  late final paymentPageError = _paymentPageError.asReadable;
   String? _accountId;
   Completer<void>? _abort;
   GuardianPupilSelection? _selection;
@@ -44,25 +56,13 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
   @override
   void onInit() {
     super.onInit();
-    autoDispose(charges);
-    autoDispose(payments);
-    autoDispose(summary);
-    autoDispose(errorMessage);
-    autoDispose(chargeTotals);
-    autoDispose(historyStatus);
-    autoDispose(nextChargeCursor);
-    autoDispose(nextPaymentCursor);
-    autoDispose(loadingCharges);
-    autoDispose(loadingPayments);
-    autoDispose(chargePageError);
-    autoDispose(paymentPageError);
 
     for (final stream in [
       _studentContext.activeStudent.stream,
       _academicYear.selectedYearId.stream,
       _studentContext.isLoading.stream,
     ]) {
-      autoDispose(stream.listen((_) => unawaited(_select())));
+      own(stream.listen((_) => unawaited(_select())));
     }
     unawaited(_select());
   }
@@ -101,28 +101,30 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
     _pending = null;
     _cancelReads();
     _clear();
-    errorMessage('');
-    historyStatus(DataStatus.loading);
+    _errorMessage.value = '';
+    _historyStatus.value = DataStatus.loading;
     if (selection == null) return Future.value();
     _abort = Completer<void>();
-    return _pending = runTask(() => _read(selection, generation)).whenComplete(
-      () {
-        if (_generation == generation) _pending = null;
-      },
-    );
+    return _pending =
+        runLatestOrNull(
+          '_select',
+          (task) => _read(selection, generation),
+        ).whenComplete(() {
+          if (_generation == generation) _pending = null;
+        });
   }
 
   void _clear() {
-    summary(null);
-    chargeTotals(null);
-    charges(const []);
-    payments(const []);
-    nextChargeCursor(null);
-    nextPaymentCursor(null);
-    paymentPageError('');
-    chargePageError('');
-    loadingPayments(false);
-    loadingCharges(false);
+    _summary.value = null;
+    _chargeTotals.value = null;
+    _charges.value = const [];
+    _payments.value = const [];
+    _nextChargeCursor.value = null;
+    _nextPaymentCursor.value = null;
+    _paymentPageError.value = '';
+    _chargePageError.value = '';
+    _loadingPayments.value = false;
+    _loadingCharges.value = false;
     _accountId = null;
   }
 
@@ -132,9 +134,9 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _cancelReads();
-    super.onClose();
+    await super.onClose();
   }
 
   bool _current(GuardianPupilSelection selection, int generation) =>
@@ -167,8 +169,8 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
       _cancelReads();
       _clear();
     }
-    errorMessage(systemL10n().couldNotLoadFees(error.toString()));
-    historyStatus(DataStatus.error);
+    _errorMessage.value = systemL10n().couldNotLoadFees(error.toString());
+    _historyStatus.value = DataStatus.error;
   }
 
   Future<void> _read(GuardianPupilSelection selection, int generation) async {
@@ -184,12 +186,12 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
         _verifyScope(data, selection);
         final balance = FeesSummary.fromJson(data);
         _accountId = data['accountId'] as String?;
-        chargeTotals((
+        _chargeTotals.value = (
           expected: data['expected'] as int,
           paid: data['paid'] as int,
           overdue: data['overdueCount'] as int,
-        ));
-        summary(balance);
+        );
+        _summary.value = balance;
       } on Object catch (error) {
         if (_current(selection, generation)) _report(error);
       }
@@ -204,7 +206,7 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
       await balance;
       if (_current(selection, generation) && summary.value != null) {
         _applyPage(page, selection);
-        historyStatus(DataStatus.ready);
+        _historyStatus.value = DataStatus.ready;
       }
     } on Object catch (error) {
       if (_current(selection, generation)) _report(error);
@@ -251,25 +253,20 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
       if (next != null && next == nextChargeCursor.value) {
         throw const FormatException('Charge cursor did not advance');
       }
-      charges(
-        {
-          for (final line in [...charges.value, ...lines]) line.id: line,
-        }.values.toList(),
-      );
-      nextChargeCursor(next);
+      _charges.value = {
+        for (final line in [...charges.value, ...lines]) line.id: line,
+      }.values.toList();
+      _nextChargeCursor.value = next;
     }
     if (chargeSection != true) {
       final next = page['nextPaymentCursor'] as String?;
       if (next != null && next == nextPaymentCursor.value) {
         throw const FormatException('Payment cursor did not advance');
       }
-      payments(
-        {
-          for (final record in [...payments.value, ...records])
-            record.id: record,
-        }.values.toList(),
-      );
-      nextPaymentCursor(next);
+      _payments.value = {
+        for (final record in [...payments.value, ...records]) record.id: record,
+      }.values.toList();
+      _nextPaymentCursor.value = next;
     }
   }
 
@@ -279,8 +276,8 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
   Future<void> _loadMore(bool chargeSection) async {
     final selection = _selection;
     final generation = _generation;
-    final busy = chargeSection ? loadingCharges : loadingPayments;
-    final errorText = chargeSection ? chargePageError : paymentPageError;
+    final busy = chargeSection ? _loadingCharges : _loadingPayments;
+    final errorText = chargeSection ? _chargePageError : _paymentPageError;
     final cursor = (chargeSection ? nextChargeCursor : nextPaymentCursor).value;
     if (selection == null ||
         !_current(selection, generation) ||
@@ -288,8 +285,8 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
         busy.value) {
       return;
     }
-    busy(true);
-    errorText('');
+    busy.value = true;
+    errorText.value = '';
     try {
       final page = await _schoolClient().getGuardianSettlements({
         ..._scope(selection),
@@ -303,10 +300,10 @@ class FeesController extends LevitController with LevitReactiveTasksMixin {
       if (_denied(error)) {
         _report(error);
       } else {
-        errorText(systemL10n().couldNotLoadFees(error.toString()));
+        errorText.value = systemL10n().couldNotLoadFees(error.toString());
       }
     } finally {
-      if (_current(selection, generation)) busy(false);
+      if (_current(selection, generation)) busy.value = false;
     }
   }
 

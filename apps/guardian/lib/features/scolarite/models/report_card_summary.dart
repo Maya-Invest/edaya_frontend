@@ -7,7 +7,6 @@ class ReportCardSummary {
     required this.periodName,
     this.overallAverage,
     this.grading,
-    this.aggregateLabel,
     this.rank,
     this.classSize,
     this.publishedAt,
@@ -23,7 +22,6 @@ class ReportCardSummary {
       periodName: periodName,
       overallAverage: (json['overallAverage'] as num?)?.toDouble(),
       grading: (json['grading'] as Map?)?.cast<String, dynamic>(),
-      aggregateLabel: json['aggregateLabel'] as String?,
       rank: json['rank'] as int?,
       classSize: json['classSize'] as int?,
       publishedAt: parseApiDateTime(json['publishedAt']),
@@ -35,7 +33,6 @@ class ReportCardSummary {
   final String periodName;
   final double? overallAverage;
   final Map<String, dynamic>? grading;
-  final String? aggregateLabel;
   String get averageLabel => formatCalculatedGrade(overallAverage, grading);
   final int? rank;
   final int? classSize;
@@ -201,7 +198,6 @@ class ReportCardDetail {
     required this.periodName,
     this.overallAverage,
     this.grading,
-    this.aggregateLabel,
     this.rank,
     this.classSize,
     this.teacherComment,
@@ -249,7 +245,6 @@ class ReportCardDetail {
       periodName: periodName,
       overallAverage: (json['overallAverage'] as num?)?.toDouble(),
       grading: (json['grading'] as Map?)?.cast<String, dynamic>(),
-      aggregateLabel: json['aggregateLabel'] as String?,
       rank: json['rank'] as int?,
       classSize: json['classSize'] as int?,
       teacherComment: json['teacherComment'] as String?,
@@ -263,7 +258,6 @@ class ReportCardDetail {
   final String periodName;
   final double? overallAverage;
   final Map<String, dynamic>? grading;
-  final String? aggregateLabel;
   String get averageLabel => formatCalculatedGrade(overallAverage, grading);
   final int? rank;
   final int? classSize;

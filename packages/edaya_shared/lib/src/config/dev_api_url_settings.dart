@@ -1,3 +1,4 @@
+import 'package:edaya_shared/src/ui/scoped_editor.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n_extension.dart';
@@ -28,10 +29,19 @@ class DevApiUrlSettings extends StatefulWidget {
   State<DevApiUrlSettings> createState() => _DevApiUrlSettingsState();
 }
 
-class _DevApiUrlSettingsState extends State<DevApiUrlSettings> {
+class _DevApiUrlSettingsDraft {
+  String? errorMessage;
+  bool isSaving = false;
+}
+
+class _DevApiUrlSettingsState
+    extends ScopedEditorState<DevApiUrlSettings, _DevApiUrlSettingsDraft> {
+  @override
+  bool get boundToSelection => false;
+  @override
+  _DevApiUrlSettingsDraft createDraft() => _DevApiUrlSettingsDraft();
+
   late final TextEditingController _controller;
-  String? _errorMessage;
-  bool _isSaving = false;
 
   List<({String label, String value})> _presets(BuildContext context) => [
     (label: context.tr.presetLocalhost, value: ApiBaseUrlConfig.localUrl),
@@ -40,6 +50,10 @@ class _DevApiUrlSettingsState extends State<DevApiUrlSettings> {
       value: ApiBaseUrlConfig.androidEmulatorUrl,
     ),
     (label: context.tr.presetStaging, value: ApiBaseUrlConfig.stagingUrl),
+    (
+      label: '${context.tr.presetStaging} (Rust)',
+      value: ApiBaseUrlConfig.rustStagingUrl,
+    ),
     (label: context.tr.presetProduction, value: ApiBaseUrlConfig.productionUrl),
     (label: context.tr.presetLanEditIp, value: 'http://192.168.1.1:9999'),
   ];
@@ -56,43 +70,45 @@ class _DevApiUrlSettingsState extends State<DevApiUrlSettings> {
     super.dispose();
   }
 
-  bool get _enabled => widget.enabled && !_isSaving;
+  bool get _enabled => widget.enabled && !draft.isSaving;
 
   Future<void> _applyUrl(String? url) async {
     if (!_enabled) return;
-    setState(() {
-      _errorMessage = null;
-      _isSaving = true;
+    editor.edit((draft) {
+      draft.errorMessage = null;
+      draft.isSaving = true;
     });
 
     try {
       final changed = await widget.applyOverride(url);
-      if (!mounted) {
+      if (!mounted || !editor.isCurrent) {
         return;
       }
 
       _controller.text = ApiBaseUrlConfig.baseUrl;
       if (changed) {
         await widget.onUrlChanged?.call();
-        if (!mounted) {
+        if (!mounted || !editor.isCurrent) {
           return;
         }
         _showUpdatedMessage();
       }
     } on FormatException catch (error) {
-      if (mounted) {
-        setState(() => _errorMessage = error.message);
+      if (mounted && editor.isCurrent) {
+        editor.edit((draft) => draft.errorMessage = error.message);
       }
     } catch (error, stack) {
       FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stack),
       );
-      if (mounted) {
-        setState(() => _errorMessage = context.tr.couldNotSaveChanges);
+      if (mounted && editor.isCurrent) {
+        editor.edit(
+          (draft) => draft.errorMessage = context.tr.couldNotSaveChanges,
+        );
       }
     } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
+      if (mounted && editor.isCurrent) {
+        editor.edit((draft) => draft.isSaving = false);
       }
     }
   }
@@ -148,10 +164,10 @@ class _DevApiUrlSettingsState extends State<DevApiUrlSettings> {
               ),
           ],
         ),
-        if (_errorMessage != null) ...[
+        if (draft.errorMessage != null) ...[
           const SizedBox(height: 12),
           Text(
-            _errorMessage!,
+            draft.errorMessage!,
             style: TextStyle(color: theme.colorScheme.error),
           ),
         ],
@@ -168,7 +184,7 @@ class _DevApiUrlSettingsState extends State<DevApiUrlSettings> {
             Expanded(
               child: FilledButton(
                 onPressed: _enabled ? () => _applyUrl(_controller.text) : null,
-                child: _isSaving
+                child: draft.isSaving
                     ? const SizedBox(
                         width: 18,
                         height: 18,
@@ -184,7 +200,7 @@ class _DevApiUrlSettingsState extends State<DevApiUrlSettings> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     if (DeveloperSettingsConfig.production) {
       return const SizedBox.shrink();
     }

@@ -1,3 +1,4 @@
+import '../../../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
@@ -95,7 +96,7 @@ class TeacherLiveWidgetTestHarness {
   Widget buildRouterApp({String? initialRoute}) {
     return LScope(
       name: 'teacher-live-integration-${identityHashCode(this)}',
-      dependencyFactory: (scope) {
+      configure: (scope) {
         _scope = scope;
         registerPrototypeDependencies(
           scope,
@@ -126,12 +127,12 @@ class TeacherLiveWidgetTestHarness {
     final teacherContext = scope.find<TeacherContextController>();
     final settings = scope.find<AppSettingsController>();
 
-    settings.language(language);
+    settings.language.fixture = language;
 
-    session.user(AuthUser(id: authUserId, email: profile.email));
+    session.user.fixture = AuthUser(id: authUserId, email: profile.email);
     // This harness skips production sign-in, which normally populates the picker profiles.
     final profiles = await portalSession.schoolClient.authorizationProfiles();
-    session.availableProfiles([
+    session.availableProfiles.fixture = [
       for (final row in profiles)
         if (row['kind'] == 'teacher')
           SchoolAuthorizationProfile(
@@ -141,14 +142,14 @@ class TeacherLiveWidgetTestHarness {
             schoolName: row['schoolName'] as String? ?? '',
             schoolShortName: row['schoolShortName'] as String? ?? '',
           ),
-    ]);
-    session.grants(context.grants);
-    session.isBootstrapping(false);
+    ];
+    session.grants.fixture = context.grants;
+    session.isBootstrapping.fixture = false;
 
     await sessionStorage.writeAcademicYearId(profile.academicYearId);
 
-    academicYear.years(context.academicYears);
-    academicYear.selectedYearId(profile.academicYearId);
+    academicYear.years.fixture = context.academicYears;
+    academicYear.selectedYearId.fixture = profile.academicYearId;
 
     await teacherContext.initializeFromSession();
     final primary = teacherContext.assignments.value

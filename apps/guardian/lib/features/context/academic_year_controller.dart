@@ -24,23 +24,18 @@ class AcademicYearController extends LevitController
   final AppSessionController _session;
   final SchoolClientFactory _schoolClient;
 
-  final years = LxVar<List<Map<String, dynamic>>>(const []);
-  final yearsBySchool = LxVar<Map<String, List<Map<String, dynamic>>>>(
+  final _years = LxVar<List<Map<String, dynamic>>>(const []);
+  late final years = _years.asReadable;
+  final _yearsBySchool = LxVar<Map<String, List<Map<String, dynamic>>>>(
     const {},
   );
-  final selectedYearId = LxVar<String?>(null);
-  final selectedYearBySchool = LxVar<Map<String, String>>(const {});
-  final errorMessage = LxVar('');
-
-  @override
-  void onInit() {
-    super.onInit();
-    autoDispose(years);
-    autoDispose(yearsBySchool);
-    autoDispose(selectedYearId);
-    autoDispose(selectedYearBySchool);
-    autoDispose(errorMessage);
-  }
+  late final yearsBySchool = _yearsBySchool.asReadable;
+  final _selectedYearId = LxVar<String?>(null);
+  late final selectedYearId = _selectedYearId.asReadable;
+  final _selectedYearBySchool = LxVar<Map<String, String>>(const {});
+  late final selectedYearBySchool = _selectedYearBySchool.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   String? get selectedYearLabel {
     return yearLabelFor(selectedYearId.value);
@@ -81,10 +76,10 @@ class AcademicYearController extends LevitController
   void applyGuardianChoices(List<Map<String, dynamic>> rows, String? selected) {
     ++_loadGeneration;
     final sorted = _sortYears(rows);
-    years(sorted);
+    _years.value = sorted;
     _indexYearsBySchool(sorted);
-    errorMessage('');
-    selectedYearId(selected);
+    _errorMessage.value = '';
+    _selectedYearId.value = selected;
   }
 
   Future<bool> loadYears() async {
@@ -95,44 +90,51 @@ class AcademicYearController extends LevitController
         generation == _loadGeneration &&
         school == _session.schoolIdHeader;
     if (!_session.isAuthenticated || !_session.hasSchoolSession) {
-      years(const []);
-      yearsBySchool(const {});
-      selectedYearId(null);
+      _years.value = const [];
+      _yearsBySchool.value = const {};
+      _selectedYearId.value = null;
       return false;
     }
     var loaded = false;
-    errorMessage('');
-    await runTask(() async {
+    _errorMessage.value = '';
+    await runLatestOrNull('loadYears', (task) async {
       try {
         final rows = await _schoolClient().academicYears.listAll();
+        task.throwIfCancelled();
         if (!current()) return;
         if (rows.isEmpty) {
-          years(const []);
-          yearsBySchool(const {});
-          selectedYearId(null);
-          errorMessage(systemL10n().noAcademicYearsAvailable);
+          _years.value = const [];
+          _yearsBySchool.value = const {};
+          _selectedYearId.value = null;
+          _errorMessage.value = systemL10n().noAcademicYearsAvailable;
           loaded = true;
           return;
         }
         await _applyYearSelection(_sortYears(rows));
+        task.throwIfCancelled();
         loaded = true;
       } catch (error) {
         if (!current()) return;
-        years(const []);
-        yearsBySchool(const {});
-        selectedYearId(null);
-        errorMessage(systemL10n().couldNotLoadAcademicYears(error.toString()));
+        _years.value = const [];
+        _yearsBySchool.value = const {};
+        _selectedYearId.value = null;
+        _errorMessage.value = systemL10n().couldNotLoadAcademicYears(
+          error.toString(),
+        );
       }
     });
     return loaded && current();
   }
 
   Future<void> selectYear(String yearId) async {
-    selectedYearId(yearId);
+    _selectedYearId.value = yearId;
     if (archive) return;
     final schoolId = _session.schoolIdHeader;
     if (schoolId != null && schoolId.isNotEmpty) {
-      selectedYearBySchool({...selectedYearBySchool.value, schoolId: yearId});
+      _selectedYearBySchool.value = {
+        ...selectedYearBySchool.value,
+        schoolId: yearId,
+      };
       await _sessionStorage.writeAcademicYearIdForSchool(schoolId, yearId);
       return;
     }
@@ -144,13 +146,16 @@ class AcademicYearController extends LevitController
       await selectYear(yearId);
       return;
     }
-    selectedYearBySchool({...selectedYearBySchool.value, schoolId: yearId});
+    _selectedYearBySchool.value = {
+      ...selectedYearBySchool.value,
+      schoolId: yearId,
+    };
     await _sessionStorage.writeAcademicYearIdForSchool(schoolId, yearId);
     final currentSchool = _session.schoolIdHeader;
     if (currentSchool == null ||
         currentSchool.isEmpty ||
         currentSchool == schoolId) {
-      selectedYearId(yearId);
+      _selectedYearId.value = yearId;
     }
   }
 
@@ -168,15 +173,16 @@ class AcademicYearController extends LevitController
   Future<void> _applyYearSelection(
     List<Map<String, dynamic>> sortedYears,
   ) async {
-    years(sortedYears);
+    _years.value = sortedYears;
     _indexYearsBySchool(sortedYears);
 
     final requested = archive ? initialYearId : null;
     final selected =
         sortedYears.where((y) => y['id'] == requested).firstOrNull ??
         sortedYears.where((y) => y['status'] == 'published').firstOrNull;
-    selectedYearId(selected?['id'] as String?);
-    if (selected == null) errorMessage(systemL10n().noPublishedSchoolYear);
+    _selectedYearId.value = selected?['id'] as String?;
+    if (selected == null)
+      _errorMessage.value = systemL10n().noPublishedSchoolYear;
   }
 
   void _indexYearsBySchool(List<Map<String, dynamic>> rows) {
@@ -190,7 +196,7 @@ class AcademicYearController extends LevitController
     if (map.isEmpty && current != null && current.isNotEmpty) {
       map[current] = List<Map<String, dynamic>>.from(rows);
     }
-    yearsBySchool(map);
+    _yearsBySchool.value = map;
   }
 
   List<Map<String, dynamic>> _sortYears(List<Map<String, dynamic>> rows) {

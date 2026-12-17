@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
@@ -7,7 +8,7 @@ import 'package:edaya_guardian_v2/features/fees/payment_detail_controller.dart';
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 
 class _Year implements AcademicYearController {
   @override
@@ -88,16 +89,19 @@ void main() {
     () async {
       final transport = _Transport();
       final students = _Students();
-      final c = PaymentDetailController(
-        paymentId: 'receipt',
-        students: students,
-        year: _Year(),
-        schoolClient: () => api.createSchoolClient(transport),
+      final cScope = LevitTestScope();
+      final c = cScope.put(
+        () => PaymentDetailController(
+          paymentId: 'receipt',
+          students: students,
+          year: _Year(),
+          schoolClient: () => api.createSchoolClient(transport),
+        ),
       );
-      c.onInit();
-      addTearDown(c.onClose);
+      addTearDown(cScope.close);
+
       await Future<void>.delayed(Duration.zero);
-      students.activeStudent(pupil('second'));
+      students.activeStudent.fixture = pupil('second');
       await Future<void>.delayed(Duration.zero);
       expect(transport.pending.keys, orderedEquals(['first', 'second']));
       expect(transport.aborted, ['first']);
@@ -133,7 +137,7 @@ void main() {
         'academicYearId': 'year',
         'studentId': 'second',
       });
-      students.isLoading(true);
+      students.isLoading.fixture = true;
       await Future<void>.delayed(Duration.zero);
       expect(c.payment.value, isNull);
       expect(transport.aborted, ['first', 'second']);

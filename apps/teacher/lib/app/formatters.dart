@@ -25,7 +25,7 @@ String formatFullDate(DateTime date) =>
     DateFormat.yMMMMEEEEd(systemL10n().localeName).format(date);
 
 String _clock(DateTime date) => AppDateFormatting.clockFormat(
-  AppSettingsStorage.cached.timeFormat,
+  AppSettingsController.preferredTimeFormat,
   systemL10n().localeName,
 ).format(date);
 

@@ -70,13 +70,25 @@ Future<TeacherAssignmentCatalog> readTeacherAssignmentCatalog(
   SchoolClient client,
   AssignmentWorkspace workspace, {
   TeacherAssignmentCatalog? previous,
+  bool useWorkspaceQuery = const bool.fromEnvironment(
+    'EDAYA_TEACHER_CATALOG_QUERY',
+  ),
 }) async {
-  final rows = await client.teacherAssignments.listAll(
-    teacherAssignmentsForTeacherAndYear(
-      teacherId: workspace.actor,
-      academicYearId: workspace.year,
-    ),
-  );
+  final data = useWorkspaceQuery && !SchoolClock.of(null).demo
+      ? await client.getTeacherAssignmentCatalog({
+          'academicYearId': workspace.year,
+        })
+      : null;
+  List<Map<String, dynamic>> section(String name) =>
+      (data![name] as List).cast<Map<String, dynamic>>();
+  final rows = data != null
+      ? section('assignments')
+      : await client.teacherAssignments.listAll(
+          teacherAssignmentsForTeacherAndYear(
+            teacherId: workspace.actor,
+            academicYearId: workspace.year,
+          ),
+        );
   final scope = teachingScopeFromTeacherAssignments(rows);
   final now = DateTime.now();
   var validUntil = now.add(const Duration(minutes: 1));
@@ -94,7 +106,8 @@ Future<TeacherAssignmentCatalog> readTeacherAssignmentCatalog(
           case final String group)
         row['id'] as String: group,
   };
-  if (previous != null &&
+  if (data == null &&
+      previous != null &&
       previous.workspace == workspace &&
       previous.fresh &&
       setEquals(previous.scope.classGroupIds, scope.classGroupIds) &&
@@ -112,7 +125,11 @@ Future<TeacherAssignmentCatalog> readTeacherAssignmentCatalog(
     );
   }
 
-  final subjects = scope.classSubjectIds.isEmpty
+  final subjects = data != null
+      ? section(
+          'classSubjects',
+        ).where((row) => scope.classSubjectIds.contains(row['id'])).toList()
+      : scope.classSubjectIds.isEmpty
       ? <Map<String, dynamic>>[]
       : await client.classSubjects.listAll(
           entitiesByIds(scope.classSubjectIds.toList()),
@@ -125,16 +142,18 @@ Future<TeacherAssignmentCatalog> readTeacherAssignmentCatalog(
       .whereType<String>()
       .toSet();
   final classIds = {...scope.classGroupIds, ...groups.values};
-  final results = await Future.wait([
-    if (subjectIds.isEmpty)
-      Future.value(<Map<String, dynamic>>[])
-    else
-      client.subjects.listAll(entitiesByIds(subjectIds.toList())),
-    if (classIds.isEmpty)
-      Future.value(<Map<String, dynamic>>[])
-    else
-      client.classGroups.listAll(entitiesByIds(classIds.toList())),
-  ]);
+  final results = data != null
+      ? [section('subjects'), section('classes')]
+      : await Future.wait([
+          if (subjectIds.isEmpty)
+            Future.value(<Map<String, dynamic>>[])
+          else
+            client.subjects.listAll(entitiesByIds(subjectIds.toList())),
+          if (classIds.isEmpty)
+            Future.value(<Map<String, dynamic>>[])
+          else
+            client.classGroups.listAll(entitiesByIds(classIds.toList())),
+        ]);
   final names = {
     for (final s in results.first) s['id'] as String: s['name'] as String?,
   };

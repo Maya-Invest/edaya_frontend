@@ -1,9 +1,9 @@
-import 'dart:async';
-import 'package:edaya_shared/edaya_shared.dart' show SchoolClock;
+import 'package:edaya_shared/edaya_shared.dart'
+    show SchoolClock, WorkspaceBound;
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-class PeriodResultsController extends LevitController {
+class PeriodResultsController extends LevitController with WorkspaceBound {
   PeriodResultsController({
     this.client,
     this.periodLoader,
@@ -19,31 +19,40 @@ class PeriodResultsController extends LevitController {
   final Future<Map<String, dynamic>> Function(String)? resultLoader;
   final String studentId, yearId;
   final String? initialPeriod, subjectId, focusMarkId;
-  final periods = LxVar<List<Map<String, dynamic>>>([]);
-  final selectedPeriod = LxVar<String?>(null);
-  final result = LxVar<Map<String, dynamic>?>(null);
-  final loading = LxVar(true);
-  final failed = LxVar(false);
-  final loadingMore = LxVar(false);
-  final pageFailed = LxVar(false);
+  final _periods = LxVar<List<Map<String, dynamic>>>([]);
+  late final periods = _periods.asReadable;
+  final _selectedPeriod = LxVar<String?>(null);
+  late final selectedPeriod = _selectedPeriod.asReadable;
+  final _readStatus = LxVar<LxStatus<Map<String, dynamic>?>>(
+    LxWaiting(),
+    isSensitive: true,
+  );
+  final _appendStatus = LxVar<LxStatus<void>>(LxIdle(), isSensitive: true);
+  late final result = lxComputed(
+    () => _readStatus.value.valueOrNull,
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _readStatus.value.isLoading);
+  late final failed = lxComputed(() => _readStatus.value.hasError);
+  late final loadingMore = lxComputed(() => _appendStatus.value.isLoading);
+  late final pageFailed = lxComputed(() => _appendStatus.value.hasError);
+
+  late final Future<void> initialized;
+  // Paging shares the selected period's generation, including A -> B -> A.
   int _generation = 0;
   @override
   void onInit() {
     super.onInit();
-    autoDispose(periods);
-    autoDispose(selectedPeriod);
-    autoDispose(result);
-    autoDispose(loading);
-    autoDispose(failed);
-    autoDispose(loadingMore);
-    autoDispose(pageFailed);
-    unawaited(initialize());
+
+    initialized = initialize();
   }
 
   Future<void> initialize() async {
     final generation = ++_generation;
-    loading(true);
-    failed(false);
+    Levit.batch(() {
+      _readStatus.value = LxWaiting();
+      _appendStatus.value = LxIdle();
+    });
     try {
       if (client != null && subjectId != null && initialPeriod != null) {
         await select(initialPeriod!);
@@ -53,15 +62,14 @@ class PeriodResultsController extends LevitController {
           await (periodLoader?.call() ??
               client!.academicPeriods.listAll({'academicYearId': yearId}));
       rows.sort((a, b) => '${a['startDate']}'.compareTo('${b['startDate']}'));
-      if (isClosed || generation != _generation) return;
-      periods(rows);
+      if (workspaceExpired || generation != _generation) return;
+      _periods.value = rows;
       if (initialPeriod != null &&
           !rows.any((row) => row['id'] == initialPeriod)) {
-        failed(true);
-        loading(false);
+        _readStatus.value = LxError(StateError('Unknown period'));
         return;
       }
-      final now = SchoolClock.now();
+      final now = SchoolClock.of(scope).read();
       final selected =
           rows.where((p) => p['id'] == initialPeriod).firstOrNull ??
           rows.where((p) {
@@ -74,14 +82,13 @@ class PeriodResultsController extends LevitController {
           }).firstOrNull ??
           rows.lastOrNull;
       if (selected == null) {
-        loading(false);
+        _readStatus.value = const LxSuccess(null);
         return;
       }
       await select(selected['id'] as String);
-    } catch (_) {
-      if (!isClosed && generation == _generation) {
-        failed(true);
-        loading(false);
+    } catch (error, stack) {
+      if (!workspaceExpired && generation == _generation) {
+        _readStatus.value = LxError(error, stack);
       }
     }
   }
@@ -124,20 +131,19 @@ class PeriodResultsController extends LevitController {
 
   Future<void> select(String id) async {
     final generation = ++_generation;
-    selectedPeriod(id);
-    loading(true);
-    failed(false);
-    result(null);
-    loadingMore(false);
-    pageFailed(false);
+    Levit.batch(() {
+      _selectedPeriod.value = id;
+      _readStatus.value = LxWaiting();
+      _appendStatus.value = LxIdle();
+    });
     try {
       final response = await _read(id);
-      if (isClosed || generation != _generation) return;
-      result(response);
-    } catch (_) {
-      if (!isClosed && generation == _generation) failed(true);
-    } finally {
-      if (!isClosed && generation == _generation) loading(false);
+      if (workspaceExpired || generation != _generation) return;
+      _readStatus.value = LxSuccess(response);
+    } catch (error, stack) {
+      if (!workspaceExpired && generation == _generation) {
+        _readStatus.value = LxError(error, stack);
+      }
     }
   }
 
@@ -146,8 +152,7 @@ class PeriodResultsController extends LevitController {
     final cursor = data?['nextCursor'];
     if (loadingMore.value || data == null || cursor is! String) return;
     final generation = _generation;
-    loadingMore(true);
-    pageFailed(false);
+    _appendStatus.value = LxWaiting();
     try {
       final page = await client!.getGuardianSubjectMarks({
         'studentId': studentId,
@@ -155,7 +160,7 @@ class PeriodResultsController extends LevitController {
         'subjectId': subjectId,
         'cursor': cursor,
       });
-      if (isClosed || generation != _generation) return;
+      if (workspaceExpired || generation != _generation) return;
       if (page['academicYearId'] != yearId ||
           page['periodId'] != selectedPeriod.value) {
         throw StateError('Unexpected period');
@@ -168,23 +173,26 @@ class PeriodResultsController extends LevitController {
         for (final row in [...data['marks'] as List, ...page['marks'] as List])
           row['id']: row,
       };
-      result({
-        ...data,
-        'section': page['section'],
-        'sections': [page['section']],
-        'marks': combined.values.toList(),
-        'nextCursor': page['nextCursor'],
+      Levit.batch(() {
+        _readStatus.value = LxSuccess({
+          ...data,
+          'section': page['section'],
+          'sections': [page['section']],
+          'marks': combined.values.toList(),
+          'nextCursor': page['nextCursor'],
+        });
+        _appendStatus.value = const LxSuccess(null);
       });
-    } catch (error) {
-      if (isClosed || generation != _generation) return;
+    } catch (error, stack) {
+      if (workspaceExpired || generation != _generation) return;
       if (error is ApiError && (error.status == 401 || error.status == 403)) {
-        result(null);
-        failed(true);
+        Levit.batch(() {
+          _readStatus.value = LxError(error, stack);
+          _appendStatus.value = LxIdle();
+        });
       } else {
-        pageFailed(true);
+        _appendStatus.value = LxError(error, stack);
       }
-    } finally {
-      if (!isClosed && generation == _generation) loadingMore(false);
     }
   }
 
@@ -201,8 +209,8 @@ class PeriodResultsController extends LevitController {
           return date == 0 ? '${a['id']}'.compareTo('${b['id']}') : date;
         });
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _generation++;
-    super.onClose();
+    await super.onClose();
   }
 }

@@ -41,9 +41,12 @@ class LiveRosterController extends LevitController
   final TeacherContextController _teacherContext;
   final SchoolClientFactory _schoolClient;
 
-  final students = LxVar<List<LiveRosterStudent>>(const []);
-  final errorMessage = LxVar('');
-  final canRecordDaily = LxVar(false);
+  final _students = LxVar<List<LiveRosterStudent>>(const []);
+  late final students = _students.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
+  final _canRecordDaily = LxVar(false);
+  late final canRecordDaily = _canRecordDaily.asReadable;
 
   String get classLabel {
     for (final assigned in _teacherContext.assignedClasses.value) {
@@ -67,40 +70,73 @@ class LiveRosterController extends LevitController
     return null;
   }
 
+  Completer<void>? _abort;
+  @override
+  Future<void> onClose() async {
+    _abort?.complete();
+    _abort = null;
+    await super.onClose();
+  }
+
   @override
   void onInit() {
     super.onInit();
-    autoDispose(students);
-    autoDispose(errorMessage);
-    autoDispose(canRecordDaily);
+
     unawaited(load());
   }
 
   Future<void> load() async {
-    errorMessage('');
-    await runTask(() async {
+    _abort?.complete();
+    final abort = _abort = Completer<void>();
+    final year = _academicYear.selectedYearId.value;
+    final school = _teacherContext.selection?.schoolId;
+    final teacher = _teacherContext.teacherId.value;
+    bool stale() =>
+        isClosed ||
+        _abort != abort ||
+        year != _academicYear.selectedYearId.value ||
+        school != _teacherContext.selection?.schoolId ||
+        teacher != _teacherContext.teacherId.value;
+    _errorMessage.value = '';
+    await runLatestOrNull('load', (task) async {
       try {
         final client = _schoolClient();
-        final group = await client.classGroups.get(classGroupId);
-        canRecordDaily(
-          group['attendanceMode'] == 'daily' &&
-              _teacherContext.assignments.value.any(
-                (a) => a.isHomeroom && a.classGroupId == classGroupId,
-              ),
-        );
-        final enrollmentRows = await client.enrollments.listAll(
-          activeEnrollmentsForClass(
-            classGroupId,
-            academicYearId: _academicYear.selectedYearId.value,
-          ),
-        );
-        final studentIds = enrollmentRows
-            .map((row) => row['studentId'] as String?)
-            .whereType<String>()
-            .toList();
-        final studentRows = studentIds.isEmpty
-            ? <Map<String, dynamic>>[]
-            : await client.students.listAll(entitiesByIds(studentIds));
+        final workspace =
+            const bool.fromEnvironment('EDAYA_TEACHER_ROSTER_QUERY') &&
+                year != null &&
+                !SchoolClock.of(scope).demo
+            ? await client.getTeacherClassRoster({
+                'academicYearId': year,
+                'classGroupId': classGroupId,
+              }, abortTrigger: abort.future)
+            : null;
+        final group = workspace ?? await client.classGroups.get(classGroupId);
+        task.throwIfCancelled();
+        if (stale()) return;
+        final canRecord =
+            group['attendanceMode'] == 'daily' &&
+            _teacherContext.assignments.value.any(
+              (a) => a.isHomeroom && a.classGroupId == classGroupId,
+            );
+        final List<Map<String, dynamic>> studentRows;
+        if (workspace != null) {
+          studentRows = (workspace['students'] as List)
+              .cast<Map<String, dynamic>>();
+        } else {
+          final enrollmentRows = await client.enrollments.listAll(
+            activeEnrollmentsForClass(classGroupId, academicYearId: year),
+          );
+          task.throwIfCancelled();
+          final studentIds = enrollmentRows
+              .map((row) => row['studentId'] as String?)
+              .whereType<String>()
+              .toList();
+          studentRows = studentIds.isEmpty
+              ? <Map<String, dynamic>>[]
+              : await client.students.listAll(entitiesByIds(studentIds));
+          task.throwIfCancelled();
+        }
+        if (stale()) return;
         final roster = studentRows.map((row) {
           final id = row['id'] as String;
           final firstName = row['firstName'] as String? ?? '';
@@ -114,11 +150,13 @@ class LiveRosterController extends LevitController
             photoUrl: row['photoUrl'] as String?,
           );
         }).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
-        students(roster);
-      } on api.ApiError catch (error) {
-        errorMessage('$error');
+        _students.value = roster;
+        _canRecordDaily.value = canRecord;
       } on Object catch (error) {
-        errorMessage('$error');
+        if (stale()) return;
+        _students.value = const [];
+        _canRecordDaily.value = false;
+        _errorMessage.value = '$error';
       }
     });
   }

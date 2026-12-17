@@ -1,6 +1,8 @@
 import 'package:edaya_api_client/edaya_api_client.dart';
 
+import '../api/attendance_call.dart';
 import '../api/evaluation_data.dart';
+import '../l10n/l10n_lookup.dart';
 import 'teacher_outbox_models.dart';
 
 /// A pre-upgrade request may already have committed even if its response was lost.
@@ -90,11 +92,48 @@ Future<Map<String, dynamic>> remainingLegacyLogbookPayload(
   };
 }
 
+/// Kept in the review queue until the teacher resolves the retired write.
+class RetiredTeacherWrite implements Exception {
+  const RetiredTeacherWrite(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+bool _hasActivityAnchor(Object? value) => switch (value) {
+  Map row =>
+    row['activitySessionId'] != null ||
+        row['occurrenceKind'] == 'activity' ||
+        row['kind'] == 'activity' ||
+        row.values.any(_hasActivityAnchor),
+  List rows => rows.any(_hasActivityAnchor),
+  _ => false,
+};
+
+bool teacherMarkNeedsReplacement(Map<String, dynamic> row) =>
+    row['mentionId'] != null &&
+    row['score'] is! num &&
+    row['designation'] != 'absent' &&
+    row['designation'] != 'exempt';
+
+Map<String, dynamic> _numericMark(Map<String, dynamic> row) {
+  if (!row.containsKey('mentionId')) return row;
+  if (teacherMarkNeedsReplacement(row)) {
+    throw RetiredTeacherWrite(systemL10n().marksInvalidNumber);
+  }
+  return {...row}..remove('mentionId');
+}
+
 /// Replays a single outbox entry against the live API.
 Future<void> syncTeacherOutboxEntry(
   SchoolClient client,
   TeacherOutboxEntry entry,
 ) async {
+  if ((entry.kind == TeacherOutboxKind.attendance ||
+          entry.kind == TeacherOutboxKind.correction) &&
+      _hasActivityAnchor(entry.payload)) {
+    throw RetiredTeacherWrite(systemL10n().retiredActivityAttendance);
+  }
   if (isLegacyLogbookWrite(entry)) {
     if (await legacyLogbookWasDelivered(client, entry) ||
         (entry.payload['body'] == null &&
@@ -102,11 +141,14 @@ Future<void> syncTeacherOutboxEntry(
       return;
     throw StateError('Open this lesson to review the recovered logbook draft.');
   }
-  final command = entry.payload['command'];
-  final body = entry.payload['body'];
+  // Entries queued before the shared attendance commands replay under their new names.
+  final payload = upgradeLegacyAttendancePayload(entry.payload);
+  final command = payload['command'];
+  final body = payload['body'];
   const workflowCommands = {
-    'save-teacher-attendance-draft',
-    'record-teacher-attendance-arrival',
+    AttendanceCallCommands.saveDraft,
+    AttendanceCallCommands.arrival,
+    AttendanceCallCommands.departure,
     'save-teacher-logbook',
     'request-teacher-correction',
     'revise-teacher-correction',
@@ -122,14 +164,18 @@ Future<void> syncTeacherOutboxEntry(
     case TeacherOutboxKind.correction:
       throw StateError('A correction must carry a supported named command');
     case TeacherOutboxKind.attendance:
-      await client.recordAttendance(entry.payload);
+      // A bare mark from a build before attendance calls; its command is gone.
+      throw RetiredTeacherWrite(systemL10n().retiredLegacyAttendance);
     case TeacherOutboxKind.logbook:
       throw StateError('A logbook must carry a versioned command');
     case TeacherOutboxKind.mark:
       if (entry.payload['results'] is List) {
-        await client.runListCommand('record-assessment-results', entry.payload);
+        await client.runListCommand('record-assessment-results', {
+          ...entry.payload,
+          'results': teacherMarkOutboxRows(entry).map(_numericMark).toList(),
+        });
       } else {
-        await client.recordAssessmentResult(entry.payload);
+        await client.recordAssessmentResult(_numericMark(entry.payload));
       }
     case TeacherOutboxKind.comment:
       await _syncCommentEntry(client, entry.payload);

@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/services.dart';
 import 'package:edaya_teacher_v2/main.dart' as app;
@@ -27,12 +28,21 @@ void main() {
       () => find.byType(DemoFrame).evaluate().isNotEmpty,
       'Open demo',
     );
-    final settings = EdayaRootScope.find<AppSettingsController>();
-    final router = EdayaRootScope.find<GoRouter>();
+    final settings = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<AppSettingsController>();
+    final router = tester
+        .element(find.byType(MaterialApp).first)
+        .levit
+        .find<GoRouter>();
     final channel = PushNotificationConfigs.teacher;
     final notifications = FcmPushNotificationService(
       config: channel,
-      schoolClientFactory: EdayaRootScope.find<SchoolClientFactory>(),
+      schoolClientFactory: tester
+          .element(find.byType(MaterialApp).first)
+          .levit
+          .find<SchoolClientFactory>(),
     );
     if (Platform.isAndroid) await notifications.initialize();
     for (final language in [LanguagePreference.en, LanguagePreference.fr]) {
@@ -43,7 +53,7 @@ void main() {
         '/home': tr.teachingProgressTab,
         '/evaluations/create': tr.createAssessment,
         '/evaluations/avis': tr.teacherTaskFamilyFeedback,
-        '/evaluations/avis/demo-feedback': tr.feedbackClarity,
+        '/evaluations/avis/demo-math-feedback': 'Clarté des consignes',
         '/session/demo-math-a-lesson-1': tr.rollAttendance,
         '/incidents/new': tr.searchForAStudent,
         '/account/settings': tr.settingsTitle,
@@ -115,7 +125,10 @@ void main() {
               .value
               .uri
               .queryParameters['assessment']!;
-          final client = EdayaRootScope.find<SchoolClientFactory>()();
+          final client = tester
+              .element(find.byType(MaterialApp).first)
+              .levit
+              .find<SchoolClientFactory>()();
           final saved = await client.getEntityByPublicName('assessments', id);
           expect(saved['maxScore'], 12.5);
         }
@@ -136,7 +149,11 @@ void main() {
     }
     await notifications.dispose();
     final active =
-        EdayaRootScope.find<SchoolClientFactory>()() as DemoSchoolClient;
+        tester
+                .element(find.byType(MaterialApp).first)
+                .levit
+                .find<SchoolClientFactory>()()
+            as DemoSchoolClient;
     await tester.pumpWidget(const SizedBox.shrink());
     await active.store.erase();
   });

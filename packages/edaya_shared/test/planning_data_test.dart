@@ -104,88 +104,30 @@ void main() {
     },
   );
 
-  test(
-    'fetchClassTimetableOccurrences skips staff enrichment when disabled',
-    () async {
-      final transport = QueuedTransport([
-        {
-          'events': [
+  test('retired activity rows are ignored alongside assessments', () async {
+    final transport = QueuedTransport([
+      {
+        'events': [
+          for (final kind in ['activity', 'assessment'])
             {
-              'kind': 'activity',
-              'id': 'act-sess-1',
-              'activitySessionId': 'act-sess-1',
+              'kind': kind,
+              'id': kind,
               'classGroupId': 'cg-1',
-              'startsAt': '2026-01-15T10:00:00.000Z',
-              'endsAt': '2026-01-15T11:00:00.000Z',
-              'title': 'Swimming',
-              'activityId': 'act-1',
+              'startsAt': '2026-01-15T10:00:00Z',
+              'endsAt': '2026-01-15T11:00:00Z',
+              'title': kind,
             },
-          ],
-        },
-        [
-          {'id': 'act-sess-1', 'activityId': 'act-1', 'status': 'scheduled'},
         ],
-      ]);
-      final client = createSchoolClient(transport);
-
-      final occurrences = await fetchClassTimetableOccurrences(
-        client,
-        'cg-1',
-        range: const PlanningDateRange(
-          startDate: '2026-01-01',
-          endDate: '2026-01-31',
-        ),
-        enrichStaffWorkspace: false,
-      );
-
-      expect(occurrences, hasLength(1));
-      expect(occurrences.first.subjectLabel, 'Swimming');
-      expect(transport.responses, isEmpty);
-    },
-  );
-
-  test(
-    'fetchClassTimetableOccurrences tolerates activities list 403',
-    () async {
-      final transport = QueuedTransport([
-        {
-          'events': [
-            {
-              'kind': 'activity',
-              'id': 'act-sess-1',
-              'activitySessionId': 'act-sess-1',
-              'classGroupId': 'cg-1',
-              'startsAt': '2026-01-15T10:00:00.000Z',
-              'endsAt': '2026-01-15T11:00:00.000Z',
-              'title': 'Swimming',
-              'activityId': 'act-1',
-            },
-          ],
-        },
-        [
-          {'id': 'act-sess-1', 'activityId': 'act-1', 'status': 'scheduled'},
-        ],
-        const <Map<String, dynamic>>[],
-        ApiError(403, const {}),
-      ]);
-      final client = createSchoolClient(transport);
-
-      final occurrences = await fetchClassTimetableOccurrences(
-        client,
-        'cg-1',
-        range: const PlanningDateRange(
-          startDate: '2026-01-01',
-          endDate: '2026-01-31',
-        ),
-      );
-
-      expect(occurrences, hasLength(1));
-      expect(occurrences.first.kind, 'activity');
-      expect(occurrences.first.title, 'Swimming');
-      expect(occurrences.first.subjectLabel, 'Swimming');
-    },
-  );
-
+      },
+    ]);
+    final occurrences = await fetchClassTimetableOccurrences(
+      createSchoolClient(transport),
+      'cg-1',
+      enrichStaffWorkspace: false,
+    );
+    expect(occurrences.map((o) => o.kind), ['assessment']);
+    expect(transport.responses, isEmpty);
+  });
   test(
     'fetchClassTimetableOccurrences returns empty when loaders miss',
     () async {

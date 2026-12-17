@@ -1,3 +1,4 @@
+import 'package:levit_flutter/utilities.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -28,7 +29,7 @@ List<CalendarSession> homeSessionPreview(
   ];
 }
 
-class DashboardController extends LevitController {
+class DashboardController extends LevitController with LevitTimeMixin {
   DashboardController({
     required this.client,
     required this.studentId,
@@ -36,15 +37,24 @@ class DashboardController extends LevitController {
     required this.schoolId,
     this.timeZone = 'UTC',
     this.classGroupId,
+    this.useWorkspaceQuery = const bool.fromEnvironment(
+      'EDAYA_GUARDIAN_HOME_QUERY',
+    ),
   });
+  final bool useWorkspaceQuery;
   final SchoolClient client;
   final String studentId, yearId, schoolId, timeZone;
   final String? classGroupId;
-  final sessions = LxVar<List<CalendarSession>?>(null);
-  final attendance = LxVar<Map<String, String>>({});
-  final highlights = LxVar<Map<String, Object?>>({});
-  final errors = LxVar<Set<String>>({});
-  final now = LxVar<DateTime>(SchoolClock.now());
+  final _sessions = LxVar<List<CalendarSession>?>(null);
+  late final sessions = _sessions.asReadable;
+  final _attendance = LxVar<Map<String, String>>({}, isSensitive: true);
+  late final attendance = _attendance.asReadable;
+  final _highlights = LxVar<Map<String, Object?>>({}, isSensitive: true);
+  late final highlights = _highlights.asReadable;
+  final _errors = LxVar<Set<String>>({});
+  late final errors = _errors.asReadable;
+  final _now = LxVar<DateTime>(SchoolClock.now());
+  late final now = _now.asReadable;
   late final tz.Location location = _location(timeZone);
   static const _sections = {
     'attendance',
@@ -55,7 +65,6 @@ class DashboardController extends LevitController {
     'surveys',
     'child',
   };
-  Timer? _boundary;
   bool _visible = false;
   int _generation = 0;
   Completer<void>? _cancel;
@@ -71,16 +80,6 @@ class DashboardController extends LevitController {
   List<CalendarSession> get preview =>
       homeSessionPreview(sessions.value ?? [], now.value);
 
-  @override
-  void onInit() {
-    super.onInit();
-    autoDispose(sessions);
-    autoDispose(attendance);
-    autoDispose(highlights);
-    autoDispose(errors);
-    autoDispose(now);
-  }
-
   void setVisible(bool visible) {
     if (visible == _visible) return;
     _visible = visible;
@@ -94,7 +93,7 @@ class DashboardController extends LevitController {
     if (old != null && !old.isCompleted) old.complete();
     _cancel = null;
     _pending = null;
-    _boundary?.cancel();
+    cancelTimer('boundary');
   }
 
   Future<void> refresh() {
@@ -103,45 +102,59 @@ class DashboardController extends LevitController {
     final generation = ++_generation;
     final cancel = Completer<void>();
     _cancel = cancel;
-    final clock = tz.TZDateTime.from(SchoolClock.now(), location);
+    final clock = tz.TZDateTime.from(SchoolClock.of(scope).read(), location);
     final previous = now.value;
     if (previous.year != clock.year ||
         previous.month != clock.month ||
         previous.day != clock.day) {
-      sessions(null);
-      attendance({});
+      _sessions.value = null;
+      _attendance.value = {};
     }
-    now(clock);
+    _now.value = clock;
     final day =
         '${clock.year.toString().padLeft(4, '0')}-${clock.month.toString().padLeft(2, '0')}-${clock.day.toString().padLeft(2, '0')}';
     bool current() => !isClosed && _visible && generation == _generation;
+    final selection = {
+      'studentId': studentId,
+      'academicYearId': yearId,
+      'day': day,
+      if (classGroupId != null) 'classGroupId': classGroupId,
+    };
+    final home = useWorkspaceQuery && !SchoolClock.of(scope).demo
+        ? client
+              .getGuardianHome(selection, abortTrigger: cancel.future)
+              .timeout(const Duration(seconds: 30))
+        : null;
     Future<void> schedule() async {
       try {
-        final events = await fetchStudentTimetableOccurrences(
-          client,
-          studentId,
-          range: PlanningDateRange(startDate: day, endDate: day),
-        ).timeout(const Duration(seconds: 30));
+        final events = home != null
+            ? studentTimetableOccurrences((await home)['events'] as List)
+            : await fetchStudentTimetableOccurrences(
+                client,
+                studentId,
+                range: PlanningDateRange(startDate: day, endDate: day),
+              ).timeout(const Duration(seconds: 30));
         if (!current()) return;
-        sessions(
-          events
-              .map(
-                (o) => CalendarSession(
-                  id: o.id,
-                  title: o.title,
-                  kind: o.kind,
-                  startsAt: tz.TZDateTime.from(o.startsAt, location),
-                  endsAt: tz.TZDateTime.from(o.endsAt, location),
-                  classSubjectId: o.classSubjectId,
-                  subjectLabel: o.subjectLabel,
-                  status: o.status,
-                ),
-              )
-              .toList(),
-        );
-        errors({...errors.value}..remove('sessions'));
+        _sessions.value = events
+            .map(
+              (o) => CalendarSession(
+                id: o.id,
+                title: o.title,
+                kind: o.kind,
+                startsAt: tz.TZDateTime.from(o.startsAt, location),
+                endsAt: tz.TZDateTime.from(o.endsAt, location),
+                classSubjectId: o.classSubjectId,
+                subjectLabel: o.subjectLabel,
+                status: o.status,
+              ),
+            )
+            .toList();
+        _errors.value = {...errors.value}..remove('sessions');
         // Keep the existing midnight timer if this result arrived the next day.
-        final arrived = tz.TZDateTime.from(SchoolClock.now(), location);
+        final arrived = tz.TZDateTime.from(
+          SchoolClock.of(scope).read(),
+          location,
+        );
         if (arrived.year == clock.year &&
             arrived.month == clock.month &&
             arrived.day == clock.day) {
@@ -149,40 +162,39 @@ class DashboardController extends LevitController {
         }
       } on Object {
         if (!current()) return;
-        sessions(null);
-        errors({...errors.value, 'sessions'});
+        _sessions.value = null;
+        _errors.value = {...errors.value, 'sessions'};
       }
     }
 
     Future<void> cards() async {
       try {
-        final result = await client
-            .getGuardianHighlights({
-              'studentId': studentId,
-              'academicYearId': yearId,
-              'day': day,
-              if (classGroupId != null) 'classGroupId': classGroupId,
-            }, abortTrigger: cancel.future)
-            .timeout(const Duration(seconds: 30));
+        final result = home != null
+            ? (await home)['highlights'] as Map<String, dynamic>
+            : await client
+                  .getGuardianHighlights(selection, abortTrigger: cancel.future)
+                  .timeout(const Duration(seconds: 30));
         if (!current()) return;
         final values = Map<String, Object?>.from(result['cards'] as Map);
         if (values['dueDate'] is String) {
           values['dueDate'] = DateTime.parse(values['dueDate'] as String);
         }
-        highlights(values);
-        attendance(Map<String, String>.from(result['attendance'] as Map));
-        errors({
+        _highlights.value = values;
+        _attendance.value = Map<String, String>.from(
+          result['attendance'] as Map,
+        );
+        _errors.value = {
           ...errors.value.difference(_sections),
           ...(result['unavailable'] as List).cast<String>(),
-        });
+        };
       } on Object catch (error) {
         if (!current()) return;
-        attendance({});
-        highlights({});
-        errors({...errors.value, ..._sections});
+        _attendance.value = {};
+        _highlights.value = {};
+        _errors.value = {...errors.value, ..._sections};
         if (error is ApiError && (error.status == 401 || error.status == 403)) {
-          sessions(null);
-          errors({...errors.value, 'sessions'});
+          _sessions.value = null;
+          _errors.value = {...errors.value, 'sessions'};
           _cancelRead();
         }
       }
@@ -197,9 +209,9 @@ class DashboardController extends LevitController {
   }
 
   void _scheduleBoundary() {
-    _boundary?.cancel();
+    cancelTimer('boundary');
     if (!_visible || isClosed) return;
-    final clock = tz.TZDateTime.from(SchoolClock.now(), location);
+    final clock = tz.TZDateTime.from(SchoolClock.of(scope).read(), location);
     final midnight = tz.TZDateTime(
       location,
       clock.year,
@@ -214,15 +226,19 @@ class DashboardController extends LevitController {
         }
       }
     }
-    _boundary = Timer(
+    debounce(
+      'boundary',
       next.difference(clock) + const Duration(milliseconds: 20),
       () {
         if (!_visible || isClosed) return;
-        if (!SchoolClock.now().isBefore(midnight)) {
+        if (!SchoolClock.of(scope).read().isBefore(midnight)) {
           _cancelRead();
           unawaited(refresh());
         } else {
-          now(tz.TZDateTime.from(SchoolClock.now(), location));
+          _now.value = tz.TZDateTime.from(
+            SchoolClock.of(scope).read(),
+            location,
+          );
           _scheduleBoundary();
         }
       },
@@ -230,9 +246,9 @@ class DashboardController extends LevitController {
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _visible = false;
     _cancelRead();
-    super.onClose();
+    await super.onClose();
   }
 }

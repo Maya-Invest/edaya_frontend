@@ -33,8 +33,10 @@ class _MockPaymentDetailPage extends LScopedView<StoreBoundController> {
   final String paymentId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -106,8 +108,8 @@ class _LivePaymentDetailPage extends LScopedView<PaymentDetailController> {
   final String paymentId;
 
   @override
-  PaymentDetailController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<PaymentDetailController>(
       () => PaymentDetailController(
         paymentId: paymentId,
         schoolClient: scope.find<SchoolClientFactory>(),

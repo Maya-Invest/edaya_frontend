@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "edaya-levit": {
+      "type": "stdio",
+      "command": "sh",
+      "args": ["${workspaceFolder}/tooling/levit-mcp.sh"]
+    }
+  }
+}

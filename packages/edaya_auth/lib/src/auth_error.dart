@@ -22,7 +22,7 @@ String normalizeAuthErrorMessage(String message) {
   final lower = trimmed.toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ');
 
   if (trimmed.contains('Aborted()') || trimmed.contains('ASSERTIONS')) {
-    return 'Sign-in failed. For local dev, run `bun repo seed` in edaya_backend.';
+    return 'Sign-in failed. For local dev, run `cargo xtask seed local` in edaya_backend_rust.';
   }
 
   if (lower.contains('invalid otp') ||

@@ -10,8 +10,8 @@ class WaitingForStudentsPage extends LScopedView<WaitingForStudentsController> {
   final Future<void> Function() onCheckAgain;
 
   @override
-  WaitingForStudentsController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<WaitingForStudentsController>(
       () => WaitingForStudentsController(
         session: scope.find<AppSessionController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
@@ -33,7 +33,10 @@ class WaitingForStudentsPage extends LScopedView<WaitingForStudentsController> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
                 child: LWatch(() {
                   final session = context.levit.find<AppSessionController>();
                   final busy =

@@ -20,8 +20,15 @@ class LiveFamilyFeedbackController extends LevitController
   final AppSessionController _session;
   final SchoolClientFactory _schoolClient;
 
-  final results = LxVar<List<TeacherFamilyFeedbackResult>>(const []);
-  final errorMessage = LxVar('');
+  final _results = LxVar<List<TeacherFamilyFeedbackResult>>(
+    const [],
+    isSensitive: true,
+  );
+  late final results = _results.asReadable;
+  final _errorMessage = LxVar('', isSensitive: true);
+  late final errorMessage = _errorMessage.asReadable;
+  final _status = LxVar(DataStatus.loading);
+  late final status = _status.asReadable;
   int _generation = 0;
   Object? _pendingScope;
   Future<void>? _pending;
@@ -40,8 +47,9 @@ class LiveFamilyFeedbackController extends LevitController
     final assignment = teacherContext?.activeAssignment;
     if (account == null ||
         grants?.kind != 'teacher' ||
-        (teacherContext != null && assignment == null))
+        (teacherContext != null && assignment?.classSubjectId == null)) {
       return null;
+    }
     return (
       account: account,
       school: grants!.schoolId,
@@ -55,29 +63,24 @@ class LiveFamilyFeedbackController extends LevitController
   @override
   void onInit() {
     super.onInit();
-    autoDispose(results);
-    autoDispose(errorMessage);
-    autoDispose(_session.grants.stream.listen((_) => unawaited(load())));
-    autoDispose(_session.user.stream.listen((_) => unawaited(load())));
+
+    own(_session.grants.stream.listen((_) => unawaited(load())));
+    own(_session.user.stream.listen((_) => unawaited(load())));
     final context = teacherContext;
-    if (context != null)
-      autoDispose(
-        context.activeAssignmentId.stream.listen((_) => unawaited(load())),
-      );
+    if (context != null) {
+      for (final changes in [
+        context.activeAssignmentId.stream,
+        context.assignments.stream,
+      ]) {
+        own(changes.listen((_) => unawaited(load())));
+      }
+    }
     unawaited(load());
   }
 
-  List<TeacherFamilyFeedbackResult> get openResults => results.value
-      .where(
-        (item) =>
-            item.eligibleSlotCount > 0 &&
-            item.completedSlotCount < item.eligibleSlotCount,
-      )
-      .toList();
-
-  TeacherFamilyFeedbackResult? resultById(String campaignId) {
+  TeacherFamilyFeedbackResult? resultById(String targetId) {
     for (final item in results.value) {
-      if (item.campaignId == campaignId) {
+      if (item.targetId == targetId) {
         return item;
       }
     }
@@ -85,30 +88,59 @@ class LiveFamilyFeedbackController extends LevitController
   }
 
   Future<void> load() {
+    if (isClosed || this.scope?.isClosing == true) return Future.value();
     final scope = _selection;
     if (_pending != null && _pendingScope == scope) return _pending!;
     final generation = ++_generation;
     _pending = null;
     _pendingScope = scope;
-    results(const []);
-    errorMessage('');
+    Levit.batch(() {
+      _results.value = const [];
+      _errorMessage.value = '';
+      _status.value = scope == null ? DataStatus.empty : DataStatus.loading;
+    });
     if (scope == null) return Future.value();
     bool current() =>
-        !isClosed && generation == _generation && _selection == scope;
+        !isClosed &&
+        this.scope?.isClosing != true &&
+        generation == _generation &&
+        _selection == scope;
     return _pending =
-        runTask(() async {
+        runLatestOrNull('load', (task) async {
+          if (!current()) return;
           try {
             final id = feedbackId;
             final data = id == null
                 ? await listTeacherFeedbackSummaries(
                     _schoolClient(),
+                    academicYearId: scope.year,
                     classGroupId: scope.group,
                     classSubjectId: scope.offering,
                   )
                 : [await getTeacherFamilyFeedbackResult(_schoolClient(), id)];
-            if (current()) results(data);
+            task.throwIfCancelled();
+            if (current()) {
+              _results.value = data
+                  .where(
+                    (item) =>
+                        (scope.group == null ||
+                            item.classGroupId == scope.group) &&
+                        (scope.year == null ||
+                            item.academicYearId == scope.year) &&
+                        (scope.offering == null ||
+                            item.classSubjectId == scope.offering),
+                  )
+                  .toList();
+              _status.value = results.value.isEmpty
+                  ? DataStatus.empty
+                  : DataStatus.ready;
+            }
           } on Object catch (error) {
-            if (current()) errorMessage('$error');
+            task.throwIfCancelled();
+            if (current()) {
+              _errorMessage.value = '$error';
+              _status.value = DataStatus.error;
+            }
           }
         }).whenComplete(() {
           if (generation == _generation) _pending = null;

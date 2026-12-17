@@ -1,0 +1,17 @@
+J01 | Admission and recovery | R122 R128 R124 R130 S001 R072 | Anonymous and returning accounts, OTP, provisioning, error recovery, expiry and logout. Verify Back never reveals stale data.
+J02 | Invitation and linking | R125 R126 R127 R128 R124 R130 S001 | Hosted and local URLs, invalid issuer, explicit acceptance, recovery and original workspace without exposing tokens.
+J03 | Account and school switch | S001 R002 R124 R072 R102 R131 | Profile query, notification and security return, dirty work, grant loss, school and year change, support and reload.
+J04 | Staff access | R051 R051D R097 R101 R100 R099 R059 R082 | Apply a permission profile, inspect scope, reorder an eligible row, follow the legacy link and verify live access in a new session.
+J05 | Guardian round trip | R102 R103 R110 R093 R094 R013 R014 R021 | School and class lists to student to guardian and back. Restore search, sort, selection, scroll and focus with restricted-grant and reload cases.
+J06 | Intake and class move | R047 R057 R060 R102 R110 R106 R013 R017 R028 | Enroll, assign subjects, move the pupil, refresh rosters and retain prior-year placements.
+J07 | Teacher scheduling | R113 R120 R115 R116 R071 R029 R032 R121 | Assign a teacher, check availability and collisions, reschedule, compare the class and teacher calendars.
+J08 | Daily attendance | R004 R005 R104 R015 R085 | Save a partial day, retry failed rows, justify, review and check both pupil views.
+J09 | Lesson records | R024 R027 R028 R026 R029 R032 R031 R033 R104 R085 | Compare scheduled lesson attendance, logbook and corrections. Verify non-lesson and unavailable states.
+J10 | Grading to report | R039 R063 R006 R008 R009 R085 R108 R019 R011 R012 R111 R022 | Submit marks, correct, generate, comment, publish, export and compare snapshots before and after a revision.
+J11 | Billing to ledger | R078 R079 R074 R075 R080 R077 R076 R107 R018 R070 | Assign a fee, pay, allocate, reverse or refund and reconcile. Simulate an uncertain response and verify no duplicate write.
+J12 | Incident review | R045 R086 R086D R109 R020 R085 | Record involvement, apply measures and resolve with a reason. Compare the restricted pupil histories.
+J13 | Messaging boundaries | R041 R042 R040 R040D R001 R001D R096 R096D R083 R083D | Compare audience, delivery status, unread state and reply permissions. Inspection must never replay delivery.
+J14 | Feedback publication | R037 R087 R092 R089 R090 R091 R119 | Open, close, moderate and publish. Check frozen recipients and suppressed teacher results.
+J15 | Resumable imports and generation | R069 R102 R093 R097 R113 R057 R063 R066 R071 R074 R080 R029 | Reopen interrupted imports, confirm partial outcomes in each destination and regenerate selected timetables without duplicates.
+J16 | Issued documents | R054 R105 R016 R117 | Generate, download and void within the correct school and year. Compare both student contexts and teacher records.
+J17 | Dashboard destinations | R072 R074 R061 R102 R086 R006 R013 R004 | Open each permitted action, class risk and attendance destination with the expected filters. Check denied actions and return.

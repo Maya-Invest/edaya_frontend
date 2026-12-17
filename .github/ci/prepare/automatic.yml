@@ -1,0 +1,57 @@
+name: __name__ preparation
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+    outputs:
+      release:
+        value: ${{ 'false' }}
+      ctx:
+        value: ${{ jobs.prepare.outputs.ctx }}
+      plan:
+        value: ${{ jobs.prepare.outputs.plan }}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI_SOURCE_SHA: ${{ github.sha }}
+      TARGET: __target__
+      RELEASE_MODE: 'false'
+    outputs:
+      ctx: ${{ steps.gate.outputs.ctx }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check generated workflow entries
+        run: node .github/ci/entries.mjs --check
+      - id: gate
+        env:
+          MODE: __mode__
+          APP: ${{ inputs.app }}
+          SOURCE_REF: ${{ github.sha }}
+          BASE_SHA: __base__
+          BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+        run: |
+          __guard__
+          test "$(git rev-parse HEAD)" = "$CI_SOURCE_SHA"
+          node .github/scripts/gate.mjs
+      - name: Pin the selected backend and execution context
+        if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        env:
+          CTX: ${{ steps.gate.outputs.ctx }}
+          BACKEND: ${{ fromJSON(steps.gate.outputs.ctx).backend }}
+        run: |
+          echo "CI_CONTEXT=$CTX" >> "$GITHUB_ENV"
+          echo "CI_BACKEND_SHA=$BACKEND" >> "$GITHUB_ENV"
+      # include client steps
+      # include plan steps

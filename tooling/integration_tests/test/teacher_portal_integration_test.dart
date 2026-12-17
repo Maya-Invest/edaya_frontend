@@ -294,12 +294,8 @@ void _teacherPortalSuite(TeacherPortalProfile profile) {
             final lesson = await owner.schoolClient.lessonSessions.get(
               probe!.lessonSessionId,
             );
-            final id = fixtureId('api-attendance-call');
-            await owner.schoolClient.lessonSessions.save({
-              ...lesson,
-              'id': id,
-              'sessionNote': null,
-            });
+            final id =
+                (await createLessonFixture(owner, lesson))['id'] as String;
             await recordLessonAttendance(
               session.schoolClient,
               lessonSessionId: id,

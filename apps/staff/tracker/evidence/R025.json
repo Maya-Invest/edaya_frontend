@@ -1,0 +1,45 @@
+{
+  "id": "R025",
+  "url": "/classes/[classId]/teaching/[id]",
+  "contract": "f95043d76ca123ab",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Bare teaching record in teaching/[[id]]/+page.ts redirects via 307 to its progression tab with the entire query.",
+    "grantsStatesAndActions": "Inherit teaching class gate, active year and subject access on the destination.",
+    "repetition": "No independent content or repeated facts.",
+    "inputsAsLabels": "No input control.",
+    "fullScreenPopups": "No direct overlay. Modal requests follow destination checks.",
+    "otherFindings": "Preserve repeated query keys and route parameters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Canonicalize to its progression tab without rendering a second page. Preserve class identity, record when applicable and all query keys."
+  },
+  "placement": {
+    "featureAndFiles": "router/staff_router.dart, workspace_navigation.dart and class teaching destination.",
+    "controllerAndScopes": "StaffRouter redirects. ClassTeachingController owns destination state.",
+    "rustOperationsAndGrants": "No redirect-specific backend calls. Teaching grants and scoped catalog requests apply on the target."
+  },
+  "build": {
+    "implementation": "StaffRouter redirects a bare class teaching offering ID to progression preserving all original query values.",
+    "testResults": "teaching_progression_test.dart covers two search parameters, modal and target, active offering and restrictions."
+  },
+  "compare": {
+    "beforeAfter": "Both Svelte 307 and Flutter StaffRouter resolve this bare teaching ID to the same class progression. See .ci-evidence/staff/R027/flutter-progression.png.",
+    "visualImprovement": "The class-scoped R027 page replaces the nested drawer and retains search context.",
+    "impeccable": "Inherits verified R027 layout at desktop and phone width.",
+    "emil": "Single canonical route replacement without intermediate popups.",
+    "behaviorAndAccessParity": "Live canonical destination and search preserved. Repeated keys, denied writes and modal targets checked in widget tests.",
+    "otherSourceActions": "Redirect has no separate commands. Subject actions remain permission checked by R027."
+  },
+  "scenarios": {
+    "web.scenario.0294": "Chromium followed a bare teaching ID to /classes/:classId/teaching/:id/progression and preserved q."
+  },
+  "modalActions": {
+    "account-profile": "Account shortcut verified at the same class subject under R028/flutter-account.png.",
+    "delete": "Former class deletion rejected by Rust. Shared header shows protected catalog guidance and separate confirmed withdrawal.",
+    "edit-subject": "R027/flutter-editor-link opens existing grade editor. Cancel returned to class progression with q=math, flutter-editor-return.png.",
+    "subject-roster": "Shared subject header routes to Students where the optional enrollment editor is permission checked under R028."
+  },
+  "seededChecks": ["audit-r025"]
+}

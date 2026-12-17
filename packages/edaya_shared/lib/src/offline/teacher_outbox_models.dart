@@ -87,6 +87,7 @@ class TeacherOutboxEntry {
   final TeacherOutboxContext? context;
 
   TeacherOutboxEntry copyWith({
+    Map<String, dynamic>? payload,
     TeacherOutboxState? state,
     int? attemptCount,
     String? lastError,
@@ -97,7 +98,7 @@ class TeacherOutboxEntry {
       id: id,
       kind: kind,
       idempotencyKey: idempotencyKey,
-      payload: payload,
+      payload: payload ?? this.payload,
       state: state ?? this.state,
       attemptCount: attemptCount ?? this.attemptCount,
       lastError: lastError ?? this.lastError,
@@ -216,8 +217,35 @@ bool sameTeacherOutboxVersion(
       jsonEncode(actual.payload) == jsonEncode(expected.payload);
 }
 
+void applyReviewedOutboxEntries(
+  Map<String, TeacherOutboxEntry> entries,
+  Map<TeacherOutboxEntry, TeacherOutboxEntry?> replacing,
+  TeacherOutboxContext? context,
+) {
+  for (final old in replacing.keys) {
+    final stored = entries[old.idempotencyKey];
+    if (stored == null ||
+        !teacherOutboxEntryMatchesContext(old, context) ||
+        !sameTeacherOutboxVersion(stored, old)) {
+      throw StateError('The queued entry changed during review.');
+    }
+  }
+  for (final change in replacing.entries) {
+    final key = change.key.idempotencyKey, remaining = change.value;
+    if (remaining == null) {
+      entries.remove(key);
+    } else {
+      entries[key] = remaining;
+    }
+  }
+}
+
 abstract class TeacherOutboxStore {
-  Future<void> enqueue(TeacherOutboxEntry entry);
+  /// Persist a write and consume the reviewed revisions together.
+  Future<void> enqueue(
+    TeacherOutboxEntry entry, {
+    Map<TeacherOutboxEntry, TeacherOutboxEntry?> replacing = const {},
+  });
 
   Future<List<TeacherOutboxEntry>> listPending();
 

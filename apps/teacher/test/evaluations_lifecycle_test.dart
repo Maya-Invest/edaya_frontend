@@ -1,4 +1,6 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
+import 'package:levit_flutter/levit_testing.dart';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
@@ -9,7 +11,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 class _AcademicYear implements AcademicYearController {
   @override
-  final selectedYearId = LxVar<String?>('year');
+  final LxVar<String?> selectedYearId = LxVar<String?>('year');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -17,13 +19,17 @@ class _AcademicYear implements AcademicYearController {
 
 class _TeacherContext implements TeacherContextController {
   @override
-  final assignedClasses = LxVar<List<AssignedClass>>(const [
-    AssignedClass(id: 'class', label: 'Class'),
-  ]);
+  final LxVar<List<AssignedClass>> assignedClasses = LxVar<List<AssignedClass>>(
+    const [AssignedClass(id: 'class', label: 'Class')],
+  );
   @override
-  final activeAssignmentId = LxVar<String?>('assignment');
+  final LxVar<String?> teacherId = LxVar<String?>('teacher');
   @override
-  final taughtClassSubjectIds = LxVar<Set<String>>({'class-subject'});
+  final LxVar<String?> activeAssignmentId = LxVar<String?>('assignment');
+  @override
+  final LxVar<Set<String>> taughtClassSubjectIds = LxVar<Set<String>>({
+    'class-subject',
+  });
   @override
   List<String> get visibleClassGroupIds => ['class'];
   @override
@@ -108,12 +114,16 @@ void main() {
           final year = _AcademicYear();
           final teacher = _TeacherContext();
           final transport = _Transport(entity);
-          final controller = _Controller(
-            teacherContext: teacher,
-            academicYear: year,
-            schoolClient: () => api.createSchoolClient(transport),
-          );
-          controller.selectedPeriodId('period');
+          final scope = LevitTestScope();
+          final controller = scope.put(() {
+            final controller = _Controller(
+              teacherContext: teacher,
+              academicYear: year,
+              schoolClient: () => api.createSchoolClient(transport),
+            );
+            controller.selectedPeriodId.fixture = 'period';
+            return controller;
+          });
           final observed = [
             controller.periods,
             controller.classSubjects,
@@ -124,10 +134,10 @@ void main() {
             final subscription = reactive.stream.listen((_) {});
             addTearDown(subscription.cancel);
           }
-          controller.onInit();
-          addTearDown(controller.onClose);
+
           addTearDown(year.selectedYearId.close);
           addTearDown(teacher.assignedClasses.close);
+          addTearDown(teacher.teacherId.close);
           addTearDown(teacher.activeAssignmentId.close);
           addTearDown(teacher.taughtClassSubjectIds.close);
 
@@ -135,13 +145,14 @@ void main() {
           await transport.requested.future.timeout(const Duration(seconds: 2));
           final requestCount = transport.requests.length;
           final beforeClose = [for (final reactive in observed) reactive.value];
-          controller.onClose();
+          final closing = scope.close();
           if (fails) {
             transport.response.completeError(StateError('Late API failure'));
           } else {
             transport.response.complete(_Transport.rows[entity]!);
           }
           await completion;
+          await closing;
           // Task cancellation can finish the caller before the HTTP continuation.
           await Future<void>.delayed(Duration.zero);
           expect(controller.isClosed, isTrue);

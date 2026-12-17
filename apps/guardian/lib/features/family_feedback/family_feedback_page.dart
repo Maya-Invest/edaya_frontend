@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'dart:async';
 
 import 'package:edaya_shared/edaya_shared.dart';
@@ -19,8 +20,10 @@ class GuardianFamilyFeedbackController extends LevitController
   final StudentContextController _studentContext;
   final SchoolClientFactory _schoolClient;
 
-  final campaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
-  final errorMessage = LxVar('');
+  final _campaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
+  late final campaigns = _campaigns.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   GuardianPupilSelection? _selection;
   Future<void>? _pending;
@@ -29,14 +32,13 @@ class GuardianFamilyFeedbackController extends LevitController
   @override
   void onInit() {
     super.onInit();
-    autoDispose(campaigns);
-    autoDispose(errorMessage);
+
     for (final changes in [
       _studentContext.activeStudent.stream,
       _studentContext.isLoading.stream,
       _studentContext.linkedStudentsResolved.stream,
     ]) {
-      autoDispose(changes.listen((_) => unawaited(_loadSelection())));
+      own(changes.listen((_) => unawaited(_loadSelection())));
     }
     unawaited(_loadSelection());
   }
@@ -67,23 +69,24 @@ class GuardianFamilyFeedbackController extends LevitController
     final generation = ++_generation;
     _selection = selection;
     _pending = null;
-    errorMessage('');
-    if (changed) campaigns(const []);
+    _errorMessage.value = '';
+    if (changed) _campaigns.value = const [];
     if (selection == null) return Future.value();
     bool current() =>
         !isClosed &&
         generation == _generation &&
         selection == _studentContext.verifiedSelection;
     return _pending =
-        runTask(() async {
+        runLatestOrNull('_loadSelection', (task) async {
           try {
             final items = await listGuardianFamilyFeedbackCampaigns(
               _schoolClient(),
               studentId: selection.studentId,
             );
-            if (current()) campaigns(items);
+            task.throwIfCancelled();
+            if (current()) _campaigns.value = items;
           } on Object catch (error) {
-            if (current()) errorMessage(error.toString());
+            if (current()) _errorMessage.value = error.toString();
           }
         }).whenComplete(() {
           if (generation == _generation) _pending = null;
@@ -96,8 +99,8 @@ class GuardianFamilyFeedbackPage
   const GuardianFamilyFeedbackPage({super.key});
 
   @override
-  GuardianFamilyFeedbackController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<GuardianFamilyFeedbackController>(
       () => GuardianFamilyFeedbackController(
         studentContext: scope.find<StudentContextController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
@@ -110,45 +113,88 @@ class GuardianFamilyFeedbackPage
     BuildContext context,
     GuardianFamilyFeedbackController controller,
   ) {
-    return LWatch(
-      () => DataState(
-        status: controller.dataStatus,
-        errorMessage: controller.errorMessage.value,
-        emptyMessage: controller.emptyMessage(context),
-        onRetry: controller.loadCampaigns,
-        child: RefreshIndicator(
-          onRefresh: controller.loadCampaigns,
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: controller.campaigns.value.length,
-            itemBuilder: (context, index) {
-              final item = controller.campaigns.value[index];
-              return Card(
-                child: ListTile(
-                  title: Text(
-                    item.context?.subjectName.isNotEmpty == true
-                        ? '${item.context!.subjectName} · ${item.context!.teacherName}'
-                        : context.tr.familyFeedbackTitle,
-                  ),
-                  subtitle: Text(
-                    item.slotState == 'completed' ||
-                            item.slotState == 'already_completed'
-                        ? context.tr.familyFeedbackSlotCompleted
-                        : item.slotState == 'open'
-                        ? context.tr.familyFeedbackSlotOpen
-                        : context.tr.familyFeedbackClosed,
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push(
-                    '/inbox/avis/${item.campaignId}',
-                    extra: item,
-                  ),
-                ),
-              );
-            },
-          ),
+    return DataState(
+      status: controller.dataStatus,
+      errorMessage: controller.errorMessage.value,
+      emptyMessage: controller.emptyMessage(context),
+      onRetry: controller.loadCampaigns,
+      child: RefreshIndicator(
+        onRefresh: controller.loadCampaigns,
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: controller.campaigns.value.length,
+          itemBuilder: (context, index) {
+            final item = controller.campaigns.value[index];
+            return Card(
+              child: ListTile(
+                title: Text(item.title),
+                subtitle: Text('${item.completed} / ${item.total}'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    context.push('/inbox/avis/${item.campaignId}', extra: item),
+              ),
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+class GuardianFeedbackCampaignPage extends GuardianFamilyFeedbackPage {
+  const GuardianFeedbackCampaignPage({super.key, required this.campaignId});
+  final String campaignId;
+  @override
+  Widget buildView(
+    BuildContext context,
+    GuardianFamilyFeedbackController controller,
+  ) {
+    return PrototypeDetailScaffold(
+      fallbackRoute: '/inbox/avis',
+      title: context.tr.familyFeedbackTitle,
+      body: LWatch(() {
+        final campaign = controller.campaigns.value
+            .where((c) => c.campaignId == campaignId)
+            .firstOrNull;
+        return DataState(
+          status: campaign == null && controller.dataStatus == DataStatus.ready
+              ? DataStatus.empty
+              : controller.dataStatus,
+          emptyMessage: context.tr.familyFeedbackEmpty,
+          errorMessage: controller.errorMessage.value,
+          onRetry: controller.loadCampaigns,
+          child: ListView(
+            children: [
+              if (campaign != null) ...[
+                ListTile(
+                  title: Semantics(header: true, child: Text(campaign.title)),
+                  subtitle: Text('${campaign.completed} / ${campaign.total}'),
+                ),
+                for (final target in campaign.targets)
+                  ListTile(
+                    key: ValueKey('feedback-target-${target.id}'),
+                    title: Text(target.context.summary),
+                    subtitle: Text(
+                      target.state == 'open'
+                          ? context.tr.familyFeedbackSlotOpen
+                          : (target.state == 'already_completed' ||
+                                target.state == 'completed')
+                          ? context.tr.familyFeedbackSlotCompleted
+                          : context.tr.familyFeedbackClosed,
+                    ),
+                    onTap: () async {
+                      await context.push(
+                        '/inbox/avis/${Uri.encodeComponent(campaignId)}/${Uri.encodeComponent(target.id)}?studentId=${Uri.encodeQueryComponent(target.studentId)}',
+                      );
+                      if (!controller.isClosed)
+                        await controller.loadCampaigns();
+                    },
+                  ),
+              ],
+            ],
+          ),
+        );
+      }),
     );
   }
 }
@@ -157,10 +203,11 @@ class GuardianFamilyFeedbackQuestionnaireArgs {
   const GuardianFamilyFeedbackQuestionnaireArgs({
     required this.campaignId,
     required this.studentId,
+    required this.targetId,
   });
 
   final String campaignId;
-  final String studentId;
+  final String studentId, targetId;
 }
 
 class GuardianFamilyFeedbackQuestionnaireController extends LevitController
@@ -173,20 +220,26 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
   final GuardianFamilyFeedbackQuestionnaireArgs questionnaireArgs;
   final SchoolClientFactory _schoolClient;
 
-  final questionnaire = LxVar<GuardianFamilyFeedbackQuestionnaire?>(null);
-  final answers = LxVar<Map<String, Object>>({});
-  final comment = LxVar('');
-  final errorMessage = LxVar('');
-  final submitted = LxVar(false);
+  final _questionnaire = LxVar<GuardianFamilyFeedbackQuestionnaire?>(null);
+  late final questionnaire = _questionnaire.asReadable;
+  void answer(String id, Object answer) =>
+      _answers.value = {...answers.value, id: answer};
+  final _answers = LxVar<Map<String, Object>>({});
+  late final answers = _answers.asReadable;
+  final _comment = LxVar('');
+  late final comment = _comment.asReadable;
+  void changeComment(String next) => _comment.value = next;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
+  final _receipt = LxVar<FamilyFeedbackReceipt?>(null);
+  late final receipt = _receipt.asReadable;
+  final _submissionFailed = LxVar(false);
+  late final submissionFailed = _submissionFailed.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(questionnaire);
-    autoDispose(answers);
-    autoDispose(comment);
-    autoDispose(errorMessage);
-    autoDispose(submitted);
+
     unawaited(load());
   }
 
@@ -200,6 +253,7 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
     return DataStatus.ready;
   }
 
+  int _loadGeneration = 0;
   String? _language;
 
   void showInLanguage(String language) {
@@ -211,43 +265,69 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
   }
 
   Future<void> load() async {
+    final generation = ++_loadGeneration;
     final language = _language ?? systemL10n().localeName;
     _language = language;
-    errorMessage('');
-    await runTask(() async {
+    _errorMessage.value = '';
+    await runLatestOrNull('load', (task) async {
       try {
         final result = await getGuardianFamilyFeedbackQuestionnaire(
           _schoolClient(),
           campaignId: questionnaireArgs.campaignId,
           studentId: questionnaireArgs.studentId,
+          targetId: questionnaireArgs.targetId,
           locale: language,
         );
-        if (!isClosed && _language == language) questionnaire(result);
+        task.throwIfCancelled();
+        if (!isClosed && generation == _loadGeneration)
+          _questionnaire.value = result;
       } catch (error) {
-        if (!isClosed && _language == language) errorMessage(error.toString());
+        if (!isClosed && generation == _loadGeneration)
+          _errorMessage.value = error.toString();
       }
     });
   }
 
+  String? _requestId;
+  Map<String, Object>? _attemptAnswers;
+  String? _attemptComment;
+
   Future<void> submit() async {
     final current = questionnaire.value;
-    if (current == null || !current.isOpen) {
+    if (isBusy.value ||
+        receipt.value != null ||
+        current == null ||
+        !current.isOpen) {
       return;
     }
-    errorMessage('');
-    await runTask(() async {
+    _submissionFailed.value = false;
+    await runJoin('submit', (task) async {
       try {
-        await submitFamilyFeedbackResponse(
+        final text = current.instrument?.allowComment == true
+            ? comment.value.trim()
+            : null;
+        if (!mapEquals(_attemptAnswers, answers.value) ||
+            _attemptComment != text) {
+          _requestId = familyFeedbackRequestId();
+          _attemptAnswers = Map.of(answers.value);
+          _attemptComment = text;
+        }
+        final result = await submitFamilyFeedbackResponse(
           _schoolClient(),
           campaignId: questionnaireArgs.campaignId,
           studentId: questionnaireArgs.studentId,
+          targetId: questionnaireArgs.targetId,
           answers: answers.value,
-          comment: comment.value,
+          requestId: _requestId!,
+          comment: text,
         );
-        submitted(true);
+        task.throwIfCancelled();
+        if (isClosed) return;
+        _receipt.value = result;
         await load();
-      } catch (error) {
-        errorMessage(error.toString());
+        task.throwIfCancelled();
+      } catch (_) {
+        if (!isClosed) _submissionFailed.value = true;
       }
     });
   }
@@ -263,10 +343,8 @@ class GuardianFamilyFeedbackQuestionnairePage
   final GuardianFamilyFeedbackQuestionnaireArgs questionnaireArgs;
 
   @override
-  GuardianFamilyFeedbackQuestionnaireController onConfigScope(
-    LevitScope scope,
-  ) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<GuardianFamilyFeedbackQuestionnaireController>(
       () => GuardianFamilyFeedbackQuestionnaireController(
         questionnaireArgs: questionnaireArgs,
         schoolClient: scope.find<SchoolClientFactory>(),
@@ -309,7 +387,7 @@ class _QuestionnaireBody extends StatelessWidget {
       }
       if (data.isCompleted ||
           data.isAlreadyCompleted ||
-          controller.submitted.value) {
+          controller.receipt.value != null) {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -318,7 +396,9 @@ class _QuestionnaireBody extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             Text(
-              data.isAlreadyCompleted
+              data.isAlreadyCompleted ||
+                      controller.receipt.value ==
+                          FamilyFeedbackReceipt.alreadyCompleted
                   ? context.tr.familyFeedbackAlreadyCompleted
                   : context.tr.familyFeedbackSubmitted,
             ),
@@ -364,6 +444,7 @@ class _QuestionnaireBody extends StatelessWidget {
           const SizedBox(height: 12),
           for (final item in instrument.items) ...[
             Text(item.stem, style: Theme.of(context).textTheme.titleSmall),
+            if (item.description != null) Text(item.description!),
             Wrap(
               spacing: 8,
               children: [
@@ -372,12 +453,11 @@ class _QuestionnaireBody extends StatelessWidget {
                     key: ValueKey('feedback-${item.id}-$score'),
                     label: Text(instrument.scaleLabels['$score'] ?? '$score'),
                     selected: controller.answers.value[item.id] == score,
-                    onSelected: (_) {
-                      controller.answers({
-                        ...controller.answers.value,
-                        item.id: score,
-                      });
-                    },
+                    onSelected: controller.isBusy.value
+                        ? null
+                        : (_) {
+                            controller.answer(item.id, score);
+                          },
                   ),
                 ChoiceChip(
                   label: Text(
@@ -386,34 +466,48 @@ class _QuestionnaireBody extends StatelessWidget {
                   ),
                   selected:
                       controller.answers.value[item.id] == 'cannot_assess',
-                  onSelected: (_) {
-                    controller.answers({
-                      ...controller.answers.value,
-                      item.id: 'cannot_assess',
-                    });
-                  },
+                  onSelected: controller.isBusy.value
+                      ? null
+                      : (_) {
+                          controller.answer(item.id, 'cannot_assess');
+                        },
                 ),
               ],
             ),
             const SizedBox(height: 12),
           ],
-          TextField(
-            decoration: InputDecoration(
-              labelText: context.tr.familyFeedbackComment,
-              helperText: instrument.commentPrompt,
-              helperMaxLines: 4,
+          if (instrument.allowComment)
+            TextField(
+              enabled: !controller.isBusy.value,
+              decoration: InputDecoration(
+                labelText: context.tr.familyFeedbackComment,
+                helperText: instrument.commentPrompt,
+                helperMaxLines: 4,
+              ),
+              maxLines: 4,
+              onChanged: (next) => controller.changeComment(next),
             ),
-            maxLines: 4,
-            onChanged: controller.comment.call,
-          ),
           const SizedBox(height: 12),
+          if (controller.submissionFailed.value)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                context.tr.familyFeedbackSubmitFailed,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           FilledButton(
             key: const ValueKey('feedback-submit'),
             onPressed:
-                controller.answers.value.length == instrument.items.length
+                !controller.isBusy.value &&
+                    controller.answers.value.length == instrument.items.length
                 ? controller.submit
                 : null,
-            child: Text(context.tr.familyFeedbackSubmit),
+            child: Text(
+              controller.submissionFailed.value
+                  ? context.tr.retry
+                  : context.tr.familyFeedbackSubmit,
+            ),
           ),
         ],
       );

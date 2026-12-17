@@ -1,0 +1,6 @@
+prepare:
+  uses: ./.github/workflows/__prepare__.yml
+  with:
+    app: __app__
+  secrets:
+    BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}

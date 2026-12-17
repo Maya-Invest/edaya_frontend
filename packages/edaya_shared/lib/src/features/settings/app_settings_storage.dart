@@ -16,17 +16,26 @@ abstract final class AppSettingsStorage {
   static final _languageChanges = StreamController<void>.broadcast();
   static Stream<void> get languageChanges => _languageChanges.stream;
 
-  static String _activePrefix = '';
-  static AppSettingsSnapshot _cached = AppSettingsSnapshot.defaults;
+  static LanguagePreference _platformLanguage = LanguagePreference.system;
+  static LanguagePreference get platformLanguage => _platformLanguage;
+  static void publishLanguage(LanguagePreference language) {
+    if (_platformLanguage == language) return;
+    _platformLanguage = language;
+    _languageChanges.add(null);
+  }
 
-  static AppSettingsSnapshot get cached => _cached;
-
+  static SharedPreferences? _preferences;
   static Future<AppSettingsSnapshot> load({String prefix = ''}) async {
-    _activePrefix = prefix;
-    final prefs = await SharedPreferences.getInstance();
+    _preferences = await SharedPreferences.getInstance();
+    return initial(prefix);
+  }
+
+  static AppSettingsSnapshot initial(String prefix) {
+    final prefs = _preferences;
+    if (prefs == null) return AppSettingsSnapshot.defaults;
     String? read(String key) =>
         prefs.getString('$prefix$key') ?? prefs.getString(key);
-    _cached = AppSettingsSnapshot(
+    return AppSettingsSnapshot(
       theme: _readEnum(
         read(_themeKey),
         ThemePreference.values,
@@ -49,7 +58,6 @@ abstract final class AppSettingsStorage {
         TimeFormatPreference.system,
       ),
     );
-    return _cached;
   }
 
   static Future<AppSettingsSnapshot> save(
@@ -62,11 +70,6 @@ abstract final class AppSettingsStorage {
     await prefs.setString('$prefix$_timezoneKey', snapshot.timezone.name);
     await prefs.setString('$prefix$_dateFormatKey', snapshot.dateFormat.name);
     await prefs.setString('$prefix$_timeFormatKey', snapshot.timeFormat.name);
-    if (_activePrefix == prefix) {
-      final changed = _cached.language != snapshot.language;
-      _cached = snapshot;
-      if (changed) _languageChanges.add(null);
-    }
     return snapshot;
   }
 

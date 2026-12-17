@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDAYA · Staff shell</title>
+<style>@@fonts@@
+@@css@@</style>
+<body>
+<a href="#main" class="skip" id="skip">Skip to content</a>
+<template id="symbol"><img width="32" height="32" alt="EDAYA" src="data:image/png;base64,@@symbol@@"></template>
+<div id="workspace">
+  <aside id="sidebar"></aside>
+  <div id="page">
+    <header id="global"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="mobile" aria-label="Navigation"></dialog>
+<dialog id="detail" aria-labelledby="personName"></dialog>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="popup" popover="auto"></div>
+<div id="notice" role="status"></div>
+<dialog id="manual" aria-labelledby="manualTitle">
+  <div class="bar"><h2 id="manualTitle">EDAYA · Shell reference</h2><button data-action="closeManual" id="closeManual" aria-label="Close" autofocus>×</button></div>
+  <div class="tools">
+    <label>Specification<select id="chapter"><option value="staff">Staff workspace</option><option value="common">Common shell and Admin</option></select></label>
+    <label>Section<select id="jump"></select></label>
+  </div>
+  <div id="reading"><article id="staff">@@profile@@</article><article id="common" hidden>@@common@@</article>
+  <details><summary>Font licenses</summary><pre>@@licenses@@</pre></details></div>
+</dialog>
+<script>@@behavior@@</script>
+</body></html>

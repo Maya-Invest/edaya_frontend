@@ -8,8 +8,6 @@
 	<array>
 		<string>applinks:app.edayaplus.com</string>
 		<string>applinks:staging.app.edayaplus.com</string>
-		<string>applinks:app.school.edayaplus.com</string>
-		<string>applinks:staging.app.school.edayaplus.com</string>
 	</array>
 </dict>
 </plist>

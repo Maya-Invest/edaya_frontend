@@ -47,32 +47,41 @@ class RollCall extends StatefulWidget {
   State<RollCall> createState() => _RollCallState();
 }
 
-class _RollCallState extends State<RollCall> {
+class _RollCallDraft {
   String? pupil;
   bool writing = false;
   bool photoWriting = false;
+  final choices = <String, ({AttendanceStatus status, Object token})>{};
+}
+
+class _RollCallState extends ScopedEditorState<RollCall, _RollCallDraft> {
+  @override
+  _RollCallDraft createDraft() => _RollCallDraft();
+
   Timer? photoTapGuard;
   final scroll = ScrollController();
   // Show the latest tap immediately, including while an earlier revision saves.
-  final _choices = <String, ({AttendanceStatus status, Object token})>{};
+
   final _rowWrites = <Future<bool>>{};
   final _cards = <String, ({Record inputs, Widget card})>{};
 
   AttendanceStatus? visibleStatus(LiveSessionStudent row) =>
-      _choices[row.studentId]?.status ?? row.status;
+      draft.choices[row.studentId]?.status ?? row.status;
 
   Future<void> markInRoster(
     LiveSessionStudent row,
     AttendanceStatus status,
   ) async {
-    if (writing ||
+    if (draft.writing ||
         widget.busy ||
         widget.submitted ||
         visibleStatus(row) == status) {
       return;
     }
     final token = Object();
-    setState(() => _choices[row.studentId] = (status: status, token: token));
+    editor.edit(
+      (draft) => draft.choices[row.studentId] = (status: status, token: token),
+    );
     final write = Future.sync(
       () => widget.onSave(row, status, row.reason, null),
     );
@@ -81,15 +90,16 @@ class _RollCallState extends State<RollCall> {
       await write;
     } finally {
       _rowWrites.remove(write);
-      if (mounted && _choices[row.studentId]?.token == token) {
-        setState(() => _choices.remove(row.studentId));
+      if ((mounted && editor.isCurrent) &&
+          draft.choices[row.studentId]?.token == token) {
+        editor.edit((draft) => draft.choices.remove(row.studentId));
       }
     }
   }
 
   Future<void> afterRowWrites(Future<void> Function() action) async {
     await Future.wait(_rowWrites.toList());
-    if (mounted) await action();
+    if (mounted && editor.isCurrent) await action();
   }
 
   @override
@@ -109,12 +119,13 @@ class _RollCallState extends State<RollCall> {
   }
 
   Future<void> perform(Future<void> Function() action) async {
-    if (writing || widget.busy) return;
-    setState(() => writing = true);
+    if (draft.writing || widget.busy) return;
+    editor.edit((draft) => draft.writing = true);
     try {
       await action();
     } finally {
-      if (mounted) setState(() => writing = false);
+      if (mounted && editor.isCurrent)
+        editor.edit((draft) => draft.writing = false);
     }
   }
 
@@ -122,26 +133,29 @@ class _RollCallState extends State<RollCall> {
     LiveSessionStudent row,
     AttendanceStatus status,
   ) async {
-    if (photoWriting ||
-        writing ||
+    if (draft.photoWriting ||
+        draft.writing ||
         widget.busy ||
         widget.savingDraft ||
         photoTapGuard?.isActive == true) {
       return;
     }
-    photoWriting = true;
+    draft.photoWriting = true;
     try {
       final saved = await widget.onSave(row, status, row.reason, null);
-      if (!saved || !mounted || pupil != row.studentId) return;
+      if (!saved ||
+          (!mounted || !editor.isCurrent) ||
+          draft.pupil != row.studentId)
+        return;
       final index = widget.rows.indexWhere((r) => r.studentId == row.studentId);
       photoTapGuard = Timer(const Duration(milliseconds: 300), () {});
-      setState(
-        () => pupil = index >= 0 && index + 1 < widget.rows.length
+      editor.edit(
+        (draft) => draft.pupil = index >= 0 && index + 1 < widget.rows.length
             ? widget.rows[index + 1].studentId
             : null,
       );
     } finally {
-      photoWriting = false;
+      draft.photoWriting = false;
     }
   }
 
@@ -163,12 +177,12 @@ class _RollCallState extends State<RollCall> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     final rows = widget.rows;
     final count = rows.where((r) => visibleStatus(r) != null).length;
-    final index = rows.indexWhere((r) => r.studentId == pupil);
+    final index = rows.indexWhere((r) => r.studentId == draft.pupil);
     final photo = !widget.submitted && index >= 0;
-    final enabled = !widget.busy && !writing;
+    final enabled = !widget.busy && !draft.writing;
     final compact = phoneActions(context);
     if (rows.isEmpty && widget.busy)
       return const Center(child: CircularProgressIndicator());
@@ -193,8 +207,8 @@ class _RollCallState extends State<RollCall> {
         : null;
     final toggle = TextButton.icon(
       onPressed: enabled && rows.isNotEmpty
-          ? () => setState(() {
-              pupil = photo
+          ? () => editor.edit((draft) {
+              draft.pupil = photo
                   ? null
                   : (rows.where((r) => visibleStatus(r) == null).firstOrNull ??
                             rows.first)
@@ -275,7 +289,9 @@ class _RollCallState extends State<RollCall> {
                     context,
                   ).previousPageTooltip,
                   onPressed: enabled && index > 0
-                      ? () => setState(() => pupil = rows[index - 1].studentId)
+                      ? () => editor.edit(
+                          (draft) => draft.pupil = rows[index - 1].studentId,
+                        )
                       : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
@@ -283,7 +299,9 @@ class _RollCallState extends State<RollCall> {
                 IconButton(
                   tooltip: MaterialLocalizations.of(context).nextPageTooltip,
                   onPressed: enabled && index + 1 < rows.length
-                      ? () => setState(() => pupil = rows[index + 1].studentId)
+                      ? () => editor.edit(
+                          (draft) => draft.pupil = rows[index + 1].studentId,
+                        )
                       : null,
                   icon: const Icon(Icons.chevron_right),
                 ),
@@ -653,34 +671,46 @@ class _PupilDetails extends StatefulWidget {
   State<_PupilDetails> createState() => _PupilDetailsState();
 }
 
-class _PupilDetailsState extends State<_PupilDetails> {
-  Map? get proposal => widget.row.pendingCorrection?['proposal'] as Map?;
-  late AttendanceStatus? selected =
-      AttendanceStatus.values
-          .where((s) => s.name == proposal?['status'])
-          .firstOrNull ??
-      widget.row.status;
-  late String comment =
-      proposal?['teacherExplanation'] as String? ?? widget.row.reason ?? '';
-  late String reason = widget.row.pendingCorrection?['reason'] as String? ?? '';
+class _PupilDetailsDraft {
+  _PupilDetailsDraft(this.selected, this.comment, this.reason);
+  AttendanceStatus? selected;
+  String comment;
+  String reason;
   bool saving = false;
   bool rejected = false;
+}
+
+class _PupilDetailsState
+    extends ScopedEditorState<_PupilDetails, _PupilDetailsDraft> {
   @override
-  Widget build(BuildContext context) {
+  _PupilDetailsDraft createDraft() => _PupilDetailsDraft(
+    AttendanceStatus.values
+            .where((s) => s.name == proposal?['status'])
+            .firstOrNull ??
+        widget.row.status,
+    proposal?['teacherExplanation'] as String? ?? widget.row.reason ?? '',
+    widget.row.pendingCorrection?['reason'] as String? ?? '',
+  );
+
+  Map? get proposal => widget.row.pendingCorrection?['proposal'] as Map?;
+
+  @override
+  Widget buildEditor(BuildContext context) {
     final row = widget.row;
     Future<void> save(Future<bool> Function() action) async {
-      if (saving) return;
-      setState(() => saving = true);
+      if (draft.saving) return;
+      editor.edit((draft) => draft.saving = true);
       try {
         final accepted = await action();
-        if (!mounted) return;
+        if (!mounted || !editor.isCurrent) return;
         if (accepted) {
           widget.close();
         } else {
-          setState(() => rejected = true);
+          editor.edit((draft) => draft.rejected = true);
         }
       } finally {
-        if (mounted) setState(() => saving = false);
+        if (mounted && editor.isCurrent)
+          editor.edit((draft) => draft.saving = false);
       }
     }
 
@@ -693,7 +723,7 @@ class _PupilDetailsState extends State<_PupilDetails> {
         children: [
           if (row.departedAt != null)
             Text(_departureLabel(context, widget.schoolTime(row.departedAt!))),
-          if (rejected) Text(context.tr.rollWriteRejected),
+          if (draft.rejected) Text(context.tr.rollWriteRejected),
           if (row.justification == 'excused') Text(context.tr.rollExcused),
           if (row.pendingCorrection != null)
             Text(context.tr.workflowCorrectionPending),
@@ -702,7 +732,7 @@ class _PupilDetailsState extends State<_PupilDetails> {
               row.departedAt == null &&
               row.status != null)
             OutlinedButton(
-              onPressed: saving
+              onPressed: draft.saving
                   ? null
                   : () => save(() async {
                       return widget.onMove(
@@ -717,39 +747,39 @@ class _PupilDetailsState extends State<_PupilDetails> {
               ),
             ),
           AttendanceStatusPicker(
-            current: selected,
+            current: draft.selected,
             includeLate: widget.submitted,
-            onSelect: saving
+            onSelect: draft.saving
                 ? null
-                : (status) => setState(() => selected = status),
+                : (status) => editor.edit((draft) => draft.selected = status),
           ),
           TextFormField(
-            initialValue: comment,
+            initialValue: draft.comment,
             decoration: InputDecoration(
               labelText: context.tr.workflowTeacherExplanation,
             ),
-            onChanged: (v) => setState(() => comment = v),
+            onChanged: (v) => editor.edit((draft) => draft.comment = v),
           ),
           if (widget.submitted)
             TextFormField(
-              initialValue: reason,
+              initialValue: draft.reason,
               decoration: InputDecoration(
                 labelText: context.tr.marksCorrectionReason,
               ),
-              onChanged: (v) => setState(() => reason = v),
+              onChanged: (v) => editor.edit((draft) => draft.reason = v),
             ),
           FilledButton(
             onPressed:
-                saving ||
-                    selected == null ||
-                    (widget.submitted && reason.trim().isEmpty)
+                draft.saving ||
+                    draft.selected == null ||
+                    (widget.submitted && draft.reason.trim().isEmpty)
                 ? null
                 : () => save(
                     () => widget.onSave(
                       row,
-                      selected!,
-                      comment.trim(),
-                      widget.submitted ? reason.trim() : null,
+                      draft.selected!,
+                      draft.comment.trim(),
+                      widget.submitted ? draft.reason.trim() : null,
                     ),
                   ),
             child: Text(

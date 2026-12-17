@@ -1,0 +1,46 @@
+{
+  "id": "R024",
+  "url": "/classes/[classId]/teaching",
+  "contract": "5ded1bd65bb03165",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Reviewed TeachingList.svelte, teaching-page state, teaching helpers, loadClassSubjects, teacher-display, Rust offering access and revision checks. Rendered the isolated school in .ci-evidence/staff/R024/svelte-teaching.png and svelte-teaching-phone.png.",
+    "grantsStatesAndActions": "ACADEMIC_PROGRAM_READ or CLASS_LOGBOOK_READ gate. Active class offerings, search by localized catalog label, raw subject, teacher or category, unfiltered aggregate progress, per-subject percentage, weekly load, logbook request, progression links and revision-checked offering changes.",
+    "repetition": "Each instructor or unassigned placeholder appears twice. The progress heading restates row context.",
+    "inputsAsLabels": "No disabled inputs used as labels. The offering button resembles a static badge.",
+    "fullScreenPopups": "No popup in this source list. Offering toggles immediately despite possible participation withdrawals and future class cancellations.",
+    "otherFindings": "At 360px the title, progress and category overlap. The offering action disappears beyond the viewport. Nested action clicks may also navigate."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One subject label and one teacher value. Keep the overall percentage stable through search. Provide accessible progress, explicit offered status and separate subject navigation. Stack actions on phones, require confirmation before disabling and surface revision or dependency conflicts."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_teaching/class_teaching_page.dart, class_teaching_controller.dart and teaching data model. Scoped instance per class ID under AppShellController.",
+    "controllerAndScopes": "ClassTeachingController owns URL search, scoped list, progress, confirmation, export and update states. Shared scope checks and typed subject values support later detail tabs.",
+    "rustOperationsAndGrants": "Validate class and year against active workspace. Query classSubjects, subjects, categories, chapters and available teacher assignments. Respect class, grade, subject and school grants. ACADEMIC_PROGRAM_MANAGE changes participation with expectedParticipationRevision. CLASS_LOGBOOK_READ requests logbook.v1 from Rust."
+  },
+  "build": {
+    "implementation": "ClassTeachingController owns current class, yearly offerings, search and revision-checked participation state. ClassTeachingPage uses responsive DeskPage and DeskPanel rows. ClassTeachingService joins accessible subjects and categories, estimated study hours and current instructors.",
+    "testResults": "25 combined class teaching and teacher tests passed including foreign class rejection, compact layout at 200% type, localized filtering with unfiltered overall percentage, instructor dates, confirmation and exact revision, stale instance refusal and logbook request. Chromium against isolated owner school verified list, q=English, confirmation, two Rust 200 commands restoring the original state and account shortcut. Empty class has no logged lessons, so export returned Rust DOCUMENT_SOURCE_MISSING (409) as in diary.rs. Added explicit empty logbook guidance."
+  },
+  "compare": {
+    "beforeAfter": "Compared R024/svelte-teaching* to flutter-teaching* at desktop and 360px. Previously narrow cells overlapped and clipped controls. A single subject line wraps naturally with visible offering state and separate, labeled switch.",
+    "visualImprovement": "No overlapping figures or clipped permissions. One teacher and progress value per subject. Offering action is separate from navigation.",
+    "impeccable": "DeskPage and DeskPanel, aligned percentages and teacher labels, responsive groups and 200% type tested.",
+    "emil": "Inline withdrawal confirmation, no full-screen popup, debounced filtering, guard against duplicate submissions, reduced-motion browser checks.",
+    "behaviorAndAccessParity": "Direct owner URL and sidebar selection, bilingual search, all 12 offerings, logbook issuance request, class plus subject checks, true to false to true on an empty QA class. Positive export request covered by synthetic test. Live PDF needs recorded lessons.",
+    "otherSourceActions": "Account profile opens from the class. Progression destination tracked by R027."
+  },
+  "scenarios": {
+    "web.scenario.0105": "12 subjects with current assignment and progress values in flutter-teaching.png.",
+    "web.scenario.0106": "q=English leaves just English in flutter-search.png.",
+    "web.scenario.0107": "Inspected flutter-withdraw and flutter-restored. Two live set-class-subject-offered calls succeeded.",
+    "web.scenario.0232": "Direct class link loaded from the current school and year.",
+    "web.scenario.0377": "Class and Teaching selected on the desktop sidebar. Narrow navigation folds away."
+  },
+  "modalActions": {
+    "account-profile": "The account shortcut opens with the Change photo action. See flutter-account.png."
+  },
+  "seededChecks": ["lesson"]
+}

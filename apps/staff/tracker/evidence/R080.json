@@ -1,0 +1,54 @@
+{
+  "id": "R080",
+  "url": "/finance/payment",
+  "contract": "93b946de7730d29f",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b finance/payment/+layout.svelte, PaymentsList, RefundAvailableBalanceFormModal, ReversePaymentFormModal, RecordPaymentFormModal, payment-page.svelte.ts and finance/application/finance.ts. Chromium Vite 15174 with disposable Rust 14984 rendered 17 ledger entries and two transaction dialogs. Captures in .ci-evidence/staff/R080/svelte-{list,payment,refund}.png.",
+    "grantsStatesAndActions": "PAYMENT_READ list, receipts and active settlement documents. PAYMENT_RECORD scoped pupil payment, PAYMENT_ALLOCATE for targeted/FIFO and PAYMENT_REVERSE for refunds and receipt reversal. Support reference and pupil search, class and status, reset, export all matching rows, hidden details, pagination, ledger context, deep-linked forms, failure and retry.",
+    "repetition": "Payment amount and currency repeat beside every row. Refund shows the balance in the selector, summary and amount. Table adds redundant finance subtitle.",
+    "inputsAsLabels": "Refund account name and available credit repeat through a select and panel. Preserve editable controls only while choosing the account or entering amount, date, method, notes and reference.",
+    "fullScreenPopups": "Payment dialogs over the list take most of the viewport and grow with the selected pupil's charges. Use in-page steps and confirmation with back navigation.",
+    "otherFindings": "Reversal reloads by paymentId but offers no amount, reference or pupil in the confirmation. Rust requires sufficient available credit, or explicit reversals of previous allocations. A direct reverse link without ID must not affect any record. No row actions for recorded refunds."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Present currency once on wide rows, distinguish refund kind and method, disclose existing metadata, promote primary actions. Confirm the exact receipt with pupil, amount and date. Preserve filter state, explain insufficient funds, show approved document types and keep transaction identity across retries. Refund only to eligible accounts with a positive balance."
+  },
+  "placement": {
+    "featureAndFiles": "features/payment_ledger/{ledger_page,ledger_controller,ledger_service}.dart with scoped payment selection and reversal. Reuse billing/PaymentForm, FinanceEditor, BillingService.document and FinanceAmount.",
+    "controllerAndScopes": "LedgerController owns workspace list, query and paging. Route-scoped selector owns student/account data, selection and search. PaymentController owns draft, grants, preview and request. Reverse controller owns reload, exact receipt and confirmation.",
+    "rustOperationsAndGrants": "get-finance-payments-page list, CSV and paymentId. student-year-accounts and student directory, student summary and charges, record-payment, refund-available-balance, reverse-payment, request-document-issuance receipt.v1 and settlement-quittance.v1. Gate PAYMENT_READ/RECORD/REVERSE/ALLOCATE per student and date."
+  },
+  "build": {
+    "implementation": "features/payment_ledger/ledger_page.dart, ledger_forms.dart, ledger_controller.dart and ledger_service.dart reuse payment entry, draft and documents. Scope-bound confirmation reloads a receipt, previews the balance and can release linked live allocations only after explicit selection and PAYMENT_ALLOCATE verification.",
+    "testResults": "36 focused Flutter tests across four finance test files passed, scoped analysis clean. Covered 101-row CSV export, failed second page, stale context, scoped release, refund retries, 320px dark theme with 200% text. Browser on dedicated Rust 14984 exercised cash entries, filters, documents and reversal."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R080/svelte-{list,payment,refund}.png with flutter-{list-final,payment,refund,reverse,fr-mobile}.png. The same 17 initial entries are shown with direct disclosure and the two new entries appear after saving.",
+    "visualImprovement": "Moved payment and refund out of the overflow menu. Aligned amounts and showed currency once above the desktop table. Compact rows keep pupil, status and amount together. Confirmation names the receipt, pupil and projected credit.",
+    "impeccable": "Checked wide ledger with compact currency heading and 390px French version with local currency per row. Refund credit is a value with the pupil name after selection. Forms stay inside the desk with Back.",
+    "emil": "Tested with reduced motion. Row expansion keeps actions next to the chosen entry, confirmation and updated status are visible without transitions. Fixed an expansion bug discovered in Chromium and reran receipt and reversal actions.",
+    "behaviorAndAccessParity": "Live 1,100 XOF deposit and 1,000 XOF refund visible in fresh Rust rows. Receipt and settlement document requests returned 200. PAYMENT_READ, RECORD, REVERSE and ALLOCATE gates, inactive or missing receipt, selected allocations and exact retries checked in payment_ledger_test.dart.",
+    "otherSourceActions": "Export downloaded payments.csv with 19 transactions plus the header. Pagination retry and stale-context cancellation covered in tests. No reversal of a refund or already reversed entry."
+  },
+  "scenarios": {
+    "web.scenario.0135": "17 initial synthetic entries, 19 after the two commands. See flutter-list.png and flutter-list-final.png.",
+    "web.scenario.0136": "Searching Aya matched three entries after payment. See flutter-search.png.",
+    "web.scenario.0137": "Status Reversed updated the URL and returned only reversed entries. See flutter-status.png.",
+    "web.scenario.0138": "Class 3ème 1 retained reversed status and matched two entries in flutter-class.png.",
+    "web.scenario.0139": "Live reverse-payment returned 200. Credit changed from 31,100 to 30,000 XOF. See flutter-reverse.png and flutter-reversed.png.",
+    "web.scenario.0242": "Direct ledger opened scoped rows with document and reversal actions on expansion.",
+    "web.scenario.0345": "A missing target showed unavailable and Back. A valid direct target reloaded the selected receipt before confirmation.",
+    "web.scenario.0346": "Direct refund picker offered three eligible accounts. Selected the 4,000 XOF balance and refunded 1,000 XOF.",
+    "web.finance.restructure.7": "Direct payment picker accepted the pupil and confirmed the account-only payment. See flutter-selection.png and flutter-received.png.",
+    "web.scenario.0383": "Clicked the Payments sidebar from Billing. Confirmed /finance/payment with loaded transactions."
+  },
+  "modalActions": {
+    "account-profile": "S001 remains in the workspace with separate modal ownership.",
+    "payment": "Scoped pupil picker and amount editor. Confirmed the refreshed credit transaction.",
+    "refund": "Only active positive balances are offered. Refund visible in flutter-refunded.png.",
+    "reverse": "Confirmed exact receipt after a reload. Search stayed on Aya after success."
+  },
+  "seededChecks": ["audit-r080"]
+}

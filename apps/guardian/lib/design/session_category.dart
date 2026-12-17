@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../mock/mock_store.dart';
-import 'package:edaya_shared/edaya_shared.dart';
 
 abstract final class SessionCategoryVisuals {
   static IconData iconFor(HomeDayCategory category) {
     return switch (category) {
       HomeDayCategory.lesson => Icons.menu_book_outlined,
-      HomeDayCategory.activity => Icons.sports_soccer_outlined,
       HomeDayCategory.assessment => Icons.fact_check_outlined,
     };
   }
@@ -15,10 +13,6 @@ abstract final class SessionCategoryVisuals {
   static Color iconColorFor(HomeDayCategory category, ColorScheme scheme) {
     return switch (category) {
       HomeDayCategory.lesson => scheme.primary,
-      HomeDayCategory.activity =>
-        scheme.brightness == Brightness.dark
-            ? EdayaTokens.darkSuccess
-            : EdayaTokens.lightSuccess,
       HomeDayCategory.assessment => scheme.onTertiaryContainer,
     };
   }
@@ -26,10 +20,6 @@ abstract final class SessionCategoryVisuals {
   static Color backgroundFor(HomeDayCategory category, ColorScheme scheme) {
     return switch (category) {
       HomeDayCategory.lesson => scheme.primaryContainer,
-      HomeDayCategory.activity =>
-        scheme.brightness == Brightness.dark
-            ? EdayaTokens.darkSuccessSoft
-            : EdayaTokens.lightSuccessSoft,
       HomeDayCategory.assessment => scheme.tertiaryContainer,
     };
   }

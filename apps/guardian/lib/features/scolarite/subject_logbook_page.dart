@@ -40,8 +40,10 @@ class _MockSubjectLogbookPage extends LScopedView<StoreBoundController> {
   final String subject;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -88,8 +90,8 @@ class _LiveSubjectLogbookPage extends LScopedView<SubjectLogbookController> {
   final bool byId;
 
   @override
-  SubjectLogbookController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<SubjectLogbookController>(
       () => SubjectLogbookController(
         subject: subject,
         byId: byId,

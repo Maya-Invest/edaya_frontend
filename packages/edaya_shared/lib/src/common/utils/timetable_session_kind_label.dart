@@ -2,8 +2,8 @@ import '../../l10n/app_localizations.dart';
 
 String timetableSessionKindLabel(AppLocalizations l10n, String kind) {
   return switch (kind) {
-    'activity' => l10n.timetableSessionKindActivity,
+    'lesson' => l10n.timetableSessionKindLesson,
     'assessment' => l10n.timetableSessionKindAssessment,
-    _ => l10n.timetableSessionKindLesson,
+    _ => throw ArgumentError.value(kind, 'kind'),
   };
 }

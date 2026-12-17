@@ -2,7 +2,7 @@ name: Set up locked Flutter workspace
 description: Restore the pinned SDK and Pub packages, then install the locked workspace dependencies.
 inputs:
   seed:
-    description: Save cache misses on the verified staging or production release revision.
+    description: Save missing entries on dev or default-branch pushes, releases or scheduled and manual cache maintenance.
     default: 'false'
 outputs:
   sdk-key:
@@ -29,12 +29,14 @@ runs:
       with:
         path: ${{ steps.flutter.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.flutter.outputs.PUB-CACHE-KEY }}-${{ hashFiles('pubspec.lock') }}
+        restore-keys: ${{ steps.flutter.outputs.PUB-CACHE-KEY }}-
     - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
       with:
         flutter-version: ${{ steps.flutter.outputs.VERSION }}
         channel: ${{ steps.flutter.outputs.CHANNEL }}
     - run: dart pub get --enforce-lockfile
       shell: bash
+    # Parallel preparation jobs share keys. Only one needs to save each cache.
     - name: Seed Flutter SDK
       if: inputs.seed == 'true' && steps.sdk.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -47,3 +49,10 @@ runs:
       with:
         path: ${{ steps.flutter.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.pub.outputs.cache-primary-key }}
+    # A successful restore step can still be a miss. Record both cache outcomes.
+    - name: Report cache reuse
+      shell: bash
+      env:
+        SDK_HIT: ${{ steps.sdk.outputs.cache-hit }}
+        PUB_HIT: ${{ steps.pub.outputs.cache-hit == 'true' && 'exact' || steps.pub.outputs.cache-matched-key != '' && 'fallback' || 'miss' }}
+      run: echo "Flutter SDK cache hit \`${SDK_HIT:-false}\`, Pub cache \`$PUB_HIT\`" | tee -a "$GITHUB_STEP_SUMMARY"

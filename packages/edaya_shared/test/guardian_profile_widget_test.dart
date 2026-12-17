@@ -102,7 +102,10 @@ void main() {
         await tester.tap(save);
         await tester.pumpAndSettle();
         expect(transport.writes, hasLength(1));
-        expect(transport.writes.single['smsNotificationsEnabled'], isFalse);
+        expect(
+          transport.writes.single.containsKey('smsNotificationsEnabled'),
+          isFalse,
+        );
         await tester.ensureVisible(phone);
         expect(
           (tester.widget(phone) as TextField).controller!.text,

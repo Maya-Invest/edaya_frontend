@@ -37,25 +37,25 @@ void main() {
         parseNotificationDeepLink(
           const RemoteMessage(data: {'type': 'family_feedback.opened'}),
         )?.path,
-        '/academic/family-feedback',
+        '/inbox/avis',
       );
       expect(
         parseNotificationDeepLink(
           const RemoteMessage(data: {'type': 'family_feedback.reminder'}),
         )?.path,
-        '/academic/family-feedback',
+        '/inbox/avis',
       );
       expect(
         parseNotificationDeepLink(
           const RemoteMessage(data: {'type': 'family_feedback.published'}),
         )?.path,
-        '/teaching/family-feedback',
+        '/evaluations/avis',
       );
       expect(
         parseNotificationDeepLink(
           const RemoteMessage(data: {'route': '/academic/family-feedback'}),
         )?.path,
-        '/academic/family-feedback',
+        '/inbox/avis',
       );
     },
   );

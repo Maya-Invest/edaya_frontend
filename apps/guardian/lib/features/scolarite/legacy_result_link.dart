@@ -19,13 +19,23 @@ class LegacyResultLink extends StatefulWidget {
   State<LegacyResultLink> createState() => _LegacyResultLinkState();
 }
 
-class _LegacyResultLinkState extends State<LegacyResultLink> {
-  bool started = false, failed = false;
+class _LegacyResultLinkDraft {
+  bool started = false;
+  bool failed = false;
+}
+
+class _LegacyResultLinkState
+    extends ScopedEditorState<LegacyResultLink, _LegacyResultLinkDraft> {
+  @override
+  bool get boundToSelection => false;
+  @override
+  _LegacyResultLinkDraft createDraft() => _LegacyResultLinkDraft();
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!started) {
-      started = true;
+    if (!draft.started) {
+      draft.started = true;
       resolve();
     }
   }
@@ -33,7 +43,7 @@ class _LegacyResultLinkState extends State<LegacyResultLink> {
   Future<void> resolve() async {
     if (!prototypeIsLive(context)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.replace('/scolarite/notes');
+        if (mounted && editor.isCurrent) context.replace('/scolarite/notes');
       });
       return;
     }
@@ -73,7 +83,7 @@ class _LegacyResultLinkState extends State<LegacyResultLink> {
                   ))['subjectId']
                   as String;
         }
-        if (!mounted ||
+        if ((!mounted || !editor.isCurrent) ||
             students.activeStudentId != student ||
             session.user.value?.id != account ||
             session.schoolIdHeader != school ||
@@ -97,12 +107,13 @@ class _LegacyResultLinkState extends State<LegacyResultLink> {
         /* Try another authorized academic year. */
       }
     }
-    if (mounted) setState(() => failed = true);
+    if (mounted && editor.isCurrent)
+      editor.edit((draft) => draft.failed = true);
   }
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: failed
+  Widget buildEditor(BuildContext context) => Center(
+    child: draft.failed
         ? Text(
             words(
               context,

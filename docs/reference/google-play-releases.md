@@ -6,10 +6,10 @@ The current release targets are Guardian v2 (`ca.mayainvest.edaya.guardian`) and
 
 | Branch | Compiled API | Destination |
 | --- | --- | --- |
-| `staging` | `https://staging.api.edayaplus.com` | Google Play internal testing, plus both signed APKs in GitHub |
+| `staging` | `https://staging.api.edayaplus.com` | Google Play internal testing, plus changed signed APKs in GitHub |
 | `main` | `https://api.edayaplus.com` | Google Play production track, sent for review |
 
-**Deploy testing** and **Deploy live** each qualify the pushed commit and build fresh signed bundles for both apps. Guardian and Teacher stage their Play edits in parallel. Each publishing job commits its own verified edit after both preparations pass. After testing staging, merge the intended source into `main` to start production qualification. Each commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
+Each application prepares and commits its own verified Play edit after qualification. The two apps can publish concurrently. After testing staging, merge the intended source into `main` to start production qualification. Each commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
 
 ## GitHub credentials
 
@@ -55,7 +55,7 @@ Replace each entire `firebase` object with that app's complete `google-services.
 
 Before enabling automatic uploads, create both Play Console apps, enroll them in Play App Signing, upload an initial signed AAB manually, and finish the setup needed to roll out an internal-testing release. Configure internal testers and share the opt-in links. Draft-only apps cannot accept the workflow's completed releases. Complete the store listing, data safety and other Play requirements before production promotion; any Google account-specific production-access requirements still apply.
 
-CI assigns both apps the same version code.
+Changed Android builds in one release share a version code.
 
 ```text
 PLAY_VERSION_CODE_BASE + storeBuild
@@ -65,8 +65,6 @@ PLAY_VERSION_CODE_BASE + storeBuild
 
 ## Recovery and evidence
 
-Both entry points share one release queue. Each release attempt reserves the previous `storeBuild` plus one and records it in the prepared artifact. A failed attempt keeps its reservation. Within each run, the two Play jobs can commit in parallel. Their receipts appear in the Actions summary and in `.release/<app>/play-<environment>.json`. Each manifest identifies the source commit, API URL, version code, and artifact checksums. [Build number allocation](ci-setup.md#store-build-counter)
-
-Google commits one edit per app. If one commit fails, inspect both apps in Play Console before retrying. After resolving the cause, rerun **all jobs** on the intended branch to qualify and build both apps with a new version code. The publisher verifies any existing bundle by SHA-256 and rejects a downgrade on the target track. A production run uses its own production AABs.
+The [shared counter](ci-setup.md#store-build-counter) serializes number allocation. Publication is serialized per package across staging and production. If one publication fails, rerun all jobs on the intended branch tip. The successful package retains its receipt and skips an unchanged release. The publisher verifies the existing bundle checksum and rejects downgrades.
 
 The CI command is `dart run edaya_repo:play staging|production`. It requires the qualified local artifacts and a short-lived `PLAY_ACCESS_TOKEN`. Local publisher tests use an in-memory Play API.

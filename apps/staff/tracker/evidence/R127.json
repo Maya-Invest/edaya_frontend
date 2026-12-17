@@ -1,0 +1,41 @@
+{
+  "id": "R127",
+  "url": "/invite/[role]/[token]",
+  "contract": "de53a6583cbaf6a8",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, Vite 15173, fr-FR, public, synthetic local Playwright. .ci-evidence/staff/invite-svelte-register.png (980), invite-svelte-handoff.png and invite-svelte-invalid.png (375). Stubbed verify and terms responses.",
+    "grantsStatesAndActions": "Review by issuer and role. Confirm contact and versioned terms, accept, sign in or switch account, authenticator enrollment, recovery, workspace retry, rejected claims and mobile-only store/reopen/copy.",
+    "repetition": "Register repeats the masked address above and inside the confirmation. Mobile handoff repeats app name across headings.",
+    "inputsAsLabels": "Only an editable factor field and confirmation checkboxes. Keep school and role as text.",
+    "fullScreenPopups": "No full-screen popup in the inspected state. Keep a public page and bounded terms reading.",
+    "otherFindings": "The source relies on a backend toggle. Rust administrative invitations send the token via a fragment. Stale responses and duplicate confirmation must be contained."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show masked contact once, inline errors and responsive controls. Reject non-Rust or ambiguous issuer hints before verification. Verify again on account switch, retain the same claim request ID across retries, remove the URL token on success and separate admission retry."
+  },
+  "placement": {
+    "featureAndFiles": "features/invite/invite_page.dart and invite_controller.dart. Reuse the Admin campus, shared brand, preferences and Staff typography.",
+    "controllerAndScopes": "InvitePage owns InviteController per address. Nested passwordless scope owns LoginController and OTP. Keep claim, code and recovery credentials sensitive and transient.",
+    "rustOperationsAndGrants": "AuthClient.verifyInvitation and completeInvitation, getTerms and passwordless authentication. Server reviews determine actions. No web acceptance for portal roles. StaffSession rechecks school and grants after success."
+  },
+  "build": {
+    "implementation": "Route-owned InviteController, InvitePage, platform link adapters and scoped passwordless login. Typed Rust auth client, versioned terms, factor enrollment, recovery, replay, session admission and mobile-only handoff.",
+    "testResults": "flutter test --no-pub test/invite_test.dart passed (7). Dart analysis clean. Playwright build/auth on the isolated Rust demo verified invalid link, ambiguous issuer, teacher mobile handoff, direct registration and signed-in acceptance via R125. Terms and authenticator enrollment covered with synthetic responses."
+  },
+  "compare": {
+    "beforeAfter": ".ci-evidence/staff/invite-svelte-{register,handoff,invalid}.png vs invite-flutter-{register,handoff,invalid,legacy,admin,accepted,enroll,enroll-fr,enroll-factor,enroll-fr-factor}.png.",
+    "visualImprovement": "Registration shows the masked contact once. The creation title identifies the upcoming school setup and omits the fallback school and repetitive role. The handoff gives reopening a clear priority over secondary store links.",
+    "impeccable": "Inspected Admin layout, bilingual narrow and wide states, light and dark contrast and inline validation. School and role are plain text. Checked enlarged text in widget tests.",
+    "emil": "Reduced-motion Chromium tests exercised keyboard entry, confirmation and privileged factor submission. Acceptance and admission retry are distinct actions.",
+    "behaviorAndAccessParity": "One successful claim preview and one completion on a double-click for each of two real creation invitations. Both reached the token-free school setup step on Rust 14985. Refresh after signed-in acceptance restored the form without another claim request. Manually reopening the direct invitation showed the Rust-provided accept action with no automatic completion.",
+    "otherSourceActions": "Switch account, clipboard and stores, recovery display and workspace retry implemented. External storefronts were not opened."
+  },
+  "scenarios": {
+    "auth.927e9ced": "Invalid claim returned HTTP 400 on Rust. A duplicate issuer was blocked before any claim request. See invite-flutter-rust-{issuer,invalid}.png. Expired claim blocked in a controller test.",
+    "auth.641b7ce6": "Playwright and Rust 14985 exercised signup with a confirmed contact at 375px and acceptance after passwordlessApiLogin at 1280px. See invite-flutter-rust-{register,register-setup,accept,onboarding}.png and invite-flutter-rust-teacher.png. Live school creation invitation acceptance reached R130. The teacher handoff stopped before external apps."
+  },
+  "modalActions": {},
+  "seededChecks": ["invitation"]
+}

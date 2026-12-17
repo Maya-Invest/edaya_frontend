@@ -1,6 +1,6 @@
+import 'package:edaya_shared/src/ui/scoped_editor.dart';
 import '../ui/feature_actions.dart';
 import 'dart:math';
-import '../demo/demo_document.dart';
 import '../demo/demo_transport.dart';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
@@ -223,7 +223,7 @@ Future<void> openGrantedDocument(
   if (client is DemoSchoolClient) {
     final doc = await client.getDocumentIssuance({'id': id});
     if (canOpen?.call() == false) return;
-    return showDemoDocument(doc['asset'] as String, doc['title'] as String);
+    return client.openDocument!(doc['asset'] as String, doc['title'] as String);
   }
   final grant = await client.runQuery('grant-document-download', {'id': id});
   if (canOpen?.call() == false) return;
@@ -384,21 +384,30 @@ class DocumentActionButton extends StatefulWidget {
   State<DocumentActionButton> createState() => _DocumentActionButtonState();
 }
 
-class _DocumentActionButtonState extends State<DocumentActionButton> {
-  bool _busy = false;
+class _DocumentActionButtonDraft {
+  bool busy = false;
+}
+
+class _DocumentActionButtonState
+    extends
+        ScopedEditorState<DocumentActionButton, _DocumentActionButtonDraft> {
+  @override
+  bool get boundToSelection => false;
+  @override
+  _DocumentActionButtonDraft createDraft() => _DocumentActionButtonDraft();
 
   Future<void> _handle() async {
-    if (_busy) {
+    if (draft.busy) {
       return;
     }
-    setState(() => _busy = true);
+    editor.edit((draft) => draft.busy = true);
     try {
       final result = await widget.run();
-      if (mounted) {
+      if (mounted && editor.isCurrent) {
         showDocumentJobSnackBar(context, result);
       }
     } on Object catch (error) {
-      if (mounted) {
+      if (mounted && editor.isCurrent) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(
             content: Text(
@@ -408,23 +417,23 @@ class _DocumentActionButtonState extends State<DocumentActionButton> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() => _busy = false);
+      if (mounted && editor.isCurrent) {
+        editor.edit((draft) => draft.busy = false);
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     if (widget.floating)
       return FeatureActionBar(
         actions: [
-          FeatureAction(widget.label, widget.icon, _busy ? null : _handle),
+          FeatureAction(widget.label, widget.icon, draft.busy ? null : _handle),
         ],
       );
     return FilledButton.tonalIcon(
-      onPressed: _busy ? null : _handle,
-      icon: _busy
+      onPressed: draft.busy ? null : _handle,
+      icon: draft.busy
           ? const SizedBox(
               width: 16,
               height: 16,

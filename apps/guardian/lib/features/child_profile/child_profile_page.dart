@@ -39,8 +39,8 @@ class _LiveChildProfilePage extends LScopedView<ChildProfileController> {
   const _LiveChildProfilePage();
 
   @override
-  ChildProfileController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<ChildProfileController>(
       () => ChildProfileController(
         schoolClient: scope.find<SchoolClientFactory>(),
         studentContext: scope.find<StudentContextController>(),
@@ -51,22 +51,20 @@ class _LiveChildProfilePage extends LScopedView<ChildProfileController> {
 
   @override
   Widget buildView(BuildContext context, ChildProfileController controller) {
-    return LWatch(() {
-      final hubPath = GuardianShellScope.maybeOf(context)?.hubPath ?? '/home';
-      return PrototypeDetailScaffold(
-        title: controller.student.value?.fullName ?? context.tr.studentProfile,
-        fallbackRoute: hubPath,
-        body: AdaptiveContent(
-          child: DataState(
-            status: controller.dataStatus,
-            errorMessage: controller.errorMessage.value,
-            emptyMessage: context.tr.childProfileUnavailable,
-            onRetry: controller.load,
-            child: LWatch(() => _ChildProfileBody(controller: controller)),
-          ),
+    final hubPath = GuardianShellScope.maybeOf(context)?.hubPath ?? '/home';
+    return PrototypeDetailScaffold(
+      title: controller.student.value?.fullName ?? context.tr.studentProfile,
+      fallbackRoute: hubPath,
+      body: AdaptiveContent(
+        child: DataState(
+          status: controller.dataStatus,
+          errorMessage: controller.errorMessage.value,
+          emptyMessage: context.tr.childProfileUnavailable,
+          onRetry: controller.load,
+          child: _ChildProfileBody(controller: controller),
         ),
-      );
-    });
+      ),
+    );
   }
 }
 
@@ -76,7 +74,9 @@ class _ChildProfileBody extends StatelessWidget {
   final ChildProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LWatch(() => content(context));
+
+  Widget content(BuildContext context) {
     final student = controller.student.value;
     if (student == null) {
       return const SizedBox.shrink();
@@ -219,7 +219,10 @@ class _ChildProfileBody extends StatelessWidget {
   Future<void> _pickAndSubmit(BuildContext context) async {
     final scope = controller.selection;
     if (scope == null) return;
-    final jpeg = await pickAndCropProfilePhoto(context);
+    final cap = await controller.portraitLimit();
+    if (cap == null || !context.mounted || scope != controller.selection)
+      return;
+    final jpeg = await pickAndCropProfilePhoto(context, maxBytes: cap);
     if (jpeg == null || !context.mounted) {
       return;
     }

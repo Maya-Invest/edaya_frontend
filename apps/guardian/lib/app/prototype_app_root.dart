@@ -26,9 +26,12 @@ class PrototypeAppRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mode = DemoAccess.of(context);
     return LScope(
+      lifecycle: mode?.lifecycle,
+      error: mode?.buildFailure,
       name: store == null ? 'guardian-prototype' : 'guardian-prototype-test',
-      dependencyFactory: (scope) {
+      configure: (scope) {
         registerPrototypeDependencies(
           scope,
           demo: demo,

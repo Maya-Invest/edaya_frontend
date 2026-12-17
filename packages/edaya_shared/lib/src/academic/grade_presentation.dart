@@ -5,9 +5,6 @@ import 'grading_policy.dart';
 String officialMarkLabel(BuildContext context, Map mark) {
   if (mark['designation'] == 'absent') return context.tr.marksAbsent;
   if (mark['designation'] == 'exempt') return context.tr.marksExempt;
-  final original = mark['originalEntry'];
-  if (original is Map && original['kind'] == 'mention')
-    return '${original['code'] ?? original['label'] ?? '—'}';
   final grading = mark['grading'] ?? mark['calculation'];
   if (grading is Map && grading['reportedValue'] is num) {
     return formatCalculatedGrade(
@@ -40,12 +37,7 @@ class GradeValue extends StatelessWidget {
         count = result['participantCount'] ?? result['classSize'];
     final grading = result['grading'] ?? result['calculation'];
     final mention = grading is Map ? grading['mention'] : null;
-    final original = result['originalEntry'];
-    final interpretation = mention is Map
-        ? mention['label']
-        : original is Map && original['kind'] == 'mention'
-        ? original['label']
-        : null;
+    final interpretation = mention is Map ? mention['label'] : null;
     final code = mention is Map ? mention['code'] : null;
     final suffix = ' · $code';
     final label =
@@ -100,17 +92,11 @@ String compactRank(int rank, int participants, String language) {
   final tr = context.tr;
   final locale = Localizations.localeOf(context);
   final grade = result['grading'] ?? result['calculation'];
-  final original = result['originalEntry'];
   final mention = grade is Map ? grade['mention'] : null;
-  final wording =
-      (mention is Map ? mention['label'] as String? : null) ??
-      (original is Map && original['kind'] == 'mention'
-          ? original['label'] as String?
-          : null);
+  final wording = mention is Map ? mention['label'] as String? : null;
   final word = wording?.trim().isNotEmpty == true
       ? wording
       : (mention is Map ? mention['code'] as String? : null);
-  final mentionGrade = original is Map && original['kind'] == 'mention';
   final score =
       (grade is Map ? grade['reportedValue'] : null) ??
       result['average'] ??
@@ -124,9 +110,7 @@ String compactRank(int rank, int participants, String language) {
     return (visual: tr.marksAbsent, spoken: tr.marksAbsent);
   if (result['designation'] == 'exempt')
     return (visual: tr.marksExempt, spoken: tr.marksExempt);
-  if (mentionGrade) {
-    mark = original['code'] as String? ?? word;
-  } else if (score is num) {
+  if (score is num) {
     final precision = grade is Map
         ? ((grade['decimalPlaces'] as num?)?.toInt() ?? 2)
         : result.containsKey('average')

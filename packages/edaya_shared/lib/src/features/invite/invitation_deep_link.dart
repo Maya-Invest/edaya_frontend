@@ -1,41 +1,34 @@
-const invitationLinkHosts = {
-  'app.edayaplus.com',
-  'staging.app.edayaplus.com',
-  'app.school.edayaplus.com',
-  'staging.app.school.edayaplus.com',
-  'localhost',
-  '127.0.0.1',
-  '10.0.2.2',
-};
-
-final _invitePath = RegExp(r'^/invite/([^/]+)/?$');
-
-class InvitationDeepLink {
-  const InvitationDeepLink(this.token);
-
-  final String token;
-}
-
-InvitationDeepLink? parseInvitationDeepLink(Uri uri) {
-  final match = _invitePath.firstMatch(uri.path);
-  if (match == null) {
-    return null;
-  }
-  if (uri.host.isNotEmpty && !invitationLinkHosts.contains(uri.host)) {
-    return null;
-  }
-  final token = Uri.decodeComponent(match.group(1)!).trim();
-  if (token.isEmpty) {
-    return null;
-  }
-  return InvitationDeepLink(token);
-}
-
-String invitationRoutePath(String token) => '/invite/$token';
-
 const guardianLoginRoute = '/login';
 const guardianHomeRoute = '/home';
 const guardianWaitingRoute = '/waiting';
+
+/// WhatsApp invitation buttons (approved by Meta) open `/account_linking/{role}/{token}`;
+/// the apps redirect them to `/invite/{role}/{token}`.
+bool isInvitationRoutePath(String matchedLocation) {
+  return matchedLocation == '/invite' ||
+      matchedLocation.startsWith('/invite/') ||
+      matchedLocation.startsWith('/account_linking/');
+}
+
+/// Only accept a single binary hint. Never use a URL supplied by a message.
+String? invitationBackend(Uri uri) {
+  final parts = uri.pathSegments;
+  if (parts.length != 3 ||
+      !const {'invite', 'account_linking'}.contains(parts.first) ||
+      !const {'teacher', 'guardian'}.contains(parts[1]) ||
+      parts.last.isEmpty)
+    return null;
+  final values = uri.queryParametersAll['b'];
+  if (values == null || values.length != 1) return null;
+  return const {'0', '1'}.contains(values.single) ? values.single : null;
+}
+
+/// Preserve the issuer through WhatsApp redirects and a sign-in detour.
+String accountLinkingInvitationRoute(String role, String token, [Uri? source]) {
+  final backend = source == null ? null : invitationBackend(source);
+  final query = backend == null ? '' : '?b=$backend';
+  return '/invite/$role/${Uri.encodeComponent(token)}$query';
+}
 
 bool guardianHasLinkedChildren({
   required bool hasSchoolSession,
@@ -64,34 +57,28 @@ bool _isGuardianIdentityOnlyRoute(String matchedLocation) {
       matchedLocation.startsWith('/account/');
 }
 
-/// Synchronous guardian auth redirect. Persist incoming invite tokens before
-/// calling this so a login bounce cannot drop the URI.
 String? resolveGuardianAuthRedirect({
   required bool isAuthenticated,
   required String matchedLocation,
-  required String? pendingInvitationToken,
+  bool resumeInvitation = false,
+  String? resumeInvitationRoute,
   bool hasSchoolSession = false,
   bool linkedStudentsResolved = false,
   bool hasLinkedStudents = false,
   bool needsProfileSelection = false,
 }) {
-  final isInviteRoute = matchedLocation.startsWith('/invite');
+  final isInviteRoute = isInvitationRoutePath(matchedLocation);
   final isLoginRoute = matchedLocation == guardianLoginRoute;
 
   if (!isAuthenticated) {
     if (isInviteRoute || isLoginRoute) {
       return null;
     }
-    if (pendingInvitationToken != null && pendingInvitationToken.isNotEmpty) {
-      return invitationRoutePath(pendingInvitationToken);
-    }
     return guardianLoginRoute;
   }
 
-  if (pendingInvitationToken != null &&
-      pendingInvitationToken.isNotEmpty &&
-      !isInviteRoute) {
-    return invitationRoutePath(pendingInvitationToken);
+  if (resumeInvitation && isLoginRoute && resumeInvitationRoute != null) {
+    return resumeInvitationRoute;
   }
 
   if (needsProfileSelection && matchedLocation != '/profiles') {

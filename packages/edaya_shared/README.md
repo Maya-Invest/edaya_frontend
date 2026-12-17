@@ -1,5 +1,7 @@
 # Shared mobile package
 
+Both apps use `buildLoginLanguageAppBar(context)` to switch between English and French before signing in. The selection is saved in app settings.
+
 Use `PasswordlessLoginForm(showApiSwitcher: true, ...)` on the live signed-out screen. The compact picker delegates changes to `LoginController.changeApiUrl`, which resets authentication and refreshes the selected API's terms and capabilities. Pass an app-specific `clearInvitation` callback when the app retains invitation tokens. `PRODUCTION=true` disables runtime API overrides at the configuration layer and hides the picker.
 
 `lib/src` contains the current Guardian/Teacher app shell, authentication and selected-profile access, shared API helpers, controllers, widgets and localization. `lib/edaya_shared.dart` exposes the supported shared API; `test` contains isolated unit and widget checks.

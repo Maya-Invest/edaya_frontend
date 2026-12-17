@@ -154,6 +154,8 @@ class AppleReleaseTest < Minitest::Test
 
   def test_both_remote_builds_are_validated_before_submission_and_exact_builds_are_used
     previous = ENV.to_h
+    # Start with both native apps even when CI supplies its own workflow scope.
+    ENV.delete('MOBILE_APP')
     ENV.delete('EDAYA_RELEASE_SEQUENCE')
     ENV.update('EDAYA_STORE_BUILD' => '4201', 'GITHUB_RUN_NUMBER' => '42', 'GITHUB_RUN_ATTEMPT' => '1')
     evidence = { 'environment' => 'production', 'apiUrl' => 'https://api.edayaplus.com', 'sourceCommit' => 'abc' }

@@ -9,7 +9,8 @@ http.Client schoolMediaClient(SchoolClient client) =>
     client is DemoSchoolClient ? DemoMediaClient(client.store) : http.Client();
 
 class DemoSchoolClient extends SchoolClient {
-  DemoSchoolClient(super.transport, this.store);
+  DemoSchoolClient(super.transport, this.store, {this.openDocument});
+  final Future<void> Function(String asset, String title)? openDocument;
   final DemoStore store;
 }
 

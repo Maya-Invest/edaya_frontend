@@ -7,6 +7,32 @@ import 'package:http/testing.dart';
 
 void main() {
   test(
+    'session contacts stay bound to the observed account and immutable',
+    () async {
+      final data = {
+        'user': {'id': 'u'},
+        'session': {'id': 's', 'userId': 'u'},
+      };
+      expect(AuthSessionSnapshot.fromJson(data).identifiers, isEmpty);
+      final row = {'id': 'contact', 'recoveryEligible': true};
+      final snapshot = AuthSessionSnapshot.fromJson({
+        ...data,
+        'account': {
+          'id': 'u',
+          'identifiers': [row],
+        },
+      });
+      row['recoveryEligible'] = false;
+      expect(snapshot.identifiers.single['recoveryEligible'], isTrue);
+      expect(
+        () => snapshot.identifiers.single['id'] = 'other',
+        throwsUnsupportedError,
+      );
+      expect(snapshot.identifiers.clear, throwsUnsupportedError);
+    },
+  );
+
+  test(
     'teacher code submits terms and persists only a completed session',
     () async {
       final client = AuthClient(

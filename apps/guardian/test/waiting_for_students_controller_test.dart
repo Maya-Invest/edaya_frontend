@@ -3,7 +3,7 @@ import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_guardian_v2/features/waiting/waiting_for_students_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 
 class _Session implements AppSessionController {
   @override
@@ -78,15 +78,18 @@ void main() {
       },
     ]);
     var checked = 0;
-    final controller = WaitingForStudentsController(
-      session: _Session(),
-      schoolClient: () => api.createSchoolClient(transport),
-      onCheckAgain: () async {
-        checked += 1;
-      },
+    final scope = LevitTestScope();
+    addTearDown(scope.close);
+    final controller = scope.put(
+      () => WaitingForStudentsController(
+        session: _Session(),
+        schoolClient: () => api.createSchoolClient(transport),
+        onCheckAgain: () async {
+          checked += 1;
+        },
+      ),
     );
-    controller.onInit();
-    addTearDown(controller.onClose);
+
     await until(() => controller.loadStatus.value != DataStatus.loading);
 
     expect(controller.invitations.value.single.id, 'inv-1');
@@ -109,15 +112,18 @@ void main() {
       {'invitations': <Map<String, dynamic>>[]},
     ]);
     var checked = 0;
-    final controller = WaitingForStudentsController(
-      session: _Session(),
-      schoolClient: () => api.createSchoolClient(transport),
-      onCheckAgain: () async {
-        checked += 1;
-      },
+    final scope = LevitTestScope();
+    addTearDown(scope.close);
+    final controller = scope.put(
+      () => WaitingForStudentsController(
+        session: _Session(),
+        schoolClient: () => api.createSchoolClient(transport),
+        onCheckAgain: () async {
+          checked += 1;
+        },
+      ),
     );
-    controller.onInit();
-    addTearDown(controller.onClose);
+
     await until(() => controller.invitations.value.isNotEmpty);
 
     await controller.accept(controller.invitations.value.single);
@@ -134,13 +140,16 @@ void main() {
     final transport = _Transport([
       {'invitations': <Map<String, dynamic>>[]},
     ]);
-    final controller = WaitingForStudentsController(
-      session: _Session(),
-      schoolClient: () => api.createSchoolClient(transport),
-      onCheckAgain: () async {},
+    final controllerScope = LevitTestScope();
+    final controller = controllerScope.put(
+      () => WaitingForStudentsController(
+        session: _Session(),
+        schoolClient: () => api.createSchoolClient(transport),
+        onCheckAgain: () async {},
+      ),
     );
-    controller.onInit();
-    addTearDown(controller.onClose);
+    addTearDown(controllerScope.close);
+
     await until(() => controller.loadStatus.value != DataStatus.loading);
 
     expect(controller.invitations.value, isEmpty);
@@ -155,15 +164,18 @@ void main() {
       api.ApiError(409, {'code': 'SUBJECT_ALREADY_LINKED'}),
     ]);
     var checked = 0;
-    final controller = WaitingForStudentsController(
-      session: _Session(),
-      schoolClient: () => api.createSchoolClient(transport),
-      onCheckAgain: () async {
-        checked += 1;
-      },
+    final scope = LevitTestScope();
+    addTearDown(scope.close);
+    final controller = scope.put(
+      () => WaitingForStudentsController(
+        session: _Session(),
+        schoolClient: () => api.createSchoolClient(transport),
+        onCheckAgain: () async {
+          checked += 1;
+        },
+      ),
     );
-    controller.onInit();
-    addTearDown(controller.onClose);
+
     await until(() => controller.invitations.value.isNotEmpty);
 
     await controller.accept(controller.invitations.value.single);

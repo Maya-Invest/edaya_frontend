@@ -10,8 +10,16 @@ class InMemoryTeacherOutboxStore implements TeacherOutboxStore {
   }
 
   @override
-  Future<void> enqueue(TeacherOutboxEntry entry) async {
+  Future<void> enqueue(
+    TeacherOutboxEntry entry, {
+    Map<TeacherOutboxEntry, TeacherOutboxEntry?> replacing = const {},
+  }) async {
     final stamped = stampTeacherOutboxContext(entry, _context);
+    applyReviewedOutboxEntries(
+      _entriesByIdempotencyKey,
+      replacing,
+      stamped.context,
+    );
     _entriesByIdempotencyKey[stamped.idempotencyKey] = stamped;
   }
 

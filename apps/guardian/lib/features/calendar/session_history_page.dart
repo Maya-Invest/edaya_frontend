@@ -17,7 +17,11 @@ class SessionHistoryPage extends StatelessWidget {
       final sessions =
           store.sessions
               .map(calendarSessionFromMock)
-              .where((s) => !s.endsAt.isAfter(SchoolClock.now()))
+              .where(
+                (s) => !s.endsAt.isAfter(
+                  SchoolClock.of(LScope.of(context)).read(),
+                ),
+              )
               .toList()
             ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
       return ListView(

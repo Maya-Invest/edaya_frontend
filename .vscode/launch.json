@@ -2,6 +2,38 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Staff Web · Levit DevTools + MCP",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/staff",
+      "program": "${workspaceFolder}/apps/staff/lib/main_inspect.dart",
+      "flutterMode": "debug",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--web-hostname=127.0.0.1",
+        "--web-port=14177",
+        "--dart-define=STAFF_INSPECT=true",
+        "--dart-define=API_URL=http://127.0.0.1:14986",
+        "--dart-define-from-file=${workspaceFolder}/.dart_tool/edaya-levit.json"
+      ]
+    },
+    {
+      "name": "Admin Web · Levit DevTools + MCP",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/admin",
+      "program": "${workspaceFolder}/apps/admin/lib/main_inspect.dart",
+      "flutterMode": "debug",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--web-hostname=127.0.0.1",
+        "--web-port=14176",
+        "--dart-define=ADMIN_INSPECT=true",
+        "--dart-define=API_URL=http://127.0.0.1:14987",
+        "--dart-define-from-file=${workspaceFolder}/.dart_tool/edaya-levit.json"
+      ]
+    },
+    {
       "name": "Teacher v2 · Full review data (iPad)",
       "type": "dart",
       "request": "launch",
@@ -13,6 +45,44 @@
         "--dart-define=DEV_TEACHER_EMAIL=k.diomande@ecole-ci.edaya.dev"
       ],
       "preLaunchTask": "Check teacher review API"
+    },
+    {
+      "name": "Guardian demo · Levit DevTools",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/guardian",
+      "program": "${workspaceFolder}/apps/guardian/lib/main_inspect.dart",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Guardian demo · Levit DevTools + MCP",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/guardian",
+      "program": "${workspaceFolder}/apps/guardian/lib/main_inspect.dart",
+      "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.dart_tool/edaya-levit.json"
+      ]
+    },
+    {
+      "name": "Teacher demo · Levit DevTools",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/teacher",
+      "program": "${workspaceFolder}/apps/teacher/lib/main_inspect.dart",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Teacher demo · Levit DevTools + MCP",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/teacher",
+      "program": "${workspaceFolder}/apps/teacher/lib/main_inspect.dart",
+      "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.dart_tool/edaya-levit.json"
+      ]
     }
   ]
 }

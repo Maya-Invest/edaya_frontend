@@ -48,7 +48,6 @@ class MockSession {
     required this.dayIndex,
     this.logbookEntryId,
     this.assessmentDetailId,
-    this.activityDetailId,
     this.attendance = 'Présent',
     this.room = '',
   });
@@ -63,7 +62,6 @@ class MockSession {
   final int dayIndex;
   final String? logbookEntryId;
   final String? assessmentDetailId;
-  final String? activityDetailId;
   final String attendance;
   final String room;
 }
@@ -90,36 +88,6 @@ class MockAssessmentDetail {
   final double? coefficient;
 
   bool get hasMark => score != null && maxScore != null;
-}
-
-class MockActivityPhoto {
-  const MockActivityPhoto({
-    required this.id,
-    required this.url,
-    required this.caption,
-    this.isGroup = false,
-  });
-
-  final String id;
-  final String url;
-  final String caption;
-  final bool isGroup;
-}
-
-class MockActivityDetail {
-  const MockActivityDetail({
-    required this.id,
-    required this.staffName,
-    required this.staffComment,
-    required this.sharedAt,
-    required this.photos,
-  });
-
-  final String id;
-  final String staffName;
-  final String staffComment;
-  final DateTime sharedAt;
-  final List<MockActivityPhoto> photos;
 }
 
 class MockEvent {
@@ -427,7 +395,7 @@ class MockMessage {
   bool read;
 }
 
-enum HomeDayCategory { lesson, activity, assessment }
+enum HomeDayCategory { lesson, assessment }
 
 class HomeDayItem {
   const HomeDayItem({
@@ -472,15 +440,13 @@ class HomeFinanceAlert {
 class TimetableDaySummary {
   const TimetableDaySummary({
     required this.lessonCount,
-    required this.activityCount,
     required this.assessmentCount,
   });
 
   final int lessonCount;
-  final int activityCount;
   final int assessmentCount;
 
-  int get total => lessonCount + activityCount + assessmentCount;
+  int get total => lessonCount + assessmentCount;
 
   bool get isEmpty => total == 0;
 }

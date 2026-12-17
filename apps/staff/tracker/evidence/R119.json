@@ -1,0 +1,55 @@
+{
+  "id": "R119",
+  "url": "/school/teachers/[id]/family-feedback",
+  "contract": "e5251d5354531a56",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Teacher feedback · TeacherFamilyFeedbackTab.svelte crosses from teacher context to the campaign.",
+    "grantsStatesAndActions": "Staff teacher-target query for this teacher and year only, gated by teacher and campaign access. No raw responses.",
+    "repetition": "Teacher identity belongs in the profile header, not every row.",
+    "inputsAsLabels": "No disabled fields here.",
+    "fullScreenPopups": "Drawer on small screens leaves little context for a linked campaign.",
+    "otherFindings": "TeacherFamilyFeedbackTab.svelte crosses from teacher context to the campaign."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep the existing inline profile, display authorized target metadata and only permitted summaries. Offer the campaign link when allowed."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/family_feedback and teachers/teacher_profile_page.dart",
+    "controllerAndScopes": "TeacherFeedbackController scoped to the teacher tab within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "Staff teacher-target query for this teacher and year only, gated by teacher and campaign access. No raw responses."
+  },
+  "build": {
+    "implementation": "TeacherFeedbackController and TeacherFeedback tab use staff feedback teacher-targets for the selected teacher/year and show campaign links with explicit read permission.",
+    "testResults": "Focused Flutter suite passed, family_feedback_test.dart and workspace_navigation_test.dart. 21/21 passed. Chromium on the isolated 14982 Rust fixture. Reviewed 360px and desktop snapshots in .ci-evidence/staff/R119."
+  },
+  "compare": {
+    "beforeAfter": "Compared R119/svelte-mobile and desktop teacher tab with Flutter suppressed published state, including mobile.",
+    "visualImprovement": "Tabs wrap so the selected feedback tab stays visible. Campaign, subject, progress and withheld status remain readable without horizontal scrolling.",
+    "impeccable": "Inspected typography and selected chip at phone and desktop widths. Teacher identity stays in the profile header.",
+    "emil": "Read-only list loads in the existing teacher scope and opens the campaign without an additional overlay.",
+    "behaviorAndAccessParity": "Teacher access requires STAFF_READ and FAMILY_FEEDBACK_CAMPAIGN_READ. Scoped year query returned the matching Mathematics row, no raw comments and no confidential summary.",
+    "otherSourceActions": "Widget tests require a published snapshot and explicit overallSuppressed=false for theme display. Draft or missing snapshots cannot expose themes."
+  },
+  "scenarios": {
+    "web.scenario.0058": "Teacher target returned the published class and subject with 0/6. Suppressed draft text absent.",
+    "web.scenario.0260": "Loaded /school/teachers/ci-t1/family-feedback directly in the synthetic school."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, never a campaign command.",
+    "add-unavailability": "R116 only. The feedback tab never opens this editor.",
+    "create": "R113 creates teachers from the directory, outside the target list.",
+    "delete": "R120 owns teacher deletion and confirmation.",
+    "delete-assignment": "R115 validates assignment ID before deletion.",
+    "delete-unavailability": "R116 validates the availability ID.",
+    "edit-annual-profile": "Annual editing belongs to R120.",
+    "edit-profile": "R120 header action remains available on the teacher feedback tab.",
+    "edit-unavailability": "R116 scoped edit only.",
+    "form": "Assignment form lives in R115.",
+    "generate-document": "R117 document preparation is separate.",
+    "remove-annual-profile": "R120 profile tab only.",
+    "void-document": "R117 checks the issuance ID and grant on Documents only."
+  },
+  "seededChecks": ["audit-r119"]
+}

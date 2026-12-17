@@ -1,5 +1,6 @@
 import 'package:edaya_api_client/edaya_api_client.dart';
 
+import '../../demo/demo_transport.dart';
 import 'account_profile_models.dart';
 
 Future<AccountContactProfile> loadAccountContactProfile(
@@ -70,9 +71,11 @@ Future<void> saveAccountContactProfile(
         'alternativePhone': profile.alternativePhone?.trim().isNotEmpty == true
             ? profile.alternativePhone!.trim()
             : null,
-        'emailNotificationsEnabled': profile.emailNotificationsEnabled,
-        'smsNotificationsEnabled': profile.smsNotificationsEnabled,
-        'pushNotificationsEnabled': profile.pushNotificationsEnabled,
+        if (client is DemoSchoolClient) ...{
+          'emailNotificationsEnabled': profile.emailNotificationsEnabled,
+          'smsNotificationsEnabled': profile.smsNotificationsEnabled,
+          'pushNotificationsEnabled': profile.pushNotificationsEnabled,
+        },
       });
       return;
     case 'staff':

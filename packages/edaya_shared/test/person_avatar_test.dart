@@ -83,7 +83,7 @@ void main() {
         await tester.pumpWidget(
           LScope(
             name: 'portrait-$scenario',
-            dependencyFactory: (scope) {
+            configure: (scope) {
               scope.put<AuthClient>(() => auth);
               scope.put<SchoolClientFactory>(
                 () =>

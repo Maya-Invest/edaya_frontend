@@ -5,7 +5,7 @@ inputs:
     description: App requiring native plugin registrations.
     default: ''
   seed-flutter:
-    description: Populate the shared macOS Flutter and Pub caches on release runs.
+    description: Save missing macOS Flutter and Pub caches for eligible PRs and releases.
     default: 'false'
 outputs:
   sdk-key:
@@ -26,11 +26,8 @@ runs:
       id: flutter
       with:
         seed: ${{ inputs.seed-flutter }}
-    - shell: bash
-      if: env.RELEASE_MODE == 'true'
-      run: |
-        number=$(jq -er '.storeBuild | numbers | select(. > 0 and . == floor)' .ci-evidence/prepared.json)
-        echo "EDAYA_STORE_BUILD=$number" >> "$GITHUB_ENV"
+    - uses: ./.github/actions/store-identity
+      if: env.EDAYA_STORE_BUILD != ''
     - shell: bash
       run: dart run edaya_repo:repo ci restore-inputs "$TARGET"
     - name: Generate native plugin registrations

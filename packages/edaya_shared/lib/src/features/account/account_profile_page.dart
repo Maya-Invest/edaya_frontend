@@ -12,6 +12,7 @@ import '../auth/app_session_controller.dart';
 import '../profile_photo/profile_photo_flow.dart';
 import 'account_profile_controller.dart';
 import 'account_profile_models.dart';
+import 'business_preferences_page.dart';
 
 class AccountProfilePage extends LScopedView<AccountProfileController> {
   const AccountProfilePage({
@@ -44,8 +45,8 @@ class AccountProfilePage extends LScopedView<AccountProfileController> {
   final VoidCallback? onClose;
 
   @override
-  AccountProfileController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<AccountProfileController>(
       () => AccountProfileController(
         session: session,
         schoolClient: schoolClient,
@@ -79,7 +80,7 @@ class AccountProfilePage extends LScopedView<AccountProfileController> {
           if (didPop || controller.isSaving.value) return;
           final discard =
               await (confirmDiscard?.call(context) ??
-                  showDialog<bool>(
+                  showLevitDialog<bool>(
                     context: context,
                     builder: (dialogContext) => AlertDialog(
                       title: Text(context.tr.guardianDiscardChanges),
@@ -144,24 +145,47 @@ class _ProfileForm extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         ?profileActions,
-        if (DemoAccess.of(context)?.store != null) const DemoButton() else ListTile(
-          title: Text(context.tr.accountSecurity),
-          leading: const Icon(Icons.security),
-          onTap:
-              onOpenSecurity ??
-              () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AccountSecurityPage(),
+        if (DemoAccess.of(context)?.store != null)
+          const DemoButton()
+        else
+          ListTile(
+            title: Text(context.tr.accountSecurity),
+            leading: const Icon(Icons.security),
+            onTap:
+                onOpenSecurity ??
+                () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AccountSecurityPage(),
+                  ),
+                ),
+          ),
+        if (DemoAccess.of(context)?.store == null && controller.showsPhoneField)
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: Text(context.tr.messagingTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BusinessPreferencesPage(
+                  session: controller.session,
+                  client: controller.schoolClient,
+                  alternatePhone: profile.alternativePhone,
                 ),
               ),
-        ),
+            ),
+          ),
         Center(
           child: Tooltip(
             message: context.tr.profilePhotoCropTitle,
             child: GestureDetector(
               onTap: controller.canUploadPhoto && !controller.isSaving.value
                   ? () async {
-                      final jpeg = await pickAndCropProfilePhoto(context);
+                      final cap = await controller.portraitLimit();
+                      if (cap == null || !context.mounted) return;
+                      final jpeg = await pickAndCropProfilePhoto(
+                        context,
+                        maxBytes: cap,
+                      );
                       if (jpeg == null || !context.mounted) {
                         return;
                       }
@@ -265,28 +289,31 @@ class _ProfileForm extends StatelessWidget {
             onChanged: (_) => controller.markFormChanged(),
           ),
           const SizedBox(height: 12),
-          Text(context.tr.guardianNotificationDestinations),
-          SwitchListTile(
-            title: Text(context.tr.guardianEmailNotifications),
-            value: controller.emailNotificationsEnabled.value,
-            onChanged: controller.isSaving.value
-                ? null
-                : (value) => controller.emailNotificationsEnabled(value),
-          ),
-          SwitchListTile(
-            title: Text(context.tr.guardianSmsNotifications),
-            value: controller.smsNotificationsEnabled.value,
-            onChanged: controller.isSaving.value
-                ? null
-                : (value) => controller.smsNotificationsEnabled(value),
-          ),
-          SwitchListTile(
-            title: Text(context.tr.guardianPushNotifications),
-            value: controller.pushNotificationsEnabled.value,
-            onChanged: controller.isSaving.value
-                ? null
-                : (value) => controller.pushNotificationsEnabled(value),
-          ),
+          if (DemoAccess.of(context)?.store != null) ...[
+            Text(context.tr.guardianNotificationDestinations),
+            SwitchListTile(
+              title: Text(context.tr.guardianEmailNotifications),
+              value: controller.emailNotificationsEnabled.value,
+              onChanged: controller.isSaving.value
+                  ? null
+                  : (value) =>
+                        controller.changeEmailNotificationsEnabled(value),
+            ),
+            SwitchListTile(
+              title: Text(context.tr.guardianSmsNotifications),
+              value: controller.smsNotificationsEnabled.value,
+              onChanged: controller.isSaving.value
+                  ? null
+                  : (value) => controller.changeSmsNotificationsEnabled(value),
+            ),
+            SwitchListTile(
+              title: Text(context.tr.guardianPushNotifications),
+              value: controller.pushNotificationsEnabled.value,
+              onChanged: controller.isSaving.value
+                  ? null
+                  : (value) => controller.changePushNotificationsEnabled(value),
+            ),
+          ],
         ],
         if (controller.saveMessage.value.isNotEmpty) ...[
           const SizedBox(height: 12),

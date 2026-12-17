@@ -9,7 +9,7 @@ import 'app_session_controller.dart';
 import 'auth_session_storage.dart';
 
 /// Restores persisted renewal credentials and validates the session on startup.
-class AppBootstrapController extends LevitController {
+class AppBootstrapController extends LevitController with LevitTasksMixin {
   AppBootstrapController({
     required AuthClient authClient,
     required AuthSessionStorage sessionStorage,
@@ -33,13 +33,14 @@ class AppBootstrapController extends LevitController {
   final Future<void> Function() _initializeAuthenticatedContext;
   final Future<void> Function()? _beforeRestore;
 
-  final isReady = LxVar(false);
+  final _isReady = LxVar(false);
+  late final isReady = _isReady.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(isReady);
-    unawaited(_bootstrap());
+
+    unawaited(runLatestOrNull<void>('bootstrap', (_) => _bootstrap()));
   }
 
   Future<void> _bootstrap() async {
@@ -47,19 +48,23 @@ class AppBootstrapController extends LevitController {
       if (_pushNotifications is! FcmPushNotificationService)
         await _pushNotifications.initialize();
       await _beforeRestore?.call();
+      if (isClosed || scope?.isClosing == true) return;
       if (_authClient is! DemoAuthClient)
         await _sessionStorage.restoreInto(_authClient);
+      if (isClosed || scope?.isClosing == true) return;
       if (skipAnonymousNativeRestore &&
           !edayaHttpUsesBrowserCredentials &&
           _authClient.renewalCredential == null)
         return;
       await _session.restoreSession();
+      if (isClosed || scope?.isClosing == true) return;
       if (_session.isAuthenticated) {
         await _initializeAuthenticatedContext();
+        if (isClosed || scope?.isClosing == true) return;
         await _pushNotifications.consumePendingNavigation();
       }
     } finally {
-      isReady(true);
+      _isReady.value = true;
     }
   }
 }

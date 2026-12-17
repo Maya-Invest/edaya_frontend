@@ -11,27 +11,37 @@ class AttendanceRecord {
     this.reason,
   });
 
-  factory AttendanceRecord.fromJson(Map<String, dynamic> json) {
-    final date = parseApiDateTime(json['date']);
+  static bool isSupported(Map<String, dynamic> json) =>
+      json['activitySessionId'] == null;
+
+  /// A record's date and lesson live on its attendance [sheet]; without the
+  /// sheet they are read from the deterministic sheet id
+  /// (`lesson:<lessonSessionId>` or `daily:<classGroupId>:<YYYY-MM-DD>`).
+  factory AttendanceRecord.fromJson(
+    Map<String, dynamic> json, {
+    Map<String, dynamic>? sheet,
+  }) {
+    final sheetId = json['sheetId'] as String?;
+    final date = parseApiDateTime(
+      sheet?['date'] ?? json['date'] ?? _dailyDateOfSheet(sheetId),
+    );
     if (date == null) {
       throw FormatException('Attendance ${json['id']} has invalid date');
     }
 
-    final lessonSessionId = json['lessonSessionId'] as String?;
-    final activitySessionId = json['activitySessionId'] as String?;
+    final lessonSessionId =
+        sheet?['lessonSessionId'] as String? ??
+        lessonSessionIdOfSheet(sheetId) ??
+        json['lessonSessionId'] as String?;
     final assessmentId = json['assessmentId'] as String?;
+    if (!isSupported(json))
+      throw const FormatException('Retired attendance anchor');
     final legacySessionId = json['sessionId'] as String?;
 
     final occurrenceId =
-        lessonSessionId ??
-        activitySessionId ??
-        assessmentId ??
-        legacySessionId ??
-        '';
+        lessonSessionId ?? assessmentId ?? legacySessionId ?? '';
     final occurrenceKind = occurrenceId.isEmpty
         ? 'daily'
-        : activitySessionId != null
-        ? 'activity'
         : assessmentId != null
         ? 'assessment'
         : 'lesson';
@@ -55,4 +65,9 @@ class AttendanceRecord {
   final String status;
   final String justificationStatus;
   final String? reason;
+}
+
+String? _dailyDateOfSheet(String? sheetId) {
+  if (sheetId == null || !sheetId.startsWith('daily:')) return null;
+  return sheetId.substring(sheetId.lastIndexOf(':') + 1);
 }

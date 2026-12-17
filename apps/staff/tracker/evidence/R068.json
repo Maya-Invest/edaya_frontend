@@ -1,0 +1,42 @@
+{
+  "id": "R068",
+  "url": "/configuration/subjects/[...path]",
+  "contract": "167bf212c192329b",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, configuration/subjects/[...path]/+page.ts and structure/lib/structure-navigation.ts. Synthetic owner in Chromium at Svelte 15174 with Rust 14984. See .ci-evidence/staff/R068/svelte-redirect.png.",
+    "grantsStatesAndActions": "Preserve path suffix and repeated query values under /configuration/structure/subjects. Target handles any second redirect for levels, default records and catalog logbooks.",
+    "repetition": "No independent title or data on the forwarding route. Destination review in R063 and R066.",
+    "inputsAsLabels": "No controls belong to the redirect itself.",
+    "fullScreenPopups": "R063 and R066 replace destination overlays with inline editors. The redirect itself adds no popup.",
+    "otherFindings": "Ensure empty tails resolve and encoded path segments remain separate."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Preserve path suffix and repeated query values under /configuration/structure/subjects. Target handles any second redirect for levels, default records and catalog logbooks. Replace the address without a second history entry. Confirm the final state via URL and rendered content."
+  },
+  "placement": {
+    "featureAndFiles": "router/staff_router.dart in the existing authenticated alias branch.",
+    "controllerAndScopes": "Pure routing in StaffRouter. Destination controllers own selected state.",
+    "rustOperationsAndGrants": "Authenticated shell structure access and Rust destination reads. No separate mutation."
+  },
+  "build": {
+    "implementation": "router/staff_router.dart under WorkspaceLink.structure remaps the legacy prefix and preserves the tail and query. R063, R064, R065, R066, R067 and R067D resolve destinations.",
+    "testResults": "11/11 subject_catalog_test.dart tests passed. Formatting and Dart analysis clean. Chromium owner with local Rust 14984. Cold empty old path with q=Fran and repeated keys reached the correct catalog and retained both values. Progression, logbook and unknown-level tails verified in Chromium. Widget coverage also checks bare records, missing and named level tails."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R068/svelte-redirect.png and flutter-{record,empty,logbook,fallback}.png. Alias has no separate visual surface.",
+    "visualImprovement": "The R063 and R066 destination screens remove the repeated catalog metadata and full-screen overlays. Search results retain the chosen level and clear row labels.",
+    "impeccable": "Reviewed destination alignment, read-only metadata, action hierarchy and search context in Chromium. R063/R066 cover compact mobile and dark treatment.",
+    "emil": "No intermediate animation or confirmation required. Address replacement avoids an extra alias page. Alias tests record no writes.",
+    "behaviorAndAccessParity": "Cold empty old path with q=Fran and repeated keys reached the correct catalog and retained both values. Progression, logbook and unknown-level tails verified in Chromium. Widget coverage also checks bare records, missing and named level tails.",
+    "otherSourceActions": "Authenticated routing leaves grants and writes to the resolved page. No new modal action originates in this alias."
+  },
+  "scenarios": {
+    "web.scenario.0402": "Authenticated direct /configuration/subjects became /configuration/structure/subjects with selected grade, repeated keys and filtered French row. flutter-empty.png."
+  },
+  "modalActions": {
+    "account-profile": "This prefix preserves incoming query keys. R063 and R066 exercised the shared profile panel and Escape return."
+  },
+  "seededChecks": ["audit-r068"]
+}

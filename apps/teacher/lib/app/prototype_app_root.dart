@@ -12,13 +12,13 @@ import '../mock/mock_store.dart';
 class PrototypeAppRoot extends StatelessWidget {
   const PrototypeAppRoot({
     super.key,
-    required this.store,
+    this.store,
     this.authenticated = false,
     this.live = false,
     this.demo,
   });
 
-  final MockStore store;
+  final MockStore? store;
 
   /// When true, ensure the store is signed in after DI registration.
   final bool authenticated;
@@ -29,17 +29,20 @@ class PrototypeAppRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mode = DemoAccess.of(context);
     return LScope(
+      lifecycle: mode?.lifecycle,
+      error: mode?.buildFailure,
       name: 'teacher',
-      dependencyFactory: (scope) {
+      configure: (scope) {
         registerPrototypeDependencies(
           scope,
           demo: demo,
           store: store,
           live: live,
         );
-        if (authenticated && !store.isAuthenticated) {
-          store.signIn();
+        if (authenticated && !scope.find<MockStore>().isAuthenticated) {
+          scope.find<MockStore>().signIn();
         }
       },
       child: _PrototypeMaterialApp(live: live),

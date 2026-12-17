@@ -1,0 +1,27 @@
+name: Prepare Chromium
+description: Use the consumer's locked Playwright browser for headless checks.
+inputs:
+  directory:
+    description: Directory containing the locked Playwright install.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Prepare PR headless shell
+      if: github.event_name == 'pull_request'
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: |
+        # Probe the actual browser before paying for an apt update on a hosted image.
+        if node_modules/.bin/playwright install --only-shell chromium &&
+           node --unhandled-rejections=strict -e "require('playwright').chromium.launch().then(browser => browser.close())"; then
+          echo 'Chromium headless shell launched with the runner libraries'
+        else
+          echo '::notice::Installing Chromium system dependencies and retrying'
+          node_modules/.bin/playwright install --with-deps --only-shell chromium
+        fi
+    - name: Install Chromium and system dependencies for Deploy
+      if: github.event_name != 'pull_request'
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: node_modules/.bin/playwright install --with-deps chromium

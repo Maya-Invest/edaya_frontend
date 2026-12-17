@@ -17,7 +17,7 @@ void main() {
     ApiBaseUrlConfig.configure(appDefaultUrl: 'http://localhost:9999');
     await ApiBaseUrlConfig.load();
     await AppSettingsController.preload();
-    Levit.enableAutoLinking();
+    LevitFlutter.ensureInitialized();
     await initializeDateFormatting('fr_FR');
   });
 

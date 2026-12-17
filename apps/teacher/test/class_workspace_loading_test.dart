@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
@@ -77,7 +78,7 @@ void main() {
         schoolClient: () => api.createSchoolClient(transport),
       );
       addTearDown(c.onClose);
-      c.classSubjectOptions([
+      c.classSubjectOptions.fixture = [
         for (final id in ['one', 'two'])
           TeachingClassSubjectOption(
             id: id,
@@ -85,7 +86,7 @@ void main() {
             subjectName: id,
             classLabel: 'Class',
           ),
-      ]);
+      ];
       final first = c.selectSubject('one');
       await tester.pump();
       expect(c.progressOverview.value?.matters.single.name, 'Fractions');
@@ -120,7 +121,7 @@ void main() {
         teacherContext: _Context(),
         schoolClient: () => api.createSchoolClient(transport),
       );
-      c.classSubjectOptions([
+      c.classSubjectOptions.fixture = [
         for (final id in ['one', 'two'])
           TeachingClassSubjectOption(
             id: id,
@@ -128,7 +129,7 @@ void main() {
             subjectName: id,
             classLabel: 'Class',
           ),
-      ]);
+      ];
       Map<String, dynamic> page(List<String> ids, String? next) => {
         'items': [
           for (final id in ids)
@@ -189,7 +190,7 @@ void main() {
       expect(c.progressOverview.value, isNull);
       expect(c.nextLogbookCursor.value, isNull);
       expect(transport.queries.every((q) => q['view'] == 'recorded'), isTrue);
-      c.onClose();
+      await c.onClose();
     },
   );
 }

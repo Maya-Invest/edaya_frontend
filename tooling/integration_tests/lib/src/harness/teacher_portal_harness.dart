@@ -156,8 +156,9 @@ EntityQuery resultsForAssessment(String assessmentId) {
   return {'assessmentId': assessmentId};
 }
 
+/// A lesson's attendance records belong to its `lesson:<lessonSessionId>` sheet.
 EntityQuery attendanceForLessonSession(String lessonSessionId) {
-  return {'lessonSessionId': lessonSessionId};
+  return {'sheetId': 'lesson:$lessonSessionId'};
 }
 
 TeacherTeachingScope teachingScopeFromAssignments(
@@ -474,22 +475,22 @@ Future<TeacherEvaluationsProbe> loadTeacherEvaluations(
   );
 }
 
-/// Saves a private full call, then submits it through the same teacher commands.
+/// Saves a private full call, then submits it through the shared attendance commands.
 Future<void> recordLessonAttendance(
   SchoolClient client, {
   required String lessonSessionId,
   required String studentId,
   String status = 'present',
 }) async {
-  final anchor = {'kind': 'lesson', 'lessonSessionId': lessonSessionId};
-  final call = await client.runQuery('get-teacher-attendance-call', {
-    'anchor': anchor,
+  final occurrence = {'kind': 'lesson', 'lessonSessionId': lessonSessionId};
+  final call = await client.runQuery('get-attendance-call', {
+    'occurrence': occurrence,
   });
   final students = (call['students'] as List).cast<Map>();
-  final draft = await client.runCommand('save-teacher-attendance-draft', {
+  final draft = await client.runCommand('save-attendance-draft', {
     'requestId': 'attendance-${DateTime.now().microsecondsSinceEpoch}',
     'expectedVersion': call['version'],
-    'anchor': anchor,
+    'occurrence': occurrence,
     'entries': [
       for (final student in students)
         {
@@ -504,10 +505,10 @@ Future<void> recordLessonAttendance(
   if (privateRows.isNotEmpty) {
     throw StateError('An unfinished call exposed attendance');
   }
-  await client.runCommand('submit-teacher-attendance', {
+  await client.runCommand('submit-attendance', {
     'requestId': 'attendance-${DateTime.now().microsecondsSinceEpoch}',
     'expectedVersion': draft['version'],
-    'anchor': anchor,
+    'occurrence': occurrence,
     'entries': [],
   });
   final rows = await client.attendance.list(
@@ -604,7 +605,6 @@ Future<void> loadTimetableEnrichment(
   required List<dynamic> events,
 }) async {
   final lessonSessionIds = <String>{};
-  final activitySessionIds = <String>{};
 
   for (final event in events) {
     if (event is! Map<String, dynamic>) {
@@ -616,22 +616,10 @@ Future<void> loadTimetableEnrichment(
         lessonSessionIds.add(id);
       }
     }
-    if (event['kind'] == 'activity') {
-      final id =
-          event['activitySessionId'] as String? ?? event['id'] as String?;
-      if (id != null) {
-        activitySessionIds.add(id);
-      }
-    }
   }
 
   if (lessonSessionIds.isNotEmpty) {
     await client.lessonSessions.list(entitiesByIds(lessonSessionIds.toList()));
-  }
-  if (activitySessionIds.isNotEmpty) {
-    await client.activitySessions.list(
-      entitiesByIds(activitySessionIds.toList()),
-    );
   }
 
   await optionalEntityList(

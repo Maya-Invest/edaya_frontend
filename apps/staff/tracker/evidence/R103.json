@@ -1,0 +1,62 @@
+{
+  "id": "R103",
+  "url": "/school/students/[id]",
+  "contract": "8d809b23109d6e1e",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b school/students/[[id]]/+page.ts, redirect to profile preserving query. Synthetic student ci-s1. .ci-evidence/staff/R103/svelte-{desktop,mobile,edit}.png.",
+    "grantsStatesAndActions": "Scoped STUDENT_READ and STUDENT_MANAGE, ENROLLMENT_MANAGE, separate PARENT_READ and PARENT_MANAGE, STUDENT_HEALTH_READ/UPDATE, STUDENT_NOTE_READ/MANAGE. Profile, status, identifiers, class, photo, guardian links, health and notes. Preserve direct links, related tabs and class/year context.",
+    "repetition": "Missing values repeatedly show Non renseigné across the profile, including two roster identifiers alongside the header.",
+    "inputsAsLabels": "Edit-profile uses a fixed roster field beside Correct. Present the existing identifier as text and restrict mutation to the correction action.",
+    "fullScreenPopups": "Student drawer covers the phone and the profile form stacks over it. The footer hides fields below the identifier.",
+    "otherFindings": "One failed or denied profile section must not hide the others. Student details can also be opened from a related guardian."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep the existing bare id redirect, verify query and action preservation and apply the R110 profile presentation."
+  },
+  "placement": {
+    "featureAndFiles": "features/students and child profile section controllers, tests with isolated student and enrollment fixtures. Reuse common profile/contact utilities and guardian linkage where applicable.",
+    "controllerAndScopes": "Scope the detail, section loads and each editor to a school, year and student. Guard stale effects, dirty exits, restores, access and post-write refreshes. Preserve the list query and parent context.",
+    "rustOperationsAndGrants": "Rust student profile and enrollment operations only. Check effective student/class grant and each ancillary resource separately. StaffRouter maps R103 to the R110 profile and retains the query."
+  },
+  "build": {
+    "implementation": "Existing StaffRouter redirect reuses StudentProfilePage, preserving query and deep-link target.",
+    "testResults": "student_profile_test.dart bare route and live Chromium alias with ?q=Synthetic&modal=edit-profile both resolve to profile."
+  },
+  "compare": {
+    "beforeAfter": "R103 source desktop/mobile and Flutter edit capture in .ci-evidence/staff/R103. Redirect resolves to R110, whose screenshots show the rendered page.",
+    "visualImprovement": "At 360px the student name, controls and paired tabs stay readable above grouped facts. No drawer under the form, no repeated empty cells or disabled identity controls.",
+    "impeccable": "Impeccable changed-file detector [] and rendered review. Adjusted tab wrap so profile and enrollment stay together on the phone.",
+    "emil": "No backdrop transitions. Keyboard dismissal and guard against unintended exits. New profile keeps directory instance alive while excluding list from focus and semantics.",
+    "behaviorAndAccessParity": "Student and staff tests verify grant gating, identity, status, notes, portrait publication callback, relationships, class transfers and isolated scope lifetime. Chromium used local Rust only. Shared actions owned by other tab milestones are identified separately.",
+    "otherSourceActions": "Profile photo preview and publication use shared PersonPortrait. Pending review preserves expectedVersion. Human identifier correction sends current value and requestId separately. The separate profile and portrait-review checks cover live uploads and a guardian-visible rejection in the disposable school."
+  },
+  "scenarios": {
+    "web.scenario.0287": "Direct bare ID with q=Synthetic and modal=edit-profile landed on profile, retained query and sent successful write."
+  },
+  "modalActions": {
+    "account-profile": "Shared shell account menu and profile exercised in R102; same header applies to student detail.",
+    "add-absence": "Inherited manifest. Attendance tab R104 owns the absence form; not rendered in source profile or enrollment.",
+    "add-incident": "Incident creation is rendered by R109 only. Shared manifest does not mount it on this Svelte tab.",
+    "annual-report-card": "Annual report generation belongs to documents (R105). This shared manifest action is not mounted by the source profile or enrollment tab.",
+    "change-class": "Direct page loaded in Chromium and tests require explicit acknowledgment before dropping unavailable subjects.",
+    "change-status": "Profile action opens status chooser, inactive write asserted in student_profile_test.dart.",
+    "create": "R102 directory registration is inherited; register plus enrollment verified in Chromium.",
+    "edit-annual-profile": "R106 year action. Chromium changed repeating to No and Rust persisted it.",
+    "edit-health": "Profile-only health editor. Denied role stays out and permitted write covered by tests.",
+    "edit-note": "Selected note category update command exercised in student_profile_test.dart.",
+    "edit-profile": "Deep linked, typed and saved nationality through local Rust on Trial Synthetic.",
+    "enrollment-progression": "Legacy URL is cleared by Svelte StudentEnrollmentDetails and StaffRouter; no standalone editor.",
+    "generate-document": "Documents tab R105 owns issuance. No document action in either source tab.",
+    "guardian-relationship": "Read and updated pickup permission on a targeted guardian in tests.",
+    "link-guardian": "Live guardian picker loads guardiansRaw; scoped link payload tested.",
+    "note": "Created Progress test note via Rust and observed updated profile.",
+    "placement-history": "R106 lists the active class, year, date and status directly, same history is available from profile menu.",
+    "remove-annual-profile": "R106 confirmed removal in place on synthetic student and observed year data clear.",
+    "report-comments": "R111 report tab owns comments; not mounted in source profile or enrollment.",
+    "subject-selection": "R102 class-level and R106 individual optional participation use one controller. Tested enrollment revisions and return to tab.",
+    "void-document": "R105 documents tab owns voiding; no void form in these two Svelte tabs."
+  },
+  "seededChecks": ["profile"]
+}

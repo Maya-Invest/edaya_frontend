@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
@@ -11,7 +12,7 @@ import 'package:edaya_guardian_v2/features/scolarite/subject_logbook_controller.
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 
 class _Students implements StudentContextController {
   @override
@@ -186,14 +187,17 @@ void main() {
     () async {
       final transport = _LogbookTransport();
       final students = _Students();
-      final controller = SubjectLogbookController(
-        subject: 'two',
-        byId: true,
-        studentContext: students,
-        schoolClient: () => api.createSchoolClient(transport),
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => SubjectLogbookController(
+          subject: 'two',
+          byId: true,
+          studentContext: students,
+          schoolClient: () => api.createSchoolClient(transport),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await until(
         () =>
             transport.sessionReads.isNotEmpty ||
@@ -211,16 +215,19 @@ void main() {
     () async {
       final students = _Students();
       final transport = _DetailTransport();
-      final controller = SessionDetailController(
-        sessionId: 'session',
-        academicYear: _Year(),
-        studentContext: students,
-        schoolClient: () => api.createSchoolClient(transport),
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => SessionDetailController(
+          sessionId: 'session',
+          academicYear: _Year(),
+          studentContext: students,
+          schoolClient: () => api.createSchoolClient(transport),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await until(() => transport.pending.length == 1);
-      students.activeStudent(child('second'));
+      students.activeStudent.fixture = child('second');
       await until(() => transport.pending.length == 2);
       await until(() => transport.abortedStudents.contains('first'));
       transport.pending[1].complete(transport.lesson('second'));
@@ -237,7 +244,7 @@ void main() {
       '${home ? 'home' : 'calendar'} keeps the selected child timetable when earlier requests finish last',
       () async {
         final students = _Students();
-        if (!home) students.isEnrolled(false);
+        if (!home) students.isEnrolled.fixture = false;
         final year = _Year();
         final transport = _Transport();
         final calendar = CalendarController(
@@ -251,11 +258,12 @@ void main() {
           session: _Session(),
           schoolClient: () => api.createSchoolClient(transport),
         );
-        final controller = home ? dashboard : calendar;
-        controller.onInit();
-        addTearDown(controller.onClose);
+        final controllerScope = LevitTestScope();
+        controllerScope.put<LevitController>(() => home ? dashboard : calendar);
+        addTearDown(controllerScope.close);
+
         await until(() => transport.pending.length == 1);
-        students.activeStudent(child('second'));
+        students.activeStudent.fixture = child('second');
         await until(() => transport.pending.length == 2);
         transport.pending[1].complete(timetable('music'));
         List<String> ids() => home
@@ -270,7 +278,7 @@ void main() {
         expect(transport.students, ['first', 'second']);
         expect(ids(), ['music']);
         if (!home) expect(calendar.dataStatus, DataStatus.ready);
-        students.activeStudent(null);
+        students.activeStudent.fixture = null;
         await until(() => ids().isEmpty);
       },
     );

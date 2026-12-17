@@ -1,0 +1,47 @@
+{
+  "id": "R087",
+  "url": "/school/family-feedback",
+  "contract": "2a565601dbd449a9",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Campaign list and create form · Svelte phone captures R087/svelte-mobile and svelte-create. The title collapses to one letter and creation is behind overflow.",
+    "grantsStatesAndActions": "History, matching CSV, options, preview and create. Require campaign access and manage for writes.",
+    "repetition": "Total appears in the heading and footer.",
+    "inputsAsLabels": "Editable fields are appropriate, but read-only row labels truncate.",
+    "fullScreenPopups": "A near-screen-height dialog leaves just one row for selecting classes.",
+    "otherFindings": "Svelte phone captures R087/svelte-mobile and svelte-create. The title collapses to one letter and creation is behind overflow."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Wrap each campaign under its full title, show one total, expose filters and export, and create in the page flow with live audience preview."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/family_feedback and campaigns_page.dart",
+    "controllerAndScopes": "CampaignsController and CampaignEditorController within the active Levit workspace, disposed with its view.",
+    "rustOperationsAndGrants": "History, matching CSV, options, preview and create. Require campaign access and manage for writes."
+  },
+  "build": {
+    "implementation": "CampaignsPage, CampaignsController and CampaignEditorController. Year-bound cursor history, URL filters, export, scoped draft and recalculated audience.",
+    "testResults": "Focused Flutter suite passed, family_feedback_test.dart and workspace_navigation_test.dart. Rust history, filtered CSV, live preview and create returned 200 on the isolated school."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R087/svelte-mobile and svelte-create to flutter-mobile, flutter-create and flutter-draft at 360px and desktop.",
+    "visualImprovement": "Campaign title fits on one line instead of one character. One count, named actions, and a scrolling creation page replace the cropped table and fixed overlay.",
+    "impeccable": "Reviewed Admin typography, title priority, wrapping, spacing and narrow form. Controls have text or tooltip names.",
+    "emil": "Immediate typing feedback, debounced preview, stable title while filters load, explicit save and discard.",
+    "behaviorAndAccessParity": "School grant, year, list, filter, creation and template access. Unauthorized direct requests make no feedback reads in the scope test.",
+    "otherSourceActions": "Matching export produced one CSV data row and the six source columns. Reset cleared search and status. Status and q remain URL-addressable."
+  },
+  "scenarios": {
+    "web.scenario.0075": "Filtered Draft + familles, one match and matching export.",
+    "web.scenario.0076": "Saved a one-class draft with two local dates and entered Setup on Rust 200.",
+    "web.scenario.0250": "Direct URL, one initial draft with five classes, desktop and mobile.",
+    "web.scenario.0310": "Direct create selected the template and school period. Save became available after title and class selection.",
+    "web.scenario.0373": "Family feedback rendered in School for the owner and was absent in the no-grant fixture."
+  },
+  "modalActions": {
+    "account-profile": "S001 controls the shell overlay and return, never a campaign command.",
+    "create": "Inline from the list and direct link. Preview for two classes reflected 10 eligible students and 70 planned responses."
+  },
+  "seededChecks": ["audit-r087"]
+}

@@ -1,3 +1,4 @@
+import '../../../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_guardian_v2/di/prototype_module.dart';
 import 'package:edaya_guardian_v2/design/theme.dart';
@@ -108,7 +109,7 @@ class GuardianWidgetTestHarness {
   Widget buildApp(Widget child) {
     return LScope(
       name: 'guardian-widget-integration-${identityHashCode(this)}',
-      dependencyFactory: (scope) {
+      configure: (scope) {
         _scope = scope;
         registerDependencies(scope);
       },
@@ -120,7 +121,7 @@ class GuardianWidgetTestHarness {
   Widget buildRouterApp({String? initialRoute}) {
     return LScope(
       name: 'guardian-widget-integration-${identityHashCode(this)}',
-      dependencyFactory: (scope) {
+      configure: (scope) {
         _scope = scope;
         registerDependencies(scope);
       },
@@ -142,8 +143,8 @@ class GuardianWidgetTestHarness {
     }
 
     if (isGuest) {
-      scope.find<AppSettingsController>().language(language);
-      scope.find<AppSessionController>().isBootstrapping(false);
+      scope.find<AppSettingsController>().language.fixture = language;
+      scope.find<AppSessionController>().isBootstrapping.fixture = false;
       return;
     }
 
@@ -156,37 +157,40 @@ class GuardianWidgetTestHarness {
     final studentContext = scope.find<StudentContextController>();
     final settings = scope.find<AppSettingsController>();
 
-    settings.language(language);
+    settings.language.fixture = language;
 
-    session.user(AuthUser(id: context.authUserId, email: profile.email));
-    session.grants(context.grants);
-    session.isBootstrapping(false);
+    session.user.fixture = AuthUser(
+      id: context.authUserId,
+      email: profile.email,
+    );
+    session.grants.fixture = context.grants;
+    session.isBootstrapping.fixture = false;
 
     await sessionStorage.writeAcademicYearId(profile.academicYearId);
     await sessionStorage.writeActiveStudentId(profile.primaryStudentId);
 
-    academicYear.years(context.academicYears);
-    academicYear.selectedYearId(profile.academicYearId);
+    academicYear.years.fixture = context.academicYears;
+    academicYear.selectedYearId.fixture = profile.academicYearId;
 
     final studentRow = context.linkedStudents.firstWhere(
       (row) => row['id'] == profile.primaryStudentId,
     );
-    studentContext.linkedStudentIds(
-      context.linkedStudents.map((r) => r['id'] as String).toList(),
-    );
-    studentContext.linkedStudentsResolved(true);
-    studentContext.activeStudent(LinkedStudent.fromJson(studentRow));
-    studentContext.classGroupId(profile.primaryClassGroupId);
+    studentContext.linkedStudentIds.fixture = context.linkedStudents
+        .map((r) => r['id'] as String)
+        .toList();
+    studentContext.linkedStudentsResolved.fixture = true;
+    studentContext.activeStudent.fixture = LinkedStudent.fromJson(studentRow);
+    studentContext.classGroupId.fixture = profile.primaryClassGroupId;
 
     final className =
         context.primaryClassGroup['name'] as String? ??
         profile.primaryClassGroupId;
     final level = context.primaryClassGroup['level'] as String?;
-    studentContext.classLabel(
-      level == null ? className : '$className · $level',
-    );
-    studentContext.isEnrolled(true);
-    studentContext.isLoading(false);
+    studentContext.classLabel.fixture = level == null
+        ? className
+        : '$className · $level';
+    studentContext.isEnrolled.fixture = true;
+    studentContext.isLoading.fixture = false;
   }
 
   void registerDependencies(LevitScope scope) {
@@ -272,7 +276,7 @@ class _GuardianTestShellState extends State<_GuardianTestShell> {
             (widget.harness.isGuest ? '/login' : '/home');
         router.go(location);
       }
-      widget.harness._scope!.find<EdayaRouterRefresh>().notifyListeners();
+      widget.harness._scope!.find<EdayaRouterRefresh>().refresh();
       setState(() => _ready = true);
     } on Object catch (error) {
       if (!mounted) {

@@ -19,10 +19,17 @@ Future<void> guardianFcmBackgroundHandler(RemoteMessage message) {
   );
 }
 
-Future<void> main() async {
+//
+
+Future<void> main() => launch();
+
+Future<void> launch({
+  DemoStore? inspectedDemo,
+  Future<void> Function()? stopInspection,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   tzdata.initializeTimeZones();
-  final demo = await DemoStore.resume(DemoRole.guardian);
+  final demo = inspectedDemo ?? await DemoStore.resume(DemoRole.guardian);
   Future<void> prepareLive() async {
     configureEdayaFcm(
       firebaseOptions: DefaultFirebaseOptions.currentPlatform,
@@ -38,13 +45,17 @@ Future<void> main() async {
   if (demo == null) await prepareLive();
   ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.stagingUrl);
   await ApiBaseUrlConfig.load();
-  await AppSettingsController.preload(prefix: demo?.prefix ?? '');
-  Levit.enableAutoLinking();
+  final settings = await AppSettingsController.preload(
+    prefix: demo?.prefix ?? '',
+  );
+  LevitFlutter.ensureInitialized();
   await initializeDateFormatting();
   runApp(
     DemoHost(
       role: DemoRole.guardian,
       initial: demo,
+      stopInspection: stopInspection,
+      settings: settings,
       prepareLive: prepareLive,
       builder: (local) => PrototypeAppRoot(demo: local),
     ),

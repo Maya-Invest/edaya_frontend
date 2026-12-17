@@ -41,7 +41,7 @@ import 'support/pump_prototype_page.dart';
 Future<void> main() async {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
-    Levit.enableAutoLinking();
+    LevitFlutter.ensureInitialized();
     await initializeDateFormatting('fr_FR');
     await AppSettingsController.preload();
     await configureDesignReviewEnvironment();

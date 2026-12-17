@@ -27,6 +27,9 @@ GoRouter createRouter({
   required Listenable routerRefresh,
   required bool Function() isAuthenticated,
   bool Function()? isBootstrapping,
+  PendingInvitationStore? pendingInvitation,
+  AppSessionController? session,
+  Future<void> Function()? onInvitationAccepted,
 }) {
   GoRouter.optionURLReflectsImperativeAPIs = true;
   return GoRouter(
@@ -40,6 +43,15 @@ GoRouter createRouter({
       }
       final loggedIn = isAuthenticated();
       final onLogin = state.matchedLocation == '/login';
+      if (isInvitationRoutePath(state.matchedLocation)) {
+        return demo ? '/home' : null;
+      }
+      if (loggedIn &&
+          onLogin &&
+          pendingInvitation?.resumeAfterLogin == true &&
+          pendingInvitation?.routePath != null) {
+        return pendingInvitation!.routePath;
+      }
       if (!loggedIn && !onLogin) {
         return Uri(
           path: '/login',
@@ -53,10 +65,48 @@ GoRouter createRouter({
     },
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: '/account_linking/teacher/:token',
+        redirect: (_, state) => accountLinkingInvitationRoute(
+          'teacher',
+          state.pathParameters['token'] ?? '',
+          state.uri,
+        ),
+      ),
+      GoRoute(
+        path: '/invite/teacher/:token',
+        redirect: (_, state) => pendingInvitation == null || demo
+            ? null
+            : session?.prepareInvitation(state.uri, pendingInvitation),
+        builder: (context, state) => InvitationPage(
+          key: ValueKey(invitationBackend(state.uri)),
+          profileKind: 'teacher',
+          token: state.pathParameters['token'] ?? '',
+          routePath: accountLinkingInvitationRoute(
+            'teacher',
+            state.pathParameters['token'] ?? '',
+            state.uri,
+          ),
+          onContinueToLogin: () async {
+            if (context.mounted) context.go('/login');
+          },
+          onAccepted: () async {
+            await onInvitationAccepted?.call();
+            if (context.mounted) context.go('/home');
+          },
+        ),
+      ),
       GoRoute(path: '/profiles', redirect: (_, state) => _localTarget(state)),
       ShellRoute(
-        builder: (context, state, child) =>
-            WorkspaceShell(uri: state.uri, child: child),
+        builder: (context, state, child) => LWatch(() {
+          final session = context.levit.findOrNull<AppSessionController>();
+          return LScope(
+            name: 'teacher-workspace',
+            args: [session?.user.value?.id],
+            configure: session == null ? null : registerTeacherWorkspace,
+            child: WorkspaceShell(uri: state.uri, child: child),
+          );
+        }),
         routes: [
           workspaceRoute(
             path: '/home',
@@ -156,8 +206,10 @@ GoRouter createRouter({
           ),
           workspaceRoute(
             path: '/classes/:classId/discipline',
-            builder: (_, s) =>
-                TeacherDisciplinePage(key: ValueKey(s.uri.path), classId: s.pathParameters['classId']!),
+            builder: (_, s) => TeacherDisciplinePage(
+              key: ValueKey(s.uri.path),
+              classId: s.pathParameters['classId']!,
+            ),
           ),
           workspaceRoute(
             path: '/incidents',
@@ -184,8 +236,11 @@ GoRouter createRouter({
           ),
           workspaceRoute(
             path: '/evaluations',
-            builder: (_, state) => EvaluationsPage(
-              assessmentId: state.uri.queryParameters['assessment'],
+            builder: (_, state) => _periodPage(
+              state,
+              EvaluationsPage(
+                assessmentId: state.uri.queryParameters['assessment'],
+              ),
             ),
             routes: [
               record(
@@ -232,7 +287,7 @@ GoRouter createRouter({
           ),
           workspaceRoute(
             path: '/report-cards',
-            builder: (_, _) => const BulletinsPage(),
+            builder: (_, state) => _periodPage(state, const BulletinsPage()),
             routes: [
               GoRoute(
                 path: ':classId/:periodId',
@@ -252,10 +307,10 @@ GoRouter createRouter({
                       options.firstOrNull;
                   if (own == null) return '/report-cards?notice=access';
                   await teacher.selectAssignment(own.id);
-                  scope.find<LiveEvaluationsController>().selectPeriod(
-                    s.pathParameters['periodId']!,
-                  );
-                  return own.isHomeroom ? '/report-cards' : '/evaluations';
+                  return Uri(
+                    path: own.isHomeroom ? '/report-cards' : '/evaluations',
+                    queryParameters: {'period': s.pathParameters['periodId']!},
+                  ).toString();
                 },
               ),
               GoRoute(
@@ -280,10 +335,7 @@ GoRouter createRouter({
                   if (own?.classSubjectId == null) {
                     return '/report-cards?notice=access';
                   }
-                  final evaluations = context.levit
-                      .find<LiveEvaluationsController>();
                   await teacher.selectAssignment(own!.id);
-                  evaluations.selectPeriod(s.pathParameters['periodId']!);
                   return '/evaluations/subject-comment/${s.pathParameters['classId']}/${s.pathParameters['periodId']}/${s.pathParameters['rosterId']}?subject=${own.classSubjectId}';
                 },
                 pageBuilder: (context, s) => RecordSheetPage(
@@ -291,6 +343,7 @@ GoRouter createRouter({
                   title: context.tr.reportCard,
                   wide: true,
                   child: ReportCardCommentPage(
+                    key: ValueKey(s.matchedLocation),
                     classId: s.pathParameters['classId']!,
                     periodId: s.pathParameters['periodId']!,
                     rosterId: s.pathParameters['rosterId']!,
@@ -340,7 +393,7 @@ GoRouter createRouter({
               record(
                 'profile',
                 (context) => context.tr.myAccount,
-                (s) => const AccountProfilePage(),
+                (s) => const WorkspacePage(child: AccountProfilePage()),
               ),
               record(
                 'settings',
@@ -373,7 +426,14 @@ GoRoute record(
     key: s.pageKey,
     title: title(context),
     wide: wide,
-    child: build(s),
+    child: KeyedSubtree(
+      key: ValueKey((
+        s.matchedLocation,
+        s.uri.queryParameters['mode'],
+        s.uri.queryParameters['subject'],
+      )),
+      child: build(s),
+    ),
   ),
 );
 
@@ -392,3 +452,28 @@ String _sessionLocation(GoRouterState s, {required bool logbook}) => Uri(
   pathSegments: ['', 'session', s.pathParameters['id']!],
   queryParameters: logbook ? {'tab': 'logbook'} : null,
 ).toString();
+
+// Redirects run above the authenticated shell. Apply the requested period
+// once the destination has a workspace, including on a cold deep link.
+Widget _periodPage(GoRouterState state, Widget child) {
+  final period =
+      state.uri.queryParameters['period'] ?? state.pathParameters['periodId'];
+  if (period == null) return child;
+  return LScope(
+    name: 'report-period',
+    args: [period],
+    configure: (scope) {
+      final evaluations = scope.findOrNull<LiveEvaluationsController>();
+      final current = scope.findOrNull<WorkspaceContext>()?.capture();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (evaluations == null ||
+            evaluations.isClosed ||
+            scope.isClosing ||
+            current?.call() == false)
+          return;
+        evaluations.selectPeriod(period);
+      });
+    },
+    child: child,
+  );
+}

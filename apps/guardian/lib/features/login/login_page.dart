@@ -12,7 +12,12 @@ import '../../mock/mock_store.dart';
 /// guardian login. Real auth via shared [LoginController];
 /// mock harnesses sign in through [MockStore].
 class LoginPage extends StatelessWidget {
-  const LoginPage({super.key, required this.defaultEmail, required this.onSignInSuccess, this.mockStore});
+  const LoginPage({
+    super.key,
+    required this.defaultEmail,
+    required this.onSignInSuccess,
+    this.mockStore,
+  });
 
   final String defaultEmail;
   final Future<void> Function() onSignInSuccess;
@@ -21,25 +26,30 @@ class LoginPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (prototypeIsLive(context)) {
-      return _LiveLoginPage(defaultEmail: defaultEmail, onSignInSuccess: onSignInSuccess);
+      return _LiveLoginPage(
+        defaultEmail: defaultEmail,
+        onSignInSuccess: onSignInSuccess,
+      );
     }
     return _MockLoginPage(defaultEmail: defaultEmail);
   }
 }
 
 class _LiveLoginPage extends LScopedView<LoginController> {
-  const _LiveLoginPage({required this.defaultEmail, required this.onSignInSuccess});
+  const _LiveLoginPage({
+    required this.defaultEmail,
+    required this.onSignInSuccess,
+  });
 
   final String defaultEmail;
   final Future<void> Function() onSignInSuccess;
 
   @override
-  LoginController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<LoginController>(
       () => LoginController(
         authClient: scope.find<AuthClient>(),
         session: scope.find<AppSessionController>(),
-        invitationToken: () => scope.find<PendingInvitationStore>().token,
         clearInvitation: scope.find<PendingInvitationStore>().clear,
         defaultEmail: defaultEmail,
         onSignInSuccess: onSignInSuccess,
@@ -50,7 +60,10 @@ class _LiveLoginPage extends LScopedView<LoginController> {
   @override
   Widget buildView(BuildContext context, LoginController controller) {
     return _LoginChrome(
-      child: PasswordlessLoginForm(controller: controller, showApiSwitcher: true),
+      child: PasswordlessLoginForm(
+        controller: controller,
+        showApiSwitcher: true,
+      ),
     );
   }
 }
@@ -63,7 +76,10 @@ class _MockLoginPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _LoginChrome(
-      child: _MockLogin(defaultEmail: defaultEmail, mockStore: context.levit.find<MockStore>()),
+      child: _MockLogin(
+        defaultEmail: defaultEmail,
+        mockStore: context.levit.find<MockStore>(),
+      ),
     );
   }
 }
@@ -77,6 +93,7 @@ class _LoginChrome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: buildLoginLanguageAppBar(context),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -85,9 +102,15 @@ class _LoginChrome extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
                 children: [
-                  const EdayaBrandLogo(variant: EdayaLogoVariant.vertical, width: 160),
+                  const EdayaBrandLogo(
+                    variant: EdayaLogoVariant.vertical,
+                    width: 160,
+                  ),
                   const SizedBox(height: PrototypeSpacing.xs),
-                  Text(context.tr.guardianSpace, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(
+                    context.tr.guardianSpace,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                   const SizedBox(height: PrototypeSpacing.sectionGap),
                   SurfaceCard(child: child),
                   const DemoButton(),
@@ -111,37 +134,47 @@ class _MockLogin extends StatefulWidget {
   State<_MockLogin> createState() => _MockLoginState();
 }
 
-class _MockLoginState extends State<_MockLogin> {
-  var _codeSent = false;
+class _MockLoginDraft {
+  var codeSent = false;
+}
+
+class _MockLoginState extends ScopedEditorState<_MockLogin, _MockLoginDraft> {
+  @override
+  bool get boundToSelection => false;
+  @override
+  _MockLoginDraft createDraft() => _MockLoginDraft();
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _codeSent ? context.tr.verifyEmailTitle : context.tr.signInTitle,
+          draft.codeSent ? context.tr.verifyEmailTitle : context.tr.signInTitle,
           style: Theme.of(context).textTheme.headlineSmall,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: PrototypeSpacing.xs),
         Text(
-          _codeSent
+          draft.codeSent
               ? context.tr.enterTheCodeSentTo(widget.defaultEmail)
               : context.tr.seeYourChildrenSSchoolInformation,
           style: Theme.of(context).textTheme.bodySmall,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: PrototypeSpacing.xl),
-        if (!_codeSent) ...[
+        if (!draft.codeSent) ...[
           TextFormField(
             initialValue: widget.defaultEmail,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'E-mail', border: OutlineInputBorder()),
+            decoration: InputDecoration(
+              labelText: context.tr.emailLabel,
+              border: const OutlineInputBorder(),
+            ),
           ),
           const SizedBox(height: PrototypeSpacing.xl),
           FilledButton(
-            onPressed: () => setState(() => _codeSent = true),
+            onPressed: () => editor.edit((draft) => draft.codeSent = true),
             child: Text(context.tr.sendCodeButton),
           ),
         ] else ...[

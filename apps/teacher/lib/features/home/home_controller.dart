@@ -26,12 +26,13 @@ class LiveHomeController extends LevitController {
   final LiveFamilyFeedbackController _familyFeedback;
   final LiveReportCardsController _reportCards;
   final LiveInboxController _inbox;
-  final tick = LxVar(0);
+  final _tick = LxVar(0);
+  late final tick = _tick.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(tick);
+
     for (final subscription in [
       _calendar.sessions.stream,
       _calendar.attendanceCompletionBySessionId.stream,
@@ -42,23 +43,23 @@ class LiveHomeController extends LevitController {
       _inbox.noticeUnreadChanges,
       _inbox.conversationUnread.stream,
     ]) {
-      autoDispose(subscription.listen((_) => tick.value++));
+      own(subscription.listen((_) => _tick.value++));
     }
   }
 
   List<AccueilTask> get tasks {
     final items = <AccueilTask>[];
-    for (final item in _familyFeedback.openResults) {
+    for (final item in _familyFeedback.results.value) {
       items.add(
         AccueilTask(
-          id: 'ff-${item.campaignId}',
+          id: 'ff-${item.targetId}',
           kind: 'feedback',
           title: systemL10n().teacherTaskFamilyFeedback,
           subtitle: systemL10n().surveyResponseRatio(
             item.completedSlotCount,
             item.eligibleSlotCount,
           ),
-          route: '/home/avis/${item.campaignId}',
+          route: '/home/avis/${Uri.encodeComponent(item.targetId)}',
           priority: 1,
         ),
       );

@@ -10,6 +10,48 @@ Visual tokens follow **EDAYA 1.0.0** (`packages/edaya_shared/design-system/token
 
 ---
 
+### Shared web entry
+
+The [static entry page](../../apps/entry/web/index.html) uses the supplied horizontal color wordmark on the light canvas, bundled Poppins for the heading and Inter for the four role links. Keep the role links accessible by keyboard and available for recovery on unknown paths.
+
+### Flutter Web shells
+
+The [app shell](app-shell-spec.md) owns surface choice, frame, focus, navigation, return and state transitions. Use its Admin profile for platform work. The [Staff profile](staff-shell-spec.md) binds only the school workspace and defines its context, navigation, collection and task contracts. Both web apps share the Admin pack. Staff uses its own school and year selector, a single subject per inspection, selectable text for facts and inset dialogs for short edits. Long tasks have a page route. These profiles have no effect on native navigation.
+
+### Admin and Staff Web
+
+Use the [EDAYA Design Pack](../../apps/admin/DESIGN.md) and [Flutter roles](../../packages/edaya_web_design/lib/edaya.dart) for both Flutter Web clients. The [pack index](../../apps/admin/design/README.md) covers publishing and review. Use a 4 unit rhythm with 8 between related controls, 12 inside cells, 16 between heading and body and 24 between sections. DeskPage uses one 24 inset reduced to 16 below a 600 window. Center work up to 1440 and reading pages up to 800. Stack the action when content is under 600 or scaled 14 exceeds 16. Keep the selected organization visible when setup is folded. Use paired status text and fills with localized labels.
+
+For [searchable side menus](../../apps/admin/design/contracts.md#searchable-side-menus), align a fluid search field with destination rows. Give each foldable heading a trailing chevron, a full-width target and an accessible expansion state. Keep the current location visible when folded.
+
+Use the active surface for the workspace and a subtle neutral tint for navigation. In light mode use the supplied color logo. In dark mode use its white variant. Reserve the active palette’s primary color for the current destination, selected tab, main action and data emphasis. Separate sections with fine dividers. Keep the usage summary, delivery history, attention list and invitations on one continuous surface.
+
+Staff Dashboard, Student Profile and School Profile use the [layered workspace](../../apps/admin/design/contracts.md#layered-workspaces). Keep the scroll viewport neutral, group the main summary on a subtle primary tint and reserve the stronger outline for pending work. Use standard panels for independent information groups. Keep directory grids on their existing continuous surface.
+
+Use Poppins at 22 logical pixels for page titles and 16 for section titles. Use Inter at 13 for controls and records and 12 for secondary labels. Allow text to scale. Align the refresh control with the page title. In Admin, group authorized destinations by workspace and operations. Keep preferences, sign out and the operator account at the foot of persistent navigation. The page finder opens from navigation or Cmd/Ctrl K and lists only authorized destinations.
+
+Use the EDAYA adapters for Syncfusion SfDataGrid and SfCalendar as the default Flutter Web table and calendar engines. Keep SfDateRangePicker for query bounds. For event navigation use the [calendar contract](../../apps/admin/design/calendar.md). Calendar presentation alone never grants access to event data.
+
+In Staff, present the school year as [month groups of dated event cards](../../apps/admin/design/calendar.md#staff-calendar-layouts). Center the month and year between fine rules. Place the event type, scope, title and details between the start and end dates. For a class timetable use the shared week grid with the school's time zone, a separate lane for school events and deadlines, and a selected-day agenda.
+
+On [Staff collections](../../apps/admin/design/contracts.md#staff-collection-headers), put the page title in the app bar. In the toolbar align live search, one optional filter control and an icon reset opposite the insight, one optional main action and the three-dot menu. Use the compact Staff control size for inputs and buttons.
+
+On Admin lists, keep primary search, Filters and Columns in the list toolbar. Open secondary filters together in the [Filters popup](../../apps/admin/design/contracts.md#list-filters). Show the applied count on the trigger and provide reset in the popup. Keep the results in place when it opens. The first heading, identity group and count share the first cell’s 12 inset. Place a 28 px avatar at that edge when present, with 8 px before the text. Show applied filters separately from drafts. Allow operators to reset an empty search.
+
+Desktop grid headers are 40 logical pixels high with horizontal rules. Use 52 for standard records and 72 for multiline records at default scale. Resolve density from the declared columns and keep it stable across sorting, column visibility, filtering and loading. Use Inter 12 medium for headers, 13 semibold for the identity, 13 regular for values and 12 regular for supporting text and counts. Leave 4 between paired badges and between an identity and its detail. Show the main record action directly and group secondary actions in a menu bound to that record. Align numeric headings and quantities on their trailing edge. Render direct inspection commands as text actions aligned with their header. Compact records retain labels, result summaries and leading actions.
+
+Group usage counts with the snapshot timestamp. On wide layouts, present notification history beside the linked attention list. On compact layouts, show the attention list before the chart. Only delivery counts follow the delivery period. Keep invitation counts together with their 30-day scope. Suppress unavailable sections and links according to grants.
+
+Sign-in uses a separate branded campus illustration on large screens. Keep it outside the form, clip it to its column and remove it when space is limited. The form scrolls independently and all sign-in steps keep the language and appearance controls available.
+
+Admin uses the shared brand, palette, typography and accessibility rules. Its platform workspace uses a 240-pixel grouped sidebar from 944 logical pixels, a 64-pixel icon rail from 720 through 943 and a drawer below 720. Switch the rail to a drawer if the window height is under 800 pixels. Tables adapt to the available content width and show labelled records on compact screens. Keep operator identity separate from school, academic year and profile context. In the optional Default palette, Material supplies the color scheme and the shared typography and logo remain. Review the [Admin browser captures](../../apps/admin/READINESS.md) in English and French at 390, 768, 1179 and 1440 logical pixels.
+
+On Admin lists, check both the 132 average per visible column and the sum of content minima. Protect long identifiers, translated badges, UTC times and authorized actions. Use labelled records when either check fails or 14 scales above 16. Sort each numeric measure independently with a leading indicator. Apply [infinite loading](../../apps/admin/design/contracts.md#infinite-loading) in both layouts. Keep the loaded count and scroll anchor. Omit paging controls. Use a lookup panel for verified account inspection and omit Actions only for known read-only collections.
+
+When translated tabs no longer fit one line, switch to an accordion with the current section expanded. Stack a complete settings group if any row needs stacking. Stack inspection facts below 480 local width. Editor outlines have a 48 minimum and use 4 before feedback, 12 between field groups and 24 between sections. Pin dialog actions with 12 vertical padding and 8 between buttons. At increased scale follow the [text priority order](../../apps/admin/design/contracts.md#enlarged-text).
+
+Use active theme colors for the chart, its markers and range selections. Display day boundaries in UTC in both languages. A dash denotes unavailable delivery outcomes. Zero denotes a measured count or an empty day.
+
 ## 1. Brand character
 
 Guardian is a **family companion** for school life — not a staff data terminal.

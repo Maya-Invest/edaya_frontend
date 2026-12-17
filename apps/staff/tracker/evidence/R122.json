@@ -1,0 +1,40 @@
+{
+  "id": "R122",
+  "url": "/",
+  "contract": "9dc885d81443578a",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "RootEntryState in frontend 1b96db6b shows AppLoading while restoring then DataState with Retry on failure. Anonymous Chromium ended at /login (.ci-evidence/staff/auth/svelte-root.png).",
+    "grantsStatesAndActions": "Restore account, bootstrap staff and pending onboarding, route unauthenticated visitors to login. Fence stale completion after disposal.",
+    "repetition": "No repeated content. Reuse the admission state rather than running a second restore.",
+    "inputsAsLabels": "No form at the root.",
+    "fullScreenPopups": "The loading state belongs to the page. No modal present.",
+    "otherFindings": "The pilot immediately redirects everyone to /dashboard, leaving an anonymous login form at a protected address."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Defer destination until admission resolves. Test anonymous login, pending invitation, authorized workspace, retry and logout. Preserve guarded links."
+  },
+  "placement": {
+    "featureAndFiles": "router/staff_router.dart, services/staff_session.dart and app_shell/admission_gate.dart.",
+    "controllerAndScopes": "Root scope owns StaffSession and StaffRouter. The gate displays loading, retry or the resolved destination.",
+    "rustOperationsAndGrants": "Rust session, authorization profiles and effective grants, scoped onboarding status and academic context. Never render the workspace without WORKSPACE_ACCESS."
+  },
+  "build": {
+    "implementation": "StaffRouter now waits for admission before redirecting root. App-level StaffSession runs one restore, checks profile and grants, honors onboarding account status, and drops obsolete completions.",
+    "testResults": "auth_browser.mjs passed root anonymous and authorized visits against local Rust. onboarding_browser.mjs verified root for an unlinked account. staff_test.dart verifies a 503 retry into a linked owner wizard and a blocked attempt to mount Students."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/auth/svelte-root.png to auth/flutter-login.png and R130/flutter-invitation-required.png for the corresponding destinations. Root itself has only transient loading and error states.",
+    "visualImprovement": "Root opens the intended destination directly. Anonymous users see the full sign-in form and signup link instead of a login at a workspace URL.",
+    "impeccable": "Root reuses one centered loading or retry surface. No disabled label or duplicate form. Destination comparisons in R128 and R130.",
+    "emil": "Admission replaces the neutral loading surface without entrance effects. Retry runs a fresh attempt. Guarded content stays unmounted during pending setup.",
+    "behaviorAndAccessParity": "Verified /login, /dashboard and the pending wizard. A retry after simulated failure reached step 2 and a protected URL did not issue directory reads.",
+    "otherSourceActions": "Root loads the session once per attempt. Logout, dirty editors and switch actions are covered by the shared shell."
+  },
+  "scenarios": {
+    "auth.aa654eaf": "Chromium at / with a clean cookie jar landed at /login, exposed Create an account, and reached the portal guidance. The same URL with an authorized session reached /dashboard."
+  },
+  "modalActions": {},
+  "seededChecks": ["audit-r122"]
+}

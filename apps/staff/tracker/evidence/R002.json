@@ -1,0 +1,44 @@
+{
+  "id": "R002",
+  "url": "/account/notifications",
+  "contract": "ad6484ce5ef71e66",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, Vite 15174 and isolated Rust demo 14984. Owner staff with workspace access, fr-FR. See .ci-evidence/staff/R002/svelte-{desktop,mobile,overlay}.png at 1320 and 375 px. +page.svelte is empty. Its parent layout mounts NotificationSettings.",
+    "grantsStatesAndActions": "Own staff record and linked subject. Language follows each school or account French/English. Save separately from custom or default email and optional phone. Cancel contact edits, linked in-app status, retry, reauthentication and return=profile. The shared modal links profile, notifications and security.",
+    "repetition": "The embedded view repeats Notifications in the active tab and heading. The in-app section restates its label and status across two lines.",
+    "inputsAsLabels": "Default address is already plain text. Keep inactive destination fields out of the tree. Avoid an always-disabled save action while clean.",
+    "fullScreenPopups": "The 375px embedded account settings cover the entire viewport. The standalone route is a regular page.",
+    "otherFindings": "Language and delivery sections use different left edges. The source leave guard only covers changes to the contact. Guard either dirty section and prevent accidental duplicate writes."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Share one aligned body across standalone and embedded contexts. Use a bounded overlay and one title per section, inline delivery status, clearly scoped actions only after edits, and a short discard confirmation. Check at 320 px and 200% text, including keyboard, independent retries, save, discard and profile return."
+  },
+  "placement": {
+    "featureAndFiles": "features/account_profile/account_notifications_page.dart and account_notifications_controller.dart, shared by AccountProfilePage and /account/notifications. account_profile_service.dart wraps Rust.",
+    "controllerAndScopes": "AccountNotificationsPage owns AccountNotificationsController per workspace. Router exit guard, text controllers, focus and sensitive reactive drafts close with this scope. Reopening the panel reloads account data.",
+    "rustOperationsAndGrants": "Authenticated staff workspace. Rust AuthClient.notificationLanguage/selectNotificationLanguage and generated SchoolClient.staffMembers.get(actorId)/updateNotificationContact. Validate school, actor and subject before writing. Propagate access and missing-profile states independently."
+  },
+  "build": {
+    "implementation": "lib/features/account_profile/ serves a direct DeskPage and an inset settings tab. AccountNotificationsController owns both drafts, statuses, input focus, dirty checks and independent writes. ShellDataController supplies the workspace profile. AccountProfileService validates session, actor, school and linked subject before applying responses. Direct return=profile goes to the dashboard account overlay after saving the contact.",
+    "testResults": "Focused Dart analysis clean. flutter test --no-pub test/account_profile_test.dart passed 7 checks including 320px at 200% text, duplicate submit, reauthentication, stale response, profile photo policy and linked-subject behavior. Local Playwright with Rust 14984 confirmed direct load, language and email/phone writes (HTTP 200), reload, signed photo upload, contact reset, discard guard and return=profile. A final Chromium rerun verified stable tab positions, Back and Forward, the discard prompt and direct reload. Synthetic records only."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R002/{svelte,flutter}-{desktop,mobile,overlay}.png. Additional Flutter captures include flutter-{english-dark,changes,saved,return,embedded,security,discard,reloaded}.png.",
+    "visualImprovement": "At 375px the source cuts off the contact and in-app status. Flutter shows the complete default form without scrolling. Matching section edges, compact language choices and one linked-status line shorten the form. The inset overlay preserves workspace context.",
+    "impeccable": "Inspected both locale states, dark and light screenshots and narrow layouts. Editable phone and optional custom address are distinct from the sign-in address. Independent language and contact buttons identify the exact save operation.",
+    "emil": "Reduced motion in Chromium. The same keyboard focus target is restored on tab changes. A fixed tab anchor prevents jumping between longer and shorter content. Widget tests verify position and focus, Back guard, Escape and 200% text.",
+    "behaviorAndAccessParity": "Rust session language supports school default, French and English. Personal delivery settings support sign-in or custom email, phone, clear, discard and return to profile. Contact edits require a linked human staff member. Unrelated workspace grants do not expose profile editing. No guardian portal controls in staff scope.",
+    "otherSourceActions": "The development API switch is excluded by the Rust-only requirement. Profile tab, photo edit, security and sign-out are shared shell operations tracked under S001."
+  },
+  "scenarios": {
+    "web.scenario.0018": "Real Rust 14984 owner profile and language response hydrated the direct page and modal. See flutter-desktop.png and flutter-overlay.png.",
+    "web.scenario.0019": "Isolated Chromium selected French, changed custom email and phone, saved each section independently, reloaded the document and verified the stored choices. School default and sign-in email restored. See flutter-{changes,saved,return}.png.",
+    "web.scenario.0247": "Direct /account/notifications loaded the full French page at 1320 and 375px and English dark page at 1080px. See flutter-{desktop,mobile,english-dark}.png."
+  },
+  "modalActions": {
+    "account-profile": "Real return=profile reached the dashboard profile tab after saving the school delivery settings. Profile photo create, upload, complete and profile publish succeeded against isolated Rust. See flutter-{profile,profile-narrow,photo-result,return}.png."
+  },
+  "seededChecks": ["audit-r002"]
+}

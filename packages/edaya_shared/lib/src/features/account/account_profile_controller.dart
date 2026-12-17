@@ -1,3 +1,4 @@
+import '../../access/workspace_context.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -15,7 +16,7 @@ import 'account_profile_data.dart';
 import 'account_profile_models.dart';
 
 class AccountProfileController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitReactiveTasksMixin, WorkspaceBound {
   AccountProfileController({
     required AppSessionController session,
     required SchoolClientFactory schoolClient,
@@ -23,53 +24,71 @@ class AccountProfileController extends LevitController
   }) : _session = session,
        _schoolClient = schoolClient;
 
+  AppSessionController get session => _session;
+  SchoolClientFactory get schoolClient => _schoolClient;
   final AppSessionController _session;
   final SchoolClientFactory _schoolClient;
   final Future<void> Function(AccountContactProfile profile)? onProfileSaved;
 
-  final profile = LxVar<AccountContactProfile?>(null);
-  final errorMessage = LxVar('');
-  final saveMessage = LxVar('');
-  final isSaving = LxVar(false);
-  final formRevision = LxVar(0);
+  final _profile = LxVar<AccountContactProfile?>(null);
+  late final profile = _profile.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
+  final _saveMessage = LxVar('');
+  late final saveMessage = _saveMessage.asReadable;
+  final _isSaving = LxVar(false);
+  late final isSaving = _isSaving.asReadable;
+  final _formRevision = LxVar(0);
+  late final formRevision = _formRevision.asReadable;
 
-  final firstNameController = TextEditingController();
-  final lastNameController = TextEditingController();
-  final emailController = TextEditingController();
-  final phoneController = TextEditingController();
-  final alternativePhoneController = TextEditingController();
-  final emailNotificationsEnabled = LxVar(true);
-  final smsNotificationsEnabled = LxVar(true);
-  final pushNotificationsEnabled = LxVar(true);
-  bool _closed = false;
+  late final firstNameController = own(
+    TextEditingController(),
+    dispose: (input) => input.dispose(),
+  );
+  late final lastNameController = own(
+    TextEditingController(),
+    dispose: (input) => input.dispose(),
+  );
+  late final emailController = own(
+    TextEditingController(),
+    dispose: (input) => input.dispose(),
+  );
+  late final phoneController = own(
+    TextEditingController(),
+    dispose: (input) => input.dispose(),
+  );
+  late final alternativePhoneController = own(
+    TextEditingController(),
+    dispose: (input) => input.dispose(),
+  );
+  final _emailNotificationsEnabled = LxVar(true);
+  late final emailNotificationsEnabled = _emailNotificationsEnabled.asReadable;
+  void changeEmailNotificationsEnabled(bool next) =>
+      _emailNotificationsEnabled.value = next;
+  final _smsNotificationsEnabled = LxVar(true);
+  late final smsNotificationsEnabled = _smsNotificationsEnabled.asReadable;
+  void changeSmsNotificationsEnabled(bool next) =>
+      _smsNotificationsEnabled.value = next;
+  final _pushNotificationsEnabled = LxVar(true);
+  late final pushNotificationsEnabled = _pushNotificationsEnabled.asReadable;
+  void changePushNotificationsEnabled(bool next) =>
+      _pushNotificationsEnabled.value = next;
+  bool get _closed => workspaceExpired;
   int _loadGeneration = 0;
   String get _identity =>
-      "${_session.grants.value?.schoolId}:$profileKind:$actorId";
+      "${_session.user.value?.id}:${_session.grants.value?.schoolId}:$profileKind:$actorId";
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(profile);
-    autoDispose(errorMessage);
-    autoDispose(saveMessage);
-    autoDispose(isSaving);
-    autoDispose(formRevision);
-    autoDispose(emailNotificationsEnabled);
-    autoDispose(smsNotificationsEnabled);
-    autoDispose(pushNotificationsEnabled);
+
     unawaited(loadProfile());
   }
 
   @override
-  void onClose() {
-    _closed = true;
+  Future<void> onClose() async {
     _loadGeneration++;
-    alternativePhoneController.dispose();
-    firstNameController.dispose();
-    lastNameController.dispose();
-    emailController.dispose();
-    phoneController.dispose();
-    super.onClose();
+    await super.onClose();
   }
 
   String? get profileKind => _session.grants.value?.kind;
@@ -122,7 +141,7 @@ class AccountProfileController extends LevitController
   }
 
   void markFormChanged() {
-    formRevision(formRevision.value + 1);
+    _formRevision.value = formRevision.value + 1;
   }
 
   DataStatus get dataStatus {
@@ -144,37 +163,59 @@ class AccountProfileController extends LevitController
     final identity = _identity;
     final generation = ++_loadGeneration;
     if (kind == null || id == null) {
-      errorMessage(systemL10n().accountProfileUnavailable);
+      _errorMessage.value = systemL10n().accountProfileUnavailable;
       return;
     }
 
-    errorMessage('');
-    await runTask(() async {
+    _errorMessage.value = '';
+    await runLatestOrNull('loadProfile', (task) async {
       try {
         final loaded = await loadAccountContactProfile(
           _schoolClient(),
           kind: kind,
           actorId: id,
         );
+        task.throwIfCancelled();
         if (_closed || identity != _identity || generation != _loadGeneration)
           return;
-        profile(loaded);
+        _profile.value = loaded;
         _bindForm(loaded);
       } on api.ApiError catch (error) {
         if (!_closed && identity == _identity && generation == _loadGeneration)
-          errorMessage(systemL10n().accountProfileLoadError('$error'));
+          _errorMessage.value = systemL10n().accountProfileLoadError('$error');
       } on Object catch (error) {
         if (!_closed && identity == _identity && generation == _loadGeneration)
-          errorMessage(systemL10n().accountProfileLoadError('$error'));
+          _errorMessage.value = systemL10n().accountProfileLoadError('$error');
       }
     });
+  }
+
+  Future<int?> portraitLimit() async {
+    if (!canUploadPhoto || isSaving.value) return null;
+    final identity = _identity;
+    _isSaving.value = true;
+    try {
+      final cap = await readProfilePhotoLimit(_schoolClient());
+      return !_closed && identity == _identity ? cap : null;
+    } catch (error) {
+      if (!_closed && identity == _identity)
+        _saveMessage.value = mutationFailureMessage(
+          error,
+          systemL10n().profilePhotoUpdateError('$error'),
+        );
+      return null;
+    } finally {
+      if (!_closed) _isSaving.value = false;
+    }
   }
 
   Future<bool> publishOwnPortrait(Uint8List jpegBytes) async {
     final kind = profileKind;
     final current = profile.value;
     final schoolId = _session.grants.value?.schoolId;
-    if (kind == null ||
+    if (_closed ||
+        isSaving.value ||
+        kind == null ||
         current == null ||
         schoolId == null ||
         !canUploadPhoto) {
@@ -182,8 +223,8 @@ class AccountProfileController extends LevitController
     }
 
     final identity = _identity;
-    saveMessage('');
-    isSaving(true);
+    _saveMessage.value = '';
+    _isSaving.value = true;
     try {
       final uploaded = await uploadProfilePhoto(
         client: _schoolClient(),
@@ -192,6 +233,7 @@ class AccountProfileController extends LevitController
         ownerId: current.id,
         jpegBytes: jpegBytes,
       );
+      if (_closed || identity != _identity) return false;
       final updated = current.copyWith(photoUrl: uploaded.photoUrl);
       if (kind == 'guardian') {
         await _schoolClient().updateGuardianProfile({
@@ -206,42 +248,38 @@ class AccountProfileController extends LevitController
         );
       }
       if (_closed || identity != _identity) return false;
-      profile(updated);
-      saveMessage(systemL10n().profilePhotoUpdateSuccess);
+      _profile.value = updated;
+      _saveMessage.value = systemL10n().profilePhotoUpdateSuccess;
       return true;
     } on api.ApiError catch (error) {
       if (_closed || identity != _identity) return false;
-      saveMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().profilePhotoUpdateError('$error'),
-        ),
+      _saveMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().profilePhotoUpdateError('$error'),
       );
       return false;
     } on Object catch (error) {
       if (_closed || identity != _identity) return false;
-      saveMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().profilePhotoUpdateError('$error'),
-        ),
+      _saveMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().profilePhotoUpdateError('$error'),
       );
       return false;
     } finally {
-      if (!_closed) isSaving(false);
+      if (!_closed) _isSaving.value = false;
     }
   }
 
   Future<bool> saveProfile() async {
     final kind = profileKind;
     final current = profile.value;
-    if (kind == null || current == null || !canSave) {
+    if (_closed || kind == null || current == null || !canSave) {
       return false;
     }
 
     final identity = _identity;
-    saveMessage('');
-    isSaving(true);
+    _saveMessage.value = '';
+    _isSaving.value = true;
     try {
       final updated = AccountContactProfile(
         id: current.id,
@@ -273,32 +311,28 @@ class AccountProfileController extends LevitController
         profile: updated,
       );
       if (_closed || identity != _identity) return false;
-      profile(updated);
-      saveMessage(systemL10n().accountProfileUpdateSuccess);
+      _profile.value = updated;
+      _saveMessage.value = systemL10n().accountProfileUpdateSuccess;
       await refreshAfterMutation(() async {
         await onProfileSaved?.call(updated);
-      }, showWarning: (message) => saveMessage(message));
+      }, showWarning: (message) => _saveMessage.value = message);
       return true;
     } on api.ApiError catch (error) {
       if (_closed || identity != _identity) return false;
-      saveMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().accountProfileSaveError('$error'),
-        ),
+      _saveMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().accountProfileSaveError('$error'),
       );
       return false;
     } on Object catch (error) {
       if (_closed || identity != _identity) return false;
-      saveMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().accountProfileSaveError('$error'),
-        ),
+      _saveMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().accountProfileSaveError('$error'),
       );
       return false;
     } finally {
-      if (!_closed) isSaving(false);
+      if (!_closed) _isSaving.value = false;
     }
   }
 
@@ -308,8 +342,8 @@ class AccountProfileController extends LevitController
     emailController.text = loaded.email ?? '';
     phoneController.text = loaded.phone ?? '';
     alternativePhoneController.text = loaded.alternativePhone ?? '';
-    emailNotificationsEnabled(loaded.emailNotificationsEnabled);
-    smsNotificationsEnabled(loaded.smsNotificationsEnabled);
-    pushNotificationsEnabled(loaded.pushNotificationsEnabled);
+    _emailNotificationsEnabled.value = loaded.emailNotificationsEnabled;
+    _smsNotificationsEnabled.value = loaded.smsNotificationsEnabled;
+    _pushNotificationsEnabled.value = loaded.pushNotificationsEnabled;
   }
 }

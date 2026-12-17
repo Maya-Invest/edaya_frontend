@@ -14,32 +14,45 @@ import '../../design/components/components.dart';
 import '../context/teacher_context_controller.dart';
 import '../../mock/mock_store.dart';
 
-class DailyAttendanceController extends LevitController {
+class DailyAttendanceController extends LevitController with WorkspaceBound {
   DailyAttendanceController({
     required this.classId,
     required this.client,
     required this.outbox,
     this.replay,
     DateTime? schoolDay,
-  }) : date = LxVar(schoolDay ?? SchoolClock.now());
+  }) : _date = LxVar(schoolDay ?? SchoolClock.now());
   final String classId;
   final SchoolClientFactory client;
   final TeacherOutboxStore outbox;
   final TeacherOutboxController? replay;
   @override
-  void onClose() {
+  Future<void> onClose() async {
     replay?.registers.remove(draftWrites);
-    super.onClose();
+    await super.onClose();
   }
 
-  final LxVar<DateTime> date;
-  final rows = LxVar<List<Map<String, dynamic>>>([]);
-  final submitted = LxVar(false);
-  final busy = LxVar(false);
+  final LxVar<DateTime> _date;
+  LxReadable<DateTime> get date => _date.asReadable;
+  void selectDate(DateTime value) => _date.value = value;
+  void clearDay() {
+    _rows.value = [];
+    _message.value = "";
+  }
+
+  final _rows = LxVar<List<Map<String, dynamic>>>([], isSensitive: true);
+  late final rows = _rows.asReadable;
+  final _submitted = LxVar(false);
+  late final submitted = _submitted.asReadable;
+  final _busy = LxVar(false);
+  late final busy = _busy.asReadable;
   final draftWrites = AttendanceDraftQueue();
-  final message = LxVar('');
-  final draftPending = LxVar(false);
-  final draftConflict = LxVar(false);
+  final _message = LxVar('');
+  late final message = _message.asReadable;
+  final _draftPending = LxVar(false);
+  late final draftPending = _draftPending.asReadable;
+  final _draftConflict = LxVar(false);
+  late final draftConflict = _draftConflict.asReadable;
   int version = 0;
   Map<String, dynamic> get anchor => {
     'kind': 'daily',
@@ -54,36 +67,35 @@ class DailyAttendanceController extends LevitController {
   @override
   void onInit() {
     super.onInit();
-    for (final variable in [
-      date,
-      rows,
-      submitted,
-      busy,
-      draftWrites.writing,
-      message,
-      draftPending,
-      draftConflict,
-    ]) {
-      autoDispose(variable);
-    }
+    own(draftWrites, dispose: (queue) => queue.onClose());
     replay?.registers[draftWrites] = (id: () => draftId, refresh: load);
     unawaited(load());
   }
 
+  int _load = 0;
   Future<void> load() async {
-    message('');
-    busy(true);
+    final revision = ++_load;
+    final day = date.value;
+    bool current() =>
+        !workspaceExpired && day == date.value && revision == _load;
+    if (!current()) return;
+    _message.value = '';
+    _busy.value = true;
     try {
-      final call = await client().runQuery('get-teacher-attendance-call', {
-        'anchor': anchor,
+      final captured = client();
+      final call = await captured.runQuery(AttendanceCallCommands.getCall, {
+        'occurrence': anchor,
       });
+      if (!current()) return;
       version = (call['version'] as num).toInt();
-      submitted(call['submitted'] as bool);
+      _submitted.value = call['submitted'] as bool;
       final queued = (await outbox.listPending())
           .where((entry) => entry.id == draftId)
           .firstOrNull;
-      draftPending(queued != null && !submitted.value);
-      draftConflict(queued != null && !teacherOutboxEntryIsReplayable(queued));
+      if (!current()) return;
+      _draftPending.value = queued != null && !submitted.value;
+      _draftConflict.value =
+          queued != null && !teacherOutboxEntryIsReplayable(queued);
       final entries =
           (submitted.value
                   ? call['records'] as List
@@ -95,7 +107,7 @@ class DailyAttendanceController extends LevitController {
       final photos = <String, String?>{};
       if (students.isNotEmpty) {
         try {
-          for (final student in await client().students.listAll(
+          for (final student in await captured.students.listAll(
             entitiesByIds(students.map((s) => s['id'] as String).toList()),
           )) {
             photos[student['id'] as String] = student['photoUrl'] as String?;
@@ -104,8 +116,9 @@ class DailyAttendanceController extends LevitController {
           /* Portraits are optional on historical rosters. */
         }
       }
+      if (!current()) return;
       final records = (call['records'] as List).cast<Map>();
-      rows([
+      _rows.value = [
         for (final student in students)
           {
             ...Map<String, dynamic>.from(student),
@@ -121,12 +134,13 @@ class DailyAttendanceController extends LevitController {
                 .where((row) => row['studentId'] == student['id'])
                 .firstOrNull,
           },
-      ]);
+      ];
     } on Object catch (error) {
-      rows([]);
-      message('$error');
+      if (!current()) return;
+      _rows.value = [];
+      _message.value = '$error';
     } finally {
-      busy(false);
+      if (current()) _busy.value = false;
     }
   }
 
@@ -137,7 +151,7 @@ class DailyAttendanceController extends LevitController {
     String? notes,
     String? teacherExplanation,
   }) async {
-    if (busy.value) return false;
+    if (workspaceExpired || busy.value) return false;
     final row = rows.value.where((s) => s['id'] == studentId).firstOrNull;
     if (row == null) return false;
     if (submitted.value) {
@@ -173,7 +187,7 @@ class DailyAttendanceController extends LevitController {
     }
     return draftWrites.add(
       () => _setDraftStatus(studentId, status, notes, teacherExplanation),
-      active: () => !isClosed,
+      active: () => !workspaceExpired,
     );
   }
 
@@ -184,7 +198,7 @@ class DailyAttendanceController extends LevitController {
     String? teacherExplanation,
   ) async {
     final previous = rows.value;
-    rows([
+    _rows.value = [
       for (final current in rows.value)
         current['id'] == studentId
             ? {
@@ -195,17 +209,18 @@ class DailyAttendanceController extends LevitController {
                     teacherExplanation ?? current['teacherExplanation'],
               }
             : current,
-    ]);
+    ];
     return _saveDraft(previous);
   }
 
   Future<bool> _saveDraft(List<Map<String, dynamic>> previous) async {
+    final id = draftId;
     final result = await send(
-      'save-teacher-attendance-draft',
+      AttendanceCallCommands.saveDraft,
       {
         'requestId': newSchoolRequestId(),
         'expectedVersion': version,
-        'anchor': anchor,
+        'occurrence': anchor,
         'entries': [
           for (final current in rows.value)
             if (current['status'] != null)
@@ -217,18 +232,19 @@ class DailyAttendanceController extends LevitController {
               },
         ],
       },
-      draftId,
+      id,
       TeacherOutboxKind.attendance,
     );
-    draftPending(result == null);
-    draftConflict(false);
+    if (workspaceExpired || draftId != id) return false;
+    _draftPending.value = result == null;
+    _draftConflict.value = false;
     if (result != null) {
       version = (result['version'] as num).toInt();
       return true;
     }
     if (message.value == systemL10n().attendanceSavedLocally) return true;
-    rows(previous);
-    draftConflict(true);
+    _rows.value = previous;
+    _draftConflict.value = true;
     return false;
   }
 
@@ -238,18 +254,20 @@ class DailyAttendanceController extends LevitController {
     String id,
     TeacherOutboxKind kind,
   ) async {
-    final exclusive = command != 'save-teacher-attendance-draft';
-    if (exclusive) busy(true);
+    if (workspaceExpired) return null;
+    final exclusive = command != AttendanceCallCommands.saveDraft;
+    if (exclusive) _busy.value = true;
     try {
       final result = await client().runCommand(command, body);
+      if (workspaceExpired) return null;
       await outbox.remove(id);
-      message(
-        kind == TeacherOutboxKind.correction
-            ? systemL10n().workflowCorrectionPending
-            : '',
-      );
+      if (workspaceExpired) return null;
+      _message.value = kind == TeacherOutboxKind.correction
+          ? systemL10n().workflowCorrectionPending
+          : '';
       return result;
     } on Object catch (error) {
+      if (workspaceExpired || error is StaleWorkspace) return null;
       final retryable = isRetryableTeacherWriteFailure(error);
       await outbox.enqueue(
         buildTeacherOutboxEntry(
@@ -263,15 +281,18 @@ class DailyAttendanceController extends LevitController {
               : TeacherOutboxState.conflict,
         ),
       );
-      message(retryable ? systemL10n().attendanceSavedLocally : '$error');
+      if (workspaceExpired) return null;
+      _message.value = retryable
+          ? systemL10n().attendanceSavedLocally
+          : '$error';
       return null;
     } finally {
-      if (exclusive) busy(false);
+      if (exclusive && !workspaceExpired) _busy.value = false;
     }
   }
 
   bool get arrivalWindowActive {
-    final now = SchoolClock.now().toUtc();
+    final now = SchoolClock.of(scope).read().toUtc();
     final start = DateTime.parse(anchor['date'] as String);
     return !now.isBefore(start) &&
         now.isBefore(start.add(const Duration(days: 1)));
@@ -290,14 +311,16 @@ class DailyAttendanceController extends LevitController {
         .firstOrNull;
     final result = await send(
       departure
-          ? 'record-teacher-attendance-departure'
-          : 'record-teacher-attendance-arrival',
+          ? AttendanceCallCommands.departure
+          : AttendanceCallCommands.arrival,
       (queued?.payload['body'] as Map?)?.cast<String, dynamic>() ??
           {
             'requestId': newSchoolRequestId(),
             'recordId': record['id'],
             'expectedVersion': record['workflowVersion'] ?? 0,
-            'occurredAt': SchoolClock.now().toUtc().toIso8601String(),
+            'occurredAt': SchoolClock.of(
+              scope,
+            ).read().toUtc().toIso8601String(),
           },
       id,
       TeacherOutboxKind.attendance,
@@ -313,71 +336,98 @@ class DailyAttendanceController extends LevitController {
         !rows.value.any((s) => s['status'] == null))
       return;
     final previous = rows.value;
-    rows([
+    _rows.value = [
       for (final row in previous)
         if (row['status'] == null) {...row, 'status': 'present'} else row,
-    ]);
-    await draftWrites.add(() => _saveDraft(previous), active: () => !isClosed);
+    ];
+    await draftWrites.add(
+      () => _saveDraft(previous),
+      active: () => !workspaceExpired,
+    );
   }
 
   Future<void> syncDraft() async {
-    if (busy.value) return;
-    busy(true);
+    if (busy.value || workspaceExpired) return;
+    final id = draftId;
+    bool current() => !workspaceExpired && draftId == id;
+    _busy.value = true;
     try {
+      final captured = client();
       for (final entry in await outbox.listPending()) {
-        if (entry.id != draftId) continue;
+        if (!current()) return;
+        if (entry.id != id) continue;
         if (!teacherOutboxEntryIsReplayable(entry)) {
-          message(entry.lastError ?? systemL10n().attendanceSubmitNeedsSync);
+          _message.value =
+              entry.lastError ?? systemL10n().attendanceSubmitNeedsSync;
           return;
         }
-        await syncTeacherOutboxEntry(client(), entry);
+        await syncTeacherOutboxEntry(captured, entry);
+        if (!current()) return;
         await outbox.remove(entry.id);
       }
-      await load();
+      if (current()) await load();
     } on Object catch (error) {
-      message('$error');
+      if (current()) _message.value = '$error';
     } finally {
-      busy(false);
+      if (current()) _busy.value = false;
     }
   }
 
   Future<void> finish() async {
-    await draftWrites.settled;
-    if (submitted.value || busy.value || isClosed) return;
-    if (rows.value.isEmpty || rows.value.any((s) => s['status'] == null)) {
-      message(systemL10n().attendanceIncomplete);
+    if (workspaceExpired || submitted.value || busy.value) return;
+    final occurrence = anchor;
+    final id = draftId;
+    final revision = _load;
+    bool current() => !workspaceExpired && _load == revision && id == draftId;
+    late final SchoolClient captured;
+    try {
+      captured = client();
+    } catch (error) {
+      if (current()) _message.value = '$error';
       return;
     }
-    busy(true);
+    await draftWrites.settled;
+    if (!current() || submitted.value || busy.value) return;
+    if (rows.value.isEmpty || rows.value.any((s) => s['status'] == null)) {
+      _message.value = systemL10n().attendanceIncomplete;
+      return;
+    }
+    _busy.value = true;
     try {
       for (final entry in await outbox.listPending()) {
-        if (entry.id == draftId) {
+        if (!current()) return;
+        if (entry.id == id) {
           if (!teacherOutboxEntryIsReplayable(entry)) {
             throw StateError(systemL10n().attendanceSubmitNeedsSync);
           }
-          await syncTeacherOutboxEntry(client(), entry);
+          await syncTeacherOutboxEntry(captured, entry);
+          if (!current()) return;
           await outbox.remove(entry.id);
         }
       }
-      final call = await client().runQuery('get-teacher-attendance-call', {
-        'anchor': anchor,
+      if (!current()) return;
+      final call = await captured.runQuery(AttendanceCallCommands.getCall, {
+        'occurrence': occurrence,
       });
+      if (!current()) return;
       if (call['submitted'] == true || call['version'] != version) {
         await load();
-        if (!submitted.value) message(systemL10n().rollRegisterChanged);
+        if (!workspaceExpired && draftId == id && !submitted.value) {
+          _message.value = systemL10n().rollRegisterChanged;
+        }
         return;
       }
-      await client().runCommand('submit-teacher-attendance', {
+      await captured.runCommand(AttendanceCallCommands.submit, {
         'requestId': newSchoolRequestId(),
         'expectedVersion': call['version'],
-        'anchor': anchor,
+        'occurrence': occurrence,
         'entries': [],
       });
-      await load();
+      if (current()) await load();
     } on Object catch (error) {
-      message('$error');
+      if (current()) _message.value = '$error';
     } finally {
-      busy(false);
+      if (current()) _busy.value = false;
     }
   }
 }
@@ -391,17 +441,23 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
   final String classId;
   final DateTime? initialDate;
   @override
-  DailyAttendanceController onConfigScope(LevitScope scope) => scope.put(
-    () => DailyAttendanceController(
-      classId: classId,
-      client: scope.find<SchoolClientFactory>(),
-      outbox: scope.find<TeacherOutboxStore>(),
-      replay: scope.find<TeacherOutboxController>(),
-      schoolDay:
-          initialDate ??
-          scope.find<TeacherContextController>().schoolTime(SchoolClock.now()),
-    ),
-  );
+  List<Object?> get args => [classId, initialDate];
+
+  @override
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<DailyAttendanceController>(
+        () => DailyAttendanceController(
+          classId: classId,
+          client: scope.find<SchoolClientFactory>(),
+          outbox: scope.find<TeacherOutboxStore>(),
+          replay: scope.find<TeacherOutboxController>(),
+          schoolDay:
+              initialDate ??
+              scope.find<TeacherContextController>().schoolTime(
+                SchoolClock.of(scope).read(),
+              ),
+        ),
+      );
   @override
   Widget buildView(
     BuildContext context,
@@ -427,14 +483,16 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
                         firstDate: DateTime(2020),
                         lastDate: context.levit
                             .find<TeacherContextController>()
-                            .schoolTime(SchoolClock.now()),
+                            .schoolTime(
+                              SchoolClock.of(LScope.of(context)).read(),
+                            ),
                       );
                       if (date != null) {
                         await controller.draftWrites.settled;
                         if (controller.isClosed) return;
-                        controller.date(date);
-                        controller.rows([]);
-                        controller.message('');
+                        controller.selectDate(date);
+                        controller.clearDay();
+
                         await controller.load();
                       }
                     },

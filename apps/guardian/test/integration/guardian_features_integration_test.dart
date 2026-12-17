@@ -41,7 +41,7 @@ Future<void> main() async {
     await initializeDateFormatting('fr_FR');
     await loadDesignReviewFonts();
   });
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
   final skip = await resolveIntegrationSkipReason();
   if (skip != null) {
     testWidgets('guardian features disabled', (_) async {}, skip: true);
@@ -411,22 +411,95 @@ Future<void> main() async {
   );
 
   testWidgets(
-    '[guardian-v2.feedback.submit] submits a complete questionnaire and reloads its receipt',
+    '[guardian-v2.feedback.target-submit] isolates child and target progress across two guardians',
     (tester) async {
+      final studentId = harness.profile!.primaryStudentId;
+      final secondGuardian = GuardianPortalProfile.koffiYao;
+      final linkId = fixtureId('feedback-link');
+      await owner.schoolClient.runCommand('link-guardian-to-student', {
+        'id': linkId,
+        'guardianId': secondGuardian.guardianId,
+        'studentId': studentId,
+        'legalGuardian': true,
+      });
+      // No command removes a guardian link, so the link stays for the rest of
+      // this suite's seeded school. The second guardian's own scenarios only
+      // require more than one child, which an extra child keeps true.
+      final other = await PortalSession.signIn(
+        config: session.config.withGuardianEmail(secondGuardian.email),
+        actorKind: 'guardian',
+        academicYearId: harness.profile!.academicYearId,
+      );
+
+      final siblingId = harness.profile!.expectedStudentIds.firstWhere(
+        (p) => p != studentId,
+      );
+      final siblingEnrollments = await owner.schoolClient.enrollments.list({
+        'studentId': siblingId,
+        'academicYearId': harness.profile!.academicYearId,
+      });
       final campaign = await createFeedbackFixture(
         owner,
         teacherId: 'ci-t1',
+        additionalClassGroupIds: siblingEnrollments.map(
+          (e) => e['classGroupId'] as String,
+        ),
         classGroupId: harness.profile!.primaryClassGroupId,
         academicYearId: harness.profile!.academicYearId,
       );
       final id = campaign['id'] as String;
       addTearDown(() => disposeFeedbackFixture(owner, id));
-      final studentId = harness.profile!.primaryStudentId;
+      final targets = (await listGuardianFamilyFeedbackCampaigns(
+        session.schoolClient,
+        studentId: studentId,
+      )).singleWhere((c) => c.campaignId == id).targets;
+      final targetId = targets
+          .firstWhere((t) => t.studentId == studentId && t.state == 'open')
+          .id;
+      final second = targets.firstWhere(
+        (t) => t.studentId == studentId && t.id != targetId,
+      );
+      final otherForm = await getGuardianFamilyFeedbackQuestionnaire(
+        other.schoolClient,
+        campaignId: id,
+        targetId: second.id,
+        studentId: studentId,
+        locale: 'en',
+      );
+      await submitFamilyFeedbackResponse(
+        other.schoolClient,
+        campaignId: id,
+        targetId: second.id,
+        studentId: studentId,
+        answers: {for (final q in otherForm.instrument!.items) q.id: 4},
+        requestId: fixtureId('other-response'),
+      );
+      final completed = await getGuardianFamilyFeedbackQuestionnaire(
+        session.schoolClient,
+        campaignId: id,
+        targetId: second.id,
+        studentId: studentId,
+        locale: 'fr',
+      );
+      expect(completed.isAlreadyCompleted, isTrue);
+      final sibling = await listGuardianFamilyFeedbackCampaigns(
+        session.schoolClient,
+        studentId: siblingId,
+      );
+      expect(
+        sibling.singleWhere((c) => c.campaignId == id).targets,
+        isNotEmpty,
+      );
+      expect(
+        sibling.expand((c) => c.targets).every((s) => s.studentId == siblingId),
+        isTrue,
+      );
       late GuardianFamilyFeedbackQuestionnaire questionnaire;
       try {
         questionnaire = await getGuardianFamilyFeedbackQuestionnaire(
           session.schoolClient,
           campaignId: id,
+          targetId: targetId,
           studentId: studentId,
           locale: 'fr',
         );
@@ -440,10 +513,20 @@ Future<void> main() async {
         studentId: studentId,
       );
       expect(scoped.map((row) => row.campaignId), contains(id));
-      expect(scoped.every((row) => row.studentId == studentId), isTrue);
+      expect(
+        scoped.every(
+          (row) => row.targets.every((t) => t.studentId == studentId),
+        ),
+        isTrue,
+      );
       expect(questionnaire.isOpen, isTrue);
       expect(questionnaire.instrument?.items, isNotEmpty);
       await pumpGuardianRoute(tester, harness, location: '/inbox/avis/$id');
+      final targetRow = find.byKey(ValueKey('feedback-target-$targetId'));
+      await pumpUntilFound(tester, targetRow);
+      await tester.ensureVisible(targetRow);
+      await tester.tap(targetRow);
+      await tester.pump();
       try {
         await pumpUntilFound(
           tester,
@@ -457,6 +540,10 @@ Future<void> main() async {
           'has context error: ${context.errorMessage.value.isNotEmpty}. $error',
         );
       }
+      final page = tester.element(
+        find.byType(GuardianFamilyFeedbackQuestionnairePage),
+      );
+      expect(ModalRoute.of(page), isA<ModalBottomSheetRoute>());
       final feedbackController = tester
           .element(
             find
@@ -488,6 +575,14 @@ Future<void> main() async {
       }
 
       await waitForLoad();
+      expect(questionnaire.instrument!.allowComment, isFalse);
+      expect(
+        find.descendant(
+          of: find.byType(GuardianFamilyFeedbackQuestionnairePage),
+          matching: find.byType(TextField),
+        ),
+        findsNothing,
+      );
       if (feedbackController.errorMessage.value.isNotEmpty) {
         final retry = find.descendant(
           of: dataState,
@@ -533,6 +628,7 @@ Future<void> main() async {
         saved = await getGuardianFamilyFeedbackQuestionnaire(
           session.schoolClient,
           campaignId: id,
+          targetId: targetId,
           studentId: studentId,
           locale: 'fr',
         );
@@ -543,12 +639,20 @@ Future<void> main() async {
         reason:
             'Feedback UI: ${feedbackController.errorMessage.value}; answers=${feedbackController.answers.value.length}/${questionnaire.instrument!.items.length}',
       );
-      harness.router.go('/inbox');
+      await tester.tap(find.byTooltip('Fermer').last);
       await tester.pump();
-      harness.router.go('/inbox/avis/$id');
       await pumpUntilFound(
         tester,
-        find.text('Votre réponse a été enregistrée.'),
+        find.byKey(ValueKey('feedback-target-$targetId')),
+      );
+      final refreshed = (await listGuardianFamilyFeedbackCampaigns(
+        session.schoolClient,
+        studentId: studentId,
+      )).singleWhere((c) => c.campaignId == id);
+      expect(refreshed.completed, 2);
+      expect(
+        refreshed.targets.where((t) => t.state == 'open').length,
+        targets.length - 2,
       );
       expect(find.byKey(const ValueKey('feedback-submit')), findsNothing);
     },

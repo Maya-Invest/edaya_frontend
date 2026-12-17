@@ -1,0 +1,42 @@
+{
+  "id": "R073",
+  "url": "/finance",
+  "contract": "a2c5d473741e966d",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, finance/+page.ts. Chromium synthetic owner on Vite 15174 and Rust 14984. /finance?q=drop arrived at /finance/fees without query, .ci-evidence/staff/R073/svelte-redirect.png.",
+    "grantsStatesAndActions": "Authenticated entry under Fees grants. No separate view or action, destination is R078.",
+    "repetition": "No screen here, destination duplicates the title and some mode text as assessed in R078.",
+    "inputsAsLabels": "No fields on the redirect. R078 handles automatic billing permissions.",
+    "fullScreenPopups": "No popup opened on entry. R078 owns in-page edits.",
+    "otherFindings": "Legacy QA scenario refers to Billing. The actual loader redirects to Fees and drops parameters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Normalize to /finance/fees with no stale editor or query, retain correct sidebar destination and verify against actual loader."
+  },
+  "placement": {
+    "featureAndFiles": "router/staff_router.dart and features/fees/fees_page.dart at destination.",
+    "controllerAndScopes": "StaffRouter owns redirect under workspace admission, R078 owns catalog state.",
+    "rustOperationsAndGrants": "No additional read or write beyond Fees. Require FINANCIAL_CONFIG_READ or PAYMENT_READ to see catalog data."
+  },
+  "build": {
+    "implementation": "StaffRouter redirects the permitted finance namespace to /finance/fees without query or stale actions.",
+    "testResults": "fees_test.dart checks configuration-read only /finance?modal=create. Chromium with fresh synthetic owner and Rust 14984 arrived at Fees with empty query from /finance?q=drop."
+  },
+  "compare": {
+    "beforeAfter": ".ci-evidence/staff/R073/svelte-redirect.png and flutter-redirect.png. Both show 9 fees with the same 3,097,000 XOF billed.",
+    "visualImprovement": "The redirect has no screen. R078 consolidates the totals, exposes creation and leaves the list visible without stacked overlays.",
+    "impeccable": "Destination comparisons in R078 cover mobile and desktop, contrast, named filters and list density.",
+    "emil": "No interim display or motion. Direct navigation resolves to Fees with its keyboard actions.",
+    "behaviorAndAccessParity": "Verified direct and filtered entry selects Fees and drops query on both builds. A read-only user sees no create action. No write on entry.",
+    "otherSourceActions": "No source component or additional mutation. Current +page.ts resolves the obsolete QA description."
+  },
+  "scenarios": {
+    "web.scenario.0125": "Current redirect verified to /finance/fees in Chromium and model tests, consistent with finance/+page.ts instead of the older Billing label."
+  },
+  "modalActions": {
+    "account-profile": "No modal forwarded. The account control remains available at R078 through S001."
+  },
+  "seededChecks": ["audit-r073"]
+}

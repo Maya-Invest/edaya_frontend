@@ -22,10 +22,14 @@ class ReportCardController extends LevitController
   final bool downloadOnly;
   final SchoolClientFactory _schoolClient;
 
-  final detail = LxVar<ReportCardDetail?>(null);
-  final errorMessage = LxVar('');
-  final downloadStatus = LxVar(ReportCardPdfStatus.idle);
-  final downloadMessage = LxVar('');
+  final _detail = LxVar<ReportCardDetail?>(null, isSensitive: true);
+  late final detail = _detail.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
+  final _downloadStatus = LxVar(ReportCardPdfStatus.idle);
+  late final downloadStatus = _downloadStatus.asReadable;
+  final _downloadMessage = LxVar('');
+  late final downloadMessage = _downloadMessage.asReadable;
   String? _templateKey;
 
   String _reportTemplate(Map<String, dynamic> row) =>
@@ -36,36 +40,36 @@ class ReportCardController extends LevitController
   @override
   void onInit() {
     super.onInit();
-    autoDispose(detail);
-    autoDispose(errorMessage);
-    autoDispose(downloadStatus);
-    autoDispose(downloadMessage);
+
     if (!downloadOnly) unawaited(loadDetail());
   }
 
   Future<void> loadDetail() async {
-    await runTask(() async {
+    await runLatestOrNull('loadDetail', (task) async {
       try {
         final client = _schoolClient();
         final row = await client.results.get(reportCardId);
+        task.throwIfCancelled();
         _templateKey = _reportTemplate(row);
         final (periodName, subjectNameByClassSubjectId) = await (
           _periodName(client, row['periodId'] as String?),
           _loadSubjectNames(client, row),
         ).wait;
-        detail(
-          ReportCardDetail.fromJson(
-            row,
-            periodName: periodName,
-            subjectNameByClassSubjectId: subjectNameByClassSubjectId,
-          ),
+        _detail.value = ReportCardDetail.fromJson(
+          row,
+          periodName: periodName,
+          subjectNameByClassSubjectId: subjectNameByClassSubjectId,
         );
       } on api.ApiError catch (error) {
-        errorMessage(systemL10n().couldNotLoadReportCard(error.toString()));
-        detail(null);
+        _errorMessage.value = systemL10n().couldNotLoadReportCard(
+          error.toString(),
+        );
+        _detail.value = null;
       } on Object catch (error) {
-        errorMessage(systemL10n().couldNotLoadReportCard(error.toString()));
-        detail(null);
+        _errorMessage.value = systemL10n().couldNotLoadReportCard(
+          error.toString(),
+        );
+        _detail.value = null;
       }
     });
   }
@@ -73,8 +77,8 @@ class ReportCardController extends LevitController
   Future<void> downloadPdf() async {
     if (downloadStatus.value == ReportCardPdfStatus.downloading) return;
 
-    downloadStatus(ReportCardPdfStatus.downloading);
-    downloadMessage('');
+    _downloadStatus.value = ReportCardPdfStatus.downloading;
+    _downloadMessage.value = '';
 
     try {
       final client = _schoolClient();
@@ -88,12 +92,13 @@ class ReportCardController extends LevitController
         templateKey: templateKey,
       );
       if (issuance.outcome == DocumentJobOutcome.opened) {
-        downloadStatus(ReportCardPdfStatus.idle);
+        _downloadStatus.value = ReportCardPdfStatus.idle;
         return;
       }
       if (issuance.outcome == DocumentJobOutcome.rendering) {
-        downloadStatus(ReportCardPdfStatus.pending);
-        downloadMessage(systemL10n().thePdfIsBeingGeneratedTryAgainShortly);
+        _downloadStatus.value = ReportCardPdfStatus.pending;
+        _downloadMessage.value =
+            systemL10n().thePdfIsBeingGeneratedTryAgainShortly;
         return;
       }
 
@@ -105,8 +110,8 @@ class ReportCardController extends LevitController
           );
           final url = response['downloadUrl'] as String?;
           if (url == null || url.isEmpty) {
-            downloadStatus(ReportCardPdfStatus.failed);
-            downloadMessage(systemL10n().downloadLinkUnavailable);
+            _downloadStatus.value = ReportCardPdfStatus.failed;
+            _downloadMessage.value = systemL10n().downloadLinkUnavailable;
             return;
           }
           final uri = Uri.parse(url);
@@ -115,24 +120,26 @@ class ReportCardController extends LevitController
             mode: LaunchMode.externalApplication,
           );
           if (!opened) {
-            downloadStatus(ReportCardPdfStatus.failed);
-            downloadMessage(systemL10n().documentsOpenFailed);
+            _downloadStatus.value = ReportCardPdfStatus.failed;
+            _downloadMessage.value = systemL10n().documentsOpenFailed;
             return;
           }
-          downloadStatus(ReportCardPdfStatus.idle);
+          _downloadStatus.value = ReportCardPdfStatus.idle;
         case _PdfLookupStatus.pending:
-          downloadStatus(ReportCardPdfStatus.pending);
-          downloadMessage(systemL10n().thePdfIsBeingGeneratedTryAgainShortly);
+          _downloadStatus.value = ReportCardPdfStatus.pending;
+          _downloadMessage.value =
+              systemL10n().thePdfIsBeingGeneratedTryAgainShortly;
         case _PdfLookupStatus.missing:
-          downloadStatus(ReportCardPdfStatus.missing);
-          downloadMessage(systemL10n().noPdfIsAvailableForThisReportCard);
+          _downloadStatus.value = ReportCardPdfStatus.missing;
+          _downloadMessage.value =
+              systemL10n().noPdfIsAvailableForThisReportCard;
       }
     } on api.ApiError catch (error) {
-      downloadStatus(ReportCardPdfStatus.failed);
-      downloadMessage(error.toString());
+      _downloadStatus.value = ReportCardPdfStatus.failed;
+      _downloadMessage.value = error.toString();
     } on Object catch (error) {
-      downloadStatus(ReportCardPdfStatus.failed);
-      downloadMessage(error.toString());
+      _downloadStatus.value = ReportCardPdfStatus.failed;
+      _downloadMessage.value = error.toString();
     }
   }
 

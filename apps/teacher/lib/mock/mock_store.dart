@@ -1,11 +1,11 @@
 import 'package:edaya_shared/edaya_shared.dart' show demoGrade, systemL10n;
-import 'package:flutter/foundation.dart';
+import 'package:edaya_shared/edaya_shared.dart' show RevisionController;
 import '../features/session/session_logbook_draft_storage.dart';
 
 part 'models.dart';
 part 'fixtures.dart';
 
-class MockStore extends ChangeNotifier {
+class MockStore extends RevisionController {
   MockStore() {
     _schools.add(_school);
     _selectedYear = _school.years.first;
@@ -68,12 +68,12 @@ class MockStore extends ChangeNotifier {
 
   void signIn() {
     isAuthenticated = true;
-    notifyListeners();
+    refresh();
   }
 
   void signOut() {
     isAuthenticated = false;
-    notifyListeners();
+    refresh();
   }
 
   MockTeacher get teacher => _teacher;
@@ -87,7 +87,7 @@ class MockStore extends ChangeNotifier {
 
   void selectYear(String year) {
     _selectedYear = year;
-    notifyListeners();
+    refresh();
   }
 
   List<MockClassAssignment> get assignments => List.unmodifiable(_assignments);
@@ -97,7 +97,7 @@ class MockStore extends ChangeNotifier {
 
   void selectAssignment(String id) {
     activeAssignmentId = id;
-    notifyListeners();
+    refresh();
   }
 
   List<MockStudent> get students => List.unmodifiable(_students);
@@ -129,12 +129,12 @@ class MockStore extends ChangeNotifier {
     _attendance
       ..clear()
       ..addAll(_buildAttendance(_sessions, _students));
-    notifyListeners();
+    refresh();
   }
 
   void selectDay(int index) {
     selectedDayIndex = index.clamp(0, 6);
-    notifyListeners();
+    refresh();
   }
 
   void selectCalendarDate(DateTime date) {
@@ -146,7 +146,7 @@ class MockStore extends ChangeNotifier {
     _attendance
       ..clear()
       ..addAll(_buildAttendance(_sessions, _students));
-    notifyListeners();
+    refresh();
   }
 
   void openCalendarDay(int dayOffset) {
@@ -212,7 +212,7 @@ class MockStore extends ChangeNotifier {
     final record = list.firstWhere((r) => r.studentId == studentId);
     record.status = status;
     record.comment = comment ?? record.comment;
-    notifyListeners();
+    refresh();
   }
 
   void markAllPresent(String sessionId) {
@@ -221,14 +221,14 @@ class MockStore extends ChangeNotifier {
     for (final r in list) {
       r.status ??= AttendanceStatus.present;
     }
-    notifyListeners();
+    refresh();
   }
 
   void completeAttendance(String sessionId) {
     final session = sessionById(sessionId);
     if (session == null) return;
     session.attendanceComplete = true;
-    notifyListeners();
+    refresh();
   }
 
   MockLogbook? getLogbook(String sessionId) => _logbooks[sessionId];
@@ -258,7 +258,7 @@ class MockStore extends ChangeNotifier {
     }
     logbookDrafts[sessionId]?.remove(edit.key);
     sessionById(sessionId)?.logbookComplete = true;
-    notifyListeners();
+    refresh();
   }
 
   List<MockEvaluation> get evaluations => List.unmodifiable(_evaluations);
@@ -308,7 +308,7 @@ class MockStore extends ChangeNotifier {
         evaluationId,
       ).where((m) => m.score != null).length;
     }
-    notifyListeners();
+    refresh();
   }
 
   List<MockReportCardClass> get reportCardClasses =>
@@ -342,7 +342,7 @@ class MockStore extends ChangeNotifier {
       row.subjectComment = subjectComment;
       row.hasSubjectComment = subjectComment.trim().isNotEmpty;
     }
-    notifyListeners();
+    refresh();
   }
 
   List<MockMessage> get messages => List.unmodifiable(_messages);
@@ -361,7 +361,7 @@ class MockStore extends ChangeNotifier {
     final m = messageById(id);
     if (m == null) return;
     m.read = true;
-    notifyListeners();
+    refresh();
   }
 
   List<MockSession> get incompleteAttendanceToday {

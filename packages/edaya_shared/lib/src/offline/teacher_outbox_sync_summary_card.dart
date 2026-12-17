@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:flutter/material.dart';
 import '../academic/grading_policy.dart';
 
@@ -60,7 +61,7 @@ class TeacherOutboxSyncSummaryCard extends StatelessWidget {
                           onPressed: isSyncing
                               ? null
                               : () async {
-                                  final discard = await showDialog<bool>(
+                                  final discard = await showLevitDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
                                       title: Text(context.tr.outboxDiscardEdit),

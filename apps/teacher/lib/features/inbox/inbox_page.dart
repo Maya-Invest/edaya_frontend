@@ -35,12 +35,10 @@ class _LiveInboxPage extends LView<LiveInboxController> {
 
   @override
   Widget buildView(BuildContext context, LiveInboxController controller) {
-    return LWatch(() {
-      controller.deliveries.value;
-      controller.errorMessage.value;
-      controller.loadingNotices.value;
-      return _ThreadGroups(inbox: controller);
-    });
+    controller.deliveries.value;
+    controller.errorMessage.value;
+    controller.loadingNotices.value;
+    return _ThreadGroups(inbox: controller);
   }
 }
 
@@ -48,7 +46,7 @@ class _ThreadGroups extends LScopedView<ConversationController> {
   const _ThreadGroups({required this.inbox});
   final LiveInboxController inbox;
   @override
-  ConversationController onConfigScope(LevitScope scope) => scope.put(
+  void onConfigureScope(LevitScope scope) => scope.put<ConversationController>(
     () => ConversationController(
       session: scope.find<AppSessionController>(),
       client: scope.find<SchoolClientFactory>(),
@@ -245,8 +243,10 @@ class _MockInboxPage extends LScopedView<StoreBoundController> {
   const _MockInboxPage();
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -356,14 +356,14 @@ class _LiveMessageDetailPage extends LScopedView<MessageDetailController> {
   final String messageId;
 
   @override
-  MessageDetailController onConfigScope(LevitScope scope) {
+  void onConfigureScope(LevitScope scope) {
     InboxDelivery? initial;
     try {
       initial = scope.find<LiveInboxController>().deliveryById(messageId);
     } on Object {
       initial = null;
     }
-    return scope.put(
+    scope.put<MessageDetailController>(
       () => MessageDetailController(
         messageId: messageId,
         initialDelivery: initial,
@@ -381,66 +381,64 @@ class _LiveMessageDetailPage extends LScopedView<MessageDetailController> {
 
   @override
   Widget buildView(BuildContext context, MessageDetailController controller) {
-    return LWatch(() {
-      controller.delivery.value;
-      controller.errorMessage.value;
-      controller.isBusy.value;
-      controller.isMarkingRead.value;
-      if (controller.isBusy.value && controller.delivery.value == null) {
-        return PrototypeDetailScaffold(
-          fallbackRoute: '/inbox',
-          title: context.tr.navInbox,
-          body: const Center(child: CircularProgressIndicator()),
-        );
-      }
-
-      final message = controller.delivery.value;
-      if (message == null) {
-        return PrototypeDetailScaffold(
-          fallbackRoute: '/inbox',
-          title: context.tr.navInbox,
-          body: EmptyState(
-            title: controller.errorMessage.value.isEmpty
-                ? context.tr.messageNotFound
-                : controller.errorMessage.value,
-          ),
-        );
-      }
-
-      final sentAt = message.sortDate;
+    controller.delivery.value;
+    controller.errorMessage.value;
+    controller.isBusy.value;
+    controller.isMarkingRead.value;
+    if (controller.isBusy.value && controller.delivery.value == null) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/inbox',
         title: context.tr.navInbox,
-        body: ListView(
-          padding: const EdgeInsets.all(PrototypeSpacing.md),
-          children: [
-            if (controller.isMarkingRead.value) const LinearProgressIndicator(),
-            SurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    message.title,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: PrototypeSpacing.sm),
-                  if (sentAt != null)
-                    StatusChip(
-                      label: formatDate(sentAt),
-                      tone: SemanticTone.neutral,
-                    ),
-                  const SizedBox(height: PrototypeSpacing.md),
-                  Text(
-                    message.body,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                ],
-              ),
-            ),
-          ],
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final message = controller.delivery.value;
+    if (message == null) {
+      return PrototypeDetailScaffold(
+        fallbackRoute: '/inbox',
+        title: context.tr.navInbox,
+        body: EmptyState(
+          title: controller.errorMessage.value.isEmpty
+              ? context.tr.messageNotFound
+              : controller.errorMessage.value,
         ),
       );
-    });
+    }
+
+    final sentAt = message.sortDate;
+    return PrototypeDetailScaffold(
+      fallbackRoute: '/inbox',
+      title: context.tr.navInbox,
+      body: ListView(
+        padding: const EdgeInsets.all(PrototypeSpacing.md),
+        children: [
+          if (controller.isMarkingRead.value) const LinearProgressIndicator(),
+          SurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  message.title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: PrototypeSpacing.sm),
+                if (sentAt != null)
+                  StatusChip(
+                    label: formatDate(sentAt),
+                    tone: SemanticTone.neutral,
+                  ),
+                const SizedBox(height: PrototypeSpacing.md),
+                Text(
+                  message.body,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -450,8 +448,10 @@ class _MockMessageDetailPage extends LScopedView<StoreBoundController> {
   final String messageId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override

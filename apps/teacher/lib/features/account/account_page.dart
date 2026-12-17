@@ -35,8 +35,10 @@ class _MockAccountPage extends LScopedView<StoreBoundController> {
   const _MockAccountPage();
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -174,7 +176,7 @@ class SettingsPage extends LScopedView<SettingsController> {
   const SettingsPage({super.key});
 
   @override
-  SettingsController onConfigScope(LevitScope scope) {
+  void onConfigureScope(LevitScope scope) {
     try {
       final outbox = scope.find<TeacherOutboxController>();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -183,7 +185,7 @@ class SettingsPage extends LScopedView<SettingsController> {
     } on Object {
       // Mock previews do not install the live outbox.
     }
-    return scope.put(
+    scope.put<SettingsController>(
       () => SettingsController(
         settings: scope.find<edaya.AppSettingsController>(),
       ),

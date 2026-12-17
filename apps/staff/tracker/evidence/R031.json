@@ -1,0 +1,52 @@
+{
+  "id": "R031",
+  "url": "/classes/[classId]/timetable/[id]/attendance",
+  "contract": "de4ba14f4ec2404a",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte SessionAttendanceTab in ci-6a for ci-p-6a-math-mon in Svelte, reviewed against the isolated Rust school. Captures in .ci-evidence/staff/R031/svelte-{desktop,mobile}.png.",
+    "grantsStatesAndActions": "Read requires attendance access. Class-scoped ATTENDANCE_RECORD to draft or submit. Validation is needed for official corrections and justification decisions. Check loading, permission, empty, unavailable and retry.",
+    "repetition": "Timetable heading repeated twice. Empty roster still shows counter, table header and message.",
+    "inputsAsLabels": "Read-only marks, review decisions and metadata belong in text. Keep inputs exclusive to editing.",
+    "fullScreenPopups": "School list and profile drawers can launch stacked attendance forms. Prefer inline actions and dedicated pages on narrow screens.",
+    "otherFindings": "Attendance calls use a class and date or a lesson key. Do not replay successful official corrections or merge drafts across rosters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One embedded list for the lesson with existing marks. Empty roster needs only a message. Permit roll call for session-mode lessons only. Keep a single correction and justification review distinct from marking remaining students."
+  },
+  "placement": {
+    "featureAndFiles": "features/attendance, shared call writer and scope-bound controls, isolated tests and class or student entry points.",
+    "controllerAndScopes": "Levit scope per school, year, class and selected occurrence or student. Controller owns marks, filters, read generation, active grant checks and pending operations.",
+    "rustOperationsAndGrants": "Rust getClassAttendanceOverview, getAttendanceCall, getStudentAttendanceHistory, attendance entity reads, saveAttendanceDraft, submitAttendance, correctAttendanceMark, reviewAttendanceJustification and requestDocumentIssuance. Enforce class mode and grants before writing."
+  },
+  "build": {
+    "implementation": "SessionAttendance embedded in class timetable with a scoped SessionAttendanceController, shared AttendanceRegister read and review scopes, authoritative getAttendanceCall and version-aware AttendanceWriter.",
+    "testResults": "session_attendance_test.dart and attendance_test.dart passed all 11 cases. Lesson single draft, bulk submit and daily mode fallback, official correction retry and justification access checked against isolated memory fixtures."
+  },
+  "compare": {
+    "impeccable": "Reviewed Admin components and rendered Chromium captures at 1366px and 360px. Staff-only impeccable detect --json --changed returned [].",
+    "emil": "Inline edits and instant checkbox feedback instead of overlays, no route-entry motion. No Chrome overflow or exceptions. Large-type tests include 320px.",
+    "behaviorAndAccessParity": "Rust 14983 read only. Existing lesson opened the correct roster in Chromium. Classroom membership, class mode, occurrence, draft, submission and retry rules were exercised with mock writes. Attendance mutations were excluded from the seeded browser session after automatic review.",
+    "otherSourceActions": "Nonlesson and cancelled entries are excluded in the timetable. Timetable changes and logbook belong to R029, R032 and R033.",
+    "beforeAfter": "Svelte reported 0/0 for ci-p-6a-math-mon despite Rust getAttendanceCall returning six students. .ci-evidence/staff/R031/svelte-mobile.png and flutter-{desktop,mobile,bulk}.png.",
+    "visualImprovement": "The lesson header remains in view and roll call uses inline choices under each name. Records come from the selected lesson rather than a count from a generic class list."
+  },
+  "scenarios": {
+    "web.scenario.0103": "Faire l’appel switched the selected lesson to bulk attendance, retaining six enrolled pupils. Tested a single mark, complete submit and daily-only mode.",
+    "web.scenario.0236": "Direct ci-6a/timetable/ci-p-6a-math-mon/attendance opened and rendered the per-lesson roster at 1366 and 360 px."
+  },
+  "modalActions": {
+    "account-profile": "Shared account shortcut preserved from R024. Workspace profile opens above the same active class.",
+    "new-session": "Chromium selected Mathematics and created one synthetic lesson via save-schedule 200, flutter-new, draft and created.",
+    "create-schedule": "Single-year weekly schedule editor in flutter-recurring. Widget test confirms weekday, dates and materialization.",
+    "attendance": "Browser opened attendance-roll-call for the current lesson and tests checked required marks.",
+    "attendance-review": "Scoped register only accepts the official record matching this occurrence and pupil. Review payload uses lessonSessionId for lessons and attendanceId for daily sheets.",
+    "reschedule": "Move and drag share a date and time confirmation. Chromium reschedule-occurrence 200, 08:00 to 08:15 on the isolated synthetic lesson.",
+    "edit-event": "Details-only edit verified. The refreshed list shows QA Algebra 024 after Save.",
+    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. The seeded scheduling check also confirmed cancellation with a new Rust read.",
+    "session-attendance": "Single student action wrote a partial draft in session_attendance_test.dart.",
+    "session-logbook": "The lesson tab opens SessionLogbook, validated under R033. Synthetic tests cover workflow, locked correction and nonlesson rejection."
+  },
+  "seededChecks": ["lesson"]
+}

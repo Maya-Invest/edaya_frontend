@@ -23,7 +23,7 @@ class SessionHistoryPage extends StatelessWidget {
               s.date.month,
               s.date.day,
               s.endHour,
-            ).isAfter(SchoolClock.now()),
+            ).isAfter(SchoolClock.of(LScope.of(context)).read()),
           ))
             ListTile(
               title: Text('${s.classLabel} · ${s.subject}'),

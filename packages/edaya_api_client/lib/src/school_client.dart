@@ -68,11 +68,20 @@ class SchoolClient {
   Future<Map<String, dynamic>> runQuery(
     String publicName,
     Map<String, dynamic> payload,
-  ) {
+  ) => runQueryWithAbort(publicName, payload);
+
+  Future<Map<String, dynamic>> runQueryWithAbort(
+    String publicName,
+    Map<String, dynamic> payload, {
+    Future<void>? abortTrigger,
+  }) {
     return _transport.request<Map<String, dynamic>>(
       'POST',
       schoolApiPath(['queries', publicName]),
-      options: TransportRequestOptions(body: payload),
+      options: TransportRequestOptions(
+        body: payload,
+        abortTrigger: abortTrigger,
+      ),
     );
   }
 
@@ -90,6 +99,40 @@ class SchoolClient {
         if (row is Map) Map<String, dynamic>.from(row),
     ];
   }
+
+  /// Reads external delivery choices for the active school and recipient profile.
+  Future<Map<String, dynamic>> businessPreferences() =>
+      requestRoute('GET', schoolApiPath(['me', 'messaging']));
+
+  Future<Map<String, dynamic>> updateBusinessPreferences(
+    Map<String, dynamic> changes,
+  ) => requestRoute(
+    'POST',
+    schoolApiPath(['me', 'messaging', 'preferences']),
+    body: changes,
+  );
+
+  Future<String> startBusinessContact(
+    String kind,
+    String value,
+    String locale,
+  ) async {
+    final response = await requestRoute<Map<String, dynamic>>(
+      'POST',
+      schoolApiPath(['me', 'messaging', 'verify']),
+      body: {'kind': kind, 'value': value, 'locale': locale},
+    );
+    return response['challenge'] as String;
+  }
+
+  Future<Map<String, dynamic>> confirmBusinessContact(
+    String challenge,
+    String code,
+  ) => requestRoute(
+    'POST',
+    schoolApiPath(['me', 'messaging', 'confirm']),
+    body: {'challenge': challenge, 'code': code},
+  );
 
   Future<EffectiveGrantsResponse> effectiveGrants() async {
     final response = await _transport.request<Map<String, dynamic>>(

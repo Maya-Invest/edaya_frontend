@@ -22,8 +22,6 @@ class LiveMarkRow {
     this.official = const {},
     this.resultId,
     this.score,
-    this.mentionId,
-    this.mentionCode,
     this.designation,
     this.marksLocked = false,
     this.published = false,
@@ -39,8 +37,15 @@ class LiveMarkRow {
   final String? photoUrl;
   final String? resultId;
   final double? score;
-  final String? mentionId;
-  final String? mentionCode;
+  String? get mentionCode =>
+      ((official['calculation'] as Map?)?['mention'] as Map?)?['code']
+          as String?;
+  String get formattedScore {
+    final band = mentionCode;
+    final numeric = formatGradeNumber(score);
+    return score == null || band == null ? numeric : '$numeric · $band';
+  }
+
   final String? designation;
   final bool marksLocked;
   final bool published;
@@ -53,7 +58,6 @@ class LiveMarkRow {
   LiveMarkRow copyWith({
     Object? resultId = _unset,
     Object? score = _unset,
-    Object? mentionId = _unset,
     Object? designation = _unset,
     bool? marksLocked,
     MarkSyncState? syncState,
@@ -67,10 +71,6 @@ class LiveMarkRow {
       resultId: identical(resultId, _unset)
           ? this.resultId
           : resultId as String?,
-      mentionId: identical(mentionId, _unset)
-          ? this.mentionId
-          : mentionId as String?,
-      mentionCode: mentionCode,
       score: identical(score, _unset) ? this.score : score as double?,
       designation: identical(designation, _unset)
           ? this.designation
@@ -86,31 +86,29 @@ class LiveMarkRow {
 
 /// Local entry text is deliberately separate from confirmed/queued results.
 class MarkDraft {
-  const MarkDraft({this.text = '', this.designation, this.mentionId});
+  const MarkDraft({this.text = '', this.designation});
   factory MarkDraft.fromRow(LiveMarkRow row) => MarkDraft(
     text: row.score == null ? '' : formatGradeNumber(row.score),
     designation: row.designation,
-    mentionId: row.mentionId,
   );
   final String text;
-  final String? designation, mentionId;
+  final String? designation;
   double? get score => double.tryParse(text.trim().replaceAll(',', '.'));
   bool get exceptional => designation == 'absent' || designation == 'exempt';
   Map<String, dynamic> get values => {
     'score': exceptional ? null : score,
-    'mentionId': exceptional ? null : mentionId,
     'designation': exceptional
         ? designation
-        : (score != null || mentionId != null ? 'scored' : null),
+        : (score != null ? 'scored' : null),
   };
   bool matches(LiveMarkRow row) =>
       (text.trim().isEmpty || score != null) &&
       values['score'] == row.score &&
-      values['mentionId'] == row.mentionId &&
       values['designation'] == row.designation;
 }
 
-class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
+class LiveMarksController extends LevitController
+    with LevitReactiveTasksMixin, WorkspaceBound {
   LiveMarksController({
     required this.evaluationId,
     required LiveEvaluationsController evaluations,
@@ -132,59 +130,64 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
   final TeacherOutboxStore _outboxStore;
   final TeacherOutboxContext? Function()? _outboxContext;
 
-  final evaluation = LxVar<LiveEvaluationSummary?>(null);
-  final students = LxVar<List<LiveMarkRow>>(const []);
-  final ungradedOnly = LxVar(false);
-  final errorMessage = LxVar('');
-  final saveMessage = LxVar('');
-  String mentionLabel(String id) =>
-      (mentions.where((range) => range['id'] == id).firstOrNull?['letter']
-          as String?) ??
-      students.value
-          .where((row) => row.mentionId == id)
-          .firstOrNull
-          ?.mentionCode ??
-      id;
+  final _evaluation = LxVar<LiveEvaluationSummary?>(null);
+  late final evaluation = _evaluation.asReadable;
+  final _students = LxVar<List<LiveMarkRow>>(const [], isSensitive: true);
+  late final students = _students.asReadable;
+  final _ungradedOnly = LxVar(false);
+  late final ungradedOnly = _ungradedOnly.asReadable;
+  void changeUngradedOnly(bool next) => _ungradedOnly.value = next;
+  final _errorMessage = LxVar('', isSensitive: true);
+  late final errorMessage = _errorMessage.asReadable;
+  final _saveMessage = LxVar('', isSensitive: true);
+  late final saveMessage = _saveMessage.asReadable;
 
-  final gradingPolicy = LxVar<GradingPolicyView?>(null);
-  bool get mentionFirst => gradingPolicy.value?.mentionFirst ?? false;
-  List<Map<String, dynamic>> get mentions =>
-      gradingPolicy.value?.intervals ?? const [];
-  final marksStatus = LxVar('draft');
-  final canRequestCorrection = LxVar(false);
-  final corrections = LxVar<List<Map<String, dynamic>>>(const []);
-  final canSubmit = LxVar(false);
+  final _gradingPolicy = LxVar<GradingPolicyView?>(null);
+  late final gradingPolicy = _gradingPolicy.asReadable;
+  final _marksStatus = LxVar('draft');
+  late final marksStatus = _marksStatus.asReadable;
+  final _canRequestCorrection = LxVar(false);
+  late final canRequestCorrection = _canRequestCorrection.asReadable;
+  final _corrections = LxVar<List<Map<String, dynamic>>>(
+    const [],
+    isSensitive: true,
+  );
+  late final corrections = _corrections.asReadable;
+  final _canSubmit = LxVar(false);
+  late final canSubmit = _canSubmit.asReadable;
   int _revision = 0;
-  final writing = LxVar(false);
-  final submitting = LxVar(false);
-  final edits = LxVar<Map<String, MarkDraft>>({});
-  final entryErrors = LxVar<Map<String, String>>({});
-  final pendingScoreInputs = LxVar<Map<String, String>>({});
+  final _needsReplacement = LxVar<Set<String>>({}, isSensitive: true);
+  Set<String> _reviewStudents = {};
+  bool _isRecovery(TeacherOutboxEntry entry) =>
+      entry.state == TeacherOutboxState.rejected ||
+      _entryRows(entry).any(teacherMarkNeedsReplacement);
+  String? recoveryPrompt(String pupil) =>
+      _needsReplacement.value.contains(pupil) &&
+          !completeDraft(edits.value[pupil] ?? const MarkDraft())
+      ? systemL10n().marksInvalidNumber
+      : null;
+  final _writing = LxVar(false);
+  late final writing = _writing.asReadable;
+  final _submitting = LxVar(false);
+  late final submitting = _submitting.asReadable;
+  final _edits = LxVar<Map<String, MarkDraft>>({}, isSensitive: true);
+  late final edits = _edits.asReadable;
+  final _entryErrors = LxVar<Map<String, String>>({}, isSensitive: true);
+  late final entryErrors = _entryErrors.asReadable;
+  void discardScoreInputs() => _pendingScoreInputs.value = {};
+  final _pendingScoreInputs = LxVar<Map<String, String>>({}, isSensitive: true);
+  late final pendingScoreInputs = _pendingScoreInputs.asReadable;
   Future<void> _draftWrites = Future<void>.value();
   bool get _saving => writing.value;
   set _saving(bool value) {
-    if (!isClosed) writing(value);
+    if (!workspaceExpired) _writing.value = value;
   }
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(evaluation);
-    autoDispose(students);
-    autoDispose(ungradedOnly);
-    autoDispose(errorMessage);
-    autoDispose(saveMessage);
-    autoDispose(marksStatus);
-    autoDispose(gradingPolicy);
-    autoDispose(canRequestCorrection);
-    autoDispose(writing);
-    autoDispose(submitting);
-    autoDispose(pendingScoreInputs);
-    autoDispose(edits);
-    autoDispose(entryErrors);
-    autoDispose(corrections);
-    autoDispose(canSubmit);
-    evaluation(_evaluations.evaluationById(evaluationId));
+
+    _evaluation.value = _evaluations.evaluationById(evaluationId);
     unawaited(load());
   }
 
@@ -197,7 +200,6 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         .where(
           (row) =>
               row.score == null &&
-              row.mentionId == null &&
               row.designation != 'absent' &&
               row.designation != 'exempt',
         )
@@ -205,8 +207,8 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
   }
 
   Future<void> load() async {
-    errorMessage('');
-    await runTask(() async {
+    _errorMessage.value = '';
+    await runLatestOrNull('load', (task) async {
       try {
         final client = _schoolClient();
         // A marks deep link must resolve independently of the class/period
@@ -215,17 +217,21 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         final review = await client.getAssessmentMarksReview({
           'assessmentId': evaluationId,
         });
-        if (isClosed) return;
+        task.throwIfCancelled();
+        if (workspaceExpired) return;
         final sheet = (review['assessment'] as Map).cast<String, dynamic>();
         var summary = _evaluations.evaluationById(evaluationId);
         if (summary == null) {
           final classId = sheet['classGroupId'] as String;
           final classSubjectId = sheet['classSubjectId'] as String;
           final classGroup = await client.classGroups.get(classId);
+          task.throwIfCancelled();
           final classSubject = await client.classSubjects.get(classSubjectId);
+          task.throwIfCancelled();
           final subject = await client.subjects.get(
             classSubject['subjectId'] as String,
           );
+          task.throwIfCancelled();
           summary = LiveEvaluationSummary(
             id: evaluationId,
             title: sheet['title'] as String,
@@ -242,37 +248,34 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
             date: (sheet['startsAt'] ?? sheet['dueAt']) as String?,
           );
         }
-        if (isClosed) return;
-        gradingPolicy(
-          review['gradingPolicy'] is Map
-              ? GradingPolicyView(
-                  Map<String, dynamic>.from(review['gradingPolicy'] as Map),
-                )
-              : null,
-        );
-        evaluation(summary);
+        if (workspaceExpired) return;
+        _gradingPolicy.value = review['gradingPolicy'] is Map
+            ? GradingPolicyView(
+                Map<String, dynamic>.from(review['gradingPolicy'] as Map),
+              )
+            : null;
+        _evaluation.value = summary;
         _revision = (sheet['marksRevision'] as num).toInt();
-        marksStatus(sheet['marksStatus'] as String);
-        canSubmit((review['allowedActions'] as Map)['submit'] == true);
-        canRequestCorrection(
-          (review['allowedActions'] as Map)['requestCorrection'] == true,
-        );
-        corrections(
-          (review['corrections'] as List? ?? [])
-              .map((row) => (row as Map).cast<String, dynamic>())
-              .toList(),
-        );
+        _marksStatus.value = sheet['marksStatus'] as String;
+        _canSubmit.value = (review['allowedActions'] as Map)['submit'] == true;
+        _canRequestCorrection.value =
+            (review['allowedActions'] as Map)['requestCorrection'] == true;
+        _corrections.value = (review['corrections'] as List? ?? [])
+            .map((row) => (row as Map).cast<String, dynamic>())
+            .toList();
         final published = (review['publishedResultIds'] as List? ?? [])
             .cast<String>()
             .toSet();
         _outboxStore.bindContext(_outboxContext?.call());
         final pending = await _outboxStore.listPending();
-        if (isClosed) return;
+        task.throwIfCancelled();
+        if (workspaceExpired) return;
         for (final entry in pending.where(
           (row) =>
               row.kind == TeacherOutboxKind.mark &&
               row.payload['assessmentId'] == evaluationId,
         )) {
+          if (_isRecovery(entry)) continue;
           final next =
               ((entry.payload['expectedRevision'] as num?)?.toInt() ??
                   _revision) +
@@ -324,8 +327,6 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
             photoUrl: row['photoUrl'] as String?,
             resultId: result?['id'] as String?,
             score: (result?['score'] as num?)?.toDouble(),
-            mentionId: result?['mentionId'] as String?,
-            mentionCode: (result?['originalEntry'] as Map?)?['code'] as String?,
             designation: result?['designation'] as String?,
             marksLocked: marksStatus.value != 'draft',
             published: published.contains(result?['id']),
@@ -333,28 +334,51 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
             deadlineStatus: result?['status'] as String?,
           );
         }).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
-        students(roster);
+        _needsReplacement.value = {};
+        _reviewStudents = {};
+        _students.value = roster;
         for (final entry in pending.where(
           (row) =>
               row.kind == TeacherOutboxKind.mark &&
               row.payload['assessmentId'] == evaluationId,
         )) {
-          if (marksStatus.value != 'draft') {
+          final recovery = _isRecovery(entry);
+          if (marksStatus.value != 'draft' && !recovery) {
             await _outboxStore.upsert(
               entry.copyWith(
                 state: TeacherOutboxState.conflict,
                 lastError: systemL10n().marksResolveConflicts,
               ),
             );
-            saveMessage(systemL10n().marksResolveConflicts);
+            task.throwIfCancelled();
+            _saveMessage.value = systemL10n().marksResolveConflicts;
             continue;
           }
           for (final payload in _entryRows(entry)) {
+            final pupil = payload['studentId'] as String;
+            if (recovery) {
+              _reviewStudents.add(pupil);
+              if (teacherMarkNeedsReplacement(payload)) {
+                _needsReplacement.value = {..._needsReplacement.value, pupil};
+                final official = roster
+                    .where((row) => row.studentId == pupil)
+                    .firstOrNull;
+                if (official != null) {
+                  _patchRow(
+                    pupil,
+                    resultId: official.resultId ?? payload['id'] as String?,
+                    score: official.score,
+                    designation: official.designation,
+                    syncState: MarkSyncState.failed,
+                  );
+                }
+                continue;
+              }
+            }
             _patchRow(
               payload['studentId'] as String,
               resultId: payload['id'] as String?,
               score: (payload['score'] as num?)?.toDouble(),
-              mentionId: payload['mentionId'] as String?,
               designation: payload['designation'] as String?,
               syncState: teacherOutboxEntryIsReplayable(entry)
                   ? MarkSyncState.pending
@@ -363,9 +387,9 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
           }
         }
       } on api.ApiError catch (error) {
-        errorMessage(systemL10n().couldNotLoadMarks('$error'));
+        _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
       } on Object catch (error) {
-        errorMessage(systemL10n().couldNotLoadMarks('$error'));
+        _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
       }
     });
   }
@@ -380,7 +404,7 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
   MarkDraft draftFor(LiveMarkRow row) =>
       edits.value[row.studentId] ?? MarkDraft.fromRow(row);
   void editMark(String studentId, MarkDraft draft) {
-    if (isClosed ||
+    if (workspaceExpired ||
         writing.value ||
         submitting.value ||
         marksStatus.value != 'draft') {
@@ -391,64 +415,72 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         .firstOrNull;
     if (row == null || row.marksLocked || row.published) return;
     final next = {...edits.value};
-    if (draft.matches(row)) {
+    if (!_reviewStudents.contains(studentId) && draft.matches(row)) {
       next.remove(studentId);
     } else {
       next[studentId] = draft;
     }
-    edits(next);
     final errors = {...entryErrors.value}..remove(studentId);
     if (draft.text.trim().isNotEmpty && !validDraft(draft)) {
       errors[studentId] = systemL10n().gradebookInvalid;
     }
-    entryErrors(errors);
+    Levit.batch(() {
+      _edits.value = next;
+      _entryErrors.value = errors;
+    });
   }
 
   bool validDraft(MarkDraft draft) =>
       draft.exceptional ||
-      (mentionFirst
-          ? draft.text.trim().isEmpty &&
-                (draft.mentionId == null ||
-                    mentions.any((m) => m['id'] == draft.mentionId))
-          : draft.text.trim().isEmpty ||
-                (draft.score != null &&
-                    draft.score!.isFinite &&
-                    draft.score! >= 0 &&
-                    draft.score! <= (evaluation.value?.maxScore ?? 20)));
+      (draft.text.trim().isEmpty ||
+          (draft.score != null &&
+              draft.score!.isFinite &&
+              draft.score! >= 0 &&
+              draft.score! <= (evaluation.value?.maxScore ?? 20)));
   bool completeDraft(MarkDraft draft) =>
-      validDraft(draft) &&
-      (draft.exceptional ||
-          (mentionFirst ? draft.mentionId != null : draft.score != null));
-  int get completedCount =>
-      students.value.where((r) => completeDraft(draftFor(r))).length;
+      validDraft(draft) && (draft.exceptional || draft.score != null);
+  int get completedCount => _completedCount.value;
+  late final _completedCount = lxComputed(
+    () => students.value
+        .where(
+          (r) =>
+              completeDraft(draftFor(r)) && recoveryPrompt(r.studentId) == null,
+        )
+        .length,
+  );
   bool get hasUnsaved => edits.value.isNotEmpty;
   void discardEdits() {
-    edits({});
-    entryErrors({});
+    Levit.batch(() {
+      _edits.value = {};
+      _entryErrors.value = {};
+    });
   }
 
   /// Save only an explicit user-confirmed snapshot; retries retain batch identity.
-  Future<bool> saveDraft() async {
-    if (isClosed ||
+  Future<bool> saveDraft() => _saveDraft({...edits.value});
+
+  Future<bool> _saveDraft(Map<String, MarkDraft> snapshot) async {
+    if (workspaceExpired ||
         _saving ||
         submitting.value ||
         marksStatus.value != 'draft') {
       return false;
     }
-    final snapshot = {...edits.value};
     final errors = <String, String>{};
     for (final row in students.value) {
       if (snapshot.containsKey(row.studentId) &&
           (!validDraft(snapshot[row.studentId]!) ||
+              (_needsReplacement.value.contains(row.studentId) &&
+                  !completeDraft(snapshot[row.studentId]!)) ||
               row.marksLocked ||
               row.published)) {
         errors[row.studentId] = systemL10n().gradebookInvalid;
       }
     }
-    entryErrors(errors);
+    _entryErrors.value = errors;
     if (errors.isNotEmpty) return false;
     _saving = true;
-    saveMessage('');
+    _saveMessage.value = '';
     _outboxStore.bindContext(_outboxContext?.call());
     final client = _schoolClient();
     try {
@@ -460,25 +492,56 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
                 e.payload['assessmentId'] == evaluationId,
           )
           .toList();
-      for (final entry in queued.where(
-        (e) =>
-            e.kind == TeacherOutboxKind.mark &&
-            e.payload['assessmentId'] == evaluationId,
-      )) {
+      final reviewed = <TeacherOutboxEntry, TeacherOutboxEntry?>{};
+      for (final entry in queued) {
+        if (_isRecovery(entry)) {
+          final rows = _entryRows(entry).toList();
+          final remaining = <Map<String, dynamic>>[];
+          for (final row in rows) {
+            final draft = snapshot[row['studentId']];
+            if (draft == null) {
+              remaining.add(row);
+            } else if (teacherMarkNeedsReplacement(row) &&
+                !completeDraft(draft)) {
+              throw StateError(systemL10n().marksInvalidNumber);
+            }
+          }
+          if (remaining.length != rows.length) {
+            reviewed[entry] = remaining.isEmpty
+                ? null
+                : entry.copyWith(
+                    state: TeacherOutboxState.rejected,
+                    payload: {...entry.payload, 'results': remaining},
+                    updatedAt: DateTime.now(),
+                  );
+          }
+          continue;
+        }
         if (!teacherOutboxEntryIsReplayable(entry)) {
           throw StateError(systemL10n().marksResolveConflicts);
         }
-        await syncTeacherOutboxEntry(client, entry);
+        try {
+          await syncTeacherOutboxEntry(client, entry);
+        } on RetiredTeacherWrite catch (error) {
+          await _outboxStore.replaceIfCurrent(
+            entry,
+            entry.copyWith(
+              state: TeacherOutboxState.rejected,
+              lastError: error.message,
+            ),
+          );
+          rethrow;
+        }
         await _outboxStore.remove(entry.id);
       }
-      if (isClosed) return false;
+      if (workspaceExpired) return false;
       if (snapshot.isEmpty) {
         await load();
         return errorMessage.value.isEmpty;
       }
       // Refresh revisions after queued writes, retaining all local inputs.
       if (queued.isNotEmpty) await load();
-      if (isClosed ||
+      if (workspaceExpired ||
           errorMessage.value.isNotEmpty ||
           marksStatus.value != 'draft') {
         return false;
@@ -514,11 +577,13 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         idempotencyKey: requestId,
         payload: payload,
       );
-      await _outboxStore.enqueue(entry);
+      await _outboxStore.enqueue(entry, replacing: reviewed);
       try {
         await client.runListCommand('record-assessment-results', payload);
+        if (workspaceExpired) return false;
         await _outboxStore.remove(entry.id);
       } on Object catch (error) {
+        if (workspaceExpired || error is StaleWorkspace) return false;
         final retryable = isRetryableTeacherWriteFailure(error);
         await _outboxStore.upsert(
           entry.copyWith(
@@ -528,35 +593,46 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
             lastError: '$error',
           ),
         );
-        if (isClosed) return false;
+        if (workspaceExpired) return false;
         if (retryable) {
           for (final value in _entryRows(entry)) {
             _patchRow(
               value['studentId'] as String,
               resultId: value['id'] as String,
               score: (value['score'] as num?)?.toDouble(),
-              mentionId: value['mentionId'] as String?,
               designation: value['designation'] as String?,
               syncState: MarkSyncState.pending,
             );
           }
-          discardEdits();
-          saveMessage(systemL10n().gradebookQueued);
+          _finishSavedInputs(snapshot);
+          _saveMessage.value = systemL10n().gradebookQueued;
           return true;
         }
         rethrow;
       }
-      if (isClosed) return false;
-      discardEdits();
+      if (workspaceExpired) return false;
+      _finishSavedInputs(snapshot);
       await load();
-      saveMessage(systemL10n().gradebookSaved);
+      _saveMessage.value = systemL10n().gradebookSaved;
       return errorMessage.value.isEmpty;
     } on Object catch (error) {
-      if (!isClosed) saveMessage(systemL10n().couldNotSaveMark('$error'));
+      if (!workspaceExpired)
+        _saveMessage.value = systemL10n().couldNotSaveMark('$error');
       return false;
     } finally {
       _saving = false;
     }
+  }
+
+  void _finishSavedInputs(Map<String, MarkDraft> snapshot) {
+    _edits.value = {...edits.value}
+      ..removeWhere((id, _) => snapshot.containsKey(id));
+    _entryErrors.value = {...entryErrors.value}
+      ..removeWhere((id, _) => snapshot.containsKey(id));
+    _needsReplacement.value = _needsReplacement.value.difference(
+      snapshot.keys.toSet(),
+    );
+    _reviewStudents.removeAll(snapshot.keys);
   }
 
   /// User explicitly reviews current server values before retrying a rejected batch.
@@ -571,33 +647,36 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
           !teacherOutboxEntryIsReplayable(e),
     )) {
       final local = {...edits.value};
+      final recovery = _isRecovery(entry);
       for (final value in _entryRows(entry)) {
+        if (teacherMarkNeedsReplacement(value)) continue;
         local.putIfAbsent(
           value['studentId'] as String,
           () => MarkDraft(
             text: value['score'] == null
                 ? ''
                 : formatGradeNumber(value['score'] as num),
-            mentionId: value['mentionId'] as String?,
             designation: value['designation'] as String?,
           ),
         );
       }
-      edits(local);
-      await _outboxStore.remove(entry.id);
+      _edits.value = local;
+      if (!recovery) await _outboxStore.remove(entry.id);
     }
     await load();
-    if (!isClosed && errorMessage.value.isEmpty) saveMessage('');
+    if (!workspaceExpired && errorMessage.value.isEmpty)
+      _saveMessage.value = '';
   }
 
   Future<void> saveAndSubmit() async {
     if (writing.value || submitting.value) return;
     final errors = <String, String>{
       for (final row in students.value)
-        if (!completeDraft(draftFor(row)))
+        if (!completeDraft(draftFor(row)) ||
+            recoveryPrompt(row.studentId) != null)
           row.studentId: systemL10n().gradebookMissing,
     };
-    entryErrors(errors);
+    _entryErrors.value = errors;
     if (errors.isNotEmpty || students.value.isEmpty) return;
     if (await saveDraft()) await submitMarks();
   }
@@ -660,24 +739,22 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
       );
     }
     await withdrawCorrection(pending);
-    return !isClosed && pendingFor(row) == null;
+    return !workspaceExpired && pendingFor(row) == null;
   }
 
   Future<void> saveScore(
     String studentId,
     double? score, {
     String? designation,
-    String? mentionId,
   }) {
-    if (isClosed || submitting.value) return Future<void>.value();
-    final write = _draftWrites.then(
-      (_) => _saveScore(
-        studentId,
-        score,
-        designation: designation,
-        mentionId: mentionId,
-      ),
-    );
+    if (workspaceExpired || submitting.value) return Future<void>.value();
+    final write =
+        runQueued<void>(
+          'score',
+          (_) => _saveScore(studentId, score, designation: designation),
+        ).onError<LevitTaskCancelledException>((error, stack) {
+          if (!workspaceExpired) Error.throwWithStackTrace(error, stack);
+        });
     _draftWrites = write.then<void>(
       (_) {},
       onError: (Object _, StackTrace _) {},
@@ -689,16 +766,15 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
     String studentId,
     double? score, {
     String? designation,
-    String? mentionId,
   }) async {
-    if (isClosed || _saving || marksStatus.value != 'draft') return;
+    if (workspaceExpired || _saving || marksStatus.value != 'draft') return;
     final summary = evaluation.value;
     if (summary == null) {
       return;
     }
     if (score != null &&
         (!score.isFinite || score < 0 || score > summary.maxScore)) {
-      saveMessage(systemL10n().maxScoreMustBePositive);
+      _saveMessage.value = systemL10n().maxScoreMustBePositive;
       return;
     }
     final row = students.value
@@ -706,7 +782,7 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         .firstOrNull;
     if (row == null || row.marksLocked) {
       if (row?.marksLocked ?? false) {
-        saveMessage(systemL10n().publishedReportCardImmutable);
+        _saveMessage.value = systemL10n().publishedReportCardImmutable;
       }
       return;
     }
@@ -714,26 +790,26 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
           summary.classSubjectId,
         ) &&
         _teacherContext.taughtClassSubjectIds.value.isNotEmpty) {
-      saveMessage(systemL10n().couldNotSaveMark('403'));
+      _saveMessage.value = systemL10n().couldNotSaveMark('403');
       return;
     }
-    if (mentionFirst &&
-        (score != null ||
-            (mentionId != null &&
-                !mentions.any((range) => range['id'] == mentionId)))) {
-      saveMessage(systemL10n().marksInvalidNumber);
-      return;
-    }
-    saveMessage('');
+    _saveMessage.value = '';
     _outboxStore.bindContext(_outboxContext?.call());
+    if (_reviewStudents.contains(studentId)) {
+      await _saveDraft({
+        studentId: MarkDraft(
+          text: score == null ? '' : formatGradeNumber(score),
+          designation: designation,
+        ),
+      });
+      return;
+    }
     final resultId = row.resultId ?? 'ar-${summary.id}-$studentId';
     _patchRow(
       studentId,
       resultId: resultId,
       score: score,
-      mentionId: mentionId,
-      designation:
-          designation ?? (score != null || mentionId != null ? 'scored' : null),
+      designation: designation ?? (score != null ? 'scored' : null),
       syncState: MarkSyncState.pending,
     );
     final requestId = newSchoolRequestId();
@@ -742,7 +818,6 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
       assessmentId: summary.id,
       studentId: studentId,
       score: score,
-      mentionId: mentionId,
       designation: designation,
       resultId: resultId,
       requestId: requestId,
@@ -754,24 +829,22 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
       if ((await _outboxStore.listPending()).any(
         (entry) =>
             entry.kind == TeacherOutboxKind.mark &&
-            entry.payload['assessmentId'] == evaluationId,
+            entry.payload['assessmentId'] == evaluationId &&
+            !_isRecovery(entry),
       )) {
         throw Exception('offline pending marks');
       }
-      if (isClosed) return;
+      if (workspaceExpired) return;
       await _schoolClient().recordAssessmentResult(payload);
-      if (isClosed) return;
+      if (workspaceExpired) return;
       _revision++;
       await _outboxStore.removeByIdempotencyKey(idempotencyKey);
-      if (isClosed) return;
+      if (workspaceExpired) return;
       _patchRow(
         studentId,
         resultId: resultId,
         score: score,
-        mentionId: mentionId,
-        designation:
-            designation ??
-            (score != null || mentionId != null ? 'scored' : null),
+        designation: designation ?? (score != null ? 'scored' : null),
         syncState: MarkSyncState.synced,
       );
       _evaluations.patchGradedCount(
@@ -780,14 +853,13 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
             .where(
               (item) =>
                   item.score != null ||
-                  item.mentionId != null ||
                   item.designation == 'absent' ||
                   item.designation == 'exempt',
             )
             .length,
       );
     } on Object catch (error) {
-      if (isClosed) return;
+      if (workspaceExpired) return;
       final retryable = isRetryableTeacherWriteFailure(error);
       if (retryable) _revision++;
       await _outboxStore.enqueue(
@@ -802,33 +874,27 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
               : TeacherOutboxState.conflict,
         ),
       );
-      if (isClosed) return;
+      if (workspaceExpired) return;
       _patchRow(
         studentId,
         resultId: resultId,
         score: score,
-        mentionId: mentionId,
-        designation:
-            designation ??
-            (score != null || mentionId != null ? 'scored' : null),
+        designation: designation ?? (score != null ? 'scored' : null),
         syncState: retryable ? MarkSyncState.pending : MarkSyncState.failed,
       );
-      saveMessage(
-        retryable
-            ? systemL10n().attendanceSavedLocally
-            : systemL10n().couldNotSaveMark('$error'),
-      );
+      _saveMessage.value = retryable
+          ? systemL10n().attendanceSavedLocally
+          : systemL10n().couldNotSaveMark('$error');
     } finally {
       _saving = false;
     }
   }
 
   Future<void> fillUngraded(double score) async {
-    if (isClosed) return;
+    if (workspaceExpired) return;
     for (final row in students.value) {
-      if (isClosed) return;
+      if (workspaceExpired) return;
       if (row.score != null ||
-          row.mentionId != null ||
           row.designation == 'absent' ||
           row.designation == 'exempt' ||
           row.marksLocked) {
@@ -839,10 +905,10 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
   }
 
   Future<void> clearUnlocked() async {
-    if (isClosed) return;
+    if (workspaceExpired) return;
     for (final row in students.value) {
-      if (isClosed) return;
-      if (row.marksLocked || (row.score == null && row.mentionId == null)) {
+      if (workspaceExpired) return;
+      if (row.marksLocked || row.score == null) {
         continue;
       }
       await saveScore(row.studentId, null);
@@ -863,7 +929,7 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
     } else {
       inputs[studentId] = value;
     }
-    pendingScoreInputs(inputs);
+    _pendingScoreInputs.value = inputs;
   }
 
   void _patchRow(
@@ -871,7 +937,6 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
     String? resultId,
     double? score,
     String? designation,
-    String? mentionId,
     MarkSyncState? syncState,
   }) {
     final entered = pendingScoreInputs.value[studentId];
@@ -879,30 +944,30 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
       final normalized = entered.trim().replaceAll(',', '.');
       if ((normalized.isEmpty || double.tryParse(normalized) != null) &&
           double.tryParse(normalized) == score) {
-        pendingScoreInputs({...pendingScoreInputs.value}..remove(studentId));
+        _pendingScoreInputs.value = {...pendingScoreInputs.value}
+          ..remove(studentId);
       }
     }
-    students([
+    _students.value = [
       for (final item in students.value)
         if (item.studentId == studentId)
           item.copyWith(
             resultId: resultId,
             score: score,
-            mentionId: mentionId,
             designation: designation,
             syncState: syncState,
           )
         else
           item,
-    ]);
+    ];
   }
 
   Future<void> saveScoreText(String studentId, String value) async {
     final normalized = value.trim().replaceAll(',', '.');
     final score = double.tryParse(normalized);
     if (normalized.isNotEmpty && (score == null || !score.isFinite)) {
-      saveMessage(
-        systemL10n().couldNotSaveMark(systemL10n().marksInvalidNumber),
+      _saveMessage.value = systemL10n().couldNotSaveMark(
+        systemL10n().marksInvalidNumber,
       );
       return;
     }
@@ -921,6 +986,7 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
     final requestId = prefs.getString(key) ?? newSchoolRequestId();
     await prefs.setString(key, requestId);
     try {
+      if (workspaceExpired) throw StaleWorkspace();
       final result = await send({...payload, 'requestId': requestId});
       await prefs.remove(key);
       return result;
@@ -945,13 +1011,11 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
       final proposed = change['proposed'] as Map;
       final score = proposed['score'] as num?;
       if (proposed['designation'] == 'scored' &&
-          (mentionFirst
-              ? !mentions.any((range) => range['id'] == proposed['mentionId'])
-              : (score == null ||
-                    !score.isFinite ||
-                    score < 0 ||
-                    score > (evaluation.value?.maxScore ?? 0)))) {
-        saveMessage(systemL10n().marksInvalidNumber);
+          (score == null ||
+              !score.isFinite ||
+              score < 0 ||
+              score > (evaluation.value?.maxScore ?? 0))) {
+        _saveMessage.value = systemL10n().marksInvalidNumber;
         return false;
       }
     }
@@ -984,14 +1048,14 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         );
       }
       await load();
-      saveMessage(systemL10n().marksCorrectionRequested);
+      _saveMessage.value = systemL10n().marksCorrectionRequested;
       return true;
     } on Object catch (error) {
       if (error is api.ApiError &&
           (error.status == 409 || error.status == 412)) {
         await load();
       }
-      saveMessage(systemL10n().couldNotSaveMark('$error'));
+      _saveMessage.value = systemL10n().couldNotSaveMark('$error');
       return false;
     } finally {
       _saving = false;
@@ -1011,23 +1075,23 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
       }, _schoolClient().withdrawAssessmentMarksCorrection);
       await load();
     } on Object catch (error) {
-      saveMessage(systemL10n().couldNotSaveMark('$error'));
+      _saveMessage.value = systemL10n().couldNotSaveMark('$error');
     } finally {
       _saving = false;
     }
   }
 
   Future<void> submitMarks() async {
-    if (isClosed ||
+    if (workspaceExpired ||
         submitting.value ||
         pendingScoreInputs.value.isNotEmpty ||
         marksStatus.value != 'draft') {
       return;
     }
-    submitting(true);
+    _submitting.value = true;
     try {
       await _draftWrites;
-      if (isClosed) return;
+      if (workspaceExpired) return;
       if (_saving) return;
       _saving = true;
       _outboxStore.bindContext(_outboxContext?.call());
@@ -1047,7 +1111,9 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         } on Object catch (error) {
           await _outboxStore.upsert(
             entry.copyWith(
-              state: isRetryableTeacherWriteFailure(error)
+              state: error is RetiredTeacherWrite
+                  ? TeacherOutboxState.rejected
+                  : isRetryableTeacherWriteFailure(error)
                   ? TeacherOutboxState.failed
                   : TeacherOutboxState.conflict,
               lastError: '$error',
@@ -1062,12 +1128,12 @@ class LiveMarksController extends LevitController with LevitReactiveTasksMixin {
         'expectedRevision': _revision,
       }, client.submitAssessmentMarks);
       await load();
-      saveMessage(systemL10n().marksSubmitted);
+      _saveMessage.value = systemL10n().marksSubmitted;
     } on Object catch (error) {
-      saveMessage(systemL10n().couldNotSubmit(error));
+      _saveMessage.value = systemL10n().couldNotSubmit(error);
     } finally {
       _saving = false;
-      if (!isClosed) submitting(false);
+      if (!workspaceExpired) _submitting.value = false;
     }
   }
 }

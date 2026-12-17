@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 abstract final class DeveloperSettingsConfig {
   DeveloperSettingsConfig._();
 
-  /// Production builds always use the compiled API URL.
+  /// Production builds disable developer overrides of the API URL.
   static const production = bool.fromEnvironment(
     'PRODUCTION',
     defaultValue: !kDebugMode,
   );
+
+  static const pinnedWebApi = kIsWeb && bool.fromEnvironment('PIN_WEB_API');
 
   /// Account-screen developer settings are available in local debug builds.
   static const enabled = kDebugMode && !production;

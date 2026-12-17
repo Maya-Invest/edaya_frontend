@@ -1,0 +1,54 @@
+{
+  "id": "R029",
+  "url": "/classes/[classId]/timetable",
+  "contract": "34c6552757db9520",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "TimetablePlanningView, ClassTimetableCalendar, adapters/timetable, planning-surface, NewSessionWizard, ScheduleFormModal and lesson actions. Svelte local owner captures in .ci-evidence/staff/R024/svelte-timetable.png and svelte-timetable-phone.png.",
+    "grantsStatesAndActions": "TIMETABLE_READ class schedule, events, closures and homework. Search, period, date, previous and next week, export. TIMETABLE_MANAGE for new lesson and assessment wizard, recurring schedule, move, edit and cancellation. Session-specific attendance and logbook use distinct grants.",
+    "repetition": "The visible date input and week heading repeat the anchor. Empty seven-day calendars devote the entire view to unused half hours.",
+    "inputsAsLabels": "Date and search are genuine controls. Fixed subject or event details belong in text, outside disabled pickers.",
+    "fullScreenPopups": "Multiple event panels, change confirmations and wizard dialogs stack over the weekly grid.",
+    "otherFindings": "Drag must have a keyboard and touch alternative. Handle school-local dates, unavailable teachers, protected sessions, stale revisions and partial materialization. Do not create missing or foreign targets from stale URLs."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one week anchor, readable week navigation and an empty state. Use compact day sections on phones with one vertical scroller. Keep explicit move and drop confirmation. Inline authorized event editing should preserve period, class, date and search. Expose conflicts without fabricating changes."
+  },
+  "placement": {
+    "featureAndFiles": "features/class_timetable with ClassTimetablePage, ClassTimetableController, event and editor models. Adapt the same schedule to R032 session details and R121 teacher timetable only once dependencies are ready.",
+    "controllerAndScopes": "One Levit scope per class. ReadController owns the year workspace, selected period, week, search and event targeting. Scoped editors own their drafts, mutation and navigation guards.",
+    "rustOperationsAndGrants": "Rust getClassTimetableWorkspace, requestDocumentIssuance, createSchedule, materializeSchedule, createAssessment, updateLessonSession, rescheduleOccurrence, cancelLessonSession and schedule changes. Validate class grant and target before dispatch, enforce year and timetable management, preserve academic conflict responses."
+  },
+  "build": {
+    "implementation": "ClassTimetablePage, ClassTimetableController and Timetable load year-scoped Rust workspace events and show weekly lessons, assessments, room, teachers, calendar closures and weekend deadlines. ScheduleEditorController uses saveSchedule with materialize true for atomic writes, quiz creation and lesson move, edit and cancel. Drag opens the same inline move review.",
+    "testResults": "9 timetable tests passed including week arithmetic, foreign event filtering, scoped grants, non-school days, exact schedule payloads, moves, edits, cancellation and duplicate prevention. Live Chromium against isolated school confirmed post-save refresh, week navigation, search and true Rust writes."
+  },
+  "compare": {
+    "beforeAfter": "R029/svelte-week* and flutter-week*, flutter-created, flutter-moved and flutter-edited on the same isolated QA class. Svelte shows a single event in mostly empty half-hour cells. Flutter aligns all days with exact time ranges and readable event titles.",
+    "visualImprovement": "Seven days remain legible at desktop and phone width. The year picker and week heading are one control. No horizontal calendar clipping or full-screen wizard.",
+    "impeccable": "DeskPage and responsive DeskPanel week, times before titles, medium date labels, separate closure and overlap states. Wrapped commands work at 360px.",
+    "emil": "Long press or keyboard move both review the date before submission. Guarded discard, inline errors, disabled duplicate submission and button-based cancellation.",
+    "behaviorAndAccessParity": "Current class and year, closure and homework mapping, room, subject and instructor context, annual schedules, one-off lessons, quiz path, moves and export requests. Real saves succeeded on a dedicated empty class. The documents check issued and downloaded the class timetable from Rust.",
+    "otherSourceActions": "Session attendance and logbook are linked and verified in their own milestones. Recurring materialization, conflicting slots, permission denial and cancellation use isolated tests. No changes to shared classes."
+  },
+  "scenarios": {
+    "web.scenario.0100": "R029/flutter-week-phone and flutter-created show a real seeded lesson at 08:00.",
+    "web.scenario.0101": "Next week and previous week controls changed the displayed Monday. Search then isolated QA Algebra 024.",
+    "web.scenario.0235": "Direct week query opened the class with get-class-timetable-workspace 200.",
+    "web.scenario.0376": "R029/flutter-week shows the selected Timetable sidebar for QA Timetable 024."
+  },
+  "modalActions": {
+    "account-profile": "Shared account shortcut preserved from R024. Workspace profile opens above the same active class.",
+    "new-session": "Chromium selected Mathematics and created one synthetic lesson via save-schedule 200, flutter-new, draft and created.",
+    "create-schedule": "Single-year weekly schedule editor in flutter-recurring. Widget test confirms weekday, dates and materialization.",
+    "attendance": "Lesson attendance targets the same class and active lesson under SessionAttendance. Excludes canceled events.",
+    "attendance-review": "AttendanceRegister owns review permissions and actions in R031.",
+    "reschedule": "Move and drag share a date and time confirmation. Chromium reschedule-occurrence 200, 08:00 to 08:15 on the isolated synthetic lesson.",
+    "edit-event": "Details-only edit verified. The refreshed list shows QA Algebra 024 after Save.",
+    "cancel": "Explicit confirmation with Keep lesson in flutter-cancel. The seeded scheduling check also confirmed cancellation with a new Rust read.",
+    "session-attendance": "SessionAttendance under the selected lesson, class and session key. R031 owns register verification.",
+    "session-logbook": "The lesson tab opens SessionLogbook, validated under R033. Synthetic tests cover workflow, locked correction and nonlesson rejection."
+  },
+  "seededChecks": ["scheduling", "documents"]
+}

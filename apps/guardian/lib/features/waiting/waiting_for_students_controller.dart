@@ -41,31 +41,34 @@ class WaitingForStudentsController extends LevitController
   final SchoolClientFactory _schoolClient;
   final Future<void> Function() _onCheckAgain;
 
-  final invitations = LxVar<List<PendingSessionInvitation>>(const []);
-  final loadStatus = LxVar(DataStatus.loading);
-  final errorMessage = LxVar('');
-  final acceptingId = LxVar<String?>(null);
+  final _invitations = LxVar<List<PendingSessionInvitation>>(const []);
+  late final invitations = _invitations.asReadable;
+  final _loadStatus = LxVar(DataStatus.loading);
+  late final loadStatus = _loadStatus.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
+  final _acceptingId = LxVar<String?>(null);
+  late final acceptingId = _acceptingId.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(invitations);
-    autoDispose(loadStatus);
-    autoDispose(errorMessage);
-    autoDispose(acceptingId);
+
     unawaited(loadInvitations());
   }
 
   Future<void> checkAgain() {
-    return runTask(() async {
+    return runJoin('check-again', (task) async {
       await loadInvitations();
+      task.throwIfCancelled();
       await _onCheckAgain();
-    }, id: 'check-again');
+      task.throwIfCancelled();
+    });
   }
 
   Future<void> loadInvitations() async {
-    errorMessage('');
-    loadStatus(DataStatus.loading);
+    _errorMessage.value = '';
+    _loadStatus.value = DataStatus.loading;
     try {
       final result = await _schoolClient().listMyInvitations();
       final raw = result['invitations'];
@@ -87,16 +90,16 @@ class WaitingForStudentsController extends LevitController
           }
         }
       }
-      invitations(loaded);
-      loadStatus(loaded.isEmpty ? DataStatus.empty : DataStatus.ready);
+      _invitations.value = loaded;
+      _loadStatus.value = loaded.isEmpty ? DataStatus.empty : DataStatus.ready;
     } on api.ApiError catch (error) {
-      invitations(const []);
-      errorMessage(systemL10n().invitationLoadError('$error'));
-      loadStatus(DataStatus.error);
+      _invitations.value = const [];
+      _errorMessage.value = systemL10n().invitationLoadError('$error');
+      _loadStatus.value = DataStatus.error;
     } on Object catch (error) {
-      invitations(const []);
-      errorMessage(systemL10n().invitationLoadError('$error'));
-      loadStatus(DataStatus.error);
+      _invitations.value = const [];
+      _errorMessage.value = systemL10n().invitationLoadError('$error');
+      _loadStatus.value = DataStatus.error;
     }
   }
 
@@ -104,30 +107,33 @@ class WaitingForStudentsController extends LevitController
     if (invitation.id.isEmpty) {
       return Future.value();
     }
-    return runTask(() async {
-      errorMessage('');
-      acceptingId(invitation.id);
+    return runJoin('accept-invitation', (task) async {
+      _errorMessage.value = '';
+      _acceptingId.value = invitation.id;
       try {
         await _schoolClient().acceptMyInvitation(invitationId: invitation.id);
+        task.throwIfCancelled();
         await loadInvitations();
+        task.throwIfCancelled();
         await _onCheckAgain();
+        task.throwIfCancelled();
       } on api.ApiError catch (error) {
         final code = _errorCode(error);
         if (code == 'SUBJECT_ALREADY_LINKED') {
-          errorMessage(systemL10n().invitationWrongAccount);
+          _errorMessage.value = systemL10n().invitationWrongAccount;
           return;
         }
         if (code == 'INVITATION_ALREADY_ACCEPTED') {
-          errorMessage(systemL10n().invitationAlreadyAccepted);
+          _errorMessage.value = systemL10n().invitationAlreadyAccepted;
           return;
         }
-        errorMessage(systemL10n().invitationLoadError('$error'));
+        _errorMessage.value = systemL10n().invitationLoadError('$error');
       } on Object catch (error) {
-        errorMessage(systemL10n().invitationLoadError('$error'));
+        _errorMessage.value = systemL10n().invitationLoadError('$error');
       } finally {
-        acceptingId(null);
+        _acceptingId.value = null;
       }
-    }, id: 'accept-invitation');
+    });
   }
 
   Future<void> signOut() => _session.signOut();

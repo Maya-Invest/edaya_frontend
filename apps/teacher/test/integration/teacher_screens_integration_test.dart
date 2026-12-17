@@ -29,7 +29,7 @@ Future<void> until(WidgetTester tester, Finder finder) async {
 
 Future<void> main() async {
   LiveApiWidgetTestBinding();
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
   await initializeDateFormatting('fr_FR');
   final skip = await resolveIntegrationSkipReason();
   if (skip != null) {
@@ -126,6 +126,14 @@ Future<void> main() async {
             final back = find.byTooltip('Retour');
             await until(tester, back);
             await tester.tap(back);
+            // The list stays mounted under the session route, so wait for the
+            // route itself to return before checking where Back landed.
+            final deadline = DateTime.now().add(const Duration(seconds: 30));
+            while (router.routeInformationProvider.value.uri.path !=
+                    '/progress' &&
+                DateTime.now().isBefore(deadline)) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
             await until(tester, tile);
             expect(router.routeInformationProvider.value.uri.path, '/progress');
           },

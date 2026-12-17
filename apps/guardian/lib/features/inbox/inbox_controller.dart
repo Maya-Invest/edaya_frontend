@@ -12,62 +12,60 @@ class InboxController extends RecipientInboxController {
        super(kind: 'guardian');
 
   final StudentContextController _students;
-  final campaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
-  final campaignsLoading = LxVar(false);
-  final campaignsError = LxVar('');
+  final _campaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
+  late final campaigns = _campaigns.asReadable;
+  final _campaignsLoading = LxVar(false);
+  late final campaignsLoading = _campaignsLoading.asReadable;
+  final _campaignsError = LxVar('');
+  late final campaignsError = _campaignsError.asReadable;
   int _generation = 0;
-  (String?, String?, String?, String?)? _selection;
+  GuardianPupilSelection? _selection;
 
   int get openCampaignCount =>
-      campaigns.value.where((item) => item.slotState == 'open').length;
+      campaigns.value.where((item) => item.hasOpenTargets).length;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(campaigns);
-    autoDispose(campaignsLoading);
-    autoDispose(campaignsError);
-    autoDispose(
-      _students.activeStudent.stream.listen((_) => unawaited(refreshRelated())),
-    );
+    for (final changes in [
+      _students.activeStudent.stream,
+      _students.isLoading.stream,
+      _students.linkedStudentsResolved.stream,
+    ]) {
+      own(changes.listen((_) => unawaited(refreshRelated())));
+    }
   }
 
   @override
   Future<void> refreshRelated() async {
     final generation = ++_generation;
-    final grants = session.grants.value;
-    final student = _students.activeStudentId;
-    final key = (
-      session.user.value?.id,
-      grants?.schoolId,
-      grants?.actorId,
-      student,
-    );
-    if (_selection != key || !hasRecipient) campaigns(const []);
-    _selection = key;
-    campaignsError('');
-    campaignsLoading(hasRecipient);
-    if (!hasRecipient) return;
+    final selection = hasRecipient ? _students.verifiedSelection : null;
+    if (_selection != selection || selection == null)
+      _campaigns.value = const [];
+    _selection = selection;
+    _campaignsError.value = '';
+    _campaignsLoading.value = selection != null;
+    if (selection == null) return;
     bool current() =>
+        !isClosed &&
         hasRecipient &&
         _generation == generation &&
-        _students.activeStudentId == student &&
-        session.grants.value?.actorId == key.$3 &&
-        session.grants.value?.schoolId == key.$2 &&
-        session.user.value?.id == key.$1;
+        _students.verifiedSelection == selection;
     try {
       final result = await listGuardianFamilyFeedbackCampaigns(
         schoolClient(),
-        studentId: student,
+        studentId: selection.studentId,
       );
-      if (current()) campaigns(result);
+      if (current()) _campaigns.value = result;
     } catch (error) {
       if (current()) {
-        campaigns(const []);
-        campaignsError(systemL10n().couldNotLoadInbox(error.toString()));
+        _campaigns.value = const [];
+        _campaignsError.value = systemL10n().couldNotLoadInbox(
+          error.toString(),
+        );
       }
     } finally {
-      if (current()) campaignsLoading(false);
+      if (current()) _campaignsLoading.value = false;
     }
   }
 }

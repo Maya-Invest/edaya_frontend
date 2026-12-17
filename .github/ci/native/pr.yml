@@ -1,0 +1,34 @@
+name: __label__ PR validation
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+      app: {type: string, required: true}
+      target: {type: string, required: true}
+      source_sha: {type: string, required: true}
+      backend_sha: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  __platform__:
+    name: __label__ build
+    runs-on: __runner__
+    timeout-minutes: 180
+    env:
+      CI_PLAN: ${{ inputs.plan }}
+      MOBILE_APP: ${{ inputs.app }}
+      CI: 'true'
+      TARGET: ${{ inputs.target }}
+      CI_SOURCE_SHA: ${{ inputs.source_sha }}
+      CI_BACKEND_SHA: ${{ inputs.backend_sha }}
+      RELEASE_MODE: 'false'
+      SEED_NATIVE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      # include ios environment
+    steps:
+      # include __platform__ validation steps
+      # include ios cache saves
+      - uses: ./.github/actions/stage
+        with:
+          scope: ${{ inputs.app }}
+          stage: __platform___${{ inputs.app }}

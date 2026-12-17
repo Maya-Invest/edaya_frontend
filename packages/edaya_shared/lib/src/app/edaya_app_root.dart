@@ -30,7 +30,7 @@ class EdayaAppRoot extends StatelessWidget {
   Widget build(BuildContext context) {
     return LScope(
       name: scopeName,
-      dependencyFactory: registerDependencies,
+      configure: registerDependencies,
       child: EdayaBootstrapGate(appTitle: appTitle),
     );
   }
@@ -52,35 +52,33 @@ class EdayaBootstrapGate extends LView<AppBootstrapController> {
   Widget buildView(BuildContext context, AppBootstrapController controller) {
     final settings = context.levit.find<AppSettingsController>();
 
-    return LWatch(() {
-      settings.theme.value;
-      settings.language.value;
-      settings.timezone.value;
-      settings.dateFormat.value;
-      settings.timeFormat.value;
-      controller.isReady.value;
+    settings.theme.value;
+    settings.language.value;
+    settings.timezone.value;
+    settings.dateFormat.value;
+    settings.timeFormat.value;
+    controller.isReady.value;
 
-      final themeMode = settings.themeMode;
-      final locale = settings.locale;
+    final themeMode = settings.themeMode;
+    final locale = settings.locale;
 
-      return MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        title: appTitle,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: themeMode,
-        locale: locale,
-        localeResolutionCallback: settings.resolveLocale,
-        localizationsDelegates: _localizationDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        routerConfig: context.levit.find<EdayaAppRouter>().config(),
-        builder: (context, child) {
-          if (!controller.isReady.value) {
-            return const EdayaStartupScreen();
-          }
-          return child ?? const SizedBox.shrink();
-        },
-      );
-    });
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      title: appTitle,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
+      locale: locale,
+      localeResolutionCallback: settings.resolveLocale,
+      localizationsDelegates: _localizationDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: context.levit.find<EdayaAppRouter>().config(),
+      builder: (context, child) {
+        if (!controller.isReady.value) {
+          return const EdayaStartupScreen();
+        }
+        return child ?? const SizedBox.shrink();
+      },
+    );
   }
 }

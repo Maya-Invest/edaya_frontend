@@ -1,0 +1,52 @@
+{
+  "id": "R078",
+  "url": "/finance/fees",
+  "contract": "478e4e53b732bde6",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, finance/fees/+layout.svelte, fees-page.svelte.ts and components/{FeesList,FeeFormModal}.svelte. Synthetic owner in Chromium with Vite 15174, Rust 14984. .ci-evidence/staff/R078/svelte-{list,create}.png show nine fees and the deep-linked creation form.",
+    "grantsStatesAndActions": "FINANCIAL_CONFIG_READ or PAYMENT_READ for catalog, the latter for year summary. Name, category and status URL filters, paging by 50, CSV matching every row, open a record. FINANCIAL_CATALOG_MANAGE permits create, edit, archive and activate. Automatic rules require backend options. Preserve name, short name, notes, category, currency, due dates, installment labels and shares, grade and placement constraints. Recover loading and failure states without submitting twice.",
+    "repetition": "Catalog eyebrow repeats title, automatic mode says manual twice in three lines for each row, create form repeats its title and amount, and category may equal the name.",
+    "inputsAsLabels": "Automatic selection becomes a disabled field when permission is missing. Show mode and permission context as text.",
+    "fullScreenPopups": "Creation dialog fits on desktop until expanded. Optional schedule and targeting criteria can outgrow short screens. Detail editor stacks over a drawer.",
+    "otherFindings": "Create is hidden in overflow. Svelte permits zero price, while Rust rejects it. Numeric rounding may silently alter fractional prices. Rust leaves shortName unchanged during edits, tracked by a regression test."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Single heading and exposed create action. Consolidate the year overview with tabular totals, terse billing labels and aligned amounts. Use in-page editor with visible schedule, exact positive currency units, shares totaling 100%, valid dates, explicit automatic audience and permission text. Confirm destructive changes, protect unsaved edits and retry with one command identity."
+  },
+  "placement": {
+    "featureAndFiles": "features/fees/fees_page.dart, fees_controller.dart and fees_service.dart. Scope a separate fee editor and share amount and summary helpers across Finance. Use DeskPage, DeskGroup and existing inputs.",
+    "controllerAndScopes": "Workspace-bound FeesController reads and filters q, category and status. Scope editor by create or fee ID. Controller owns validated drafts, pending requests, active URL actions and exit guard. Dispose on workspace change.",
+    "rustOperationsAndGrants": "POST catalog-services/list, get-finance-overview and get-auto-billing-options. create/update/archive/activate-catalog-service under school grants and school/year identity. Only include automatic targeting with appropriate option authority. Resolve modalTarget actions in the matching record and preserve list context."
+  },
+  "build": {
+    "implementation": "features/fees/{fee,fees_controller,fees_service,fees_page,fee_editor,fee_editor_controller,fee_detail}.dart, common/models/finance_amount.dart. Workspace-scoped Levit readers and editor, scoped installment inputs, guarded actions, integer minor units, automatic criteria and paging. Rust domain/finance/charges.rs normalizes explicit edited short names.",
+    "testResults": "All 8 fees_test.dart checks passed, covering USD/XOF/KWD boundaries, school and year rejection, limited grants, 502 records, 320px 200% dark form, retry and stale writes. Rust sqlite::billing failed on ignored shortName before fix then passed all 6 cases. Chromium on rebuilt Rust 14984 created, edited, archived and reactivated a two-part fee once per action. URL filters and CSV survived scope checks."
+  },
+  "compare": {
+    "beforeAfter": ".ci-evidence/staff/R078/svelte-{list,create}.png and flutter-{list,create,schedule,fr-mobile,filtered,automation-dark}.png. Same 9 original fees, 3,097,000 XOF billed and 408,985 XOF overdue.",
+    "visualImprovement": "One primary action and named visible filters replace hidden setup menus. A single line per manual mode frees space. Dates and shares are visible in the inline editor. Permission-only values render as text.",
+    "impeccable": "Checked narrow French, desktop English, light and dark, tabular values and action labels. Improved mobile totals to two columns where space permits. Removed repeated 100% when shares are balanced.",
+    "emil": "Keyboard focus enters the name, Escape opens a bounded discard prompt with Keep editing selected. Tested cancel, discard and no resulting write under reduced motion. No stacked detail sheets.",
+    "behaviorAndAccessParity": "Filters persisted after opening a fee, browser Back and reload. CSV downloaded only filtered rows. Management, payment, targeting, expired workspace and invalid-target checks verified in fees_test.dart. Rust rejects zero and archived edits so these cannot be submitted.",
+    "otherSourceActions": "Automatic matching displayed the seeded grades and a link to configure empty placement statuses. A generated fee id and transaction request id survive transport retries. Detailed pupil assignment and run history belong to R079."
+  },
+  "scenarios": {
+    "web.scenario.0126": "flutter-list.png shows 9 fees, amount, status, category, billing and all four totals. 502-item widget fixture paged by 50.",
+    "web.scenario.0127": "Selected Transport and Active, searched Transport A. flutter-filtered.png shows one matching fee. Downloaded fees.csv contained it and no Transport scolaire.",
+    "web.scenario.0128": "flutter-schedule.png shows 30 and 70 percent with due dates. Rust accepted 13725 XOF and displayed both terms after create.",
+    "web.scenario.0129": "Changed price to 14100 and short name to P26. Rust returned the updates and archive/activate changed the status once each. flutter-{edited,archive}.png.",
+    "web.scenario.0241": "Direct /finance/fees rendered with current-year values on reload, including the narrow French list.",
+    "web.scenario.0340": "Direct ?modal=create opened inline creation. Escape, Keep editing, Cancel and Discard discarded drafts without commands.",
+    "web.scenario.0381": "Navigated from dashboard via Finance → Fees to /finance/fees, then selected category, status and name filters."
+  },
+  "modalActions": {
+    "account-profile": "Shared S001 profile remains available through the header. Editors use the shared exit guard.",
+    "create": "Owner created a two-installment fee. Configuration-read only grant has no Add fee or edit access.",
+    "edit": "Editor saved the new price and short name, rejects archived and wrong target requests in fees_test.dart.",
+    "archive": "Archive required confirmation, Rust changed status to archived. Edit was unavailable until activation.",
+    "activate": "Activation restored active status after confirmation. Concurrent submissions joined and stale workspace replies were ignored in fees_test.dart."
+  },
+  "seededChecks": ["audit-r078"]
+}

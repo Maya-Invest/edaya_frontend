@@ -32,7 +32,17 @@ class SignatureEditorPage extends StatefulWidget {
   State<SignatureEditorPage> createState() => _SignatureEditorPageState();
 }
 
-class _SignatureEditorPageState extends State<SignatureEditorPage> {
+class _SignatureEditorPageDraft {
+  img.Image? source;
+  Uint8List? sourceBytes;
+  bool exporting = false;
+}
+
+class _SignatureEditorPageState
+    extends ScopedEditorState<SignatureEditorPage, _SignatureEditorPageDraft> {
+  @override
+  _SignatureEditorPageDraft createDraft() => _SignatureEditorPageDraft();
+
   final _signature = SignatureController(
     penStrokeWidth: 2.5,
     penColor: EdayaTokens.lightCardForeground,
@@ -41,33 +51,31 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
     strokeJoin: StrokeJoin.round,
   );
   final _subscriptions = <StreamSubscription<dynamic>>[];
-  img.Image? _source;
-  Uint8List? _sourceBytes;
+
   Rect? _crop;
   Offset? _cropStart;
   bool _leaving = false;
   bool _confirmingClose = false;
-  bool _exporting = false;
 
   @override
   void initState() {
     super.initState();
     _signature.addListener(_inkChanged);
-    _source = widget.source;
-    if (_source != null) {
-      _sourceBytes = Uint8List.fromList(img.encodePng(_source!));
+    draft.source = widget.source;
+    if (draft.source != null) {
+      draft.sourceBytes = Uint8List.fromList(img.encodePng(draft.source!));
     }
     void changed() {
-      if (!mounted ||
+      if ((!mounted || !editor.isCurrent) ||
           _leaving ||
           signatureSessionKey(widget.session) == widget.identity) {
         return;
       }
       _leaving = true;
-      setState(() {
+      editor.edit((draft) {
         _signature.clear();
-        _source = null;
-        _sourceBytes = null;
+        draft.source = null;
+        draft.sourceBytes = null;
         _crop = null;
       });
       if (widget.onComplete != null) {
@@ -88,13 +96,13 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
     }
     _signature.removeListener(_inkChanged);
     _signature.dispose();
-    _sourceBytes = null;
-    _source = null;
+    draft.sourceBytes = null;
+    draft.source = null;
     super.dispose();
   }
 
   void _inkChanged() {
-    if (mounted && !_leaving) setState(() {});
+    if ((mounted && editor.isCurrent) && !_leaving) editor.edit((draft) {});
   }
 
   Offset _point(Offset point, Size size) => Offset(
@@ -104,18 +112,18 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
 
   Future<void> _use() async {
     if (_leaving ||
-        _exporting ||
+        draft.exporting ||
         signatureSessionKey(widget.session) != widget.identity) {
       return;
     }
-    setState(() => _exporting = true);
+    editor.edit((draft) => draft.exporting = true);
     _signature.disabled = true;
     try {
-      final source = _source;
+      final source = draft.source;
       final Uint8List bytes;
       if (source == null) {
         final drawn = await _signature.toPngBytes();
-        if (!mounted ||
+        if ((!mounted || !editor.isCurrent) ||
             _leaving ||
             signatureSessionKey(widget.session) != widget.identity) {
           return;
@@ -125,7 +133,7 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
       } else {
         bytes = encodeSignatureImage(source, crop: _crop);
       }
-      if (!mounted ||
+      if ((!mounted || !editor.isCurrent) ||
           _leaving ||
           signatureSessionKey(widget.session) != widget.identity) {
         return;
@@ -137,33 +145,33 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
         Navigator.of(context).pop(bytes);
       }
     } catch (_) {
-      if (mounted && !_leaving) {
+      if ((mounted && editor.isCurrent) && !_leaving) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.tr.teacherSignatureTooLarge)),
         );
       }
     } finally {
-      if (mounted && !_leaving) {
+      if ((mounted && editor.isCurrent) && !_leaving) {
         _signature.disabled = false;
-        setState(() => _exporting = false);
+        editor.edit((draft) => draft.exporting = false);
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final source = _source;
+  Widget buildEditor(BuildContext context) {
+    final source = draft.source;
     final hasInk = _signature.isNotEmpty;
     return PopScope(
-      canPop: _leaving || (!hasInk && _source == null && !_exporting),
+      canPop: _leaving || (!hasInk && draft.source == null && !draft.exporting),
       onPopInvokedWithResult: (popped, _) async {
-        if (popped || _leaving || _exporting || _confirmingClose) return;
+        if (popped || _leaving || draft.exporting || _confirmingClose) return;
         _confirmingClose = true;
         final discard = await confirmWorkspaceDiscard(context);
-        if (!mounted) return;
+        if (!mounted || !editor.isCurrent) return;
         _confirmingClose = false;
         if (!discard) return;
-        setState(() => _leaving = true);
+        editor.edit((draft) => _leaving = true);
         await WidgetsBinding.instance.endOfFrame;
         if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
           closeWorkspaceSheet(context);
@@ -233,32 +241,34 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
                                         'signature-editor-surface',
                                       ),
                                       behavior: HitTestBehavior.opaque,
-                                      onPanStart: (details) => setState(() {
-                                        final point = _point(
-                                          details.localPosition,
-                                          size,
-                                        );
-                                        _cropStart = Offset(
-                                          point.dx * source.width,
-                                          point.dy * source.height,
-                                        );
-                                        _crop = null;
-                                      }),
-                                      onPanUpdate: (details) => setState(() {
-                                        if (_cropStart == null) return;
-                                        final point = _point(
-                                          details.localPosition,
-                                          size,
-                                        );
-                                        _crop = Rect.fromPoints(
-                                          _cropStart!,
-                                          Offset(
-                                            point.dx * source.width,
-                                            point.dy * source.height,
-                                          ),
-                                        );
-                                      }),
-                                      onPanEnd: (_) => setState(() {
+                                      onPanStart: (details) =>
+                                          editor.edit((draft) {
+                                            final point = _point(
+                                              details.localPosition,
+                                              size,
+                                            );
+                                            _cropStart = Offset(
+                                              point.dx * source.width,
+                                              point.dy * source.height,
+                                            );
+                                            _crop = null;
+                                          }),
+                                      onPanUpdate: (details) =>
+                                          editor.edit((draft) {
+                                            if (_cropStart == null) return;
+                                            final point = _point(
+                                              details.localPosition,
+                                              size,
+                                            );
+                                            _crop = Rect.fromPoints(
+                                              _cropStart!,
+                                              Offset(
+                                                point.dx * source.width,
+                                                point.dy * source.height,
+                                              ),
+                                            );
+                                          }),
+                                      onPanEnd: (_) => editor.edit((draft) {
                                         if (_crop != null &&
                                             (_crop!.width < 4 ||
                                                 _crop!.height < 4)) {
@@ -279,7 +289,7 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
                                             ).colorScheme.primary,
                                           ),
                                           child: Image.memory(
-                                            _sourceBytes!,
+                                            draft.sourceBytes!,
                                             fit: BoxFit.fill,
                                           ),
                                         ),
@@ -300,14 +310,14 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
                   children: [
                     if (source == null) ...[
                       OutlinedButton.icon(
-                        onPressed: !_signature.canUndo || _exporting
+                        onPressed: !_signature.canUndo || draft.exporting
                             ? null
                             : _signature.undo,
                         icon: const Icon(Icons.undo),
                         label: Text(context.tr.teacherSignatureUndo),
                       ),
                       OutlinedButton.icon(
-                        onPressed: _signature.isEmpty || _exporting
+                        onPressed: _signature.isEmpty || draft.exporting
                             ? null
                             : _signature.clear,
                         icon: const Icon(Icons.clear),
@@ -315,10 +325,10 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
                       ),
                     ] else ...[
                       OutlinedButton.icon(
-                        onPressed: () => setState(() {
-                          _source = img.copyRotate(source, angle: 90);
-                          _sourceBytes = Uint8List.fromList(
-                            img.encodePng(_source!),
+                        onPressed: () => editor.edit((draft) {
+                          draft.source = img.copyRotate(source, angle: 90);
+                          draft.sourceBytes = Uint8List.fromList(
+                            img.encodePng(draft.source!),
                           );
                           _crop = null;
                         }),
@@ -328,7 +338,7 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
                       OutlinedButton(
                         onPressed: _crop == null
                             ? null
-                            : () => setState(() => _crop = null),
+                            : () => editor.edit((draft) => _crop = null),
                         child: Text(context.tr.teacherSignatureResetCrop),
                       ),
                     ],
@@ -336,7 +346,7 @@ class _SignatureEditorPageState extends State<SignatureEditorPage> {
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
-                  onPressed: !_exporting && (source != null || hasInk)
+                  onPressed: !draft.exporting && (source != null || hasInk)
                       ? _use
                       : null,
                   style: FilledButton.styleFrom(

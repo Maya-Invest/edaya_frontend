@@ -123,12 +123,15 @@ EntityQuery activeEnrollmentsForClass(
   };
 }
 
-String? currentAcademicPeriodId(List<Map<String, dynamic>> periods) {
+String? currentAcademicPeriodId(
+  List<Map<String, dynamic>> periods, {
+  DateTime? onDate,
+}) {
   if (periods.isEmpty) {
     return null;
   }
 
-  final date = SchoolClock.now();
+  final date = onDate ?? SchoolClock.now();
   final calendarDay = DateTime(date.year, date.month, date.day);
 
   for (final period in periods) {

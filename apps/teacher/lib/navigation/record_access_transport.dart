@@ -74,7 +74,7 @@ String? recordOwnerForRead(Uri location, String path, Map body) {
   if (parts.first == 'evaluations' && parts.length >= 3) {
     if (parts[1] == 'avis') {
       return path.endsWith('/get-teacher-family-feedback-result') &&
-              body['campaignId'] == parts[2]
+              body['targetId'] == parts[2]
           ? '/evaluations/avis'
           : null;
     }

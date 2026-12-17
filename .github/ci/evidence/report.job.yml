@@ -1,0 +1,7 @@
+report:
+  needs: [__needs__]
+  if: always()
+  uses: ./.github/workflows/_report.yml
+  with:
+    app: __app__
+    results: ${{ toJSON(needs) }}

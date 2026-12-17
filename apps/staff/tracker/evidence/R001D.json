@@ -1,0 +1,43 @@
+{
+  "id": "R001D",
+  "url": "/account/inbox/[id]",
+  "contract": "bc0910f3a86c0fd1",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b personalInbox.load/read and NotificationsInboxView detail on Vite 15282 with Rust 14982 fixture. .ci-evidence/staff/R001D/svelte-{desktop,mobile}.png for an escaped ID.",
+    "grantsStatesAndActions": "Item lookup independent of list filters. Validate recipient, explicit mark-read only when sent. Show sender, type, recipient, sent and read times, body, related announcement when available. Close, Back, deep link and account profile.",
+    "repetition": "The drawer title and body section both say Message. Unread status also appears indirectly as an empty Read at fact.",
+    "inputsAsLabels": "No disabled fact fields. Keep sender, body and metadata as text.",
+    "fullScreenPopups": "At 360px the close button is the only visible navigation. The action forces a short subject onto three lines. Use a routed detail with a labelled return.",
+    "otherFindings": "Never mark on selection. Handle missing, mismatched or inaccessible recipients without showing cached content from another actor. Avoid stale status after changing filters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use subject as heading and a clear read action below. A read receipt replaces the action after explicit success. Verify deep link, outside-page and withdrawn announcement handling, denied identities and list reconciliation. Recheck related announcement navigation when R083D is available."
+  },
+  "placement": {
+    "featureAndFiles": "features/personal_inbox message view mounted inside PersonalInboxPage. Use shared account profile and URL handling.",
+    "controllerAndScopes": "Message controller keyed to delivery ID under list scope. One in-flight read action, verify returned identity and refresh the matching list page. Keep return and Escape available when idle.",
+    "rustOperationsAndGrants": "messageDeliveries.get if outside loaded list. Require exact school, subject, recipient kind and id. markDeliveryRead only on explicit user action with PERSONAL_COMMUNICATIONS_READ. Apply the Rust response and respect any denial."
+  },
+  "build": {
+    "implementation": "Scoped InboxMessageController and an accessible message page. Shared EntityResource.get treats IDs as opaque segments. Message body uses selectable plain text. Read actions validate subject, recipient, school and returned status.",
+    "testResults": "Browser GET /message-deliveries for the escaped ID returned 200 on hard reload. No read until clicked. A single markDeliveryRead returned 200, updated the timestamp, refreshed counts and removed the record from unread. Repeated ref and status filters preserved. Unit fixtures covered unauthorized, mismatched and outside-page records."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R001D/svelte-mobile.png and flutter-mobile.png at 360, plus flutter-read.png, flutter-linked.png and flutter-returned.png. Same escaped delivery ID survives reload.",
+    "visualImprovement": "The subject gets its own line, the body is selectable and read state has one dedicated action. The inbox return remains visible without the drawer.",
+    "impeccable": "Reviewed narrow layout, actionable labels, human sender and recipient, read receipt and offset-aware dates. No empty read time or repeated heading.",
+    "emil": "Opening and closing preserves read state. Explicit mark updates the receipt and list without extra confirmation. Account Escape and Back to message retain focus context.",
+    "behaviorAndAccessParity": "Verified a live synthetic self-addressed announcement shows the author, opens the authorized record and returns to the same unread delivery with search=Library&type=announcement intact. Withdrawn and unrelated announcements do not provide a usable link.",
+    "otherSourceActions": "Denied, read-only, withdrawn, direct and off-page cases, manual mark, source navigation and account overlay covered. Filter changes preserve unrelated repeated parameters."
+  },
+  "scenarios": {
+    "web.scenario.0017": "Opened first unread notice, read the plain selectable body, used Mark as read and checked the updated status and time.",
+    "web.scenario.0246": "Direct reload of escaped-ID URL fetched the same delivery with 200. Read-only fixture suppressed mark action."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile above an unread message. Escape returned without marking it."
+  },
+  "seededChecks": ["audit-r001d"]
+}

@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'dart:async';
 import '../../l10n/l10n_lookup.dart';
@@ -136,6 +137,25 @@ Map<String, String> notificationMessageData(RemoteMessage message) {
 NotificationDeepLink? parseNotificationDeepLink(RemoteMessage message) {
   final data = notificationMessageData(message);
 
+  final route = data['route'] ?? data['path'];
+  final type = data['screen'] ?? data['type'];
+  if (route == '/inbox/avis' ||
+      route == '/academic/family-feedback' ||
+      type == 'family_feedback.opened' ||
+      type == 'family_feedback.reminder') {
+    final campaignId = data['campaignId'];
+    return NotificationDeepLink(
+      path: campaignId == null || campaignId.isEmpty
+          ? '/inbox/avis'
+          : '/inbox/avis/${Uri.encodeComponent(campaignId)}',
+      data: data,
+    );
+  }
+  if (route == '/evaluations/avis' ||
+      route == '/teaching/family-feedback' ||
+      type == 'family_feedback.published') {
+    return NotificationDeepLink(path: '/evaluations/avis', data: data);
+  }
   final explicitRoute = data['route'] ?? data['path'];
   if (explicitRoute != null && explicitRoute.isNotEmpty) {
     return NotificationDeepLink(path: explicitRoute, data: data);
@@ -154,15 +174,6 @@ NotificationDeepLink? parseNotificationDeepLink(RemoteMessage message) {
     'academic' => NotificationDeepLink(path: '/academic', data: data),
     final type when type != null && type.startsWith('student_photo') =>
       NotificationDeepLink(path: '/child-profile', data: data),
-    final type
-        when type != null &&
-            (type == 'family_feedback.opened' ||
-                type == 'family_feedback.reminder') =>
-      NotificationDeepLink(path: '/academic/family-feedback', data: data),
-    'family_feedback.published' => NotificationDeepLink(
-      path: '/teaching/family-feedback',
-      data: data,
-    ),
     _ => null,
   };
 }
@@ -328,7 +339,9 @@ Future<void> handleEdayaFcmBackgroundMessage(
   if (Firebase.apps.isEmpty) {
     await Firebase.initializeApp(options: firebaseOptions);
   }
-  await AppSettingsStorage.load();
+  AppSettingsStorage.publishLanguage(
+    (await AppSettingsStorage.load()).language,
+  );
   await _ensureBackgroundLocalNotifications(notificationConfig);
   await displayEdayaPushNotification(message, notificationConfig);
 }
@@ -351,7 +364,7 @@ Future<void> edayaFcmBackgroundHandler(RemoteMessage message) async {
 // --- FCM implementation ------------------------------------------------------
 
 /// FCM push notifications with foreground display via local notifications.
-class FcmPushNotificationService
+class FcmPushNotificationService extends LevitScopeDisposable
     with WidgetsBindingObserver
     implements PushNotificationService {
   FcmPushNotificationService({
@@ -402,6 +415,7 @@ class FcmPushNotificationService
   var _permissionDenied = false;
   String? _registeredToken;
   RemoteMessage? _pendingOpenedMessage;
+  bool _navigationReady = false;
   var _localNotificationsInitialized = false;
   var _notificationIdCounter = 0;
   var _initialized = false;
@@ -473,12 +487,32 @@ class FcmPushNotificationService
 
       final initialMessage = await _messaging.getInitialMessage();
       if (initialMessage != null) {
-        _pendingOpenedMessage = initialMessage;
+        if (_navigationReady && _authenticatedForPush) {
+          _handleNotificationOpened(initialMessage);
+        } else {
+          _pendingOpenedMessage = initialMessage;
+        }
       }
       _initialized = true;
     } on Object catch (error) {
       _logRegistrationError(error);
     }
+  }
+
+  bool _registering = false;
+
+  bool get needsRetry =>
+      _registrationPending &&
+      !_registering &&
+      _registrationRetry?.isActive != true;
+
+  void invalidateProfile() {
+    _registrationGeneration++;
+    _registrationPending = false;
+    _registrationRetry?.cancel();
+    _registeredToken = null;
+    _authenticatedForPush = false;
+    WidgetsBinding.instance.removeObserver(this);
   }
 
   @override
@@ -494,7 +528,13 @@ class FcmPushNotificationService
     _registrationPending = true;
     _registrationRetry?.cancel();
     _retryCount = 0;
-    await _queueRegistration(++_registrationGeneration);
+    _registering = true;
+    final generation = ++_registrationGeneration;
+    try {
+      await _queueRegistration(generation);
+    } finally {
+      if (_registrationGeneration == generation) _registering = false;
+    }
   }
 
   Future<void> _queueRegistration(int generation, {String? token}) {
@@ -571,6 +611,7 @@ class FcmPushNotificationService
 
   @override
   Future<void> consumePendingNavigation() async {
+    _navigationReady = true;
     final message = _pendingOpenedMessage;
     _pendingOpenedMessage = null;
     if (message != null) {
@@ -614,7 +655,12 @@ class FcmPushNotificationService
     }
   }
 
+  @override
+  Future<void> onClose() => dispose();
+
   Future<void> dispose() async {
+    _navigationReady = false;
+    _registering = false;
     _authenticatedForPush = false;
     _registrationPending = false;
     _registrationGeneration++;

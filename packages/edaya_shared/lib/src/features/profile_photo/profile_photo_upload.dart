@@ -8,6 +8,20 @@ import 'profile_photo_config.dart';
 import 'profile_photo_ids.dart';
 import '../../demo/demo_transport.dart';
 
+/// Refresh at the start of each portrait workflow; never cache policy across schools.
+Future<int> readProfilePhotoLimit(SchoolClient client) async {
+  if (client is DemoSchoolClient) return defaultProfilePhotoMaxBytes;
+  final policy = await client.schoolCapabilities(payload: const {});
+  final cap = policy['profilePhotoMaxBytes'];
+  if (policy['active'] != true ||
+      cap is! int ||
+      cap < 262144 ||
+      cap > 8388608) {
+    throw StateError('PROFILE_PHOTO_POLICY_UNAVAILABLE');
+  }
+  return cap;
+}
+
 class UploadedProfilePhoto {
   const UploadedProfilePhoto({
     required this.attachmentId,
@@ -29,6 +43,9 @@ Future<UploadedProfilePhoto> uploadProfilePhoto({
   required String ownerId,
   required Uint8List jpegBytes,
 }) async {
+  if (jpegBytes.length > await readProfilePhotoLimit(client)) {
+    throw const ProfilePhotoTooLargeException();
+  }
   final prefix = client is DemoSchoolClient ? client.store.prefix : '';
   final storageKey =
       prefix + profilePhotoAttachmentStorageKey(ownerKind, ownerId);

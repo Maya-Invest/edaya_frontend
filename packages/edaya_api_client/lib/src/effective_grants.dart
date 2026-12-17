@@ -80,7 +80,6 @@ enum GrantGrain {
   gradeLevel('grade_level'),
   subject('subject'),
   classGroup('class_group'),
-  activity('activity'),
   student('student');
 
   const GrantGrain(this.value);
@@ -165,7 +164,9 @@ sealed class GrantScope {
       case 'subject':
         _fields(json, {'kind', 'gradeLevelId', 'subjectId', 'classGroupId'});
         return SubjectGrantScope(
-          classGroupId: json.containsKey('classGroupId') ? _identifier(json, 'classGroupId') : null,
+          classGroupId: json.containsKey('classGroupId')
+              ? _identifier(json, 'classGroupId')
+              : null,
           gradeLevelId: _identifier(json, 'gradeLevelId'),
           subjectId: json.containsKey('subjectId')
               ? _identifier(json, 'subjectId')
@@ -175,22 +176,6 @@ sealed class GrantScope {
         _fields(json, {'kind', 'classGroupId'});
         return ClassGroupGrantScope(
           classGroupId: _identifier(json, 'classGroupId'),
-        );
-      case 'activity':
-        _fields(json, {'kind', 'activityId', 'classGroupId'});
-        if (!json.containsKey('activityId') &&
-            !json.containsKey('classGroupId')) {
-          throw const FormatException(
-            'Activity scope requires an activity or class',
-          );
-        }
-        return ActivityGrantScope(
-          activityId: json.containsKey('activityId')
-              ? _identifier(json, 'activityId')
-              : null,
-          classGroupId: json.containsKey('classGroupId')
-              ? _identifier(json, 'classGroupId')
-              : null,
         );
       case 'student':
         _fields(json, {'kind', 'studentId'});
@@ -250,18 +235,6 @@ final class ClassGroupGrantScope extends GrantScope {
   Map<String, dynamic> toJson() => {
     'kind': 'class_group',
     'classGroupId': classGroupId,
-  };
-}
-
-final class ActivityGrantScope extends GrantScope {
-  const ActivityGrantScope({this.activityId, this.classGroupId});
-  final String? activityId;
-  final String? classGroupId;
-  @override
-  Map<String, dynamic> toJson() => {
-    'kind': 'activity',
-    if (activityId != null) 'activityId': activityId,
-    if (classGroupId != null) 'classGroupId': classGroupId,
   };
 }
 

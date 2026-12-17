@@ -32,8 +32,10 @@ class _MockFeesPage extends LScopedView<StoreBoundController> {
   const _MockFeesPage();
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -195,8 +197,8 @@ class _LiveFeesPage extends LScopedView<FeesController> {
   const _LiveFeesPage();
 
   @override
-  FeesController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<FeesController>(
       () => FeesController(
         studentContext: scope.find<StudentContextController>(),
         academicYear: scope.find<AcademicYearController>(),

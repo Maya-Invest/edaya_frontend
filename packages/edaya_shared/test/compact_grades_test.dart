@@ -93,14 +93,14 @@ void main() {
       String visual(Map record) => compactGradeSummary(context, record).visual;
       expect(
         visual({
-          'originalEntry': {
-            'kind': 'mention',
-            'code': 'A',
-            'label': 'Excellent',
+          'grading': {
+            'reportedValue': 4,
+            'maximum': 5,
+            'decimalPlaces': 1,
+            'mention': {'code': 'A', 'label': 'Excellent'},
           },
-          'grading': {'reportedValue': 4},
         }),
-        'A · Excellent',
+        '4.0/5 · Excellent',
       );
       expect(visual({'score': 0, 'maxScore': 20, 'rank': 1}), '0/20');
       expect(visual({'rank': 0, 'participantCount': 3}), '');

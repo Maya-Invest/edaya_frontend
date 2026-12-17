@@ -6,16 +6,21 @@ import 'package:go_router/go_router.dart';
 import '../features/context/student_context_controller.dart';
 import '../features/inbox/inbox_routes.dart';
 
-final _conversationNavigation = ConversationNotificationNavigation();
+import 'package:levit_flutter/levit_flutter.dart';
 
 /// Routes the user after they open a push notification in the guardian app.
-void handleGuardianNotificationOpened(RemoteMessage message) {
-  final session = EdayaRootScope.find<AppSessionController>();
-  if (_conversationNavigation.handle(
+void handleGuardianNotificationOpened(LevitScope scope, RemoteMessage message) {
+  if (scope.isClosing || scope.isDisposed) return;
+  final navigation = scope.find<ConversationNotificationNavigation>();
+  final session = scope.find<AppSessionController>();
+  if (navigation.handle(
     message,
     session: session,
     kind: 'guardian',
-    onReady: (path) => EdayaRootScope.find<GoRouter>().go(path),
+    onReady: (path) {
+      if (!scope.isClosing && !session.isClosed)
+        scope.find<GoRouter>().go(path);
+    },
   )) {
     return;
   }
@@ -28,10 +33,10 @@ void handleGuardianNotificationOpened(RemoteMessage message) {
     return;
   }
 
-  final router = EdayaRootScope.find<GoRouter>();
+  final router = scope.find<GoRouter>();
   final studentId = message.data['studentId'];
   if (studentId != null && studentId.isNotEmpty) {
-    final students = EdayaRootScope.find<StudentContextController>();
+    final students = scope.find<StudentContextController>();
     unawaited(students.selectStudent(studentId));
   }
 

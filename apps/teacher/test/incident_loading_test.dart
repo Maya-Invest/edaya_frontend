@@ -111,7 +111,7 @@ void main() {
       transport.denied = true;
       await controller.load();
       expect(controller.incidents.value, isEmpty);
-      controller.onClose();
+      await controller.onClose();
     },
   );
 
@@ -136,7 +136,7 @@ void main() {
           'former',
           if (edit) 'current',
         ]);
-        controller.onClose();
+        await controller.onClose();
       }
     },
   );
@@ -153,7 +153,7 @@ void main() {
       await old;
       expect(controller.incidents.value, isEmpty);
       expect(controller.readFailed.value, isTrue);
-      controller.onClose();
+      await controller.onClose();
     },
   );
 }

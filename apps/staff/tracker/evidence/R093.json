@@ -1,0 +1,47 @@
+{
+  "id": "R093",
+  "url": "/school/guardians",
+  "contract": "2d0bc781106267f0",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "GuardiansList.svelte, GuardianCreateModal.svelte and .ci-evidence/staff/R093/svelte-{wide,create,create-small}.png from the seeded Rust school. The desktop list shows 21 guardians and linked student names.",
+    "grantsStatesAndActions": "PARENT_READ directory, debounced search, sort cycle, paging, optional columns, selection and filtered or selected CSV. PARENT_MANAGE enables creation including portal, notification and invite options.",
+    "repetition": "Count appears in navigation and heading. Every row ends in the same decorative icon.",
+    "inputsAsLabels": "Creation controls are real inputs, list cells use text.",
+    "fullScreenPopups": "Creation covers nearly all of the 360px screen, with the fixed footer cutting through the secondary phone field.",
+    "otherFindings": "The primary creation action is missing at the captured desktop width. The pilot lacks student names and export."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep one count in the list, surface Add guardian at each width, offer persisted columns and selected or matching CSV. Use a routed inline form with explicit validation and discard protection. Preserve list context on cancel, success and Back."
+  },
+  "placement": {
+    "featureAndFiles": "Extend features/guardians/guardians_page.dart and guardians_controller.dart with dedicated directory and editor widgets. Keep shared DirectoryQuery, DirectoryList and Admin layout.",
+    "controllerAndScopes": "DirectoryPage owns GuardiansController, including selection, export and columns. The inline editor owns a scoped controller and its private draft.",
+    "rustOperationsAndGrants": "PARENT_READ on getGuardianDirectory, PARENT_MANAGE for registerGuardian. Restrict returned data to the current workspace and drop stale completions."
+  },
+  "build": {
+    "implementation": "GuardiansPage reuses DirectoryList with DirectoryActions for account and school-specific column choices, selection and CSV. GuardiansController joins Rust links and students. GuardianEditor handles URL-based creation with an owned private draft, stable registration ID, validation, discard guard and shell refresh.",
+    "testResults": "Targeted dart analyze passed. flutter test --no-pub test/guardians_test.dart test/staff_test.dart test/account_profile_test.dart test/school_assets_test.dart passed 43 checks. Playwright against isolated Rust 14985 verified the populated directory and a separate synthetic school for writes. A new guardian was saved once and opened directly. Matching and selected CSV contained the same two filtered records including optional Email and linked names."
+  },
+  "compare": {
+    "beforeAfter": "Compared the same seeded 21 records in .ci-evidence/staff/R093/svelte-wide.png and flutter-wide.png. See flutter-search, flutter-selection, flutter-columns, flutter-dark and flutter-create-small versus svelte-create-small.",
+    "visualImprovement": "The list has one heading, a visible creation action and an explicit View action. At 360px the form flows in a single column without clipping the second phone input or obscuring the page.",
+    "impeccable": "Checked desktop, mobile, French dark mode, English light mode and 200% text. Admin table labels, identity and actions are distinguishable. The compact list presents each selected field as labeled text.",
+    "emil": "Keyboard focus enters the creation form, Escape and cancellation protect unsaved edits, and search stays responsive while the server query is debounced. Browser checks used reduced motion with no rendering errors.",
+    "behaviorAndAccessParity": "PARENT_READ gates navigation and the Rust query. Reader-only fixtures cannot open creation through a query. PARENT_MANAGE allows creation with contact channels, notification preferences, portal and optional invitation. Rapid repeated submit tested as a single command.",
+    "otherSourceActions": "Search, sorting, paging, persisted optional fields, visible selection, reset, CSV and account-profile entry reuse the directory and shell. The filtered download and the selected download were read back and compared."
+  },
+  "scenarios": {
+    "web.scenario.0042": "Typed Aka in the populated directory. Two matching guardians remained. Both CSV modes retained the visible columns.",
+    "web.scenario.0043": "Created a synthetic guardian with a unique identifier. Rust returned HTTP 200 and the URL advanced to that record. A second creation exercised email and the invitation toggle.",
+    "web.scenario.0274": "Direct /school/guardians rendered 21 seeded rows with names, phone numbers and linked students.",
+    "web.scenario.0303": "Direct ?modal=create loaded the inline form. Verified required surname, email validation, dirty cancellation and duplicate submission in widget tests.",
+    "web.scenario.0367": "An authorized owner sees the active Guardians entry and count in the school sidebar, with the French translation in dark mode."
+  },
+  "modalActions": {
+    "account-profile": "The shared account surface was opened via ?modal=account-profile. See flutter-account-profile.png and the account profile regression tests.",
+    "create": "Creation opens on its own route within the shell, keeps filters and submits registerGuardian. See flutter-create.png and flutter-created.png."
+  },
+  "seededChecks": ["audit-r093"]
+}

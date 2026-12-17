@@ -1,3 +1,5 @@
+import 'package:edaya_auth/edaya_auth.dart' show AuthUser;
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/src/features/account/account_profile_controller.dart';
 import 'package:edaya_shared/src/features/account/account_profile_models.dart';
@@ -7,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 class ProfileSession implements AppSessionController {
+  @override
+  final user = LxVar<AuthUser?>(null);
   @override
   final grants = LxVar<EffectiveGrantsResponse?>(
     const EffectiveGrantsResponse(
@@ -56,12 +60,10 @@ void main() {
         session: session,
         schoolClient: () => createSchoolClient(transport),
       );
-      controller.profile(
-        const AccountContactProfile(
-          id: 'guardian-a',
-          firstName: '',
-          lastName: 'Koné',
-        ),
+      controller.profile.fixture = const AccountContactProfile(
+        id: 'guardian-a',
+        firstName: '',
+        lastName: 'Koné',
       );
       controller.lastNameController.text = 'Koné';
       expect(controller.canSave, isTrue);
@@ -71,17 +73,15 @@ void main() {
       controller.lastNameController.text = ' ';
       expect(controller.canSave, isFalse);
       controller.lastNameController.text = 'Koné';
-      session.grants(
-        const EffectiveGrantsResponse(
-          kind: 'teacher',
-          actorId: 'teacher-a',
-          schoolId: 'school-a',
-          assuranceLevel: 'standard',
-          grants: [],
-        ),
+      session.grants.fixture = const EffectiveGrantsResponse(
+        kind: 'teacher',
+        actorId: 'teacher-a',
+        schoolId: 'school-a',
+        assuranceLevel: 'standard',
+        grants: [],
       );
       expect(controller.canSave, isFalse);
-      controller.onClose();
+      await controller.onClose();
     },
   );
 
@@ -101,12 +101,10 @@ void main() {
             throw StateError('display refresh failed');
           },
         );
-        controller.profile(
-          const AccountContactProfile(
-            id: 'guardian-a',
-            firstName: 'Before',
-            lastName: 'Name',
-          ),
+        controller.profile.fixture = const AccountContactProfile(
+          id: 'guardian-a',
+          firstName: 'Before',
+          lastName: 'Name',
         );
         controller.firstNameController.text = 'After';
         controller.lastNameController.text = 'Name';
@@ -123,12 +121,12 @@ void main() {
               ? systemL10n().mutationConflict
               : systemL10n().mutationSavedRefreshFailed,
         );
-        controller.onClose();
+        await controller.onClose();
       },
     );
   }
   test(
-    'guardian contacts and channel opt-outs save without identity or account fields',
+    'editing guardian contacts preserves separately managed messaging preferences',
     () async {
       final session = ProfileSession();
       final transport = ProfileTransport();
@@ -136,38 +134,36 @@ void main() {
         session: session,
         schoolClient: () => createSchoolClient(transport),
       );
-      controller.profile(
-        const AccountContactProfile(
-          id: 'guardian-a',
-          firstName: 'Original',
-          lastName: 'Name',
-          phone: '+22501020304',
-          alternativePhone: '+22505060708',
-          emailNotificationsEnabled: false,
-          smsNotificationsEnabled: false,
-          pushNotificationsEnabled: false,
-        ),
+      controller.profile.fixture = const AccountContactProfile(
+        id: 'guardian-a',
+        firstName: 'Original',
+        lastName: 'Name',
+        phone: '+22501020304',
+        alternativePhone: '+22505060708',
+        emailNotificationsEnabled: false,
+        smsNotificationsEnabled: false,
+        pushNotificationsEnabled: false,
       );
       controller.firstNameController.text = 'Cannot change';
       controller.lastNameController.text = 'Name';
       controller.alternativePhoneController.text = '+22505060708';
-      controller.emailNotificationsEnabled(false);
-      controller.smsNotificationsEnabled(false);
-      controller.pushNotificationsEnabled(false);
+      controller.emailNotificationsEnabled.fixture = false;
+      controller.smsNotificationsEnabled.fixture = false;
+      controller.pushNotificationsEnabled.fixture = false;
       expect(controller.isDirty, isTrue);
       expect(await controller.saveProfile(), isTrue);
       final body = transport.bodies.single as Map;
       expect(body['phone'], isNull);
       expect(body['alternativePhone'], '+22505060708');
-      expect(body['smsNotificationsEnabled'], isFalse);
-      expect(body['emailNotificationsEnabled'], isFalse);
-      expect(body['pushNotificationsEnabled'], isFalse);
+      expect(body.containsKey('smsNotificationsEnabled'), isFalse);
+      expect(body.containsKey('emailNotificationsEnabled'), isFalse);
+      expect(body.containsKey('pushNotificationsEnabled'), isFalse);
       expect(body.containsKey('hasAccess'), isFalse);
       expect(body.containsKey('firstName'), isFalse);
       expect(body.containsKey('contactMethods'), isFalse);
       expect(controller.profile.value!.firstName, 'Original');
       expect(controller.isDirty, isFalse);
-      controller.onClose();
+      await controller.onClose();
     },
   );
 
@@ -180,30 +176,26 @@ void main() {
         session: session,
         schoolClient: () => createSchoolClient(transport),
       );
-      controller.profile(
-        const AccountContactProfile(
-          id: 'guardian-a',
-          firstName: 'Original',
-          lastName: 'Name',
-        ),
+      controller.profile.fixture = const AccountContactProfile(
+        id: 'guardian-a',
+        firstName: 'Original',
+        lastName: 'Name',
       );
       controller.lastNameController.text = 'Name';
       controller.phoneController.text = '+22501020304';
       transport.beforeResponse = () async {
-        session.grants(
-          const EffectiveGrantsResponse(
-            kind: 'guardian',
-            actorId: 'guardian-b',
-            schoolId: 'school-b',
-            assuranceLevel: 'standard',
-            grants: [],
-          ),
+        session.grants.fixture = const EffectiveGrantsResponse(
+          kind: 'guardian',
+          actorId: 'guardian-b',
+          schoolId: 'school-b',
+          assuranceLevel: 'standard',
+          grants: [],
         );
       };
       expect(await controller.saveProfile(), isFalse);
       expect(controller.profile.value!.phone, isNull);
       expect(controller.saveMessage.value, isEmpty);
-      controller.onClose();
+      await controller.onClose();
     },
   );
 }

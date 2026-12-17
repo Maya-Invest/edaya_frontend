@@ -56,52 +56,55 @@ class FamilyFeedbackContext {
   }
 }
 
+class GuardianFeedbackTarget {
+  GuardianFeedbackTarget.fromJson(Map<String, dynamic> json)
+    : id = json['targetId'] as String,
+      studentId = json['studentId'] as String,
+      state = json['slotState'] as String,
+      context = FamilyFeedbackContext.fromJson(json);
+  final String id, studentId, state;
+  final FamilyFeedbackContext context;
+}
+
 class GuardianFamilyFeedbackCampaign {
-  const GuardianFamilyFeedbackCampaign({
-    required this.campaignId,
-    required this.studentId,
-    required this.slotState,
-    this.closesAt,
-    this.context,
-  });
-
-  factory GuardianFamilyFeedbackCampaign.fromJson(Map<String, dynamic> json) {
-    final context = json['context'];
-    return GuardianFamilyFeedbackCampaign(
-      campaignId: json['campaignId'] as String? ?? '',
-      studentId: json['studentId'] as String? ?? '',
-      slotState: json['slotState'] as String? ?? '',
-      closesAt: json['closesAt'] as String?,
-      context: context is Map<String, dynamic>
-          ? FamilyFeedbackContext.fromJson(context)
-          : null,
-    );
-  }
-
-  final String campaignId;
-  final String studentId;
-  final String slotState;
-  final String? closesAt;
-  final FamilyFeedbackContext? context;
+  GuardianFamilyFeedbackCampaign.fromJson(Map<String, dynamic> json)
+    : campaignId = json['campaignId'] as String,
+      title = json['title'] as String,
+      completed = json['completedTargets'] as int,
+      total = json['totalTargets'] as int,
+      targets = (json['targets'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(GuardianFeedbackTarget.fromJson)
+          .toList();
+  final String campaignId, title;
+  final int completed, total;
+  final List<GuardianFeedbackTarget> targets;
+  bool get hasOpenTargets => targets.any((t) => t.state == 'open');
 }
 
 class FamilyFeedbackInstrumentItem {
-  const FamilyFeedbackInstrumentItem({required this.id, required this.stem});
+  const FamilyFeedbackInstrumentItem({
+    required this.id,
+    this.description,
+    required this.stem,
+  });
 
   factory FamilyFeedbackInstrumentItem.fromJson(Map<String, dynamic> json) {
     return FamilyFeedbackInstrumentItem(
       id: json['id'] as String? ?? '',
-      stem: json['stem'] as String? ?? '',
+      description: json['description'] as String?,
+      stem: json['label'] as String? ?? '',
     );
   }
 
   final String id;
   final String stem;
+  final String? description;
 }
 
 class FamilyFeedbackInstrument {
   const FamilyFeedbackInstrument({
-    required this.version,
+    required this.allowComment,
     required this.intro,
     required this.confidentialityNotice,
     required this.scaleHelper,
@@ -112,8 +115,11 @@ class FamilyFeedbackInstrument {
 
   factory FamilyFeedbackInstrument.fromJson(Map<String, dynamic> json) {
     return FamilyFeedbackInstrument(
-      version: json['version'] as String? ?? '',
-      intro: json['intro'] as String? ?? '',
+      allowComment: json['allowComment'] == true,
+      intro: [
+        json['templateTitle'],
+        json['templateDescription'],
+      ].whereType<String>().join('\n'),
       confidentialityNotice: json['confidentialityNotice'] as String? ?? '',
       scaleHelper: json['scaleHelper'] as String? ?? '',
       scaleLabels: {
@@ -122,14 +128,14 @@ class FamilyFeedbackInstrument {
       },
       commentPrompt: json['commentPrompt'] as String? ?? '',
       items: [
-        for (final item in json['items'] as List? ?? const [])
+        for (final item in json['questions'] as List? ?? const [])
           if (item is Map<String, dynamic>)
             FamilyFeedbackInstrumentItem.fromJson(item),
       ],
     );
   }
 
-  final String version;
+  final bool allowComment;
   final String intro;
   final String confidentialityNotice;
   final String scaleHelper;
@@ -164,11 +170,10 @@ class GuardianFamilyFeedbackQuestionnaire {
       context: context is Map<String, dynamic>
           ? FamilyFeedbackContext.fromJson(context)
           : null,
-      instrument: json['instrument'] is Map<String, dynamic>
-          ? FamilyFeedbackInstrument.fromJson(
-              json['instrument'] as Map<String, dynamic>,
-            )
-          : null,
+      instrument: FamilyFeedbackInstrument.fromJson({
+        ...json,
+        ...?json['copy'] as Map<String, dynamic>?,
+      }),
       completedAt: receipt is Map<String, dynamic>
           ? receipt['completedAt'] as String?
           : null,
@@ -192,6 +197,7 @@ class GuardianFamilyFeedbackQuestionnaire {
 class FamilyFeedbackQuestionAggregate {
   const FamilyFeedbackQuestionAggregate({
     required this.questionId,
+    required this.label,
     required this.suppressed,
     required this.nScored,
     required this.nCannotAssess,
@@ -201,6 +207,7 @@ class FamilyFeedbackQuestionAggregate {
   factory FamilyFeedbackQuestionAggregate.fromJson(Map<String, dynamic> json) {
     final raw = json['distribution'] as Map<String, dynamic>? ?? const {};
     return FamilyFeedbackQuestionAggregate(
+      label: json['questionLabel'] as String,
       questionId: json['questionId'] as String? ?? '',
       suppressed: json['suppressed'] as bool? ?? true,
       nScored: json['nScored'] as int? ?? 0,
@@ -215,7 +222,7 @@ class FamilyFeedbackQuestionAggregate {
     );
   }
 
-  final String questionId;
+  final String questionId, label;
   final bool suppressed;
   final int nScored;
   final int nCannotAssess;
@@ -225,6 +232,10 @@ class FamilyFeedbackQuestionAggregate {
 class TeacherFamilyFeedbackResult {
   const TeacherFamilyFeedbackResult({
     required this.campaignId,
+    required this.targetId,
+    required this.title,
+    required this.className,
+    required this.subjectName,
     required this.eligibleSlotCount,
     required this.completedSlotCount,
     required this.responseRate,
@@ -239,6 +250,10 @@ class TeacherFamilyFeedbackResult {
 
   factory TeacherFamilyFeedbackResult.fromJson(Map<String, dynamic> json) {
     return TeacherFamilyFeedbackResult(
+      targetId: json['targetId'] as String,
+      title: json['campaignTitle'] as String,
+      className: json['className'] as String,
+      subjectName: json['subjectName'] as String,
       campaignId: json['campaignId'] as String? ?? '',
       classGroupId: json['classGroupId'] as String?,
       classSubjectId: json['classSubjectId'] as String?,
@@ -257,7 +272,7 @@ class TeacherFamilyFeedbackResult {
     );
   }
 
-  final String campaignId;
+  final String campaignId, targetId, title, className, subjectName;
   final String? classGroupId, classSubjectId, academicYearId, academicPeriodId;
   final int eligibleSlotCount;
   final int completedSlotCount;
@@ -271,35 +286,14 @@ class TeacherFamilyFeedbackResult {
 Future<List<GuardianFamilyFeedbackCampaign>>
 listGuardianFamilyFeedbackCampaigns(
   api.SchoolClient client, {
-  String? studentId,
+  required String studentId,
 }) async {
-  Future<dynamic> familyList() => client.requestRoute<dynamic>(
-    'POST',
-    '/core/queries/list-guardian-family-feedback-campaigns',
-    body: const <String, dynamic>{},
-  );
-  final result = studentId == null
-      ? await familyList()
-      : await _readFeedbackList(
-          () => client.getGuardianFeedbackCampaigns({'studentId': studentId}),
-          familyList,
-        );
-  return unwrapFamilyFeedbackList(result)
-      .where((row) => studentId == null || row['studentId'] == studentId)
-      .map(GuardianFamilyFeedbackCampaign.fromJson)
-      .toList();
-}
-
-Future<dynamic> _readFeedbackList(
-  Future<dynamic> Function() read,
-  Future<dynamic> Function() legacy,
-) async {
-  try {
-    return await read();
-  } on api.ApiError catch (error) {
-    if (error.status != 404 && error.status != 405) rethrow;
-    return legacy();
-  }
+  final result = await client.getGuardianFeedbackCampaigns({
+    'studentId': studentId,
+  });
+  return unwrapFamilyFeedbackList(
+    result,
+  ).map(GuardianFamilyFeedbackCampaign.fromJson).toList();
 }
 
 Future<GuardianFamilyFeedbackQuestionnaire>
@@ -307,83 +301,65 @@ getGuardianFamilyFeedbackQuestionnaire(
   api.SchoolClient client, {
   required String campaignId,
   required String studentId,
+  required String targetId,
   required String locale,
 }) async {
   final result = await client
       .runQuery('get-guardian-family-feedback-questionnaire', {
         'campaignId': campaignId,
         'studentId': studentId,
+        'targetId': targetId,
         'locale': locale == 'en' ? 'en' : 'fr',
       });
   return GuardianFamilyFeedbackQuestionnaire.fromJson(result);
 }
 
-Future<void> submitFamilyFeedbackResponse(
+enum FamilyFeedbackReceipt { recorded, alreadyCompleted }
+
+Future<FamilyFeedbackReceipt> submitFamilyFeedbackResponse(
   api.SchoolClient client, {
   required String campaignId,
   required String studentId,
+  required String targetId,
+  required String requestId,
   required Map<String, Object> answers,
   String? comment,
-}) {
-  return client.runCommand('submit-family-feedback-response', {
-    'requestId': familyFeedbackRequestId(),
+}) async {
+  final receipt = await client.runCommand('submit-family-feedback-response', {
+    'requestId': requestId,
     'campaignId': campaignId,
     'studentId': studentId,
+    'targetId': targetId,
     'answers': answers,
     if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
   });
+  return (receipt['alreadyCompleted'] as bool)
+      ? FamilyFeedbackReceipt.alreadyCompleted
+      : FamilyFeedbackReceipt.recorded;
 }
 
-/// Reads the full published results on the original REST contract.
-Future<List<TeacherFamilyFeedbackResult>> listTeacherFamilyFeedbackResults(
-  api.SchoolClient client,
-) async {
-  final result = await client.requestRoute<dynamic>(
-    'POST',
-    '/core/queries/list-teacher-family-feedback-results',
-    body: const <String, dynamic>{},
-  );
+Future<List<TeacherFamilyFeedbackResult>> listTeacherFeedbackSummaries(
+  api.SchoolClient client, {
+  String? classGroupId,
+  String? classSubjectId,
+  String? academicYearId,
+}) async {
+  final result = await client.getTeacherFeedbackSummaries({
+    if (classGroupId != null) 'classGroupId': classGroupId,
+    if (classSubjectId != null) 'classSubjectId': classSubjectId,
+    if (academicYearId != null) 'academicYearId': academicYearId,
+  });
   return unwrapFamilyFeedbackList(
     result,
   ).map(TeacherFamilyFeedbackResult.fromJson).toList();
 }
 
-/// Reads display summaries for a teacher's list. Question distributions load when opening a campaign.
-Future<List<TeacherFamilyFeedbackResult>> listTeacherFeedbackSummaries(
-  api.SchoolClient client, {
-  String? classGroupId,
-  String? classSubjectId,
-}) async {
-  final result = await _readFeedbackList(
-    () => client.getTeacherFeedbackSummaries({
-      if (classGroupId != null) 'classGroupId': classGroupId,
-      if (classSubjectId != null) 'classSubjectId': classSubjectId,
-    }),
-    () => client.requestRoute<dynamic>(
-      'POST',
-      '/core/queries/list-teacher-family-feedback-results',
-      body: const <String, dynamic>{},
-    ),
-  );
-  return unwrapFamilyFeedbackList(result)
-      .where(
-        (row) =>
-            row['classGroupId'] == null ||
-            ((classGroupId == null || row['classGroupId'] == classGroupId) &&
-                (classSubjectId == null ||
-                    row['classSubjectId'] == null ||
-                    row['classSubjectId'] == classSubjectId)),
-      )
-      .map(TeacherFamilyFeedbackResult.fromJson)
-      .toList();
-}
-
 Future<TeacherFamilyFeedbackResult> getTeacherFamilyFeedbackResult(
   api.SchoolClient client,
-  String campaignId,
+  String targetId,
 ) async {
   final result = await client.runQuery('get-teacher-family-feedback-result', {
-    'id': campaignId,
+    'targetId': targetId,
   });
   return TeacherFamilyFeedbackResult.fromJson(result);
 }

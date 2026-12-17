@@ -1,0 +1,63 @@
+# Generated from .github/ci. Run node .github/ci/entries.mjs to update.
+name: Entry / PR
+on:
+  pull_request:
+    branches: [main, staging]
+    paths:
+      - 'apps/entry/**'
+      - 'tooling/web/**'
+      - 'packages/edaya_shared/assets/brand/edaya-horizontal-couleur.png'
+      - 'packages/edaya_shared/assets/fonts/**'
+      - '.github/workflows/entry-*.yml'
+      - '.github/workflows/_pr_web.yml'
+      - '.github/workflows/_prepare_pr.yml'
+      - '.github/workflows/_qualify_app.yml'
+      - '.github/workflows/_report.yml'
+      - '.github/actions/checks/chromium/**'
+      - '.github/scripts/gate.mjs'
+      - '.github/scripts/publication.mjs'
+      - '.github/scripts/report.mjs'
+      - 'tooling/repo/bin/workflow.dart'
+      - 'tooling/repo/lib/src/execution.dart'
+      - 'tooling/repo/lib/src/pipeline.dart'
+      - '!**/*.md'
+      - '!**/docs/**'
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/main' }}
+jobs:
+  prepare:
+    uses: ./.github/workflows/_prepare_pr.yml
+    with:
+      app: entry
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+  web:
+    needs: [prepare]
+    if: needs.prepare.outputs.plan != '' && fromJSON(needs.prepare.outputs.plan).apps.entry.build.web
+    uses: ./.github/workflows/_pr_web.yml
+    with:
+      app: entry
+      plan: ${{ needs.prepare.outputs.plan }}
+  qualification:
+    needs: [prepare, web]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.plan != '' &&
+      fromJSON(needs.prepare.outputs.plan).apps.entry.check &&
+      needs.web.result == (fromJSON(needs.prepare.outputs.plan).apps.entry.build.web && 'success' || 'skipped')
+    uses: ./.github/workflows/_qualify_app.yml
+    with:
+      app: entry
+      plan: ${{ needs.prepare.outputs.plan }}
+      store_build: ''
+  report:
+    needs: [prepare, web, qualification]
+    if: always()
+    uses: ./.github/workflows/_report.yml
+    with:
+      app: entry
+      results: ${{ toJSON(needs) }}

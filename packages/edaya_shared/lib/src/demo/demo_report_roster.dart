@@ -175,7 +175,6 @@ _summarizeReport(
       'hasComment': hasComment,
       'overallAverage': average,
       'grading': report['grading'],
-      'aggregateLabel': report['aggregateLabel'],
       'rank': rank,
       'classSize': size,
     },

@@ -40,6 +40,7 @@ class TeacherOutboxController extends LevitController
     unawaited(
       syncPending(
         attendanceOnly: true,
+        includeLegacyMarks: true,
       ).whenComplete(() => _autoScheduled = false),
     );
   }
@@ -50,15 +51,17 @@ class TeacherOutboxController extends LevitController
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     WidgetsBinding.instance.removeObserver(this);
     registers.clear();
-    super.onClose();
+    await super.onClose();
   }
 
-  final conflicts = LxVar<List<TeacherOutboxEntry>>(const []);
+  final _conflicts = LxVar<List<TeacherOutboxEntry>>(const []);
+  late final conflicts = _conflicts.asReadable;
 
-  final summary = LxVar(const TeacherOutboxSummary(pendingCount: 0));
+  final _summary = LxVar(const TeacherOutboxSummary(pendingCount: 0));
+  late final summary = _summary.asReadable;
 
   @override
   void onInit() {
@@ -67,9 +70,8 @@ class TeacherOutboxController extends LevitController
     final subscription = connections?.distinct().listen((online) {
       if (online) _autoSync();
     }, onError: (Object _) {});
-    if (subscription != null) autoDispose(subscription);
-    autoDispose(summary);
-    autoDispose(conflicts);
+    if (subscription != null) own(subscription);
+
     refreshBadge();
   }
 
@@ -95,8 +97,8 @@ class TeacherOutboxController extends LevitController
     if (context == null
         ? previous != null
         : previous == null || !context.matches(previous)) {
-      summary(const TeacherOutboxSummary(pendingCount: 0));
-      conflicts(const []);
+      _summary.value = const TeacherOutboxSummary(pendingCount: 0);
+      _conflicts.value = const [];
     }
     _summaryContext = context;
     _outboxStore.bindContext(context);
@@ -111,8 +113,8 @@ class TeacherOutboxController extends LevitController
             ? current != null
             : current == null || !context.matches(current)))
       return;
-    summary(result.$1);
-    conflicts(result.$2);
+    _summary.value = result.$1;
+    _conflicts.value = result.$2;
   }
 
   Future<void> discardConflict(String id) async {
@@ -139,12 +141,16 @@ class TeacherOutboxController extends LevitController
     await refreshSummary();
   }
 
-  Future<int> syncPending({bool attendanceOnly = false}) {
+  Future<int> syncPending({
+    bool attendanceOnly = false,
+    bool includeLegacyMarks = false,
+  }) {
     final context = _context?.call();
     final task = _syncTail.then((_) async {
       var count = 0;
-      await runTask(() async {
-        count = await _replay(context, attendanceOnly);
+      await runJoin('syncPending', (task) async {
+        count = await _replay(context, attendanceOnly, includeLegacyMarks);
+        task.throwIfCancelled();
       });
       return count;
     });
@@ -155,6 +161,7 @@ class TeacherOutboxController extends LevitController
   Future<int> _replay(
     TeacherOutboxContext? context,
     bool attendanceOnly,
+    bool includeLegacyMarks,
   ) async {
     bool active() =>
         !isClosed &&
@@ -179,6 +186,11 @@ class TeacherOutboxController extends LevitController
       final proposal = body is Map ? body['proposal'] : null;
       if (attendanceOnly &&
           entry.kind != TeacherOutboxKind.attendance &&
+          !(includeLegacyMarks &&
+              entry.kind == TeacherOutboxKind.mark &&
+              teacherMarkOutboxRows(
+                entry,
+              ).any((r) => r.containsKey('mentionId'))) &&
           !(proposal is Map && proposal['workflow'] == 'attendance'))
         continue;
       final open = registers.entries
@@ -237,7 +249,9 @@ class TeacherOutboxController extends LevitController
       await _outboxStore.replaceIfCurrent(
         claimed,
         claimed.copyWith(
-          state: isRetryableTeacherWriteFailure(error)
+          state: error is RetiredTeacherWrite
+              ? TeacherOutboxState.rejected
+              : isRetryableTeacherWriteFailure(error)
               ? TeacherOutboxState.failed
               : TeacherOutboxState.conflict,
           attemptCount: entry.attemptCount + 1,

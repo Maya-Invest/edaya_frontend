@@ -1,0 +1,48 @@
+{
+  "id": "R050",
+  "url": "/configuration/period-grid",
+  "contract": "4aec92fdcddd7ab5",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b. routes/(app)/configuration/period-grid, WeeklyPeriodCalendar, period-calendar.ts, period-definition-presets.ts and period-definition.mutations.ts. Owner on isolated Svelte 15174, Rust 14984. See .ci-evidence/staff/R050/svelte-{desktop,mobile,menu,wizard,wizard-desktop,create}.png. School year 2026–27, 55 records.",
+    "grantsStatesAndActions": "SCHOOL_STRUCTURE_READ or SCHOOL_CONFIGURE permits entry. Only SCHOOL_CONFIGURE can create, drag, resize, edit or remove. The local year selector falls back to the active or latest valid year. Show empty weekends, keyboard resize, drag creation, move, deletion, short name and non-teaching controls. Four presets and three wizard steps, day and half-day adjustments, template rows, additive preview and sequential save. Preserve shared account overlay.",
+    "repetition": "The uppercase eyebrow repeats the weekly grid title verbatim. The page and editor repeat introductory copy. Day names belong in one header per column.",
+    "inputsAsLabels": "No disabled input substitutes for a label. The teaching toggle is locked for breaks. Keep that constraint without showing an unavailable control.",
+    "fullScreenPopups": "The single-slot form fills almost all of a 375 px viewport. The wizard wraps long editing and preview steps in the same modal.",
+    "otherFindings": "Creation is hidden in an overflow menu. The narrow layout displays only two weekdays, and hover controls are hard to discover. Direct wizard deep links failed to open in this baseline. Drag updates reject overlaps and retain the old slot after failure. Additive setup can leave partial writes."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use one title, visible year and creation actions, a responsive week or single-day view with accessible controls, and inline editors. Provide keyboard alternatives to drag, explicit slot affordances, five-minute snapping and collision feedback. Show the generated count, half-day teaching rules, additive warning and partial-save recovery. Preserve previously committed rows. Check mobile, keyboard, reduced motion, denied links, failed saves and direct URLs."
+  },
+  "placement": {
+    "featureAndFiles": "lib/features/period_grid/period_grid_page.dart, period_grid_controller.dart, local period definitions, grid, form and wizard. Reuse Admin Desk layout, school dates, short names, UUID and discard dialog.",
+    "controllerAndScopes": "Page scope bound to Workspace owns school-scoped period definitions, selected year, drag draft and writes. Editor and wizard use child scopes keyed to action and record. StaffRouter owns year, modal, modalTarget and modalStep (preset/tweak/preview). Reset advanced links with no draft, preserve unrelated URL keys and exit checks.",
+    "rustOperationsAndGrants": "Use bound SchoolClient.periodDefinitions.listAll with schoolId, configurePeriodDefinition for validated creates, changes and sequential setup, and periodDefinitions.delete. Check active workspace, route permission, SCHOOL_CONFIGURE, school, year and returned identity before changing state. Academic context supplies year membership, not slot rows."
+  },
+  "build": {
+    "implementation": "App shell mounts PeriodGridPage. lib/features/period_grid/ contains the workspace-bound grid, timeline, editor, presets, sequential wizard and localized copy. Levit scopes own slot drafts, validation, pointer previews, load/write state, focus and exit guards. Rust replies must match the selected school and year.",
+    "testResults": "Dart analysis clean and 8 period_grid_test.dart checks passed for read-only deep links, local year changes, visible weekends, draw, keyboard adjustments, collisions, cancellation, stale replies, failed writes, half days, partial batches, dirty checks and 320 px at 200% text. Chromium + Rust verified repeated ArrowUp/Down saves on one slot after retaining keyboard focus."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R050/svelte-{desktop,mobile,create,wizard}.png with flutter-{desktop,mobile,draw,wizard,tweak,preview,weekends,keyboard}.png. Same synthetic school at 1320×940 and 375×850. French light and English dark checks included.",
+    "visualImprovement": "One compact title and visible actions replace a repeated title, instructions and hidden menu. At 375 px the timeline starts about 85 px higher. Day selection exposes the whole week without panning. Distinct teaching and break fills and fixed day headings make it easier to follow a lesson across the grid.",
+    "impeccable": "Checked rendered Admin typography, day and time alignment, focus borders, destructive text, overlap warnings and partial setup feedback. Inline setup and editing keep shell navigation available. 200% text widget coverage at 320 px.",
+    "emil": "Reduced-motion Chromium. Drag previews follow the pointer and snap to five-minute steps. Confirmed collisions do not write. Keyboard focus stays on a slot after saving so successive arrow keys still work. No route animation is needed for setup steps.",
+    "behaviorAndAccessParity": "Verified persisted draw, move, resize, keyboard edits, delete and wizard writes on Rust 14984. Unit tests cover denied deep links, stale results, dirty state and partial failures. SCHOOL_CONFIGURE is required to mutate the grid.",
+    "otherSourceActions": "Verified weekend toggle, additive preview with 55 existing collisions, three setup steps, morning-only setup, menu-based year selection and shell account return. Placement tests include overlapping lanes and touching boundaries."
+  },
+  "scenarios": {
+    "web.scenario.0146": "Created a second year from Academic calendar, selected 2027–28 in the grid and reloaded. The shell remained on 2026–27. See flutter-years.png.",
+    "web.scenario.0147": "Mornings only, deselected Tuesday–Friday, previewed Monday and applied six definitions. All six Rust commands returned 200 and persisted after reload. See flutter-{ready,saved,weekends}.png.",
+    "web.scenario.0206": "Cold-loaded /configuration/period-grid with the active year and 55 slots, opened setup, reviewed all steps and checked newly selected year after reload.",
+    "web.scenario.0387": "Clicked Period grid in the desktop sidebar from Academic calendar and verified the active year menu and timetable."
+  },
+  "modalActions": {
+    "account-profile": "Opened profile from the grid URL and returned with Escape. See flutter-account.png.",
+    "delete-period-def": "Opened the renamed test slot, selected Delete and confirmed. Rust returned 200. Reload showed no matching slot. See flutter-delete.png.",
+    "period-def": "Drew a 07:05–07:25 break, moved it to Tuesday, resized to 07:30, rejected overlap and renamed. Confirmed Rust changes after reload. See flutter-{draw,created,conflict}.png.",
+    "period-def-wizard": "Opened on mobile and desktop. Verified overlap disclosure on the current year and six persisted slots on the empty year. Tests cover partial batch and invalid step handling."
+  },
+  "seededChecks": ["audit-r050"]
+}

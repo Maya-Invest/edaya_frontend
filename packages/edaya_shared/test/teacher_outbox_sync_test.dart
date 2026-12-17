@@ -4,6 +4,67 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
+    'legacy mark batches reject mention-only values before delivery and preserve numeric zero',
+    () async {
+      final transport = _RecordingTransport();
+      final client = createSchoolClient(transport);
+      TeacherOutboxEntry batch(Map<String, dynamic> row) =>
+          buildTeacherOutboxEntry(
+            id: 'retry',
+            kind: TeacherOutboxKind.mark,
+            idempotencyKey: 'retry',
+            payload: {
+              'requestId': 'retry',
+              'results': [
+                {'score': 0, 'mentionId': null},
+                row,
+              ],
+            },
+          );
+      for (var reconnect = 0; reconnect < 2; reconnect++) {
+        await expectLater(
+          syncTeacherOutboxEntry(client, batch({'mentionId': 'A'})),
+          throwsA(isA<RetiredTeacherWrite>()),
+        );
+      }
+      expect(transport.bodies, isEmpty);
+      await syncTeacherOutboxEntry(
+        client,
+        batch({'designation': 'absent', 'mentionId': 'A'}),
+      );
+      expect(transport.bodies.single['results'], [
+        {'score': 0},
+        {'designation': 'absent'},
+      ]);
+      final retired = buildTeacherOutboxEntry(
+        id: 'retired',
+        kind: TeacherOutboxKind.attendance,
+        idempotencyKey: 'retired',
+        payload: {'activitySessionId': 'old'},
+      );
+      await expectLater(
+        syncTeacherOutboxEntry(client, retired),
+        throwsA(isA<RetiredTeacherWrite>()),
+      );
+      // A bare mark from before attendance calls has no command to replay.
+      final bare = buildTeacherOutboxEntry(
+        id: 'bare',
+        kind: TeacherOutboxKind.attendance,
+        idempotencyKey: 'bare',
+        payload: {
+          'lessonSessionId': 'l1',
+          'studentId': 's1',
+          'status': 'absent',
+        },
+      );
+      await expectLater(
+        syncTeacherOutboxEntry(client, bare),
+        throwsA(isA<RetiredTeacherWrite>()),
+      );
+      expect(transport.bodies, hasLength(1));
+    },
+  );
+  test(
     'batch marks replay unchanged alongside legacy single entries',
     () async {
       final transport = _RecordingTransport();
@@ -281,6 +342,58 @@ void main() {
         syncTeacherOutboxEntry(client, invalid),
         throwsStateError,
       );
+    },
+  );
+  test(
+    'attendance queued before the shared commands replays under the shared names with the same request id',
+    () async {
+      final transport = _RecordingTransport();
+      final client = createSchoolClient(transport);
+      final draft = buildTeacherOutboxEntry(
+        id: 'attendance-call-lesson-1',
+        kind: TeacherOutboxKind.attendance,
+        idempotencyKey: 'attendance-call-lesson-1',
+        payload: {
+          'command': 'save-teacher-attendance-draft',
+          'body': {
+            'requestId': 'queued-before-upgrade',
+            'expectedVersion': 2,
+            'anchor': {'kind': 'lesson', 'lessonSessionId': 'lesson-1'},
+            'entries': [
+              {'studentId': 's1', 'status': 'absent'},
+            ],
+          },
+        },
+      );
+      final departure = buildTeacherOutboxEntry(
+        id: 'departure-r1',
+        kind: TeacherOutboxKind.attendance,
+        idempotencyKey: 'departure-r1',
+        payload: {
+          'command': 'record-teacher-attendance-departure',
+          'body': {
+            'requestId': 'queued-departure',
+            'recordId': 'r1',
+            'expectedVersion': 1,
+            'occurredAt': '2026-11-30T10:00:00.000Z',
+          },
+        },
+      );
+      await syncTeacherOutboxEntry(client, draft);
+      await syncTeacherOutboxEntry(client, departure);
+      expect(transport.paths, [
+        endsWith('/save-attendance-draft'),
+        endsWith('/record-attendance-departure'),
+      ]);
+      expect(transport.bodies.first, {
+        'requestId': 'queued-before-upgrade',
+        'expectedVersion': 2,
+        'occurrence': {'kind': 'lesson', 'lessonSessionId': 'lesson-1'},
+        'entries': [
+          {'studentId': 's1', 'status': 'absent'},
+        ],
+      });
+      expect(transport.bodies.last['requestId'], 'queued-departure');
     },
   );
 }

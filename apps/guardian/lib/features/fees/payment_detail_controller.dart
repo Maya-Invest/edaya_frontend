@@ -27,26 +27,27 @@ class PaymentDetailController extends LevitController
   Completer<void>? _abort;
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     ++_generation;
     _abort?.complete();
-    super.onClose();
+    await super.onClose();
   }
 
-  final payment = LxVar<PaymentRecord?>(null);
-  final errorMessage = LxVar('');
+  final _payment = LxVar<PaymentRecord?>(null);
+  late final payment = _payment.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(payment);
-    autoDispose(errorMessage);
+
     for (final stream in [
       students.activeStudent.stream,
       students.isLoading.stream,
       year.selectedYearId.stream,
     ]) {
-      autoDispose(stream.listen((_) => unawaited(_loadSelection())));
+      own(stream.listen((_) => unawaited(_loadSelection())));
     }
     unawaited(_loadSelection());
   }
@@ -58,42 +59,41 @@ class PaymentDetailController extends LevitController
     final generation = ++_generation;
     _abort?.complete();
     _abort = null;
-    payment(null);
-    errorMessage('');
+    _payment.value = null;
+    _errorMessage.value = '';
     if (selection == null) return;
     final abort = _abort = Completer<void>();
     bool current() =>
         !isClosed &&
         generation == _generation &&
         selection == students.verifiedSelection;
-    await runTask(() async {
+    await runLatestOrNull('_loadSelection', (task) async {
       try {
         final data = await _schoolClient().getGuardianPaymentDetail({
           'studentId': selection.studentId,
           'academicYearId': selection.academicYearId,
           'paymentId': paymentId,
         }, abortTrigger: abort.future);
+        task.throwIfCancelled();
         if (!current()) return;
         final row = data['payment'] as Map<String, dynamic>?;
         if (row == null) return;
         if (row['id'] != paymentId) {
           throw const FormatException('Unexpected payment ID');
         }
-        payment(
-          PaymentRecord.fromJson(
-            row,
-            feeLabel: paymentDisplayLabel(
-              row['kind'],
-              (row['chargeLabels'] as List).cast<String>(),
-            ),
+        _payment.value = PaymentRecord.fromJson(
+          row,
+          feeLabel: paymentDisplayLabel(
+            row['kind'],
+            (row['chargeLabels'] as List).cast<String>(),
           ),
         );
       } on Object catch (error) {
         if (!current()) return;
-        errorMessage(systemL10n().couldNotLoadFees(error.toString()));
-        payment(null);
+        _errorMessage.value = systemL10n().couldNotLoadFees(error.toString());
+        _payment.value = null;
       }
-    }, id: 'load-payment-detail:$generation');
+    });
   }
 
   Future<DocumentJobResult> downloadReceipt() {

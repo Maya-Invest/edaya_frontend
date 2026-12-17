@@ -1,0 +1,5 @@
+workflow_dispatch:
+  inputs:
+    target: {type: choice, options: [staging, production], default: staging, description: Validation target}
+    source_ref: {type: string, description: Optional mobile revision for validation}
+    backend_ref: {type: string, description: Optional Rust revision for validation}

@@ -20,26 +20,27 @@ class MessageDetailController extends LevitController
   final InboxDelivery? initialDelivery;
   final void Function(InboxDelivery updated)? onDeliveryUpdated;
 
-  final delivery = LxVar<InboxDelivery?>(null);
-  final isMarkingRead = LxVar(false);
-  final errorMessage = LxVar('');
+  final _delivery = LxVar<InboxDelivery?>(null);
+  late final delivery = _delivery.asReadable;
+  final _isMarkingRead = LxVar(false);
+  late final isMarkingRead = _isMarkingRead.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(delivery);
-    autoDispose(isMarkingRead);
-    autoDispose(errorMessage);
+
     if (initialDelivery != null &&
         initialDelivery!.id == messageId &&
         !initialDelivery!.isPreview) {
-      delivery(initialDelivery);
+      _delivery.value = initialDelivery;
     }
     unawaited(loadAndMarkRead());
   }
 
   Future<void> loadAndMarkRead() async {
-    await runTask(() async {
+    await runLatestOrNull('load-message-detail', (task) async {
       try {
         final client = _schoolClient();
         var parsed = delivery.value;
@@ -47,38 +48,40 @@ class MessageDetailController extends LevitController
           // POST /one keeps `:` / `%3A` in the JSON body. GET /:id decodes
           // `%3A` in the path and 404s for notification delivery ids.
           final row = await client.messageDeliveries.one({'id': messageId});
+          task.throwIfCancelled();
           parsed = InboxDelivery.fromJson(row);
-          delivery(parsed);
+          _delivery.value = parsed;
         }
 
         if (parsed.isUnread) {
-          isMarkingRead(true);
+          _isMarkingRead.value = true;
           try {
             final result = await client.markDeliveryRead({
               'deliveryId': parsed.id,
             });
+            task.throwIfCancelled();
             parsed = InboxDelivery.fromJson(result);
-            delivery(parsed);
+            _delivery.value = parsed;
             onDeliveryUpdated?.call(parsed);
           } on api.ApiError catch (error) {
-            errorMessage(
-              systemL10n().couldNotMarkMessageRead(error.toString()),
+            _errorMessage.value = systemL10n().couldNotMarkMessageRead(
+              error.toString(),
             );
           } on Object catch (error) {
-            errorMessage(
-              systemL10n().couldNotMarkMessageRead(error.toString()),
+            _errorMessage.value = systemL10n().couldNotMarkMessageRead(
+              error.toString(),
             );
           } finally {
-            isMarkingRead(false);
+            _isMarkingRead.value = false;
           }
         }
       } on api.ApiError catch (error) {
-        errorMessage(systemL10n().couldNotLoadInbox(error.toString()));
-        if (delivery.value == null) delivery(null);
+        _errorMessage.value = systemL10n().couldNotLoadInbox(error.toString());
+        if (delivery.value == null) _delivery.value = null;
       } on Object catch (error) {
-        errorMessage(systemL10n().couldNotLoadInbox(error.toString()));
-        if (delivery.value == null) delivery(null);
+        _errorMessage.value = systemL10n().couldNotLoadInbox(error.toString());
+        if (delivery.value == null) _delivery.value = null;
       }
-    }, id: 'load-message-detail');
+    });
   }
 }

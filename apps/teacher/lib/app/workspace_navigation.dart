@@ -18,11 +18,33 @@ import '../features/context/teacher_context_controller.dart';
 import '../live/runtime.dart';
 import '../features/account/teacher_portrait.dart';
 
-final _routeExitGuards = Expando<Map<LocalKey, bool Function()>>();
+/// A mode owns its outstanding editor results and route guards. The weak
+/// router association also supports isolated GoRouter widget harnesses.
+class WorkspaceNavigation extends LevitController {
+  static final _routers = Expando<WorkspaceNavigation>();
+  static WorkspaceNavigation of(GoRouter router) =>
+      _routers[router] ??= WorkspaceNavigation();
+  void bind(GoRouter router) => _routers[router] = this;
 
-final workspaceChangeGuards = Expando<Future<bool> Function()>();
+  final exits = <LocalKey, bool Function()>{};
+  final editors = <String, WorkspaceEditorRequest>{};
+  Future<bool> Function()? change;
+  int sequence = 0;
+
+  @override
+  Future<void> onBeforeClose() async {
+    for (final request in editors.values) {
+      if (!request.result.isCompleted) request.result.complete(null);
+    }
+    editors.clear();
+    exits.clear();
+    change = null;
+    await super.onBeforeClose();
+  }
+}
+
 Future<bool> prepareWorkspaceChange(BuildContext context) async =>
-    await workspaceChangeGuards[GoRouter.of(context)]?.call() ?? true;
+    await WorkspaceNavigation.of(GoRouter.of(context)).change?.call() ?? true;
 
 /// Query-only browser history changes keep the same route, so onExit does not run.
 Future<OnEnterResult> workspaceCanEnter(
@@ -35,7 +57,7 @@ Future<OnEnterResult> workspaceCanEnter(
       next.uri.path == '/evaluations' &&
       current.uri.queryParameters['assessment'] !=
           next.uri.queryParameters['assessment'] &&
-      !(await workspaceChangeGuards[router]?.call() ?? true)) {
+      !(await WorkspaceNavigation.of(router).change?.call() ?? true)) {
     return const Block.stop();
   }
   return const Allow();
@@ -50,8 +72,9 @@ Future<bool> workspaceCanExit(BuildContext context, GoRouterState state) async {
   final key = state.matchedLocation.endsWith('/editor')
       ? _editorRequest(context, state)?.key
       : null;
-  return _routeExitGuards[GoRouter.of(context)]?[key ?? state.pageKey]
-          ?.call() ??
+  return WorkspaceNavigation.of(
+        GoRouter.of(context),
+      ).exits[key ?? state.pageKey]?.call() ??
       true;
 }
 
@@ -81,7 +104,7 @@ class _WorkspaceExitGuardState extends State<WorkspaceExitGuard> {
     final router = GoRouter.maybeOf(context);
     final settings = ModalRoute.of(context)?.settings;
     if (router != null && settings is Page && settings.key != null) {
-      guards = _routeExitGuards[router] ??= {};
+      guards = WorkspaceNavigation.of(router).exits;
       pageKey = settings.key;
       guards![pageKey!] = allowExit;
     }
@@ -206,62 +229,83 @@ Future<void> chooseContext(BuildContext context) async {
   );
 }
 
-class ClassContextPicker extends StatefulWidget {
-  const ClassContextPicker({super.key});
-  @override
-  State<ClassContextPicker> createState() => _ClassContextPickerState();
-}
+enum _PickerFailure { profile, assignment }
 
-class _ClassContextPickerState extends State<ClassContextPicker> {
-  bool switching = false;
-  String? error;
-  Future<List<TeacherSchoolChoices>>? choices;
+// Selection may intentionally outlive the previous assignment. The account,
+// profile and selected assignment are checked at the points that commit it.
+class ClassContextPickerController extends LevitController {
+  ClassContextPickerController(
+    this.auth,
+    this.session,
+    this.teacher,
+    this.year,
+    this.initialize,
+  );
+  final AuthClient auth;
+  final AppSessionController session;
+  final TeacherContextController teacher;
+  final AcademicYearController year;
+  final Future<void> Function(TeacherSchoolChoices, String) initialize;
+  final _choices = LxVar<LxStatus<List<TeacherSchoolChoices>>>(
+    LxIdle(),
+    isSensitive: true,
+  );
+  late final choices = _choices.asReadable;
+  final _switching = LxVar(false);
+  bool get switching => _switching.value;
+  final _error = LxVar<Object?>(null, isSensitive: true);
+  Object? get error => _error.value;
+  bool get _active =>
+      !isClosed && scope?.isClosing != true && !session.isSigningOut.value;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    choices ??= _loadChoices();
+  void onInit() {
+    super.onInit();
+    unawaited(load());
   }
 
-  Future<List<TeacherSchoolChoices>> _loadChoices() => loadTeacherSchoolChoices(
-    context.levit.find<AuthClient>(),
-    context.levit.find<AppSessionController>(),
-    context.levit.find<TeacherContextController>(),
-    context.levit.find<AcademicYearController>(),
-  );
+  Future<void> load() async {
+    if (!_active || _choices.value.isLoading) return;
+    final account = session.user.value?.id;
+    _choices.value = LxWaiting();
+    try {
+      final rows = await loadTeacherSchoolChoices(auth, session, teacher, year);
+      if (_active && account == session.user.value?.id) {
+        _choices.value = LxSuccess(rows);
+      }
+    } catch (error, stack) {
+      if (_active && account == session.user.value?.id) {
+        _choices.value = LxError(error, stack);
+      }
+    }
+  }
 
-  Future<void> select(
+  Future<bool> select(
     TeacherSchoolChoices school,
     TeacherAssignmentOption option,
   ) async {
-    if (switching) return;
-    final scope = LScope.of(context)!;
-    final session = scope.find<AppSessionController>();
-    final teacher = scope.find<TeacherContextController>();
-    final router = GoRouter.of(context);
-    final isGradebook =
-        GoRouterState.of(context).uri.path == '/evaluations/context';
-    setState(() {
-      switching = true;
-      error = null;
+    if (switching || !_active) return false;
+    Levit.batch(() {
+      _switching.value = true;
+      _error.value = null;
     });
     try {
       final preview = school.catalog;
       if (preview == null ||
           preview.workspace.account != session.user.value?.id) {
-        throw StateError(context.tr.thisProfileIsNoLongerAvailable);
+        throw _PickerFailure.profile;
       }
-      if (session.schoolIdHeader != school.profile.schoolId ||
-          session.actorIdHeader != school.profile.actorId) {
-        scope.find<AcademicYearController>().clearSelection();
+      bool selected() =>
+          _active &&
+          session.user.value?.id == preview.workspace.account &&
+          session.schoolIdHeader == school.profile.schoolId &&
+          session.actorIdHeader == school.profile.actorId;
+      if (!selected()) {
+        year.clearSelection();
         final failure = await session.selectProfile(school.profile);
         if (failure != null) throw StateError(failure);
-        await initializeTeacherAuthenticatedContext(
-          scope,
-          findEligibleSchool: false,
-          preview: preview,
-          preferredAssignment: option.id,
-        );
+        if (!selected()) throw _PickerFailure.profile;
+        await initialize(school, option.id);
       } else if (teacher.activeAssignmentId.value != option.id ||
           !identical(teacher.catalog, preview) ||
           !preview.fresh ||
@@ -271,98 +315,139 @@ class _ClassContextPickerState extends State<ClassContextPicker> {
           preferredAssignment: option.id,
         );
       }
+      if (!selected()) throw _PickerFailure.profile;
       if (teacher.loadFailed.value) {
         throw StateError(teacher.errorMessage.value);
       }
-      if (session.user.value?.id != preview.workspace.account ||
-          teacher.catalog?.workspace != preview.workspace ||
+      if (teacher.catalog?.workspace != preview.workspace ||
           !teacher.assignments.value.any((a) => a.id == option.id)) {
-        if (mounted) choices = _loadChoices();
-        throw StateError(context.tr.thisAssignmentIsNoLongerAvailable);
+        unawaited(load());
+        throw _PickerFailure.assignment;
       }
       if (teacher.activeAssignmentId.value != option.id) {
         await teacher.selectAssignment(option.id);
       }
-      if (mounted) {
-        await closeWorkspaceSheet(context);
-        if (isGradebook) router.replace('/evaluations');
+      if (!selected() || teacher.activeAssignmentId.value != option.id) {
+        throw _PickerFailure.assignment;
       }
-    } on Object catch (e) {
-      if (mounted) {
-        setState(() {
-          error = e is StateError ? e.message : '$e';
-          switching = false;
-        });
-      }
+      return true;
+    } catch (error) {
+      if (_active) _error.value = error;
+      return false;
+    } finally {
+      if (!isClosed) _switching.value = false;
     }
+  }
+}
+
+class ClassContextPicker extends LScopedView<ClassContextPickerController> {
+  const ClassContextPicker({super.key});
+
+  @override
+  void onConfigureScope(LevitScope scope) {
+    scope.put<ClassContextPickerController>(
+      () => ClassContextPickerController(
+        scope.find<AuthClient>(),
+        scope.find<AppSessionController>(),
+        scope.find<TeacherContextController>(),
+        scope.find<AcademicYearController>(),
+        (school, id) => initializeTeacherAuthenticatedContext(
+          scope,
+          findEligibleSchool: false,
+          preview: school.catalog,
+          preferredAssignment: id,
+        ),
+      ),
+    );
   }
 
   @override
-  Widget build(
+  Widget buildView(
     BuildContext context,
-  ) => FutureBuilder<List<TeacherSchoolChoices>>(
-    future: choices,
-    builder: (context, snapshot) => LWatch(() {
-      final teacher = context.levit.find<TeacherContextController>();
-      final session = context.levit.find<AppSessionController>();
-      return ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          if (!snapshot.hasData || switching) const LinearProgressIndicator(),
-          if (error != null)
+    ClassContextPickerController controller,
+  ) {
+    final session = controller.session;
+    final teacher = controller.teacher;
+    final switching = controller.switching;
+    final snapshot = controller.choices.value;
+    final error = switch (controller.error) {
+      null => null,
+      _PickerFailure.profile => context.tr.thisProfileIsNoLongerAvailable,
+      _PickerFailure.assignment => context.tr.thisAssignmentIsNoLongerAvailable,
+      StateError(:final message) => message,
+      final other => '$other',
+    };
+    Future<void> select(
+      TeacherSchoolChoices school,
+      TeacherAssignmentOption option,
+    ) async {
+      final router = GoRouter.of(context);
+      final isGradebook =
+          GoRouterState.of(context).uri.path == '/evaluations/context';
+      if (!await controller.select(school, option) || !context.mounted) return;
+      final current = context.levit.findOrNull<WorkspaceContext>()?.capture();
+      await closeWorkspaceSheet(context);
+      if (isGradebook && current?.call() != false) {
+        router.replace('/evaluations');
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(PrototypeSpacing.md),
+      children: [
+        if (snapshot.isLoading || switching) const LinearProgressIndicator(),
+        if (snapshot.hasError)
+          TextButton(onPressed: controller.load, child: Text(context.tr.retry)),
+        if (error != null)
+          Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        for (final school
+            in snapshot.valueOrNull ?? <TeacherSchoolChoices>[]) ...[
+          Text(
+            school.profile.schoolName,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (school.yearLabel != null)
             Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              school.yearLabel!,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-          for (final school in snapshot.data ?? <TeacherSchoolChoices>[]) ...[
-            Text(
-              school.profile.schoolName,
-              style: Theme.of(context).textTheme.titleMedium,
+          const SizedBox(height: PrototypeSpacing.sm),
+          if (school.error != null)
+            TextButton(
+              onPressed: switching ? null : controller.load,
+              child: Text(school.error!),
+            )
+          else if (school.options.isEmpty)
+            Text(context.tr.noAssignmentsAvailable),
+          SurfaceCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final option in school.options)
+                  ListTile(
+                    title: Text(option.label),
+                    leading: const Icon(Icons.groups_outlined),
+                    selected:
+                        session.schoolIdHeader == school.profile.schoolId &&
+                        teacher.activeAssignmentId.value == option.id,
+                    trailing:
+                        session.schoolIdHeader == school.profile.schoolId &&
+                            teacher.activeAssignmentId.value == option.id
+                        ? const Icon(Icons.check_circle_outline)
+                        : null,
+                    onTap: switching ? null : () => select(school, option),
+                  ),
+              ],
             ),
-            if (school.yearLabel != null)
-              Text(
-                school.yearLabel!,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            const SizedBox(height: PrototypeSpacing.sm),
-            if (school.error != null)
-              TextButton(
-                onPressed: switching
-                    ? null
-                    : () => setState(() {
-                        choices = _loadChoices();
-                      }),
-                child: Text(school.error!),
-              )
-            else if (school.options.isEmpty)
-              Text(context.tr.noAssignmentsAvailable),
-            SurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (final option in school.options)
-                    ListTile(
-                      title: Text(option.label),
-                      leading: const Icon(Icons.groups_outlined),
-                      selected:
-                          session.schoolIdHeader == school.profile.schoolId &&
-                          teacher.activeAssignmentId.value == option.id,
-                      trailing:
-                          session.schoolIdHeader == school.profile.schoolId &&
-                              teacher.activeAssignmentId.value == option.id
-                          ? const Icon(Icons.check_circle_outline)
-                          : null,
-                      onTap: switching ? null : () => select(school, option),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: PrototypeSpacing.xl),
-          ],
+          ),
+          const SizedBox(height: PrototypeSpacing.xl),
         ],
-      );
-    }),
-  );
+      ],
+    );
+  }
 }
 
 /// Full pages own their picker/editor routes so browser Back closes the sheet.
@@ -454,14 +539,14 @@ class WorkspaceEditorRequest {
 
 // Router refreshes can reconstruct a pushed match without its non-serializable
 // extra. Keep only open editors, in their owning router and browser tab.
-final _openEditors = Expando<Map<String, WorkspaceEditorRequest>>();
-int _nextEditor = 0;
 WorkspaceEditorRequest? _editorRequest(
   BuildContext context,
   GoRouterState state,
 ) => state.extra is WorkspaceEditorRequest
     ? state.extra! as WorkspaceEditorRequest
-    : _openEditors[GoRouter.of(context)]?[state.uri.queryParameters['edit']];
+    : WorkspaceNavigation.of(
+        GoRouter.of(context),
+      ).editors[state.uri.queryParameters['edit']];
 
 class WorkspaceShell extends StatelessWidget {
   const WorkspaceShell({super.key, required this.child, required this.uri});
@@ -663,8 +748,9 @@ Future<T?> showWorkspaceEditor<T>({
     return host.edit(context, title, builder, fitContent: fitContent);
   if (GoRouter.maybeOf(context) case final router?) {
     final uri = ownerUri ?? GoRouterState.of(context).uri;
-    final token = '${++_nextEditor}';
-    final entries = _openEditors[router] ??= <String, WorkspaceEditorRequest>{};
+    final navigation = WorkspaceNavigation.of(router);
+    final token = '${++navigation.sequence}';
+    final entries = navigation.editors;
     late final WorkspaceEditorRequest request;
     request = WorkspaceEditorRequest(
       wide: wide,
@@ -713,7 +799,7 @@ Future<T?> showWorkspaceEditor<T>({
         .then((value) => value as T?)
         .whenComplete(() => entries.remove(token));
   }
-  return showModalBottomSheet<T>(
+  return showLevitModalBottomSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

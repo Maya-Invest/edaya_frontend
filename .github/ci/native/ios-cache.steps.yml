@@ -1,0 +1,20 @@
+      - name: Collect shared Swift repositories
+        if: __seed_native__ && steps.repositories.outputs.cache-hit != 'true'
+        run: |
+          src="apps/$MOBILE_APP/build/ios/SourcePackages/repositories"
+          if [[ -d "$src" ]]; then
+            mkdir -p .cache/swiftpm/repositories
+            rsync -a "$src/" .cache/swiftpm/repositories/
+          fi
+      - name: Save shared Swift repositories
+        if: __seed_native__ && steps.repositories.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/swiftpm/repositories
+          key: ${{ steps.repositories.outputs.cache-primary-key }}
+      - name: Save pinned Swift artifacts
+        if: __seed_native__ && steps.swift.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: apps/${{ inputs.app }}/build/ios/SourcePackages/artifacts
+          key: ${{ steps.swift.outputs.cache-primary-key }}

@@ -62,19 +62,6 @@ final _defaultSessions = [
     attendance: 'Présent',
   ),
   MockSession(
-    id: 's3',
-    subject: 'Sport',
-    teacher: 'M. Koné',
-    category: HomeDayCategory.activity,
-    date: _sessionSeedDate,
-    startHour: 14,
-    endHour: 15,
-    room: 'Gymnase',
-    dayIndex: 0,
-    activityDetailId: 'ad-s3',
-    attendance: 'Présent',
-  ),
-  MockSession(
     id: 's4',
     subject: 'Contrôle de français',
     teacher: 'Mme Traoré',
@@ -85,19 +72,6 @@ final _defaultSessions = [
     room: 'Salle 4',
     dayIndex: 0,
     assessmentDetailId: 'as-s4',
-    attendance: 'Présent',
-  ),
-  MockSession(
-    id: 's5',
-    subject: 'Sciences',
-    teacher: 'M. Bamba',
-    category: HomeDayCategory.activity,
-    date: _sessionSeedDate,
-    startHour: 15,
-    endHour: 16,
-    room: 'Labo 2',
-    dayIndex: 1,
-    activityDetailId: 'ad-s5',
     attendance: 'Présent',
   ),
   MockSession(
@@ -134,7 +108,6 @@ List<MockSession> _buildDefaultSessions() {
           dayIndex: date.weekday - DateTime.monday,
           logbookEntryId: session.logbookEntryId,
           assessmentDetailId: session.assessmentDetailId,
-          activityDetailId: session.activityDetailId,
           attendance: session.attendance,
           room: session.room,
         );
@@ -229,52 +202,6 @@ List<MockAssessmentDetail> _buildDefaultAssessmentDetails() {
       score: 16,
       maxScore: 20,
       coefficient: 1,
-    ),
-  ];
-}
-
-List<MockActivityDetail> _buildDefaultActivityDetails() {
-  final today = DateTime.now();
-  final normalized = DateTime(today.year, today.month, today.day);
-
-  return [
-    MockActivityDetail(
-      id: 'ad-s3',
-      staffName: 'M. Koné',
-      staffComment:
-          'Belle séance de relais ce matin. Amina a bien participé et a encouragé ses camarades. '
-          'Les photos du groupe sont partagées ci-dessous.',
-      sharedAt: normalized.add(const Duration(hours: 15)),
-      photos: const [
-        MockActivityPhoto(
-          id: 'ph-s3-1',
-          url: 'https://picsum.photos/seed/edaya-sport-group/480/320',
-          caption: 'Équipe gagnante du relais',
-          isGroup: true,
-        ),
-        MockActivityPhoto(
-          id: 'ph-s3-2',
-          url: 'https://picsum.photos/seed/edaya-sport-amina/480/320',
-          caption: 'Amina au départ du relais',
-          isGroup: false,
-        ),
-      ],
-    ),
-    MockActivityDetail(
-      id: 'ad-s5',
-      staffName: 'M. Bamba',
-      staffComment:
-          'Atelier sciences prévu demain : expérience sur la densité des liquides. '
-          'Merci de prévoir une blouse si possible.',
-      sharedAt: normalized.add(const Duration(days: 1, hours: 8)),
-      photos: const [
-        MockActivityPhoto(
-          id: 'ph-s5-1',
-          url: 'https://picsum.photos/seed/edaya-lab-group/480/320',
-          caption: 'Préparation du matériel en binômes',
-          isGroup: true,
-        ),
-      ],
     ),
   ];
 }
@@ -542,15 +469,6 @@ final _defaultUpcomingAgenda = [
     endHour: 12,
     category: HomeDayCategory.assessment,
     sessionId: 's4',
-  ),
-  const HomeDayItem(
-    id: 'd4',
-    title: 'Sport',
-    subtitle: 'Gymnase · M. Koné',
-    startHour: 14,
-    endHour: 15,
-    category: HomeDayCategory.activity,
-    sessionId: 's3',
   ),
 ];
 

@@ -13,7 +13,7 @@ Both apps' Debug, Profile and Release configurations use `SQFU4GGCX2`. Xcode Run
 
 ## App configuration
 
-Both Runner targets enable Push Notifications and Background Modes, with `fetch` and `remote-notification` in `Info.plist`. All three build configurations (Debug, Profile and Release) sign with `Runner/Runner.entitlements`. Guardian's existing associated domains remain in that file.
+Both Runner targets enable Push Notifications and Background Modes, with `fetch` and `remote-notification` in `Info.plist`. All three build configurations (Debug, Profile and Release) sign with `Runner/Runner.entitlements`.
 
 The source entitlement uses `aps-environment = development` for development signing. Xcode's distribution export derives the final APNs environment from the distribution provisioning profile; inspect the exported app for `production` when validating a TestFlight/App Store build. Do not select an APNs environment based only on Flutter's debug/release mode.
 

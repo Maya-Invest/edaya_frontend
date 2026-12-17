@@ -1,3 +1,4 @@
+import 'package:levit_flutter/utilities.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -13,7 +14,7 @@ String messagingRequestId() => List.generate(
   (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
 ).join();
 
-class ConversationController extends LevitController {
+class ConversationController extends LevitController with LevitTimeMixin {
   ConversationController({
     required this.session,
     required this.client,
@@ -23,21 +24,29 @@ class ConversationController extends LevitController {
   final AppSessionController session;
   final SchoolClientFactory client;
   final String? conversationId;
-  final rows = LxVar<List<Map<String, dynamic>>>(const []);
-  final detail = LxVar<Map<String, dynamic>?>(null);
-  final error = LxVar('');
-  final busy = LxVar(false);
-  final sending = LxVar(false);
-  final unreadCount = LxVar(0);
-  final total = LxVar(0);
-  final hasMoreRows = LxVar(false);
+  final _rows = LxVar<List<Map<String, dynamic>>>(const [], isSensitive: true);
+  late final rows = _rows.asReadable;
+  final _detail = LxVar<Map<String, dynamic>?>(null, isSensitive: true);
+  late final detail = _detail.asReadable;
+  final _error = LxVar('', isSensitive: true);
+  late final error = _error.asReadable;
+  final _busy = LxVar(false);
+  late final busy = _busy.asReadable;
+  final _sending = LxVar(false);
+  late final sending = _sending.asReadable;
+  final _unreadCount = LxVar(0);
+  late final unreadCount = _unreadCount.asReadable;
+  final _total = LxVar(0);
+  late final total = _total.asReadable;
+  final _hasMoreRows = LxVar(false);
+  late final hasMoreRows = _hasMoreRows.asReadable;
   int _nextOffset = 0;
-  final identity = LxVar('');
+  final _identity = LxVar('', isSensitive: true);
+  late final identity = _identity.asReadable;
   bool visible;
   bool foreground = true;
   bool _closed = false;
   int _generation = 0;
-  Timer? _timer;
   String? _retryDigest;
   String? _retryId;
   String get sessionKey {
@@ -48,43 +57,37 @@ class ConversationController extends LevitController {
   @override
   void onInit() {
     super.onInit();
-    autoDispose(rows);
-    autoDispose(detail);
-    autoDispose(error);
-    autoDispose(busy);
-    autoDispose(sending);
-    autoDispose(unreadCount);
-    autoDispose(total);
-    autoDispose(hasMoreRows);
-    autoDispose(identity);
-    identity(sessionKey);
+
+    _identity.value = sessionKey;
     void changed() {
       if (identity.value != sessionKey) {
         _generation++;
-        busy(false);
-        sending(false);
-        rows(const []);
-        detail(null);
-        unreadCount(0);
-        total(0);
-        hasMoreRows(false);
-        _nextOffset = 0;
-        error('');
-        identity(sessionKey);
+        Levit.batch(() {
+          _busy.value = false;
+          _sending.value = false;
+          _rows.value = const [];
+          _detail.value = null;
+          _unreadCount.value = 0;
+          _total.value = 0;
+          _hasMoreRows.value = false;
+          _nextOffset = 0;
+          _error.value = '';
+          _identity.value = sessionKey;
+        });
         _retryDigest = null;
         _retryId = null;
         if (visible && foreground) unawaited(refresh());
       }
     }
 
-    autoDispose(session.grants.stream.listen((_) => changed()));
-    autoDispose(session.user.stream.listen((_) => changed()));
-    autoDispose(
+    own(session.grants.stream.listen((_) => changed()));
+    own(session.user.stream.listen((_) => changed()));
+    own(
       messagingRefreshEvents.stream.listen((_) {
         if (visible && foreground) unawaited(refresh());
       }),
     );
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
+    startInterval('timer', const Duration(seconds: 15), (_) {
       if (visible && foreground) unawaited(refresh());
     });
     if (visible && foreground) unawaited(refresh());
@@ -102,11 +105,11 @@ class ConversationController extends LevitController {
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _closed = true;
     _generation++;
-    _timer?.cancel();
-    super.onClose();
+    cancelTimer('timer');
+    await super.onClose();
   }
 
   Future<void> refresh({bool more = false}) async {
@@ -115,7 +118,7 @@ class ConversationController extends LevitController {
     }
     final key = sessionKey;
     final generation = ++_generation;
-    busy(true);
+    _busy.value = true;
     try {
       final id = conversationId;
       if (id == null) {
@@ -126,7 +129,8 @@ class ConversationController extends LevitController {
             more && existingMessages != null && existingMessages.isNotEmpty
             ? (existingMessages.first as Map)['sequence']
             : null;
-        final response = await client().runQuery('get-conversation', {
+        final captured = client();
+        final response = await captured.runQuery('get-conversation', {
           'conversationId': id,
           'beforeSequence': ?before,
           'limit': 50,
@@ -151,14 +155,14 @@ class ConversationController extends LevitController {
             }
           }
         }
-        detail(response);
+        _detail.value = response;
         final messages = response['messages'] as List;
         if (!more &&
             visible &&
             foreground &&
             messages.isNotEmpty &&
             (response['conversation'] as Map)['unread'] == true) {
-          await client().runCommand('mark-conversation-read', {
+          await captured.runCommand('mark-conversation-read', {
             'conversationId': id,
             'throughSequence': (messages.last as Map)['sequence'],
           });
@@ -167,22 +171,23 @@ class ConversationController extends LevitController {
           }
         }
       }
-      if (!_closed && key == sessionKey && generation == _generation) error('');
+      if (!_closed && key == sessionKey && generation == _generation)
+        _error.value = '';
     } catch (e) {
       if (!_closed && key == sessionKey && generation == _generation) {
-        error(e.toString());
+        _error.value = e.toString();
         // Do not retain content after the server revokes access.
         if (e is api.ApiError && (e.status == 403 || e.status == 404)) {
-          rows(const []);
-          detail(null);
-          unreadCount(0);
-          total(0);
-          hasMoreRows(false);
+          _rows.value = const [];
+          _detail.value = null;
+          _unreadCount.value = 0;
+          _total.value = 0;
+          _hasMoreRows.value = false;
           _nextOffset = 0;
         }
       }
     } finally {
-      if (!_closed && generation == _generation) busy(false);
+      if (!_closed && generation == _generation) _busy.value = false;
     }
   }
 
@@ -211,24 +216,24 @@ class ConversationController extends LevitController {
       hasMore = page.isNotEmpty && offset < found;
     } while (hasMore && offset < target);
     _nextOffset = offset;
-    rows(items.values.toList());
-    total(found);
-    unreadCount(unread);
-    hasMoreRows(hasMore);
+    _rows.value = items.values.toList();
+    _total.value = found;
+    _unreadCount.value = unread;
+    _hasMoreRows.value = hasMore;
   }
 
   Future<Map<String, dynamic>> recipients(String? studentId) => client()
       .runQuery('list-conversation-recipients', {'studentId': ?studentId});
   Future<String?> send(Map<String, dynamic> input, {bool start = false}) async {
-    if (sending.value) return null;
+    if (_closed || sending.value) return null;
     final key = sessionKey;
     final digest = jsonEncode(input);
     if (_retryDigest != digest) {
       _retryDigest = digest;
       _retryId = messagingRequestId();
     }
-    sending(true);
-    error('');
+    _sending.value = true;
+    _error.value = '';
     try {
       final response = await client().runCommand(
         start ? 'start-conversation' : 'reply-conversation',
@@ -246,14 +251,15 @@ class ConversationController extends LevitController {
         if (e is api.ApiError &&
             jsonEncode(e.body).contains('CONVERSATION_CHANGED')) {
           await refresh();
-          if (!_closed && key == sessionKey) error('CONVERSATION_CHANGED');
+          if (!_closed && key == sessionKey)
+            _error.value = 'CONVERSATION_CHANGED';
         } else {
-          error('SEND_FAILED');
+          _error.value = 'SEND_FAILED';
         }
       }
       return null;
     } finally {
-      if (!_closed && key == sessionKey) sending(false);
+      if (!_closed && key == sessionKey) _sending.value = false;
     }
   }
 }

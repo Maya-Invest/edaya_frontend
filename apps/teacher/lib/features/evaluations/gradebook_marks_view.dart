@@ -32,13 +32,13 @@ class _GradebookMarksState extends State<GradebookMarksView> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     router = GoRouter.maybeOf(context);
-    if (router != null) workspaceChangeGuards[router!] = leave;
+    if (router != null) WorkspaceNavigation.of(router!).change = leave;
   }
 
   @override
   void dispose() {
-    if (router != null && workspaceChangeGuards[router!] == leave) {
-      workspaceChangeGuards[router!] = null;
+    if (router != null && WorkspaceNavigation.of(router!).change == leave) {
+      WorkspaceNavigation.of(router!).change = null;
     }
     super.dispose();
   }
@@ -57,7 +57,7 @@ class _GradebookMarksState extends State<GradebookMarksView> {
 
   Future<bool> _askLeave() async {
     final tr = context.tr;
-    final action = await showDialog<String>(
+    final action = await showLevitDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(tr.gradebookUnsaved),
@@ -231,8 +231,11 @@ class _DraftActions extends StatelessWidget {
     final complete =
         c.students.value.isNotEmpty &&
         c.completedCount == c.students.value.length;
+    final failed = c.students.value.any(
+      (r) => r.syncState == MarkSyncState.failed,
+    );
     final queued = c.students.value.any(
-      (r) => r.syncState != MarkSyncState.synced,
+      (r) => r.syncState == MarkSyncState.pending,
     );
     final save = !busy && (unsaved || queued) ? c.saveDraft : null;
     final submit = !busy && complete ? c.saveAndSubmit : null;
@@ -248,21 +251,18 @@ class _DraftActions extends StatelessWidget {
               Text(
                 '${c.completedCount}/${c.students.value.length} · ${unsaved
                     ? tr.gradebookUnsaved
+                    : failed
+                    ? tr.marksResolveConflicts
                     : queued
                     ? tr.gradebookQueued
                     : tr.gradebookSaved}',
               ),
-              if (c.saveMessage.value.isNotEmpty) ...[
-                Text(c.saveMessage.value),
-                if (c.hasUnsaved ||
-                    c.students.value.any(
-                      (r) => r.syncState == MarkSyncState.failed,
-                    ))
-                  TextButton(
-                    onPressed: busy ? null : c.reviewSaveFailure,
-                    child: Text(tr.retry),
-                  ),
-              ],
+              if (c.saveMessage.value.isNotEmpty) Text(c.saveMessage.value),
+              if (failed || (c.hasUnsaved && c.saveMessage.value.isNotEmpty))
+                TextButton(
+                  onPressed: busy ? null : c.reviewSaveFailure,
+                  child: Text(tr.retry),
+                ),
               const SizedBox(height: 8),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -336,37 +336,11 @@ class _DraftMarkRowState extends State<DraftMarkRow>
           !row.published &&
           !c.writing.value &&
           !c.submitting.value;
-      final error = c.entryErrors.value[row.studentId];
+      final error =
+          c.entryErrors.value[row.studentId] ?? c.recoveryPrompt(row.studentId);
       final entry = draft.exceptional
           ? Text(
               draft.designation == 'absent' ? tr.marksAbsent : tr.marksExempt,
-            )
-          : c.mentionFirst
-          ? DropdownButtonFormField<String>(
-              initialValue: c.mentions.any((m) => m['id'] == draft.mentionId)
-                  ? draft.mentionId
-                  : null,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: tr.gradingMention,
-                errorText: error,
-              ),
-              items: [
-                for (final m in c.mentions)
-                  DropdownMenuItem(
-                    value: m['id'] as String,
-                    child: Text(
-                      '${m['letter']} · ${m['interpretation']}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: enabled
-                  ? (id) => c.editMark(
-                      row.studentId,
-                      MarkDraft(mentionId: id, designation: 'scored'),
-                    )
-                  : null,
             )
           : TextField(
               key: ValueKey('score-${row.studentId}'),

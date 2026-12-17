@@ -51,6 +51,11 @@ void main() {
         };
       }
       section['comment'] = 'Commentaire conservé';
+      final oldSlot = (school['surveys'] as List).first;
+      oldSlot.remove('targetId');
+      oldSlot['slotState'] = 'completed';
+      oldSlot['receipt'] = {'completedAt': '2026-10-20'};
+      school['surveys'] = [oldSlot];
       await db.update('school', {'body': jsonEncode(school)}, where: 'id = 1');
       await db.setVersion(1);
       await db.close();
@@ -67,6 +72,17 @@ void main() {
         demoGrade(16)['mention'],
       );
       expect(updated['sectionResults'][0]['comment'], 'Commentaire conservé');
+      await store.close();
+      store = (await DemoStore.resume(DemoRole.guardian))!;
+      final campaigns = await listGuardianFamilyFeedbackCampaigns(
+        createEdayaSchoolClient(store.auth),
+        studentId: 'demo-amina',
+      );
+      expect(campaigns.single.completed, 1);
+      expect(campaigns.single.targets.map((t) => t.state), [
+        'completed',
+        'open',
+      ]);
     },
   );
 
@@ -256,15 +272,19 @@ void main() {
           '%PDF',
         );
       }
-      final survey = (await listGuardianFamilyFeedbackCampaigns(client))
-          .where((s) => s.slotState == 'open' && s.studentId == 'demo-amina')
-          .single;
+      final survey = (await listGuardianFamilyFeedbackCampaigns(
+        client,
+        studentId: 'demo-amina',
+      )).where((s) => s.hasOpenTargets).single;
       final receipt = await client.submitFamilyFeedbackResponse({
-        'studentId': survey.studentId,
+        'studentId': survey.targets.first.studentId,
+        'targetId': survey.targets.first.id,
+        'requestId': 'offline-demo-response',
         'campaignId': survey.campaignId,
         'answers': {'clarity': 4},
       });
-      expect(receipt['slotState'], 'completed');
+      expect(receipt['status'], 'completed');
+      expect(receipt['alreadyCompleted'], false);
       final photo = await uploadProfilePhoto(
         client: client,
         schoolId: 'demo-school',
@@ -452,11 +472,12 @@ void main() {
         'view': 'recorded',
       };
       final lesson = await client.lessonSessions.get('demo-math-b-lesson-0');
+      // Lessons are created by domain commands; seed the copies in the store.
       for (var i = 0; i < 30; i++) {
-        await client.lessonSessions.save({
+        await store.request('POST', '/core/entities/lesson-sessions/save', {
           ...lesson,
           'id': 'copy-${i.toString().padLeft(2, '0')}',
-        });
+        }, null);
       }
       final first = await client.getTeacherLogbook(selection);
       expect(first['items'], hasLength(30));
@@ -479,6 +500,27 @@ void main() {
     },
   );
 
+  test('a daily-attendance class has no lesson register', () async {
+    store = await DemoStore.start(DemoRole.teacher);
+    final client = createEdayaSchoolClient(store.auth);
+    final occurrence = {
+      'kind': 'lesson',
+      'lessonSessionId': 'demo-math-b-lesson-0',
+    };
+    final call = await client.getAttendanceCall({'occurrence': occurrence});
+    await expectLater(
+      client.saveAttendanceDraft({
+        'occurrence': occurrence,
+        'expectedVersion': call['version'],
+        'entries': [
+          for (final student in call['students'])
+            {'studentId': student['id'], 'status': 'present'},
+        ],
+      }),
+      throwsA(isA<ApiError>().having((e) => e.status, 'status', 409)),
+    );
+  });
+
   test('teacher Home daily status follows the selected register', () async {
     store = await DemoStore.start(DemoRole.teacher);
     final client = createEdayaSchoolClient(store.auth);
@@ -487,9 +529,9 @@ void main() {
     expect(await client.getTeacherDailyAttendanceStatus(query), {
       'submitted': false,
     });
-    final register = await client.getTeacherAttendanceCall({'anchor': anchor});
-    await client.submitTeacherAttendance({
-      'anchor': anchor,
+    final register = await client.getAttendanceCall({'occurrence': anchor});
+    await client.submitAttendance({
+      'occurrence': anchor,
       'expectedVersion': register['version'],
       'entries': [
         for (final student in register['students'])
@@ -518,25 +560,25 @@ void main() {
         'kind': 'lesson',
         'lessonSessionId': 'demo-math-a-lesson-1',
       };
-      final call = await client.getTeacherAttendanceCall({'anchor': anchor});
+      final call = await client.getAttendanceCall({'occurrence': anchor});
       expect(call['submitted'], false);
       final entries = [
         for (final student in call['students'])
           {'studentId': student['id'], 'status': 'present'},
       ];
-      final saved = await client.saveTeacherAttendanceDraft({
-        'anchor': anchor,
+      final saved = await client.saveAttendanceDraft({
+        'occurrence': anchor,
         'entries': entries,
         'expectedVersion': 0,
       });
-      final submitted = await client.submitTeacherAttendance({
-        'anchor': anchor,
+      final submitted = await client.submitAttendance({
+        'occurrence': anchor,
         'entries': entries,
         'expectedVersion': saved['version'],
       });
       expect(submitted['submitted'], true);
       expect(
-        (await client.getTeacherAttendanceCall({'anchor': anchor}))['records'],
+        (await client.getAttendanceCall({'occurrence': anchor}))['records'],
         hasLength(entries.length),
       );
       const assessment = 'demo-math-a-draft';

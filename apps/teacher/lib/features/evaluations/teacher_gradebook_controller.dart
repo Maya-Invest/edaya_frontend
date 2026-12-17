@@ -21,26 +21,27 @@ class TeacherGradebookController extends LevitController {
   final LiveEvaluationsController evaluations;
   final SchoolClientFactory client;
   final LevitScope dependencies;
-  final assessmentError = LxVar('');
-  final students = LxVar<List<Map<String, dynamic>>>([]);
-  final loading = LxVar(false);
-  final error = LxVar('');
+  final _assessmentError = LxVar('');
+  late final assessmentError = _assessmentError.asReadable;
+  final _students = LxVar<List<Map<String, dynamic>>>([]);
+  late final students = _students.asReadable;
+  final _loading = LxVar(false);
+  late final loading = _loading.asReadable;
+  final _error = LxVar('');
+  late final error = _error.asReadable;
   int generation = 0;
   @override
   void onInit() {
     super.onInit();
-    autoDispose(students);
-    autoDispose(loading);
-    autoDispose(error);
-    autoDispose(assessmentError);
+
     for (final stream in [
       teacher.activeAssignmentId.stream,
       evaluations.selectedPeriodId.stream,
     ]) {
-      autoDispose(stream.listen((_) => unawaited(load())));
+      own(stream.listen((_) => unawaited(load())));
     }
     if (initialAssessmentId == null) {
-      evaluations.selectedEvaluationId(null);
+      evaluations.changeSelectedEvaluationId(null);
       unawaited(load());
     } else if (evaluations.selectedEvaluationId.value != initialAssessmentId ||
         evaluations.evaluationById(initialAssessmentId!) == null) {
@@ -49,7 +50,7 @@ class TeacherGradebookController extends LevitController {
   }
 
   Future<void> openAssessment(String id) async {
-    loading(true);
+    _loading.value = true;
     try {
       final session = dependencies.find<AppSessionController>();
       final year = dependencies.find<AcademicYearController>();
@@ -115,15 +116,14 @@ class TeacherGradebookController extends LevitController {
       evaluations.selectPeriod(assessment['periodId'] as String);
       await evaluations.loadEvaluations();
       if (isClosed) return;
-      evaluations.selectedEvaluationId(id);
+      evaluations.changeSelectedEvaluationId(id);
     } on Object {
       if (!isClosed) {
-        assessmentError(
-          systemL10n().thisAssessmentIsUnavailableOrYourAccessHas,
-        );
+        _assessmentError.value =
+            systemL10n().thisAssessmentIsUnavailableOrYourAccessHas;
       }
     } finally {
-      if (!isClosed) loading(false);
+      if (!isClosed) _loading.value = false;
     }
   }
 
@@ -131,9 +131,9 @@ class TeacherGradebookController extends LevitController {
     final request = ++generation;
     final subject = teacher.activeAssignment?.classSubjectId;
     final period = evaluations.selectedPeriodId.value;
-    students([]);
-    error('');
-    loading(true);
+    _students.value = [];
+    _error.value = '';
+    _loading.value = true;
     try {
       if (subject == null || period == null) return;
       final data = await client().runQuery(
@@ -141,21 +141,19 @@ class TeacherGradebookController extends LevitController {
         {'classSubjectId': subject, 'periodId': period},
       );
       if (isClosed || request != generation) return;
-      students(
-        withOfficialRanks(
-          (data['students'] as List)
-              .map((r) => (r as Map).cast<String, dynamic>())
-              .toList(),
-          complete: data['cohortComplete'] == true,
-          averages: true,
-        ),
+      _students.value = withOfficialRanks(
+        (data['students'] as List)
+            .map((r) => (r as Map).cast<String, dynamic>())
+            .toList(),
+        complete: data['cohortComplete'] == true,
+        averages: true,
       );
     } on Object {
       if (!isClosed && request == generation) {
-        error(systemL10n().couldNotLoadResultsTryAgain);
+        _error.value = systemL10n().couldNotLoadResultsTryAgain;
       }
     } finally {
-      if (!isClosed && request == generation) loading(false);
+      if (!isClosed && request == generation) _loading.value = false;
     }
   }
 }

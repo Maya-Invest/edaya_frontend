@@ -13,7 +13,7 @@ Locale supportedAppLocale(Locale? requested, Iterable<Locale> supported) =>
 
 /// Resolves localized strings outside widget trees (e.g. controllers).
 AppLocalizations systemL10n() {
-  final preferred = AppSettingsStorage.cached.language.locale;
+  final preferred = AppSettingsStorage.platformLanguage.locale;
   final locale = preferred ?? PlatformDispatcher.instance.locale;
   return lookupAppLocalizations(
     supportedAppLocale(locale, AppLocalizations.supportedLocales),

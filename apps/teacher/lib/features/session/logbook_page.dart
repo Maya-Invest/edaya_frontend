@@ -26,18 +26,26 @@ class LogbookForm extends StatefulWidget {
   State<LogbookForm> createState() => _LogbookFormState();
 }
 
-class _LogbookFormState extends State<LogbookForm> {
+class _LogbookFormDraft {
+  String? chapterId;
+  bool completed = false;
+  bool removed = false;
+  bool saving = false;
+  String? error;
+}
+
+class _LogbookFormState
+    extends ScopedEditorState<LogbookForm, _LogbookFormDraft> {
+  @override
+  _LogbookFormDraft createDraft() => _LogbookFormDraft();
+
   late final TextEditingController content,
       objectives,
       homework,
       family,
       reason,
       chapterNotes;
-  String? chapterId;
-  bool completed = false;
-  bool removed = false;
-  bool saving = false;
-  String? error;
+
   bool get general => widget.initial?.note != null;
 
   @override
@@ -51,9 +59,9 @@ class _LogbookFormState extends State<LogbookForm> {
     family = TextEditingController(text: note?.familySummary);
     reason = TextEditingController(text: edit?.reason);
     chapterNotes = TextEditingController(text: edit?.chapterNotes);
-    chapterId = edit?.chapterId;
-    completed = edit?.completed ?? false;
-    removed = edit?.removed ?? false;
+    draft.chapterId = edit?.chapterId;
+    draft.completed = edit?.completed ?? false;
+    draft.removed = edit?.removed ?? false;
   }
 
   @override
@@ -85,45 +93,61 @@ class _LogbookFormState extends State<LogbookForm> {
           reason: reason.text,
         )
       : LogbookEdit.chapter(
-          chapterId!,
-          completed,
-          removed: removed,
+          draft.chapterId!,
+          draft.completed,
+          removed: draft.removed,
           chapterNotes: chapterNotes.text,
           reason: reason.text,
         );
 
+  int _editRevision = 0;
+
   void changed() {
-    if (saving) return;
-    setState(() => error = null);
-    if (general || chapterId != null) unawaited(widget.onDraft(edit));
+    if (draft.saving) return;
+    editor.edit((draft) => draft.error = null);
+    final revision = ++_editRevision;
+    if (general || draft.chapterId != null) {
+      unawaited(_storeDraft(edit, revision));
+    }
+  }
+
+  Future<void> _storeDraft(LogbookEdit value, int revision) async {
+    try {
+      await widget.onDraft(value);
+    } catch (_) {
+      if (!mounted || !editor.isCurrent || revision != _editRevision) return;
+      editor.edit((draft) => draft.error = context.tr.logbookNotSaved);
+    }
   }
 
   Future<void> save() async {
-    if (saving) return;
-    setState(() {
-      saving = true;
-      error = null;
+    if (draft.saving) return;
+    _editRevision++;
+    editor.edit((draft) {
+      draft.saving = true;
+      draft.error = null;
     });
     try {
       final failure = await widget.onSave(edit);
-      if (!mounted) return;
+      if (!mounted || !editor.isCurrent) return;
       if (failure == null) {
         widget.close();
       } else {
-        setState(() => error = failure);
+        editor.edit((draft) => draft.error = failure);
       }
     } finally {
-      if (mounted) setState(() => saving = false);
+      if (mounted && editor.isCurrent)
+        editor.edit((draft) => draft.saving = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     final t = context.tr;
     Widget field(String label, TextEditingController controller, int lines) =>
         TextField(
           controller: controller,
-          enabled: !saving,
+          enabled: !draft.saving,
           maxLines: lines,
           decoration: InputDecoration(
             labelText: label,
@@ -146,7 +170,7 @@ class _LogbookFormState extends State<LogbookForm> {
         ] else ...[
           if (widget.initial == null)
             DropdownButtonFormField<String>(
-              initialValue: chapterId,
+              initialValue: draft.chapterId,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: t.chapterLabel,
@@ -156,35 +180,36 @@ class _LogbookFormState extends State<LogbookForm> {
                 for (final item in widget.choices.entries)
                   DropdownMenuItem(value: item.key, child: Text(item.value)),
               ],
-              onChanged: saving
+              onChanged: draft.saving
                   ? null
                   : (id) {
                       if (id == null) return;
+                      _editRevision++;
                       final value = widget.chapterValue!(id);
-                      setState(() {
-                        chapterId = id;
-                        completed = value.completed!;
-                        removed = value.removed;
+                      editor.edit((draft) {
+                        draft.chapterId = id;
+                        draft.completed = value.completed!;
+                        draft.removed = value.removed;
                         chapterNotes.text = value.chapterNotes ?? '';
                         reason.text = value.reason;
-                        error = null;
+                        draft.error = null;
                       });
                     },
             )
           else
             Text(
-              widget.choices[chapterId] ?? t.chapterFallback,
+              widget.choices[draft.chapterId] ?? t.chapterFallback,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-          if (chapterId != null) ...[
+          if (draft.chapterId != null) ...[
             const SizedBox(height: 12),
             CheckboxListTile(
               title: Text(t.logbookFinishedHere),
-              value: completed,
-              onChanged: saving || removed
+              value: draft.completed,
+              onChanged: draft.saving || draft.removed
                   ? null
                   : (v) {
-                      completed = v ?? false;
+                      draft.completed = v ?? false;
                       changed();
                     },
             ),
@@ -193,11 +218,11 @@ class _LogbookFormState extends State<LogbookForm> {
             if (widget.initial?.chapterId != null)
               CheckboxListTile(
                 title: Text(t.logbookRemoveChapter),
-                value: removed,
-                onChanged: saving
+                value: draft.removed,
+                onChanged: draft.saving
                     ? null
                     : (v) {
-                        removed = v ?? false;
+                        draft.removed = v ?? false;
                         changed();
                       },
               ),
@@ -207,15 +232,18 @@ class _LogbookFormState extends State<LogbookForm> {
           const SizedBox(height: 12),
           field(t.marksCorrectionReason, reason, 2),
         ],
-        if (error != null)
-          Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!)),
+        if (draft.error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(draft.error!),
+          ),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,
           child: FilledButton(
             onPressed:
-                saving ||
-                    (!general && chapterId == null) ||
+                draft.saving ||
+                    (!general && draft.chapterId == null) ||
                     (widget.validated && reason.text.trim().isEmpty)
                 ? null
                 : save,

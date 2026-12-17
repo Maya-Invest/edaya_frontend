@@ -10,7 +10,7 @@ typedef AccountPortrait = ({String url, SchoolClientFactory? client});
 
 /// School portraits predate account-wide display. Resolve one source in stable
 /// order and download protected media with that school's own teacher grant.
-class TeacherPortraitSource {
+class TeacherPortraitSource extends RevisionController {
   TeacherPortraitSource(this.auth);
   final AuthClient auth;
   String? _key;
@@ -70,6 +70,7 @@ class TeacherPortraitSource {
 
   void invalidate() {
     _request = null;
+    refresh();
   }
 }
 
@@ -83,6 +84,7 @@ class TeacherPortrait extends StatelessWidget {
     return LWatch(() {
       final user = session.user.value;
       if (user == null) return SizedBox.square(dimension: radius * 2);
+      source.revision.value;
       final profiles = session.availableProfiles.value;
       return _PortraitView(
         key: ValueKey(user.id),
@@ -95,7 +97,7 @@ class TeacherPortrait extends StatelessWidget {
   }
 }
 
-class _PortraitView extends StatefulWidget {
+class _PortraitView extends StatelessWidget {
   const _PortraitView({
     super.key,
     required this.radius,
@@ -108,38 +110,33 @@ class _PortraitView extends StatefulWidget {
   final TeacherPortraitSource source;
   final Future<AccountPortrait?> Function() read;
   @override
-  State<_PortraitView> createState() => _PortraitViewState();
-}
-
-class _PortraitViewState extends State<_PortraitView> {
-  @override
   Widget build(BuildContext context) {
-    final request = widget.read();
-    return FutureBuilder<AccountPortrait?>(
+    final request = read();
+    return ScopedResult<AccountPortrait?>(
       key: ObjectKey(request),
       future: request,
       builder: (_, snapshot) {
-        final portrait = snapshot.data;
+        final portrait = snapshot.valueOrNull;
         if (snapshot.hasError) {
           return IconButton(
             tooltip: context.tr.retry,
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              setState(widget.source.invalidate);
+              source.invalidate();
             },
           );
         }
         if (portrait == null) {
-          return Icon(Icons.account_circle_outlined, size: widget.radius * 2);
+          return Icon(Icons.account_circle_outlined, size: radius * 2);
         }
         return PersonAvatar(
           key: ObjectKey(portrait.client),
-          name: widget.name,
-          initials: personInitials(widget.name),
+          name: name,
+          initials: personInitials(name),
           photoUrl: portrait.url,
           schoolClient: portrait.client,
           retryTransientLoad: true,
-          radius: widget.radius,
+          radius: radius,
         );
       },
     );

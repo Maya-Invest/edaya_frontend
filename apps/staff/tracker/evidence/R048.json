@@ -1,0 +1,45 @@
+{
+  "id": "R048",
+  "url": "/configuration/other/staff-roles",
+  "contract": "7b4407389d2e80d8",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b /configuration/other/staff-roles (ReferenceCatalog.svelte, staffRoles). Authenticated owner on disposable Rust 14983. Chromium renders .ci-evidence/staff/R048/svelte-{desktop,mobile,create}.png at 1366×860 and 360×780, including ?modal=create.",
+    "grantsStatesAndActions": "staff role list, load, failure, empty, search by name and short name, persistent short name/status column selection, URL create/edit/delete, modalTarget, generated short name, active flag. ACADEMIC_CATALOG_READ or MANAGE for list, MANAGE for writes, also STAFF_READ or STAFF_MANAGE for list and STAFF_MANAGE for writes.",
+    "repetition": "Rôles du personnel appears in the selected navigation row and heading. Short name defaults to the same name. Identical values can repeat side by side.",
+    "inputsAsLabels": "No disabled field as label observed. Name and short name are editable. Preserve plain text for list and destructive confirmation.",
+    "fullScreenPopups": "Create dialog remains inset at 360 px. Keep all three short tasks bounded with keyboard and scroll access.",
+    "otherFindings": "Mobile table clips the unrelated student empty-state message. A five-link menu pushes the search field down and Add is hidden under overflow."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Keep a single staff role heading, granted siblings in one menu, Add visible to managers, correct empty and filtered states, keyboard-ready inset create/edit/delete with dirty exit, conflict and retry handling. Wrap readable rows, display a distinct short name only, retain active text, column visibility and user/school settings. Confirm URL targeting, read-only cases, common shell plus role grants, scoped reloads and CRUD against the disposable school at wide and narrow sizes."
+  },
+  "placement": {
+    "featureAndFiles": "features/reference_catalog/reference_catalog_page.dart, ReferenceCatalogKind.staffRoles. Share catalog_siblings.dart, editor, service, tests in test/reference_catalog_test.dart, services/table_preferences.dart.",
+    "controllerAndScopes": "AppShellController → ReferenceCatalogController scoped to staff role page for loaded rows, search, query and access. Child editor scope keyed by operation and target owns text controllers, draft, confirmation and joined mutation.",
+    "rustOperationsAndGrants": "Generated SchoolClient.staffRoles.listAll({schoolId}), configureStaffRole and staffRoles.delete on the selected school. Check school identity, ACADEMIC_CATALOG_READ or ACADEMIC_CATALOG_MANAGE and require manage for mutation. STAFF_READ/STAFF_MANAGE are additional role grants only after shell admission."
+  },
+  "build": {
+    "implementation": "features/reference_catalog/reference_catalog_page.dart → ReferenceCatalogPage(ReferenceCatalogKind.staffRoles), ReferenceCatalogController, CatalogEditorController and ReferenceCatalogService. AppShellPage routes through WorkspaceNavigation.catalogs. Optional short name and status use account/school/list preferences. Repeated short names are omitted. Generated staffRoles.listAll, configureStaffRole and staffRoles.delete are bound to the selected school.",
+    "testResults": "Targeted dart analyze clean. flutter test --no-pub test/reference_catalog_test.dart passed 16 checks including all four mutation paths, late writes after a workspace change, blocked in-use deletion for each catalog, foreign-school replies, school-level grant checks, invalid targets, paging, shared column defaults, 200% text, retry and dirty dismissal. Chromium used an isolated build/catalog against disposable Rust 14983 with TEST_OTP_ACCESS on synthetic fixture only. Conflict tests use the four Rust 409 codes on mocked transport. A synthetic owner created Bibliothécaire, changed the name to Bibliothécaire II and unchecked Active, confirmed deletion and returned to the empty list. All changes were read back from Rust. See .ci-evidence/staff/R048/flutter-{row,updated,delete}.png."
+  },
+  "compare": {
+    "beforeAfter": "Compared Rôles du personnel on the same empty synthetic school at desktop and phone widths. .ci-evidence/staff/R048/svelte-{desktop,mobile,create}.png and flutter-{desktop,mobile,create}.png, plus flutter-dark.png and flutter-reload.png in English.",
+    "visualImprovement": "One title replaces the duplicated selection and heading. At 360 px, Add is visible. The full staff role empty message fits without the clipped student wording. Each row shows one name, distinct short names and a textual status when selected.",
+    "impeccable": "Impeccable context and source/render review, changed-file detector returned []. The Admin typography, contrast, search and list controls remain readable in French light and English dark. A 320 px widget check at 200% text also exercised the shared inset editor.",
+    "emil": "No extra entrance animation. Focus starts in the name field, typed text updates the suggestion immediately, and Escape keeps the list mounted. Chromium Back after a create reload returned to /configuration/other/staff-roles. Confirmed writes close the editor once. Error and retry tests retain the draft.",
+    "behaviorAndAccessParity": "R048 also uses STAFF_READ or STAFF_MANAGE after common shell admission. Mocked access tests cover staff-only denial, a staff reader, and a manager with DISCIPLINE_VALIDATE. A synthetic owner created Bibliothécaire, changed the name to Bibliothécaire II and unchecked Active, confirmed deletion and returned to the empty list. All changes were read back from Rust. See .ci-evidence/staff/R048/flutter-{row,updated,delete}.png. The editor stays inset and read-only values are text. Verified status changes and persistent column visibility after reload, then reset columns.",
+    "otherSourceActions": "The current list stays out of the grant-filtered switcher. Followed the catalog switcher from R044 to R047, R048, R049, R045 and back to R044 with successful list reads. See .ci-evidence/staff/R048/flutter-links.png. Search, clear, refresh, create, URL edit/delete targets and account menu are covered. The name remains visible while short name and status can be toggled."
+  },
+  "scenarios": {
+    "web.configuration.staff-roles.page": "Direct owner navigation rendered Rôles du personnel with its search and empty state. A synthetic owner created Bibliothécaire, changed the name to Bibliothécaire II and unchecked Active, confirmed deletion and returned to the empty list. All changes were read back from Rust. See .ci-evidence/staff/R048/flutter-{row,updated,delete}.png."
+  },
+  "modalActions": {
+    "account-profile": "Profile opened on this route and Escape removed the modal query while preserving the list. See .ci-evidence/staff/R048/flutter-account.png.",
+    "create": "Opened ?modal=create directly in Chromium. Save unavailable before name input. Created Bibliothécaire via configureStaffRole. See .ci-evidence/staff/R048/flutter-create.png.",
+    "edit": "Opened row menu and verified ?modal=edit and modalTarget before saving Bibliothécaire II. See .ci-evidence/staff/R048/flutter-edit.png and flutter-updated.png.",
+    "delete": "The confirmation identified Bibliothécaire II. Only the temporary row was deleted. Rust re-read showed an empty catalog. See .ci-evidence/staff/R048/flutter-delete.png."
+  },
+  "seededChecks": ["audit-r048"]
+}

@@ -1,0 +1,110 @@
+name: Branch preparation
+on:
+  workflow_call:
+    inputs:
+      app: {type: string, required: true}
+    secrets:
+      BACKEND_CHECKOUT_TOKEN: {required: true}
+    outputs:
+      release:
+        value: ${{ 'false' }}
+      ctx:
+        value: ${{ jobs.prepare.outputs.ctx }}
+      plan:
+        value: ${{ jobs.prepare.outputs.plan }}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI_SOURCE_SHA: ${{ github.sha }}
+      TARGET: staging
+      RELEASE_MODE: 'false'
+    outputs:
+      ctx: ${{ steps.gate.outputs.ctx }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check generated workflow entries
+        run: node .github/ci/entries.mjs --check
+      - id: gate
+        env:
+          MODE: branch
+          APP: ${{ inputs.app }}
+          SOURCE_REF: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.before }}
+          BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+        run: |
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF_TYPE" = branch
+          case "$GITHUB_REF" in refs/heads/main|refs/heads/staging) exit 1 ;; esac
+          test "$(git rev-parse HEAD)" = "$CI_SOURCE_SHA"
+          node .github/scripts/gate.mjs
+      - name: Pin the selected backend and execution context
+        if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        env:
+          CTX: ${{ steps.gate.outputs.ctx }}
+          BACKEND: ${{ fromJSON(steps.gate.outputs.ctx).backend }}
+        run: |
+          echo "CI_CONTEXT=$CTX" >> "$GITHUB_ENV"
+          echo "CI_BACKEND_SHA=$BACKEND" >> "$GITHUB_ENV"
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        uses: ./.github/actions/flutter
+        with:
+          seed: ${{ fromJSON(steps.gate.outputs.ctx).mode == 'release' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) }}
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Maya-Invest/edaya_backend_rust
+          ref: ${{ env.CI_BACKEND_SHA }}
+          path: .ci/rust
+          token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+          persist-credentials: false
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        id: cache-key
+        run: dart run edaya_repo:repo ci client-key .ci/rust
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/clients/
+          key: ${{ runner.os }}-client-${{ steps.cache-key.outputs.client_key }}
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        name: Prepare and freeze API client
+        run: |
+          dart run edaya_repo:repo generate client "$TARGET" --backend-root .ci/rust
+          dart pub get --enforce-lockfile
+          dart run edaya_repo:repo ci prepare "$TARGET"
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: prepared-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: error
+          path: |
+            .release/pubspec.lock
+            .generated/
+            .ci-evidence/prepared.json
+            packages/edaya_api_client/lib/src/generated/
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs && inputs.app != 'staff' }}
+        id: plan
+        env:
+          PLAY_VERSION_CODE_BASE: ${{ vars.PLAY_VERSION_CODE_BASE || '1000000' }}
+          GUARDIAN_ANDROID_CONFIG_REVISION: ${{ vars.GUARDIAN_ANDROID_CONFIG_REVISION }}
+          GUARDIAN_IOS_CONFIG_REVISION: ${{ vars.GUARDIAN_IOS_CONFIG_REVISION }}
+          TEACHER_ANDROID_CONFIG_REVISION: ${{ vars.TEACHER_ANDROID_CONFIG_REVISION }}
+          TEACHER_IOS_CONFIG_REVISION: ${{ vars.TEACHER_IOS_CONFIG_REVISION }}
+        run: dart run tooling/repo/bin/workflow.dart plan
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs && inputs.app != 'staff' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: execution-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .ci-evidence/execution-plan.json
+          include-hidden-files: true
+          if-no-files-found: error

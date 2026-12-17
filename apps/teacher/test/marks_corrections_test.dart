@@ -1,4 +1,4 @@
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
@@ -36,8 +36,8 @@ class _Context extends Fake implements TeacherContextController {
 class _Client extends Fake implements api.SchoolClient {
   final writes = <Map<String, dynamic>>[];
   bool failFirst = false;
-  bool mentionFirst = false;
-  bool numericAfterMention = false;
+  bool hasPolicy = false;
+
   bool draft = false;
   @override
   Future<Map<String, dynamic>> runQuery(
@@ -49,12 +49,10 @@ class _Client extends Fake implements api.SchoolClient {
       'marksRevision': 2,
       'marksStatus': draft ? 'draft' : 'submitted',
     },
-    if (mentionFirst)
+    if (hasPolicy)
       'gradingPolicy': {
         'revision': 2,
-        'mode': numericAfterMention ? 'numeric-first' : 'mention-first',
         'status': 'completed',
-        'aggregateLabel': 'GPA',
         'scale': {
           'id': 'points',
           'maxScore': 4,
@@ -66,7 +64,6 @@ class _Client extends Fake implements api.SchoolClient {
               'interpretation': 'Good',
               'minScore': 0,
               'maxScore': 4,
-              'gpaValue': 3,
             },
           ],
         },
@@ -81,9 +78,7 @@ class _Client extends Fake implements api.SchoolClient {
       {
         'id': 'mark',
         'studentId': 'student',
-        'score': mentionFirst ? null : 12.75,
-        if (mentionFirst) 'mentionId': 'b',
-        if (mentionFirst) 'originalEntry': {'kind': 'mention', 'code': 'B'},
+        'score': 12.75,
         'designation': 'scored',
         'revision': 1,
       },
@@ -106,18 +101,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   LiveMarksController controller(_Client client, TeacherOutboxStore store) {
-    final scope = Levit.createScope('marks-test');
-    addTearDown(scope.dispose);
-    return scope.run(
-      () => Levit.put(
-        () => LiveMarksController(
-          evaluationId: 'assessment',
-          evaluations: _Evaluations(),
-          academicYear: _Year(),
-          teacherContext: _Context(),
-          schoolClient: () => client,
-          outboxStore: store,
-        ),
+    final scope = LevitTestScope(name: 'marks-test');
+    addTearDown(scope.close);
+    return scope.put(
+      () => LiveMarksController(
+        evaluationId: 'assessment',
+        evaluations: _Evaluations(),
+        academicYear: _Year(),
+        teacherContext: _Context(),
+        schoolClient: () => client,
+        outboxStore: store,
       ),
     );
   }
@@ -221,39 +214,16 @@ void main() {
     },
   );
   test(
-    'fill ungraded retains original mentions after a switch to numeric entry',
+    'numeric entry and corrections preserve zero and the grading revision',
     () async {
       final client = _Client()
-        ..mentionFirst = true
-        ..numericAfterMention = true
+        ..hasPolicy = true
         ..draft = true;
       final marks = controller(client, InMemoryTeacherOutboxStore());
       await marks.load();
-      expect(marks.mentionFirst, isFalse);
-      expect(marks.students.value.single.score, isNull);
-      expect(marks.students.value.single.mentionCode, 'B');
-      await marks.fillUngraded(20);
-      expect(client.writes, isEmpty);
-      expect(marks.students.value.single.mentionId, 'b');
-    },
-  );
-
-  test(
-    'mention entry and corrections preserve identifiers and the displayed policy revision',
-    () async {
-      final client = _Client()
-        ..mentionFirst = true
-        ..draft = true;
-      final marks = controller(client, InMemoryTeacherOutboxStore());
-      await marks.load();
-      expect(marks.mentionFirst, isTrue);
-      expect(marks.mentionLabel('b'), 'B');
-      expect(marks.students.value.single.mentionCode, 'B');
-      marks.ungradedOnly(true);
-      expect(marks.visibleStudents, isEmpty);
-      await marks.saveScore('student', null, mentionId: 'b');
-      expect(client.writes.last['score'], isNull);
-      expect(client.writes.last['mentionId'], 'b');
+      await marks.saveScore('student', 0);
+      expect(client.writes.last['score'], 0);
+      expect(client.writes.last.containsKey('mentionId'), false);
       expect(client.writes.last['expectedGradingRevision'], 2);
       client.draft = false;
       await marks.load();
@@ -262,19 +232,17 @@ void main() {
           {
             'resultId': 'mark',
             'proposed': {
-              'score': null,
-              'mentionId': 'b',
+              'score': 0,
               'designation': 'scored',
               'notes': 'Checked',
             },
           },
         ], 'Reviewed'),
-        isTrue,
+        true,
       );
-      expect(client.writes.last['expectedGradingRevision'], 2);
       expect(
         (client.writes.last['changes'] as List).single['proposed']['score'],
-        isNull,
+        0,
       );
     },
   );

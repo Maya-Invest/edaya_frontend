@@ -10,7 +10,7 @@ import '../context/student_context_controller.dart';
 import '../my_students/linked_student.dart';
 
 class ChildProfileController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitReactiveTasksMixin, WorkspaceBound {
   ChildProfileController({
     required SchoolClientFactory schoolClient,
     required StudentContextController studentContext,
@@ -23,23 +23,33 @@ class ChildProfileController extends LevitController
   final StudentContextController _studentContext;
   final AcademicYearController _academicYear;
 
-  final leftoverPapers = LxVar<List<DocumentIssuanceRecord>>(const []);
-  final student = LxVar<LinkedStudent?>(null);
-  final decision = LxVar<Map<String, dynamic>?>(null);
-  final photoError = LxVar('');
-  final papersError = LxVar('');
-  final papersLoading = LxVar(false);
-  final nextCursor = LxVar<String?>(null);
-  final errorMessage = LxVar('');
-  final statusMessage = LxVar('');
-  final isSaving = LxVar(false);
+  final _leftoverPapers = LxVar<List<DocumentIssuanceRecord>>(const []);
+  late final leftoverPapers = _leftoverPapers.asReadable;
+  final _student = LxVar<LinkedStudent?>(null);
+  late final student = _student.asReadable;
+  final _decision = LxVar<Map<String, dynamic>?>(null);
+  late final decision = _decision.asReadable;
+  final _photoError = LxVar('');
+  late final photoError = _photoError.asReadable;
+  final _papersError = LxVar('');
+  late final papersError = _papersError.asReadable;
+  final _papersLoading = LxVar(false);
+  late final papersLoading = _papersLoading.asReadable;
+  final _nextCursor = LxVar<String?>(null);
+  late final nextCursor = _nextCursor.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
+  final _statusMessage = LxVar('');
+  late final statusMessage = _statusMessage.asReadable;
+  final _isSaving = LxVar(false);
+  late final isSaving = _isSaving.asReadable;
 
   GuardianPupilSelection? _selection;
   int _generation = 0;
   Completer<void>? _abort;
   GuardianPupilSelection? get selection => _studentContext.verifiedSelection;
   bool get _visible =>
-      _selection != null && _selection == selection && !isClosed;
+      _selection != null && _selection == selection && !workspaceExpired;
 
   Map<String, dynamic>? get ownSubmission => _visible
       ? (decision.value?['ownSubmission'] as Map<String, dynamic>?)
@@ -59,22 +69,13 @@ class ChildProfileController extends LevitController
   @override
   void onInit() {
     super.onInit();
-    autoDispose(leftoverPapers);
-    autoDispose(student);
-    autoDispose(decision);
-    autoDispose(photoError);
-    autoDispose(papersError);
-    autoDispose(papersLoading);
-    autoDispose(nextCursor);
-    autoDispose(errorMessage);
-    autoDispose(statusMessage);
-    autoDispose(isSaving);
+
     for (final stream in [
       _studentContext.activeStudent.stream,
       _academicYear.selectedYearId.stream,
       _studentContext.isLoading.stream,
     ]) {
-      autoDispose(
+      own(
         stream.listen((_) {
           if (_selection != selection) unawaited(load());
         }),
@@ -84,9 +85,9 @@ class ChildProfileController extends LevitController
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _cancelReads();
-    super.onClose();
+    await super.onClose();
   }
 
   void _cancelReads() {
@@ -96,14 +97,14 @@ class ChildProfileController extends LevitController
   }
 
   void _clear() {
-    student(null);
-    decision(null);
-    nextCursor(null);
-    leftoverPapers(const []);
-    photoError('');
-    papersError('');
-    papersLoading(false);
-    statusMessage('');
+    _student.value = null;
+    _decision.value = null;
+    _nextCursor.value = null;
+    _leftoverPapers.value = const [];
+    _photoError.value = '';
+    _papersError.value = '';
+    _papersLoading.value = false;
+    _statusMessage.value = '';
   }
 
   Future<void> load() async {
@@ -111,12 +112,13 @@ class ChildProfileController extends LevitController
     final scope = selection;
     _selection = scope;
     _clear();
-    errorMessage('');
-    if (scope == null || isClosed) return;
-    student(_studentContext.activeStudent.value);
+    _errorMessage.value = '';
+    if (scope == null || workspaceExpired) return;
+    _student.value = _studentContext.activeStudent.value;
     _abort = Completer<void>();
-    await runTask(() async {
+    await runLatestOrNull('load', (task) async {
       await Future.wait([_readPhoto(scope), _readPapers(scope)]);
+      task.throwIfCancelled();
     });
   }
 
@@ -132,16 +134,16 @@ class ChildProfileController extends LevitController
     if (error is api.ApiError && (error.status == 401 || error.status == 403)) {
       _cancelReads();
       _clear();
-      errorMessage(message);
+      _errorMessage.value = message;
     } else {
-      sectionError(message);
+      sectionError.value = message;
     }
   }
 
   Future<void> _readPhoto(GuardianPupilSelection scope) async {
     final generation = _generation;
-    photoError('');
-    decision(null);
+    _photoError.value = '';
+    _decision.value = null;
     try {
       final data = await _schoolClient().getGuardianChildPhoto(
         _query(scope),
@@ -160,10 +162,10 @@ class ChildProfileController extends LevitController
       if (!const {'none', 'rejected', 'pending'}.contains(result['status'])) {
         throw const FormatException('Unexpected photo decision');
       }
-      student(pupil);
-      decision(result);
+      _student.value = pupil;
+      _decision.value = result;
     } on Object catch (error) {
-      if (_current(generation)) _readFailed(error, photoError);
+      if (_current(generation)) _readFailed(error, _photoError);
     }
   }
 
@@ -176,8 +178,8 @@ class ChildProfileController extends LevitController
     String? cursor,
   ]) async {
     final generation = _generation;
-    papersError('');
-    papersLoading(true);
+    _papersError.value = '';
+    _papersLoading.value = true;
     try {
       final data = await _schoolClient().getGuardianPapers({
         ..._query(scope),
@@ -191,19 +193,22 @@ class ChildProfileController extends LevitController
       final rows = (data['items'] as List).cast<Map<String, dynamic>>().map(
         DocumentIssuanceRecord.fromJson,
       );
-      leftoverPapers([if (cursor != null) ...leftoverPapers.value, ...rows]);
-      nextCursor(data['nextCursor'] as String?);
+      _leftoverPapers.value = [
+        if (cursor != null) ...leftoverPapers.value,
+        ...rows,
+      ];
+      _nextCursor.value = data['nextCursor'] as String?;
     } on Object catch (error) {
       if (!_current(generation)) return;
       if (cursor != null && error is api.ApiError && error.status == 400) {
-        leftoverPapers(const []);
-        nextCursor(null);
+        _leftoverPapers.value = const [];
+        _nextCursor.value = null;
         await _readPapers(scope);
       } else {
-        _readFailed(error, papersError);
+        _readFailed(error, _papersError);
       }
     } finally {
-      if (_current(generation)) papersLoading(false);
+      if (_current(generation)) _papersLoading.value = false;
     }
   }
 
@@ -212,6 +217,25 @@ class ChildProfileController extends LevitController
         !papersLoading.value &&
         (nextCursor.value != null || papersError.value.isNotEmpty)) {
       await _readPapers(_selection!, nextCursor.value);
+    }
+  }
+
+  Future<int?> portraitLimit() async {
+    final scope = selection;
+    if (!_visible || scope == null || isSaving.value) return null;
+    _isSaving.value = true;
+    try {
+      final cap = await readProfilePhotoLimit(_schoolClient());
+      return !workspaceExpired && scope == selection ? cap : null;
+    } catch (error) {
+      if (!workspaceExpired && scope == selection)
+        _statusMessage.value = mutationFailureMessage(
+          error,
+          systemL10n().profilePhotoUpdateError('$error'),
+        );
+      return null;
+    } finally {
+      if (!workspaceExpired) _isSaving.value = false;
     }
   }
 
@@ -231,8 +255,8 @@ class ChildProfileController extends LevitController
       return false;
     }
 
-    statusMessage('');
-    isSaving(true);
+    _statusMessage.value = '';
+    _isSaving.value = true;
     try {
       final client = _schoolClient();
       final uploaded = await uploadProfilePhoto(
@@ -242,45 +266,41 @@ class ChildProfileController extends LevitController
         ownerId: current.id,
         jpegBytes: jpegBytes,
       );
-      if (scope != selection || isClosed) return false;
+      if (scope != selection || workspaceExpired) return false;
       final key =
           schoolStoragePrefix(client) +
           studentPhotoCommandStorageKey('submit', current.id);
       final requestId = await stableRequestId(key);
-      if (scope != selection || isClosed) return false;
+      if (scope != selection || workspaceExpired) return false;
       await client.submitStudentPhoto({
         'requestId': requestId,
         'studentId': current.id,
         'attachmentId': uploaded.attachmentId,
       });
       if (client is DemoSchoolClient) await clearStoredId(key);
-      if (scope != selection || isClosed) return true;
+      if (scope != selection || workspaceExpired) return false;
       await _studentContext.reloadContext();
-      if (scope != selection || isClosed) return true;
+      if (scope != selection || workspaceExpired) return false;
       await load();
-      if (scope != selection || isClosed) return true;
-      statusMessage(systemL10n().childProfileSubmitted);
+      if (scope != selection || workspaceExpired) return false;
+      _statusMessage.value = systemL10n().childProfileSubmitted;
       return true;
     } on api.ApiError catch (error) {
-      if (scope != selection || isClosed) return false;
-      statusMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().childProfileSubmitError('$error'),
-        ),
+      if (scope != selection || workspaceExpired) return false;
+      _statusMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().childProfileSubmitError('$error'),
       );
       return false;
     } on Object catch (error) {
-      if (scope != selection || isClosed) return false;
-      statusMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().childProfileSubmitError('$error'),
-        ),
+      if (scope != selection || workspaceExpired) return false;
+      _statusMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().childProfileSubmitError('$error'),
       );
       return false;
     } finally {
-      if (!isClosed) isSaving(false);
+      if (!workspaceExpired) _isSaving.value = false;
     }
   }
 
@@ -288,50 +308,50 @@ class ChildProfileController extends LevitController
     final current = student.value;
     final scope = selection;
     final row = ownSubmission;
-    if (scope == null || current == null || row == null || isSaving.value) {
+    if (!_visible ||
+        scope == null ||
+        current == null ||
+        row == null ||
+        isSaving.value) {
       return false;
     }
 
-    statusMessage('');
-    isSaving(true);
+    _statusMessage.value = '';
+    _isSaving.value = true;
     try {
       final client = _schoolClient();
       final key =
           schoolStoragePrefix(client) +
           studentPhotoCommandStorageKey('withdraw', current.id);
       final requestId = await stableRequestId(key);
-      if (scope != selection || isClosed) return false;
+      if (scope != selection || workspaceExpired) return false;
       await client.withdrawStudentPhotoSubmission({
         'requestId': requestId,
         'submissionId': row['id'],
         'expectedVersion': row['version'],
       });
       if (client is DemoSchoolClient) await clearStoredId(key);
-      if (scope != selection || isClosed) return true;
+      if (scope != selection || workspaceExpired) return false;
       await load();
-      if (scope != selection || isClosed) return true;
-      statusMessage(systemL10n().childProfileWithdrawn);
+      if (scope != selection || workspaceExpired) return false;
+      _statusMessage.value = systemL10n().childProfileWithdrawn;
       return true;
     } on api.ApiError catch (error) {
-      if (scope != selection || isClosed) return false;
-      statusMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().childProfileWithdrawError('$error'),
-        ),
+      if (scope != selection || workspaceExpired) return false;
+      _statusMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().childProfileWithdrawError('$error'),
       );
       return false;
     } on Object catch (error) {
-      if (scope != selection || isClosed) return false;
-      statusMessage(
-        mutationFailureMessage(
-          error,
-          systemL10n().childProfileWithdrawError('$error'),
-        ),
+      if (scope != selection || workspaceExpired) return false;
+      _statusMessage.value = mutationFailureMessage(
+        error,
+        systemL10n().childProfileWithdrawError('$error'),
       );
       return false;
     } finally {
-      if (!isClosed) isSaving(false);
+      if (!workspaceExpired) _isSaving.value = false;
     }
   }
 

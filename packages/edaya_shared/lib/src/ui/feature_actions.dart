@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:flutter/material.dart';
 import '../l10n/l10n_extension.dart';
 
@@ -27,7 +28,7 @@ class FeatureActionBar extends StatefulWidget {
 }
 
 class _FeatureActionBarState extends State<FeatureActionBar> {
-  ValueNotifier<List<FeatureAction>>? openSheet;
+  LxVar<List<FeatureAction>>? openSheet;
   @override
   void didUpdateWidget(FeatureActionBar oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -46,22 +47,21 @@ class _FeatureActionBarState extends State<FeatureActionBar> {
     final single = actions.length == 1;
     final label = single ? actions.first.label : context.tr.workspaceActions;
     Future<void> openActions() async {
-      final sheetActions = ValueNotifier(widget.actions);
+      final sheetActions = LxVar(widget.actions);
       openSheet = sheetActions;
-      final choice = await showModalBottomSheet<FeatureAction>(
+      final choice = await showLevitModalBottomSheet<FeatureAction>(
         context: context,
         useSafeArea: true,
         showDragHandle: true,
         isScrollControlled: true,
         builder: (sheet) => SafeArea(
           top: false,
-          child: ValueListenableBuilder<List<FeatureAction>>(
-            valueListenable: sheetActions,
-            builder: (context, currentActions, _) => SingleChildScrollView(
+          child: LWatch(
+            () => SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final action in currentActions)
+                  for (final action in sheetActions.value)
                     ListTile(
                       enabled: action.run != null,
                       leading: Icon(action.icon),
@@ -95,7 +95,7 @@ class _FeatureActionBarState extends State<FeatureActionBar> {
         ),
       );
       openSheet = null;
-      sheetActions.dispose();
+      await sheetActions.close();
       if (context.mounted) choice?.run?.call();
     }
 

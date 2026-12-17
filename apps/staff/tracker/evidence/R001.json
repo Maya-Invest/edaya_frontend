@@ -1,0 +1,45 @@
+{
+  "id": "R001",
+  "url": "/account/inbox",
+  "contract": "760ebfa7660572ab",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Reviewed NotificationsInboxView, inbox application, page and notification-inbox-data on Svelte 1b96db6b. Vite 15282 and disposable Rust 14982, tool/inbox_fixture.py. .ci-evidence/staff/R001/svelte-populated{,-mobile}.png. Demo 14985 has no owner messages.",
+    "grantsStatesAndActions": "Staff workspace, current school, subject, recipient kind and actor. 25 at a time, sent and read only, exclude conversation.message, count same filter. Search title and body, status, type, optional columns, explicit open and mark read. Batched authorized senders, column reset and load retry.",
+    "repetition": "The heading gives the total, with a second count in the table. The generic message label and snippet repeat on selection.",
+    "inputsAsLabels": "No disabled labels. Use text for sender and status, controls only for filtering and actions.",
+    "fullScreenPopups": "On mobile a full-width message drawer takes over the list. Keep details in the shell as a page.",
+    "otherFindings": "At 360px all metadata requires horizontal scrolling. Status is conveyed mostly by weight. Keep read state visible, avoid guessing senders and restore list focus."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Show subject and preview once, wrap optional metadata on narrower screens. Include one count and explicit read status. Preserve search, filters, optional columns, scroll, focus and loaded batches. Never mark on open. Test count, reset, pagination and removal from unread list after a successful read."
+  },
+  "placement": {
+    "featureAndFiles": "features/personal_inbox owns list and message pages, scoped controllers and recipient queries. Reuse Admin search, page, statuses, TablePreferences and shared paged loading.",
+    "controllerAndScopes": "Workspace owns staff profile. Scope the inbox to the admitted actor. Committed filters own page identity, opening an item keeps list state and supplies a separate detail scope.",
+    "rustOperationsAndGrants": "messageDeliveries.list and count scoped to actor, subject and kind. Resolve announcements and staff in two bounded lookups when needed. Respect access failures, retry and stale workspace checks."
+  },
+  "build": {
+    "implementation": "PersonalInboxPage, PersonalInboxController, InboxRecords, reusable PagedRecordsController and tool/inbox_fixture.py. Rust edaya-http now handles bounded literal $contains searches of authorized titles and bodies.",
+    "testResults": "Six inbox checks and 19 API client checks. Rust HTTP tests passed and the fixtures worker was rebuilt. Chromium verified 54 matching messages across three pages including the empty result for a literal wildcard search."
+  },
+  "compare": {
+    "beforeAfter": "Compared 360px and desktop Svelte and Flutter on the same Rust fixture. .ci-evidence/staff/R001/svelte-populated{,-mobile}.png and flutter-{desktop,mobile,empty,columns,announcements}.png.",
+    "visualImprovement": "A narrow row now displays sender, status, message type and received time without horizontal scrolling. Status has a text badge. The desktop list has aligned headings and compact UTC offsets.",
+    "impeccable": "Inspected English at desktop and 360px and enlarged layout in widget tests. Both filters fit side by side on a phone, optional columns wrap and the subject stays required. No disabled fact fields.",
+    "emil": "The search debounces, Enter commits immediately and clear restores the list. Selection reuses loaded data. An explicit read updates list, count and selected status without closing the item.",
+    "behaviorAndAccessParity": "Rust 14982 historical fixture excludes conversation.message. 25 then 50 then 54 messages. Hid Type, reloaded and reset columns, filtered announcements and reset. Search salle found all 54 by body, réunion found 18 accented titles and 100%_ found zero literal matches. Counts agreed. My profile closed to the original URL.",
+    "otherSourceActions": "Search, status and type stay in the URL and filters clear stale offset. Fixture validates count/list identity, sender enrichment, withdrawn announcements and prevention of repeated writes."
+  },
+  "scenarios": {
+    "web.scenario.0014": "Dashboard to Personal inbox. Checked 25/54 and both later pages on Rust.",
+    "web.scenario.0015": "Opened first unread meeting notice, verified no automatic write and selected content.",
+    "web.scenario.0016": "One explicit mark-delivery-read returned 200. After return and hard reload, the meeting notice stayed absent from unread.",
+    "web.scenario.0245": "Direct list, filter links and reload preserve selection rules, counts and saved columns."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile from personal inbox and dismissed it with Escape to the same search state."
+  },
+  "seededChecks": ["audit-r001"]
+}

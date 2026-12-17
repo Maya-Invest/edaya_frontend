@@ -11,6 +11,52 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test(
+    'reviewed rows and their replacement commit together or stay intact',
+    () async {
+      final database = TeacherOutboxDatabase.forTesting(
+        NativeDatabase.memory(),
+      );
+      addTearDown(database.close);
+      final store = DriftTeacherOutboxStore(database);
+      final now = DateTime.utc(2026, 11, 27);
+      TeacherOutboxEntry entry(String id) => TeacherOutboxEntry(
+        id: id,
+        idempotencyKey: id,
+        kind: TeacherOutboxKind.mark,
+        payload: {'studentId': id, 'mentionId': 'A'},
+        state: TeacherOutboxState.rejected,
+        attemptCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final first = entry('first'), second = entry('second');
+      final replacement = entry('save').copyWith(
+        state: TeacherOutboxState.pending,
+        payload: {
+          'results': [
+            {'studentId': 'first', 'score': 0},
+            {'studentId': 'second', 'score': 12},
+          ],
+        },
+      );
+      await store.enqueue(first);
+      await store.enqueue(second);
+      await expectLater(
+        store.enqueue(
+          replacement,
+          replacing: {first: null, second.copyWith(attemptCount: 1): null},
+        ),
+        throwsStateError,
+      );
+      expect(await store.findEntry(first.id), isNotNull);
+      expect(await store.findEntry(second.id), isNotNull);
+      expect(await store.findEntry(replacement.id), isNull);
+      await store.enqueue(replacement, replacing: {first: null, second: null});
+      expect((await store.listPending()).single.id, replacement.id);
+    },
+  );
+
   test('DriftTeacherOutboxStore dedupes by idempotency key', () async {
     final database = TeacherOutboxDatabase.forTesting(NativeDatabase.memory());
     final store = DriftTeacherOutboxStore(database);

@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDAYA Design Pack · Flutter Admin</title>
+<style>@@fonts@@</style>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1e293b;--surface:#fff;--primary:#2563eb;--muted:#5b6b82;--divider:#e7e9ea;--navigation:#f9fafa;--selected:#eef3fd}
+body{margin:0;background:var(--surface);color:var(--ink);font:14px/1.55 Inter,sans-serif}
+button,input,select{font:inherit;color:inherit;accent-color:var(--primary)}
+button,select{cursor:pointer;border:1px solid var(--divider);border-radius:8px;background:var(--surface);min-height:38px;padding:6px 14px;font-size:13px;font-weight:500}
+button:hover,select:hover{border-color:var(--primary)}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+[hidden]{display:none!important}
+header{border-bottom:1px solid var(--divider);background:var(--surface)}
+.wrap{margin:auto;width:min(1200px,92%)}
+.top,.row,nav,.section,.controls{display:flex;align-items:center;gap:12px}
+.top{min-height:76px;justify-content:space-between}
+.top img{width:128px;display:block}
+.brand{font-weight:600;letter-spacing:-.35px;white-space:nowrap;gap:16px}
+.brand span{color:var(--ink);padding-left:16px;border-left:1px solid var(--divider)}
+nav{gap:4px;overflow:auto;padding:4px}
+nav button{border:0;white-space:nowrap;color:var(--muted)}
+button[aria-current],nav button:hover{background:var(--selected);color:var(--on-selected)}
+#theme{display:flex;align-items:center;gap:8px}
+main{padding:38px 0 72px}
+h1,h2,h3{font-family:Poppins,sans-serif;margin:0;font-weight:600;line-height:1.22}
+h1{font-size:clamp(26px,3.5vw,46px);letter-spacing:-.045em}
+h2{font-size:22px;letter-spacing:-.55px}
+h3{font-size:16px;letter-spacing:-.25px}
+p{margin:8px 0 0;color:var(--muted);line-height:1.65;max-width:68ch}
+.hero{display:grid;grid-template-columns: .85fr 1.15fr;align-items:center;gap:4%;padding:0 0 36px;border-bottom:1px solid var(--divider)}
+.label{font-size:12px;font-weight:600;color:var(--primary);letter-spacing:.045em;margin-bottom:12px}
+.hero p{font-size:14px;line-height:1.65;margin:16px 0 24px;max-width:44ch}
+.cta{background:var(--primary);color:var(--on-primary);border-color:var(--primary);padding:9px 16px}
+.cta:hover{filter:brightness(.93)}
+.mock{position:relative;border-radius:12px;height:clamp(295px,29vw,374px);overflow:hidden;background-color:var(--selected);background-image:radial-gradient(color-mix(in srgb,var(--primary) 20%,transparent) .8px,transparent .8px);background-size:12px 12px;border:1px solid var(--divider)}
+.mock img{display:block;width:94%;position:absolute;left:6%;top:10%;border-top-left-radius:8px;box-shadow:0 14px 36px color-mix(in srgb,var(--ink) 13%,transparent),0 0 0 1px var(--divider)}
+.section{justify-content:space-between;flex-wrap:wrap;margin:36px 0 20px}
+.section small,small,output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.swatch{display:flex;flex-direction:column;gap:4px;text-align:left;padding:0;border:0;min-width:0}
+.swatch i{height:72px;border-radius:8px;width:100%;border:1px solid color-mix(in srgb,var(--input) 24%,transparent);margin-bottom:6px}
+.swatch:hover i{outline:2px solid var(--primary);outline-offset:2px}
+.swatch b{font-weight:600}
+.swatch small{font-family:ui-monospace,monospace}
+.tones{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));margin-top:24px}
+.tone,.box{border:1px solid var(--divider);border-radius:8px;padding:16px}
+.tone small{display:block;margin-top:12px}
+.tag{display:inline-block;font-weight:500;font-size:12px;border-radius:6px;padding:4px 8px}
+.type{display:grid;align-items:center;grid-template-columns:1fr 2fr 1fr;border-top:1px solid var(--divider);padding:16px 0;gap:12px}
+.type small:last-child{text-align:right}
+.controls{flex-wrap:wrap;gap:16px}
+.controls label{display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:500}
+select,input[type=search]{padding:9px 12px;border:1px solid var(--input);border-radius:8px;color:var(--ink);background:var(--surface);max-width:100%;min-height:48px;font-size:14px}
+.controls input[type=range]{width:100%;margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+#grid{display:flex;min-height:166px;background:var(--selected);border:1px solid var(--divider);margin:20px auto 8px;border-radius:6px;overflow:hidden}
+#grid aside{background:var(--navigation);border-right:1px solid var(--divider);writing-mode:vertical-rl;text-align:center;font-size:12px;display:grid;place-content:center}
+#grid div{flex:1;align-self:stretch;min-width:0;background:var(--surface);border:1px dashed var(--primary);padding:12px;display:grid;place-items:center;text-align:center}
+.rule{display:grid;grid-template-columns:76px 1fr 48px;gap:16px;align-items:center;min-height:44px;border-bottom:1px solid var(--divider)}
+.rule i{height:12px;background:var(--primary)}
+#viewer{background:var(--navigation);border-radius:8px;border:1px solid var(--divider);overflow:auto;max-height:80vh;padding:16px}
+#screen{display:block;margin:auto;max-width:100%;box-shadow:0 0 0 1px var(--divider)}
+#viewer.full #screen{max-width:none}
+#viewer.full{max-height:none}
+article{max-width:780px;margin:28px auto;font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+article h2{margin:32px 0 12px;padding-top:20px;border-top:1px solid var(--divider)}
+article h3{margin-top:24px}
+article p{color:inherit;max-width:none}
+article li{padding:4px 0}
+article ul,article ol{padding-left:22px}
+#chapters{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
+#sample{--cell:12px;--control:48px;container-type:inline-size}
+#sample .controls{align-items:flex-end;gap:8px}
+#schoolSearch{display:flex;gap:8px;align-items:center;max-width:100%;width:256px;border:1px solid var(--input);border-radius:8px;background:var(--surface);padding-inline:12px 4px}
+#schoolSearch:focus-within{outline:2px solid var(--primary)}
+#sample #q{flex:1;min-width:0;padding:0;border:0;outline:none}
+#schoolSearch button{border:0;min-width:38px;padding:0;font-size:20px;color:var(--muted)}
+#sample #filterToggle{min-height:var(--control)}
+#filterPopup{inset:auto;margin:0;width:min(320px,100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;background:var(--surface);color:var(--ink);box-shadow:0 6px 22px #182a421f}
+#filterPopup:popover-open{display:grid;gap:16px}
+#filterPopup label{display:grid;gap:6px;color:var(--muted);font-size:12px}
+#filterPopup .row{justify-content:space-between}
+#filterBadge{background:var(--primary);color:var(--on-primary);border-radius:12px;padding:2px 6px;margin-left:4px}
+#sample label{min-width:0}
+#sample input,#sample select{min-height:var(--control);margin:0;line-height:1.5}
+#count{padding-inline:var(--cell);font-size:12px;margin:12px 0 0}
+#sample table{margin-top:8px;table-layout:fixed;border:1px solid var(--divider)}
+#sample th:first-child{width:calc((100cqi - 128px) * .42)}
+#sample th:last-child{width:128px}
+#sample td{overflow-wrap:anywhere;height:72px;line-height:1.45;text-align:left}
+#sample td b{font-weight:600}
+#sample td small{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:var(--muted)}
+#sample td button{min-height:48px;min-width:48px;padding:0 8px 0 0;text-align:left;background:transparent}
+#sample td .tag{line-height:1.3}
+#sample tbody tr:hover{background:color-mix(in srgb,var(--primary) 3.5%,transparent)}
+#tables{max-width:891px;margin:auto}
+#tables .section{align-items:end}
+#tables .section>button{min-height:48px}
+#tableList figure{margin:24px 0 32px}
+#tableList figcaption{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#tableList strong{font-weight:600}
+#tableList small{color:var(--muted)}
+#tableList button{margin-left:auto}
+#tableList .crop{position:relative;overflow:hidden}
+#tableList img{position:absolute;max-width:none;display:block}
+#tableList .scroller{overflow:auto}
+#tableList .scroller:focus-visible{outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px}
+th,td{padding:6px var(--cell);text-align:left;border-bottom:1px solid var(--divider);height:52px}
+th{font-weight:500;color:var(--muted);font-size:12px;background:var(--navigation);height:40px}
+td:last-child{text-align:right}
+td button{border:0;color:var(--primary)}
+#detail{margin-top:16px;background:var(--navigation)}
+footer{border-top:1px solid var(--divider);padding:24px 0;color:var(--muted);font-size:12px}
+summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1050px){.top{flex-wrap:wrap;gap:4px;padding:16px 0 6px}nav{order:3;width:100%;padding-left:0}.palette{grid-template-columns:repeat(4,1fr)}.hero{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){main{padding:24px 0}.hero,.two{grid-template-columns:1fr;gap:24px}.mock{height:49vw}.palette{grid-template-columns:repeat(3,1fr)}.type{grid-template-columns:1fr 2fr}.type small:last-child{grid-column:2;text-align:left}.section{align-items:start;margin-top:24px}.controls label{max-width:100%}.row{flex-wrap:wrap}.brand{font-size:13px;gap:8px}.brand span{padding-left:8px}.top img{width:128px}#theme{padding:4px 8px}.box{padding:12px}#viewer{padding:4px}.tones{grid-template-columns:repeat(2,1fr)}.tone{padding:10px}.swatch{font-size:12px}.controls{gap:10px}}
+@media(max-width:420px){.brand span{display:none}.palette{grid-template-columns:repeat(2,1fr)}.hero .row{gap:8px}.hero button{padding:8px}.tones{grid-template-columns:1fr}.brand{font-size:12px}}
+@media(max-width:614px){
+#sample table{border:0;border-bottom:1px solid var(--divider)}
+#sample table,#sample tbody,#sample tr,#sample td{display:block}
+#sample thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+#sample tr{border-top:1px solid var(--divider);padding:12px 0}
+#sample td{height:auto;border:0;padding:0;text-align:left}
+#sample td+td{margin-top:8px}
+#sample td:nth-child(2)::before,#sample td:nth-child(3)::before{content:attr(data-label);display:block;margin-bottom:4px;font-size:12px;color:var(--muted)}
+#sample{--cell:0px}
+#sample label,#sample input,#sample select,#schoolSearch,#sample .controls>div{width:100%}
+#sample td button{padding:0;margin:0}
+}
+article table{margin:12px 0 24px;--cell:8px;table-layout:fixed}
+article td:last-child{text-align:left}
+article td{height:40px;vertical-align:top}
+article td:first-child{font-weight:500}
+article input{margin:0 8px 0 0}
+article li:has(input){list-style:none}
+#chapters button{min-height:44px}
+.demo iframe{border:1px solid var(--divider);width:100%;border-radius:8px;display:block}
+.demo img{display:block;max-width:100%;margin:auto;border:1px solid var(--divider)}
+.demo:empty{display:none}
+.cal-chooser{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cal-chooser button{min-height:44px}
+#calFallback{overflow:auto}#calFallback .cal-chooser{margin-bottom:16px}
+#calFallback img{display:block;max-width:100%;margin:auto;border:1px solid var(--divider)}
+#calFallback button[aria-pressed=true]{background:var(--selected);color:var(--on-selected)}
+#feedback{padding:24px}
+#feedback h3{margin-top:12px}
+#feedback button{margin-top:12px}
+#exampleDialog{width:min(512px,94vw);background:var(--surface);color:var(--ink);border:1px solid var(--divider);border-radius:12px;padding:0}
+#exampleForm{display:flex;flex-direction:column;max-height:88dvh}
+#editTitle{padding:20px 24px 0;font-size:18px}
+#editBody{overflow:auto;min-height:0;padding:8px 24px 24px}
+#exampleDialog::backdrop{background:color-mix(in srgb,var(--ink) 36%,transparent)}
+#exampleDialog label{display:block;font-size:12px;font-weight:500;margin-top:16px}
+#exampleName{margin-top:6px;display:block;background:var(--surface);color:var(--ink);padding:8px 12px;border:1px solid var(--input);border-radius:8px;min-height:48px;width:100%}
+#feedbackName{color:var(--error);font-size:13px;margin:4px 0 0 12px}
+#exampleName[aria-invalid=true]{border-color:var(--error)}
+#exampleDialog .row{justify-content:flex-end;flex-wrap:wrap;padding:12px 24px;border-top:1px solid var(--divider);gap:8px}
+#sectionJump{width:100%;max-width:780px;display:block;margin:auto}
+@media(max-width:485px){#liveGrid iframe{height:600px}#sample .controls{gap:16px}}
+</style>
+<header><div class="wrap top"><div class="brand row"><img src="data:image/png;base64,@@logo@@" id="logo" alt="EDAYA"><span>Design Pack</span></div>
+<nav aria-label="Design pack">
+<button data-go="identity">Foundations</button><button data-go="decisions">Decisions</button><button data-go="spacing">Layout</button><button data-go="components">Components</button><button data-go="calendar">Calendar</button><button data-go="screens">Screens</button><button data-go="handbook">Handbook</button>
+</nav><button id="theme" aria-label="Toggle dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><span>Dark</span></button></div></header>
+<main class="wrap">
+<section id="identity">
+<div class="hero"><div>
+<h1>EDAYA for<br>Flutter Admin</h1>
+<p>Build with EDAYA’s colors, spacing and Flutter components. Compare real screens at seven widths and try the Syncfusion calendar and grid.</p>
+<div class="row"><button class="cta" data-go="screens">Explore screens &nbsp;→</button><button data-go="spacing">Check a layout</button></div></div>
+<div class="mock"><img src="data:image/png;base64,@@first@@" id="hero" alt="The Schools directory with a compact sidebar, search tools and table"></div></div>
+<div class="section"><div><h2>Color roles</h2><p>Choose a swatch to copy its value. Switch themes to inspect its counterpart.</p></div><small id="copy" role="status"></small></div>
+<div class="palette" id="palette"></div>
+<div class="section"><div><h2>Status pairs</h2><p>Always pair the label with its fill. Ratios use the two displayed colors.</p></div></div>
+<div class="tones" id="tones"></div>
+<div class="section"><div><h2>Type hierarchy</h2><p>Poppins gives each page a clear starting point. Inter carries each record and action.</p></div><small>Size / weight / line height</small></div>
+<div id="type"></div>
+</section>
+@@decisions@@
+<section id="spacing" hidden><h1>Where does the table fit?</h1>
+<p>Navigation uses the window size. The table uses the space left inside the page. Adjust either to see which constraint changes the layout.</p>
+<div class="section"><h2>Page geometry</h2><button id="reset">Reset example</button></div>
+<div class="two"><div class="box"><div class="controls">
+<label>Window width <output id="wvalue"></output><input id="w" type="range" min="320" max="1920" value="951"></label>
+<label>Height <output id="hvalue"></output><input id="h" type="range" min="500" max="1200" value="900"></label>
+<label>Columns including actions<select id="cols"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label>
+<label>Combined column minima <output id="minimumValue"></output><input id="minimum" type="range" min="0" max="1440" value="0"></label>
+<label>Text scale<select id="scale"><option>100%</option><option>115%</option><option>150%</option><option>200%</option></select></label></div>
+<div id="grid" aria-hidden="true"><aside></aside><div></div></div><p id="math" aria-live="polite"></p></div>
+<div><h3>Spacing scale</h3><p>Use the gap that matches the relationship between elements. Each bar uses the same magnification.</p><div id="rulers"></div></div></div>
+<div class="section"><h2>Alignment checks</h2></div><div class="two"><div><h3>Check the frame first</h3><p>Follow the title edge through the tabs, tools and results. Each starts at the page gutter. The first heading, identity group and count share one cell inset. An avatar starts at this edge.</p></div><div><h3>Then check the controls</h3><p>Keep the visible button face centered in its padded hit area. Check the actual focus ring, the baseline and the right edge after a French label wraps.</p></div></div>
+</section>
+<section id="components" hidden><h1>Component library</h1>
+<p>Use the Syncfusion grid for comparable records. Check the form layout and recovery examples before wiring a new page to data.</p>
+<div class="section"><div><h2>Syncfusion DataGrid</h2><p id="gridIntro">Standard rows are 52 px high. Select a heading to sort.</p></div><button id="openGrid">Inspect Admin grid</button></div>
+<div id="liveGrid" class="demo"></div>
+<div class="section"><div><h2>Search and filters</h2><p>Detailed rows are 72 px high to fit the city below the school name. Open Filters to change access without moving the table.</p></div><button id="clear">Clear all</button></div>
+<div id="sample" class="box"><div class="controls">
+<div style="max-width:100%"><label for="q">School name</label><span id="schoolSearch"><input id="q" type="search" placeholder="Search schools"><button id="apply" aria-label="Search schools">→</button></span></div>
+<button popovertarget="filterPopup" id="filterToggle">Filters<span id="filterBadge" hidden>1</span></button>
+<div popover id="filterPopup" class="box" role="group" aria-labelledby="filterHeading">
+<div class="row"><strong id="filterHeading">Filters</strong><button popovertarget="filterPopup" popovertargetaction="hide" aria-label="Close filters">×</button></div>
+<label>School access<select id="filter" autofocus><option>All</option><option>Active</option><option>Suspended</option></select></label>
+<button id="resetAccess">Reset filters</button></div></div>
+<table><thead><tr><th>School</th><th>Access</th><th>Onboarding</th><th>Actions</th></tr></thead><tbody id="schools"></tbody></table><p id="count" role="status"></p>
+<div id="detail" class="box" hidden><h3 tabindex="-1"></h3><p></p><button>Close</button></div></div>
+
+<div class="section"><div><h2>Feedback and recovery</h2><p>Change the sample state to compare the message, available action and next step.</p></div>
+<label class="controls">State <select id="exampleState">
+<option value="empty">First use</option><option value="loading">Loading</option><option value="none">No matches</option>
+<option value="failure">Load failed</option><option value="denied">Restricted</option><option value="conflict">Revision conflict</option>
+<option value="pending">Saving</option><option value="saved">Saved</option><option value="refresh">Saved, refresh failed</option></select></label></div>
+<div id="feedback" class="box" aria-live="polite"></div>
+<div class="section"><div><h2>Form and validation</h2><p>Try an empty name, then edit a school. All changes stay in this example.</p></div>
+<button class="cta" id="editExample">Edit school</button></div>
+<dialog id="exampleDialog" aria-labelledby="editTitle"><form id="exampleForm" novalidate>
+<h2 id="editTitle">Edit school</h2><div id="editBody"><p id="original"></p>
+<label for="exampleName">School name</label><input id="exampleName" required aria-describedby="feedbackName" autocomplete="off">
+<p id="feedbackName" role="alert"></p></div>
+<div class="row"><button type="button" id="cancelExample">Cancel</button><button type="submit" class="cta">Save name</button></div>
+</form></dialog>
+<p role="status" id="resultExample"></p>
+<div class="section"><h2>Component dimensions</h2></div><div class="two" id="sizes"></div>
+</section>
+@@calendar@@
+<section id="tables" hidden>
+<h1>Compare Admin tables</h1>
+<p>All nine directories at a window width of 1,179 px. Each example comes from the Flutter screen, including the result count. Open a screen to see its tools and compact layout.</p>
+<div class="section"><div class="controls"><label>Capture language<select id="tableLanguage"><option value="en">English</option><option value="fr">French</option></select></label></div><button data-go="screens">Screen library</button></div>
+<div id="tableList"></div>
+</section>
+<section id="screens" hidden><div class="section"><h1>Screen library</h1><button data-go="tables">Compare tables</button></div>
+<p>These Flutter captures use synthetic records and retain their original theme. See Decisions for the approved changes to filters and continuous loading.</p>
+<div class="section"><div class="controls"><label>Page and appearance<select id="route"></select></label><label>Window width<select id="width"></select></label></div><button id="zoom" aria-pressed="false">Actual size</button></div>
+<div id="viewer" tabindex="0"><img src="data:image/png;base64,@@first@@" id="screen" alt=""></div>
+</section>
+<section id="handbook" hidden><h1>Build and review</h1>
+<div id="chapters"><button data-chapter="system">Design system</button><button data-chapter="appShell">App shell</button><button data-chapter="patterns">Page recipes and review</button><button data-chapter="contracts">Component contracts</button><button data-chapter="calendarRules">Calendar rules</button><button data-chapter="review">Page review</button></div>
+<select id="sectionJump" aria-label="Jump to a section"></select>
+<article id="system">@@system@@</article><article id="appShell" hidden>@@appShell@@</article><article id="patterns" hidden>@@patterns@@</article><article id="contracts" hidden>@@contracts@@</article><article id="calendarRules" hidden>@@calendarRules@@</article><article id="review" hidden>@@review@@</article></section>
+</main>
+<footer><div class="wrap"><span class="version"></span><details><summary>Inter and Poppins licenses</summary><pre>@@licenses@@</pre></details></div></footer>
+<script>
+const t=@@tokens@@, captures=@@captures@@, logos=[document.getElementById('logo').src.split(',')[1],'@@white@@']
+const $=id=>document.getElementById(id), all=s=>document.querySelectorAll(s)
+const png=data=>'data:image/png;base64,'+data
+const names=@@names@@, tables=@@tables@@
+const toneNames={neutral:'Unassigned',info:'In progress',success:'Active',warning:'Needs review',danger:'Suspended'}
+let dark=false
+function ratio(a,b){
+  function luminance(hex){
+    return hex.slice(1).match(/../g).map(c=>parseInt(c,16)/255)
+      .map(c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4))
+      .reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0)
+  }
+  const x=luminance(a),y=luminance(b)
+  return ((Math.max(x,y)+.05)/(Math.min(x,y)+.05)).toFixed(2)
+}
+function tag(key,text){
+  return '<span class="tag" style="background:var(--'+key+'-fill);color:var(--'+key+')">'+text+'</span>'
+}
+function appearance(){
+  const c=dark?t.dark:t.light
+  document.documentElement.style.colorScheme=dark?'dark':'light'
+  for(const [k,v] of Object.entries(c))document.documentElement.style.setProperty('--'+k,v)
+  $('theme').querySelector('span').textContent=dark?'Light':'Dark'
+  $('theme').setAttribute('aria-pressed',dark)
+  $('logo').src=png(logos[+dark])
+  $('hero').src=png(captures[dark?'tenants-fr':'tenants-en'][1179])
+  $('copy').textContent=(dark?'Dark':'Light')+' theme'
+  $('palette').replaceChildren()
+  for(const [k,v] of Object.entries(c).slice(0,12)){
+    const b=document.createElement('button')
+    b.className='swatch'
+    b.innerHTML='<i style="background:'+v+'"></i><b>'+k.replaceAll('-',' ')+'</b><small>'+v+'</small>'
+    b.onclick=async()=>{
+      try{await navigator.clipboard.writeText(v);$('copy').textContent='Copied '+v}
+      catch{const r=document.createRange();r.selectNodeContents(b.querySelector('small'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Selected '+v+' for copying'}
+    }
+    $('palette').append(b)
+  }
+  $('tones').innerHTML=Object.entries(toneNames).map(([k,label])=>'<div class="tone">'+tag(k,label)+'<small>'+k+' · '+ratio(c[k],c[k+'-fill'])+':1<br>'+c[k]+' / '+c[k+'-fill']+'</small></div>').join('')
+}
+$('theme').onclick=()=>{dark=!dark;appearance();const current=document.querySelector('main>section:not([hidden])').id;if(current==='calendar'||current==='components')mountExample(current)}
+all('.version').forEach(v=>v.textContent='EDAYA   /   Flutter Web   /   Widget baseline v'+t.version)
+const samples=['1,284','Schools & Organizations','Delivery history','École des Lilas','School name','Abidjan · CI','Invite by email','Updated 10 minutes ago']
+$('type').innerHTML=Object.entries(t.type).map(([key,r],i)=>'<div class="type"><small>'+r.fontFamily+' · '+key+'</small><span style="font:'+r.fontWeight+' '+r.fontSize+'px/'+r.lineHeight+' '+r.fontFamily+';letter-spacing:'+r.tracking+'px">'+samples[i]+'</span><small>'+r.fontSize+' / '+r.fontWeight+' / '+r.lineHeight+'</small></div>').join('')
+$('rulers').innerHTML=Object.entries(t.space).map(([k,v])=>'<div class="rule">'+k+'<i style="width:'+v/32*100+'%"></i><small>'+v+' px</small></div>').join('')
+function geometry(){
+  const w=+$('w').value,h=+$('h').value,n=+$('cols').value,scale=parseInt($('scale').value)/100
+  const b=t.breakpoints,s=t.size
+  const mode=w>=b.sidebar?'sidebar':w>=b.rail&&h>=b.railHeight?'rail':'drawer'
+  const nav=s[mode]||0,pad=w<b.phone?t.space.group:t.space.section
+  const usable=Math.min(s.maxPage,w-nav-2*pad),minima=+$('minimum').value,need=Math.max(n*s.column,minima)
+  $('minimumValue').textContent=minima?minima+' px':'Use average only'
+  $('wvalue').textContent=w+' px'
+  $('hvalue').textContent=h+' px'
+  const side=$('grid').querySelector('aside'),body=$('grid').querySelector('div')
+  side.style.width=nav/w*100+'%'
+  side.textContent=nav?mode:''
+  body.style.margin='12px '+(w-nav-usable)/2/w*100+'%'
+  body.innerHTML='<strong>'+usable+' px</strong>'+(scale*14>16||usable<need?'Labelled records':'Data grid')
+  $('math').textContent=w+' window − '+nav+' '+mode+' − 2 × '+pad+' inset = '+(w-nav-2*pad)+' px. '+(usable===s.maxPage?'Capped at '+s.maxPage+'. ':'')+n+' columns need at least '+need+' px.'+(minima?' Average budget '+(n*s.column)+' px, combined minima '+minima+' px.':' Include the content minima for a final check.')+(scale*14>16?' Scaled text exceeds the 16 px threshold.':'')
+}
+all('#spacing input,#spacing select').forEach(e=>e.oninput=geometry)
+$('reset').onclick=()=>{for(const [k,v] of Object.entries({w:951,h:900,cols:5,minimum:0,scale:'100%'}))$(k).value=v;geometry()}
+$('sizes').innerHTML=[{actionFace:'Button face',target:'Target and editor minimum',icon:'Command icon',search:'Search width'}, {tableHead:'Table heading',row:'Standard row',detailedRow:'Detailed row',column:'Column budget',actions:'Action column'}].map(group=>'<div>'+Object.entries(group).map(([k,label])=>'<div class="rule" style="grid-template-columns:1fr auto">'+label+'<small>'+t.size[k]+' px</small></div>').join('')+'</div>').join('')
+const data=[['École des Lilas','Abidjan','Active','Completed'],['Collège des Palmiers','Bouaké','Active','In progress'],['École internationale des sciences et des arts','Daloa','Suspended','Completed']]
+let opener,submittedSearch=''
+const popup=$('filterPopup')
+function positionFilters(){
+  if(!popup.matches(':popover-open'))return
+  const r=$('filterToggle').getBoundingClientRect()
+  const above=r.top-8-popup.offsetHeight,below=r.bottom+8
+  popup.style.left=Math.max(16,Math.min(innerWidth-popup.offsetWidth-16,r.right-popup.offsetWidth))+'px'
+  popup.style.top=Math.max(16,Math.min(innerHeight-popup.offsetHeight-16,below+popup.offsetHeight<=innerHeight-16?below:above))+'px'
+}
+popup.ontoggle=positionFilters
+addEventListener('resize',positionFilters)
+addEventListener('scroll',positionFilters,{passive:true})
+function render(){
+  const filter=$('filter').value,term=submittedSearch
+  $('filterBadge').hidden=filter==='All'
+  $('filterToggle').setAttribute('aria-label',filter==='All'?'Filters':'Filters, 1 active, '+filter)
+  const rows=data.filter(([name,,access])=>name.toLowerCase().includes(term)&&(filter==='All'||access===filter))
+  $('detail').hidden=true
+  $('schools').replaceChildren()
+  for(const [name,city,access,state] of rows){
+    const row=document.createElement('tr')
+    row.innerHTML='<td><b>'+name+'</b><small>'+city+' · CI</small></td><td>'+tag(access==='Active'?'success':'danger',access)+'</td><td>'+tag(state==='Completed'?'success':'info',state)+'</td><td><button>View</button></td>'
+    row.cells[1].dataset.label='Access'
+    row.cells[2].dataset.label='Onboarding'
+    const button=row.querySelector('button')
+    button.setAttribute('aria-label','View '+name)
+    button.onclick=()=>{
+      opener=button
+      $('detail').hidden=false
+      const h=$('detail').querySelector('h3')
+      h.textContent=name
+      $('detail').querySelector('p').textContent=city+' · CI · '+access+' · '+state
+      h.focus()
+    }
+    $('schools').append(row)
+  }
+  $('count').textContent=rows.length?rows.length+(rows.length===1?' record':' records'):'No schools match. Clear all to see all schools.'
+}
+$('detail').querySelector('button').onclick=()=>{$('detail').hidden=true;opener.focus()}
+function searchSchools(){submittedSearch=$('q').value.trim().toLowerCase();render()}
+$('apply').onclick=searchSchools
+$('q').onkeydown=e=>{if(e.key==='Enter')searchSchools()}
+$('filter').onchange=render
+$('resetAccess').onclick=()=>{$('filter').value='All';render();$('filter').focus()}
+$('clear').onclick=()=>{$('filter').value='All';$('q').value='';searchSchools();$('q').focus()}
+Object.entries(names).forEach(([key,name])=>$('route').add(new Option(name,key)))
+function compareTables(){
+  $('tableList').replaceChildren()
+  for(const [key,[x,y,w,h,row]] of Object.entries(tables)){
+    if(!key.endsWith('-'+$('tableLanguage').value))continue
+    const figure=document.createElement('figure')
+    figure.innerHTML='<figcaption><strong></strong><small></small><button>Open screen</button></figcaption><div class="scroller" tabindex="0"><div class="crop"><img alt=""></div></div>'
+    figure.querySelector('strong').textContent=names[key].split(' · ')[0]
+    figure.querySelector('small').textContent=row+' px rows · '+names[key].split(' · ')[2]
+    const open=figure.querySelector('button')
+    open.setAttribute('aria-label','Open '+names[key])
+    open.onclick=()=>{$('route').value=key;$('width').value='1179';location.hash='screens'}
+    const crop=figure.querySelector('.crop')
+    crop.style.cssText='width:'+w+'px;height:'+h+'px'
+    const img=crop.firstElementChild
+    img.src=png(captures[key][1179])
+    img.alt=names[key]+' table and result count'
+    img.style.cssText='left:-'+x+'px;top:-'+y+'px;width:1179px'
+    $('tableList').append(figure)
+  }
+}
+$('tableLanguage').onchange=compareTables
+Object.keys(captures['tenants-en']).forEach(w=>$('width').add(new Option(w+' px',w)))
+$('width').value='1179'
+function screen(){
+  $('screen').src=png(captures[$('route').value][$('width').value])
+  $('screen').alt=$('route').selectedOptions[0].text+' at '+$('width').value+' logical pixels'
+  $('viewer').scrollTo(0,0)
+}
+$('route').onchange=$('width').onchange=screen
+$('zoom').onclick=()=>{
+  const full=$('viewer').classList.toggle('full')
+  $('zoom').setAttribute('aria-pressed',full)
+  $('zoom').textContent=full?'Fit to window':'Actual size'
+}
+let calendarMode='month'
+Object.keys(captures['month-en']).forEach(w=>$('calWidth').add(new Option(w+' px',w)))
+$('calWidth').value='1179'
+function fallbackCalendar(){
+  $('calFallback').hidden=false
+  $('calendarIntro').textContent='Inspect real SfCalendar renders by view, language and width. The local Flutter preview adds interaction. English captures use light mode and French captures use dark mode.'
+  const k=calendarMode+'-'+$('calLang').value
+  $('calImage').src=png(captures[k][$('calWidth').value])
+  $('calImage').alt=k+' at '+$('calWidth').value+' logical pixels'
+  for(const option of ['month','week'])$(option).setAttribute('aria-pressed',calendarMode===option)
+}
+$('month').onclick=()=>{calendarMode='month';fallbackCalendar()}
+$('week').onclick=()=>{calendarMode='week';fallbackCalendar()}
+$('calWidth').onchange=fallbackCalendar
+$('calLang').onchange=()=>mountExample('calendar')
+$('calendarRulesLink').onclick=()=>{location.hash='handbook/calendarRules'}
+$('openGrid').onclick=()=>{$('route').value=dark?'tenants-fr':'tenants-en';$('width').value='1179';location.hash='screens'}
+let hasDemo
+async function mountExample(id){
+  const calendar=id==='calendar', box=$(calendar?'liveCal':'liveGrid')
+  if(location.protocol==='file:')hasDemo=false
+  if(hasDemo===undefined){
+    try{hasDemo=(await fetch('gallery/main.dart.js',{method:'HEAD'})).ok}catch{hasDemo=false}
+  }
+  if(!hasDemo){
+    if(calendar)fallbackCalendar()
+    else{
+      box.replaceChildren()
+      const image=new Image()
+      image.src=png(captures[dark?'tenants-fr':'tenants-en'][1179])
+      image.alt='Admin DataGrid reference capture'
+      box.append(image)
+      $('gridIntro').textContent='DeskDataGrid provides the shared style. This offline example shows the Admin implementation. The local Flutter preview supports sorting.'
+    }
+    return
+  }
+  const src='gallery/?view='+id+'&dark='+dark+'&lang='+(calendar?$('calLang').value:'en')
+  if(box.firstChild?.getAttribute('src')===src)return
+  const frame=document.createElement('iframe')
+  frame.title=calendar?'Interactive Syncfusion Calendar':'Interactive Syncfusion DataGrid'
+  frame.height=calendar?650:274
+  frame.src=src
+  box.replaceChildren(frame)
+}
+const outcomes={
+ empty:['neutral','No schools yet','Schools will appear here once an administrator creates one.'],
+ loading:['info','Loading schools…','Retrieving schools in the selected organization.'],
+ none:['neutral','No schools match','Clear the current search and filters to see all schools.','Clear all'],
+ failure:['danger','Couldn’t load schools','Your search and filters are still available.','Retry'],
+ denied:['warning','Access required','Ask an administrator for permission to view this directory.'],
+ conflict:['warning','The school changed while you were editing','Your draft is still available. Review the current version before submitting again.','Review current name'],
+ pending:['info','Saving the school name…','Wait for confirmation before leaving this form.'],
+ saved:['success','School name saved','The directory now shows the updated name.'],
+ refresh:['warning','Name saved, directory unavailable','The change was recorded. Reload the directory to see the latest values.','Reload directory']
+}
+function updateFeedback(){
+ const [tone,heading,text,action]=outcomes[$('exampleState').value]
+ $('feedback').innerHTML=tag(tone,$('exampleState').selectedOptions[0].text)+'<h3>'+heading+'</h3><p>'+text+'</p>'
+ if(action){
+   const button=document.createElement('button')
+   button.textContent=action
+   button.onclick=()=>{
+     if(action==='Review current name')$('editExample').click()
+     else{
+       if(action==='Clear all')$('clear').click()
+       $('feedback').innerHTML='<h3 tabindex="-1">3 schools available</h3><p>The directory is ready.</p>'
+       $('feedback').querySelector('h3').focus()
+     }
+   }
+   $('feedback').append(button)
+ }
+}
+$('exampleState').onchange=updateFeedback
+updateFeedback()
+let exampleName='École des Lilas'
+$('editExample').onclick=()=>{
+ $('original').textContent=exampleName+' · Abidjan'
+ $('exampleName').value=exampleName
+ $('exampleName').removeAttribute('aria-invalid')
+ $('feedbackName').textContent=''
+ $('exampleDialog').showModal()
+ $('exampleName').select()
+}
+$('cancelExample').onclick=()=>$('exampleDialog').close()
+$('exampleName').oninput=()=>{$('feedbackName').textContent='';$('exampleName').removeAttribute('aria-invalid')}
+$('exampleForm').onsubmit=e=>{
+ e.preventDefault()
+ const name=$('exampleName').value.trim()
+ if(!name){
+   $('exampleName').setAttribute('aria-invalid','true')
+   $('feedbackName').textContent='Enter the school name.'
+   $('exampleName').focus()
+   return
+ }
+ exampleName=name
+ $('resultExample').textContent='Saved in the example · '+name
+ $('exampleDialog').close()
+}
+@@examples@@
+function show(){
+  if(popup.matches(':popover-open'))popup.hidePopover()
+  const wasDecisions=!$('decisions').hidden
+  let id=location.hash.slice(1).split('/')[0]
+  if(!Array.from(all('main>section')).some(s=>s.id===id))id='identity'
+  all('main>section').forEach(s=>s.hidden=s.id!==id)
+  all('nav button').forEach(b=>b.dataset.go===(id==='tables'?'screens':id)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
+  if(id==='handbook'){
+    const chapter=location.hash.split('/')[1]
+    const tab=Array.from(all('[data-chapter]')).find(b=>b.dataset.chapter===chapter)
+    if(tab)selectChapter(tab)
+  }
+  if(id==='screens')screen()
+  if(id==='tables')compareTables()
+  if(id==='calendar'||id==='components')mountExample(id)
+  if(id==='decisions')refreshDecisions()
+  if(id!=='decisions'||!wasDecisions)window.scrollTo(0,0)
+}
+all('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go})
+function selectChapter(b){
+  all('article').forEach(a=>a.hidden=a.id!==b.dataset.chapter)
+  const headings=Array.from($(b.dataset.chapter).querySelectorAll('h2,h3'))
+  const jump=$('sectionJump')
+  jump.replaceChildren(new Option('Jump to a section',''))
+  headings.forEach((h,i)=>jump.add(new Option((h.tagName==='H3'?'– ':'')+h.textContent,i)))
+  jump.onchange=()=>{if(jump.value!==''){const heading=headings[+jump.value];heading.tabIndex=-1;heading.focus();heading.scrollIntoView({block:'start'});jump.value=''}}
+  all('[data-chapter]').forEach(a=>a===b?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))
+}
+all('[data-chapter]').forEach(b=>b.onclick=()=>{
+  selectChapter(b)
+  location.hash='handbook/'+b.dataset.chapter
+})
+window.onhashchange=show
+selectChapter(all('[data-chapter]')[0])
+appearance();geometry();render();show()
+</script></html>

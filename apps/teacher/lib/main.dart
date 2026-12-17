@@ -9,7 +9,6 @@ import 'config/api_config.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'firebase_options.dart';
-import 'mock/mock_store.dart';
 
 @pragma('vm:entry-point')
 Future<void> teacherFcmBackgroundHandler(RemoteMessage message) {
@@ -20,9 +19,14 @@ Future<void> teacherFcmBackgroundHandler(RemoteMessage message) {
   );
 }
 
-Future<void> main() async {
+Future<void> main() => launch();
+
+Future<void> launch({
+  DemoStore? inspectedDemo,
+  Future<void> Function()? stopInspection,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final demo = await DemoStore.resume(DemoRole.teacher);
+  final demo = inspectedDemo ?? await DemoStore.resume(DemoRole.teacher);
   Future<void> prepareLive() async {
     configureEdayaFcm(
       firebaseOptions: DefaultFirebaseOptions.currentPlatform,
@@ -40,16 +44,19 @@ Future<void> main() async {
     appDefaultUrl: await ApiConfig.resolveDefaultUrl(),
   );
   await ApiBaseUrlConfig.load();
-  await AppSettingsController.preload(prefix: demo?.prefix ?? '');
-  Levit.enableAutoLinking();
+  final settings = await AppSettingsController.preload(
+    prefix: demo?.prefix ?? '',
+  );
+  LevitFlutter.ensureInitialized();
   await initializeDateFormatting();
   runApp(
     DemoHost(
       role: DemoRole.teacher,
       initial: demo,
+      stopInspection: stopInspection,
+      settings: settings,
       prepareLive: prepareLive,
-      builder: (local) =>
-          PrototypeAppRoot(store: MockStore(), live: true, demo: local),
+      builder: (local) => PrototypeAppRoot(live: true, demo: local),
     ),
   );
 }

@@ -1,3 +1,5 @@
+import 'package:levit_flutter/levit_testing.dart';
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:convert';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/src/features/auth/app_session_controller.dart';
@@ -65,13 +67,15 @@ void main() {
               return http.Response('{"code":"fixture"}', 400);
             }),
           );
-          final controller = LoginController(
-            authClient: auth,
-            session: FixtureSession(),
-            defaultEmail: 'person@example.com',
-            onSignInSuccess: () async {},
+          final controllerScope = LevitTestScope();
+          final controller = controllerScope.put(
+            () => LoginController(
+              authClient: auth,
+              session: FixtureSession(),
+              defaultEmail: 'person@example.com',
+              onSignInSuccess: () async {},
+            ),
           );
-          controller.onInit();
           await controller.loadTerms(locale: locale);
           await tester.pumpWidget(
             MaterialApp(
@@ -148,7 +152,7 @@ void main() {
           expect(controller.termsAccepted.value, isFalse);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
-          controller.onClose();
+          await closeEditorTestScope(tester, controllerScope);
         },
       );
     }
@@ -184,13 +188,15 @@ void main() {
           return http.Response('{"code":"fixture"}', 400);
         }),
       );
-      final controller = LoginController(
-        authClient: auth,
-        session: FixtureSession(),
-        defaultEmail: 'person@example.com',
-        onSignInSuccess: () async {},
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => LoginController(
+          authClient: auth,
+          session: FixtureSession(),
+          defaultEmail: 'person@example.com',
+          onSignInSuccess: () async {},
+        ),
       );
-      controller.onInit();
       await controller.loadTerms(locale: 'en');
       expect(controller.termsLoadError.value, isTrue);
       await controller.sendCode();
@@ -207,9 +213,9 @@ void main() {
       controller.showEmailEntry();
       expect(controller.termsAccepted.value, isFalse);
       controller.setTermsAccepted(true);
-      controller.email('direct-edit@example.com');
+      controller.email.fixture = 'direct-edit@example.com';
       expect(controller.termsReady, isFalse);
-      controller.onClose();
+      await closeEditorTestScope(tester, controllerScope);
     },
   );
   testWidgets(
@@ -237,13 +243,15 @@ void main() {
           );
         }),
       );
-      final controller = LoginController(
-        authClient: auth,
-        session: FixtureSession(),
-        defaultEmail: 'first@example.com',
-        onSignInSuccess: () async {},
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => LoginController(
+          authClient: auth,
+          session: FixtureSession(),
+          defaultEmail: 'first@example.com',
+          onSignInSuccess: () async {},
+        ),
       );
-      controller.onInit();
       await controller.loadTerms(locale: 'en');
       controller.setTermsAccepted(true);
       await controller.sendCode();
@@ -278,7 +286,7 @@ void main() {
         'accepted': true,
       });
       await tester.pumpWidget(const SizedBox.shrink());
-      controller.onClose();
+      await closeEditorTestScope(tester, controllerScope);
     },
   );
 }

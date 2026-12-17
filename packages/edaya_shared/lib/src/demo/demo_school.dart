@@ -172,7 +172,9 @@ class DemoSchool {
         if (method == 'GET' && uri.path == '/core/teacher/logbook') {
           return teacherLogbook(body);
         }
-        if (method == 'GET' && (uri.path == '/core/teacher/incidents' || uri.path == '/core/teacher/incidents/detail')) {
+        if (method == 'GET' &&
+            (uri.path == '/core/teacher/incidents' ||
+                uri.path == '/core/teacher/incidents/detail')) {
           return teacherIncidents(body, detail: parts.last == 'detail');
         }
         if (uri.path == '/core/teacher/feedback/summaries' && method == 'GET') {
@@ -233,14 +235,12 @@ class DemoSchool {
         }
         if (uri.path == '/core/guardian/child-choices') return childChoices();
         if (uri.path == '/core/guardian/feedback/campaigns' &&
-            linked(body['studentId'])) {
+            (body['studentId'] == null || linked(body['studentId']))) {
           return {
-            'items':
-                (familyQuery('list-guardian-family-feedback-campaigns', {})
-                        as List)
-                    .whereType<Row>()
-                    .where((row) => row['studentId'] == body['studentId'])
-                    .toList(),
+            'items': familyQuery(
+              'list-guardian-family-feedback-campaigns',
+              body,
+            ),
           };
         }
         if (uri.path == '/core/guardian/home/highlights' &&
@@ -286,7 +286,12 @@ class DemoSchool {
           };
         }
       case 'entities':
-        final table = parts[2], action = parts.last;
+        // Attendance records are served at `attendance-records`; saved demo
+        // schools keep them in their original `attendance` table.
+        final table = parts[2] == 'attendance-records'
+                ? 'attendance'
+                : parts[2],
+            action = parts.last;
         if (method == 'GET') {
           final row = one(table, action);
           if (!visible(table, row)) throw ApiError(404, path);
@@ -347,7 +352,9 @@ class DemoSchool {
         final selectedYear = one('academic-years', b['academicYearId']);
         final entries = <Row>[
           for (final event in (timetable['events'] as List).cast<Row>())
-            if (DateTime.parse(event['endsAt']).isBefore(SchoolClock.now()) &&
+            if (DateTime.parse(
+                  event['endsAt'],
+                ).isBefore(SchoolClock.demoDate) &&
                 (b['classSubjectId'] == null ||
                     b['classSubjectId'] == event['classSubjectId']))
               {

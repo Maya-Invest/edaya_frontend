@@ -64,7 +64,7 @@ class _LiveDashboard extends LScopedView<DashboardController> {
   });
   final String id, year, school;
   @override
-  DashboardController onConfigScope(LevitScope scope) => scope.put(
+  void onConfigureScope(LevitScope scope) => scope.put<DashboardController>(
     () => DashboardController(
       client: scope.find<SchoolClientFactory>()(),
       studentId: id,

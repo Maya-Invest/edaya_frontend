@@ -1,0 +1,42 @@
+{
+  "id": "R099",
+  "url": "/school/staff/[id]/assignments",
+  "contract": "c8c0e768d8296175",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Checked the assignments loader and .ci-evidence/staff/R100/svelte-R099.png. Local browser landed on Permissions, retaining the query or reverting to the directory for a missing ID.",
+    "grantsStatesAndActions": "STAFF_READ controls entry. The assignments loader forwards the ID to Permissions, retaining the query or reverting to the directory for a missing ID.",
+    "repetition": "No intermediate content.",
+    "inputsAsLabels": "This loader renders no controls.",
+    "fullScreenPopups": "No modal presentation in the loader.",
+    "otherFindings": "Verify that a role token is interpreted as the staff ID. Do not restore the old role matrix."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Redirect once to Permissions, retaining the query or reverting to the directory for a missing ID. Preserve encoded segment boundaries and the active school."
+  },
+  "placement": {
+    "featureAndFiles": "Add the mapping to features/staff/staff_routes.dart and test/staff_routes_test.dart once R100 is available.",
+    "controllerAndScopes": "StaffRouter performs the pure redirect before any feature scope is created.",
+    "rustOperationsAndGrants": "No request from the alias. The destination applies STAFF_READ and, for permission details, ACCESS_CONTROL_READ."
+  },
+  "build": {
+    "implementation": "features/staff/staff_routes.dart maps this path to Permissions for the supplied staff ID with ?q=Aka preserved. Only the destination builds a feature scope.",
+    "testResults": "staff_routes_test.dart passed all seven mapping checks including a missing assignment ID and encoded names. Chromium assertions confirmed the canonical URL and destination controls against Rust."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R100/svelte-R099.png with flutter-R099.png. Both opened Permissions for the supplied staff ID with ?q=Aka preserved.",
+    "visualImprovement": "The canonical page displays the staff member once, keeps the shell in place and avoids a drawer above a second copy of the staff list.",
+    "impeccable": "Checked the resolved page for clear identity hierarchy, readable facts and one return control.",
+    "emil": "Verified immediate replacement with no intermediate confirmation, extra transition or duplicate form.",
+    "behaviorAndAccessParity": "Confirmed Permissions for the supplied staff ID with ?q=Aka preserved. Staff route guard applies before this mapping and destination grants still apply.",
+    "otherSourceActions": "The alias has no independent commands. Direct browser navigation, query handling and destination rendering were confirmed."
+  },
+  "scenarios": {
+    "web.scenario.0050": "Browser URL and destination button assertion matched Permissions for the supplied staff ID with ?q=Aka preserved."
+  },
+  "modalActions": {
+    "account-profile": "Shared modal query survives mapping. The resulting R100 account panel was browser checked in flutter-account.png."
+  },
+  "seededChecks": ["audit-r099"]
+}

@@ -14,68 +14,79 @@ class AccountSecurityController extends LevitController
   AccountSecurityController(this.auth, this.session);
   final AuthClient auth;
   final AppSessionController session;
-  final identifiers = LxVar<List<Map<String, dynamic>>>([]);
-  final value = LxVar('');
-  final channel = LxVar('email');
+  final _identifiers = LxVar<List<Map<String, dynamic>>>([], isSensitive: true);
+  late final identifiers = _identifiers.asReadable;
+  final _value = LxVar('', isSensitive: true);
+  late final value = _value.asReadable;
+  void changeValue(String next) => _value.value = next;
+  final _channel = LxVar('email');
+  late final channel = _channel.asReadable;
+  void changeChannel(String next) => _channel.value = next;
   String get selectedChannel =>
       delivery.phoneAvailable.value ? channel.value : 'email';
-  final code = LxVar('');
+  final _code = LxVar('', isSensitive: true);
+  late final code = _code.asReadable;
+  void changeCode(String next) => _code.value = next;
   final codeText = TextEditingController();
   late final delivery = OtpDeliveryState(
     auth,
     input: codeText,
-    onInputChanged: code.call,
+    onInputChanged: (next) => _code.value = next,
     active: () => challengeSent.value,
     busy: () => isBusy.value,
   );
-  final challengeSent = LxVar(false);
-  final recoveryEligible = LxVar(false);
-  final error = LxVar('');
-  final totpEnabled = LxVar<bool?>(null);
+  final _challengeSent = LxVar(false);
+  late final challengeSent = _challengeSent.asReadable;
+  final _recoveryEligible = LxVar(false);
+  late final recoveryEligible = _recoveryEligible.asReadable;
+  void changeRecoveryEligible(bool next) => _recoveryEligible.value = next;
+  final _error = LxVar('', isSensitive: true);
+  late final error = _error.asReadable;
+  final _totpEnabled = LxVar<bool?>(null);
+  late final totpEnabled = _totpEnabled.asReadable;
   @override
   void onInit() {
     super.onInit();
-    autoDispose(identifiers);
-    autoDispose(value);
-    autoDispose(channel);
-    autoDispose(code);
-    autoDispose(challengeSent);
-    autoDispose(recoveryEligible);
-    autoDispose(error);
-    autoDispose(totpEnabled);
+
     delivery.start();
     load();
   }
 
   @override
-  void onClose() {
-    delivery.close();
+  Future<void> onClose() async {
+    await delivery.onClose();
     codeText.dispose();
-    super.onClose();
+    await super.onClose();
   }
 
   Future<void> load() async {
     final security = await auth.authenticatorEnabled();
-    if (security.isSuccess) totpEnabled(security.data);
+    if (security.isSuccess) _totpEnabled.value = security.data;
 
     final result = await auth.identifiers();
     if (result.isSuccess) {
-      identifiers(result.data ?? []);
+      _identifiers.value = result.data ?? [];
     } else {
-      error(localizedAuthError(result.error, systemL10n().accountActionFailed));
+      _error.value = localizedAuthError(
+        result.error,
+        systemL10n().accountActionFailed,
+      );
     }
   }
 
   void _deliveryError(AuthError? failure) {
     if (failure?.code == 'delivery_unavailable') {
-      challengeSent(false);
-      code('');
+      _challengeSent.value = false;
+      _code.value = '';
       codeText.clear();
-      error(systemL10n().otpSendFailed);
+      _error.value = systemL10n().otpSendFailed;
     } else if (failure?.code == 'NETWORK_ERROR') {
-      error(systemL10n().emailSendUnconfirmed);
+      _error.value = systemL10n().emailSendUnconfirmed;
     } else {
-      error(localizedAuthError(failure, systemL10n().accountActionFailed));
+      _error.value = localizedAuthError(
+        failure,
+        systemL10n().accountActionFailed,
+      );
     }
   }
 
@@ -83,42 +94,53 @@ class AccountSecurityController extends LevitController
     if (isBusy.value) return;
     if (!challengeSent.value) {
       final identifier = LoginIdentifier.detect(value.value);
-      if (identifier?.kind == 'phone' && !delivery.phoneAvailable.value) {
-        error(systemL10n().phoneUnavailable);
+      if (identifier?.kind == 'email' && !delivery.emailAvailable.value) {
+        _error.value = systemL10n().messagingUnavailable;
+        return;
+      }
+      if (identifier?.kind == 'phone' &&
+          (!delivery.phoneAvailable.value ||
+              delivery.phoneMethods.value.isNotEmpty &&
+                  delivery.selectedMethod(value.value) == null)) {
+        _error.value = systemL10n().phoneUnavailable;
         return;
       }
       if (identifier == null || identifier.kind != selectedChannel) {
-        error(systemL10n().invalidContact);
+        _error.value = systemL10n().invalidContact;
         return;
       }
-      value(identifier.value);
+      _value.value = identifier.value;
     }
-    await runTask(() async {
-      error('');
+    await runJoin('link', (task) async {
+      _error.value = '';
       final result = challengeSent.value
           ? await auth.verifyIdentifier(code.value.trim())
           : await auth.linkIdentifier(
               value: value.value.trim(),
-              channel: selectedChannel,
+              channel: selectedChannel == 'phone'
+                  ? delivery.selectedMethod(value.value) ?? 'phone'
+                  : 'email',
               recoveryEligible: recoveryEligible.value,
               locale: systemL10n().localeName.startsWith('en') ? 'en' : 'fr',
             );
+      task.throwIfCancelled();
       delivery.refresh();
       if (!result.isSuccess) {
         _deliveryError(result.error);
         return;
       }
       if (challengeSent.value) {
-        challengeSent(false);
-        value('');
-        code('');
+        _challengeSent.value = false;
+        _value.value = '';
+        _code.value = '';
         codeText.clear();
         await load();
+        task.throwIfCancelled();
       } else {
         delivery.refresh();
-        challengeSent(true);
+        _challengeSent.value = true;
       }
-    }, id: 'link');
+    });
   }
 
   Future<void> resend({String action = 'resend'}) async {
@@ -126,35 +148,59 @@ class AccountSecurityController extends LevitController
         ? !delivery.retryable.value
         : action == 'sms'
         ? !delivery.canSms
+        : action == 'whatsapp'
+        ? !delivery.canWhatsApp
         : !delivery.canResend) {
       return;
     }
-    await runTask(() async {
-      error('');
+    await runJoin('resend-link', (task) async {
+      _error.value = '';
       final result = action == 'retry'
           ? await auth.retryOtpRequest()
           : await auth.resendOtp(action: action);
+      task.throwIfCancelled();
       delivery.refresh();
       if (!result.isSuccess) {
         _deliveryError(result.error);
       } else {
-        code('');
+        _code.value = '';
         codeText.clear();
       }
-    }, id: 'resend-link');
+    });
+  }
+
+  Future<void> selectPrimary(String id) async {
+    if (isBusy.value) return;
+    await runJoin('select-primary', (task) async {
+      _error.value = '';
+      final result = await auth.selectMessagingPrimary(id);
+      task.throwIfCancelled();
+      if (result.isSuccess) {
+        await load();
+        task.throwIfCancelled();
+      } else {
+        _error.value = localizedAuthError(
+          result.error,
+          systemL10n().accountActionFailed,
+        );
+      }
+    });
   }
 
   Future<void> unlink(String id) async {
-    await runTask(() async {
+    await runJoin('unlink', (task) async {
       final result = await auth.unlinkIdentifier(id);
+      task.throwIfCancelled();
       if (!result.isSuccess) {
-        error(
-          localizedAuthError(result.error, systemL10n().accountActionFailed),
+        _error.value = localizedAuthError(
+          result.error,
+          systemL10n().accountActionFailed,
         );
         return;
       }
       await session.signOut();
-    }, id: 'unlink');
+      task.throwIfCancelled();
+    });
   }
 }
 
@@ -162,12 +208,13 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
   const AccountSecurityPage({super.key, this.embedded = false});
   final bool embedded;
   @override
-  AccountSecurityController onConfigScope(LevitScope scope) => scope.put(
-    () => AccountSecurityController(
-      scope.find<AuthClient>(),
-      scope.find<AppSessionController>(),
-    ),
-  );
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<AccountSecurityController>(
+        () => AccountSecurityController(
+          scope.find<AuthClient>(),
+          scope.find<AppSessionController>(),
+        ),
+      );
   @override
   Widget buildView(BuildContext context, AccountSecurityController controller) {
     return Scaffold(
@@ -184,6 +231,25 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
           for (final identifier in controller.identifiers.value)
             ListTile(
               title: Text(identifier['value'] as String),
+              subtitle:
+                  controller.identifiers.value
+                          .where((row) => row['kind'] == identifier['kind'])
+                          .length <
+                      2
+                  ? null
+                  : identifier['messagingPrimary'] == true
+                  ? Text(context.tr.messagingPrimary)
+                  : Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: controller.isBusy.value
+                            ? null
+                            : () => controller.selectPrimary(
+                                identifier['id'] as String,
+                              ),
+                        child: Text(context.tr.messagingMakePrimary),
+                      ),
+                    ),
               trailing: IconButton(
                 icon: const Icon(Icons.link_off),
                 tooltip: context.tr.unlinkIdentifier,
@@ -244,12 +310,12 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
                 onChanged: controller.isBusy.value
                     ? null
                     : (value) {
-                        if (value != null) controller.channel(value);
+                        if (value != null) controller.changeChannel(value);
                       },
               ),
             TextFormField(
               key: const Key('auth-link-contact'),
-              onChanged: controller.value.call,
+              onChanged: (next) => controller.changeValue(next),
               enabled: !controller.isBusy.value,
               keyboardType: controller.selectedChannel == 'email'
                   ? TextInputType.emailAddress
@@ -260,9 +326,15 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
                     : context.tr.phoneCountryHint,
               ),
             ),
+            if (controller.selectedChannel == 'phone')
+              OtpMethodPicker(
+                state: controller.delivery,
+                contact: controller.value.value,
+              ),
             CheckboxListTile(
               value: controller.recoveryEligible.value,
-              onChanged: (value) => controller.recoveryEligible(value ?? false),
+              onChanged: (value) =>
+                  controller.changeRecoveryEligible(value ?? false),
               title: Text(context.tr.recoveryEligible),
             ),
           ] else
@@ -270,7 +342,7 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
               key: const Key('auth-link-code'),
               controller: controller.codeText,
               enabled: !controller.isBusy.value,
-              onChanged: controller.code.call,
+              onChanged: (next) => controller.changeCode(next),
               decoration: InputDecoration(
                 labelText: context.tr.otpLabel,
                 helperText:
@@ -306,6 +378,7 @@ class AccountSecurityPage extends LScopedView<AccountSecurityController> {
             OtpDeliveryControls(
               state: controller.delivery,
               onResend: () => controller.resend(),
+              onWhatsApp: () => controller.resend(action: 'whatsapp'),
               onSms: () => controller.resend(action: 'sms'),
               onRetry: () => controller.resend(action: 'retry'),
             ),

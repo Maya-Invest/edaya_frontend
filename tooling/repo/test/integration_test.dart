@@ -44,6 +44,39 @@ void main() {
     jsonEncode({'type': 'done', 'success': true}),
   ];
   const required = ['teacher.roster.read'];
+  test('scenario times use matched runner events and remain optional', () {
+    final timed = events();
+    timed[0] = jsonEncode({...jsonDecode(timed[0]) as Map, 'time': 180});
+    timed[1] = jsonEncode({...jsonDecode(timed[1]) as Map, 'time': 253});
+    final report = evaluate(timed, 0, required);
+    expect(report['tests'].single['durationMs'], 73);
+    expect(
+      evaluate(events(), 0, required)['tests'].single['durationMs'],
+      isNull,
+    );
+  });
+  test('failure diagnostics identify scenarios without exposing test data', () {
+    final report = evaluate(
+      [
+        ...events(result: 'failure'),
+        jsonEncode({'type': 'error', 'error': 'private account data'}),
+      ],
+      1,
+      required,
+    );
+    expect(scenarioFailures(report, [...required, 'not.run']), {
+      'teacher.roster.read': 'failed',
+      'not.run': 'missing',
+    });
+    expect(
+      scenarioFailures(evaluate(events(), 0, required), required),
+      isEmpty,
+    );
+    expect(
+      scenarioFailures(evaluate(events(skipped: true), 0, required), required),
+      {'teacher.roster.read': 'skipped'},
+    );
+  });
   test(
     'accepts complete real execution',
     () => expect(evaluate(events(), 0, required)['ok'], isTrue),

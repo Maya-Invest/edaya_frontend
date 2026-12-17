@@ -36,7 +36,11 @@
                 <data
                     android:scheme="https"
                     android:host="app.edayaplus.com"
-                    android:pathPrefix="/invite"/>
+                    android:pathPrefix="/invite/guardian/"/>
+                <data
+                    android:scheme="https"
+                    android:host="app.edayaplus.com"
+                    android:pathPrefix="/account_linking/guardian/"/>
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
@@ -45,25 +49,11 @@
                 <data
                     android:scheme="https"
                     android:host="staging.app.edayaplus.com"
-                    android:pathPrefix="/invite"/>
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
+                    android:pathPrefix="/invite/guardian/"/>
                 <data
                     android:scheme="https"
-                    android:host="app.school.edayaplus.com"
-                    android:pathPrefix="/invite"/>
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data
-                    android:scheme="https"
-                    android:host="staging.app.school.edayaplus.com"
-                    android:pathPrefix="/invite"/>
+                    android:host="staging.app.edayaplus.com"
+                    android:pathPrefix="/account_linking/guardian/"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

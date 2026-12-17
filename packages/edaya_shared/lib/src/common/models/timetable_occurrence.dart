@@ -1,6 +1,6 @@
 import '../utils/date_time_parse.dart';
 
-/// A materialized timetable occurrence (lesson, activity, or assessment).
+/// A materialized timetable occurrence (lesson or assessment).
 class TimetableOccurrence {
   const TimetableOccurrence({
     required this.id,
@@ -29,9 +29,9 @@ class TimetableOccurrence {
   bool occursOn(DateTime day) => isSameCalendarDay(startsAt, day);
 
   String get attendanceAnchorField => switch (kind) {
-    'activity' => 'activitySessionId',
     'assessment' => 'assessmentId',
-    _ => 'lessonSessionId',
+    'lesson' => 'lessonSessionId',
+    _ => throw UnsupportedError('Unsupported attendance occurrence'),
   };
 
   Map<String, dynamic> get attendanceAnchorPayload => {

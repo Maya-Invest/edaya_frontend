@@ -1,0 +1,10 @@
+{
+  "id": "J12",
+  "contract": "8a0cab408c7890d4",
+  "confirmed": true,
+  "result": "A new incident, measures and resolution persisted on the disposable school. A staff reviewer took over a teacher incident and approved its correction. Pupil histories excluded private notes and an unrelated pupil saw no incident. The incident PDF downloaded successfully.",
+  "seededChecks": [
+    "incident"
+  ],
+  "initialReview": "Synthetic incident flow covered student attachment, action dates, sanctions and a resolution reason. incidents_test.dart exercised a failed attachment retry without recreating the event, confirmed resolution, and verified school and class histories filter unrelated events, peer links and write controls under restricted grants. corrections_test.dart compared student changes and exercised the discipline review decision without writing live data."
+}

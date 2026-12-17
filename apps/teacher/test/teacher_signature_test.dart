@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -15,7 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 import 'package:signature/signature.dart';
 
 api.EffectiveGrantsResponse grants(String id, String school) =>
@@ -197,16 +198,19 @@ void main() {
       final session = SignatureSession(),
           transport = SignatureTransport()..failComplete = true;
       var puts = 0;
-      final controller = TeacherSignatureController(
-        session: session,
-        schoolClient: () => api.createSchoolClient(transport),
-        httpClient: MockClient((request) async {
-          if (request.method == 'PUT') puts++;
-          return http.Response.bytes(ink, 200);
-        }),
+      final scope = LevitTestScope();
+      addTearDown(scope.close);
+      final controller = scope.put(
+        () => TeacherSignatureController(
+          session: session,
+          schoolClient: () => api.createSchoolClient(transport),
+          httpClient: MockClient((request) async {
+            if (request.method == 'PUT') puts++;
+            return http.Response.bytes(ink, 200);
+          }),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+
       await flush();
       controller.setDraft(ink);
       expect(await controller.save(), isFalse);
@@ -233,18 +237,21 @@ void main() {
     () async {
       final session = SignatureSession(), transport = SignatureTransport();
       var puts = 0;
-      final controller = TeacherSignatureController(
-        session: session,
-        schoolClient: () => api.createSchoolClient(transport),
-        httpClient: MockClient((request) async {
-          if (request.method == 'PUT') {
-            return http.Response('', ++puts == 1 ? 503 : 200);
-          }
-          return http.Response.bytes(ink, 200);
-        }),
+      final scope = LevitTestScope();
+      addTearDown(scope.close);
+      final controller = scope.put(
+        () => TeacherSignatureController(
+          session: session,
+          schoolClient: () => api.createSchoolClient(transport),
+          httpClient: MockClient((request) async {
+            if (request.method == 'PUT') {
+              return http.Response('', ++puts == 1 ? 503 : 200);
+            }
+            return http.Response.bytes(ink, 200);
+          }),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+
       await flush();
       controller.setDraft(ink);
       expect(await controller.save(), isFalse);
@@ -266,13 +273,16 @@ void main() {
     () async {
       final session = SignatureSession(),
           transport = SignatureTransport()..failRemove = true;
-      final controller = TeacherSignatureController(
-        session: session,
-        schoolClient: () => api.createSchoolClient(transport),
-        httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => TeacherSignatureController(
+          session: session,
+          schoolClient: () => api.createSchoolClient(transport),
+          httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await flush();
       expect(await controller.remove(), isFalse);
       expect(controller.currentAttachmentId.value, 'old');
@@ -291,18 +301,21 @@ void main() {
     () async {
       final session = SignatureSession(),
           transport = SignatureTransport()..pendingIntent = Completer();
-      final controller = TeacherSignatureController(
-        session: session,
-        schoolClient: () => api.createSchoolClient(transport),
-        httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => TeacherSignatureController(
+          session: session,
+          schoolClient: () => api.createSchoolClient(transport),
+          httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await flush();
       controller.setDraft(ink);
       final save = controller.save();
       await flush();
-      session.grants(grants('other', 'other-school'));
+      session.grants.fixture = grants('other', 'other-school');
       await flush();
       transport.pendingIntent!.complete({
         'attachmentId': 'stale',
@@ -330,19 +343,22 @@ void main() {
     () async {
       final session = SignatureSession(),
           transport = SignatureTransport()..pendingCompletion = Completer();
-      final controller = TeacherSignatureController(
-        session: session,
-        schoolClient: () => api.createSchoolClient(transport),
-        httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => TeacherSignatureController(
+          session: session,
+          schoolClient: () => api.createSchoolClient(transport),
+          httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await flush();
       controller.setDraft(ink);
       final save = controller.save();
       await flush();
-      session.grants(null);
-      session.user(null);
+      session.grants.fixture = null;
+      session.user.fixture = null;
       await flush();
       transport.pendingCompletion!.complete({'signatureAttachmentId': 'stale'});
       expect(await save, isFalse);
@@ -543,7 +559,7 @@ void main() {
       result = null;
       await tester.tap(find.text('Import'));
       await tester.pumpAndSettle();
-      session.grants(grants('teacher-b', 'school-b'));
+      session.grants.fixture = grants('teacher-b', 'school-b');
       await tester.pumpAndSettle();
       expect(find.byType(SignatureEditorPage), findsNothing);
       expect(result, isNull);

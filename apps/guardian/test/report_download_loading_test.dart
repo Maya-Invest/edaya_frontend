@@ -1,3 +1,4 @@
+import 'package:levit_flutter/levit_testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_guardian_v2/features/scolarite/report_card_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,13 +42,16 @@ void main() {
       'report actions wait for download and use the ${annual ? "annual" : "period"} template',
       () async {
         final documents = _Documents(annual: annual);
-        final controller = ReportCardController(
-          reportCardId: 'report',
-          downloadOnly: true,
-          schoolClient: () => api.createSchoolClient(documents),
+        final controllerScope = LevitTestScope();
+        final controller = controllerScope.put(
+          () => ReportCardController(
+            reportCardId: 'report',
+            downloadOnly: true,
+            schoolClient: () => api.createSchoolClient(documents),
+          ),
         );
-        controller.onInit();
-        addTearDown(controller.onClose);
+        addTearDown(controllerScope.close);
+
         await Future<void>.delayed(Duration.zero);
         expect(documents.paths, isEmpty);
         await controller.downloadPdf();

@@ -11,9 +11,6 @@ String pupilResultLabel(
 ) {
   if (value['designation'] == 'absent') return context.tr.marksAbsent;
   if (value['designation'] == 'exempt') return context.tr.marksExempt;
-  if (value['mentionId'] != null) {
-    return c.mentionLabel(value['mentionId'] as String);
-  }
   return value['score'] == null
       ? '—'
       : '${formatGradeNumber(value['score'] as num?)} / ${formatGradeNumber(c.evaluation.value?.maxScore ?? 20)}';
@@ -33,16 +30,25 @@ class PupilMarkCorrectionSheet extends StatefulWidget {
   State<PupilMarkCorrectionSheet> createState() => _PupilMarkCorrectionState();
 }
 
-class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
+class _PupilMarkCorrectionDraft {
+  late String designation;
+  late Map<String, dynamic> initialValues;
+  bool dirty = false;
+  bool busy = false;
+  String? error;
+}
+
+class _PupilMarkCorrectionState
+    extends
+        ScopedEditorState<PupilMarkCorrectionSheet, _PupilMarkCorrectionDraft> {
+  @override
+  _PupilMarkCorrectionDraft createDraft() => _PupilMarkCorrectionDraft();
+
   LiveMarksController get c => widget.controller;
   LiveMarkRow get row =>
       c.students.value.firstWhere((r) => r.studentId == widget.studentId);
   late final TextEditingController score, reason, notes;
-  late String designation;
-  String? mention;
-  late Map<String, dynamic> initialValues;
-  bool dirty = false, busy = false;
-  String? error;
+
   @override
   void initState() {
     super.initState();
@@ -53,7 +59,7 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
                 (p) => p['resultId'] == row.resultId,
               )['proposed']
               as Map;
-    initialValues = proposed == null
+    draft.initialValues = proposed == null
         ? {
             ...MarkDraft.fromRow(row).values,
             'notes': row.notes,
@@ -61,16 +67,16 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
           }
         : Map<String, dynamic>.from(proposed);
     score = TextEditingController(
-      text: initialValues['score'] == null
+      text: draft.initialValues['score'] == null
           ? ''
-          : formatGradeNumber(initialValues['score'] as num),
+          : formatGradeNumber(draft.initialValues['score'] as num),
     );
     notes = TextEditingController(
-      text: initialValues['notes'] as String? ?? '',
+      text: draft.initialValues['notes'] as String? ?? '',
     );
     reason = TextEditingController(text: pending?['reason'] as String? ?? '');
-    designation = initialValues['designation'] as String? ?? 'scored';
-    mention = initialValues['mentionId'] as String?;
+    draft.designation =
+        draft.initialValues['designation'] as String? ?? 'scored';
   }
 
   @override
@@ -81,32 +87,32 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
     super.dispose();
   }
 
-  void changed() => setState(() {
-    dirty = true;
-    error = null;
+  void changed() => editor.edit((draft) {
+    draft.dirty = true;
+    draft.error = null;
   });
   Future<void> finish() async {
-    setState(() {
-      dirty = false;
-      busy = false;
+    editor.edit((draft) {
+      draft.dirty = false;
+      draft.busy = false;
     });
     await WidgetsBinding.instance.endOfFrame;
-    if (mounted) widget.close();
+    if (mounted && editor.isCurrent) widget.close();
   }
 
   @override
-  Widget build(BuildContext context) => LWatch(() {
+  Widget buildEditor(BuildContext context) => LWatch(() {
     final tr = context.tr;
     final pending = c.pendingFor(row);
     final grouped = pending != null && (pending['changes'] as List).length > 1;
     final allowed = c.canEditCorrection(row);
     return PopScope(
-      canPop: !dirty && !busy,
+      canPop: !draft.dirty && !draft.busy,
       onPopInvokedWithResult: (didPop, _) async {
         if (!didPop &&
-            !busy &&
+            !draft.busy &&
             await confirmWorkspaceDiscard(context) &&
-            mounted) {
+            (mounted && editor.isCurrent)) {
           await finish();
         }
       },
@@ -124,7 +130,7 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
           if (pending != null) Text(tr.gradebookPending),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            initialValue: designation,
+            initialValue: draft.designation,
             decoration: InputDecoration(labelText: tr.gradebookProposed),
             items: [
               DropdownMenuItem(
@@ -134,56 +140,34 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
               DropdownMenuItem(value: 'absent', child: Text(tr.marksAbsent)),
               DropdownMenuItem(value: 'exempt', child: Text(tr.marksExempt)),
             ],
-            onChanged: allowed && !busy
+            onChanged: allowed && !draft.busy
                 ? (value) {
-                    designation = value!;
+                    draft.designation = value!;
                     changed();
                   }
                 : null,
           ),
           const SizedBox(height: 12),
-          if (designation == 'scored') ...[
-            if (c.mentionFirst)
-              DropdownButtonFormField<String>(
-                initialValue: c.mentions.any((m) => m['id'] == mention)
-                    ? mention
-                    : null,
-                decoration: InputDecoration(labelText: tr.gradingMention),
-                isExpanded: true,
-                items: [
-                  for (final m in c.mentions)
-                    DropdownMenuItem(
-                      value: m['id'] as String,
-                      child: Text('${m['letter']} · ${m['interpretation']}'),
-                    ),
-                ],
-                onChanged: allowed && !busy
-                    ? (value) {
-                        mention = value;
-                        changed();
-                      }
-                    : null,
-              )
-            else
-              TextField(
-                key: const ValueKey('correction-score'),
-                controller: score,
-                enabled: allowed && !busy,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: tr.gradebookProposed,
-                  suffixText:
-                      '/ ${formatGradeNumber(c.evaluation.value?.maxScore ?? 20)}',
-                ),
-                onChanged: (_) => changed(),
+          if (draft.designation == 'scored') ...[
+            TextField(
+              key: const ValueKey('correction-score'),
+              controller: score,
+              enabled: allowed && !draft.busy,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              decoration: InputDecoration(
+                labelText: tr.gradebookProposed,
+                suffixText:
+                    '/ ${formatGradeNumber(c.evaluation.value?.maxScore ?? 20)}',
+              ),
+              onChanged: (_) => changed(),
+            ),
             const SizedBox(height: 12),
           ],
           TextField(
             controller: notes,
-            readOnly: !allowed || busy,
+            readOnly: !allowed || draft.busy,
             minLines: 1,
             maxLines: 5,
             decoration: InputDecoration(labelText: tr.marksComment),
@@ -193,46 +177,45 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
           TextField(
             controller: reason,
             readOnly: grouped,
-            enabled: allowed && !busy,
+            enabled: allowed && !draft.busy,
             minLines: 2,
             maxLines: 5,
             decoration: InputDecoration(labelText: tr.gradebookReason),
             onChanged: (_) => changed(),
           ),
           if (!allowed) Text(tr.gradebookLocked),
-          if (error != null)
+          if (draft.error != null)
             Text(
-              error!,
+              draft.error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           if (c.saveMessage.value.isNotEmpty) Text(c.saveMessage.value),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: !allowed || busy || !dirty
+            onPressed: !allowed || draft.busy || !draft.dirty
                 ? null
                 : () async {
-                    final draft = MarkDraft(
-                      text: c.mentionFirst ? '' : score.text,
-                      mentionId: c.mentionFirst ? mention : null,
-                      designation: designation,
+                    final mark = MarkDraft(
+                      text: score.text,
+                      designation: draft.designation,
                     );
-                    if (!c.completeDraft(draft) || reason.text.trim().isEmpty) {
-                      setState(() => error = tr.gradebookInvalid);
+                    if (!c.completeDraft(mark) || reason.text.trim().isEmpty) {
+                      editor.edit((draft) => draft.error = tr.gradebookInvalid);
                       return;
                     }
-                    setState(() => busy = true);
+                    editor.edit((draft) => draft.busy = true);
                     final saved = await c.correctPupil(row, {
-                      ...initialValues,
-                      ...draft.values,
+                      ...draft.initialValues,
+                      ...mark.values,
                       'notes': notes.text.trim().isEmpty
                           ? null
                           : notes.text.trim(),
                     }, reason.text.trim());
-                    if (!mounted) return;
+                    if (!mounted || !editor.isCurrent) return;
                     if (saved) {
                       await finish();
                     } else {
-                      setState(() => busy = false);
+                      editor.edit((draft) => draft.busy = false);
                     }
                   },
             child: Text(
@@ -241,10 +224,10 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
           ),
           if ((pending?['allowedActions'] as Map?)?['withdraw'] == true)
             TextButton(
-              onPressed: busy
+              onPressed: draft.busy
                   ? null
                   : () async {
-                      final confirmed = await showDialog<bool>(
+                      final confirmed = await showLevitDialog<bool>(
                         context: context,
                         builder: (dialog) => AlertDialog(
                           title: Text(tr.gradebookWithdrawConfirm),
@@ -260,14 +243,15 @@ class _PupilMarkCorrectionState extends State<PupilMarkCorrectionSheet> {
                           ],
                         ),
                       );
-                      if (confirmed != true || !mounted) return;
-                      setState(() => busy = true);
+                      if (confirmed != true || (!mounted || !editor.isCurrent))
+                        return;
+                      editor.edit((draft) => draft.busy = true);
                       final saved = await c.withdrawPupil(row);
-                      if (!mounted) return;
+                      if (!mounted || !editor.isCurrent) return;
                       if (saved) {
                         await finish();
                       } else {
-                        setState(() => busy = false);
+                        editor.edit((draft) => draft.busy = false);
                       }
                     },
               child: Text(tr.gradebookWithdraw),

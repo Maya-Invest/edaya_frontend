@@ -1,3 +1,4 @@
+import 'package:edaya_shared/src/ui/scoped_editor.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -11,24 +12,41 @@ import 'profile_photo_encode.dart';
 Future<Uint8List?> showProfilePhotoCropPage(
   BuildContext context, {
   required Uint8List source,
+  required int maxBytes,
 }) {
   return Navigator.of(context).push<Uint8List>(
-    MaterialPageRoute(builder: (_) => ProfilePhotoCropPage(source: source)),
+    MaterialPageRoute(
+      builder: (_) => ProfilePhotoCropPage(source: source, maxBytes: maxBytes),
+    ),
   );
 }
 
 class ProfilePhotoCropPage extends StatefulWidget {
-  const ProfilePhotoCropPage({super.key, required this.source});
+  const ProfilePhotoCropPage({
+    super.key,
+    required this.source,
+    this.maxBytes = defaultProfilePhotoMaxBytes,
+  });
 
   final Uint8List source;
+  final int maxBytes;
 
   @override
   State<ProfilePhotoCropPage> createState() => _ProfilePhotoCropPageState();
 }
 
-class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
+class _ProfilePhotoCropPageDraft {
+  var busy = false;
+}
+
+class _ProfilePhotoCropPageState
+    extends
+        ScopedEditorState<ProfilePhotoCropPage, _ProfilePhotoCropPageDraft> {
+  @override
+  _ProfilePhotoCropPageDraft createDraft() => _ProfilePhotoCropPageDraft();
+
   String _limit(BuildContext context) {
-    final bytes = profilePhotoMaxBytes();
+    final bytes = widget.maxBytes;
     final french = context.tr.localeName == 'fr';
     final wholeMebibytes = bytes % defaultProfilePhotoMaxBytes == 0;
     final count = NumberFormat.decimalPattern(
@@ -41,23 +59,23 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
   }
 
   var _turns = 0;
-  var _busy = false;
 
   Future<void> _confirm() async {
-    if (_busy) {
+    if (draft.busy) {
       return;
     }
-    setState(() => _busy = true);
+    editor.edit((draft) => draft.busy = true);
     try {
       final encoded = encodeProfilePhotoJpeg(
         widget.source,
         rotationTurns: _turns,
+        maxBytes: widget.maxBytes,
       );
-      if (mounted) {
+      if (mounted && editor.isCurrent) {
         Navigator.of(context).pop(encoded);
       }
     } on ProfilePhotoTooLargeException {
-      if (mounted) {
+      if (mounted && editor.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(context.tr.profilePhotoTooLarge(_limit(context))),
@@ -65,14 +83,14 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() => _busy = false);
+      if (mounted && editor.isCurrent) {
+        editor.edit((draft) => draft.busy = false);
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr.profilePhotoCropTitle)),
       body: Padding(
@@ -101,19 +119,19 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: _busy
+              onPressed: draft.busy
                   ? null
-                  : () => setState(() => _turns = (_turns + 1) % 4),
+                  : () => editor.edit((draft) => _turns = (_turns + 1) % 4),
               icon: const Icon(Icons.rotate_right),
               label: Text(context.tr.profilePhotoRotate),
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: _busy ? null : _confirm,
+              onPressed: draft.busy ? null : _confirm,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 52),
               ),
-              child: _busy
+              child: draft.busy
                   ? const SizedBox(
                       width: 22,
                       height: 22,

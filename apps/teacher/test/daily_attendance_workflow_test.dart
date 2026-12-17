@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:levit_flutter/levit_testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_teacher_v2/features/classes/daily_attendance_page.dart';
@@ -9,12 +10,14 @@ class _Client extends Fake implements api.SchoolClient {
   bool submitted = false;
   bool offline = false;
   int reads = 0;
+  Completer<void>? blocked;
   @override
   Future<Map<String, dynamic>> runQuery(
     String name,
     Map<String, dynamic> input,
   ) async {
     reads++;
+    if (blocked != null) await blocked!.future;
     return {
       'version': 2,
       'submitted': submitted,
@@ -55,6 +58,43 @@ class _Client extends Fake implements api.SchoolClient {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
+    'finishing cannot submit after a workspace round trip during the version read',
+    () async {
+      final scope = LevitTestScope();
+      final selection = LxVar('a');
+      addTearDown(selection.close);
+      addTearDown(scope.close);
+      scope.put(() => WorkspaceContext(() => selection.value));
+      final client = _Client();
+      final c = scope.put(
+        () => DailyAttendanceController(
+          classId: 'class',
+          client: () => client,
+          outbox: InMemoryTeacherOutboxStore(),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await c.markRemainingPresent();
+      await c.draftWrites.settled;
+      final previous = client.reads;
+      client.blocked = Completer<void>();
+      final finishing = c.finish();
+      await Future<void>.delayed(Duration.zero);
+      expect(client.reads, greaterThan(previous));
+      selection.value = 'b';
+      selection.value = 'a';
+      client.blocked!.complete();
+      await finishing;
+      expect(
+        client.writes.where(
+          (w) => w['command'] == AttendanceCallCommands.submit,
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
     'finishing requires a full roster and marking remaining students preserves an absence',
     () async {
       final client = _Client();
@@ -72,7 +112,7 @@ void main() {
       expect(controller.rows.value.last['status'], 'present');
       expect(
         client.writes.every(
-          (w) => w['command'] == 'save-teacher-attendance-draft',
+          (w) => w['command'] == AttendanceCallCommands.saveDraft,
         ),
         isTrue,
       );

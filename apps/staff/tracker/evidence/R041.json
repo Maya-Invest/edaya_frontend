@@ -1,0 +1,48 @@
+{
+  "id": "R041",
+  "url": "/configuration/notifications",
+  "contract": "2698547b106e8f50",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b notifications route, query adapter, templates list, availability, phone policy and language on Vite 15173 with Rust 14985. Cocody owner. .ci-evidence/staff/R041/svelte-{desktop,mobile,phone-policy,school-language}.png.",
+    "grantsStatesAndActions": "School-level SCHOOL_LIFECYCLE_MANAGE. Fourteen events, five categories, locale-aware label search, active channel filter/reset, filtered CSV, detail and edit links. Default language, two phone policies and provider availability including rejection counts and WhatsApp variants. School settings are separate from personal R002.",
+    "repetition": "Eyebrow restates the title. Every row repeats all supported channels then most of them as enabled. Identical adapter statuses consume the first mobile screen.",
+    "inputsAsLabels": "Facts use text. Disabled phone method controls represent genuine availability limits. Explain unavailable choices while allowing an existing selection to be removed.",
+    "fullScreenPopups": "Short editing dialogs stay inset. Detail becomes full screen at phone width. Preserve modal URL keys but render settings in place.",
+    "otherFindings": "The 360px list starts below the fold, and policy actions are buried under overflow. Distinguish school choices from adapter health and show a conflict if another manager edits."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One heading, two visible settings actions, collapsible provider details, one enabled-channel summary per row, direct filter and visible export. Verify keyboard navigation, query preservation, retry, draft cancellation, provider restrictions, version conflicts, saves and reload."
+  },
+  "placement": {
+    "featureAndFiles": "features/school_notifications owns R041 and R042 with a shared page and controller. Scoped settings editor and preview, common CSV and discard controls, Admin components.",
+    "controllerAndScopes": "Route scope owns loaded configuration, filters and scroll. The active modal key scopes its draft and original updatedAt. Guard writes with current school and scope, use cancellable reads.",
+    "rustOperationsAndGrants": "getSchoolNotificationConfiguration, getSchoolMessagingMethods and updateSchoolNotificationConfiguration with expectedUpdatedAt. Require matching active school and school-level lifecycle permission. Never send a message."
+  },
+  "build": {
+    "implementation": "lib/features/school_notifications. Shared SchoolNotificationsPage and SchoolNotificationsController with per-edit SettingsEditorController. SchoolEvent maps 14 keys to the Rust fields, category, bilingual labels and variables. Admin list, delivery health, language, business and invitation methods and a filtered CSV.",
+    "testResults": "Seven school_notifications_test.dart checks passed after correcting a field-key lookup. Covered all 14 event mappings and variable labels, inert HTML, unauthorized access, unknown keys, invitation restrictions, legacy phone choices, stale school identity and 320px at 200% text. Debug web build passed. Chromium against isolated Rust 14985 confirmed settings saves, reloads, version conflict recovery and CSV contents. A direct educator visit denied access without querying settings."
+  },
+  "compare": {
+    "beforeAfter": "Compared Svelte and Flutter desktop and mobile views in .ci-evidence/staff/R041. See flutter-{desktop,mobile,mobile-dark,availability,email-filter,conflict,denied}.png.",
+    "visualImprovement": "The initial viewport reaches the template catalog. A single availability summary replaces repeated offline lines and opens to show individual provider health. Phone and language actions are visible above search.",
+    "impeccable": "Reviewed rendered light English and dark French layouts including 360px and high text scaling. One page title and grouped active channels, with button text for each setting. No full-screen popup or fields used as labels.",
+    "emil": "Inspected keyboard dismissal, return to list, compact expand and collapse, immediate filtering and draft retention after an error. Inline settings keep the shell in place.",
+    "behaviorAndAccessParity": "Owner read all 14 templates. Filtered by Email, reset to all, searched photo, verified CSV header and 14 then 2 data rows. Saved the default language and invitation phone policy, reloaded and verified the resulting controls. Educator denied on direct entry. A stale version returned 409 and kept the draft until explicit discard and reload.",
+    "otherSourceActions": "Expanded provider availability. Local adapters unconfigured, so outbound delivery was neither attempted nor required. Unit fixtures covered variant status and recent rejections. Invalid detail URLs return to filtered list."
+  },
+  "scenarios": {
+    "web.scenario.0167": "Owner read, searched, filtered, exported and updated both school-level preferences on Rust 14985.",
+    "web.scenario.0212": "Direct list and hard reload showed the saved language and phone choices.",
+    "web.scenario.0358": "Loaded phone-policy directly at 360px, dismissed with Escape and returned to the list.",
+    "web.scenario.0360": "Loaded school-language directly, dismissed with Escape and verified the list.",
+    "web.scenario.0392": "Selected Notification templates in the owner sidebar from Dashboard. Educator sidebar omitted it."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile in place. Escape returned to the same page.",
+    "phone-policy": "Edited the invitation WhatsApp method and verified after reload. Unavailable methods permit removal of existing selections only.",
+    "school-language": "Changed Français to English, checked persistence and simulated a stale save against real Rust."
+  },
+  "seededChecks": ["audit-r041"]
+}

@@ -1,3 +1,4 @@
+import '../../../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'package:edaya_guardian_v2/app/workspace_shell.dart';
 import 'package:edaya_guardian_v2/design/components/list_row.dart';
 import 'package:edaya_guardian_v2/features/context/child_picker.dart';
@@ -217,7 +218,7 @@ Future<void> navigateCalendarWeekToDay(
 ) async {
   final controller = _calendarController(tester);
   final normalized = DateTime(day.year, day.month, day.day);
-  controller.weekStart(startOfWeek(normalized));
+  controller.weekStart.fixture = startOfWeek(normalized);
   controller.selectDay(normalized);
   await controller.loadCalendarData();
   await tester.pump();

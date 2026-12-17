@@ -59,13 +59,14 @@ class _Progress extends LScopedView<LiveClassWorkspaceController> {
   const _Progress({super.key, required this.id});
   final String id;
   @override
-  LiveClassWorkspaceController onConfigScope(LevitScope scope) => scope.put(
-    () => LiveClassWorkspaceController(
-      classGroupId: id,
-      teacherContext: scope.find<TeacherContextController>(),
-      schoolClient: scope.find<SchoolClientFactory>(),
-    ),
-  );
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<LiveClassWorkspaceController>(
+        () => LiveClassWorkspaceController(
+          classGroupId: id,
+          teacherContext: scope.find<TeacherContextController>(),
+          schoolClient: scope.find<SchoolClientFactory>(),
+        ),
+      );
   @override
   Widget buildView(BuildContext context, LiveClassWorkspaceController c) {
     final entries = c.logbookEntries.value;
@@ -120,27 +121,42 @@ class _Progress extends LScopedView<LiveClassWorkspaceController> {
               ListView.builder(
                 key: PageStorageKey(('logbook', id)),
                 padding: const EdgeInsets.all(16),
-                itemCount: emptyLogbook ? 1 : entries.length + (hasMore ? 1 : 0),
+                itemCount: emptyLogbook
+                    ? 1
+                    : entries.length + (hasMore ? 1 : 0),
                 itemBuilder: (context, index) {
                   if (emptyLogbook) {
-                    return ListTile(contentPadding: EdgeInsets.zero, title: Text(context.tr.noCompletedLogbook));
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.tr.noCompletedLogbook),
+                    );
                   }
                   if (index == entries.length) {
-                    return Column(children: [
-                      if (pageError.isNotEmpty) Text(pageError),
-                      TextButton(
-                        onPressed: loadingMore ? null : c.loadMoreLogbook,
-                        child: Text(pageError.isEmpty ? context.tr.showMore : context.tr.retry),
-                      ),
-                    ]);
+                    return Column(
+                      children: [
+                        if (pageError.isNotEmpty) Text(pageError),
+                        TextButton(
+                          onPressed: loadingMore ? null : c.loadMoreLogbook,
+                          child: Text(
+                            pageError.isEmpty
+                                ? context.tr.showMore
+                                : context.tr.retry,
+                          ),
+                        ),
+                      ],
+                    );
                   }
                   final entry = entries[index];
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(entry.displayLabel),
-                    subtitle: Text('${formatDate(entry.startsAt)} · ${context.tr.logbookCompleted}'),
+                    subtitle: Text(
+                      '${formatDate(entry.startsAt)} · ${context.tr.logbookCompleted}',
+                    ),
                     onTap: () async {
-                      await context.push('/session/${entry.lessonSessionId}?tab=logbook');
+                      await context.push(
+                        '/session/${entry.lessonSessionId}?tab=logbook',
+                      );
                       if (!c.isClosed) await c.loadTeachingData();
                     },
                   );
@@ -245,13 +261,14 @@ class IncidentGroup extends LScopedView<TeacherDisciplineController> {
   const IncidentGroup({super.key, required this.id});
   final String id;
   @override
-  TeacherDisciplineController onConfigScope(LevitScope scope) => scope.put(
-    () => TeacherDisciplineController(
-      classId: id,
-      client: scope.find<SchoolClientFactory>(),
-      outbox: scope.find<TeacherOutboxStore>(),
-    ),
-  );
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<TeacherDisciplineController>(
+        () => TeacherDisciplineController(
+          classId: id,
+          client: scope.find<SchoolClientFactory>(),
+          outbox: scope.find<TeacherOutboxStore>(),
+        ),
+      );
   @override
   Widget buildView(
     BuildContext context,

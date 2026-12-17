@@ -29,7 +29,7 @@ import 'support/design_review_environment.dart';
 
 Future<void> main() async {
   LiveApiWidgetTestBinding();
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
   tz.initializeTimeZones();
   final skip = await resolveIntegrationSkipReason();
   if (skip != null) {
@@ -348,24 +348,25 @@ Future<Finder> campaignRow(
   GuardianWidgetTestHarness harness,
   String campaignId,
 ) async {
-  final campaigns = await listGuardianFamilyFeedbackCampaigns(
-    harness.portalSession!.schoolClient,
-  );
   final studentId = harness.scope
       .find<StudentContextController>()
-      .activeStudentId;
-  final campaign = campaigns.singleWhere(
-    (row) => row.studentId == studentId && row.campaignId == campaignId,
+      .verifiedSelection!
+      .studentId;
+  final campaigns = await listGuardianFamilyFeedbackCampaigns(
+    harness.portalSession!.schoolClient,
+    studentId: studentId,
   );
-  expect(campaign.slotState, 'open');
-  final labels = tester.element(find.byType(BackButton)).tr;
-  final title = campaign.context?.subjectName.isNotEmpty == true
-      ? '${campaign.context!.subjectName} · ${campaign.context!.teacherName}'
-      : labels.familyFeedbackTitle;
+  final campaign = campaigns.singleWhere(
+    (row) =>
+        row.targets.any((t) => t.studentId == studentId) &&
+        row.campaignId == campaignId,
+  );
+  expect(campaign.hasOpenTargets, true);
+  final title = campaign.title;
   return find.byWidgetPredicate(
     (widget) =>
         widget is ListRow &&
         widget.title == title &&
-        widget.subtitle == labels.familyFeedbackSlotOpen,
+        widget.subtitle == '${campaign.completed} / ${campaign.total}',
   );
 }

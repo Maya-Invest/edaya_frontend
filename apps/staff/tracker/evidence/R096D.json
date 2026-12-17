@@ -1,0 +1,44 @@
+{
+  "id": "R096D",
+  "url": "/school/messages/[id]",
+  "contract": "9c7d7128ec7550f3",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b school/messages, MessagesView, application/conversations, messages-page and message bubble. .ci-evidence/staff/R096D/svelte-{desktop,mobile}.png on isolated Rust 14982. Also reviewed svelte-reply.png with a school question from a synthetic guardian.",
+    "grantsStatesAndActions": "allowedActions from getConversation. Staff may only reply and resolve in school threads. Teacher threads are review-only. Mark through the newest loaded sequence, load 50 older messages, keep draft and retry identity, handle version conflicts, reply deep link, account overlay.",
+    "repetition": "Messages title and school framing repeat in drawer. Preserve actual message authors and direction.",
+    "inputsAsLabels": "No input used as a label. Read-only threads should have explanatory text and no reply controls.",
+    "fullScreenPopups": "Phone uses a full-screen drawer with reply dialog stacked above it.",
+    "otherFindings": "Reply deep links can still present the editor without permission. A version change requires explicit review without losing the draft."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Render thread in the workspace with one subject, accessible incoming and outgoing messages, inline composition and visible view-only status. Test mark boundary, conflict review, stable retries, late responses, older page deduplication, permission denial and return."
+  },
+  "placement": {
+    "featureAndFiles": "features/school_messages, Admin components, common read controller and table preferences. Isolate conversation records from account inbox deliveries.",
+    "controllerAndScopes": "Thread scoped to conversation ID and workspace. Own draft, sequence window, loading, version, review state and request identity in a Levit controller.",
+    "rustOperationsAndGrants": "getConversation, markConversationRead, replyConversation and resolveConversation from SchoolClient. Verify actor, server allowedActions, destination and expected version."
+  },
+  "build": {
+    "implementation": "Scoped ConversationController and inline ConversationPageView. Latest sequence receipt, older messages, response validation, exact version and retry identity, dirty draft, resolve and review. Teacher threads explicitly read-only.",
+    "testResults": "18 focused tests passed. Chromium plus two synthetic accounts in isolated Rust 14982 confirmed teacher read mark, school reply, live 409 after concurrent guardian reply, explicit review, successful resend with updated version, resolution and filtered return."
+  },
+  "compare": {
+    "beforeAfter": "See .ci-evidence/staff/R096D/svelte-{mobile,reply}.png and flutter-{mobile,reply,answered,conflict}.png. Same question. The Svelte modal hides the text being answered. Flutter keeps the editor and first message together at 360 × 780.",
+    "visualImprovement": "One subject, explicit return, contextual status and author-labelled bubbles. Composition does not cover the conversation.",
+    "impeccable": "Compared line wrapping, chronology, incoming/outgoing distinction, disabled Send for empty or stale drafts and narrow view readability. Uses body text rather than disabled inputs.",
+    "emil": "Cancel and reopen preserved the draft. Simulated concurrent activity led to an actual 409 and disabled Send until Review activity. The second attempt sent only once and updated status.",
+    "behaviorAndAccessParity": "Teacher review exposed neither Reply nor Resolve. School thread honored allowedActions. Tested mark through sequence 8 despite lastSequence 10, deduplicated previous messages, retry key stability and rejected foreign content.",
+    "otherSourceActions": "Manual and direct reply entry, 10,000-character limit, server version changes, older-page loading, read receipt boundary and resolved-status return covered."
+  },
+  "scenarios": {
+    "web.messaging.2": "Opened a teacher thread from the queue and a school question directly, inspected author and timestamp, returned with type and repeated ref values preserved.",
+    "web.messaging.3": "Direct ?modal=reply opened editable school composer. Cancel, reopen, send, concurrent reply and review completed. Teacher deep link denied writing."
+  },
+  "modalActions": {
+    "account-profile": "My profile opened on a school conversation, Escape preserved type=school&ref=x&ref=y.",
+    "reply": "Local guardian and school test users completed a round trip. Rust accepted one updated reply after conflict and resolved the thread."
+  },
+  "seededChecks": ["audit-r096d"]
+}

@@ -1,9 +1,9 @@
 import 'dart:io';
-import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:edaya_repo/src/runtime.dart';
 import 'package:edaya_repo/src/client.dart';
 import 'package:edaya_repo/src/integration.dart';
+import 'package:edaya_repo/src/rust_worker.dart';
 import 'package:edaya_repo/src/brand.dart';
 import 'package:edaya_repo/src/android.dart';
 import 'package:edaya_repo/src/pipeline.dart';
@@ -12,7 +12,9 @@ import 'package:edaya_repo/src/smoke.dart';
 
 const commandHelp = '''Usage: dart run edaya_repo:repo <command>
 check                       Prepared client and brand integrity
- test unit|tooling|integration [api|guardian_v2|teacher_v2]
+ test unit|tooling|integration [api|guardian_v2|teacher_v2|admin]
+ test rust [api|guardian_v2|teacher_v2|admin]
+ test rust-benchmark
  build staging|production   Signed APK/AAB artifacts
  generate client [staging|production] [--ref REF | --backend-root PATH]
  generate brand|gallery|assets|commands|reviewed-brand-baseline
@@ -28,6 +30,16 @@ Future<void> execute(List<String> args) async {
   final group = args.first,
       name = args.length > 1 ? args[1] : null,
       rest = args.skip(2).toList();
+  if (group == 'test' && (name == 'rust' || name == 'rust-benchmark')) {
+    if (rest.length > 1 || (name == 'rust-benchmark' && rest.isNotEmpty)) {
+      throw ArgumentError('Unexpected Rust test arguments');
+    }
+    await rustWorker(
+      suite: rest.firstOrNull,
+      benchmark: name == 'rust-benchmark',
+    );
+    return;
+  }
   if (group == 'ci') {
     if ([
           'verify',
@@ -77,7 +89,7 @@ Future<void> execute(List<String> args) async {
       if (reference != null &&
           (backendRoot != null || Platform.environment['CI'] == 'true')) {
         throw ArgumentError(
-          'Use an explicit local reference or the manual validation workflow',
+          'Use an explicit local reference or the Deploy workflow with release disabled',
         );
       }
       await acquireClient(
@@ -207,35 +219,12 @@ Future<void> execute(List<String> args) async {
         throw ArgumentError('Expected one resolved backend checkout');
       }
       final backend = p.absolute(rest.single);
-      final runtime = {
-        for (final file
-            in files(p.join(root, 'packages/edaya_api_client')).where(
-              (file) =>
-                  !file.path.contains('/src/generated/') &&
-                  !file.path.contains('/.dart_tool/') &&
-                  !file.path.contains('/build/') &&
-                  !file.path.contains('/spec/'),
-            ))
-          p.relative(file.path, from: root): digest(file.readAsBytesSync()),
-      };
-      final key = digest(
-        utf8.encode(
-          jsonEncode([
-            commit(
-              await run(
-                ['git', 'rev-parse', 'HEAD'],
-                cwd: backend,
-                quiet: true,
-              ),
-            ),
-            Platform.version,
-            runtime,
-            hashes(p.join(root, 'tooling/repo/lib')),
-            digest(File(p.join(root, 'pubspec.lock')).readAsBytesSync()),
-            digest(File(p.join(backend, 'bun.lock')).readAsBytesSync()),
-          ]),
-        ),
+      final sha = await run(
+        ['git', 'rev-parse', 'HEAD'],
+        cwd: backend,
+        quiet: true,
       );
+      final key = clientInputs(backend, sha).key;
       final output = Platform.environment['GITHUB_OUTPUT'];
       if (output != null) {
         File(
@@ -266,9 +255,17 @@ Future<void> execute(List<String> args) async {
     if (name == 'quality') {
       await execute(['check']);
       await lintWorkflows();
-      await run(['dart', 'analyze'], cwd: p.join(root, 'tooling/repo'));
+      await run([
+        'dart',
+        'analyze',
+        'bin',
+        'lib',
+        'test',
+        'tool',
+      ], cwd: p.join(root, 'tooling/repo'));
       await run(['dart', 'analyze', 'packages/edaya_api_client/tool']);
       await run(['dart', 'run', 'melos', 'run', 'analyze']);
+      await run(['dart', 'run', 'edaya_repo:levit_check']);
       await stagingSmoke(validateRunner: true);
       return;
     }
@@ -307,37 +304,7 @@ Future<void> execute(List<String> args) async {
         throw ArgumentError('Expected one of ${integrationSuites.join(', ')}');
       }
       checkClient();
-      final backend = p.absolute(
-        Platform.environment['BACKEND_ROOT'] ??
-            p.join(root, '.ci/edaya_backend'),
-      );
-      await verifyBackend(backend);
-      await run([
-        'bun',
-        'install',
-        '--frozen-lockfile',
-        '--ignore-scripts',
-      ], cwd: backend);
-      await run(
-        [
-          'bun',
-          '--no-env-file',
-          'tooling/repo/ops/main.ts',
-          'ci',
-          'fixture',
-          root,
-          '--',
-          'dart',
-          'run',
-          'edaya_repo:repo',
-          'test',
-          'integration',
-          ...rest,
-        ],
-        cwd: backend,
-        env: {'EDAYA_FIXTURE_SEED': 'true'},
-        timeout: const Duration(minutes: 100),
-      );
+      await rustWorker(suite: rest.firstOrNull);
       return;
     }
     if (name == 'qualify') {

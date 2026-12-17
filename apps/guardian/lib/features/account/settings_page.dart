@@ -11,8 +11,12 @@ class SettingsPage extends LScopedView<SettingsController> {
   const SettingsPage({super.key});
 
   @override
-  SettingsController onConfigScope(LevitScope scope) {
-    return scope.put(() => SettingsController(settings: scope.find<edaya.AppSettingsController>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<SettingsController>(
+      () => SettingsController(
+        settings: scope.find<edaya.AppSettingsController>(),
+      ),
+    );
   }
 
   @override
@@ -31,16 +35,19 @@ class SettingsPage extends LScopedView<SettingsController> {
               title: Text(tr.openAllSettings),
               trailing: const Icon(Icons.open_in_new),
               onTap: () {
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const edaya.SettingsPage()));
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const edaya.SettingsPage(),
+                  ),
+                );
               },
             ),
           ),
-          if (edaya.DemoAccess.of(context)?.store == null && edaya.DeveloperSettingsConfig.enabled) ...[
+          if (edaya.DemoAccess.of(context)?.store == null &&
+              edaya.DeveloperSettingsConfig.enabled) ...[
             const SizedBox(height: PrototypeSpacing.xl),
             SectionHeader(title: tr.developerSettings),
-            const SurfaceCard(
-              child: edaya.DevApiUrlSettings(compact: true),
-            ),
+            const SurfaceCard(child: edaya.DevApiUrlSettings(compact: true)),
           ],
         ],
       ),

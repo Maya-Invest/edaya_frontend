@@ -14,7 +14,6 @@ Map<String, dynamic> assessmentResultPayload({
   required String requestId,
   required int expectedRevision,
   String? designation,
-  String? mentionId,
   int? expectedGradingRevision,
   DateTime? createdAt,
 }) {
@@ -24,10 +23,8 @@ Map<String, dynamic> assessmentResultPayload({
     'studentId': studentId,
     'assessmentId': assessmentId,
     'score': score,
-    if (mentionId != null || expectedGradingRevision != null)
-      'mentionId': mentionId,
     'expectedGradingRevision': ?expectedGradingRevision,
-    if (designation != null || score != null || mentionId != null)
+    if (designation != null || score != null)
       'designation': designation ?? 'scored',
     'requestId': requestId,
     'expectedRevision': expectedRevision,

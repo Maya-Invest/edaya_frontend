@@ -7,15 +7,29 @@ import '../../l10n/l10n_lookup.dart';
 import 'app_settings_models.dart';
 import 'app_settings_storage.dart';
 
-class AppSettingsController extends LevitController {
-  AppSettingsController({this.prefix = ''});
+class AppSettingsController extends LevitController with LevitTasksMixin {
+  AppSettingsController({this.prefix = '', AppSettingsSnapshot? initial})
+    : _snapshot = initial ?? AppSettingsStorage.initial(prefix);
+  AppSettingsSnapshot _snapshot;
   final String prefix;
 
-  final theme = LxVar(ThemePreference.system);
-  final language = LxVar(LanguagePreference.system);
-  final timezone = LxVar(AppTimezone.device);
-  final dateFormat = LxVar(DateFormatPreference.system);
-  final timeFormat = LxVar(TimeFormatPreference.system);
+  final _theme = LxVar(ThemePreference.system);
+  late final theme = _theme.asReadable;
+  final _language = LxVar(LanguagePreference.system);
+  late final language = _language.asReadable;
+  final _timezone = LxVar(AppTimezone.device);
+  late final timezone = _timezone.asReadable;
+  final _dateFormat = LxVar(DateFormatPreference.system);
+  late final dateFormat = _dateFormat.asReadable;
+  final _timeFormat = LxVar(TimeFormatPreference.system);
+  late final timeFormat = _timeFormat.asReadable;
+
+  static TimeFormatPreference get preferredTimeFormat =>
+      Levit.currentScope
+          .findOrNull<AppSettingsController>()
+          ?.timeFormat
+          .value ??
+      AppSettingsStorage.initial('').timeFormat;
 
   static var _timezonesInitialized = false;
 
@@ -27,20 +41,18 @@ class AppSettingsController extends LevitController {
     _timezonesInitialized = true;
   }
 
-  static Future<void> preload({String prefix = ''}) async {
+  static Future<AppSettingsSnapshot> preload({String prefix = ''}) async {
     await ensureInitialized();
-    await AppSettingsStorage.load(prefix: prefix);
+    final settings = await AppSettingsStorage.load(prefix: prefix);
+    AppSettingsStorage.publishLanguage(settings.language);
+    return settings;
   }
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(theme);
-    autoDispose(language);
-    autoDispose(timezone);
-    autoDispose(dateFormat);
-    autoDispose(timeFormat);
-    _applySnapshot(AppSettingsStorage.cached);
+
+    _applySnapshot(_snapshot);
   }
 
   ThemeMode get themeMode => theme.value.themeMode;
@@ -55,19 +67,19 @@ class AppSettingsController extends LevitController {
   }
 
   Future<void> setTheme(ThemePreference value) =>
-      _update(AppSettingsStorage.cached.copyWith(theme: value));
+      _update(() => _snapshot.copyWith(theme: value));
 
   Future<void> setLanguage(LanguagePreference value) =>
-      _update(AppSettingsStorage.cached.copyWith(language: value));
+      _update(() => _snapshot.copyWith(language: value));
 
   Future<void> setTimezone(AppTimezone value) =>
-      _update(AppSettingsStorage.cached.copyWith(timezone: value));
+      _update(() => _snapshot.copyWith(timezone: value));
 
   Future<void> setDateFormat(DateFormatPreference value) =>
-      _update(AppSettingsStorage.cached.copyWith(dateFormat: value));
+      _update(() => _snapshot.copyWith(dateFormat: value));
 
   Future<void> setTimeFormat(TimeFormatPreference value) =>
-      _update(AppSettingsStorage.cached.copyWith(timeFormat: value));
+      _update(() => _snapshot.copyWith(timeFormat: value));
 
   DateTime toDisplayTime(DateTime dateTime) {
     final local = dateTime.toLocal();
@@ -80,15 +92,20 @@ class AppSettingsController extends LevitController {
     return tz.TZDateTime.from(local.toUtc(), location);
   }
 
-  Future<void> _update(AppSettingsSnapshot snapshot) async {
-    _applySnapshot(await AppSettingsStorage.save(snapshot, prefix: prefix));
-  }
+  Future<void> _update(AppSettingsSnapshot Function() change) =>
+      runQueued('preferences', (task) async {
+        final saved = await AppSettingsStorage.save(change(), prefix: prefix);
+        task.throwIfCancelled();
+        Levit.batch(() => _applySnapshot(saved));
+      });
 
   void _applySnapshot(AppSettingsSnapshot snapshot) {
-    theme(snapshot.theme);
-    language(snapshot.language);
-    timezone(snapshot.timezone);
-    dateFormat(snapshot.dateFormat);
-    timeFormat(snapshot.timeFormat);
+    _snapshot = snapshot;
+    AppSettingsStorage.publishLanguage(snapshot.language);
+    _theme.value = snapshot.theme;
+    _language.value = snapshot.language;
+    _timezone.value = snapshot.timezone;
+    _dateFormat.value = snapshot.dateFormat;
+    _timeFormat.value = snapshot.timeFormat;
   }
 }

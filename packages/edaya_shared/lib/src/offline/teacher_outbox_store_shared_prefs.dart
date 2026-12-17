@@ -51,22 +51,17 @@ class SharedPrefsTeacherOutboxStore implements TeacherOutboxStore {
   }
 
   @override
-  Future<void> enqueue(TeacherOutboxEntry entry) async {
+  Future<void> enqueue(
+    TeacherOutboxEntry entry, {
+    Map<TeacherOutboxEntry, TeacherOutboxEntry?> replacing = const {},
+  }) async {
     entry = stampTeacherOutboxContext(entry, _context);
-    final entries = await _readAll();
-    final existingIndex = entries.indexWhere(
-      (candidate) => candidate.idempotencyKey == entry.idempotencyKey,
-    );
-    if (existingIndex >= 0) {
-      entries[existingIndex] = entry;
-    } else {
-      entries.add(entry);
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      storageKey,
-      jsonEncode(entries.map((entry) => entry.toJson()).toList()),
-    );
+    final entries = {
+      for (final row in await _readAll()) row.idempotencyKey: row,
+    };
+    applyReviewedOutboxEntries(entries, replacing, entry.context);
+    entries[entry.idempotencyKey] = entry;
+    await _writeAll(entries.values.toList());
   }
 
   @override

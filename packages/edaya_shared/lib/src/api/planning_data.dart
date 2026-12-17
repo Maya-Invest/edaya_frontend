@@ -48,13 +48,6 @@ String? _lessonSessionIdForEvent(Map<String, dynamic> event) {
   return event['lessonSessionId'] as String? ?? event['id'] as String?;
 }
 
-String? _activitySessionIdForEvent(Map<String, dynamic> event) {
-  if (event['kind'] != 'activity') {
-    return null;
-  }
-  return event['activitySessionId'] as String? ?? event['id'] as String?;
-}
-
 String? _assessmentIdForEvent(Map<String, dynamic> event) {
   if (event['kind'] != 'assessment') {
     return null;
@@ -131,25 +124,30 @@ Future<List<TimetableOccurrence>> fetchTeacherTimetableOccurrences(
     'endDate': range.endDate,
   });
   final events = (timetable['events'] as List? ?? const []).cast<Map>();
-  return events.map((event) {
-    final startsAt = parseApiDateTime(event['startsAt']);
-    final endsAt = parseApiDateTime(event['endsAt']);
-    if (startsAt == null || endsAt == null) {
-      throw const FormatException('Timetable event has invalid dates');
-    }
-    return TimetableOccurrence(
-      id: event['id'] as String,
-      kind: event['kind'] as String,
-      title: event['title'] as String,
-      subjectLabel: (event['subjectLabel'] ?? event['title']) as String,
-      startsAt: startsAt,
-      endsAt: endsAt,
-      classGroupId: event['classGroupId'] as String,
-      classSubjectId: event['classSubjectId'] as String?,
-      status: event['status'] as String?,
-      teacherName: event['teacherName'] as String?,
-    );
-  }).toList();
+  return events
+      .where(
+        (event) => event['kind'] == 'lesson' || event['kind'] == 'assessment',
+      )
+      .map((event) {
+        final startsAt = parseApiDateTime(event['startsAt']);
+        final endsAt = parseApiDateTime(event['endsAt']);
+        if (startsAt == null || endsAt == null) {
+          throw const FormatException('Timetable event has invalid dates');
+        }
+        return TimetableOccurrence(
+          id: event['id'] as String,
+          kind: event['kind'] as String,
+          title: event['title'] as String,
+          subjectLabel: (event['subjectLabel'] ?? event['title']) as String,
+          startsAt: startsAt,
+          endsAt: endsAt,
+          classGroupId: event['classGroupId'] as String,
+          classSubjectId: event['classSubjectId'] as String?,
+          status: event['status'] as String?,
+          teacherName: event['teacherName'] as String?,
+        );
+      })
+      .toList();
 }
 
 /// Student participation is resolved by the server across historical class placements.
@@ -164,9 +162,19 @@ Future<List<TimetableOccurrence>> fetchStudentTimetableOccurrences(
     'startDate': dates.startDate,
     'endDate': dates.endDate,
   });
-  return (timetable['events'] as List<dynamic>? ?? const [])
+  return studentTimetableOccurrences(
+    timetable['events'] as List<dynamic>? ?? const [],
+  );
+}
+
+List<TimetableOccurrence> studentTimetableOccurrences(List<dynamic> events) {
+  return events
       .whereType<Map<String, dynamic>>()
-      .where((row) => row['status'] != 'cancelled')
+      .where(
+        (row) =>
+            row['status'] != 'cancelled' &&
+            (row['kind'] == 'lesson' || row['kind'] == 'assessment'),
+      )
       .map(
         (event) => TimetableOccurrence(
           id: event['id'] as String,
@@ -241,10 +249,7 @@ Future<List<TimetableOccurrence>> _fetchFromTimetableQuery(
   final events = (timetable['events'] as List<dynamic>? ?? const [])
       .whereType<Map<String, dynamic>>()
       .where((event) => event['classGroupId'] == classGroupId)
-      .where(
-        (event) =>
-            const {'lesson', 'activity', 'assessment'}.contains(event['kind']),
-      )
+      .where((event) => const {'lesson', 'assessment'}.contains(event['kind']))
       .toList();
 
   if (events.isEmpty) {
@@ -252,19 +257,11 @@ Future<List<TimetableOccurrence>> _fetchFromTimetableQuery(
   }
 
   final lessonSessionIds = _uniqueIds(events.map(_lessonSessionIdForEvent));
-  final activitySessionIds = _uniqueIds(events.map(_activitySessionIdForEvent));
 
-  final [
-    lessonSessionsRaw,
-    activitySessionsRaw,
-    classSubjectsRaw,
-  ] = await Future.wait([
+  final [lessonSessionsRaw, classSubjectsRaw] = await Future.wait([
     lessonSessionIds.isEmpty
         ? Future.value(<Map<String, dynamic>>[])
         : client.lessonSessions.list(entitiesByIds(lessonSessionIds)),
-    activitySessionIds.isEmpty
-        ? Future.value(<Map<String, dynamic>>[])
-        : client.activitySessions.list(entitiesByIds(activitySessionIds)),
     enrichStaffWorkspace
         ? optionalEntityList(
             client.classSubjects.list(classGroupScope(classGroupId)),
@@ -275,13 +272,6 @@ Future<List<TimetableOccurrence>> _fetchFromTimetableQuery(
   final lessonSessionsById = {
     for (final session in lessonSessionsRaw) session['id'] as String: session,
   };
-  final activitySessionsById = {
-    for (final session in activitySessionsRaw) session['id'] as String: session,
-  };
-  final activityIds = _uniqueIds([
-    ...events.map((event) => event['activityId'] as String?),
-    ...activitySessionsRaw.map((session) => session['activityId'] as String?),
-  ]);
   final classSubjectIds = _uniqueIds(
     classSubjectsRaw.map((entry) => entry['id'] as String?),
   );
@@ -289,17 +279,8 @@ Future<List<TimetableOccurrence>> _fetchFromTimetableQuery(
     classSubjectsRaw.map((entry) => entry['subjectId'] as String?),
   );
 
-  final [
-    activitiesRaw,
-    subjectsRaw,
-    teacherAssignmentsRaw,
-  ] = enrichStaffWorkspace
+  final [subjectsRaw, teacherAssignmentsRaw] = enrichStaffWorkspace
       ? await Future.wait([
-          activityIds.isEmpty
-              ? Future.value(<Map<String, dynamic>>[])
-              : optionalEntityList(
-                  client.activities.list(entitiesByIds(activityIds)),
-                ),
           subjectIds.isEmpty
               ? Future.value(<Map<String, dynamic>>[])
               : optionalEntityList(
@@ -313,11 +294,7 @@ Future<List<TimetableOccurrence>> _fetchFromTimetableQuery(
                   ),
                 ),
         ])
-      : [
-          <Map<String, dynamic>>[],
-          <Map<String, dynamic>>[],
-          <Map<String, dynamic>>[],
-        ];
+      : [<Map<String, dynamic>>[], <Map<String, dynamic>>[]];
 
   final teacherIds = enrichStaffWorkspace
       ? _uniqueIds(
@@ -334,9 +311,6 @@ Future<List<TimetableOccurrence>> _fetchFromTimetableQuery(
         );
   final teachersById = {
     for (final teacher in teachersRaw) teacher['id'] as String: teacher,
-  };
-  final activitiesById = {
-    for (final activity in activitiesRaw) activity['id'] as String: activity,
   };
   final subjectById = {
     for (final subject in subjectsRaw) subject['id'] as String: subject,
@@ -398,39 +372,6 @@ Future<List<TimetableOccurrence>> _fetchFromTimetableQuery(
             ),
           ),
         );
-      case 'activity':
-        final activitySessionId =
-            _activitySessionIdForEvent(event) ?? event['id'] as String;
-        final activitySession = activitySessionsById[activitySessionId];
-        final activityId =
-            event['activityId'] as String? ??
-            activitySession?['activityId'] as String?;
-        final activity = activityId == null ? null : activitiesById[activityId];
-        occurrences.add(
-          TimetableOccurrence(
-            id: activitySessionId,
-            kind: 'activity',
-            title: title,
-            subjectLabel: _subjectLabelFromEvent(
-              event,
-              title: title,
-              enrichedLabel: activity?['name'] as String?,
-            ),
-            startsAt: startsAt.toLocal(),
-            endsAt: endsAt.toLocal(),
-            classGroupId: classGroupId,
-            status:
-                event['status'] as String? ??
-                activitySession?['status'] as String?,
-            teacherName: _teacherNameFromEvent(
-              event,
-              teacherAssignments: teacherAssignmentsRaw,
-              teachersById: teachersById,
-              match: (_) => false,
-              fallback: unassignedTeacherLabel,
-            ),
-          ),
-        );
       case 'assessment':
         final assessmentId =
             _assessmentIdForEvent(event) ?? event['id'] as String;
@@ -485,21 +426,14 @@ Future<List<TimetableOccurrence>> _fetchFromMaterializedSessions(
   };
   final scope = {...classGroupScope(classGroupId), 'startsAt': dateFilter};
 
-  final results = await Future.wait([
-    client.lessonSessions.list(scope),
-    client.activitySessions.list(scope),
-  ]);
-
   return _materializedSessionsToOccurrences(
-    lessonRows: results[0],
-    activityRows: results[1],
+    lessonRows: await client.lessonSessions.list(scope),
     classGroupId: classGroupId,
   );
 }
 
 List<TimetableOccurrence> _materializedSessionsToOccurrences({
   required List<Map<String, dynamic>> lessonRows,
-  required List<Map<String, dynamic>> activityRows,
   required String classGroupId,
 }) {
   final occurrences = <TimetableOccurrence>[];
@@ -510,16 +444,6 @@ List<TimetableOccurrence> _materializedSessionsToOccurrences({
         row,
         classGroupId: classGroupId,
         kind: 'lesson',
-      ),
-    );
-  }
-
-  for (final row in activityRows) {
-    occurrences.add(
-      _occurrenceFromSessionRow(
-        row,
-        classGroupId: classGroupId,
-        kind: 'activity',
       ),
     );
   }

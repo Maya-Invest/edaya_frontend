@@ -68,82 +68,80 @@ class _SessionScope extends LScopedView<LiveSessionController> {
   final String sessionId;
   final bool logbook;
   @override
-  LiveSessionController onConfigScope(LevitScope scope) =>
+  void onConfigureScope(LevitScope scope) =>
       putLiveSessionController(scope, sessionId);
   @override
-  Widget buildView(BuildContext context, LiveSessionController controller) =>
-      LWatch(() {
-        final s = controller.session.value;
-        if (s == null || controller.errorMessage.value.isNotEmpty) {
-          return PrototypeDetailScaffold(
-            title: context.tr.session,
-            fallbackRoute: '/calendar',
-            body: Center(
-              child: controller.isBusy.value
-                  ? const CircularProgressIndicator()
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          controller.errorMessage.value.isEmpty
-                              ? context.tr.sessionNotFound
-                              : controller.errorMessage.value,
-                        ),
-                        TextButton(
-                          onPressed: controller.load,
-                          child: Text(context.tr.retry),
-                        ),
-                      ],
+  Widget buildView(BuildContext context, LiveSessionController controller) {
+    final s = controller.session.value;
+    if (s == null || controller.errorMessage.value.isNotEmpty) {
+      return PrototypeDetailScaffold(
+        title: context.tr.session,
+        fallbackRoute: '/calendar',
+        body: Center(
+          child: controller.isBusy.value
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      controller.errorMessage.value.isEmpty
+                          ? context.tr.sessionNotFound
+                          : controller.errorMessage.value,
                     ),
-            ),
-          );
-        }
-        final start = controller.schoolTime(s.startsAt),
-            end = controller.schoolTime(s.endsAt);
-        final time =
-            '${formatFullDate(start)} · ${formatClockRange(start, end)}';
-        if (s.kind != 'lesson')
-          return PrototypeDetailScaffold(
-            title: s.classLabel,
-            fallbackRoute: '/calendar',
-            body: ListTile(title: Text(s.title), subtitle: Text(time)),
-          );
-        return _SessionTabs(
-          sessionId: s.id,
-          logbook: logbook,
-          title: s.classLabel,
-          subject: controller.subjectFor(s),
-          lessonTitle: s.title,
-          time: time,
-          report: controller.isBusy.value
-              ? const Center(child: CircularProgressIndicator())
-              : controller.logbookError.value.isNotEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(controller.logbookError.value),
-                      TextButton(
-                        onPressed: controller.load,
-                        child: Text(context.tr.retry),
-                      ),
-                    ],
-                  ),
-                )
-              : _BookView(
-                  sessionId: s.id,
-                  controller: controller,
-                  note:
-                      controller.officialLogbook.value ??
-                      const StructuredLogbookContent(content: ''),
-                  programme: {
-                    for (final chapter in controller.subjectMatters.value)
-                      chapter.id: chapter.name,
-                  },
-                  chapters: controller.savedChapterProgress,
+                    TextButton(
+                      onPressed: controller.load,
+                      child: Text(context.tr.retry),
+                    ),
+                  ],
                 ),
-        );
-      });
+        ),
+      );
+    }
+    final start = controller.schoolTime(s.startsAt),
+        end = controller.schoolTime(s.endsAt);
+    final time = '${formatFullDate(start)} · ${formatClockRange(start, end)}';
+    if (s.kind != 'lesson')
+      return PrototypeDetailScaffold(
+        title: s.classLabel,
+        fallbackRoute: '/calendar',
+        body: ListTile(title: Text(s.title), subtitle: Text(time)),
+      );
+    return _SessionTabs(
+      sessionId: s.id,
+      logbook: logbook,
+      title: s.classLabel,
+      subject: controller.subjectFor(s),
+      lessonTitle: s.title,
+      time: time,
+      report: controller.isBusy.value
+          ? const Center(child: CircularProgressIndicator())
+          : controller.logbookError.value.isNotEmpty
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(controller.logbookError.value),
+                  TextButton(
+                    onPressed: controller.load,
+                    child: Text(context.tr.retry),
+                  ),
+                ],
+              ),
+            )
+          : _BookView(
+              sessionId: s.id,
+              controller: controller,
+              note:
+                  controller.officialLogbook.value ??
+                  const StructuredLogbookContent(content: ''),
+              programme: {
+                for (final chapter in controller.subjectMatters.value)
+                  chapter.id: chapter.name,
+              },
+              chapters: controller.savedChapterProgress,
+            ),
+    );
+  }
 }
 
 class _SessionTabs extends StatelessWidget {

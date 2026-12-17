@@ -13,59 +13,65 @@ DateTime _calendarDate(Object? value) =>
     DateTime.parse('${value.toString().substring(0, 10)}T00:00:00Z');
 
 class SessionHistoryController extends LevitController {
-  SessionHistoryController({required this.read, required this.year});
+  SessionHistoryController({
+    required this.read,
+    required this.year,
+    this.clock = const SchoolClock(),
+  });
+  final SchoolClock clock;
   final Future<Map<String, dynamic>> Function(Map<String, dynamic>) read;
   final Map<String, dynamic> year;
-  final entries = LxVar<List<Map<String, dynamic>>>(const []);
-  final busy = LxVar(false);
-  final error = LxVar(false);
-  final hasMore = LxVar(true);
-  final timeZone = LxVar('UTC');
+  final _entries = LxVar<List<Map<String, dynamic>>>(const []);
+  late final entries = _entries.asReadable;
+  final _busy = LxVar(false);
+  late final busy = _busy.asReadable;
+  final _error = LxVar(false);
+  late final error = _error.asReadable;
+  final _hasMore = LxVar(true);
+  late final hasMore = _hasMore.asReadable;
+  final _timeZone = LxVar('UTC');
+  late final timeZone = _timeZone.asReadable;
   DateTime? _nextEnd;
   int _generation = 0;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(entries);
-    autoDispose(busy);
-    autoDispose(error);
-    autoDispose(hasMore);
-    autoDispose(timeZone);
+
     unawaited(load());
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _generation++;
-    super.onClose();
+    await super.onClose();
   }
 
   Future<void> refresh() async {
     _generation++;
     _nextEnd = null;
-    busy(false);
-    hasMore(true);
+    _busy.value = false;
+    _hasMore.value = true;
     await load(reset: true);
   }
 
   Future<void> load({bool reset = false}) async {
     if (busy.value || !hasMore.value) return;
     final generation = ++_generation;
-    busy(true);
-    error(false);
+    _busy.value = true;
+    _error.value = false;
     try {
       final first = _calendarDate(year['startDate'] ?? year['startsAt']);
       final last = _calendarDate(year['endDate'] ?? year['endsAt']);
-      final today = SchoolClock.now().toUtc().add(const Duration(days: 1));
+      final today = clock.read().toUtc().add(const Duration(days: 1));
       final end =
           _nextEnd ??
           (last.isBefore(today)
               ? last
               : DateTime.utc(today.year, today.month, today.day));
       if (end.isBefore(first)) {
-        if (reset) entries(const []);
-        hasMore(false);
+        if (reset) _entries.value = const [];
+        _hasMore.value = false;
         return;
       }
       final candidate = end.subtract(const Duration(days: 30));
@@ -87,16 +93,16 @@ class SessionHistoryController extends LevitController {
               for (final row in next) '${row['kind']}/${row['id']}': row,
             }.values.toList()
             ..sort((a, b) => '${b['startsAt']}'.compareTo('${a['startsAt']}'));
-      entries(merged);
-      timeZone(result['timeZone'] as String? ?? 'UTC');
-      hasMore(result['hasMore'] == true);
+      _entries.value = merged;
+      _timeZone.value = result['timeZone'] as String? ?? 'UTC';
+      _hasMore.value = result['hasMore'] == true;
       _nextEnd = _calendarDate(
         result['startDate'],
       ).subtract(const Duration(days: 1));
     } catch (_) {
-      if (!isClosed && generation == _generation) error(true);
+      if (!isClosed && generation == _generation) _error.value = true;
     } finally {
-      if (!isClosed && generation == _generation) busy(false);
+      if (!isClosed && generation == _generation) _busy.value = false;
     }
   }
 }
@@ -115,12 +121,14 @@ class SessionHistoryPanel extends LScopedView<SessionHistoryController> {
   final Map<String, dynamic> selection, year;
   final void Function(String) onOpen;
   @override
-  SessionHistoryController onConfigScope(LevitScope scope) => scope.put(
-    () => SessionHistoryController(
-      year: year,
-      read: (range) => client().runQuery(query, {...range, ...selection}),
-    ),
-  );
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<SessionHistoryController>(
+        () => SessionHistoryController(
+          clock: SchoolClock.of(scope),
+          year: year,
+          read: (range) => client().runQuery(query, {...range, ...selection}),
+        ),
+      );
   @override
   Widget buildView(BuildContext context, SessionHistoryController controller) {
     final c = controller;

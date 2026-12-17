@@ -12,20 +12,14 @@ void main() {
         {'kind': 'class_group', 'classGroupId': 'class'},
         {'kind': 'subject', 'gradeLevelId': 'grade', 'classGroupId': 'class'},
         {
-          'kind': 'subject', 'gradeLevelId': 'grade',
+          'kind': 'subject',
+          'gradeLevelId': 'grade',
           'classGroupId': 'class',
           'subjectId': 'subject',
         },
         {'kind': 'grade_level', 'gradeLevelId': 'grade'},
         {'kind': 'subject', 'gradeLevelId': 'grade'},
-        {
-          'kind': 'subject',
-          'gradeLevelId': 'grade',
-          'subjectId': 'subject',
-        },
-        {'kind': 'activity', 'activityId': 'activity'},
-        {'kind': 'activity', 'classGroupId': 'class'},
-        {'kind': 'activity', 'classGroupId': 'class', 'activityId': 'activity'},
+        {'kind': 'subject', 'gradeLevelId': 'grade', 'subjectId': 'subject'},
         {'kind': 'student', 'studentId': 'student'},
       ];
       for (final scope in scopes) {
@@ -42,10 +36,14 @@ void main() {
         {'kind': 'all', 'grain': 'class_subject'},
         {'kind': 'class_subject'},
         {'kind': 'class_group', 'classGroupId': ''},
+        {'kind': 'activity', 'activityId': 'activity'},
+        {'kind': 'activity', 'classGroupId': 'class'},
+        {'kind': 'activity', 'classGroupId': 'class', 'activityId': 'activity'},
         {'kind': 'activity'},
         {'kind': 'all', 'grain': 'platform'},
         {
-          'kind': 'subject', 'gradeLevelId': 'grade',
+          'kind': 'subject',
+          'gradeLevelId': 'grade',
           'classGroupId': 'class',
           'subjectId': null,
         },
@@ -64,7 +62,8 @@ void main() {
         'academicYearId': 'year',
         'scopes': [
           {
-            'kind': 'subject', 'gradeLevelId': 'grade',
+            'kind': 'subject',
+            'gradeLevelId': 'grade',
             'classGroupId': 'class',
             'subjectId': 'subject',
           },

@@ -2,9 +2,79 @@
 
 Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.invertase.dev/) and [pub workspaces](https://dart.dev/tools/pub/workspaces).
 
+[EDaya Admin for Flutter Web](apps/admin/README.md) runs live Flutter integration tests against Rust alongside Guardian and Teacher. Browser smoke tests check the web build separately.
+
+## Staff Web
+
+[Staff](apps/staff/README.md) shares the [Admin design pack](apps/admin/DESIGN.md) through [edaya_web_design](packages/edaya_web_design/lib/edaya.dart). Follow the [Staff architecture specification](apps/staff/spec.md) for feature structure and Levit ownership. Use the [route tracker](apps/staff/tracker/README.md) for dependencies and milestone evidence, and the [pre-port review](docs/reference/staff-pre-port.md) for the initial findings. The existing Svelte app remains in service.
+
+## Inspect Admin Web with Levit
+
+The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) covers the dedicated local Web entry point, the shared MCP launcher and the repeatable lifecycle audit. Only use synthetic fixture data.
+
+## Inspect a mobile demo with Levit
+
+The Guardian and Teacher debug entry points in `apps/*/lib/main_inspect.dart` attach
+[DevTools](https://pub.dev/packages/levit_devtools/versions/0.2.0) and optional
+[MCP](https://pub.dev/packages/levit_mcp/versions/0.2.0) telemetry.
+They start or resume the device's ordinary offline demo. Use synthetic data
+only, including photos and drafts. Leaving the demo stops inspection before
+erasing the demo and enabling live sign-in. Restart the inspection launch to
+reconnect. The normal entry points, background handlers, profile builds and
+store builds do not attach either transport.
+
+### DevTools
+
+Run `flutter pub get` in the mobile root. Choose **Guardian demo · Levit
+DevTools** or **Teacher demo · Levit DevTools** in VS Code. From a terminal,
+run the following in either app directory.
+
+```sh
+flutter run --debug -t lib/main_inspect.dart
+```
+
+Open Flutter's DevTools link, enable **levit_devtools** under Extensions and
+select State Explorer, Tasks or Timeline. No MCP client is needed.
+
+### MCP
+
+1. Start **edaya-levit** in VS Code using **MCP: List Servers**. Other stdio
+   clients can run `sh` with the absolute path to `tooling/levit-mcp.sh` as
+   its argument. The client needs Dart, OpenSSL and a POSIX shell on its path.
+   Start only one client for both apps. To use a single Codex CLI session
+   instead, run this from the mobile root.
+
+   ```sh
+   codex -c 'mcp_servers.edaya_levit.command="sh"' \
+     -c "mcp_servers.edaya_levit.args=[\"$PWD/tooling/levit-mcp.sh\"]"
+   ```
+
+2. On Android, forward the device's loopback port to the host with
+   `adb -s DEVICE_ID reverse tcp:19210 tcp:19210`. The iOS simulator shares
+   host loopback. On physical iOS use DevTools only.
+3. Choose the app's **Levit DevTools + MCP** launch or run the following
+   in its app directory.
+
+   ```sh
+   flutter run --debug -t lib/main_inspect.dart \
+     --dart-define-from-file=../../.dart_tool/edaya-levit.json
+   ```
+
+4. Call `list_sessions`. Use the connected `edaya-guardian-demo` or
+   `edaya-teacher-demo` session ID with `inspect_scope_tree`,
+   `inspect_task_tree`, `query_timeline` or `diagnose_runtime`.
+
+The relay listens only on `127.0.0.1:19210`. The launcher generates a random
+token in a private, gitignored file on first start. The token is embedded in
+the MCP debug build. Keep the file and build private. If the file is missing,
+start the server first. Stop the client to discard its retained session
+history. To rotate credentials, stop the apps and client, remove
+`.dart_tool/edaya-levit.json`, then restart the client and rebuild the apps.
+Remove Android forwarding with `adb -s DEVICE_ID reverse --remove tcp:19210`.
+
 ## Releases
 
-Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
+[Web CI](docs/reference/ci-setup.md#web-workers) publishes separate unbound Cloudflare Workers for Admin, Staff, Guardian, Teacher and Entry. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
 
 ## Layout
 
@@ -34,7 +104,7 @@ Both apps share auth, bootstrap, theme, and most UI primitives via `edaya_shared
 
 ## UI foundations
 
-EDAYA UI 1.0.0 uses the [mobile design-language specification](docs/specs/design-language-spec.md), a local shared token snapshot, bundled fonts and supplied logos. The human UI brief lives in the frontend reference docs. Current review galleries are under each current app; historical proposals are unapproved feature records, not redesign instructions. `melos run verify` includes brand drift and asset checks.
+EDAYA UI 1.0.0 uses the [mobile design-language specification](docs/specs/design-language-spec.md), [local design tokens](packages/edaya_shared/design-system/tokens.json), bundled fonts and supplied logos. Each app keeps its own review gallery. Historical proposals are unapproved feature records. `melos run verify` includes brand drift and asset checks.
 
 ## Prerequisites
 
@@ -72,14 +142,14 @@ App-specific code (routes, feature controllers, extra `SessionStorage` keys, pus
 
 ### `edaya_api_client`
 
-Mirrors the TypeScript `@edaya/api-client` package:
+The mobile repository owns the Dart client and generator.
 
 - `Transport` abstraction for HTTP
 - `createSchoolClient()` with generated entity/command/query bindings
 - `HttpTransport` for origin-pinned Bearer requests against the API
 - Typed `EffectiveGrantsResponse` for `/core/authorization/effective-grants`
 
-Bindings are generated from one immutable backend checkout, including school and authentication routes. Preparation is required before analysis or builds on a clean checkout:
+Bindings are generated from `contracts/openapi.json` in one immutable Rust checkout, including school and authentication routes. Preparation is required before analysis or builds on a clean checkout:
 
 ```sh
 flutter pub get
@@ -145,6 +215,7 @@ Both apps default to `https://staging.api.edayaplus.com`, except Teacher in debu
 | Android emulator | `http://10.0.2.2:9999` |
 | iOS simulator / desktop | `http://localhost:9999` |
 | Staging | `https://staging.api.edayaplus.com` |
+| Staging (Rust) | `https://staging.api-rs.edayaplus.com` |
 
 Set the API URL at build time:
 
@@ -152,6 +223,7 @@ Set the API URL at build time:
 flutter run --dart-define=API_URL=http://localhost:9999
 flutter run --dart-define=API_URL=http://10.0.2.2:9999
 flutter run --dart-define=API_URL=https://staging.api.edayaplus.com
+flutter run --dart-define=API_URL=https://staging.api-rs.edayaplus.com
 ```
 
 Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explicit staging URL when targeting staging.
@@ -165,9 +237,11 @@ Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explic
 
 To run a local release build with the picker, use `flutter run --release --dart-define=PRODUCTION=false` from either app directory. On the login screen, open **Developer settings**, choose a preset or enter a URL, and tap **Save**. The app remembers the selection and starts a fresh sign-in against that API immediately. **Reset default** restores the build's URL. Production builds ignore saved overrides. The account-screen picker is available only in non-production debug builds.
 
+Guardian and Teacher read `b=1` for Rust and `b=0` for TypeScript on invitation links, including WhatsApp redirects. The apps use the matching API in the build's environment and remember that selection for sign-in and relaunch. Production builds choose only between `https://api.edayaplus.com` and `https://api-rs.edayaplus.com`. Changing servers clears the previous local session before verification. A missing, repeated or invalid marker preserves the active API. Locally configured test servers stay pinned.
+
 ### Dev credentials
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Teacher_v2 debug builds fill the verification field automatically when the local server advertises test OTP access. Tap Verify to submit. Web and other Flutter clients use explicit Show test code and Copy controls with `PUBLIC_TEST_OTP_ACCESS=true` or `--dart-define=TEST_OTP_ACCESS=true` respectively. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 | App | Email define | Default |
 |-----|--------------|---------|
@@ -200,7 +274,7 @@ Run specialized workflows directly from the repository root:
 
 | Command | Description |
 |---------|-------------|
-| `dart run edaya_repo:repo test integration` | Run and validate all live integration suites |
+| `dart run edaya_repo:repo test integration` | Run the three demo suites against an existing server |
 | `dart run edaya_repo:repo test integration api` | Run and validate only API integration tests |
 | `dart run edaya_repo:repo ci validate-integration` | Validate existing integration results, including freshness and completeness |
 | `dart run edaya_repo:repo maintenance smoke` | Staging smoke with provisioned private sessions; see [integration guidance](docs/reference/integration-testing.md) |
@@ -218,20 +292,31 @@ melos exec --scope=edaya_api_client -- flutter test
 melos exec --scope=edaya_auth -- flutter test
 ```
 
+### Local Rust Worker
+
+Prepare the generated mobile client and install the Worker tools in a sibling `edaya_backend_rust` checkout. Set `EDAYA_RUST_ROOT` to use a different checkout. The schema fingerprint must match the prepared client.
+
+Before running Guardian, [install Chromium from the Rust checkout](docs/reference/integration-testing.md) so the Worker can render school certificates.
+
+- `dart run edaya_repo:repo test rust` runs API, Guardian, Teacher and Admin against separate Rust Workers. Append `api`, `guardian_v2`, `teacher_v2` or `admin` to run one suite.
+- `dart run edaya_repo:repo test rust-benchmark` measures Teacher and Guardian requests through the Dart client. Set `MOBILE_SAMPLES` to change the default of 40 rounds. Results go to `.ci-evidence/rust-mobile.json`.
+
+Both commands build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1` to reuse a matching `cargo xtask build fixtures` output.
+
 ### Live API integration tests
 
 Shared integration tests live in `tooling/integration_tests`. They use `edaya_auth` + `edaya_api_client` against a running API (local seed or staging).
 
-**PR CI** resolves one backend destination commit, generates both contracts, starts that exact backend and runs API, guardian and teacher integrations. `BACKEND_CHECKOUT_TOKEN` needs backend contents:read. See [CI setup](docs/reference/ci-setup.md).
+**PR CI** starts independent workflows for affected apps. Each run pins its own Rust commit and prepares its client and any required fixture. Shared checks run separately. Use the Admin, Guardian or Teacher workflow to validate one app manually. See [CI setup](docs/reference/ci-setup.md) for the required read-only checkout permissions and release destinations.
 
-Use the backend `bun repo dev` server for local captured email, WhatsApp and SMS. Teacher_v2 debug builds fill the verification field automatically when the local server advertises test OTP access. Tap Verify to submit. Web and other Flutter clients use explicit Show test code and Copy controls with `PUBLIC_TEST_OTP_ACCESS=true` or `--dart-define=TEST_OTP_ACCESS=true` respectively. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 ```bash
-# With local API on :9999 and demo teacher seeded
-dart run edaya_repo:repo test integration
+# Isolated Rust fixtures for API, Guardian, Teacher and Admin
+dart run edaya_repo:repo test rust
 
 # Or run only the API suite
-dart run edaya_repo:repo test integration api
+dart run edaya_repo:repo test rust api
 ```
 
 Environment variables:
@@ -255,6 +340,10 @@ Integration tests run against two demo-ci teacher profiles automatically:
 Covered API chains mirror the teacher app: bootstrap/context, calendar/timetable enrichment, evaluations, session detail (enrollments, students, attendance, logbook reads), and `recordAttendance` write-back. `EDAYA_TEACHER_EMAIL` only overrides the subject-teacher defaults when running a single profile manually.
 
 Guardian v2 is available in `apps/guardian`, with a child picker, two Home menu groups and unified period results. See [its workspace specification](docs/specs/guardian-v2-workspace-spec.md).
+
+## Optional workspace queries
+
+Teacher supports independent Dart defines `EDAYA_TEACHER_CATALOG_QUERY`, `EDAYA_TEACHER_ROSTER_QUERY` and `EDAYA_TEACHER_EVALUATIONS_QUERY` for assignment labels, class rosters and period evaluations. Guardian supports `EDAYA_GUARDIAN_HOME_QUERY` and `EDAYA_GUARDIAN_CURRICULUM_QUERY` for Home and subject progress or logbooks. Each defaults to false. Enable a query with `--dart-define=NAME=true` after deploying the matching API. Disable it and rebuild to restore the earlier reads. Demo sessions always use the local client. Run isolated integration with `EDAYA_TEST_WORKSPACE_QUERIES=1` to test all five together.
 
 ## Offline mobile demo
 

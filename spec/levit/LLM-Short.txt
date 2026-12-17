@@ -1,139 +1,26 @@
-Levit LLM Guidance (Short)
-==========================
+EDAYA mobile uses Levit 0.2.0.
 
-Ownership-first runtime: scope → controller → reactive → Flutter bindings.
+Initialize with LevitFlutter.ensureInitialized() before runApp. Reactive
+auto-linking is enabled by default. Import levit_flutter.dart for the kit,
+tasks.dart for advanced task types and utilities.dart for managed timers.
 
-When to read:
-- This file — routine edits and quick orientation (default).
-- LLM.txt — scopes, stores, async DI, middleware, or unfamiliar APIs.
-- WHY_LEVIT.md — architecture rationale and tradeoffs.
+Choose the owner before writing the feature. DemoHost outlives a mode.
+The mode owns settings, the session, clients, push handling and the router.
+The authenticated workspace owns shared screens. Routes and editors own drafts.
 
-Before coding: identify the lifetime boundary (app / route / feature / subtree /
-test), then pick the matching scope widget or Levit.createScope.
+Construct owners in scope.put<T>(() => ...) or scope.lazyPut<T>(() => ...).
+Resolve dependencies from context.levit in widgets. Inject services in
+callbacks. Use showLevitDialog and showLevitModalBottomSheet for overlays.
 
-Imports
--------
+Keep mutable state private. Publish LxReadable<T> and controller actions.
+Read reactives in buildView. Use focused LWatch for deferred builders.
+Use lxComputed for projections and LxStatus for asynchronous results.
+Include route inputs that replace the controller in LScopedView.args.
+Mark private data isSensitive at construction, including derived values.
 
-- Flutter: package:levit_flutter/levit_flutter.dart
-- Pure Dart: package:levit/levit.dart
-- Core packages only when kits are insufficient.
+Use own for resources created lazily, subscriptions and Flutter notifiers.
+Provide an explicit disposer for other resources. Delegate lifecycle hooks
+and await asynchronous cleanup. Use LevitTestScope with awaited teardown.
 
-Layering: levit_flutter → levit_flutter_core + levit_dart → levit_dart_core →
-levit_scope + levit_reactive. Add levit_monitor only for diagnostics.
-
-Examples: task_board, route_scopes, scope_playground, async_catalog,
-nexus_studio.
-
-
-Bootstrap (Flutter)
--------------------
-
-Call Levit.enableAutoLinking() in main() before runApp.
-Still autoDispose non-reactive resources and reactives created outside
-controller init.
-
-
-Dependency Injection
---------------------
-
-- Levit.put(() => ...) — eager register
-- Levit.lazyPut(() => ...) — lazy register
-- Levit.lazyPutAsync(() async => ...) — async lazy; resolve with findAsync
-- Levit.find<T>() — resolve from active scope (pure Dart / no widget scope)
-- context.levit.find<T>() — resolve from nearest widget scope (Flutter)
-- tag, permanent, isFactory — disambiguation and lifetime control
-
-Register app-wide deps in root scope; feature/route deps in owning scope.
-Use LevitStore / LevitAsyncStore for portable per-scope state recipes.
-
-Flutter scope widgets: LScope, LAsyncScope, LScope.put, LScopedView,
-LScopedAsyncView, LRouteScope, LAsyncRouteScope, LScope.capture (dialogs).
-Do not manually create/dispose scopes in normal widget code.
-
-
-Reactive State
---------------
-
-- 0.lx — reactive value; read/write via count() or count.value
-- .named('label') — diagnostics
-- LxList / LxMap / LxSet or <T>[].lx — collections
-- LxComputed(() => ...) — derived state
-- LxComputed.async(() async => ...) — async derived state
-- LxStatus<T> + LStatusBuilder — async UI states
-- LxWorker — side effects
-- Levit.batch / Levit.batchAsync — coalesce multiple updates
-
-
-Controllers
------------
-
-Extend LevitController for feature/screen logic. Keep widgets thin.
-Use autoDispose for resources; field-level autoDispose for non-reactive deps.
-
-
-Flutter Widgets
----------------
-
-- LWatch — implicit reactive rebuild (primary); use for focused subtrees
-- LBuilder — single LxReactive
-- LSelectorBuilder — local derived value
-- LStatusBuilder — LxStatus rendering
-- LView / LAsyncView — consume existing scope dependency
-- LScopedView.put / subclass + onConfigScope — create scope + controller
-
-With LScopedView / LView autoWatch true (default), read reactives directly in
-buildView / builder — do not wrap the whole buildView in return LWatch(...).
-
-Overlays that need context.levit.find: showLevitDialog /
-showLevitModalBottomSheet (capture page scope). Prefer these over raw
-showDialog / showModalBottomSheet.
-
-Kit extras (levit_flutter): LKeepAlive, LevitAppLifecycleMixin.
-
-
-Pure Dart
----------
-
-- Levit.runInScope(() => ...) — tests and short-lived work
-- Levit.createScope + dispose — long-lived ownership
-
-
-Tasks (levit_dart)
-------------------
-
-- LevitReactiveTasksMixin — runTask, isBusy, progress (UI-observable)
-- LevitTasksMixin — engine-only scheduling/retries
-- LevitTimeMixin, LevitSelectionMixin, LevitLoopExecutionMixin
-
-
-Middleware
-----------
-
-- Levit.addDependencyMiddleware / removeDependencyMiddlewareByToken — DI events
-- Levit.addStateMiddleware / removeStateMiddlewareByToken — reactive mutations
-Use one stable token per concern.
-
-
-Anti-Patterns
--------------
-
-- Feature state in global scope
-- Levit.find in widgets (use context.levit.find)
-- Large subtree rebuilds for small reactive reads
-- Business logic in widgets
-- Manual scope plumbing in ordinary UI
-- Low-level core imports in app code
-
-
-Validation
-----------
-
-```bash
-melos run format
-melos run analyze --no-select
-melos run test --no-select
-melos run test:flutter --no-select
-melos run ci --no-select
-```
-
-Update DartDoc and package README when changing public APIs.
+Levit 0.2.0 observes wrappers by identity. Keep each stream wrapper in
+one late final field initialized with lxStream. Never rebuild it in buildView.

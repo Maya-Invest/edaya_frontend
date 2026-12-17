@@ -7,7 +7,6 @@ import 'mock_store.dart';
 String mockSessionKind(HomeDayCategory category) {
   return switch (category) {
     HomeDayCategory.lesson => 'lesson',
-    HomeDayCategory.activity => 'activity',
     HomeDayCategory.assessment => 'assessment',
   };
 }

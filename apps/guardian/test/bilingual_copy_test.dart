@@ -9,6 +9,43 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets(
+    '[guardian-v2.auth.language] changing language preserves sign-in progress and survives restart',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await AppSettingsController.preload();
+      await tester.pumpWidget(PrototypeAppRoot(store: MockStore()));
+      await tester.pumpAndSettle();
+
+      final picker = find.byKey(const ValueKey('login-language'));
+      Future<void> choose(String language) async {
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(language));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.enterText(find.byType(TextField), 'guardian@example.test');
+      await choose('Français');
+      expect(find.text('Connexion'), findsOneWidget);
+      expect(find.text('guardian@example.test'), findsOneWidget);
+      await tester.tap(find.text('Envoyer le code'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '123456');
+      await choose('English');
+      expect(find.text('Verify your email'), findsOneWidget);
+      expect(find.text('123456'), findsOneWidget);
+      await choose('Français');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await AppSettingsController.preload();
+      await tester.pumpWidget(PrototypeAppRoot(store: MockStore()));
+      await tester.pumpAndSettle();
+      expect(find.text('FR'), findsOneWidget);
+      expect(find.text('Connexion'), findsOneWidget);
+    },
+  );
+
   testWidgets('workspace screens update when the saved language changes', (
     tester,
   ) async {

@@ -4,7 +4,6 @@ library;
 import 'package:edaya_guardian_v2/features/context/child_picker.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
-import 'package:edaya_guardian_v2/features/invite/invitation_page.dart';
 import 'package:edaya_guardian_v2/features/waiting/waiting_for_students_page.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -46,7 +45,7 @@ Future<void> main() async {
     await initializeDateFormatting('fr_FR');
     await loadDesignReviewFonts();
   });
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
   final skip = await resolveIntegrationSkipReason();
   if (skip != null) {
     testWidgets('guardian auth disabled', (_) async {}, skip: true);
@@ -58,7 +57,7 @@ Future<void> main() async {
     final auth = AuthClient(baseUrl: config.authUrl);
     return LScope(
       name: 'guardian-auth-${DateTime.now().microsecondsSinceEpoch}',
-      dependencyFactory: (current) {
+      configure: (current) {
         scope = current;
         registerPrototypeDependencies(
           current,
@@ -177,8 +176,26 @@ Future<void> main() async {
     },
   );
 
+  Future<void> redeemInvitation(
+    WidgetTester tester,
+    String email,
+    DateTime since,
+  ) async {
+    final invite = await capturedInvitationRoute(email, since);
+    await mount(tester);
+    await until(tester, find.byKey(const Key('auth-identifier')));
+    scope.find<GoRouter>().go(invite);
+    final confirmContact = find.byKey(const Key('invitation-confirm-contact'));
+    await until(tester, confirmContact);
+    await tester.ensureVisible(confirmContact);
+    await tester.tap(confirmContact);
+    await tester.pumpAndSettle();
+    await until(tester, find.byKey(const Key('auth-submit')));
+    await submitAuth(tester);
+  }
+
   testWidgets(
-    '[guardian-v2.invitation.accept] verifies OTP before linking a new invited account',
+    '[guardian-v2.invitation.accept] verifies the invited contact and joins a new account with one message',
     (tester) async {
       final owner = await PortalSession.signIn(
         config: config.withSchoolOwnerEmail(),
@@ -197,29 +214,21 @@ Future<void> main() async {
         'email': email,
         'sendAccountInvitation': false,
       });
+      final since = DateTime.now();
       final invitation = await owner.schoolClient.sendAccountInvitation({
         'kind': 'guardian',
         'targetId': id,
-        'inviteBaseUrl': 'http://127.0.0.1:24173/invite',
+        'contactValue': email,
       });
-      final token = invitation['token'] as String;
-      await mount(tester);
-      await until(tester, find.byKey(const Key('auth-identifier')));
-      scope.find<GoRouter>().go('/invite/$token');
-      await until(tester, find.text('Continuer'));
-      expect(scope.find<AppSessionController>().isAuthenticated, isFalse);
-      expect((await owner.schoolClient.guardians.get(id))['subjectId'], isNull);
-      await tester.tap(find.text('Continuer'));
-      await signIn(tester, email: email, destination: InvitationPage);
-      await until(tester, find.text("Accepter l'invitation"));
-      await tester.tap(find.text("Accepter l'invitation"));
+      expect(invitation.containsKey('token'), isFalse);
+      await redeemInvitation(tester, email, since);
       await until(tester, find.byType(WaitingForStudentsPage));
       final linked = await owner.schoolClient.guardians.get(id);
       expect(
         linked['subjectId'],
         scope.find<AppSessionController>().user.value!.id,
       );
-      expect(scope.find<PendingInvitationStore>().token, isNull);
+      expect(scope.find<PendingInvitationStore>().review, isNull);
     },
   );
 
@@ -249,19 +258,14 @@ Future<void> main() async {
         'studentId': GuardianPortalProfile.mariamKone.primaryStudentId,
         'relationship': 'parent',
       });
+      final since = DateTime.now();
       final invitation = await owner.schoolClient.sendAccountInvitation({
         'kind': 'guardian',
         'targetId': id,
-        'inviteBaseUrl': 'http://127.0.0.1:24173/invite',
+        'contactValue': email,
       });
-      await mount(tester);
-      await until(tester, find.byKey(const Key('auth-identifier')));
-      scope.find<GoRouter>().go('/invite/${invitation['token']}');
-      await until(tester, find.text('Continuer'));
-      await tester.tap(find.text('Continuer'));
-      await signIn(tester, email: email, destination: InvitationPage);
-      await until(tester, find.text("Accepter l'invitation"));
-      await tester.tap(find.text("Accepter l'invitation"));
+      expect(invitation.containsKey('token'), isFalse);
+      await redeemInvitation(tester, email, since);
       await until(tester, find.byType(HomePage));
       scope.find<GoRouter>().go('/account/profile');
       await until(tester, find.text('Sécurité du compte'));

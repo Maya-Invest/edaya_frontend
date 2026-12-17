@@ -40,8 +40,10 @@ class _MockEvaluationsPage extends LScopedView<StoreBoundController> {
   const _MockEvaluationsPage();
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -132,8 +134,10 @@ class _MockMarksEntryPage extends LScopedView<StoreBoundController> {
   final String evaluationId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -241,8 +245,10 @@ class _MockReportCardRosterPage extends LScopedView<StoreBoundController> {
   final String periodId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -331,8 +337,10 @@ class _MockReportCardCommentPage extends LScopedView<StoreBoundController> {
   final String rosterId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -449,8 +457,8 @@ class _LiveMarksEntryPage extends LScopedView<LiveMarksController> {
   final String evaluationId;
 
   @override
-  LiveMarksController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<LiveMarksController>(
       () => LiveMarksController(
         evaluationId: evaluationId,
         evaluations: scope.find<LiveEvaluationsController>(),
@@ -471,265 +479,203 @@ class _LiveMarksEntryPage extends LScopedView<LiveMarksController> {
 
   @override
   Widget buildView(BuildContext context, LiveMarksController controller) {
-    return LWatch(() {
-      controller.evaluation.value;
-      controller.students.value;
-      controller.ungradedOnly.value;
-      controller.errorMessage.value;
-      controller.saveMessage.value;
-      final evaluation = controller.evaluation.value;
-      if (evaluation == null) {
-        return PrototypeDetailScaffold(
-          title: context.tr.marks,
-          body: EmptyState(
-            title: context.tr.assessmentNotFound,
-            message: controller.errorMessage.value,
-          ),
-        );
-      }
-      final rows = controller.visibleStudents;
-      return PopScope(
-        canPop:
-            !controller.writing.value &&
-            !controller.submitting.value &&
-            controller.pendingScoreInputs.value.isEmpty,
-        onPopInvokedWithResult: (popped, _) async {
-          if (popped ||
-              controller.writing.value ||
-              controller.submitting.value) {
-            return;
-          }
-          if (!await confirmWorkspaceDiscard(context) || !context.mounted) {
-            return;
-          }
-          controller.pendingScoreInputs({});
-          await WidgetsBinding.instance.endOfFrame;
-          if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
-            await closeWorkspaceSheet(context);
-          }
-        },
-        child: PrototypeDetailScaffold(
-          title: evaluation.title,
-          fallbackRoute: '/evaluations',
-          body: ListView(
-            padding: const EdgeInsets.all(PrototypeSpacing.md),
-            children: [
-              Text(
-                '${evaluation.classLabel} · ${evaluation.subjectLabel} · ${controller.mentionFirst ? context.tr.gradingMention : 'max ${formatGradeNumber(evaluation.maxScore)}'}',
-                style: Theme.of(context).textTheme.bodySmall,
+    controller.evaluation.value;
+    controller.students.value;
+    controller.ungradedOnly.value;
+    controller.errorMessage.value;
+    controller.saveMessage.value;
+    final evaluation = controller.evaluation.value;
+    if (evaluation == null) {
+      return PrototypeDetailScaffold(
+        title: context.tr.marks,
+        body: EmptyState(
+          title: context.tr.assessmentNotFound,
+          message: controller.errorMessage.value,
+        ),
+      );
+    }
+    final rows = controller.visibleStudents;
+    return PopScope(
+      canPop:
+          !controller.writing.value &&
+          !controller.submitting.value &&
+          controller.pendingScoreInputs.value.isEmpty,
+      onPopInvokedWithResult: (popped, _) async {
+        if (popped || controller.writing.value || controller.submitting.value) {
+          return;
+        }
+        if (!await confirmWorkspaceDiscard(context) || !context.mounted) {
+          return;
+        }
+        controller.discardScoreInputs();
+        await WidgetsBinding.instance.endOfFrame;
+        if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+          await closeWorkspaceSheet(context);
+        }
+      },
+      child: PrototypeDetailScaffold(
+        title: evaluation.title,
+        fallbackRoute: '/evaluations',
+        body: ListView(
+          padding: const EdgeInsets.all(PrototypeSpacing.md),
+          children: [
+            Text(
+              '${evaluation.classLabel} · ${evaluation.subjectLabel} · max ${formatGradeNumber(evaluation.maxScore)}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            Text(
+              controller.marksStatus.value == 'submitted'
+                  ? context.tr.marksOfficial
+                  : context.tr.reportCardStatusDraft,
+            ),
+            if (controller.marksStatus.value == 'submitted')
+              MarksCorrectionsPanel(controller: controller),
+            if (controller.marksStatus.value == 'draft') ...[
+              Text(context.tr.confirmEachMarkWithEnterOrNext),
+              FilledButton(
+                onPressed:
+                    !controller.writing.value &&
+                        controller.pendingScoreInputs.value.isEmpty &&
+                        controller.students.value.isNotEmpty &&
+                        controller.students.value.every(
+                          (r) =>
+                              r.score != null ||
+                              ['absent', 'exempt'].contains(r.designation),
+                        )
+                    ? controller.submitMarks
+                    : null,
+                child: Text(context.tr.gradebookSubmit),
               ),
-              Text(
-                controller.marksStatus.value == 'submitted'
-                    ? context.tr.marksOfficial
-                    : context.tr.reportCardStatusDraft,
+            ],
+            if (controller.saveMessage.value.isNotEmpty)
+              Text(controller.saveMessage.value),
+            if (controller.marksStatus.value == 'draft') ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.tr.ungradedOnlyFilter),
+                value: controller.ungradedOnly.value,
+                onChanged: (value) => controller.changeUngradedOnly(value),
               ),
-              if (controller.marksStatus.value == 'submitted')
-                MarksCorrectionsPanel(controller: controller),
-              if (controller.marksStatus.value == 'draft') ...[
-                if (!controller.mentionFirst)
-                  Text(context.tr.confirmEachMarkWithEnterOrNext),
-                FilledButton(
-                  onPressed:
-                      !controller.writing.value &&
-                          controller.pendingScoreInputs.value.isEmpty &&
-                          controller.students.value.isNotEmpty &&
-                          controller.students.value.every(
-                            (r) =>
-                                r.score != null ||
-                                r.mentionId != null ||
-                                ['absent', 'exempt'].contains(r.designation),
-                          )
-                      ? controller.submitMarks
-                      : null,
-                  child: Text(context.tr.gradebookSubmit),
-                ),
-              ],
-              if (controller.saveMessage.value.isNotEmpty)
-                Text(controller.saveMessage.value),
-              if (controller.marksStatus.value == 'draft') ...[
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.tr.ungradedOnlyFilter),
-                  value: controller.ungradedOnly.value,
-                  onChanged: (value) => controller.ungradedOnly(value),
-                ),
-                Wrap(
-                  spacing: PrototypeSpacing.sm,
-                  children: [
-                    if (!controller.mentionFirst)
-                      OutlinedButton(
-                        onPressed: () =>
-                            controller.fillUngraded(evaluation.maxScore),
-                        child: Text(context.tr.fillWithMaximumScore),
-                      ),
-                    OutlinedButton(
-                      onPressed: controller.clearUnlocked,
-                      child: Text(context.tr.teacherSignatureClear),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PrototypeSpacing.md),
-                for (final mark in rows) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: PrototypeSpacing.xs),
-                    child: SurfaceCard(
-                      child: Row(
-                        children: [
-                          PersonAvatar(
-                            initials: mark.initials,
-                            photoUrl: mark.photoUrl,
-                            radius: 18,
-                          ),
-                          const SizedBox(width: PrototypeSpacing.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+              Wrap(
+                spacing: PrototypeSpacing.sm,
+                children: [
+                  OutlinedButton(
+                    onPressed: () =>
+                        controller.fillUngraded(evaluation.maxScore),
+                    child: Text(context.tr.fillWithMaximumScore),
+                  ),
+                  OutlinedButton(
+                    onPressed: controller.clearUnlocked,
+                    child: Text(context.tr.teacherSignatureClear),
+                  ),
+                ],
+              ),
+              const SizedBox(height: PrototypeSpacing.md),
+              for (final mark in rows) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: PrototypeSpacing.xs),
+                  child: SurfaceCard(
+                    child: Row(
+                      children: [
+                        PersonAvatar(
+                          initials: mark.initials,
+                          photoUrl: mark.photoUrl,
+                          radius: 18,
+                        ),
+                        const SizedBox(width: PrototypeSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                mark.published
+                                    ? '${mark.fullName} · ${context.tr.marksPublishedLock}'
+                                    : mark.fullName,
+                              ),
+                              if (mark.score == null &&
+                                  ![
+                                    'absent',
+                                    'exempt',
+                                  ].contains(mark.designation))
                                 Text(
-                                  mark.published
-                                      ? '${mark.fullName} · ${context.tr.marksPublishedLock}'
-                                      : mark.fullName,
+                                  context.tr.gradebookMissing,
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
-                                if (mark.score == null &&
-                                    mark.mentionId == null &&
-                                    ![
-                                      'absent',
-                                      'exempt',
-                                    ].contains(mark.designation))
-                                  Text(
-                                    context.tr.gradebookMissing,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                              ],
+                            ],
+                          ),
+                        ),
+                        PopupMenuButton<String>(
+                          enabled:
+                              !mark.marksLocked && !controller.submitting.value,
+                          tooltip: context.tr.marksDesignation,
+                          onSelected: (value) => controller.saveScore(
+                            mark.studentId,
+                            null,
+                            designation: value,
+                          ),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'absent',
+                              child: Text(context.tr.marksAbsent),
+                            ),
+                            PopupMenuItem(
+                              value: 'exempt',
+                              child: Text(context.tr.marksExempt),
+                            ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(
+                              mark.designation == 'absent'
+                                  ? context.tr.marksAbsent
+                                  : mark.designation == 'exempt'
+                                  ? context.tr.marksExempt
+                                  : '⋮',
                             ),
                           ),
-                          PopupMenuButton<String>(
+                        ),
+                        SizedBox(
+                          width: 72,
+                          child: TextFormField(
+                            key: ValueKey('${mark.studentId}-${mark.score}'),
+                            initialValue:
+                                controller.pendingScoreInputs.value[mark
+                                    .studentId] ??
+                                mark.score?.toString() ??
+                                '',
                             enabled:
                                 !mark.marksLocked &&
                                 !controller.submitting.value,
-                            tooltip: context.tr.marksDesignation,
-                            onSelected: (value) => controller.saveScore(
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              border: const OutlineInputBorder(),
+                              hintText: '—',
+                              helperText: mark.mentionCode,
+                            ),
+                            onChanged: (value) => controller.trackScoreInput(
                               mark.studentId,
-                              null,
-                              designation: value,
+                              value,
                             ),
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: 'absent',
-                                child: Text(context.tr.marksAbsent),
-                              ),
-                              PopupMenuItem(
-                                value: 'exempt',
-                                child: Text(context.tr.marksExempt),
-                              ),
-                            ],
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                mark.designation == 'absent'
-                                    ? context.tr.marksAbsent
-                                    : mark.designation == 'exempt'
-                                    ? context.tr.marksExempt
-                                    : '⋮',
-                              ),
-                            ),
+                            onFieldSubmitted: (value) {
+                              controller.saveScoreText(mark.studentId, value);
+                            },
+                            onEditingComplete: () {},
                           ),
-                          if (controller.mentionFirst)
-                            Flexible(
-                              child: DropdownButtonFormField<String>(
-                                key: ValueKey(
-                                  '${mark.studentId}-${mark.mentionId}',
-                                ),
-                                isExpanded: true,
-                                initialValue:
-                                    controller.mentions.any(
-                                      (range) => range['id'] == mark.mentionId,
-                                    )
-                                    ? mark.mentionId
-                                    : null,
-                                decoration: InputDecoration(
-                                  labelText: context.tr.gradingMention,
-                                  helperText: mark.score != null
-                                      ? '${mark.score} / ${formatGradeNumber(evaluation.maxScore)}'
-                                      : !controller.mentions.any(
-                                          (range) =>
-                                              range['id'] == mark.mentionId,
-                                        )
-                                      ? mark.mentionCode
-                                      : null,
-                                  isDense: true,
-                                ),
-                                items: [
-                                  for (final range in controller.mentions)
-                                    DropdownMenuItem(
-                                      value: range['id'] as String,
-                                      child: Text(
-                                        '${range['letter']} — ${range['interpretation']}',
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                ],
-                                onChanged:
-                                    mark.marksLocked ||
-                                        controller.submitting.value
-                                    ? null
-                                    : (id) => controller.saveScore(
-                                        mark.studentId,
-                                        null,
-                                        mentionId: id,
-                                      ),
-                              ),
-                            )
-                          else
-                            SizedBox(
-                              width: 72,
-                              child: TextFormField(
-                                key: ValueKey(
-                                  '${mark.studentId}-${mark.score}',
-                                ),
-                                initialValue:
-                                    controller.pendingScoreInputs.value[mark
-                                        .studentId] ??
-                                    mark.score?.toString() ??
-                                    '',
-                                enabled:
-                                    !mark.marksLocked &&
-                                    !controller.submitting.value,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  border: const OutlineInputBorder(),
-                                  hintText: '—',
-                                  helperText: mark.mentionCode,
-                                ),
-                                onChanged: (value) => controller
-                                    .trackScoreInput(mark.studentId, value),
-                                onFieldSubmitted: (value) {
-                                  controller.saveScoreText(
-                                    mark.studentId,
-                                    value,
-                                  );
-                                },
-                                onEditingComplete: () {},
-                              ),
-                            ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ],
             ],
-          ),
+          ],
         ),
-      );
-    });
+      ),
+    );
   }
 }
 
@@ -751,17 +697,27 @@ class _EvaluationCreateForm extends StatefulWidget {
   State<_EvaluationCreateForm> createState() => _EvaluationCreateFormState();
 }
 
-class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
+class _EvaluationCreateFormDraft {
+  _EvaluationCreateFormDraft(this.date);
+  String kind = 'quiz';
+  String? classSubjectId;
+  DateTime date;
+  DateTime? dueDate;
+  String? error;
+  bool saving = false;
+  bool dirty = false;
+  bool confirming = false;
+}
+
+class _EvaluationCreateFormState
+    extends
+        ScopedEditorState<_EvaluationCreateForm, _EvaluationCreateFormDraft> {
+  @override
+  _EvaluationCreateFormDraft createDraft() =>
+      _EvaluationCreateFormDraft(SchoolClock.of(LScope.of(context)).read());
+
   final _title = TextEditingController();
   final _maxScore = TextEditingController(text: '20');
-  String _kind = 'quiz';
-  String? _classSubjectId;
-  DateTime _date = SchoolClock.now();
-  DateTime? _dueDate;
-  String? _error;
-  bool _saving = false;
-  bool _dirty = false;
-  bool _confirming = false;
 
   @override
   void initState() {
@@ -769,11 +725,13 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
     if (widget.source case final source?) {
       _title.text = systemL10n().duplicateTitle(source['title'].toString());
       _maxScore.text = formatGradeNumber(source['maxScore'] as num? ?? 20);
-      _kind = source['kind'] as String? ?? 'quiz';
-      _classSubjectId = source['classSubjectId'] as String?;
+      draft.kind = source['kind'] as String? ?? 'quiz';
+      draft.classSubjectId = source['classSubjectId'] as String?;
       final due = DateTime.tryParse('${source['dueAt']}');
-      if (_kind == 'homework') {
-        _dueDate = due != null && due.isAfter(_date) ? due : _date;
+      if (draft.kind == 'homework') {
+        draft.dueDate = due != null && due.isAfter(draft.date)
+            ? due
+            : draft.date;
       }
     }
     _title.addListener(_changed);
@@ -781,19 +739,20 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
   }
 
   void _changed() {
-    if (mounted) setState(() => _dirty = true);
+    if (mounted && editor.isCurrent) editor.edit((draft) => draft.dirty = true);
   }
 
   Future<void> _close(bool popped) async {
-    if (popped || _saving || _confirming) return;
-    _confirming = true;
+    if (popped || draft.saving || draft.confirming) return;
+    draft.confirming = true;
     final discard = await confirmWorkspaceDiscard(context);
-    if (!mounted) return;
-    _confirming = false;
+    if (!mounted || !editor.isCurrent) return;
+    draft.confirming = false;
     if (!discard) return;
-    setState(() => _dirty = false);
+    editor.edit((draft) => draft.dirty = false);
     await WidgetsBinding.instance.endOfFrame;
-    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+    if ((mounted && editor.isCurrent) &&
+        ModalRoute.of(context)?.isCurrent == true) {
       closeWorkspaceSheet(context);
     }
   }
@@ -806,16 +765,16 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     final controller = context.levit.find<LiveEvaluationsController>();
     return LWatch(() {
       controller.classSubjects.value;
       controller.periods.value;
       controller.selectedPeriodId.value;
       final subjects = controller.classSubjects.value;
-      _classSubjectId ??= subjects.isEmpty ? null : subjects.first.id;
+      draft.classSubjectId ??= subjects.isEmpty ? null : subjects.first.id;
       return PopScope(
-        canPop: !_dirty && !_saving,
+        canPop: !draft.dirty && !draft.saving,
         onPopInvokedWithResult: (popped, _) => _close(popped),
         child: PrototypeDetailScaffold(
           title: context.tr.newAssessment,
@@ -836,7 +795,7 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
               ),
               const SizedBox(height: PrototypeSpacing.sm),
               DropdownButtonFormField<String>(
-                initialValue: _classSubjectId,
+                initialValue: draft.classSubjectId,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: context.tr.classSubjectLabel,
@@ -852,9 +811,9 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
                       ),
                     ),
                 ],
-                onChanged: (value) => setState(() {
-                  _classSubjectId = value;
-                  _dirty = true;
+                onChanged: (value) => editor.edit((draft) {
+                  draft.classSubjectId = value;
+                  draft.dirty = true;
                 }),
               ),
               const SizedBox(height: PrototypeSpacing.sm),
@@ -867,7 +826,7 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
               ),
               const SizedBox(height: PrototypeSpacing.sm),
               DropdownButtonFormField<String>(
-                initialValue: _kind,
+                initialValue: draft.kind,
                 decoration: InputDecoration(
                   labelText: context.tr.paymentKind,
                   border: OutlineInputBorder(),
@@ -889,12 +848,20 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
                     value: 'other',
                     child: Text(context.tr.paymentMethodOther),
                   ),
-                  if (!['quiz', 'homework', 'project', 'other'].contains(_kind))
-                    DropdownMenuItem(value: _kind, child: Text(_kind)),
+                  if (![
+                    'quiz',
+                    'homework',
+                    'project',
+                    'other',
+                  ].contains(draft.kind))
+                    DropdownMenuItem(
+                      value: draft.kind,
+                      child: Text(draft.kind),
+                    ),
                 ],
-                onChanged: (value) => setState(() {
-                  _kind = value ?? 'quiz';
-                  _dirty = true;
+                onChanged: (value) => editor.edit((draft) {
+                  draft.kind = value ?? 'quiz';
+                  draft.dirty = true;
                 }),
               ),
               const SizedBox(height: PrototypeSpacing.sm),
@@ -912,73 +879,76 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  '${context.tr.date} · ${context.formatShortDate(_date)}',
+                  '${context.tr.date} · ${context.formatShortDate(draft.date)}',
                 ),
                 trailing: const Icon(Icons.event),
                 onTap: () async {
                   final picked = await showWorkspaceDatePicker(
                     context: context,
-                    initialDate: _date,
+                    initialDate: draft.date,
                     firstDate: DateTime(2018),
                     lastDate: DateTime(2030),
                   );
                   if (picked != null) {
-                    setState(() {
-                      _date = picked;
-                      _dirty = true;
+                    editor.edit((draft) {
+                      draft.date = picked;
+                      draft.dirty = true;
                     });
                   }
                 },
               ),
-              if (_kind == 'homework')
+              if (draft.kind == 'homework')
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    _dueDate == null
+                    draft.dueDate == null
                         ? context.tr.dueDateRequired
                         : context.tr.dueDate(
-                            context.formatShortDate(_dueDate!),
+                            context.formatShortDate(draft.dueDate!),
                           ),
                   ),
                   trailing: const Icon(Icons.event),
                   onTap: () async {
                     final picked = await showWorkspaceDatePicker(
                       context: context,
-                      initialDate: _dueDate ?? _date,
+                      initialDate: draft.dueDate ?? draft.date,
                       firstDate: DateTime(2018),
                       lastDate: DateTime(2030),
                     );
                     if (picked != null) {
-                      setState(() {
-                        _dueDate = picked;
-                        _dirty = true;
+                      editor.edit((draft) {
+                        draft.dueDate = picked;
+                        draft.dirty = true;
                       });
                     }
                   },
                 ),
-              if (_error != null) Text(_error!),
+              if (draft.error != null) Text(draft.error!),
               const SizedBox(height: PrototypeSpacing.sm),
               FilledButton(
-                onPressed: _saving
+                onPressed: draft.saving
                     ? null
                     : () async {
                         final subject = subjects
-                            .where((item) => item.id == _classSubjectId)
+                            .where((item) => item.id == draft.classSubjectId)
                             .firstOrNull;
                         final periodId = controller.selectedPeriodId.value;
                         if (subject == null || periodId == null) {
-                          setState(
-                            () => _error = context.tr.selectAClassAndAPeriod,
+                          editor.edit(
+                            (draft) =>
+                                draft.error = context.tr.selectAClassAndAPeriod,
                           );
                           return;
                         }
-                        if (_kind == 'homework' && _dueDate == null) {
-                          setState(() => _error = context.tr.dueDateRequired);
+                        if (draft.kind == 'homework' && draft.dueDate == null) {
+                          editor.edit(
+                            (draft) => draft.error = context.tr.dueDateRequired,
+                          );
                           return;
                         }
-                        setState(() {
-                          _saving = true;
-                          _error = null;
+                        editor.edit((draft) {
+                          draft.saving = true;
+                          draft.error = null;
                         });
                         final error = await controller.createEvaluation(
                           classGroupId: subject.classGroupId,
@@ -990,19 +960,19 @@ class _EvaluationCreateFormState extends State<_EvaluationCreateForm> {
                                 _maxScore.text.trim().replaceAll(',', '.'),
                               ) ??
                               0,
-                          assessmentDate: _date,
-                          homeworkDueDate: _dueDate,
-                          kind: _kind,
+                          assessmentDate: draft.date,
+                          homeworkDueDate: draft.dueDate,
+                          kind: draft.kind,
                           coefficient:
                               (widget.source?['coefficient'] as num?)
                                   ?.toDouble() ??
                               1,
                         );
                         if (!context.mounted) return;
-                        setState(() {
-                          _saving = false;
-                          _error = error;
-                          if (error == null) _dirty = false;
+                        editor.edit((draft) {
+                          draft.saving = false;
+                          draft.error = error;
+                          if (error == null) draft.dirty = false;
                         });
                         if (error == null) {
                           await WidgetsBinding.instance.endOfFrame;
@@ -1038,8 +1008,8 @@ class _LiveReportCardRosterPage
   final String periodId;
 
   @override
-  LiveReportCardRosterController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<LiveReportCardRosterController>(
       () => LiveReportCardRosterController(
         classGroupId: classId,
         periodId: periodId,
@@ -1055,108 +1025,106 @@ class _LiveReportCardRosterPage
     BuildContext context,
     LiveReportCardRosterController controller,
   ) {
-    return LWatch(() {
-      final rows = controller.students.value;
-      final loading = controller.loading.value;
-      final error = controller.errorMessage.value;
-      final more = controller.nextCursor.value != null;
-      if (rows.isEmpty && loading)
-        return const Center(child: CircularProgressIndicator());
-      if (rows.isEmpty && error.isNotEmpty) {
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(error),
-              TextButton(
-                onPressed: controller.load,
-                child: Text(context.tr.retry),
-              ),
-            ],
-          ),
-        );
-      }
-      return rows.isEmpty
-          ? EmptyState(title: context.tr.noStudents)
-          : ListView.separated(
-              padding: const EdgeInsets.all(PrototypeSpacing.md),
-              itemCount: rows.length + 1 + (more || error.isNotEmpty ? 1 : 0),
-              separatorBuilder: (_, _) =>
-                  const SizedBox(height: PrototypeSpacing.xs),
-              itemBuilder: (context, i) {
-                if (i == 0) {
-                  return ComparisonHeading([
-                    context.tr.student,
-                    context.tr.reportCard,
-                    context.tr.gradebookResult,
-                    context.tr.generalComment,
-                  ]);
-                }
-                if (i > rows.length) {
-                  return Column(
-                    children: [
-                      if (error.isNotEmpty) Text(error),
-                      TextButton(
-                        onPressed: loading
-                            ? null
-                            : () => controller.load(more: more),
-                        child: Text(
-                          error.isNotEmpty
-                              ? context.tr.retry
-                              : context.tr.showMore,
-                        ),
+    final rows = controller.students.value;
+    final loading = controller.loading.value;
+    final error = controller.errorMessage.value;
+    final more = controller.nextCursor.value != null;
+    if (rows.isEmpty && loading)
+      return const Center(child: CircularProgressIndicator());
+    if (rows.isEmpty && error.isNotEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(error),
+            TextButton(
+              onPressed: controller.load,
+              child: Text(context.tr.retry),
+            ),
+          ],
+        ),
+      );
+    }
+    return rows.isEmpty
+        ? EmptyState(title: context.tr.noStudents)
+        : ListView.separated(
+            padding: const EdgeInsets.all(PrototypeSpacing.md),
+            itemCount: rows.length + 1 + (more || error.isNotEmpty ? 1 : 0),
+            separatorBuilder: (_, _) =>
+                const SizedBox(height: PrototypeSpacing.xs),
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return ComparisonHeading([
+                  context.tr.student,
+                  context.tr.reportCard,
+                  context.tr.gradebookResult,
+                  context.tr.generalComment,
+                ]);
+              }
+              if (i > rows.length) {
+                return Column(
+                  children: [
+                    if (error.isNotEmpty) Text(error),
+                    TextButton(
+                      onPressed: loading
+                          ? null
+                          : () => controller.load(more: more),
+                      child: Text(
+                        error.isNotEmpty
+                            ? context.tr.retry
+                            : context.tr.showMore,
                       ),
-                    ],
-                  );
-                }
-                final row = rows[i - 1];
-                Future<void> open() async {
-                  await context.push(
-                    '/report-cards/$classId/$periodId/${row.studentId}',
-                  );
-                  if (!controller.isClosed) await controller.load();
-                }
+                    ),
+                  ],
+                );
+              }
+              final row = rows[i - 1];
+              Future<void> open() async {
+                await context.push(
+                  '/report-cards/$classId/$periodId/${row.studentId}',
+                );
+                if (!controller.isClosed) await controller.load();
+              }
 
-                final grade = GradeValue(row.averageLabel, {
-                  'grading': row.grading,
-                  'rank': row.rank,
-                  'classSize': row.classSize,
-                }, allowHistoricalOverallRank: true);
-                return LayoutBuilder(
-                  builder: (context, box) {
-                    if (useComparisonRows(context, box.maxWidth)) {
-                      return ComparisonRow(
-                        cellWidgets: {if (row.hasReportCard) 2: grade},
-                        cells: [
-                          row.studentName,
-                          row.hasReportCard
-                              ? context.tr.reportCardPrepared
-                              : context.tr.reportCardNotGenerated,
-                          row.hasReportCard ? row.averageLabel : '—',
-                          row.hasReportCard
-                              ? (row.hasComment
-                                    ? context.tr.commentEntered
-                                    : context.tr.gradebookMissing)
-                              : '—',
-                        ],
-                        onTap: row.hasReportCard ? open : null,
-                      );
-                    }
-                    return ListTile(
-                      title: Text(row.studentName),
-                      subtitle: row.hasReportCard
-                          ? grade
-                          : Text(context.tr.reportCardNotGenerated),
-                      trailing: row.hasReportCard
-                          ? Text(row.hasComment ? 'OK' : context.tr.comment)
-                          : null,
+              final grade = GradeValue(row.averageLabel, {
+                'grading': row.grading,
+                'rank': row.rank,
+                'classSize': row.classSize,
+              }, allowHistoricalOverallRank: true);
+              return LayoutBuilder(
+                builder: (context, box) {
+                  if (useComparisonRows(context, box.maxWidth)) {
+                    return ComparisonRow(
+                      cellWidgets: {if (row.hasReportCard) 2: grade},
+                      cells: [
+                        row.studentName,
+                        row.hasReportCard
+                            ? context.tr.reportCardPrepared
+                            : context.tr.reportCardNotGenerated,
+                        row.hasReportCard ? row.averageLabel : '—',
+                        row.hasReportCard
+                            ? (row.hasComment
+                                  ? context.tr.commentEntered
+                                  : context.tr.gradebookMissing)
+                            : '—',
+                      ],
                       onTap: row.hasReportCard ? open : null,
                     );
-                  },
-                );
-              },
-            );
-    });
+                  }
+                  return ListTile(
+                    title: Text(row.studentName),
+                    subtitle: row.hasReportCard
+                        ? grade
+                        : Text(context.tr.reportCardNotGenerated),
+                    trailing: row.hasReportCard
+                        ? Text(row.hasComment ? 'OK' : context.tr.comment)
+                        : null,
+                    onTap: row.hasReportCard ? open : null,
+                  );
+                },
+              );
+            },
+          );
   }
 }
 
@@ -1176,8 +1144,8 @@ class _LiveReportCardCommentPage
   final String? subjectId;
 
   @override
-  LiveReportCardCommentController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<LiveReportCardCommentController>(
       () => LiveReportCardCommentController(
         classGroupId: classId,
         periodId: periodId,
@@ -1197,41 +1165,39 @@ class _LiveReportCardCommentPage
     BuildContext context,
     LiveReportCardCommentController controller,
   ) {
-    return LWatch(() {
-      controller.fields.value;
-      controller.studentName.value;
-      controller.errorMessage.value;
-      controller.saveMessage.value;
-      controller.isReadOnly.value;
-      final fields = controller.fields.value;
-      if (fields.isEmpty) {
-        return PrototypeDetailScaffold(
+    controller.fields.value;
+    controller.studentName.value;
+    controller.errorMessage.value;
+    controller.saveMessage.value;
+    controller.isReadOnly.value;
+    final fields = controller.fields.value;
+    if (fields.isEmpty) {
+      return PrototypeDetailScaffold(
+        title: context.tr.comment,
+        fallbackRoute: '/evaluations/report-cards/$classId/$periodId',
+        body: EmptyState(
           title: context.tr.comment,
-          fallbackRoute: '/evaluations/report-cards/$classId/$periodId',
-          body: EmptyState(
-            title: context.tr.comment,
-            message: controller.errorMessage.value.isEmpty
-                ? context.tr.noEditableFields
-                : controller.errorMessage.value,
-          ),
-        );
-      }
-      return _LiveCommentForm(
-        classId: classId,
-        periodId: periodId,
-        report: subjectId == null ? controller.report : null,
-        studentName: controller.studentName.value,
-        fields: fields,
-        readOnly: controller.isReadOnly.value,
-        correctionRequired: controller.correctionRequired.value,
-        official: controller.publishedFields,
-        proposals: controller.activeProposals,
-        onDraft: controller.persistDraft,
-        message: controller.saveMessage.value,
-        onSave: (comments, reason) =>
-            controller.save(comments, correctionReason: reason),
+          message: controller.errorMessage.value.isEmpty
+              ? context.tr.noEditableFields
+              : controller.errorMessage.value,
+        ),
       );
-    });
+    }
+    return _LiveCommentForm(
+      classId: classId,
+      periodId: periodId,
+      report: subjectId == null ? controller.report : null,
+      studentName: controller.studentName.value,
+      fields: fields,
+      readOnly: controller.isReadOnly.value,
+      correctionRequired: controller.correctionRequired.value,
+      official: controller.publishedFields,
+      proposals: controller.activeProposals,
+      onDraft: controller.persistDraft,
+      message: controller.saveMessage.value,
+      onSave: (comments, reason) =>
+          controller.save(comments, correctionReason: reason),
+    );
   }
 }
 
@@ -1268,7 +1234,10 @@ class _LiveCommentForm extends StatefulWidget {
   State<_LiveCommentForm> createState() => _LiveCommentFormState();
 }
 
-class _LiveCommentFormState extends State<_LiveCommentForm> {
+class _LiveCommentFormState
+    extends ScopedEditorState<_LiveCommentForm, String> {
+  @override
+  String createDraft() => '';
   final _reason = TextEditingController();
   late final Map<String, TextEditingController> _controllers;
 
@@ -1291,7 +1260,7 @@ class _LiveCommentFormState extends State<_LiveCommentForm> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     return PrototypeDetailScaffold(
       title: widget.studentName,
       fallbackRoute:
@@ -1422,27 +1391,28 @@ class _LiveCommentFormState extends State<_LiveCommentForm> {
                         decoration: InputDecoration(
                           labelText: context.tr.marksCorrectionReason,
                         ),
-                        onChanged: (_) => setState(() {}),
+                        onChanged: editor.replace,
                       ),
                     if (widget.message.isNotEmpty) Text(widget.message),
                     if (!widget.readOnly)
                       FilledButton(
                         onPressed:
-                            widget.correctionRequired &&
-                                _reason.text.trim().isEmpty
+                            widget.correctionRequired && draft.trim().isEmpty
                             ? null
                             : () async {
                                 final comments = {
                                   for (final entry in _controllers.entries)
                                     entry.key: entry.value.text,
                                 };
+                                if (!editor.isCurrent) return;
                                 final saved = await widget.onSave(
                                   comments,
                                   widget.correctionRequired
-                                      ? _reason.text.trim()
+                                      ? draft.trim()
                                       : null,
                                 );
-                                if (!context.mounted) return;
+                                if (!context.mounted || !editor.isCurrent)
+                                  return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(

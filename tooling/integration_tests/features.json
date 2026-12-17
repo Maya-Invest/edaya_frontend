@@ -50,13 +50,18 @@
         "routes": [
           "/login",
           "/waiting",
-          "/invite/:token",
+          "/invite/guardian/:token",
+          "/account_linking/guardian/:token",
           "/profiles"
         ],
         "actions": [
           {
             "id": "guardian-v2.authentication.api-switcher",
             "scenarios": ["guardian-v2.auth.api-switcher"]
+          },
+          {
+            "id": "guardian-v2.authentication.language",
+            "scenarios": ["guardian-v2.auth.language"]
           },
           {
             "id": "guardian-v2.authentication.email",
@@ -251,6 +256,7 @@
           "/message/:id",
           "/inbox/avis",
           "/inbox/avis/:campaignId",
+          "/inbox/avis/:campaignId/:targetId",
           "/inbox/conversation/:conversationId"
         ],
         "actions": [
@@ -270,7 +276,7 @@
           {
             "id": "guardian-v2.communications.feedback",
             "scenarios": [
-              "guardian-v2.feedback.submit"
+              "guardian-v2.feedback.target-submit"
             ]
           },
           {
@@ -315,6 +321,7 @@
     ],
     "widgetScenarios": [
       "guardian-v2.auth.api-switcher",
+      "guardian-v2.auth.language",
       "guardian-v2.coverage.routes",
       "guardian-v2.settings.persist"
     ]
@@ -325,6 +332,8 @@
         "id": "teacher-v2.authentication",
         "routes": [
           "/login",
+          "/invite/teacher/:token",
+          "/account_linking/teacher/:token",
           "/profiles"
         ],
         "actions": [
@@ -363,6 +372,10 @@
               "teacher-v2.auth.whatsapp",
               "teacher-v2.auth.sms-switch"
             ]
+          },
+          {
+            "id": "teacher-v2.authentication.invitation",
+            "scenarios": ["teacher-v2.invitation.accept"]
           },
           {
             "id": "teacher-v2.authentication.test-otp",
@@ -598,7 +611,7 @@
           {
             "id": "teacher-v2.communications.feedback",
             "scenarios": [
-              "teacher-v2.feedback.read"
+              "teacher-v2.feedback.published-target"
             ]
           },
           {
@@ -673,6 +686,238 @@
       "teacher-v2.coverage.routes",
       "teacher-v2.settings.persist",
       "teacher-v2.classes.list"
+    ]
+  },
+  "admin": {
+    "features": [
+      {
+        "id": "admin.admission.feature",
+        "routes": [
+          "/login"
+        ],
+        "actions": [
+          {
+            "id": "admin.login.action",
+            "scenarios": [
+              "admin.login"
+            ]
+          },
+          {
+            "id": "admin.registration.action",
+            "scenarios": [
+              "admin.registration"
+            ]
+          },
+          {
+            "id": "admin.phone.action",
+            "scenarios": [
+              "admin.phone"
+            ]
+          },
+          {
+            "id": "admin.authenticator.action",
+            "scenarios": [
+              "admin.authenticator"
+            ]
+          },
+          {
+            "id": "admin.recovery.action",
+            "scenarios": [
+              "admin.recovery"
+            ]
+          },
+          {
+            "id": "admin.denied.action",
+            "scenarios": [
+              "admin.denied"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.operators.feature",
+        "routes": [
+          "/users"
+        ],
+        "actions": [
+          {
+            "id": "admin.operator.action",
+            "scenarios": [
+              "admin.operator"
+            ]
+          },
+          {
+            "id": "admin.reader.action",
+            "scenarios": [
+              "admin.reader"
+            ]
+          },
+          {
+            "id": "admin.deactivation.action",
+            "scenarios": [
+              "admin.deactivation"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.policy.feature",
+        "routes": [
+          "/settings"
+        ],
+        "actions": [
+          {
+            "id": "admin.settings.action",
+            "scenarios": [
+              "admin.settings"
+            ]
+          },
+          {
+            "id": "admin.conflict.action",
+            "scenarios": [
+              "admin.conflict"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.directory.feature",
+        "routes": [
+          "/tenants",
+          "/organizations"
+        ],
+        "actions": [
+          {
+            "id": "admin.organization.action",
+            "scenarios": [
+              "admin.organization"
+            ]
+          },
+          {
+            "id": "admin.invite.action",
+            "scenarios": [
+              "admin.invite"
+            ]
+          },
+          {
+            "id": "admin.resend.action",
+            "scenarios": [
+              "admin.resend"
+            ]
+          },
+          {
+            "id": "admin.ownership.action",
+            "scenarios": [
+              "admin.ownership"
+            ]
+          },
+          {
+            "id": "admin.responsive.action",
+            "scenarios": [
+              "admin.responsive"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.clients.feature",
+        "routes": [
+          "/integrations"
+        ],
+        "actions": [
+          {
+            "id": "admin.integration.action",
+            "scenarios": [
+              "admin.integration"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.cases.feature",
+        "routes": [
+          "/support"
+        ],
+        "actions": [
+          {
+            "id": "admin.support.action",
+            "scenarios": [
+              "admin.support"
+            ]
+          },
+          {
+            "id": "admin.consent.action",
+            "scenarios": [
+              "admin.consent"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.operations.feature",
+        "routes": [
+          "/operations"
+        ],
+        "actions": [
+          {
+            "id": "admin.diagnostics.action",
+            "scenarios": [
+              "admin.diagnostics"
+            ]
+          },
+          {
+            "id": "admin.delivery.action",
+            "scenarios": [
+              "admin.delivery"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.audit.feature",
+        "routes": [
+          "/activity"
+        ],
+        "actions": [
+          {
+            "id": "admin.activity.action",
+            "scenarios": [
+              "admin.activity"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.shell.feature",
+        "routes": [
+          "/",
+          "/account",
+          "/billing"
+        ],
+        "actions": [
+          {
+            "id": "admin.theme.action",
+            "scenarios": [
+              "admin.theme"
+            ]
+          },
+          {
+            "id": "admin.preset.action",
+            "scenarios": [
+              "admin.preset"
+            ]
+          },
+          {
+            "id": "admin.routes.action",
+            "scenarios": [
+              "admin.routes"
+            ]
+          }
+        ]
+      }
+    ],
+    "widgetScenarios": [
+      "admin.routes"
     ]
   }
 }

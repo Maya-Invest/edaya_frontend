@@ -1,0 +1,31 @@
+- uses: ./.github/actions/flutter
+  with:
+    seed: ${{ fromJSON(__ctx__).mode == 'release' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) }}
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  with:
+    repository: Maya-Invest/edaya_backend_rust
+    ref: ${{ env.CI_BACKEND_SHA }}
+    path: .ci/rust
+    token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
+    persist-credentials: false
+- id: cache-key
+  run: dart run edaya_repo:repo ci client-key .ci/rust
+- uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+  with:
+    path: .cache/clients/
+    key: ${{ runner.os }}-client-${{ steps.cache-key.outputs.client_key }}
+- name: Prepare and freeze API client
+  run: |
+    dart run edaya_repo:repo generate client "$TARGET" --backend-root .ci/rust
+    dart pub get --enforce-lockfile
+    dart run edaya_repo:repo ci prepare "$TARGET"
+- uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+  with:
+    name: prepared-${{ github.run_id }}-${{ github.run_attempt }}
+    include-hidden-files: true
+    if-no-files-found: error
+    path: |
+      .release/pubspec.lock
+      .generated/
+      .ci-evidence/prepared.json
+      packages/edaya_api_client/lib/src/generated/

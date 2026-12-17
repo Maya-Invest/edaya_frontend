@@ -1,0 +1,54 @@
+name: Isolated Rust integration
+description: Restore the pinned fixture, check both revisions and run one client suite.
+inputs:
+  app:
+    description: Application name or common for the API suite.
+    required: true
+  backend-token:
+    description: Read-only access to the Rust checkout.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      with:
+        node-version: '22.22.0'
+        package-manager-cache: false
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      with:
+        bun-version: '1.4.4'
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: Maya-Invest/edaya_backend_rust
+        ref: ${{ env.CI_BACKEND_SHA }}
+        path: .ci/rust
+        token: ${{ inputs.backend-token }}
+        persist-credentials: false
+    - uses: ./.github/actions/checks/bun
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: rust-fixture-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}
+    - name: Restore isolated fixture
+      working-directory: .ci/rust
+      shell: bash
+      run: |
+        tar -xzf "$RUNNER_TEMP/fixture.tar.gz"
+        test "$(cat fixture-revision)" = "$CI_BACKEND_SHA"
+        test "$(git rev-parse HEAD)" = "$CI_BACKEND_SHA"
+        cd tooling/cloudflare
+        bun install --frozen-lockfile --ignore-scripts
+    - name: Install Chromium for Guardian certificate PDFs
+      if: inputs.app == 'guardian'
+      uses: ./.github/actions/checks/chromium
+      with:
+        directory: .ci/rust/tooling/cloudflare
+    - name: Run isolated Rust Worker
+      env:
+        EDAYA_RUST_ROOT: ${{ github.workspace }}/.ci/rust
+        EDAYA_FIXTURE_TOOL: ${{ github.workspace }}/.ci/rust/target/debug/xtask
+        CARGO_MANIFEST_DIR: ${{ github.workspace }}/.ci/rust/tooling/xtask
+        EDAYA_RUST_REUSE_BUILD: '1'
+        COMPATIBILITY_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+      shell: bash
+      run: dart run edaya_repo:repo test rust "$SUITE"

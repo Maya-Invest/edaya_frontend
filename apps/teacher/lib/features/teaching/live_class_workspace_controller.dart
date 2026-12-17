@@ -30,17 +30,28 @@ class LiveClassWorkspaceController extends LevitController
   final TeacherContextController _teacherContext;
   final SchoolClientFactory _schoolClient;
 
-  final selectedClassSubjectId = LxVar<String?>(null);
-  final classSubjectOptions = LxVar<List<TeachingClassSubjectOption>>(const []);
-  final progressOverview = LxVar<TeachingProgressOverview?>(null);
-  final logbookEntries = LxVar<List<TeachingLogEntry>>(const []);
-  final logbookReady = LxVar(false);
-  final nextLogbookCursor = LxVar<String?>(null);
-  final loadingMore = LxVar(false);
-  final logbookPageError = LxVar('');
+  final _selectedClassSubjectId = LxVar<String?>(null);
+  late final selectedClassSubjectId = _selectedClassSubjectId.asReadable;
+  final _classSubjectOptions = LxVar<List<TeachingClassSubjectOption>>(
+    const [],
+  );
+  late final classSubjectOptions = _classSubjectOptions.asReadable;
+  final _progressOverview = LxVar<TeachingProgressOverview?>(null);
+  late final progressOverview = _progressOverview.asReadable;
+  final _logbookEntries = LxVar<List<TeachingLogEntry>>(const []);
+  late final logbookEntries = _logbookEntries.asReadable;
+  final _logbookReady = LxVar(false);
+  late final logbookReady = _logbookReady.asReadable;
+  final _nextLogbookCursor = LxVar<String?>(null);
+  late final nextLogbookCursor = _nextLogbookCursor.asReadable;
+  final _loadingMore = LxVar(false);
+  late final loadingMore = _loadingMore.asReadable;
+  final _logbookPageError = LxVar('');
+  late final logbookPageError = _logbookPageError.asReadable;
   Completer<void>? _abort;
 
-  final errorMessage = LxVar('');
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
   int _teachingGeneration = 0;
 
   (_TeacherScope, String?)? _displayedSelection;
@@ -58,15 +69,7 @@ class LiveClassWorkspaceController extends LevitController
   @override
   void onInit() {
     super.onInit();
-    autoDispose(selectedClassSubjectId);
-    autoDispose(classSubjectOptions);
-    autoDispose(progressOverview);
-    autoDispose(logbookEntries);
-    autoDispose(errorMessage);
-    autoDispose(logbookReady);
-    autoDispose(nextLogbookCursor);
-    autoDispose(loadingMore);
-    autoDispose(logbookPageError);
+
     unawaited(load());
   }
 
@@ -88,15 +91,15 @@ class LiveClassWorkspaceController extends LevitController
   }
 
   Future<void> selectSubject(String? classSubjectId) async {
-    selectedClassSubjectId(classSubjectId);
+    _selectedClassSubjectId.value = classSubjectId;
     await loadTeachingData();
   }
 
   Future<void> load() async {
-    errorMessage('');
+    _errorMessage.value = '';
     final contextKey = _contextKey;
     if (_displayedSelection?.$1 != contextKey) _resetTeaching();
-    await runTask(() async {
+    await runLatestOrNull('load', (task) async {
       try {
         final assignment = _teacherContext.activeAssignment;
         final catalog = _teacherContext.catalog;
@@ -124,18 +127,20 @@ class LiveClassWorkspaceController extends LevitController
                 classLabelById: {classGroupId: classLabel},
                 subjectFallback: systemL10n().subjectFallback,
               );
+        task.throwIfCancelled();
         if (isClosed || contextKey != _contextKey) return;
-        classSubjectOptions(options);
+        _classSubjectOptions.value = options;
         if (options.isEmpty) {
-          selectedClassSubjectId(null);
+          _selectedClassSubjectId.value = null;
           _resetTeaching();
           return;
         }
         final current = selectedClassSubjectId.value;
         if (current == null || !options.any((item) => item.id == current)) {
-          selectedClassSubjectId(options.first.id);
+          _selectedClassSubjectId.value = options.first.id;
         }
         await loadTeachingData();
+        task.throwIfCancelled();
       } on Object catch (error) {
         if (isClosed || contextKey != _contextKey) return;
         _firstPageFailure(error);
@@ -150,19 +155,19 @@ class LiveClassWorkspaceController extends LevitController
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _cancelReads();
-    super.onClose();
+    await super.onClose();
   }
 
   void _resetTeaching() {
     _cancelReads();
-    progressOverview(null);
-    logbookEntries(const []);
-    logbookReady(false);
-    nextLogbookCursor(null);
-    loadingMore(false);
-    logbookPageError('');
+    _progressOverview.value = null;
+    _logbookEntries.value = const [];
+    _logbookReady.value = false;
+    _nextLogbookCursor.value = null;
+    _loadingMore.value = false;
+    _logbookPageError.value = '';
   }
 
   bool _denied(Object error) =>
@@ -170,7 +175,7 @@ class LiveClassWorkspaceController extends LevitController
 
   void _firstPageFailure(Object error) {
     if (_denied(error)) _resetTeaching();
-    errorMessage(systemL10n().couldNotLoadTeachingData('$error'));
+    _errorMessage.value = systemL10n().couldNotLoadTeachingData('$error');
   }
 
   bool _current(int generation, _TeacherScope scope) =>
@@ -187,10 +192,10 @@ class LiveClassWorkspaceController extends LevitController
       _cancelReads();
     }
     final generation = _teachingGeneration;
-    errorMessage('');
-    logbookPageError('');
-    loadingMore(false);
-    nextLogbookCursor(null);
+    _errorMessage.value = '';
+    _logbookPageError.value = '';
+    _loadingMore.value = false;
+    _nextLogbookCursor.value = null;
     if (option == null) return;
     final abort = _abort = Completer<void>();
     void failed(Object error) {
@@ -205,7 +210,7 @@ class LiveClassWorkspaceController extends LevitController
           classSubjectId: option.id,
           matterFallback: systemL10n().chapterFallback,
         ).then<void>((value) {
-          if (_current(generation, scope)) progressOverview(value);
+          if (_current(generation, scope)) _progressOverview.value = value;
         }, onError: failed),
         fetchTeachingLogPage(
           client: client,
@@ -214,9 +219,9 @@ class LiveClassWorkspaceController extends LevitController
           abort: abort.future,
         ).then<void>((page) {
           if (_current(generation, scope)) {
-            logbookEntries(page.items);
-            logbookReady(true);
-            nextLogbookCursor(page.nextCursor);
+            _logbookEntries.value = page.items;
+            _logbookReady.value = true;
+            _nextLogbookCursor.value = page.nextCursor;
           }
         }, onError: failed),
       ]);
@@ -238,8 +243,8 @@ class LiveClassWorkspaceController extends LevitController
       return;
     }
     final generation = _teachingGeneration;
-    loadingMore(true);
-    logbookPageError('');
+    _loadingMore.value = true;
+    _logbookPageError.value = '';
     try {
       final page = await fetchTeachingLogPage(
         client: _schoolClient(),
@@ -252,20 +257,22 @@ class LiveClassWorkspaceController extends LevitController
       final seen = logbookEntries.value
           .map((entry) => entry.lessonSessionId)
           .toSet();
-      logbookEntries([
+      _logbookEntries.value = [
         ...logbookEntries.value,
         ...page.items.where((entry) => seen.add(entry.lessonSessionId)),
-      ]);
-      nextLogbookCursor(page.nextCursor);
+      ];
+      _nextLogbookCursor.value = page.nextCursor;
     } on Object catch (error) {
       if (!_current(generation, scope)) return;
       if (_denied(error)) {
         _firstPageFailure(error);
       } else {
-        logbookPageError(systemL10n().couldNotLoadTeachingData('$error'));
+        _logbookPageError.value = systemL10n().couldNotLoadTeachingData(
+          '$error',
+        );
       }
     } finally {
-      if (_current(generation, scope)) loadingMore(false);
+      if (_current(generation, scope)) _loadingMore.value = false;
     }
   }
 }

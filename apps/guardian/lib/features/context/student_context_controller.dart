@@ -35,18 +35,32 @@ class StudentContextController extends LevitController
   final AppSessionController _session;
   final AcademicYearController _academicYear;
   final SchoolClientFactory _catalogClient;
-  final enrollmentYears = LxVar<List<Map<String, dynamic>>>(const []);
+  final _enrollmentYears = LxVar<List<Map<String, dynamic>>>(
+    const [],
+    isSensitive: true,
+  );
+  late final enrollmentYears = _enrollmentYears.asReadable;
 
-  final linkedStudentIds = LxVar<List<String>>(const []);
-  final linkedStudentsResolved = LxVar(false);
-  final activeStudent = LxVar<LinkedStudent?>(null);
-  final classGroupId = LxVar<String?>(null);
-  final classLabel = LxVar<String?>(null);
-  final schoolTimeZone = LxVar<String>('UTC');
-  final schoolName = LxVar<String?>(null);
-  final isEnrolled = LxVar(false);
-  final isLoading = LxVar(false);
-  final errorMessage = LxVar('');
+  final _linkedStudentIds = LxVar<List<String>>(const [], isSensitive: true);
+  late final linkedStudentIds = _linkedStudentIds.asReadable;
+  final _linkedStudentsResolved = LxVar(false);
+  late final linkedStudentsResolved = _linkedStudentsResolved.asReadable;
+  final _activeStudent = LxVar<LinkedStudent?>(null, isSensitive: true);
+  late final activeStudent = _activeStudent.asReadable;
+  final _classGroupId = LxVar<String?>(null);
+  late final classGroupId = _classGroupId.asReadable;
+  final _classLabel = LxVar<String?>(null);
+  late final classLabel = _classLabel.asReadable;
+  final _schoolTimeZone = LxVar<String>('UTC');
+  late final schoolTimeZone = _schoolTimeZone.asReadable;
+  final _schoolName = LxVar<String?>(null);
+  late final schoolName = _schoolName.asReadable;
+  final _isEnrolled = LxVar(false);
+  late final isEnrolled = _isEnrolled.asReadable;
+  final _isLoading = LxVar(false);
+  late final isLoading = _isLoading.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   int _generation = 0;
   bool _switching = false;
@@ -63,8 +77,8 @@ class StudentContextController extends LevitController
     _generation++;
     _switching = true;
     _resolvedScope = null;
-    linkedStudentIds(const []);
-    linkedStudentsResolved(false);
+    _linkedStudentIds.value = const [];
+    _linkedStudentsResolved.value = false;
     _clearContext();
   }
 
@@ -103,19 +117,8 @@ class StudentContextController extends LevitController
   @override
   void onInit() {
     super.onInit();
-    autoDispose(enrollmentYears);
-    autoDispose(linkedStudentIds);
-    autoDispose(linkedStudentsResolved);
-    autoDispose(activeStudent);
-    autoDispose(classGroupId);
-    autoDispose(classLabel);
-    autoDispose(schoolName);
-    autoDispose(schoolTimeZone);
-    autoDispose(isEnrolled);
-    autoDispose(isLoading);
-    autoDispose(errorMessage);
 
-    autoDispose(
+    own(
       _academicYear.selectedYearId.stream.listen((id) {
         if (!_switching && id != _appliedYear && activeStudentId != null) {
           unawaited(reloadContext());
@@ -126,8 +129,8 @@ class StudentContextController extends LevitController
       if (_resolvedScope != null && _resolvedScope != _scope) beginSwitch();
     }
 
-    autoDispose(_session.grants.stream.listen((_) => invalidateScope()));
-    autoDispose(_session.user.stream.listen((_) => invalidateScope()));
+    own(_session.grants.stream.listen((_) => invalidateScope()));
+    own(_session.user.stream.listen((_) => invalidateScope()));
   }
 
   Future<void> initializeFromSession({
@@ -173,12 +176,12 @@ class StudentContextController extends LevitController
     _resolvedScope = scope;
     if (!_session.isAuthenticated ||
         _session.grants.value?.kind != 'guardian') {
-      linkedStudentIds(const []);
-      linkedStudentsResolved(true);
+      _linkedStudentIds.value = const [];
+      _linkedStudentsResolved.value = true;
       _switching = false;
       return;
     }
-    isLoading(true);
+    _isLoading.value = true;
     try {
       final result =
           choices ??
@@ -194,8 +197,8 @@ class StudentContextController extends LevitController
       }
       final children = result.children;
       final ids = [for (final child in children) child.id]..sort();
-      linkedStudentIds(ids);
-      linkedStudentsResolved(true);
+      _linkedStudentIds.value = ids;
+      _linkedStudentsResolved.value = true;
       final stored = studentId ?? await _sessionStorage.readActiveStudentId();
       if (!current()) return;
       final child =
@@ -247,34 +250,36 @@ class StudentContextController extends LevitController
       if (!current()) return;
       _appliedYear = selected;
       _academicYear.applyGuardianChoices(result.years, selected);
-      enrollmentYears(available);
-      classGroupId(placement?['classGroupId'] as String?);
-      classLabel(placement?['classLabel'] as String?);
-      isEnrolled(placement != null);
-      schoolName(result.schoolName);
-      schoolTimeZone(result.timeZone);
-      activeStudent(child);
+      _enrollmentYears.value = available;
+      _classGroupId.value = placement?['classGroupId'] as String?;
+      _classLabel.value = placement?['classLabel'] as String?;
+      _isEnrolled.value = placement != null;
+      _schoolName.value = result.schoolName;
+      _schoolTimeZone.value = result.timeZone;
+      _activeStudent.value = child;
     } catch (error) {
       if (!current()) return;
-      errorMessage(systemL10n().couldNotLoadStudentContext(error.toString()));
+      _errorMessage.value = systemL10n().couldNotLoadStudentContext(
+        error.toString(),
+      );
       if (error is StateError) rethrow;
     } finally {
       if (current()) {
         _switching = false;
-        isLoading(false);
+        _isLoading.value = false;
       }
     }
   }
 
   void _clearContext() {
-    activeStudent(null);
-    enrollmentYears(const []);
-    classGroupId(null);
-    classLabel(null);
-    schoolName(null);
-    schoolTimeZone('UTC');
-    isEnrolled(false);
-    errorMessage('');
-    isLoading(false);
+    _activeStudent.value = null;
+    _enrollmentYears.value = const [];
+    _classGroupId.value = null;
+    _classLabel.value = null;
+    _schoolName.value = null;
+    _schoolTimeZone.value = 'UTC';
+    _isEnrolled.value = false;
+    _errorMessage.value = '';
+    _isLoading.value = false;
   }
 }

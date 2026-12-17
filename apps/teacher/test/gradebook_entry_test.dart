@@ -1,7 +1,8 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:edaya_teacher_v2/app/workspace_navigation.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
@@ -98,21 +99,19 @@ Future<LiveMarksController> _make(
   TeacherOutboxStore store,
 ) async {
   final evaluations = _Evaluations();
-  final scope = Levit.createScope('gradebook-test');
-  addTearDown(scope.dispose);
-  final c = scope.run(
-    () => Levit.put(
-      () => LiveMarksController(
-        evaluationId: 'a',
-        evaluations: evaluations,
-        academicYear: _Year(),
-        teacherContext: _Teacher(),
-        schoolClient: () => client,
-        outboxStore: store,
-      ),
+  final scope = LevitTestScope(name: 'gradebook-test');
+  addTearDown(scope.close);
+  final c = scope.put(
+    () => LiveMarksController(
+      evaluationId: 'a',
+      evaluations: evaluations,
+      academicYear: _Year(),
+      teacherContext: _Teacher(),
+      schoolClient: () => client,
+      outboxStore: store,
     ),
   );
-  c.evaluation(evaluations.evaluationById('a'));
+  c.evaluation.fixture = evaluations.evaluationById('a');
   await c.load();
   return c;
 }
@@ -120,6 +119,72 @@ Future<LiveMarksController> _make(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'review keeps retired marks until explicit replacement, even across an unrelated save',
+    () async {
+      final store = InMemoryTeacherOutboxStore(), client = _Client();
+      client.results.add({
+        'id': 'r1',
+        'studentId': 'one',
+        'score': 13,
+        'designation': 'scored',
+      });
+      await store.enqueue(
+        buildTeacherOutboxEntry(
+          id: 'legacy',
+          idempotencyKey: 'legacy',
+          kind: TeacherOutboxKind.mark,
+          payload: {
+            'assessmentId': 'a',
+            'results': [
+              {
+                'id': 'r1',
+                'studentId': 'one',
+                'mentionId': 'B',
+                'designation': 'scored',
+              },
+              {'id': 'r2', 'studentId': 'two', 'score': 8, 'mentionId': null},
+            ],
+          },
+        ).copyWith(state: TeacherOutboxState.rejected),
+      );
+      final c = await _make(client, store);
+      await c.reviewSaveFailure();
+      expect(c.recoveryPrompt('one'), isNotNull);
+      expect(c.draftFor(c.students.value.first).score, 13);
+      expect(c.edits.value.containsKey('one'), false);
+      expect(c.edits.value['two']!.score, 8);
+      c.editMark('two', const MarkDraft(text: '10'));
+      expect(await c.saveDraft(), true);
+      expect(
+        (client.writes.single['results'] as List).single['studentId'],
+        'two',
+      );
+      expect(
+        client.results.firstWhere((r) => r['studentId'] == 'one')['score'],
+        13,
+      );
+      final residual = (await store.findEntry('legacy'))!;
+      expect(residual.state, TeacherOutboxState.rejected);
+      expect(teacherMarkOutboxRows(residual).single['mentionId'], 'B');
+      await c.load();
+      c.editMark('one', const MarkDraft());
+      expect(await c.saveDraft(), false);
+      expect(await store.findEntry('legacy'), isNotNull);
+      c.editMark('one', const MarkDraft(text: '0'));
+      expect(await c.saveDraft(), true);
+      expect(await store.findEntry('legacy'), isNull);
+      expect(
+        client.results.firstWhere((r) => r['studentId'] == 'one')['score'],
+        0,
+      );
+      expect(
+        (client.writes.last['results'] as List).single.containsKey('mentionId'),
+        false,
+      );
+    },
+  );
+
   test(
     'local entries make no writes; Save batches incomplete drafts and clears previously saved marks',
     () async {
@@ -237,43 +302,40 @@ void main() {
     },
   );
   test(
-    'mention drafts preserve IDs and reject numeric values for a mention policy',
+    'numeric drafts reject invalid text and preserve zero and the policy revision',
     () async {
       final client = _Client();
       final c = await _make(client, InMemoryTeacherOutboxStore());
-      c.gradingPolicy(
-        GradingPolicyView({
-          'revision': 2,
-          'mode': 'mention-first',
-          'status': 'completed',
-          'scale': {
-            'id': 'scale',
-            'maxScore': 4,
-            'decimalPlaces': 2,
-            'ranges': [
-              {
-                'id': 'good',
-                'letter': 'B',
-                'interpretation': 'Good',
-                'minScore': 0,
-                'maxScore': 4,
-                'gpaValue': 3,
-              },
-            ],
-          },
-        }),
-      );
-      c.editMark('one', const MarkDraft(text: '12'));
+      c.gradingPolicy.fixture = GradingPolicyView({
+        'revision': 2,
+        'mode': 'mention-first',
+        'status': 'completed',
+        'scale': {
+          'id': 'scale',
+          'maxScore': 4,
+          'decimalPlaces': 2,
+          'ranges': [
+            {
+              'id': 'good',
+              'letter': 'B',
+              'interpretation': 'Good',
+              'minScore': 0,
+              'maxScore': 4,
+              'gpaValue': 3,
+            },
+          ],
+        },
+      });
+      c.editMark('one', const MarkDraft(text: 'invalid'));
       expect(await c.saveDraft(), isFalse);
-      c.editMark(
-        'one',
-        const MarkDraft(mentionId: 'good', designation: 'scored'),
-      );
+      c.editMark('one', const MarkDraft(text: '0', designation: 'scored'));
       expect(await c.saveDraft(), isTrue);
       expect(client.writes.single['expectedGradingRevision'], 2);
       expect(
-        (client.writes.single['results'] as List).single['mentionId'],
-        'good',
+        (client.writes.single['results'] as List).single.containsKey(
+          'mentionId',
+        ),
+        false,
       );
     },
   );
@@ -295,7 +357,9 @@ void main() {
     tester,
   ) async {
     final client = _Client();
-    final c = await _make(client, InMemoryTeacherOutboxStore());
+    final c = (await tester.runAsync(
+      () => _make(client, InMemoryTeacherOutboxStore()),
+    ))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -320,7 +384,9 @@ void main() {
     'Back protects local edits; a rejected Save stays on the assessment',
     (tester) async {
       final client = _Client();
-      final c = await _make(client, InMemoryTeacherOutboxStore());
+      final c = (await tester.runAsync(
+        () => _make(client, InMemoryTeacherOutboxStore()),
+      ))!;
       final router = GoRouter(
         initialLocation: '/evaluations?assessment=first',
         onEnter: workspaceCanEnter,
@@ -397,8 +463,10 @@ void main() {
     for (final language in ['fr', 'en']) {
       testWidgets('inline entry stable at $width in $language', (tester) async {
         final client = _Client();
-        final c = await _make(client, InMemoryTeacherOutboxStore());
-        c.students([
+        final c = (await tester.runAsync(
+          () => _make(client, InMemoryTeacherOutboxStore()),
+        ))!;
+        c.students.fixture = [
           ...c.students.value,
           for (var i = 2; i < 26; i++)
             LiveMarkRow(
@@ -406,7 +474,7 @@ void main() {
               fullName: 'Pupil $i',
               initials: 'P',
             ),
-        ]);
+        ];
         final height = width == 768
             ? 1024.0
             : width == 1024

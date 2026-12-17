@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
@@ -15,7 +16,9 @@ class _Year implements AcademicYearController {
 
 class _Teacher implements TeacherContextController {
   @override
-  final taughtClassSubjectIds = LxVar<Set<String>>({'subject'});
+  final LxVar<Set<String>> taughtClassSubjectIds = LxVar<Set<String>>({
+    'subject',
+  });
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -72,23 +75,21 @@ void main() {
         schoolClient: () => api.createSchoolClient(transport),
         outboxStore: InMemoryTeacherOutboxStore(),
       );
-      marks.evaluation(
-        const LiveEvaluationSummary(
-          id: 'evaluation',
-          title: 'Maths',
-          classGroupId: 'class',
-          classSubjectId: 'subject',
-          periodId: 'period',
-          classLabel: 'Class',
-          subjectLabel: 'Maths',
-          gradedCount: 0,
-          totalStudents: 2,
-        ),
+      marks.evaluation.fixture = const LiveEvaluationSummary(
+        id: 'evaluation',
+        title: 'Maths',
+        classGroupId: 'class',
+        classSubjectId: 'subject',
+        periodId: 'period',
+        classLabel: 'Class',
+        subjectLabel: 'Maths',
+        gradedCount: 0,
+        totalStudents: 2,
       );
-      marks.students(const [
+      marks.students.fixture = const [
         LiveMarkRow(studentId: 'first', fullName: 'First', initials: 'F'),
         LiveMarkRow(studentId: 'second', fullName: 'Second', initials: 'S'),
-      ]);
+      ];
       marks.trackScoreInput('first', '12');
       expect(marks.pendingScoreInputs.value, {'first': '12'});
       final first = marks.saveScore('first', 12);
@@ -109,8 +110,8 @@ void main() {
       expect(marks.pendingScoreInputs.value, {'first': '13'});
       marks.trackScoreInput('first', '12');
       expect(marks.pendingScoreInputs.value, isEmpty);
-      marks.onClose();
-      teacher.taughtClassSubjectIds.close();
+      await marks.onClose();
+      await teacher.taughtClassSubjectIds.close();
     },
   );
   for (final deferStore in [true, false]) {
@@ -140,26 +141,25 @@ void main() {
               return null;
             },
           );
-          marks.evaluation(
-            const LiveEvaluationSummary(
-              id: 'evaluation',
-              title: 'Quiz',
-              classGroupId: 'class',
-              classSubjectId: 'subject',
-              periodId: 'period',
-              classLabel: 'Class',
-              subjectLabel: 'Maths',
-              gradedCount: 0,
-              totalStudents: 2,
-            ),
+          marks.evaluation.fixture = const LiveEvaluationSummary(
+            id: 'evaluation',
+            title: 'Quiz',
+            classGroupId: 'class',
+            classSubjectId: 'subject',
+            periodId: 'period',
+            classLabel: 'Class',
+            subjectLabel: 'Maths',
+            gradedCount: 0,
+            totalStudents: 2,
           );
-          marks.students(const [
+          marks.students.fixture = const [
             LiveMarkRow(studentId: 'first', fullName: 'First', initials: 'F'),
             LiveMarkRow(studentId: 'second', fullName: 'Second', initials: 'S'),
-          ]);
+          ];
           final completion = expectLater(marks.fillUngraded(20), completes);
           await (deferStore ? store.started.future : transport.started.future);
-          marks.onClose();
+          final closing = marks.onClose();
+          addTearDown(() => closing);
           if (deferStore) {
             if (failure) {
               store.pending.completeError(StateError('late outbox error'));
@@ -180,7 +180,7 @@ void main() {
             reason: 'Disposed scope must never be consulted for another row',
           );
           expect(transport.writes, deferStore ? 0 : 1);
-          teacher.taughtClassSubjectIds.close();
+          await teacher.taughtClassSubjectIds.close();
         },
       );
     }

@@ -14,15 +14,22 @@ class MarksCorrectionsPanel extends StatefulWidget {
   State<MarksCorrectionsPanel> createState() => _MarksCorrectionsState();
 }
 
-class _MarksCorrectionsState extends State<MarksCorrectionsPanel> {
+class _MarksCorrectionsDraft {
   String? selected;
+}
+
+class _MarksCorrectionsState
+    extends ScopedEditorState<MarksCorrectionsPanel, _MarksCorrectionsDraft> {
   @override
-  Widget build(BuildContext context) => LWatch(() {
+  _MarksCorrectionsDraft createDraft() => _MarksCorrectionsDraft();
+
+  @override
+  Widget buildEditor(BuildContext context) => LWatch(() {
     final c = widget.controller;
     final pending = c.corrections.value
         .where((r) => r['status'] == 'pending')
         .toList();
-    final id = selected ?? pending.firstOrNull?['id'];
+    final id = draft.selected ?? pending.firstOrNull?['id'];
     final active = pending.where((r) => r['id'] == id).firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -47,7 +54,7 @@ class _MarksCorrectionsState extends State<MarksCorrectionsPanel> {
                   ),
                 ),
             ],
-            onChanged: (v) => setState(() => selected = v),
+            onChanged: (v) => editor.edit((draft) => draft.selected = v),
           ),
         _CorrectionForm(
           key: ValueKey((active?['id'], active?['version'])),
@@ -72,13 +79,11 @@ class _CorrectionDraft {
       ),
       notes = TextEditingController(text: row.notes ?? ''),
       designation = row.designation ?? 'scored',
-      mentionId = row.mentionId,
       deadlineStatus = row.deadlineStatus;
   final LiveMarkRow row;
   final TextEditingController score;
   final TextEditingController notes;
   String designation;
-  String? mentionId;
   String? deadlineStatus;
   bool selected = false;
   void dispose() {
@@ -88,14 +93,12 @@ class _CorrectionDraft {
 
   Map<String, dynamic> get official => {
     'score': row.score,
-    'mentionId': row.mentionId,
     'notes': row.notes,
     'designation': row.designation ?? 'scored',
     'status': row.deadlineStatus,
   };
   Map<String, dynamic> get proposed => {
-    'mentionId': designation == 'scored' ? mentionId : null,
-    'score': designation == 'scored' && mentionId == null
+    'score': designation == 'scored'
         ? double.tryParse(score.text.trim().replaceAll(',', '.'))
         : null,
     'designation': designation,
@@ -112,7 +115,17 @@ class _CorrectionForm extends StatefulWidget {
   State<_CorrectionForm> createState() => _CorrectionFormState();
 }
 
-class _CorrectionFormState extends State<_CorrectionForm> {
+class _CorrectionFormDraft {
+  bool busy = false;
+  bool dirty = false;
+  bool confirm = false;
+}
+
+class _CorrectionFormState
+    extends ScopedEditorState<_CorrectionForm, _CorrectionFormDraft> {
+  @override
+  _CorrectionFormDraft createDraft() => _CorrectionFormDraft();
+
   late final rows = widget.controller.students.value
       .where(
         (row) =>
@@ -130,7 +143,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       .map(_CorrectionDraft.new)
       .toList();
   final reason = TextEditingController();
-  bool busy = false, dirty = false, confirm = false;
+
   @override
   void dispose() {
     for (final row in rows) {
@@ -155,7 +168,6 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       final proposed = change['proposed'] as Map;
       draft.selected = true;
       draft.designation = proposed['designation'] as String;
-      draft.mentionId = proposed['mentionId'] as String?;
       draft.score.text = proposed['score'] == null
           ? ''
           : formatGradeNumber(proposed['score'] as num);
@@ -168,18 +180,15 @@ class _CorrectionFormState extends State<_CorrectionForm> {
   String pendingValue(Map value) {
     if (value['designation'] == 'absent') return 'Absent';
     if (value['designation'] == 'exempt') return context.tr.marksExempt;
-    if (value['mentionId'] != null) {
-      return widget.controller.mentionLabel(value['mentionId'] as String);
-    }
     return formatGradeNumber(value['score'] as num?);
   }
 
-  void changed() => setState(() {
-    dirty = true;
+  void changed() => editor.edit((draft) {
+    draft.dirty = true;
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildEditor(BuildContext context) {
     final selected = rows
         .where((d) => d.selected && !mapEquals(d.proposed, d.official))
         .toList();
@@ -197,22 +206,22 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           return old == null ||
               !d.proposed.entries.every((e) => old[e.key] == e.value);
         });
-    if (confirm) {
+    if (draft.confirm) {
       return Column(
         children: [
           Text(context.tr.guardianDiscardChanges),
           TextButton(
-            onPressed: () => setState(() => confirm = false),
+            onPressed: () => editor.edit((draft) => draft.confirm = false),
             child: Text(context.tr.gradebookContinue),
           ),
           TextButton(
             onPressed: () {
-              setState(() {
-                dirty = false;
-                confirm = false;
+              editor.edit((draft) {
+                draft.dirty = false;
+                draft.confirm = false;
               });
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) closeWorkspaceSheet(context);
+                if (mounted && editor.isCurrent) closeWorkspaceSheet(context);
               });
             },
             child: Text(context.tr.teacherSignatureDiscard),
@@ -221,9 +230,10 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       );
     }
     return PopScope(
-      canPop: !busy && !dirty,
+      canPop: !draft.busy && !draft.dirty,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && !busy) setState(() => confirm = true);
+        if (!popped && !draft.busy)
+          editor.edit((draft) => draft.confirm = true);
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,7 +249,6 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                   pendingValue({
                     'designation': locked.designation,
                     'score': locked.score,
-                    'mentionId': locked.mentionId,
                   }),
                 ),
               ),
@@ -267,11 +276,10 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                       ? context.tr.marksAbsent
                       : draft.row.designation == 'exempt'
                       ? context.tr.marksExempt
-                      : draft.row.mentionCode ??
-                            formatGradeNumber(draft.row.score),
+                      : draft.row.formattedScore,
                 ),
               ),
-              onChanged: busy
+              onChanged: this.draft.busy
                   ? null
                   : (value) {
                       draft.selected = value ?? false;
@@ -299,49 +307,17 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                     child: Text(context.tr.marksExempt),
                   ),
                 ],
-                onChanged: busy
+                onChanged: this.draft.busy
                     ? null
                     : (value) {
                         draft.designation = value!;
                         changed();
                       },
               ),
-              if (draft.designation == 'scored' &&
-                  widget.controller.mentionFirst)
-                DropdownButtonFormField<String>(
-                  initialValue:
-                      widget.controller.mentions.any(
-                        (range) => range['id'] == draft.mentionId,
-                      )
-                      ? draft.mentionId
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: context.tr.gradingMention,
-                  ),
-                  items: [
-                    for (final range in widget.controller.mentions)
-                      DropdownMenuItem(
-                        value: range['id'] as String,
-                        child: Text(
-                          '${range['letter']} — ${range['interpretation']}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: busy
-                      ? null
-                      : (value) {
-                          draft.mentionId = value;
-                          draft.score.clear();
-                          changed();
-                        },
-                ),
-              if (draft.designation == 'scored' &&
-                  !widget.controller.mentionFirst)
+              if (draft.designation == 'scored')
                 TextField(
                   controller: draft.score,
-                  enabled: !busy,
+                  enabled: !this.draft.busy,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -368,7 +344,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                         }),
                       ),
                   ],
-                  onChanged: busy
+                  onChanged: this.draft.busy
                       ? null
                       : (value) {
                           draft.deadlineStatus = value;
@@ -377,7 +353,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                 ),
               TextField(
                 controller: draft.notes,
-                enabled: !busy,
+                enabled: !this.draft.busy,
                 decoration: InputDecoration(labelText: context.tr.marksComment),
                 onChanged: (_) => changed(),
               ),
@@ -385,7 +361,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           ],
           TextField(
             controller: reason,
-            enabled: !busy,
+            enabled: !draft.busy,
             decoration: InputDecoration(
               labelText: context.tr.marksCorrectionReason,
             ),
@@ -393,12 +369,12 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           ),
           for (final draft in selected)
             Text(
-              '${draft.row.fullName}: ${draft.row.mentionCode ?? (draft.row.designation == 'absent'
-                      ? context.tr.marksAbsent
-                      : draft.row.designation == 'exempt'
-                      ? context.tr.marksExempt
-                      : formatGradeNumber(draft.row.score))} → ${draft.designation == 'scored'
-                  ? (draft.mentionId == null ? draft.score.text : widget.controller.mentionLabel(draft.mentionId!))
+              '${draft.row.fullName}: ${(draft.row.designation == 'absent'
+                  ? context.tr.marksAbsent
+                  : draft.row.designation == 'exempt'
+                  ? context.tr.marksExempt
+                  : draft.row.formattedScore)} → ${draft.designation == 'scored'
+                  ? draft.score.text
                   : draft.designation == 'absent'
                   ? context.tr.marksAbsent
                   : context.tr.marksExempt} · ${draft.notes.text}',
@@ -406,13 +382,13 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           LWatch(() => Text(widget.controller.saveMessage.value)),
           FilledButton(
             onPressed:
-                busy ||
+                draft.busy ||
                     !different ||
                     selected.isEmpty ||
                     reason.text.trim().isEmpty
                 ? null
                 : () async {
-                    setState(() => busy = true);
+                    editor.edit((draft) => draft.busy = true);
                     final saved = await widget.controller.requestCorrection(
                       selected
                           .map(
@@ -426,9 +402,9 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                       correction: widget.correction,
                     );
                     if (!context.mounted) return;
-                    setState(() {
-                      busy = false;
-                      if (saved) dirty = false;
+                    editor.edit((draft) {
+                      draft.busy = false;
+                      if (saved) draft.dirty = false;
                     });
                   },
             child: Text(context.tr.gradebookSubmit),

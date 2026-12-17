@@ -34,25 +34,22 @@ void registerPrototypeDependencies(
   bool includeBootstrap = true,
   DemoStore? demo,
 }) {
+  scope.put(() => SchoolClock(demo: demo != null));
   authClient ??= demo?.auth;
   final isLive = live ?? store == null;
-  scope.put<PrototypeRuntime>(
-    () => PrototypeRuntime(live: isLive),
-    permanent: true,
-  );
-  scope.put<EdayaRouterRefresh>(() => EdayaRouterRefresh(), permanent: true);
+  scope.put<PrototypeRuntime>(() => PrototypeRuntime(live: isLive));
+  scope.put<EdayaRouterRefresh>(() => EdayaRouterRefresh());
 
   final mockStore = store;
   if (mockStore != null) {
-    scope.put<MockStore>(() => mockStore, permanent: true);
+    scope.put<MockStore>(() => mockStore);
     scope.put<MockGuardianContextBridge>(
       () => MockGuardianContextBridge(store: mockStore),
-      permanent: true,
     );
   }
 
   if (isLive) {
-    EdayaRootScope.bind(scope, appName: systemL10n().appTitleGuardian);
+    scope.put(() => ConversationNotificationNavigation());
     final cookieJar = authClient?.cookieJar ?? CookieJar();
     scope.put<SessionStorage>(
       () => SessionStorage(
@@ -60,18 +57,16 @@ void registerPrototypeDependencies(
         contextKey: () =>
             '${scope.find<AppSessionController>().user.value?.id}/${scope.find<AppSessionController>().schoolIdHeader}',
       ),
-      permanent: true,
     );
-    scope.put<PendingInvitationStore>(
-      () => PendingInvitationStore(),
-      permanent: true,
-    );
+    scope.put<PendingInvitationStore>(() => PendingInvitationStore());
     if (authClient != null) {
-      scope.put<CookieJar>(() => cookieJar, permanent: true);
-      scope.put<AuthClient>(() => authClient!, permanent: true);
+      scope.put<CookieJar>(() => cookieJar);
+      scope.put<AuthClient>(() => authClient!);
       scope.put<AppSettingsController>(
-        () => AppSettingsController(prefix: demo?.prefix ?? ''),
-        permanent: true,
+        () => AppSettingsController(
+          initial: scope.findOrNull<DemoModeController>()?.settings,
+          prefix: demo?.prefix ?? '',
+        ),
       );
     } else {
       registerEdayaDependencies(scope, cookieJar: cookieJar);
@@ -92,9 +87,9 @@ void registerPrototypeDependencies(
               : FcmPushNotificationService(
                   schoolClientFactory: scope.find<SchoolClientFactory>(),
                   config: PushNotificationConfigs.guardian,
-                  onNotificationOpened: handleGuardianNotificationOpened,
+                  onNotificationOpened: (message) =>
+                      handleGuardianNotificationOpened(scope, message),
                 )),
-      permanent: true,
     );
     scope.put<AppSessionController>(
       () => AppSessionController(
@@ -108,7 +103,6 @@ void registerPrototypeDependencies(
         resolveActorKind: () => 'guardian',
         allowUnlinkedIdentity: () => true,
       ),
-      permanent: true,
     );
     scope.put<AcademicYearController>(
       () => AcademicYearController(
@@ -125,7 +119,6 @@ void registerPrototypeDependencies(
           );
         },
       ),
-      permanent: true,
     );
     scope.put<StudentContextController>(
       () => StudentContextController(
@@ -144,8 +137,23 @@ void registerPrototypeDependencies(
           );
         },
       ),
-      permanent: true,
     );
+    scope.put<WorkspaceContext>(() {
+      final session = scope.find<AppSessionController>();
+      final year = scope.find<AcademicYearController>();
+      final picker = scope.find<StudentContextController>();
+      return WorkspaceContext(
+        () => (
+          session.user.value?.id,
+          session.schoolIdHeader,
+          session.actorIdHeader,
+          session.grants.value?.kind,
+          session.isSigningOut.value,
+          year.selectedYearId.value,
+          picker.activeStudentId,
+        ),
+      );
+    });
     if (includeBootstrap) {
       scope.put<AppBootstrapController>(
         () => AppBootstrapController(
@@ -160,22 +168,17 @@ void registerPrototypeDependencies(
           initializeAuthenticatedContext: () =>
               initializeGuardianAuthenticatedContext(scope),
         ),
-        permanent: true,
       );
     }
   } else {
     scope.put<AppSettingsController>(
-      () => AppSettingsController(prefix: demo?.prefix ?? ''),
-      permanent: true,
+      () => AppSettingsController(
+        initial: scope.findOrNull<DemoModeController>()?.settings,
+        prefix: demo?.prefix ?? '',
+      ),
     );
-    scope.put<PendingInvitationStore>(
-      () => PendingInvitationStore(),
-      permanent: true,
-    );
-    scope.put<PushNotificationService>(
-      () => NoOpPushNotificationService(),
-      permanent: true,
-    );
+    scope.put<PendingInvitationStore>(() => PendingInvitationStore());
+    scope.put<PushNotificationService>(() => NoOpPushNotificationService());
   }
 
   if (mockStore != null) {
@@ -183,21 +186,19 @@ void registerPrototypeDependencies(
   }
 
   scope.put<GoRouter>(
-    () => createRouter(
-      demo: demo != null,
-      session: isLive ? scope.find<AppSessionController>() : null,
-      studentContext: isLive ? scope.find<StudentContextController>() : null,
-      academicYear: isLive ? scope.find<AcademicYearController>() : null,
-      pendingInvitation: scope.find<PendingInvitationStore>(),
-      routerRefresh: scope.find<EdayaRouterRefresh>(),
-      mockStore: isLive ? null : mockStore,
+    () => scope.find<EdayaRouterRefresh>().attach(
+      createRouter(
+        demo: demo != null,
+        session: isLive ? scope.find<AppSessionController>() : null,
+        studentContext: isLive ? scope.find<StudentContextController>() : null,
+        academicYear: isLive ? scope.find<AcademicYearController>() : null,
+        pendingInvitation: scope.find<PendingInvitationStore>(),
+        routerRefresh: scope.find<EdayaRouterRefresh>(),
+        mockStore: isLive ? null : mockStore,
+      ),
     ),
-    permanent: true,
   );
-  scope.put<EdayaAppRouter>(
-    () => PrototypeAppRouter(scope.find<GoRouter>()),
-    permanent: true,
-  );
+  scope.put<EdayaAppRouter>(() => PrototypeAppRouter(scope.find<GoRouter>()));
 }
 
 /// Adapts [MockStore] for shell chrome rebuilds in mock tests.
@@ -205,16 +206,8 @@ class MockGuardianContextBridge extends LevitController {
   MockGuardianContextBridge({required MockStore store}) : _store = store;
 
   final MockStore _store;
-  final storeTick = LxVar(0);
-
   MockStore get store => _store;
-
-  @override
-  void onInit() {
-    super.onInit();
-    autoDispose(storeTick);
-    _store.addListener(() => storeTick.value++);
-  }
+  LxReadable<int> get storeTick => store.revision;
 }
 
 class PrototypeAppRouter implements EdayaAppRouter {

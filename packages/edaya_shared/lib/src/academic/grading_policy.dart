@@ -18,8 +18,6 @@ class GradingPolicyView {
   final Map<String, dynamic> data;
   int get revision => (data['revision'] as num).toInt();
   bool get isCurrent => data['status'] == 'completed';
-  bool get mentionFirst => data['mode'] == 'mention-first';
-  String get aggregateLabel => data['aggregateLabel'] as String;
   Map get scale => data['scale'] as Map;
   double get maximum => (scale['maxScore'] as num).toDouble();
   int get precision => (scale['decimalPlaces'] as num?)?.toInt() ?? 2;

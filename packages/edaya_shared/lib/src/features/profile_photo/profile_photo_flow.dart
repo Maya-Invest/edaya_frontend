@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'profile_photo_crop_page.dart';
 import 'profile_photo_pick.dart';
 
-Future<Uint8List?> pickAndCropProfilePhoto(BuildContext context) async {
+Future<Uint8List?> pickAndCropProfilePhoto(
+  BuildContext context, {
+  required int maxBytes,
+}) async {
   final picked = await pickProfilePhotoSource();
   if (picked == null || !context.mounted) {
     return null;
@@ -14,5 +17,5 @@ Future<Uint8List?> pickAndCropProfilePhoto(BuildContext context) async {
   if (!context.mounted) {
     return null;
   }
-  return showProfilePhotoCropPage(context, source: bytes);
+  return showProfilePhotoCropPage(context, source: bytes, maxBytes: maxBytes);
 }

@@ -19,7 +19,7 @@ LiveSessionController putLiveSessionController(
   return scope.put(
     () => LiveSessionController(
       sessionId: sessionId,
-      calendar: scope.find<LiveCalendarController>()..start(),
+      calendar: scope.find<LiveCalendarController>(),
       academicYear: scope.find<AcademicYearController>(),
       schoolClient: scope.find<SchoolClientFactory>(),
       outboxStore: scope.find<TeacherOutboxStore>(),
@@ -100,6 +100,11 @@ class AttendancePage extends StatelessWidget {
         return EmptyState(
           title: context.tr.attendance,
           message: context.tr.attendanceRecordingLessonOnly,
+        );
+      if (c.takesDailyAttendanceOnly)
+        return EmptyState(
+          title: context.tr.attendance,
+          message: context.tr.attendanceDailyClassOnly,
         );
       return RollCall(
         rows: c.students.value,

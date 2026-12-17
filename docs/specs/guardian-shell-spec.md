@@ -46,7 +46,7 @@ Labels must stay short enough for a 390 px width at 200% text scale.
 - Bottom nav stays **Messages**. Inside `/inbox`, a two-segment control: **Messages | Avis**.
 - URL-backed: `/inbox` (deliveries) vs `/inbox/avis` (family-feedback campaigns).
 - The selector is full width, inherits `AppTheme.segmentedButtonTheme`, and must not show a selected check icon.
-- Questionnaire is a **detail** of Messages (`/inbox/avis/:campaignId`), not a third inbox segment and not a Home archive.
+- The campaign is a **detail** of Messages (`/inbox/avis/:campaignId`), not a third inbox segment and not a Home archive.
 - Accueil may ping an open campaign, then open `/inbox/avis` (or the questionnaire when there is exactly one open item).
 
 ### Child profile
@@ -77,7 +77,7 @@ The highlighted tab is always one of the five hubs. Pushed / drawer routes never
 | Path | Screen |
 |------|--------|
 | `/login` | Connexion OTP (outside shell) |
-| `/invite/:token` | Invitation accept (outside shell) |
+| `/invite` | Invitation accept (outside shell) |
 | `/waiting` | Waiting for linked students (outside shell) |
 | `/home` | Accueil |
 | `/calendar` | Agenda |
@@ -100,7 +100,8 @@ The highlighted tab is always one of the five hubs. Pushed / drawer routes never
 | `/fees/fee/:id` | Détail frais | Frais |
 | `/fees/payment/:id` | Reçu paiement | Frais |
 | `/inbox/message/:id` | Message | Messages |
-| `/inbox/avis/:campaignId` | Questionnaire avis | Messages |
+| `/inbox/avis/:campaignId` | Campaign and targets | Messages |
+| `/inbox/avis/:campaignId/:targetId?studentId=…` | Questionnaire sheet | Messages |
 | `/child` | Profil élève (photo + leftover papers) | last hub |
 | `/account` | Compte | last hub |
 | `/account/profile` | Profil | last hub (close returns to `/account`) |

@@ -39,6 +39,11 @@ Future<void> main(List<String> args) async {
     outputDir.createSync(recursive: true);
   }
 
+  if (bindings['platformUsers'] != null) {
+    await File('${outputDir.path}/platform_client.dart').writeAsString(
+      _platformClient(bindings, openApi?['components']?['schemas'] ?? {}),
+    );
+  }
   final bindingsPath = options.bindingsPath;
   if (bindingsPath != null) {
     await File(
@@ -511,6 +516,7 @@ String _generateSurfaceDart(Map<String, dynamic> bindings) {
   final commands = _stringMap(bindings['commands'], 'publicName');
   final queries = _stringMap(bindings['queries'], 'publicName');
   final publicRoutes = _routeMap(bindings['public']);
+  final administrationRoutes = _routeMap(bindings['authorization']);
 
   final entityGetters = entities.keys
       .map(
@@ -531,16 +537,19 @@ String _generateSurfaceDart(Map<String, dynamic> bindings) {
         final getPath = bindings['queries'][entry.key]['getPath'];
         final call = getPath is String
             ? 'runGetQuery(${_dartString(getPath)}, payload, abortTrigger: abortTrigger)'
-            : 'runQuery(${_dartString(entry.value)}, payload)';
-        final options = getPath is String
-            ? ', {Future<void>? abortTrigger}'
-            : '';
+            : 'abortTrigger == null ? runQuery(${_dartString(entry.value)}, payload) : runQueryWithAbort(${_dartString(entry.value)}, payload, abortTrigger: abortTrigger)';
+        const options = ', {Future<void>? abortTrigger}';
         return '''  Future<Map<String, dynamic>> ${entry.key}(Map<String, dynamic> payload$options) =>
       $call;''';
       })
       .join('\n\n');
 
   final publicMethods = publicRoutes.entries
+      .map((entry) => _generateRouteMethod(entry.key, entry.value))
+      .join('\n\n');
+
+  final administrationMethods = administrationRoutes.entries
+      .where((entry) => entry.key == 'schoolCapabilities')
       .map((entry) => _generateRouteMethod(entry.key, entry.value))
       .join('\n\n');
 
@@ -563,6 +572,10 @@ $queryMethods
 
 extension GeneratedSchoolClientPublic on SchoolClient {
 $publicMethods
+}
+
+extension GeneratedSchoolClientAdministration on SchoolClient {
+$administrationMethods
 }
 ''';
 }
@@ -801,4 +814,160 @@ String _generateAuthContracts(
   }
   output.writeln('};');
   return output.toString();
+}
+
+String _platformClient(Map<String, dynamic> bindings, Map schemas) {
+  final routes = _routeMap(bindings['platformUsers']);
+  routes['permissionCatalog'] = _routeMap(
+    bindings['authorization'],
+  )['permissionCatalog']!;
+  const features = {
+    'Admission': ['me'],
+    'Operators': ['list', 'create', 'updateOperator', 'deactivate'],
+    'Directory': [
+      'lookupSchools',
+      'listSchools',
+      'listSchoolsWithOrganizations',
+      'listOrganizations',
+      'saveOrganization',
+      'updateSchool',
+    ],
+    'Invitations': [
+      'listCreationInvitations',
+      'issueCreationInvitation',
+      'actCreationInvitation',
+    ],
+    'Settings': ['getSettings', 'updateSettings'],
+    'Support': [
+      'listSupportCases',
+      'createSupportCase',
+      'updateSupportCase',
+      'replySupportCase',
+      'listSupportGrants',
+      'requestSupportGrant',
+      'decideSupportGrant',
+      'readSupport',
+    ],
+    'Overview': [
+      'getPlatformOverview',
+      'getMetrics',
+      'getDeliveryTrend',
+      'getAttention',
+    ],
+    'Operations': [
+      'listActivity',
+      'listOperations',
+      'retryOperation',
+      'inspectAccount',
+      'revokeAccountSessions',
+      'listNotificationDeliveries',
+      'inspectNotificationDelivery',
+    ],
+    'Integrations': [
+      'permissionCatalog',
+      'listIntegrations',
+      'createIntegration',
+      'updateIntegration',
+      'rotateIntegration',
+      'revokeIntegration',
+    ],
+  };
+  final out = StringBuffer('''$generatedHeader
+import '../transport.dart';
+import '../paths.dart';
+
+typedef PlatformJson = Map<String, dynamic>;
+''');
+  // Views keep the wire representation intact so revisioned updates can
+  // round-trip fields that an individual editor does not own.
+  final emitted = <String>{};
+  final models = StringBuffer();
+  String model(String name, Map schema) {
+    if (schema['properties'] is! Map) return 'PlatformJson';
+    if (!emitted.add(name)) return name;
+    final fields = StringBuffer();
+    final required = schema['required'] as List? ?? const [];
+    for (final entry in (schema['properties'] as Map).entries) {
+      final field = entry.key as String;
+      final property = entry.value as Map;
+      final array = property['type'] == 'array';
+      final definition = array ? property['items'] as Map : property;
+      final reference = definition[r'$ref'] as String?;
+      final Map value = reference == null
+          ? definition
+          : schemas[reference.split('/').last] as Map;
+      final child = '$name${field[0].toUpperCase()}${field.substring(1)}';
+      final type = switch (value['type']) {
+        'integer' => 'int',
+        'number' => 'num',
+        'string' => 'String',
+        'boolean' => 'bool',
+        'object' => model(child, value),
+        _ => 'Object',
+      };
+      final nullable = !required.contains(field) || property['nullable'] == true
+          ? '?'
+          : '';
+      final data = "json['$field']";
+      final getter = array
+          ? 'List<$type>$nullable get $field => ($data as List$nullable)$nullable.cast<$type>();'
+          : '$type$nullable get $field => $data as $type$nullable;';
+      fields.writeln('  $getter');
+    }
+    models.writeln(
+      'extension type $name(PlatformJson json) implements PlatformJson {\n$fields}\n',
+    );
+    return name;
+  }
+
+  final methods = StringBuffer();
+  for (final entry in features.entries) {
+    out.writeln('abstract interface class Platform${entry.key} {');
+    for (final key in entry.value) {
+      final binding = routes.remove(key);
+      if (binding == null) throw StateError('Missing platform operation $key');
+      final path = binding['path'] as String;
+      final args = (binding['pathParams'] as List? ?? []).cast<String>();
+      final params = [
+        for (final arg in args) 'String $arg',
+        if (binding['requestSchemaName'] != null) 'PlatformJson payload',
+      ];
+      final pathArgs = args.map((a) => "'$a': $a").join(', ');
+      final array = binding['responseIsArray'] == true;
+      final schema = binding['responseSchemaName'];
+      final type = model('Admin$schema', schemas[schema] ?? {});
+      final result = array ? 'List<$type>' : type;
+      final signature = "Future<$result> $key(${params.join(', ')})";
+      out.writeln('  $signature;');
+      methods.writeln('''
+  @override
+  $signature async {
+    final path = resolveGeneratedPath('$path', {$pathArgs});
+    final data = await _transport.request<${array ? 'List<dynamic>' : 'PlatformJson'}>(
+      '${binding['method']}', path,
+      options: ${binding['requestSchemaName'] == null ? 'const ' : ''}TransportRequestOptions(
+        headers: ${binding['requestSchemaName'] != null ? 'const ' : ''}{'X-Actor-Kind': 'platform'},
+        ${binding['requestSchemaName'] != null ? 'body: payload,' : ''}
+      ),
+    );
+    return ${array
+          ? 'data.cast<$type>()'
+          : type == 'PlatformJson'
+          ? 'data'
+          : '$type(data)'};
+  }''');
+    }
+    out.writeln('}');
+  }
+  if (routes.isNotEmpty) {
+    throw StateError('Unassigned platform operations: ${routes.keys}');
+  }
+  out.write(models);
+  out.writeln('''
+class PlatformClient implements ${features.keys.map((name) => 'Platform$name').join(', ')} {
+  PlatformClient(this._transport);
+  final Transport _transport;
+$methods
+}''');
+  return out.toString();
 }

@@ -1,0 +1,40 @@
+{
+  "id": "R023",
+  "url": "/classes/[classId]/subjects",
+  "contract": "1a9f213452ce4d13",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Former class subject list in subjects/[[id]]/+page.ts redirects via 307 to the class teaching list with the entire query.",
+    "grantsStatesAndActions": "Inherit teaching class gate, active year and subject access on the destination.",
+    "repetition": "No independent content or repeated facts.",
+    "inputsAsLabels": "No input control.",
+    "fullScreenPopups": "No direct overlay. Modal requests follow destination checks.",
+    "otherFindings": "Preserve repeated query keys and route parameters."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Canonicalize to the class teaching list without rendering a second page. Preserve class identity, record when applicable and all query keys."
+  },
+  "placement": {
+    "featureAndFiles": "router/staff_router.dart, workspace_navigation.dart and class teaching destination.",
+    "controllerAndScopes": "StaffRouter redirects. ClassTeachingController owns destination state.",
+    "rustOperationsAndGrants": "No redirect-specific backend calls. Teaching grants and scoped catalog requests apply on the target."
+  },
+  "build": {
+    "implementation": "Teaching-gated StaffRouter redirect replaces the former subjects segment and preserves the URI query.",
+    "testResults": "teaching_progression_test.dart confirms class, search and repeated query keys on the new list."
+  },
+  "compare": {
+    "beforeAfter": "Svelte issues a 307 to teaching. Chromium landed directly on /classes/:id/teaching?q=English from the old class path, R028/flutter-legacy-list.png.",
+    "visualImprovement": "Same R024 responsive subject rows and clear grade identity without intermediate page.",
+    "impeccable": "No separate UI. Canonical list comparison in R024.",
+    "emil": "One route replacement, no stacked navigation or drawer.",
+    "behaviorAndAccessParity": "Widget tests preserve repeated filter values. Live owner URL shows one filtered subject.",
+    "otherSourceActions": "No source actions on the redirect. Teaching gate enforced before forwarding."
+  },
+  "scenarios": {},
+  "modalActions": {
+    "account-profile": "Preserves query for R024 shortcut. R024/flutter-account.png verifies destination."
+  },
+  "seededChecks": ["audit-r023"]
+}

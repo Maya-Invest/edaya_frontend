@@ -11,3 +11,4 @@ export 'src/transport.dart';
 export 'src/generated/school_client_surface.dart';
 
 export 'src/generated/auth_contracts.dart';
+export 'src/generated/platform_client.dart';

@@ -15,10 +15,10 @@ Both stores now publish the v2 workspaces. Android keeps its existing package ID
 
 | Branch | Compiled API | Delivery |
 | --- | --- | --- |
-| `staging` | `https://staging.api.edayaplus.com` | Upload both signed IPAs to TestFlight and wait for processing |
+| `staging` | `https://staging.api.edayaplus.com` | Upload changed signed IPAs to TestFlight and wait for processing |
 | `main` | `https://api.edayaplus.com` | Upload fresh production IPAs, wait for processing and submit those exact builds for App Review |
 
-Create an internal TestFlight group with automatic distribution for each app and add testers. Complete any encryption/export compliance prompts in App Store Connect. On staging, verify both apps are installable by that group. On production, the job reads each version and build number from its own upload evidence, verifies the source commit and app identity, and checks that Apple has processed both builds before submitting either. After approval, release manually in App Store Connect.
+Create an internal TestFlight group with automatic distribution for each app and add testers. Complete any encryption/export compliance prompts in App Store Connect. On staging, verify both apps are installable by that group. On production, the job reads each version and build number from its own upload evidence, verifies the source commit and app identity, and checks that Apple has processed that application’s build before submitting it. After approval, release manually in App Store Connect.
 
 The Apple job uses a temporary signing keychain and removes restored signing material after the build. GitHub artifacts include signed IPAs and per-app evidence.
 
@@ -49,11 +49,11 @@ Signing JSON (base64 values must be single-line encodings):
 }
 ```
 
-The `.p12` must contain the private key and an unexpired Apple Distribution certificate from team `SQFU4GGCX2`. Both profiles must include that certificate, match the exact bundle IDs above, and be **App Store distribution** profiles. Development, ad-hoc, wildcard, expired and enterprise profiles are rejected. Enable Push Notifications for both identifiers and Associated Domains for Guardian, then regenerate profiles if capabilities changed. Keep existing Firebase iOS registrations and APNs configuration; the App Store Connect API key is separate from the Firebase/APNs key. See [Apple push notifications](apple-push-notifications.md).
+The `.p12` must contain the private key and an unexpired Apple Distribution certificate from team `SQFU4GGCX2`. Both profiles must include that certificate, match the exact bundle IDs above, and be **App Store distribution** profiles. Development, ad-hoc, wildcard, expired and enterprise profiles are rejected. Enable Push Notifications for both identifiers, then regenerate profiles if capabilities changed. Keep existing Firebase iOS registrations and APNs configuration; the App Store Connect API key is separate from the Firebase/APNs key. See [Apple push notifications](apple-push-notifications.md).
 
 Create both App Store Connect app records before the first upload. Complete agreements, app information, privacy declarations, export compliance, screenshots, review contact and demo access as required. The workflow does not invent compliance answers or replace store metadata. References: [Flutter iOS deployment](https://docs.flutter.dev/deployment/ios), [Fastlane API keys](https://docs.fastlane.tools/app-store-connect-api/), [TestFlight uploads](https://docs.fastlane.tools/actions/upload_to_testflight/).
 
-The sibling frontend's `apple-app-site-association` now includes `SQFU4GGCX2.ca.maya-invest.edaya.guardian` alongside the original identity. Deploy that file to the configured invitation hosts for v2 Universal Links; publishing the mobile app alone does not update the website.
+For invitation acceptance, tap the role-scoped invitation link (`https://app.edayaplus.com/invite/guardian/...` or `/invite/teacher/...`) to open EDaya or EDaya Prof directly via Universal Links. Enable **Associated Domains** on both App IDs before regenerating App Store provisioning profiles.
 
 ## Build versions and evidence
 

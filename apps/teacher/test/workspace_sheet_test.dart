@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 void main() {
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
 
   testWidgets('route replacement asks a dirty PopScope before leaving', (
     tester,
@@ -121,7 +121,7 @@ void main() {
     await tester.pumpWidget(
       LScope(
         name: 'workspace-access-notice-test',
-        dependencyFactory: (scope) => scope.put<PrototypeRuntime>(
+        configure: (scope) => scope.put<PrototypeRuntime>(
           () => const PrototypeRuntime(live: false),
         ),
         child: MaterialApp(

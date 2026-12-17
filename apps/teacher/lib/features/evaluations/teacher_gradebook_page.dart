@@ -19,15 +19,16 @@ class TeacherGradebookPage extends LScopedView<TeacherGradebookController> {
   const TeacherGradebookPage({super.key, this.initialAssessmentId});
   final String? initialAssessmentId;
   @override
-  TeacherGradebookController onConfigScope(LevitScope scope) => scope.put(
-    () => TeacherGradebookController(
-      scope.find<TeacherContextController>(),
-      scope.find<LiveEvaluationsController>(),
-      scope.find<SchoolClientFactory>(),
-      scope,
-      initialAssessmentId: initialAssessmentId,
-    ),
-  );
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<TeacherGradebookController>(
+        () => TeacherGradebookController(
+          scope.find<TeacherContextController>(),
+          scope.find<LiveEvaluationsController>(),
+          scope.find<SchoolClientFactory>(),
+          scope,
+          initialAssessmentId: initialAssessmentId,
+        ),
+      );
   @override
   Widget buildView(
     BuildContext context,
@@ -96,7 +97,7 @@ class TeacherGradebookPage extends LScopedView<TeacherGradebookController> {
       onChanged: (id) async {
         if (!await prepareWorkspaceChange(context) || !context.mounted) return;
         if (id == null) return;
-        ev.selectedEvaluationId(id);
+        ev.changeSelectedEvaluationId(id);
         context.replace(
           Uri(
             path: '/evaluations',
@@ -173,7 +174,7 @@ class TeacherGradebookPage extends LScopedView<TeacherGradebookController> {
                     return;
                   }
                   if (!context.mounted) return;
-                  ev.selectedEvaluationId(null);
+                  ev.changeSelectedEvaluationId(null);
                   context.replace(
                     '/evaluations?view=${index == 0 ? 'average' : 'evaluations'}',
                   );
@@ -375,7 +376,7 @@ class EvaluationMarksPane extends LScopedView<LiveMarksController> {
   final FeatureAction? action;
   final String evaluationId;
   @override
-  LiveMarksController onConfigScope(LevitScope scope) => scope.put(
+  void onConfigureScope(LevitScope scope) => scope.put<LiveMarksController>(
     () => LiveMarksController(
       evaluationId: evaluationId,
       evaluations: scope.find<LiveEvaluationsController>(),
@@ -406,17 +407,14 @@ String markValue(LiveMarkRow row) => row.designation == 'absent'
     ? 'Absent'
     : row.designation == 'exempt'
     ? systemL10n().marksExempt
-    : row.mentionCode ??
-          (row.score == null
-              ? systemL10n().gradebookMissing
-              : formatGradeNumber(row.score));
+    : row.score == null
+    ? systemL10n().gradebookMissing
+    : row.formattedScore;
 String proposalValue(LiveMarksController c, Map row) =>
     row['designation'] == 'absent'
     ? 'Absent'
     : row['designation'] == 'exempt'
     ? systemL10n().marksExempt
-    : row['mentionId'] != null
-    ? c.mentionLabel(row['mentionId'] as String)
     : formatGradeNumber(row['score'] as num?);
 
 /// Restore the displayed selection while an unsaved-edit prompt is pending.

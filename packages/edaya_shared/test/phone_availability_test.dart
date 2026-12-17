@@ -1,3 +1,5 @@
+import 'package:levit_flutter/levit_testing.dart';
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:convert';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/src/features/auth/account_security_page.dart';
@@ -46,13 +48,15 @@ void main() {
               return http.Response('{"code":"fixture"}', 400);
             }),
           );
-          final controller = LoginController(
-            authClient: auth,
-            session: FixtureSession(),
-            defaultEmail: '',
-            onSignInSuccess: () async {},
+          final controllerScope = LevitTestScope();
+          final controller = controllerScope.put(
+            () => LoginController(
+              authClient: auth,
+              session: FixtureSession(),
+              defaultEmail: '',
+              onSignInSuccess: () async {},
+            ),
           );
-          controller.onInit();
           await controller.delivery.loadMethods();
           await tester.pumpWidget(
             MaterialApp(
@@ -79,19 +83,19 @@ void main() {
           await controller.sendCode();
           expect(controller.errorMessage.value, systemL10n().phoneUnavailable);
           expect(requests, 0);
-          controller.email('person@example.com');
+          controller.email.fixture = 'person@example.com';
           await controller.sendCode();
           expect(requests, 1);
           unavailable = false;
           available = true;
           await controller.delivery.loadMethods();
-          controller.email('+2250712345678');
+          controller.email.fixture = '+2250712345678';
           await tester.pump();
           expect(find.text('Email or phone number'), findsOneWidget);
           await controller.sendCode();
           expect(requests, 2);
           await tester.pumpWidget(const SizedBox.shrink());
-          controller.onClose();
+          await closeEditorTestScope(tester, controllerScope);
         },
       );
     }
@@ -107,23 +111,26 @@ void main() {
           return http.Response('{"code":"fixture"}', 400);
         }),
       );
-      final controller = AccountSecurityController(auth, FixtureSession());
-      controller.onInit();
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => AccountSecurityController(auth, FixtureSession()),
+      );
+      addTearDown(controllerScope.close);
       await controller.load();
       writes = 0;
-      controller.value('+2250712345678');
+      controller.value.fixture = '+2250712345678';
       await controller.link();
       expect(controller.error.value, systemL10n().phoneUnavailable);
       expect(writes, 0);
-      controller.value('person@example.com');
+      controller.value.fixture = 'person@example.com';
       await controller.link();
       expect(writes, 1);
-      controller.delivery.phoneAvailable(true);
-      controller.channel('phone');
-      controller.value('+2250712345678');
+      controller.delivery.phoneAvailable.fixture = true;
+      controller.channel.fixture = 'phone';
+      controller.value.fixture = '+2250712345678';
       await controller.link();
       expect(writes, 2);
-      controller.onClose();
+      await controllerScope.close();
     },
   );
 }

@@ -16,38 +16,45 @@ class LiveCalendarController extends LevitController
     required TeacherContextController teacherContext,
     required AcademicYearController academicYear,
     required SchoolClientFactory schoolClient,
+    SchoolClock clock = const SchoolClock(),
   }) : _teacherContext = teacherContext,
        _academicYear = academicYear,
        _schoolClient = schoolClient {
-    final now = teacherContext.schoolTime(SchoolClock.now());
+    final now = teacherContext.schoolTime(clock.read());
     final day = DateTime(now.year, now.month, now.day);
-    selectedDay(day);
-    weekStart(startOfWeek(day));
+    _selectedDay.value = day;
+    _weekStart.value = startOfWeek(day);
   }
 
   final TeacherContextController _teacherContext;
   final AcademicYearController _academicYear;
   final SchoolClientFactory _schoolClient;
 
-  final weekStart = LxVar(startOfWeek(SchoolClock.now()));
-  final selectedDay = LxVar(SchoolClock.now());
-  final sessions = LxVar<List<TeacherSession>>(const []);
-  final todaySessions = LxVar<List<TeacherSession>>(const []);
-  final attendanceCompletionBySessionId =
+  final _weekStart = LxVar(startOfWeek(SchoolClock.now()));
+  late final weekStart = _weekStart.asReadable;
+  final _selectedDay = LxVar(SchoolClock.now());
+  late final selectedDay = _selectedDay.asReadable;
+  final _sessions = LxVar<List<TeacherSession>>(const []);
+  late final sessions = _sessions.asReadable;
+  final _todaySessions = LxVar<List<TeacherSession>>(const []);
+  late final todaySessions = _todaySessions.asReadable;
+  final _attendanceCompletionBySessionId =
       LxVar<Map<String, SessionAttendanceCompletion>>({});
-  final logbookCompleteBySessionId = LxVar<Map<String, bool>>({});
-  final errorMessage = LxVar('');
+  late final attendanceCompletionBySessionId =
+      _attendanceCompletionBySessionId.asReadable;
+  final _logbookCompleteBySessionId = LxVar<Map<String, bool>>({});
+  late final logbookCompleteBySessionId =
+      _logbookCompleteBySessionId.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(weekStart);
-    autoDispose(selectedDay);
-    autoDispose(sessions);
-    autoDispose(todaySessions);
-    autoDispose(attendanceCompletionBySessionId);
-    autoDispose(logbookCompleteBySessionId);
-    autoDispose(errorMessage);
+    // The workspace registers Agenda lazily. Home only needs today’s preview.
+    scheduleMicrotask(() {
+      if (!isClosed) unawaited(loadCalendarData());
+    });
 
     for (final subscription in [
       _teacherContext.teacherId.stream,
@@ -59,27 +66,18 @@ class LiveCalendarController extends LevitController
       _teacherContext.schoolTimeZone.stream,
       weekStart.stream,
     ]) {
-      autoDispose(
+      own(
         subscription.listen((_) {
-          if (_started && !isClosed) unawaited(loadCalendarData());
+          if (!isClosed) unawaited(loadCalendarData());
         }),
       );
     }
   }
 
-  bool _started = false;
-
-  /// Home owns a day-only preview. Begin reading Agenda data at its first consumer.
-  void start() {
-    if (_started || isClosed) return;
-    _started = true;
-    scheduleMicrotask(loadCalendarData);
-  }
-
   CalendarSessionFocus get todayFocus => resolveCalendarSessionFocus(
     sessions: todaySessions.value,
     schoolTime: _teacherContext.schoolTime,
-    now: SchoolClock.now(),
+    now: SchoolClock.of(scope).read(),
   );
 
   List<TeacherSession> get sessionsForSelectedDay {
@@ -110,7 +108,7 @@ class LiveCalendarController extends LevitController
   }
 
   List<TeacherSession> get incompleteLogbookSessions {
-    final now = SchoolClock.now();
+    final now = SchoolClock.of(scope).read();
     return todayFocus.todaySessions.where((session) {
       if (session.kind != 'lesson' || session.endsAt.isAfter(now)) {
         return false;
@@ -129,15 +127,15 @@ class LiveCalendarController extends LevitController
   }
 
   void selectDay(DateTime day) {
-    selectedDay(DateTime(day.year, day.month, day.day));
+    _selectedDay.value = DateTime(day.year, day.month, day.day);
   }
 
   bool _explicitDay = false;
   void goToDate(DateTime day) {
     _explicitDay = true;
     final calendarDay = DateTime(day.year, day.month, day.day);
-    weekStart(startOfWeek(calendarDay));
-    selectedDay(calendarDay);
+    _weekStart.value = startOfWeek(calendarDay);
+    _selectedDay.value = calendarDay;
   }
 
   bool _matchesSelection(TeacherSession session) =>
@@ -159,29 +157,29 @@ class LiveCalendarController extends LevitController
         : '${workspace.schoolId}/${workspace.academicYearId}/$teacherId/${_teacherContext.activeAssignmentId.value}';
     if (selectionKey != _selectionKey) {
       _selectionKey = selectionKey;
-      sessions(const []);
-      todaySessions(const []);
-      attendanceCompletionBySessionId(const {});
-      logbookCompleteBySessionId(const {});
-      errorMessage('');
+      _sessions.value = const [];
+      _todaySessions.value = const [];
+      _attendanceCompletionBySessionId.value = const {};
+      _logbookCompleteBySessionId.value = const {};
+      _errorMessage.value = '';
     }
     if (workspace == null ||
         teacherId == null ||
         _teacherContext.isLoading.value)
       return;
-    final now = _teacherContext.schoolTime(SchoolClock.now());
+    final now = _teacherContext.schoolTime(SchoolClock.of(scope).read());
     if (!_explicitDay) {
       final day = DateTime(now.year, now.month, now.day);
-      selectedDay(day);
-      weekStart(startOfWeek(day));
+      _selectedDay.value = day;
+      _weekStart.value = startOfWeek(day);
     }
     final range = planningDateRangeForWeek(weekStart.value);
     final labels = {
       for (final group in _teacherContext.assignedClasses.value)
         group.id: group.label,
     };
-    errorMessage('');
-    await runTask(() async {
+    _errorMessage.value = '';
+    await runLatestOrNull('loadCalendarData', (task) async {
       if (stale()) return;
       try {
         final client = _schoolClient();
@@ -202,8 +200,9 @@ class LiveCalendarController extends LevitController
         }
 
         final week = await read(range);
+        task.throwIfCancelled();
         if (stale()) return;
-        sessions(week);
+        _sessions.value = week;
         // The teacher query uses UTC calendar dates. Cover both sides of local midnight.
         final utcDay = now.toUtc();
         String key(DateTime d) => d.toIso8601String().substring(0, 10);
@@ -215,6 +214,7 @@ class LiveCalendarController extends LevitController
             range.startDate.compareTo(todayRange.startDate) <= 0 &&
             range.endDate.compareTo(todayRange.endDate) >= 0;
         final candidates = coversToday ? week : await read(todayRange);
+        task.throwIfCancelled();
         if (stale()) return;
         final today = candidates
             .where(
@@ -224,14 +224,15 @@ class LiveCalendarController extends LevitController
               ),
             )
             .toList();
-        todaySessions(today);
+        _todaySessions.value = today;
         await Future.wait([
           _loadTodayAttendanceCompletion(today, stale),
           _loadTodayLogbookCompletion(today, stale),
         ]);
+        task.throwIfCancelled();
       } on Object catch (error) {
         if (stale()) return;
-        errorMessage(systemL10n().couldNotLoadCalendar('$error'));
+        _errorMessage.value = systemL10n().couldNotLoadCalendar('$error');
       }
     });
   }
@@ -244,7 +245,7 @@ class LiveCalendarController extends LevitController
         .where((session) => session.kind == 'lesson')
         .toList();
     if (lessonSessions.isEmpty) {
-      attendanceCompletionBySessionId(const {});
+      _attendanceCompletionBySessionId.value = const {};
       return;
     }
 
@@ -275,21 +276,22 @@ class LiveCalendarController extends LevitController
       }
     }
 
-    if (!stale()) attendanceCompletionBySessionId(completionBySessionId);
+    if (!stale())
+      _attendanceCompletionBySessionId.value = completionBySessionId;
   }
 
   Future<void> _loadTodayLogbookCompletion(
     List<TeacherSession> loadedSessions,
     bool Function() stale,
   ) async {
-    final now = SchoolClock.now();
+    final now = SchoolClock.of(scope).read();
     final endedLessons = loadedSessions
         .where(
           (session) => session.kind == 'lesson' && !session.endsAt.isAfter(now),
         )
         .toList();
     if (endedLessons.isEmpty) {
-      logbookCompleteBySessionId(const {});
+      _logbookCompleteBySessionId.value = const {};
       return;
     }
 
@@ -305,6 +307,6 @@ class LiveCalendarController extends LevitController
         completeBySessionId[session.id] = false;
       }
     }
-    if (!stale()) logbookCompleteBySessionId(completeBySessionId);
+    if (!stale()) _logbookCompleteBySessionId.value = completeBySessionId;
   }
 }

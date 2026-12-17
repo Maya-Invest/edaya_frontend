@@ -1,0 +1,38 @@
+{
+  "id": "R123",
+  "url": "/__design",
+  "contract": "3bc7a2c367c1ab2f",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b, public dev route on local Vite in Chromium, simulated data. See .ci-evidence/staff/R123/svelte-{wide,collections,tasks,foundations,read-states,small,task-small}.png. FR 1280×840, framed EN 360×740 at 200%. The dev connectivity banner appears with API requests blocked.",
+    "grantsStatesAndActions": "Dev only, production loader returns 404. Eight anchored sections and ten local components demonstrate language, viewport, scale, button and field states, confirmations, filtered collections and related profiles, keyboard and task workflows, attendance, grades, typography, values, nine read states, brand assets and review notes. No grants, business commands or durable data.",
+    "repetition": "Language picker appears twice. A framed preview duplicates the header, logo, title and instructions. Long explanations separate paired examples.",
+    "inputsAsLabels": "Disabled controls demonstrate a disabled state. Keep the unavailable control and explanation, never display record facts as disabled inputs.",
+    "fullScreenPopups": "The task dialog occupies the entire 360px window at 200% text and content clips behind the step header.",
+    "otherFindings": "The wide layout leaves large gaps between independent controls. The scaled narrow header pushes the first sample below the fold."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "One compact preview toolbar and section navigation. Constrain the preview in Flutter with no nested app or duplicated header. Use inline tasks, inset scrollable confirmations and local sample edits. Verify all presets, keyboard navigation, large text, local reset, and no production entry or network commands."
+  },
+  "placement": {
+    "featureAndFiles": "features/design_specimens/design_specimens_page.dart and design_specimens_controller.dart with local controls, collections, forms, task and foundation examples. Use the existing Admin pack, EdayaBrandLogo and app localization.",
+    "controllerAndScopes": "DesignSpecimensPage owns a preview controller reading referenceFrame, referenceScale and referenceLocale. Scoped controllers own collection selection, simulated confirmation, temporary editing and tasks. Scope exit discards edits and cancels delayed responses.",
+    "rustOperationsAndGrants": "Public development-only URL checked with kDebugMode before workspace entry. No sidebar link, backend resources or synthetic invitations. Release and profile builds must exclude the examples."
+  },
+  "build": {
+    "implementation": "DesignSpecimensPage and DesignSpecimensController in features/design_specimens, with reference_controls.dart, sample_collection.dart and sample_tasks.dart. StaffRouter and AdmissionGate restrict the route to debug builds. Each temporary editor, confirmation and related list owns a separate Levit scope.",
+    "testResults": "dart analyze passed. Six design_specimens_test.dart tests passed including eight sections at 320 px and 1280 px with 200% text, dark FR, simulated success and failure, filtering, selection, related profile return, all four viewport presets, comma-decimal grade validation, changed counts, scored, absent and exempt marks, attendance validation and disposal. Chromium exercised debug and release deep links, the inset dialog with Escape, and a 360 px review task at 200%."
+  },
+  "compare": {
+    "beforeAfter": "Compare .ci-evidence/staff/R123/{svelte,flutter}-{wide,collections,tasks,foundations,read-states,small,task-small}.png. Additional Flutter captures include brand, coverage, confirmations, dialog, grades, dark, keyboard and release-design.",
+    "visualImprovement": "At 360 px with 200% text the wizard opens inline and the first editable field stays accessible. One compact preview header replaces duplicate language menus, logos and framing. The eight sections can be addressed directly without scrolling past unrelated samples. Sort headings align with individual fields and currency values align across editable and read-only records.",
+    "impeccable": "Reviewed rendered Admin controls, French desktop and English narrow preview against Svelte. The narrow section menu wraps independently of sample labels and avoids the clipped task header. Read states and facts use plain text.",
+    "emil": "The preview uses direct tab changes, native controls and focus navigation. Escape dismissed an inset confirmation in Chromium. Scoped timers simulate delayed work and are disposed with their examples.",
+    "behaviorAndAccessParity": "Debug only with local examples. No business requests on eight direct visits or the task flow. In release, /__design?referenceFrame=1#tasks reached the regular /login instead of the Svelte loader 404. Playwright stubbed anonymous Rust boot requests and blocked external requests.",
+    "otherSourceActions": "Thirty student entries support scored, absent and exempt designations, changed counts, mark validation, local saves and recorded states. Related profiles maintain back history. The preview also includes four viewport presets, local edits, two confirmation outcomes, attendance, delayed forms, keyboard hints, nine read states and brand samples. Sample edits disappear on scope exit."
+  },
+  "scenarios": {},
+  "modalActions": {},
+  "seededChecks": ["audit-r123"]
+}

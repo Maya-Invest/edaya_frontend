@@ -1,0 +1,42 @@
+{
+  "id": "R096",
+  "url": "/school/messages",
+  "contract": "1c320bb13d6b7c8a",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b school/messages, MessagesView, application/conversations, messages-page and message bubble. .ci-evidence/staff/R096/svelte-{desktop,mobile}.png on isolated Rust 14982. Examined empty state followed by two real threads created in the local fixture.",
+    "grantsStatesAndActions": "SCHOOL_MESSAGES_READ or TEACHER_MESSAGES_REVIEW. All, school or teacher, type/view alias, status, search and order, reset, unread count, 25-row continuation, subject excerpt, participants, activity, columns and refresh.",
+    "repetition": "Conversation and result counts repeat. Single visible count and unread indicator suffice.",
+    "inputsAsLabels": "No input used as a label. Read-only threads should have explanatory text and no reply controls.",
+    "fullScreenPopups": "List is a regular page. Opening a row creates a full-height drawer on small screens.",
+    "otherFindings": "Svelte 360 px clips even the empty message, participants heading and search placeholder. Narrow cards should expose all fields."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use compact rows with wrapping previews, persistent column preferences, direct filters, explicit empty, loading, error and continuation. Preserve repeated unrelated parameters and restore the list after reading."
+  },
+  "placement": {
+    "featureAndFiles": "features/school_messages, Admin components, common read controller and table preferences. Isolate conversation records from account inbox deliveries.",
+    "controllerAndScopes": "SchoolMessagesController scoped to authenticated school owns filters, selection, counts, columns, search, page and scroll state.",
+    "rustOperationsAndGrants": "listConversations with destination restricted by the live school read and teacher review grants. Rust filters and counts the window."
+  },
+  "build": {
+    "implementation": "SchoolMessagesController, SchoolMessagesPage, scoped TablePreferences and shared time label in common/message_date. Dynamic navigation badge counts unresolved conversations independently of unread state.",
+    "testResults": "18 focused Staff messaging, navigation and inbox tests passed. Rust 14982 returned two test conversations created by synthetic guardian. Chromium observed search, teacher filter, account overlay, reload and unread reconciliation."
+  },
+  "compare": {
+    "beforeAfter": "See .ci-evidence/staff/R096/svelte-{desktop,mobile}.png and flutter-{desktop,mobile,account}.png. Original 360 px table cuts off its own empty message. Flutter shows subject, parties, preview, status and time in a wrapping row.",
+    "visualImprovement": "Status and destination filters are visible. Subject and conversation preview are readable at phone width without horizontal scrolling.",
+    "impeccable": "Checked 360 px and desktop layouts plus 320 px at 200% text in widget tests. Count, unread indicator, labels and compact metadata are visually separated.",
+    "emil": "Reviewed navigation from sidebar, changing filters, update on return from an unread thread and refresh. No full-screen overlay. Retry keeps the previous rows.",
+    "behaviorAndAccessParity": "Verified filtered teacher queue and conversation permissions on Rust, column controls and URL reset. Tested alias, ordering, status, repeated values, pagination, duplicate handling, no access and retry.",
+    "otherSourceActions": "Live two-thread list showed one unread teacher question then no unread after review. Unresolved badge and queue are independent of the personal inbox."
+  },
+  "scenarios": {
+    "web.messaging.1": "Direct entry rendered both guardian-started conversations. Reload of ?search=lecture&type=teacher narrowed to one review-only row, Reset returned the list."
+  },
+  "modalActions": {
+    "account-profile": "Opened My profile and escaped without losing the search term or teacher filter."
+  },
+  "seededChecks": ["audit-r096"]
+}

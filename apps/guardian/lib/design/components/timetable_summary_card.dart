@@ -56,15 +56,6 @@ class TimetableSummaryCard extends StatelessWidget {
                           label: _countLabel(summary.lessonCount, 'cours'),
                           tone: SemanticTone.info,
                         ),
-                      if (summary.activityCount > 0)
-                        StatusChip(
-                          label: _countLabel(
-                            summary.activityCount,
-                            'activité',
-                            'activités',
-                          ),
-                          tone: SemanticTone.success,
-                        ),
                       if (summary.assessmentCount > 0)
                         StatusChip(
                           label: _countLabel(

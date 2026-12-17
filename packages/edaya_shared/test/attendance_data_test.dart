@@ -6,6 +6,7 @@ class _QueuedAttendanceTransport implements Transport {
   _QueuedAttendanceTransport(this.responses);
 
   final List<Object?> responses;
+  final bodies = <Object?>[];
 
   @override
   Future<T> request<T>(
@@ -13,6 +14,7 @@ class _QueuedAttendanceTransport implements Transport {
     String path, {
     TransportRequestOptions? options,
   }) async {
+    bodies.add(options?.body);
     final next = responses.removeAt(0);
     if (next is Exception) {
       throw next;
@@ -70,7 +72,7 @@ void main() {
   });
 
   test(
-    'listAttendanceForOccurrence queries the occurrence anchor field',
+    'listAttendanceForOccurrence reads a lesson through its sheet',
     () async {
       final transport = _QueuedAttendanceTransport([
         const <Map<String, dynamic>>[],
@@ -84,6 +86,22 @@ void main() {
       );
 
       expect(rows, isEmpty);
+      expect(
+        transport.bodies.single,
+        containsPair('sheetId', {
+          r'$in': ['lesson:sch-ci-6a-math-wed:2026-07-07'],
+        }),
+      );
+      // Assessments have no attendance; nothing is read.
+      expect(
+        await listAttendanceForOccurrence(
+          client.attendance,
+          kind: 'assessment',
+          occurrenceId: 'exam',
+        ),
+        isEmpty,
+      );
+      expect(transport.bodies, hasLength(1));
     },
   );
 }

@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_auth/edaya_auth.dart';
@@ -6,7 +7,7 @@ import 'package:edaya_shared/src/features/messaging/conversation_message_bubble.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 
 class NoAuth implements AuthClient {
   @override
@@ -29,14 +30,14 @@ class Session extends AppSessionController {
         validateGrants: (_) => null,
         unauthorizedProfileMessage: () => 'Denied',
       ) {
-    user(const AuthUser(id: 'login', email: 'parent@example.test'));
-    grants(profile('g1', 's1'));
+    user.fixture = const AuthUser(id: 'login', email: 'parent@example.test');
+    grants.fixture = profile('g1', 's1');
   }
   @override
   Future<String?> selectProfile(SchoolAuthorizationProfile selected) async {
     final gate = selectionGate;
     if (gate != null) await gate;
-    grants(profile(selected.actorId, selected.schoolId));
+    grants.fixture = profile(selected.actorId, selected.schoolId);
     return null;
   }
 }
@@ -154,14 +155,17 @@ void main() {
       final transport = Transport();
       final pending = Completer<Map<String, dynamic>>();
       transport.pending = pending;
-      final controller = ConversationController(
-        session: Session(),
-        client: () => api.createSchoolClient(transport),
-        conversationId: 'thread',
-        visible: false,
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => ConversationController(
+          session: Session(),
+          client: () => api.createSchoolClient(transport),
+          conversationId: 'thread',
+          visible: false,
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await flush();
       expect(transport.reads, 0);
       controller.setActivity(visible: true, foreground: true);
@@ -185,12 +189,15 @@ void main() {
     () async {
       final transport = Transport()
         ..listIds.addAll(List.generate(130, (i) => '$i'));
-      final controller = ConversationController(
-        session: Session(),
-        client: () => api.createSchoolClient(transport),
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => ConversationController(
+          session: Session(),
+          client: () => api.createSchoolClient(transport),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await flush();
       for (var page = 1; page < 5; page++) {
         await controller.refresh(more: true);
@@ -221,13 +228,16 @@ void main() {
     'read receipt writes follow the authorized unread state through polling and retry',
     () async {
       final session = Session(), transport = Transport();
-      final controller = ConversationController(
-        session: session,
-        client: () => api.createSchoolClient(transport),
-        conversationId: 'thread',
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => ConversationController(
+          session: session,
+          client: () => api.createSchoolClient(transport),
+          conversationId: 'thread',
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await flush();
       for (var poll = 0; poll < 5; poll++) {
         await controller.refresh();
@@ -263,12 +273,15 @@ void main() {
     'failed sends retain retry identifiers; changing destination creates a new identifier',
     () async {
       final session = Session(), transport = Transport()..failSend = true;
-      final controller = ConversationController(
-        session: session,
-        client: () => api.createSchoolClient(transport),
+      final controllerScope = LevitTestScope();
+      final controller = controllerScope.put(
+        () => ConversationController(
+          session: session,
+          client: () => api.createSchoolClient(transport),
+        ),
       );
-      controller.onInit();
-      addTearDown(controller.onClose);
+      addTearDown(controllerScope.close);
+
       await flush();
       final input = {
         'destination': 'school',
@@ -296,15 +309,18 @@ void main() {
   );
   test('a late thread response cannot leak into a different profile', () async {
     final session = Session(), transport = Transport()..pending = Completer();
-    final controller = ConversationController(
-      session: session,
-      client: () => api.createSchoolClient(transport),
-      conversationId: 'thread',
+    final controllerScope = LevitTestScope();
+    final controller = controllerScope.put(
+      () => ConversationController(
+        session: session,
+        client: () => api.createSchoolClient(transport),
+        conversationId: 'thread',
+      ),
     );
-    controller.onInit();
-    addTearDown(controller.onClose);
+    addTearDown(controllerScope.close);
+
     await flush();
-    session.grants(null);
+    session.grants.fixture = null;
     await flush();
     transport.pending!.complete(thread());
     await flush();
@@ -312,11 +328,38 @@ void main() {
     expect(transport.commands, isEmpty);
   });
   test(
+    'closing during push startup drops pending and late destinations',
+    () async {
+      final scope = LevitTestScope();
+      final session = Session()..user.fixture = null;
+      final navigation = scope.put(() => ConversationNotificationNavigation());
+      final paths = <String>[];
+      bool deliver() => navigation.handle(
+        const RemoteMessage(
+          data: {'conversationId': 'thread', 'schoolId': 's1'},
+        ),
+        session: session,
+        kind: 'guardian',
+        onReady: paths.add,
+      );
+      expect(deliver(), isTrue);
+      await scope.close();
+      session.user.fixture = const AuthUser(
+        id: 'other',
+        email: 'other@example.test',
+      );
+      expect(deliver(), isFalse);
+      await flush();
+      expect(paths, isEmpty);
+    },
+  );
+
+  test(
     'push waits through sign-in and selects the addressed school/profile before opening',
     () async {
       final session = Session()
-        ..user(null)
-        ..grants(null);
+        ..user.fixture = null
+        ..grants.fixture = null;
       final navigation = ConversationNotificationNavigation();
       addTearDown(navigation.clear);
       final paths = <String>[];
@@ -338,8 +381,11 @@ void main() {
       );
       await flush();
       expect(paths, isEmpty);
-      session.user(const AuthUser(id: 'login', email: 'parent@example.test'));
-      session.availableProfiles(const [
+      session.user.fixture = const AuthUser(
+        id: 'login',
+        email: 'parent@example.test',
+      );
+      session.availableProfiles.fixture = const [
         SchoolAuthorizationProfile(
           kind: 'guardian',
           actorId: 'g2',
@@ -347,15 +393,62 @@ void main() {
           schoolName: 'Other',
           schoolShortName: '',
         ),
-      ]);
+      ];
       await flush();
       expect(paths, ['/inbox/conversation/thread']);
     },
   );
 
+  for (final kind in ['guardian', 'teacher']) {
+    test(
+      'campaign-only $kind notification waits for the signed-in profile',
+      () async {
+        final session = Session()
+          ..user.fixture = null
+          ..grants.fixture = null;
+        final navigation = ConversationNotificationNavigation();
+        addTearDown(navigation.clear);
+        final paths = <String>[];
+        expect(
+          navigation.handle(
+            RemoteMessage(
+              data: {
+                'type': kind == 'teacher'
+                    ? 'family_feedback.published'
+                    : 'family_feedback.opened',
+                'campaignId': 'campaign',
+                'schoolId': 's1',
+              },
+            ),
+            session: session,
+            kind: kind,
+            onReady: paths.add,
+          ),
+          isTrue,
+        );
+        await flush();
+        expect(paths, isEmpty);
+        session.user.fixture = const AuthUser(
+          id: 'login',
+          email: 'demo@example.test',
+        );
+        session.grants.fixture = api.EffectiveGrantsResponse(
+          kind: kind,
+          actorId: 'actor',
+          schoolId: 's1',
+          assuranceLevel: 'verified',
+          grants: const [],
+        );
+        await flush();
+        expect(paths, [
+          kind == 'teacher' ? '/evaluations/avis' : '/inbox/avis/campaign',
+        ]);
+      },
+    );
+  }
   test('a second alert survives an earlier pending school selection', () async {
     final session = Session();
-    session.availableProfiles(const [
+    session.availableProfiles.fixture = const [
       SchoolAuthorizationProfile(
         kind: 'guardian',
         actorId: 'g2',
@@ -370,7 +463,7 @@ void main() {
         schoolName: 'Three',
         schoolShortName: '',
       ),
-    ]);
+    ];
     final gate = Completer<void>();
     session.selectionGate = gate.future;
     final navigation = ConversationNotificationNavigation();
@@ -435,7 +528,7 @@ void main() {
       await tester.pumpWidget(
         LScope(
           name: 'compose-test',
-          dependencyFactory: (scope) {
+          configure: (scope) {
             scope.put<AppSessionController>(() => session);
             scope.put<AppSettingsController>(() => AppSettingsController());
             scope.put<SchoolClientFactory>(
@@ -501,7 +594,7 @@ void main() {
       addTearDown(router.dispose);
       final widget = LScope(
         name: 'messaging-test',
-        dependencyFactory: (scope) {
+        configure: (scope) {
           scope.put<AppSessionController>(() => session);
           scope.put<AppSettingsController>(() => AppSettingsController());
           scope.put<SchoolClientFactory>(

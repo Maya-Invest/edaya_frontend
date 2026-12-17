@@ -21,12 +21,13 @@ class TeacherSignaturePage extends LScopedView<TeacherSignatureController> {
   final SchoolClientFactory schoolClient;
 
   @override
-  TeacherSignatureController onConfigScope(LevitScope scope) => scope.put(
-    () => TeacherSignatureController(
-      session: session,
-      schoolClient: schoolClient,
-    ),
-  );
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<TeacherSignatureController>(
+        () => TeacherSignatureController(
+          session: session,
+          schoolClient: schoolClient,
+        ),
+      );
 
   Future<void> _edit(
     BuildContext context,

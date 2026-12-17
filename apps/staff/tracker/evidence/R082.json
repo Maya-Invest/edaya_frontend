@@ -1,0 +1,43 @@
+{
+  "id": "R082",
+  "url": "/school/administration",
+  "contract": "41ae4639540c5f46",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Svelte 1b96db6b school/administration, state, service and AdministrationView with Rust 14982. Owner screenshots in .ci-evidence/staff/R082/svelte-{desktop,mobile}.png. Rust policy checks in platform/services/policies.rs.",
+    "grantsStatesAndActions": "ACCESS_CONTROL_MANAGE route. Server context distinguishes actual owner and suspension. Preference changes by authorized managers, channel choices and ownership changes by owner only. Support cases, replies, pagination and temporary grant management. Profile overlay.",
+    "repetition": "The subtitle restates every tab. Case title repeats in the detail drawer. A locked saved preference is shown as preferred alongside the inbox-only result.",
+    "inputsAsLabels": "Preference values are genuine facts. Locked channel checkboxes in the editor have no available action. Present locked channels as facts and retain their values.",
+    "fullScreenPopups": "Case details occupy the phone drawer. Preferences, transfer, support and approval dialogs stack over it. Use a single page and reuse bounded Support forms.",
+    "otherFindings": "The form initially selects a locked SMS channel. Require a deliverable choice when channels are enabled. Ensure revision conflicts do not discard pending input or change another school."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Group effective settings and platform locks. Expose owner-only channels and ownership actions based on live context. Confirm recipient, transfer consequences and resend or revoke. Keep support requests scoped to the active school, without an independent school picker. Exercise restricted tabs, retries, and account return."
+  },
+  "placement": {
+    "featureAndFiles": "features/school_administration with separate school preference and transfer controls. Reuse existing features/support list, case detail, editor and grant expiry rules inside the tab.",
+    "controllerAndScopes": "Administration controller bound to current workspace and tab. Scoped editor owns the exact revision, request id, guard and text. Embedded SupportController pins the shell school regardless of query.",
+    "rustOperationsAndGrants": "SchoolClient.requestRoute under /core/school-administration for support/context, preferences/get and update, ownership/list, start and act. Reuse cases, reply and access decisions. No operator credential or cross-school target."
+  },
+  "build": {
+    "implementation": "SchoolAdministrationPage, SchoolAdministrationController and AdminEditorController in features/school_administration with DeskTabs. Added workspace mode to the existing SupportController and SchoolSupport for shared case and grant handling.",
+    "testResults": "16 administration, support and navigation tests passed. Dart analysis clean. Tests exercise non-owner ability to save toggles without notification fields, owner-only controls, support school pinning, resend and revoke revisions, network retry keys, 409 retention, platform locks and 320 px at 200%. The ownership check also created, resent and revoked a local invitation through Rust."
+  },
+  "compare": {
+    "beforeAfter": "See .ci-evidence/staff/R082/svelte-mobile.png vs flutter-{mobile,channels,invite,support}.png. At 360 px the redundant tab description is gone and preferences plus channel state fit in one viewport. The locked SMS value is explained in the channel editor.",
+    "visualImprovement": "One tab strip and short sections with factual values. Unavailable delivery channels are text. Ownership consequences are next to the email field. Case details share the same reading area.",
+    "impeccable": "Checked desktop and mobile hierarchy, content wrapping, actions, active tab and 200% type. Read-only values are distinct from controls. No hidden primary action in overflow.",
+    "emil": "Confirmed tab selection, close, save feedback, overlay dismissal, grant expiry tests and stable preference state after reload. No stacked detail drawer.",
+    "behaviorAndAccessParity": "Owner read all tabs on Rust 14982, changed locked SMS default to allowed Email in the disposable fixture and verified it after reload. Support pinned to current membership even with schoolId=other. Widget tests exercised revision conflict, non-owner and denial, suspend rules, invite, resend and revoke against a fake transport without sending owner invitations.",
+    "otherSourceActions": "Profile, current school only, all notification locks, retain outgoing staff setting, language, case paging/replies and temporary grant lifecycle covered by administration and shared support checks."
+  },
+  "scenarios": {
+    "web.administration.school.direct": "Direct Preferences restored channel state after reload. Direct ?tab=support&schoolId=other ignored the foreign query.",
+    "web.administration.school.sidebar": "Opened Administration from the dashboard, then Preferences, Ownership and Support. Checked the new-owner form and cancelled without sending."
+  },
+  "modalActions": {
+    "account-profile": "My profile opened on Support. Escape preserved ?tab=support."
+  },
+  "seededChecks": ["support", "ownership"]
+}

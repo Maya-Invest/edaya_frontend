@@ -1,6 +1,6 @@
 # Brand inputs
 
-The frontend `design-system/tokens.json` is canonical. Mobile keeps a reviewed local snapshot; verification and builds never read sibling repositories. Generate tokens with `dart run edaya_repo:repo generate brand`, then check with `dart run edaya_repo:repo check`.
+Mobile generates Dart tokens from the reviewed [local manifest](tokens.json). Run `dart run edaya_repo:repo generate brand`, then check with `dart run edaya_repo:repo check`.
 
 `assets.json` records SHA-256 integrity for bundled artwork, fonts and licenses. `visual-literals.json` records existing per-file literals as migration debt. Checks reject increases, missing/changed assets, runtime font fetching, generated drift and inaccessible semantic text pairs. Record an explicitly reviewed inventory with `dart run edaya_repo:repo generate reviewed-brand-baseline` and inspect the resulting diff.
 

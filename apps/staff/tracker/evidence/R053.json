@@ -1,0 +1,40 @@
+{
+  "id": "R053",
+  "url": "/configuration/roles",
+  "contract": "19113a274b369058",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "Legacy roles list loader and disposable Chromium capture .ci-evidence/staff/R097/svelte-R053.png. It opens the Staff directory.",
+    "grantsStatesAndActions": "Redirect before rendering. Destination uses STAFF_READ. The old roles loader drops search parameters.",
+    "repetition": "No intermediate view. Reusing the destination avoids a second heading.",
+    "inputsAsLabels": "No controls in the redirect.",
+    "fullScreenPopups": "No overlay in the loader.",
+    "otherFindings": "The retired role matrix must remain unavailable. Treat IDs as single encoded path segments."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Open the Staff directory with no transient page, no redirect loop and no old query."
+  },
+  "placement": {
+    "featureAndFiles": "features/staff/staff_routes.dart with router integration and dedicated staff_routes_test.dart.",
+    "controllerAndScopes": "Pure URI mapping in StaffRouter. The destination owns the only directory or record scope.",
+    "rustOperationsAndGrants": "No requests in the redirect. STAFF_READ remains enforced on the destination."
+  },
+  "build": {
+    "implementation": "staffRedirect in features/staff/staff_routes.dart normalizes the local URI within StaffRouter after the Staff grant check.",
+    "testResults": "Four staff_routes_test.dart tests passed, including the encoded ID and no-loop checks. The retired roles list opened /school/staff and dropped its old query. Chromium reached the expected URL and destination with isolated Rust."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R097/svelte-R053.png and flutter-R053.png with the route loaders. The retired roles list opened /school/staff and dropped its old query.",
+    "visualImprovement": "The redirect renders no intermediate page. The destination uses the same visible creation action and table from R097.",
+    "impeccable": "Inspected the final destination for repeated titles, nested overlays and boxed facts. It reuses the verified responsive Staff surface.",
+    "emil": "A single router redirect avoids a second transition. Browser checks under reduced motion reached the requested destination without a loop.",
+    "behaviorAndAccessParity": "The retired roles list opened /school/staff and dropped its old query. The Staff read grant controls admission.",
+    "otherSourceActions": "The legacy loader performs no mutations. The destination handles the original supported actions."
+  },
+  "scenarios": {},
+  "modalActions": {
+    "account-profile": "The original roles loader drops query parameters. Open the account surface from the destination menu."
+  },
+  "seededChecks": ["audit-r053"]
+}

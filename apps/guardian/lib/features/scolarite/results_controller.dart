@@ -75,30 +75,37 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
   int _progressGeneration = 0;
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _progressGeneration++;
-    super.onClose();
+    await super.onClose();
   }
 
   GradingPolicyView? _gradingPolicy;
-  final periods = LxVar<List<ResultsPeriod>>(const []);
-  final gradeGroups = LxVar<List<SubjectGradeGroup>>(const []);
-  final reportCards = LxVar<List<ReportCardSummary>>(const []);
-  final expandedPeriodIds = LxVar<Set<String>>({});
-  final overallProgramProgress = LxVar(0.0);
-  final subjectsWithProgrammeCount = LxVar(0);
-  final errorMessage = LxVar('');
+  final _periods = LxVar<List<ResultsPeriod>>(const []);
+  late final periods = _periods.asReadable;
+  final _gradeGroups = LxVar<List<SubjectGradeGroup>>(
+    const [],
+    isSensitive: true,
+  );
+  late final gradeGroups = _gradeGroups.asReadable;
+  final _reportCards = LxVar<List<ReportCardSummary>>(
+    const [],
+    isSensitive: true,
+  );
+  late final reportCards = _reportCards.asReadable;
+  final _expandedPeriodIds = LxVar<Set<String>>({});
+  late final expandedPeriodIds = _expandedPeriodIds.asReadable;
+  final _overallProgramProgress = LxVar(0.0);
+  late final overallProgramProgress = _overallProgramProgress.asReadable;
+  final _subjectsWithProgrammeCount = LxVar(0);
+  late final subjectsWithProgrammeCount =
+      _subjectsWithProgrammeCount.asReadable;
+  final _errorMessage = LxVar('');
+  late final errorMessage = _errorMessage.asReadable;
 
   @override
   void onInit() {
     super.onInit();
-    autoDispose(periods);
-    autoDispose(gradeGroups);
-    autoDispose(reportCards);
-    autoDispose(expandedPeriodIds);
-    autoDispose(overallProgramProgress);
-    autoDispose(subjectsWithProgrammeCount);
-    autoDispose(errorMessage);
 
     for (final subscription in [
       _studentContext.classGroupId.stream,
@@ -106,7 +113,7 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
       _studentContext.isEnrolled.stream,
       _academicYear.selectedYearId.stream,
     ]) {
-      autoDispose(subscription.listen((_) => unawaited(reloadData())));
+      own(subscription.listen((_) => unawaited(reloadData())));
     }
 
     unawaited(reloadData());
@@ -134,7 +141,7 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
     if (!next.add(periodId)) {
       next.remove(periodId);
     }
-    expandedPeriodIds(next);
+    _expandedPeriodIds.value = next;
   }
 
   ReportCardSummary? reportCardForPeriod(String periodId) {
@@ -179,7 +186,7 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
   Future<void> loadPeriods() async {
     final yearId = _academicYear.selectedYearId.value;
     if (yearId == null) {
-      periods(const []);
+      _periods.value = const [];
       return;
     }
 
@@ -188,7 +195,10 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
       final rows = sortAcademicPeriods(
         await client.academicPeriods.list(academicYearScope(yearId)),
       );
-      final currentId = currentAcademicPeriodId(rows);
+      final currentId = currentAcademicPeriodId(
+        rows,
+        onDate: SchoolClock.of(this.scope).read(),
+      );
       final parsed = rows
           .map(
             (row) => ResultsPeriod(
@@ -198,15 +208,17 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
             ),
           )
           .toList();
-      periods(parsed);
+      _periods.value = parsed;
 
       if (expandedPeriodIds.value.isEmpty && parsed.isNotEmpty) {
         final openId = currentId ?? parsed.first.id;
-        expandedPeriodIds({openId});
+        _expandedPeriodIds.value = {openId};
       }
     } on Object catch (error) {
-      errorMessage(systemL10n().couldNotLoadAcademicData(error.toString()));
-      periods(const []);
+      _errorMessage.value = systemL10n().couldNotLoadAcademicData(
+        error.toString(),
+      );
+      _periods.value = const [];
     }
   }
 
@@ -216,13 +228,13 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
     final yearId = _academicYear.selectedYearId.value;
 
     if (studentId == null || yearId == null) {
-      gradeGroups(const []);
-      reportCards(const []);
+      _gradeGroups.value = const [];
+      _reportCards.value = const [];
       return;
     }
 
-    errorMessage('');
-    await runTask(() async {
+    _errorMessage.value = '';
+    await runLatestOrNull('loadEvaluationsData', (task) async {
       try {
         final client = _schoolClient();
         final periodNameById = {
@@ -230,7 +242,7 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
         };
 
         if (classGroupId == null) {
-          gradeGroups(const []);
+          _gradeGroups.value = const [];
         } else {
           final sources = await fetchStudentGradeSources(
             client: client,
@@ -238,6 +250,7 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
             classGroupId: classGroupId,
             subjectFallback: systemL10n().subjectFallback,
           );
+          task.throwIfCancelled();
 
           _gradingPolicy = sources.gradingPolicy;
           final entries = <GradeEntry>[];
@@ -290,12 +303,13 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
                   )
                   .toList()
                 ..sort((a, b) => a.subjectName.compareTo(b.subjectName));
-          gradeGroups(groups);
+          _gradeGroups.value = groups;
         }
 
         final reportCardRows = await client.results.list(
           publishedReportCardsForStudent(studentId),
         );
+        task.throwIfCancelled();
         final cards = _dedupeReportCardsByPeriod(
           reportCardRows
               .map(
@@ -309,15 +323,19 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
               )
               .toList(),
         );
-        reportCards(cards);
+        _reportCards.value = cards;
       } on api.ApiError catch (error) {
-        errorMessage(systemL10n().couldNotLoadAcademicData(error.toString()));
-        gradeGroups(const []);
-        reportCards(const []);
+        _errorMessage.value = systemL10n().couldNotLoadAcademicData(
+          error.toString(),
+        );
+        _gradeGroups.value = const [];
+        _reportCards.value = const [];
       } on Object catch (error) {
-        errorMessage(systemL10n().couldNotLoadAcademicData(error.toString()));
-        gradeGroups(const []);
-        reportCards(const []);
+        _errorMessage.value = systemL10n().couldNotLoadAcademicData(
+          error.toString(),
+        );
+        _gradeGroups.value = const [];
+        _reportCards.value = const [];
       }
     });
   }
@@ -326,11 +344,11 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
     final generation = ++_progressGeneration;
     final studentId = _studentContext.activeStudentId;
     final classGroupId = _studentContext.classGroupId.value;
-    overallProgramProgress(0);
-    subjectsWithProgrammeCount(0);
+    _overallProgramProgress.value = 0;
+    _subjectsWithProgrammeCount.value = 0;
     if (studentId == null || classGroupId == null) {
-      overallProgramProgress(0);
-      subjectsWithProgrammeCount(0);
+      _overallProgramProgress.value = 0;
+      _subjectsWithProgrammeCount.value = 0;
       return;
     }
 
@@ -350,8 +368,8 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
           .where((row) => row['classGroupId'] == classGroupId)
           .toList();
       if (classSubjects.isEmpty) {
-        overallProgramProgress(0);
-        subjectsWithProgrammeCount(0);
+        _overallProgramProgress.value = 0;
+        _subjectsWithProgrammeCount.value = 0;
         return;
       }
       var total = 0.0;
@@ -361,8 +379,9 @@ class ResultsController extends LevitController with LevitReactiveTasksMixin {
         total += pct;
         if (pct > 0 || true) withProgramme++;
       }
-      overallProgramProgress((total / classSubjects.length / 100).clamp(0, 1));
-      subjectsWithProgrammeCount(withProgramme);
+      _overallProgramProgress.value = (total / classSubjects.length / 100)
+          .clamp(0, 1);
+      _subjectsWithProgrammeCount.value = withProgramme;
     } on Object {
       // Non-fatal for results tab.
     }

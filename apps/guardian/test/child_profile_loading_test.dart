@@ -1,3 +1,4 @@
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
@@ -7,7 +8,7 @@ import 'package:edaya_guardian_v2/features/context/student_context_controller.da
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/levit_testing.dart';
 
 LinkedStudent child(String id) => LinkedStudent(
   id: id,
@@ -118,14 +119,17 @@ void main() {
     wire = _Transport();
     year = _Year();
     pupils = _Pupils(year);
-    controller = ChildProfileController(
-      schoolClient: () => api.createSchoolClient(wire),
-      studentContext: pupils,
-      academicYear: year,
+    final scope = LevitTestScope();
+    addTearDown(scope.close);
+    controller = scope.put(
+      () => ChildProfileController(
+        schoolClient: () => api.createSchoolClient(wire),
+        studentContext: pupils,
+        academicYear: year,
+      ),
     );
-    controller.onInit();
   });
-  tearDown(() => controller.onClose());
+
   test(
     'download grants the listed paper directly, resolves a replacement, and discards a grant after switching pupils',
     () async {
@@ -180,7 +184,7 @@ void main() {
       expect((await replaced).outcome, DocumentJobOutcome.opened);
       final stale = controller.downloadLeftover(paper);
       final staleGrant = wire.last('grant-document-download');
-      pupils.activeStudent(child('b'));
+      pupils.activeStudent.fixture = child('b');
       await flush();
       staleGrant.result.complete({
         'downloadUrl': 'https://school.example/stale',
@@ -224,13 +228,13 @@ void main() {
     'late responses for a previous pupil or academic year cannot restore personal data',
     () async {
       final oldPhoto = wire.last('photo'), oldPapers = wire.last('papers');
-      pupils.activeStudent(child('b'));
+      pupils.activeStudent.fixture = child('b');
       await flush();
       await oldPhoto.abort!.timeout(const Duration(seconds: 1));
       expect(controller.student.value?.id, 'b');
       final middlePhoto = wire.last('photo'),
           middlePapers = wire.last('papers');
-      year.selectedYearId('next');
+      year.selectedYearId.fixture = 'next';
       await flush();
       final photo = wire.last('photo'), papers = wire.last('papers');
       expect(photo.url.queryParameters, {
@@ -251,7 +255,7 @@ void main() {
       expect(controller.student.value?.id, 'b');
       expect(controller.ownSubmission?['id'], 'new');
       expect(controller.leftoverPapers.value.single.id, 'current');
-      pupils.activeStudent(null);
+      pupils.activeStudent.fixture = null;
       await flush();
       expect(controller.dataStatus, DataStatus.empty);
       expect(controller.decision.value, isNull);

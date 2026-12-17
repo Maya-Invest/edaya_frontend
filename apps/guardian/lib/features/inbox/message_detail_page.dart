@@ -41,8 +41,10 @@ class _MockMessageDetailPage extends LScopedView<StoreBoundController> {
   final String messageId;
 
   @override
-  StoreBoundController onConfigScope(LevitScope scope) {
-    return scope.put(() => StoreBoundController(scope.find<MockStore>()));
+  void onConfigureScope(LevitScope scope) {
+    scope.put<StoreBoundController>(
+      () => StoreBoundController(scope.find<MockStore>()),
+    );
   }
 
   @override
@@ -96,8 +98,8 @@ class _LiveMessageDetailPage extends LScopedView<MessageDetailController> {
   final InboxDelivery? initialDelivery;
 
   @override
-  MessageDetailController onConfigScope(LevitScope scope) {
-    return scope.put(
+  void onConfigureScope(LevitScope scope) {
+    scope.put<MessageDetailController>(
       () => MessageDetailController(
         messageId: messageId,
         initialDelivery: initialDelivery,

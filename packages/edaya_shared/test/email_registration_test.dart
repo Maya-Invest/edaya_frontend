@@ -1,3 +1,5 @@
+import 'package:levit_flutter/levit_testing.dart';
+import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:convert';
 
 import 'package:edaya_auth/edaya_auth.dart';
@@ -51,16 +53,18 @@ void main() {
               return http.Response(jsonEncode(body), 200);
             }),
           );
-          final controller = LoginController(
-            authClient: auth,
-            session: FixtureSession(),
-            defaultEmail: 'fixture@example.test',
-            onSignInSuccess: () async {},
+          final controllerScope = LevitTestScope();
+          final controller = controllerScope.put(
+            () => LoginController(
+              authClient: auth,
+              session: FixtureSession(),
+              defaultEmail: 'fixture@example.test',
+              onSignInSuccess: () async {},
+            ),
           );
-          controller.onInit();
           await controller.loadTerms(locale: locale);
           auth.pendingChallenge = 'fixture';
-          controller.otp('123456');
+          controller.otp.fixture = '123456';
           await controller.verifyOtp();
           await tester.pumpWidget(
             MaterialApp(
@@ -107,7 +111,7 @@ void main() {
           expect(auth.registration, isNull);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
-          controller.onClose();
+          await closeEditorTestScope(tester, controllerScope);
         },
       );
     }

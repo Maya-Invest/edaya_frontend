@@ -3,6 +3,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Rust staging persists for both identity and school requests', () async {
+    SharedPreferences.setMockInitialValues({});
+    ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.stagingUrl);
+    await ApiBaseUrlConfig.load();
+    expect(
+      await ApiBaseUrlConfig.saveOverride(ApiBaseUrlConfig.rustStagingUrl),
+      isTrue,
+    );
+    await ApiBaseUrlConfig.load();
+    expect(ApiBaseUrlConfig.baseUrl, 'https://staging.api-rs.edayaplus.com');
+    expect(ApiBaseUrlConfig.authBaseUrl, ApiBaseUrlConfig.baseUrl);
+    await ApiBaseUrlConfig.clearOverride();
+    expect(ApiBaseUrlConfig.baseUrl, ApiBaseUrlConfig.defaultUrl);
+  });
+
   test(
     'auth and school follow the selected origin and migrate retired presets',
     () async {

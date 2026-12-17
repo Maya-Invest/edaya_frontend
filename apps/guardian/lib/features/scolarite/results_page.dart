@@ -21,8 +21,11 @@ class ResultsPage extends LScopedView<PeriodResultsController> {
   const ResultsPage({super.key, this.period});
   final String? period;
   @override
-  PeriodResultsController onConfigScope(LevitScope scope) =>
-      scope.put(() => periodResultsFor(scope, period));
+  List<Object?> get args => [period];
+
+  @override
+  void onConfigureScope(LevitScope scope) =>
+      scope.put<PeriodResultsController>(() => periodResultsFor(scope, period));
   @override
   Widget buildView(BuildContext context, PeriodResultsController controller) {
     final data = controller.result.value;
@@ -204,7 +207,7 @@ class _ReportDownload extends LScopedView<ReportCardController> {
   const _ReportDownload({super.key, required this.reportId});
   final String reportId;
   @override
-  ReportCardController onConfigScope(LevitScope scope) => scope.put(
+  void onConfigureScope(LevitScope scope) => scope.put<ReportCardController>(
     () => ReportCardController(
       reportCardId: reportId,
       downloadOnly: true,

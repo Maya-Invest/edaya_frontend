@@ -1,0 +1,53 @@
+name: Flutter check
+on:
+  workflow_call:
+    inputs:
+      plan: {type: string, required: true}
+      app: {type: string, required: true}
+      task: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
+  CI_BACKEND_SHA: ${{ fromJSON(inputs.plan).context.backend }}
+  TARGET: ${{ fromJSON(inputs.plan).context.target }}
+  RELEASE_MODE: ${{ fromJSON(inputs.plan).context.mode == 'release' }}
+  CI_PLAN: ${{ inputs.plan }}
+  MOBILE_APP: ${{ inputs.app }}
+  TASK: ${{ inputs.task }}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CI_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Cache checksummed actionlint archive
+        if: inputs.app == 'common' && inputs.task == 'quality'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/repo-tools/actionlint-*/archive.tar.gz
+          key: actionlint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tooling/repo/lib/src/tools.dart') }}
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199
+        if: inputs.app == 'common' && inputs.task == 'unit'
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: tooling/apple
+      - name: Run Flutter checks
+        env:
+          CHECKS: ${{ (fromJSON(inputs.plan).context.mode == 'branch' || github.event_name == 'pull_request') && 'push_checks' || 'workflow' }}
+        run: dart run "tooling/repo/bin/$CHECKS.dart" "$TASK" "$MOBILE_APP"
+      - run: bundle exec ruby test/release_test.rb
+        if: inputs.app == 'common' && inputs.task == 'unit'
+        working-directory: tooling/apple
+      - run: node --test .github/scripts/*.test.mjs
+        if: inputs.app == 'common' && inputs.task == 'unit'
+      - uses: ./.github/actions/stage
+        with:
+          stage: ${{ inputs.task }}_${{ inputs.app }}
+          scope: ${{ inputs.app }}

@@ -37,7 +37,7 @@ Future<void> main() async {
     await initializeDateFormatting('fr_FR');
     await loadDesignReviewFonts();
   });
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
 
   final skip = await resolveIntegrationSkipReason();
   if (skip != null) {
@@ -118,12 +118,15 @@ void _mariamKoneSuite() {
       '[guardian-v2.calendar.history] legacy Presence opens Agenda history with saved attendance',
       (tester) async {
         // Open the same history window as the seeded daily attendance record.
+        // Daily records belong to a `daily:<classGroupId>:<YYYY-MM-DD>` sheet.
         final saved = probes.attendance.firstWhere(
-          (row) => row['attendanceId'] != null,
+          (row) => '${row['sheetId']}'.startsWith('daily:'),
         );
         final previousClock = SchoolClock.sample;
         addTearDown(() => SchoolClock.sample = previousClock);
-        SchoolClock.sample = DateTime.parse(saved['date'] as String);
+        SchoolClock.sample = DateTime.parse(
+          (saved['sheetId'] as String).split(':').last,
+        );
         await openAttendancePage(tester, harness);
 
         expect(find.text('Historique'), findsOneWidget);

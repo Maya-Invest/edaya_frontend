@@ -1,0 +1,275 @@
+diff --git a/packages/kits/levit_flutter/test/staff_observations_test.dart b/packages/kits/levit_flutter/test/staff_observations_test.dart
+new file mode 100644
+--- /dev/null
++++ b/packages/kits/levit_flutter/test/staff_observations_test.dart
+@@ -0,0 +1,270 @@
++// Observations for Levit 0.2.0 with Flutter 3.44.9 and Dart 3.12.2.
++// Run from packages/kits/levit_flutter. Some checks pin current limitations.
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:levit_flutter/levit_testing.dart';
++import 'package:levit_flutter/tasks.dart';
++import 'package:levit_flutter/utilities.dart';
++
++class Probe extends LevitController with LevitTasksMixin {
++  final count = 0.lx;
++}
++
++void main() {
++  testWidgets('inferred registration in a void callback can use the void key', (
++    t,
++  ) async {
++    Future<void> check(void Function(LevitScope) configure, bool found) async {
++      final life = LevitScopeLifecycleController();
++      await t.pumpWidget(
++        LScope(lifecycle: life, configure: configure, child: const SizedBox()),
++      );
++      final s = life.scope!;
++      expect(s.describe().registrations.single.type, found ? 'Probe' : 'void');
++      expect(s.isRegisteredLocally<Probe>(), found);
++      if (found) expect(s.find<Probe>(), isA<Probe>());
++      await t.pumpWidget(const SizedBox.shrink());
++      await closeScopeLifecycleInTest(life, pump: t.pump, runAsync: t.runAsync);
++    }
++
++    await check((s) => s.put(Probe.new), false);
++    await check((s) => s.put(() => Probe()), false);
++    await check((s) => s.put<Probe>(Probe.new), true);
++    await check((s) {
++      s.put(Probe.new);
++    }, true);
++  });
++
++  test('the task engine only sends the latest result to onSuccess', () async {
++    final scope = LevitTestScope();
++    addTearDown(scope.close);
++    final c = scope.put(Probe.new);
++    final started = Completer<void>(), release = Completer<void>();
++    final results = <int>[];
++    Future<int> start(int id) => c.taskEngine.schedule<int>(
++      (_) async {
++        if (id == 1) {
++          started.complete();
++          await release.future;
++        }
++        return id;
++      },
++      id: 'lookup',
++      conflictPolicy: LevitTaskConflictPolicy.restart,
++      onSuccess: results.add,
++    );
++    final old = expectLater(
++      start(1),
++      throwsA(isA<LevitTaskCancelledException>()),
++    );
++    await started.future;
++    final latest = start(2);
++    release.complete();
++    await old;
++    expect(await latest, 2);
++    await scope.close();
++    expect(results, [2]);
++  });
++
++  test(
++    'query task metadata differs from an explicitly sensitive task',
++    () async {
++      final scope = LevitTestScope();
++      addTearDown(scope.close);
++      final c = scope.put(Probe.new);
++      final events = <Map<String, Object?>>[];
++      LevitTaskTelemetry.attach(
++        emit: ({required namespace, required name, required attributes}) {
++          events.add(attributes);
++        },
++      );
++      addTearDown(LevitTaskTelemetry.detach);
++      await c.runTask<int>(
++        (_) => 1,
++        metadata: const LevitTaskMetadata(sensitive: true),
++      );
++      expect(events, isNotEmpty);
++      expect(events.every((e) => e['taskSensitive'] == true), isTrue);
++      events.clear();
++      final q = c.lxAsyncMap<int, int>((key, _) => key);
++      await q.fetch(1);
++      expect(events, isNotEmpty);
++      expect(events.any((e) => e['taskSensitive'] == true), isFalse);
++    },
++  );
++
++  test('restart cancels the outcome but the old callback can resume', () async {
++    final scope = LevitTestScope();
++    addTearDown(scope.close);
++    final c = scope.put(Probe.new);
++    final started = Completer<void>(), release = Completer<void>();
++    final before = <int>[], after = <int>[];
++    Future<int?> read(int id) => c.runLatestOrNull<int>('read', (task) async {
++      if (id == 1) {
++        started.complete();
++        await release.future;
++      }
++      before.add(id);
++      task.throwIfCancelled();
++      after.add(id);
++      return id;
++    });
++    final first = read(1);
++    await started.future;
++    final second = read(2);
++    release.complete();
++    expect(await first, isNull);
++    expect(await second, 2);
++    await scope.close();
++    expect(before, unorderedEquals([1, 2]));
++    expect(after, [2]);
++  });
++
++  test(
++    'runGuardedAsync discards a late value and forwards a late error',
++    () async {
++      final scope = LevitTestScope();
++      addTearDown(scope.close);
++      final c = scope.put(Probe.new);
++      final value = Completer<int>(), failure = Completer<int>();
++      var called = false;
++      final a = c.runGuardedAsync(() => value.future);
++      final b = c.runGuardedAsync(
++        () => failure.future,
++        onError: (error, stack) => called = true,
++      );
++      await scope.close();
++      value.complete(1);
++      expect(await a, isNull);
++      final check = expectLater(b, throwsStateError);
++      failure.completeError(StateError('late'));
++      await check;
++      expect(called, isTrue);
++    },
++  );
++
++  test('owned query joins refresh and retains data on failure', () async {
++    final scope = LevitTestScope();
++    addTearDown(scope.close);
++    final c = scope.put(Probe.new);
++    final refreshing = Completer<void>(), release = Completer<int>();
++    var calls = 0;
++    final q = c.lxAsyncMap<int, int>((key, ctx) async {
++      if (++calls == 1) return 7;
++      refreshing.complete();
++      return release.future;
++    });
++    expect(await q.fetch(1), 7);
++    final entry = q.entry(1);
++    final Future<void> a = q.refresh(1);
++    final b = q.refresh(1);
++    expect(b, same(a));
++    await refreshing.future;
++    expect(entry.value, isA<LxWaiting<int>>());
++    expect(entry.value.lastValue, 7);
++    final check = expectLater(a, throwsStateError);
++    release.completeError(StateError('failed'));
++    await check;
++    expect(entry.value, isA<LxError<int>>());
++    expect(entry.value.lastValue, 7);
++    expect(calls, 2);
++    await scope.close();
++    expect(entry.isClosed, isTrue);
++    expect(q.isDisposed, isTrue);
++  });
++
++  testWidgets('autoWatch stops before a deferred LayoutBuilder read', (
++    t,
++  ) async {
++    late Probe c;
++    await t.pumpWidget(
++      MaterialApp(
++        home: LScopedView<Probe>.put(
++          Probe.new,
++          builder: (_, controller) {
++            c = controller;
++            return LayoutBuilder(
++              builder: (context, constraints) => Column(
++                children: [
++                  Text('outer ${c.count.value}'),
++                  LWatch(() => Text('leaf ${c.count.value}')),
++                ],
++              ),
++            );
++          },
++        ),
++      ),
++    );
++    c.count.value++;
++    await t.pump();
++    expect(find.text('outer 0'), findsOneWidget);
++    expect(find.text('leaf 1'), findsOneWidget);
++    await t.pumpWidget(const SizedBox.shrink());
++    await t.pumpAndSettle();
++    expect(c.isClosed, isTrue);
++  });
++
++  for (final sheet in [false, true]) {
++    testWidgets('${sheet ? "sheet" : "dialog"} returns before removal', (
++      t,
++    ) async {
++      final life = LevitScopeLifecycleController();
++      int? result;
++      var removed = false;
++      await t.pumpWidget(
++        MaterialApp(
++          home: LScope(
++            lifecycle: life,
++            configure: (s) => s.put<Probe>(Probe.new),
++            child: Builder(
++              builder: (context) => ElevatedButton(
++                onPressed: () async {
++                  final owner = context.levit.find<Probe>();
++                  Widget content(BuildContext inner) {
++                    expect(inner.levit.find<Probe>(), same(owner));
++                    unawaited(
++                      ModalRoute.of<int>(inner)!.completed.then<void>((_) {
++                        removed = true;
++                      }),
++                    );
++                    return Center(
++                      child: ElevatedButton(
++                        onPressed: () => Navigator.pop(inner, 7),
++                        child: const Text('choose'),
++                      ),
++                    );
++                  }
++
++                  result = sheet
++                      ? await showLevitModalBottomSheet<int>(
++                          context: context,
++                          builder: content,
++                        )
++                      : await showLevitDialog<int>(
++                          context: context,
++                          builder: content,
++                        );
++                },
++                child: const Text('open'),
++              ),
++            ),
++          ),
++        ),
++      );
++      await t.tap(find.text('open'));
++      await t.pumpAndSettle();
++      await t.tap(find.text('choose'));
++      await t.pump();
++      expect(result, 7);
++      expect(removed, isFalse);
++      expect(find.text('choose'), findsOneWidget);
++      await t.pumpAndSettle();
++      expect(removed, isTrue);
++      expect(find.text('choose'), findsNothing);
++      await t.pumpWidget(const SizedBox.shrink());
++      await closeScopeLifecycleInTest(life, pump: t.pump, runAsync: t.runAsync);
++    });
++  }
++}

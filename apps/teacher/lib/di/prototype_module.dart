@@ -23,6 +23,7 @@ import '../live/noop_push.dart';
 import '../mock/mock_store.dart';
 import '../navigation/notification_navigation.dart';
 import '../app/router.dart';
+import '../app/workspace_navigation.dart' show WorkspaceNavigation;
 
 Future<void> initializeTeacherAuthenticatedContext(
   LevitScope scope, {
@@ -44,7 +45,7 @@ Future<void> initializeTeacherAuthenticatedContext(
       session.actorIdHeader == actor;
   await year.loadYears();
   if (!current()) return;
-  final grantError = await session.refreshGrants();
+  final grantError = await session.refreshYearGrants();
   if (!current()) return;
   if (grantError != null) {
     teacher.recordLoadFailure(grantError);
@@ -90,7 +91,7 @@ Future<void> initializeTeacherAuthenticatedContext(
 
 void registerPrototypeDependencies(
   LevitScope scope, {
-  required MockStore store,
+  MockStore? store,
   bool live = false,
   CookieJar? cookieJar,
   AuthClient? authClient,
@@ -99,27 +100,26 @@ void registerPrototypeDependencies(
   bool includeBootstrap = true,
   DemoStore? demo,
 }) {
+  scope.put(() => SchoolClock(demo: demo != null));
   authClient ??= demo?.auth;
-  scope.put<PrototypeRuntime>(
-    () => PrototypeRuntime(live: live),
-    permanent: true,
-  );
-  scope.put<MockStore>(() => store, permanent: true);
-  scope.put<EdayaRouterRefresh>(() => EdayaRouterRefresh(), permanent: true);
+  scope.put<PrototypeRuntime>(() => PrototypeRuntime(live: live));
+  final mock = scope.put<MockStore>(() => store ?? MockStore());
+  scope.put<EdayaRouterRefresh>(() => EdayaRouterRefresh());
   scope.put<MockTeacherContextBridge>(
-    () => MockTeacherContextBridge(store: store),
-    permanent: true,
+    () => MockTeacherContextBridge(store: mock),
   );
 
   if (live) {
-    EdayaRootScope.bind(scope, appName: systemL10n().appTitleTeacher);
+    scope.put(() => ConversationNotificationNavigation());
     final resolvedCookieJar = cookieJar ?? CookieJar();
     if (authClient != null) {
-      scope.put<CookieJar>(() => resolvedCookieJar, permanent: true);
-      scope.put<AuthClient>(() => authClient!, permanent: true);
+      scope.put<CookieJar>(() => resolvedCookieJar);
+      scope.put<AuthClient>(() => authClient!);
       scope.put<AppSettingsController>(
-        () => AppSettingsController(prefix: demo?.prefix ?? ''),
-        permanent: true,
+        () => AppSettingsController(
+          initial: scope.findOrNull<DemoModeController>()?.settings,
+          prefix: demo?.prefix ?? '',
+        ),
       );
     } else {
       registerEdayaDependencies(
@@ -130,12 +130,8 @@ void registerPrototypeDependencies(
     }
     scope.lazyPut<TeacherPortraitSource>(
       () => TeacherPortraitSource(scope.find<AuthClient>()),
-      permanent: true,
     );
-    scope.put<SessionStorage>(
-      () => SessionStorage(prefix: demo?.prefix ?? ''),
-      permanent: true,
-    );
+    scope.put<SessionStorage>(() => SessionStorage(prefix: demo?.prefix ?? ''));
     registerSchoolClientFactory(
       scope,
       getAcademicYearId: () =>
@@ -159,10 +155,11 @@ void registerPrototypeDependencies(
               : FcmPushNotificationService(
                   schoolClientFactory: scope.find<SchoolClientFactory>(),
                   config: PushNotificationConfigs.teacher,
-                  onNotificationOpened: handleTeacherNotificationOpened,
+                  onNotificationOpened: (message) =>
+                      handleTeacherNotificationOpened(scope, message),
                 )),
-      permanent: true,
     );
+    scope.put<PendingInvitationStore>(() => PendingInvitationStore());
     scope.put<AppSessionController>(
       () => AppSessionController(
         selectFirstProfile: true,
@@ -188,7 +185,6 @@ void registerPrototypeDependencies(
         },
         resolveActorKind: () => 'teacher',
       ),
-      permanent: true,
     );
     scope.put<AcademicYearController>(
       () => AcademicYearController(
@@ -196,7 +192,6 @@ void registerPrototypeDependencies(
         session: scope.find<AppSessionController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
       ),
-      permanent: true,
     );
     scope.put<TeacherContextController>(
       () => TeacherContextController(
@@ -205,62 +200,27 @@ void registerPrototypeDependencies(
         academicYear: scope.find<AcademicYearController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
       ),
-      permanent: true,
     );
-    scope.put<LiveCalendarController>(
-      () => LiveCalendarController(
-        teacherContext: scope.find<TeacherContextController>(),
-        academicYear: scope.find<AcademicYearController>(),
-        schoolClient: scope.find<SchoolClientFactory>(),
-      ),
-      permanent: true,
-    );
-    scope.lazyPut<LiveEvaluationsController>(
-      () => LiveEvaluationsController(
-        teacherContext: scope.find<TeacherContextController>(),
-        academicYear: scope.find<AcademicYearController>(),
-        schoolClient: scope.find<SchoolClientFactory>(),
-      ),
-      permanent: true,
-    );
-    scope.lazyPut<LiveReportCardsController>(
-      () => LiveReportCardsController(
-        teacherContext: scope.find<TeacherContextController>(),
-        academicYear: scope.find<AcademicYearController>(),
-        evaluations: scope.find<LiveEvaluationsController>(),
-        schoolClient: scope.find<SchoolClientFactory>(),
-      ),
-      permanent: true,
-    );
-    scope.lazyPut<LiveFamilyFeedbackController>(
-      () => LiveFamilyFeedbackController(
-        session: scope.find<AppSessionController>(),
-        schoolClient: scope.find<SchoolClientFactory>(),
-      ),
-      permanent: true,
-    );
-    scope.lazyPut<LiveInboxController>(
-      () => LiveInboxController(
-        session: scope.find<AppSessionController>(),
-        schoolClient: scope.find<SchoolClientFactory>(),
-      ),
-      permanent: true,
-    );
-    scope.lazyPut<LiveHomeController>(
-      () => LiveHomeController(
-        calendar: scope.find<LiveCalendarController>()..start(),
-        evaluations: scope.find<LiveEvaluationsController>(),
-        familyFeedback: scope.find<LiveFamilyFeedbackController>(),
-        reportCards: scope.find<LiveReportCardsController>(),
-        inbox: scope.find<LiveInboxController>(),
-      ),
-      permanent: true,
-    );
+    scope.put<WorkspaceContext>(() {
+      final session = scope.find<AppSessionController>();
+      final year = scope.find<AcademicYearController>();
+      final picker = scope.find<TeacherContextController>();
+      return WorkspaceContext(
+        () => (
+          session.user.value?.id,
+          session.schoolIdHeader,
+          session.actorIdHeader,
+          session.grants.value?.kind,
+          session.isSigningOut.value,
+          year.selectedYearId.value,
+          picker.activeAssignmentId.value,
+        ),
+      );
+    });
     scope.put<TeacherOutboxStore>(
       () => demo == null
           ? openTeacherOutboxStore()
           : SharedPrefsTeacherOutboxStore(storageKey: '${demo.prefix}outbox'),
-      permanent: true,
     );
     scope.put<TeacherOutboxController>(
       () => TeacherOutboxController(
@@ -288,7 +248,6 @@ void registerPrototypeDependencies(
               .value,
         ),
       ),
-      permanent: true,
     );
     if (includeBootstrap) {
       scope.put<AppBootstrapController>(
@@ -298,10 +257,12 @@ void registerPrototypeDependencies(
           sessionStorage: scope.find<SessionStorage>(),
           session: scope.find<AppSessionController>(),
           pushNotifications: scope.find<PushNotificationService>(),
+          beforeRestore: demo == null
+              ? scope.find<PendingInvitationStore>().hydrate
+              : null,
           initializeAuthenticatedContext: () =>
               initializeTeacherAuthenticatedContext(scope),
         ),
-        permanent: true,
       );
       scope.find<AppBootstrapController>().isReady.stream.listen((ready) {
         if (ready) {
@@ -311,35 +272,47 @@ void registerPrototypeDependencies(
     }
   } else {
     scope.put<AppSettingsController>(
-      () => AppSettingsController(prefix: demo?.prefix ?? ''),
-      permanent: true,
+      () => AppSettingsController(
+        initial: scope.findOrNull<DemoModeController>()?.settings,
+        prefix: demo?.prefix ?? '',
+      ),
     );
-    var signedIn = store.isAuthenticated;
-    store.addListener(() {
-      if (signedIn == store.isAuthenticated) return;
-      signedIn = store.isAuthenticated;
+    var signedIn = mock.isAuthenticated;
+    mock.addListener(() {
+      if (signedIn == mock.isAuthenticated) return;
+      signedIn = mock.isAuthenticated;
       scope.find<EdayaRouterRefresh>().refresh();
     });
   }
 
   scope.put<GoRouter>(
-    () => createRouter(
-      demo: demo != null,
-      routerRefresh: scope.find<EdayaRouterRefresh>(),
-      isAuthenticated: () {
-        if (live) {
-          return scope.find<AppSessionController>().isAuthenticated;
-        }
-        return store.isAuthenticated;
-      },
-      isBootstrapping: () {
-        if (!live || !includeBootstrap) {
-          return false;
-        }
-        return !scope.find<AppBootstrapController>().isReady.value;
-      },
+    () => scope.find<EdayaRouterRefresh>().attach(
+      createRouter(
+        demo: demo != null,
+        routerRefresh: scope.find<EdayaRouterRefresh>(),
+        pendingInvitation: live ? scope.find<PendingInvitationStore>() : null,
+        session: live ? scope.find<AppSessionController>() : null,
+        onInvitationAccepted: () => initializeTeacherAuthenticatedContext(
+          scope,
+          findEligibleSchool: false,
+        ),
+        isAuthenticated: () {
+          if (live) {
+            return scope.find<AppSessionController>().isAuthenticated;
+          }
+          return mock.isAuthenticated;
+        },
+        isBootstrapping: () {
+          if (!live || !includeBootstrap) {
+            return false;
+          }
+          return !scope.find<AppBootstrapController>().isReady.value;
+        },
+      ),
     ),
-    permanent: true,
+  );
+  scope.put<WorkspaceNavigation>(
+    () => WorkspaceNavigation()..bind(scope.find<GoRouter>()),
   );
 }
 
@@ -348,14 +321,54 @@ class MockTeacherContextBridge extends LevitController {
   MockTeacherContextBridge({required MockStore store}) : _store = store;
 
   final MockStore _store;
-  final storeTick = LxVar(0);
-
   MockStore get store => _store;
+  LxReadable<int> get storeTick => store.revision;
+}
 
-  @override
-  void onInit() {
-    super.onInit();
-    autoDispose(storeTick);
-    _store.addListener(() => storeTick.value++);
-  }
+void registerTeacherWorkspace(LevitScope scope) {
+  scope.lazyPut<LiveCalendarController>(
+    () => LiveCalendarController(
+      clock: SchoolClock.of(scope),
+      teacherContext: scope.find<TeacherContextController>(),
+      academicYear: scope.find<AcademicYearController>(),
+      schoolClient: scope.find<SchoolClientFactory>(),
+    ),
+  );
+  scope.lazyPut<LiveEvaluationsController>(
+    () => LiveEvaluationsController(
+      teacherContext: scope.find<TeacherContextController>(),
+      academicYear: scope.find<AcademicYearController>(),
+      schoolClient: scope.find<SchoolClientFactory>(),
+    ),
+  );
+  scope.lazyPut<LiveReportCardsController>(
+    () => LiveReportCardsController(
+      teacherContext: scope.find<TeacherContextController>(),
+      academicYear: scope.find<AcademicYearController>(),
+      evaluations: scope.find<LiveEvaluationsController>(),
+      schoolClient: scope.find<SchoolClientFactory>(),
+    ),
+  );
+  scope.lazyPut<LiveFamilyFeedbackController>(
+    () => LiveFamilyFeedbackController(
+      teacherContext: scope.find<TeacherContextController>(),
+      session: scope.find<AppSessionController>(),
+      schoolClient: scope.find<SchoolClientFactory>(),
+    ),
+  );
+  scope.lazyPut<LiveInboxController>(
+    () => LiveInboxController(
+      session: scope.find<AppSessionController>(),
+      schoolClient: scope.find<SchoolClientFactory>(),
+    ),
+  );
+  scope.lazyPut<LiveHomeController>(
+    () => LiveHomeController(
+      calendar: scope.find<LiveCalendarController>(),
+      evaluations: scope.find<LiveEvaluationsController>(),
+      familyFeedback: scope.find<LiveFamilyFeedbackController>(),
+      reportCards: scope.find<LiveReportCardsController>(),
+      inbox: scope.find<LiveInboxController>(),
+    ),
+  );
 }

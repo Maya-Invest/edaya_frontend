@@ -628,6 +628,7 @@
   "takeAttendance": "Take attendance",
   "logbookNotAvailableForSession": "Logbook is not available for this session.",
   "attendanceRecordingLessonOnly": "You can only record attendance for lessons you teach.",
+  "attendanceDailyClassOnly": "This class takes attendance once a day. Use today's register for the class.",
   "noCurriculumChaptersLinked": "No curriculum chapters linked to this subject.",
   "chapterLabel": "Chapter",
   "contentLabel": "Content",
@@ -1124,14 +1125,39 @@
       }
     }
   },
+  "invitationStandardSignIn": "To accept an invitation, switch from your teacher quick-code session to ordinary sign-in.",
+  "haveInvitation": "I have an invitation",
+  "invitationCodeLabel": "Invitation code",
+  "createAndAccept": "Create account and accept invitation",
+  "invitationRateLimit": "Too many attempts. Try again in 15 minutes.",
+  "invitationWebRole": "Open EDaya on the web to accept this invitation.",
+  "saveRecoveryCodes": "Save your recovery codes before continuing.",
   "invitationTitle": "Join your school",
   "invitationContinue": "Continue",
   "invitationAcceptCta": "Accept invitation",
   "invitationAccepting": "Linking your account…",
   "invitationSuccess": "Your account is linked. Opening your family view.",
+  "openTeacherInvitation": "Open this invitation link in EDaya Prof.",
+  "openGuardianInvitation": "Open this invitation link in the EDaya app.",
   "invitationWrongKind": "This invitation is for another EDaya app.",
-  "invitationWrongAccount": "This invitation is for a different account. Sign out, then continue with the invited email.",
-  "invitationSignOutSwitch": "Sign out and continue",
+  "invitationWrongAccount": "You are currently signed in with a different account. Continuing will close your current session.",
+  "invitationWrongAccountNamed": "You are currently signed in as {account}. Continuing will close your current session.",
+  "@invitationWrongAccountNamed": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationConfirmContact": "I confirm that {contact} is my email address or phone number.",
+  "@invitationConfirmContact": {
+    "placeholders": {
+      "contact": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationSignOutSwitch": "Close current session and continue",
   "invitationNotFound": "This invitation link was not found.",
   "invitationExpired": "This invitation has expired. Ask the school office for a new link.",
   "invitationRevoked": "This invitation was replaced. Open the latest email or ask the school office to resend.",
@@ -1288,6 +1314,8 @@
   "familyFeedbackTitle": "Feedback",
   "familyFeedbackEmpty": "No family feedback campaigns yet.",
   "familyFeedbackConfidential": "Confidential and aggregated. This is not an academic assessment.",
+  "familyFeedbackSubmitFailed": "We couldn’t confirm your response. Try again.",
+  "familyFeedbackLoadFailed": "Couldn’t load feedback results.",
   "familyFeedbackSubmit": "Submit",
   "familyFeedbackSubmitted": "Your response was recorded.",
   "familyFeedbackAlreadyCompleted": "A response is already recorded for this student.",
@@ -1348,6 +1376,8 @@
   "verifyContactTitle": "Enter your verification code",
   "verificationContact": "Enter the code for {contact}.",
   "useMostRecentCode": "Use the most recent code. Each resend replaces the previous code.",
+  "otpDeliveryMethod": "Receive the code by",
+  "sendByWhatsapp": "Send by WhatsApp",
   "sendBySms": "Send by SMS",
   "resendCountdown": "You can request another code in {seconds}s.",
   "changeContact": "Change contact",
@@ -1374,7 +1404,9 @@
   "retryRequest": "Retry request",
   "testingOnly": "Testing only",
   "testCodeAutofilled": "Test mode is on. Your verification code was filled in automatically.",
-  "showTestCode": "Show test code",
+  "retiredActivityAttendance": "Attendance for a retired activity cannot be submitted.",
+  "retiredLegacyAttendance": "This attendance was saved by an older version of the app and can no longer be sent. Take the register again.",
+  "showTestCode": "Enter test code",
   "copyTestCode": "Copy",
   "testCodeUnavailable": "Test code unavailable",
   "attendanceIncomplete": "Record every student before finishing attendance.",
@@ -2107,5 +2139,22 @@
   "workspacePeriod": "Period",
   "workspaceChooseEvaluation": "Choose an evaluation",
   "workspaceJustificationRejected": "Justification rejected",
-  "workspaceJustificationPending": "Justification pending"
+  "workspaceJustificationPending": "Justification pending",
+  "messagingTitle": "School notifications",
+  "messagingPhone": "Phone notifications",
+  "messagingSignIn": "Sign-in contact",
+  "messagingCustom": "Verified school contact",
+  "messagingChange": "Verify another contact",
+  "messagingPrimaryNeeded": "Choose a primary contact in Account security",
+  "messagingSchoolDefault": "School default",
+  "notificationLanguageTitle": "Notification language",
+  "notificationLanguageHint": "Language of school messages sent to you. It applies to every school on this account.",
+  "messagingUnavailable": "Currently unavailable",
+  "messagingPrimary": "Default sign-in contact",
+  "messagingMakePrimary": "Use as default contact",
+  "messagingVerifyHint": "Your current contact stays active until you verify the new one.",
+  "messagingMethod": "Phone delivery",
+  "messagingMissing": "No verified contact",
+  "messagingAlternate": "Use alternate phone",
+  "messagingCooldown": "Please wait a minute before requesting another code."
 }

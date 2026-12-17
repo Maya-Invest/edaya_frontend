@@ -27,13 +27,19 @@ class RecipientInboxController extends LevitController
   final AppSessionController session;
   final SchoolClientFactory schoolClient;
   final String kind;
-  final deliveries = LxVar<List<InboxDelivery>>(const []);
-  final conversationUnread = LxVar(0);
+  final _deliveries = LxVar<List<InboxDelivery>>(const [], isSensitive: true);
+  late final deliveries = _deliveries.asReadable;
+  final _conversationUnread = LxVar(0);
+  late final conversationUnread = _conversationUnread.asReadable;
   final _noticeUnread = LxVar(0);
-  final loadingNotices = LxVar(false);
-  final loadingMore = LxVar(false);
-  final hasMore = LxVar(false);
-  final errorMessage = LxVar('');
+  final _loadingNotices = LxVar(false);
+  late final loadingNotices = _loadingNotices.asReadable;
+  final _loadingMore = LxVar(false);
+  late final loadingMore = _loadingMore.asReadable;
+  final _hasMore = LxVar(false);
+  late final hasMore = _hasMore.asReadable;
+  final _errorMessage = LxVar('', isSensitive: true);
+  late final errorMessage = _errorMessage.asReadable;
   String? _cursor;
   int _pageGeneration = 0, _countGeneration = 0;
   _Recipient? _loaded;
@@ -65,24 +71,18 @@ class RecipientInboxController extends LevitController
   @override
   void onInit() {
     super.onInit();
-    autoDispose(deliveries);
-    autoDispose(conversationUnread);
-    autoDispose(_noticeUnread);
-    autoDispose(loadingNotices);
-    autoDispose(loadingMore);
-    autoDispose(hasMore);
-    autoDispose(errorMessage);
-    autoDispose(
+
+    own(_noticeUnread);
+
+    own(
       conversationCountsChanged.stream.listen((_) {
         final recipient = _recipient;
         if (recipient != null) unawaited(_readCount(recipient, schoolClient()));
       }),
     );
-    autoDispose(
-      messagingRefreshEvents.stream.listen((_) => unawaited(loadInbox())),
-    );
-    autoDispose(session.user.stream.listen((_) => unawaited(loadInbox())));
-    autoDispose(session.grants.stream.listen((_) => unawaited(loadInbox())));
+    own(messagingRefreshEvents.stream.listen((_) => unawaited(loadInbox())));
+    own(session.user.stream.listen((_) => unawaited(loadInbox())));
+    own(session.grants.stream.listen((_) => unawaited(loadInbox())));
     unawaited(loadInbox());
   }
 
@@ -96,14 +96,14 @@ class RecipientInboxController extends LevitController
       _loaded = recipient;
       _pageGeneration++;
       _countGeneration++;
-      deliveries(const []);
-      _noticeUnread(0);
-      conversationUnread(0);
+      _deliveries.value = const [];
+      _noticeUnread.value = 0;
+      _conversationUnread.value = 0;
       _cursor = null;
-      hasMore(false);
-      loadingMore(false);
-      loadingNotices(false);
-      errorMessage('');
+      _hasMore.value = false;
+      _loadingMore.value = false;
+      _loadingNotices.value = false;
+      _errorMessage.value = '';
     }
     if (recipient == null) return refreshRelated();
     final client = schoolClient();
@@ -131,9 +131,9 @@ class RecipientInboxController extends LevitController
                 }))['unreadCount']
                 as int;
       }
-      if (current()) conversationUnread(count);
+      if (current()) _conversationUnread.value = count;
     } catch (_) {
-      if (current()) conversationUnread(0);
+      if (current()) _conversationUnread.value = 0;
     }
   }
 
@@ -156,9 +156,9 @@ class RecipientInboxController extends LevitController
     final generation = ++_pageGeneration;
     bool current() =>
         !_closed && _recipient == recipient && generation == _pageGeneration;
-    loadingNotices(cursor == null);
-    loadingMore(cursor != null);
-    errorMessage('');
+    _loadingNotices.value = cursor == null;
+    _loadingMore.value = cursor != null;
+    _errorMessage.value = '';
     try {
       List<InboxDelivery> items;
       int unread;
@@ -199,31 +199,28 @@ class RecipientInboxController extends LevitController
         unread = items.where((item) => item.isUnread).length;
       }
       if (!current()) return;
-      deliveries(
-        cursor == null
-            ? items
-            : {
-                for (final item in [...deliveries.value, ...items])
-                  item.id: item,
-              }.values.toList(),
-      );
-      _noticeUnread(unread);
+      _deliveries.value = cursor == null
+          ? items
+          : {
+              for (final item in [...deliveries.value, ...items]) item.id: item,
+            }.values.toList();
+      _noticeUnread.value = unread;
       _cursor = next;
-      hasMore(next != null);
+      _hasMore.value = next != null;
     } catch (error) {
       if (!current()) return;
-      errorMessage(systemL10n().couldNotLoadInbox(error.toString()));
+      _errorMessage.value = systemL10n().couldNotLoadInbox(error.toString());
       if (error is api.ApiError &&
           (error.status == 401 || error.status == 403)) {
-        deliveries(const []);
-        _noticeUnread(0);
+        _deliveries.value = const [];
+        _noticeUnread.value = 0;
         _cursor = null;
-        hasMore(false);
+        _hasMore.value = false;
       }
     } finally {
       if (current()) {
-        loadingNotices(false);
-        loadingMore(false);
+        _loadingNotices.value = false;
+        _loadingMore.value = false;
       }
     }
   }
@@ -260,19 +257,20 @@ class RecipientInboxController extends LevitController
       return;
     }
     if (previous.isUnread != updated.isUnread) {
-      _noticeUnread(
-        math.max(0, _noticeUnread.value + (updated.isUnread ? 1 : -1)),
+      _noticeUnread.value = math.max(
+        0,
+        _noticeUnread.value + (updated.isUnread ? 1 : -1),
       );
     }
-    deliveries([
+    _deliveries.value = [
       for (final item in deliveries.value)
         if (item.id == updated.id) updated else item,
-    ]);
+    ];
   }
 
   @override
-  void onClose() {
+  Future<void> onClose() async {
     _closed = true;
-    super.onClose();
+    await super.onClose();
   }
 }

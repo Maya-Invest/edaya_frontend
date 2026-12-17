@@ -7,7 +7,6 @@ import 'package:edaya_guardian_v2/features/waiting/waiting_for_students_page.dar
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -21,7 +20,7 @@ import '../../../../packages/edaya_shared/test/support/submit_auth.dart';
 import 'support/pump_guardian_page.dart';
 import 'support/pump_until_found.dart';
 
-Future<void> revealAndCopy(WidgetTester tester, String expected) async {
+Future<void> enterTestCode(WidgetTester tester, String expected) async {
   final reveal = find.byKey(const Key('auth-test-reveal'));
   final deadline = DateTime.now().add(const Duration(seconds: 15));
   while (!tester.any(reveal) && DateTime.now().isBefore(deadline)) {
@@ -30,36 +29,13 @@ Future<void> revealAndCopy(WidgetTester tester, String expected) async {
   expect(tester.any(reveal), isTrue);
   await tester.ensureVisible(reveal);
   await tester.tap(reveal);
-  final displayed = find.byKey(const Key('auth-test-code'));
-  while (!tester.any(displayed) && DateTime.now().isBefore(deadline)) {
+  final input = tester
+      .widget<TextFormField>(find.byKey(const Key('auth-code')))
+      .controller!;
+  while (input.text != expected && DateTime.now().isBefore(deadline)) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  expect(tester.any(displayed), isTrue);
-  expect(tester.widget<Text>(displayed).data == expected, isTrue);
-  final input = tester.widget<TextFormField>(
-    find.byKey(const Key('auth-code')),
-  );
-  expect(input.controller!.text.isEmpty, isTrue);
-  String? copied;
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'Clipboard.setData') {
-        copied = (call.arguments as Map)['text'] as String;
-      }
-      return null;
-    },
-  );
-  try {
-    await tester.tap(find.byKey(const Key('auth-test-copy')));
-    await tester.pump();
-    expect(copied == expected, isTrue);
-  } finally {
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    );
-  }
+  expect(input.text == expected, true);
 }
 
 Future<void> main() async {
@@ -69,7 +45,7 @@ Future<void> main() async {
     await initializeDateFormatting('fr_FR');
     await loadDesignReviewFonts();
   });
-  Levit.enableAutoLinking();
+  LevitFlutter.ensureInitialized();
   final skip = await resolveIntegrationSkipReason();
   if (skip != null) {
     testWidgets('guardian auth disabled', (_) async {}, skip: true);
@@ -130,7 +106,7 @@ Future<void> main() async {
           channel == 'email' ? 'email' : 'whatsapp',
           since,
         );
-        await revealAndCopy(tester, code);
+        await enterTestCode(tester, code);
         if (channel == 'email') {
           final invalid = code == '000000' ? '111111' : '000000';
           await tester.enterText(find.byKey(const Key('auth-code')), invalid);
@@ -207,7 +183,7 @@ Future<void> main() async {
           }
         }
         await tester.enterText(find.byKey(const Key('auth-code')), '');
-        await revealAndCopy(tester, code);
+        await enterTestCode(tester, code);
         await enterFocusedText(
           tester,
           find.byKey(const Key('auth-code')),

@@ -1,0 +1,48 @@
+{
+  "id": "R074",
+  "url": "/finance/billing",
+  "contract": "76d29e9b1be20f98",
+  "confirmedThrough": 5,
+  "blocker": "",
+  "assess": {
+    "svelteBaseline": "edaya_frontend 1b96db6b finance/billing/+layout.svelte, components/BillingList and AssignFeeFormModal, billing-page.svelte.ts and lib/finance/filters.ts. Synthetic owner on Vite 15174 and fresh Rust 14984. .ci-evidence/staff/R074/svelte-list.png shows the seeded charge table.",
+    "grantsStatesAndActions": "PAYMENT_READ for charge pages by authorized pupil and overdue reminder documents, PAYMENT_RECORD scoped to selected student for assignment. Search, class, fee, status, due type and range, sorting, paging, export all matches, overdue reminder batch per account, open record, create a single or batch charge. Preserve URL filters on return and recover load more errors.",
+    "repetition": "Finance label above Billing duplicates navigation. All three monetary columns repeat the same currency and zero values. Empty action column consumes space.",
+    "inputsAsLabels": "No read-only input values on list. Shared assignment form supports selected fee by text when fixed on R079.",
+    "fullScreenPopups": "Svelte uses a detail drawer over the list and modal for assignment. Avoid stacking or overlaying the list.",
+    "otherFindings": "Creation is hidden in toolbar overflow. Svelte sends all reminders in one call and assumes success. Rust caps groups at 50 and returns per-item denials. Student IDs in the filter model need explicit handling for directed links."
+  },
+  "fixes": {
+    "changesAndAcceptanceCriteria": "Use one heading, expose assignment, preserve search and sort with named filters. Present amounts grouped beneath currency heading with compact mobile labels. Keep all matching CSV values and paginate reminders in groups of 50, deduplicate by account, report partial failures, never send a message. In-page editor and return to filtered list after charge navigation."
+  },
+  "placement": {
+    "featureAndFiles": "features/billing/{billing_page,billing_controller,billing_service}.dart and shared FeeAssignment, FeesService and FinanceAmount helpers. Use DeskPage and responsive sortable rows.",
+    "controllerAndScopes": "BillingController scoped to workspace and active year. Levit owns search, filters, paging, request keys and cancellation. Separate detail and form scopes bound to route, StaffRouter owns history.",
+    "rustOperationsAndGrants": "get-finance-billing-page with school/year, URL filters, offset and limit. catalog-services and student-service-enrollments, directory and scoped PAYMENT_RECORD command. request-document-issuance-batch for payment-reminder.v1 under PAYMENT_READ with stable IDs and explicit confirmation. Recover after stale or denied responses."
+  },
+  "build": {
+    "implementation": "BillingPage and BillingController under features/billing expose URL-backed filters, a responsive list, all-match CSV, and a prepared reminder batch with explicit confirmation. FeeAssignment supports one or many pupils. BillingService verifies context, school currency, unique record IDs, batch receipts and access on every call.",
+    "testResults": "18 Flutter tests passed across billing_test.dart and fees_test.dart covering stale context, school/year/currency mismatch, retry-safe batches, duplicate account, 51 reminders, denied items, 104 results across multiple pages, dates, filters, grants, navigation and narrow dark large text. Dart analyze clean after formatting."
+  },
+  "compare": {
+    "beforeAfter": "Compared .ci-evidence/staff/R074/svelte-list.png with flutter-list.png, flutter-search.png, flutter-compact.png, flutter-assign.png and flutter-assigned.png. Original drawers and toolbar overflow are replaced with a labeled primary action, a scoped editor and a separate charge route.",
+    "visualImprovement": "A single header and currency caption anchor the list. Balance and name stand out in tabular rows. At 390px the card layout keeps fee, status, due date and all three amounts together without horizontal scrolling.",
+    "impeccable": "Checked desktop hierarchy, French mobile labels, 320px dark mode and 200% type. Widened the break before due dates after reviewing the numeric columns. Secondary filters are collapsible. Assignment summary uses text.",
+    "emil": "Chromium with reduced motion, keyboard search and direct navigation. Filters survive the detail return. Explicit confirmation names the scope of the document request, prevents duplicate clicks and reports refused items.",
+    "behaviorAndAccessParity": "Browser against disposable Rust on 14984 showed 26 charges, 3 keyword matches, 4 partial charges, 27 CSV lines including the header, and a local document batch response of 3 requested and 4 declined. Tested the role with no recording grant and scoped catalog rejection. Assignment issued enroll-student-in-service and opened an 18,000 XOF charge. Rebuilt the Rust fixture after the missing ledger fix. All seven requests now succeeded, including the four previously declined accounts. See flutter-requested-fixed.png.",
+    "otherSourceActions": "Sort, date validation, reset, retries, 104-record paging, 51 deduplicated accounts, stale scope and response identity are covered by billing_test.dart. Assignment modes share R079 tests. A rapid navigation run interrupted an asset fetch, followed by successful isolated Chromium runs."
+  },
+  "scenarios": {
+    "web.scenario.0130": "Captured list, search and filtered results in both locales. CSV used the complete dataset and reminders returned per-document outcomes.",
+    "web.scenario.0131": "Selected a pupil from the live directory and created a Cantine invoice. Rust returned 200 and the detail displayed the matching amount.",
+    "web.scenario.0132": "Opened the filtered Koffi tuition invoice and returned with q=Koffi intact. Charge detail replaces the Svelte drawer.",
+    "web.scenario.0243": "Chromium direct /finance/billing entry loaded a 26-row list.",
+    "web.scenario.0341": "Direct modal=assign-fee opened the scoped fee editor with active fees and eligible pupils.",
+    "web.scenario.0382": "Selected Billing from the Fees sidebar, verified pathname and Assign fee action."
+  },
+  "modalActions": {
+    "account-profile": "Delegated to the tested S001 shell panel in the workspace. Billing query excludes profile keys.",
+    "assign-fee": "Direct editor and live pupil assignment verified in flutter-assign.png and flutter-assigned.png."
+  },
+  "seededChecks": ["audit-r074"]
+}
