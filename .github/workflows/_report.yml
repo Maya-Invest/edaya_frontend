@@ -9,7 +9,7 @@ permissions:
   actions: read
 jobs:
   report:
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: always()
     env:
@@ -25,7 +25,7 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - if: env.SPARSE_REPORT != 'true'
-        uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: node .github/scripts/report.mjs

@@ -17,7 +17,7 @@ permissions:
 jobs:
   android:
     name: Android build
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     environment: ${{ inputs.release_mode && inputs.target || '' }}
     timeout-minutes: 180
     env:

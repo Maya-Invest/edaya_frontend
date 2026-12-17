@@ -165,7 +165,7 @@ void main() {
     );
     expect(steps.first['with']['sparse-checkout-cone-mode'], false);
     expect(steps[1]['if'], "env.SPARSE_REPORT != 'true'");
-    expect(steps[1]['uses'], startsWith('useblacksmith/checkout@'));
+    expect(steps[1]['uses'], startsWith('actions/checkout@'));
     expect(steps.last['run'], 'node .github/scripts/report.mjs');
     expect(steps.last['if'], isNull);
   });
@@ -340,18 +340,7 @@ void main() {
 
   test('Guardian installs the Rust PDF renderer before running the suite', () {
     final runner = workflow('_integration')['jobs']['integration']['runs-on'];
-    expect(
-      runner,
-      contains(
-        "github.event_name == 'pull_request' && inputs.app == 'guardian'",
-      ),
-    );
-    expect(
-      runner,
-      contains(
-        "'blacksmith-4vcpu-ubuntu-2404' || 'blacksmith-2vcpu-ubuntu-2404'",
-      ),
-    );
+    expect(runner, 'ubuntu-24.04');
     final steps = rustSteps();
     final install = steps.singleWhere(
       (step) => step['uses'] == './.github/actions/checks/chromium',
@@ -395,7 +384,7 @@ void main() {
 
   test('Admin PR builds and tests the same staged bundle in one job', () {
     final job = workflow('_pr_web')['jobs']['build'];
-    expect(job['runs-on'], 'blacksmith-4vcpu-ubuntu-2404');
+    expect(job['runs-on'], 'ubuntu-24.04');
     final steps = job['steps'] as YamlList;
     final deploy = workflow('_build_web')['jobs']['build']['steps'] as YamlList;
     expect(steps.take(deploy.length), equals(deploy));
@@ -640,10 +629,7 @@ void main() {
     expect(warm['permissions'], {'contents': 'read'});
     final job = warm['jobs']['warm'];
     expect(job['if'], contains('github.event.repository.default_branch'));
-    expect(job['strategy']['matrix']['runner'], [
-      'blacksmith-2vcpu-ubuntu-2404',
-      'blacksmith-6vcpu-macos-15',
-    ]);
+    expect(job['strategy']['matrix']['runner'], ['ubuntu-24.04', 'macos-15']);
     expect(job['steps'].last['uses'], './.github/actions/flutter');
     expect(job['steps'].last['with']['seed'], 'true');
     final flutter = loadYaml(
@@ -663,7 +649,7 @@ void main() {
     );
   });
 
-  test('unsigned Blacksmith builds seed native caches for internal PRs', () {
+  test('unsigned GitHub-hosted builds seed native caches for internal PRs', () {
     for (final platform in ['ios', 'android']) {
       final flow = workflow('_pr_$platform');
       final job = flow['jobs'][platform];
@@ -674,12 +660,7 @@ void main() {
         job['env']['SEED_NATIVE_CACHE'],
         r"${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}",
       );
-      expect(
-        job['runs-on'],
-        platform == 'ios'
-            ? 'blacksmith-6vcpu-macos-15'
-            : 'blacksmith-4vcpu-ubuntu-2404',
-      );
+      expect(job['runs-on'], platform == 'ios' ? 'macos-15' : 'ubuntu-24.04');
       final steps = job['steps'] as YamlList;
       expect(steps.last['with']['stage'], platform + r'_${{ inputs.app }}');
       expect(

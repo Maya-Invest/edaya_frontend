@@ -19,10 +19,10 @@ env:
   SUITE: ${{ inputs.app == 'common' && 'api' || inputs.app == 'admin' && 'admin' || format('{0}_v2', inputs.app) }}
 jobs:
   integration:
-    runs-on: ${{ github.event_name == 'pull_request' && inputs.app == 'guardian' && 'blacksmith-4vcpu-ubuntu-2404' || 'blacksmith-2vcpu-ubuntu-2404' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
