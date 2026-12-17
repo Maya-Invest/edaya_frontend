@@ -153,8 +153,9 @@ class AuthClient {
       );
       final body = _decodeBody(response);
       if (response.statusCode >= 400) {
-        if (response.statusCode == 401 && generation == _generation) {
-          clearCredentials();
+        if (response.statusCode == 401) {
+          if (generation == _generation) clearCredentials();
+          throw AuthSessionExpired(_readError(body));
         }
         throw _readError(body);
       }
