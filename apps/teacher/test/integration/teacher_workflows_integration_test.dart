@@ -1414,6 +1414,7 @@ Future<void> main() async {
       final message = await createInboxFixture(
         owner,
         recipientClient: baseline.schoolClient,
+        classGroupId: profile.primaryClassGroupId,
         subjectId: harness.authUserId,
         actorId: harness.context.grants.actorId,
         actorKind: 'teacher',
