@@ -131,6 +131,7 @@ Future<Map<String, dynamic>> createInboxFixture(
   required String subjectId,
   required String actorId,
   required String actorKind,
+  SchoolClient? recipientClient,
 }) async {
   final grants = await owner.schoolClient.effectiveGrants();
   final id = fixtureId('message');
@@ -150,10 +151,10 @@ Future<Map<String, dynamic>> createInboxFixture(
   await owner.schoolClient.publishAnnouncement({'announcementId': id});
   final deadline = DateTime.now().add(const Duration(seconds: 20));
   while (DateTime.now().isBefore(deadline)) {
-    final rows = await owner.schoolClient.messageDeliveries.list({
-      'announcementId': id,
-      'subjectId': subjectId,
-    });
+    // A staff read enumerates the whole school's deliveries before filtering.
+    // Use the recipient's own history when the journey has an active session.
+    final rows = await (recipientClient ?? owner.schoolClient).messageDeliveries
+        .list({'announcementId': id, 'subjectId': subjectId});
     final matched = rows.where(
       (row) =>
           row['recipientKind'] == actorKind && row['recipientId'] == actorId,
