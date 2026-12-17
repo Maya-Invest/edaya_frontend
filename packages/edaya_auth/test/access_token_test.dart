@@ -102,6 +102,33 @@ void main() {
     expect(calls, 0);
   });
 
+  test('only a rejected session clears the renewal credential', () async {
+    var response = http.Response('{}', 503);
+    final client = AuthClient(
+      baseUrl: 'https://identity.example.test',
+      client: MockClient((_) async => response),
+    )..restoreRenewalCredential('signed.proof');
+
+    await expectLater(
+      client.getAccessToken(resource: school),
+      throwsA(allOf(isA<AuthError>(), isNot(isA<AuthSessionExpired>()))),
+    );
+    expect(client.renewalCredential, 'signed.proof');
+
+    response = http.Response('{"code":"reauthentication_required"}', 401);
+    await expectLater(
+      client.getAccessToken(resource: school),
+      throwsA(
+        isA<AuthSessionExpired>().having(
+          (error) => error.code,
+          'code',
+          'reauthentication_required',
+        ),
+      ),
+    );
+    expect(client.renewalCredential, isNull);
+  });
+
   test('logout cannot be undone by a pending exchange', () async {
     final response = Completer<http.Response>();
     final client = AuthClient(
@@ -132,7 +159,7 @@ void main() {
       origin = 'https://second.example.test';
       await expectLater(
         client.getAccessToken(resource: school),
-        throwsA(isA<AuthError>()),
+        throwsA(isA<AuthSessionExpired>()),
       );
       expect(client.renewalCredential, isNull);
     },

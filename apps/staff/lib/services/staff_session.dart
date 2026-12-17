@@ -80,14 +80,18 @@ class StaffSession extends LevitController
         final result = await auth.getSession();
         if (stale()) return;
         if (result.error != null) throw result.error!;
-        final account = result.data?.user;
+        final snapshot = result.data;
         final expected = previous?.account.id ?? _signingInAs;
         _signingInAs = null;
-        if (account == null || (expected != null && account.id != expected)) {
+        if (snapshot == null ||
+            snapshot.session.userId != snapshot.user.id ||
+            (expected != null && snapshot.user.id != expected)) {
+          auth.clearCredentials();
           _admission.value = Admission.anonymous;
           return;
         }
-        _snapshot.value = result.data;
+        _snapshot.value = snapshot;
+        final account = snapshot.user;
         final draft = OnboardingDraft.load(account.id);
         if (targetSchoolId == null &&
             selected == null &&
@@ -229,14 +233,17 @@ class StaffSession extends LevitController
               : Admission.onboarding;
         });
       } catch (error) {
-        if (!stale()) {
-          if (error is ApiError && error.status == 401) _snapshot.value = null;
-          _admission.value = switch (error) {
-            ApiError(status: 401) => Admission.anonymous,
-            ApiError(status: 403) => Admission.restricted,
-            _ => Admission.error,
-          };
+        if (stale()) return;
+        if (error is AuthSessionExpired ||
+            error is ApiError && error.status == 401) {
+          auth.clearCredentials();
+          _snapshot.value = null;
+          _admission.value = Admission.anonymous;
+          return;
         }
+        _admission.value = error is ApiError && error.status == 403
+            ? Admission.restricted
+            : Admission.error;
       }
     }, metadata: privateTask);
   }
