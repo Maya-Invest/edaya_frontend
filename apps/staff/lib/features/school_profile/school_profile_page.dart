@@ -58,34 +58,33 @@ class SchoolProfilePage extends LScopedView<SchoolProfileController> {
         if (c.active != null)
           const SingleActivator(LogicalKeyboardKey.escape): c.closeEditor,
       },
-      child: SingleChildScrollView(
-        child: DeskPage(
-          reading: true,
-          primary: TextButton.icon(
-            onPressed: c.busy ? null : c.export,
-            icon: const Icon(Icons.file_download_outlined, size: Desk.icon),
-            label: Text(t('Exporter en CSV', 'Export CSV')),
-          ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.group,
-            children: [
-              if (c.notice == ProfileNotice.exported ||
-                  c.notice == ProfileNotice.exportFailed)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    c.notice == ProfileNotice.exported
-                        ? t('Fiche exportée.', 'Profile exported.')
-                        : t('Échec de l’export.', 'Export failed.'),
+      child: DeskWorkspace(
+        child: SingleChildScrollView(
+          child: DeskPage(
+            reading: true,
+            primary: TextButton.icon(
+              onPressed: c.busy ? null : c.export,
+              icon: const Icon(Icons.file_download_outlined, size: Desk.icon),
+              label: Text(t('Exporter en CSV', 'Export CSV')),
+            ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Desk.group,
+              children: [
+                if (c.notice == ProfileNotice.exported ||
+                    c.notice == ProfileNotice.exportFailed)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      c.notice == ProfileNotice.exported
+                          ? t('Fiche exportée.', 'Profile exported.')
+                          : t('Échec de l’export.', 'Export failed.'),
+                    ),
                   ),
-                ),
-              for (final section in ProfileSection.values) ...[
-                if (section != ProfileSection.identity)
-                  const Divider(height: 1),
-                _Section(section, school, key: ValueKey(section)),
+                for (final section in ProfileSection.values)
+                  _Section(section, school, key: ValueKey(section)),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -199,7 +198,12 @@ class _Section extends LView<SchoolProfileController> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        view(false),
+        DeskPanel(
+          variant: section == ProfileSection.identity
+              ? DeskPanelVariant.summary
+              : DeskPanelVariant.standard,
+          children: [view(false)],
+        ),
         if (editing)
           StaffDialog(
             wide: true,

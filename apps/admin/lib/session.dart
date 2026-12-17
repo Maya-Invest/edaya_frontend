@@ -2,38 +2,18 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_auth/edaya_auth.dart';
-import 'package:flutter/foundation.dart';
+import 'package:edaya_shared/web_api_settings.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'stub.dart' if (dart.library.js_interop) 'browser.dart' as browser;
 
 const privateTask = LevitTaskMetadata(sensitive: true);
 typedef Json = PlatformJson;
-const production = bool.fromEnvironment(
-  'PRODUCTION',
-  defaultValue: kReleaseMode,
+const production = WebApiTargets.production;
+const inspecting = bool.fromEnvironment('ADMIN_INSPECT');
+final adminApi = WebApiTargets(
+  inspecting: inspecting,
+  read: () => browser.readPreference(targetKey),
 );
-const development = kDebugMode && !production;
-const staging = 'https://staging.api-rs.edayaplus.com';
-const configured = String.fromEnvironment(
-  'API_URL',
-  defaultValue: production
-      ? 'https://api-rs.edayaplus.com'
-      : development
-      ? 'http://localhost:9999'
-      : staging,
-);
-const presets = {
-  'rust': staging,
-  'staging': 'https://staging.api.edayaplus.com',
-  if (development) 'local': 'http://localhost:9999',
-};
-final defaultUrl = configured.replaceFirst(RegExp(r'/+$'), '');
-final targets = {
-  'configured': defaultUrl,
-  if (!const bool.fromEnvironment('PIN_WEB_API'))
-    for (final entry in presets.entries)
-      if (entry.value != defaultUrl) entry.key: entry.value,
-};
 const targetKey = 'edaya:api-target';
 String preference(String key, Iterable<String> options, String fallback) {
   try {
@@ -43,10 +23,6 @@ String preference(String key, Iterable<String> options, String fallback) {
   return fallback;
 }
 
-const inspecting = bool.fromEnvironment('ADMIN_INSPECT');
-String get target => production || inspecting
-    ? 'configured'
-    : preference(targetKey, targets.keys, 'configured');
 String safeReturn(String? raw) {
   if (raw == null ||
       !raw.startsWith('/') ||

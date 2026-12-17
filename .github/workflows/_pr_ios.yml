@@ -13,7 +13,7 @@ permissions:
 jobs:
   ios:
     name: iOS build
-    runs-on: blacksmith-6vcpu-macos-15
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       CI_PLAN: ${{ inputs.plan }}

@@ -5,6 +5,7 @@ import 'dart:js_interop';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:web/web.dart' as web;
 
+void reload() => web.window.location.reload();
 String? read(String key) => web.window.localStorage.getItem(key);
 void write(String key, String value) =>
     web.window.localStorage.setItem(key, value);

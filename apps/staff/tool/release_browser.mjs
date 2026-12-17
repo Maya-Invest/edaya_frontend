@@ -4,8 +4,9 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 
 const origin = 'http://127.0.0.1:14176'
+const staging = !!process.env.WEB_BUILD && process.env.TARGET === 'staging'
 const api = process.env.WEB_BUILD
-  ? (process.env.TARGET === 'staging' ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com')
+  ? (staging ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com')
   : 'https://api-rs.edayaplus.com'
 const build = process.env.WEB_BUILD || resolve(import.meta.dir, '../build/release')
 const browser = await chromium.launch({
@@ -15,6 +16,7 @@ try {
   // Flutter parses navigator.languages before Staff reads its language preference.
   // The C locale on headless runners is invalid for Intl.Locale.
   const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
+  let expectedApi = api
   const errors = []
   const requests = new Set()
   page.on('pageerror', error => {
@@ -28,7 +30,7 @@ try {
       const path = resolve(build, request.isNavigationRequest() ? 'index.html' : '.' + url.pathname)
       return path.startsWith(build + '/') ? route.fulfill({ path }) : route.abort()
     }
-    if (url.origin !== api) return route.abort()
+    if (url.origin !== expectedApi) return route.abort()
     const headers = {
       'access-control-allow-origin': origin,
       'access-control-allow-credentials': 'true',
@@ -47,7 +49,10 @@ try {
       default: return route.abort()
     }
   })
-  await page.addInitScript(() => localStorage.setItem('edaya-staff-language', 'en'))
+  await page.addInitScript(staging => {
+    localStorage.setItem('edaya-staff-language', 'en')
+    if (!staging) localStorage.setItem('edaya-staff-api-target', 'rust')
+  }, staging)
   await page.goto(origin + '/login/demo')
   assert.equal(await page.evaluate(() => navigator.languages[0]), 'en-US')
   await page.waitForURL(origin + '/login')
@@ -56,6 +61,26 @@ try {
   await page.getByRole('button', { name: 'Create an account' }).waitFor()
   assert.equal(await page.getByRole('button', { name: /demo account|test code/i }).count(), 0)
   assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
+  const settings = page.getByRole('button', { name: 'API settings' })
+  assert.equal(await settings.count(), staging ? 1 : 0)
+  if (staging) {
+    for (const target of ['https://staging.api-rs.edayaplus.com', api]) {
+      await settings.click()
+      await page.getByRole('button', { name: /Server http/ }).click()
+      await page.getByText(target, { exact: true }).or(page.getByLabel(target, { exact: true })).first().click()
+      await page.getByRole('button', { name: 'Server ' + target }).waitFor()
+      expectedApi = target
+      requests.clear()
+      await Promise.all([
+        page.waitForEvent('domcontentloaded', { timeout: 60000 }),
+        page.getByRole('button', { name: 'Switch API' }).click(),
+      ])
+      await page.getByRole('button', { name: 'Send code' }).waitFor()
+      assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
+      assert.equal(await page.evaluate(() => localStorage.getItem('edaya-staff-api-target')),
+        target === api ? null : 'rust')
+    }
+  }
   if (process.env.WEB_BUILD) {
     for (const kind of ['school-creation', 'school-ownership']) {
       const token = 'synthetic-invitation-' + kind

@@ -113,6 +113,18 @@ void main() {
       expect(controller.connectionUnavailable, isTrue);
       expect(controller.signup, isFalse);
       expect(find.text('Unable to reach the sign-in service.'), findsOneWidget);
+      final picker = find.text('API settings');
+      if (const bool.fromEnvironment('PRODUCTION') ||
+          const bool.fromEnvironment('PIN_WEB_API')) {
+        expect(picker, findsNothing);
+      } else {
+        await tester.ensureVisible(picker);
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        expect(find.text('API server'), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+      }
       outage = false;
       final retry = find.text('Retry loading terms');
       await tester.ensureVisible(retry);

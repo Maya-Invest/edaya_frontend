@@ -131,6 +131,8 @@ Future<Map<String, dynamic>> createInboxFixture(
   required String subjectId,
   required String actorId,
   required String actorKind,
+  SchoolClient? recipientClient,
+  String? classGroupId,
 }) async {
   final grants = await owner.schoolClient.effectiveGrants();
   final id = fixtureId('message');
@@ -144,16 +146,33 @@ Future<Map<String, dynamic>> createInboxFixture(
   await owner.schoolClient.addTarget({
     'id': '$id-target',
     'announcementId': id,
-    'targetKind': actorKind == 'teacher' ? 'school' : actorKind,
-    if (actorKind != 'teacher') 'targetId': actorId,
+    if (classGroupId != null) ...{
+      'targetKind': 'class_group',
+      'targetId': classGroupId,
+    } else ...{
+      'targetKind': actorKind == 'teacher' ? 'school' : actorKind,
+      if (actorKind != 'teacher') 'targetId': actorId,
+    },
   });
   await owner.schoolClient.publishAnnouncement({'announcementId': id});
   final deadline = DateTime.now().add(const Duration(seconds: 20));
+  var retries = 0;
   while (DateTime.now().isBefore(deadline)) {
-    final rows = await owner.schoolClient.messageDeliveries.list({
-      'announcementId': id,
-      'subjectId': subjectId,
-    });
+    // A staff read enumerates the whole school's deliveries before filtering.
+    // Use the recipient's own history when the journey has an active session.
+    final List<Map<String, dynamic>> rows;
+    try {
+      rows = await (recipientClient ?? owner.schoolClient).messageDeliveries
+          .list({'announcementId': id, 'subjectId': subjectId});
+    } on ApiError catch (error) {
+      // The first read can race notification dispatch. Only repeat the
+      // fixture lookup, never publish again or replay the app's read command.
+      if (recipientClient == null || error.status != 500 || retries >= 2)
+        rethrow;
+      retries++;
+      await Future<void>.delayed(Duration(milliseconds: 250 * retries));
+      continue;
+    }
     final matched = rows.where(
       (row) =>
           row['recipientKind'] == actorKind && row['recipientId'] == actorId,

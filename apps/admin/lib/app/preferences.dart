@@ -1,8 +1,7 @@
+import 'package:edaya_shared/web_api_settings.dart';
 import 'package:flutter/material.dart';
-import 'package:levit_flutter/levit_flutter.dart';
 import '../session.dart';
 import '../design/edaya.dart';
-import '../shared/widgets/components.dart';
 import '../stub.dart' if (dart.library.js_interop) '../browser.dart' as browser;
 
 List<Widget> preferences(AdminSession s, {bool labeled = false}) {
@@ -82,89 +81,19 @@ List<Widget> preferences(AdminSession s, {bool labeled = false}) {
 }
 
 class ApiSettings extends StatelessWidget {
-  const ApiSettings(this.s, {super.key});
+  const ApiSettings(this.s, {super.key, this.enabled = true});
+  final bool enabled;
   final AdminSession s;
-  @override
-  Widget build(BuildContext context) {
-    if (production || inspecting || targets.length < 2) {
-      return const SizedBox.shrink();
-    }
-    final t = s.t;
-    return TextButton.icon(
-      icon: const Icon(Icons.dns_outlined),
-      label: Text(t('API settings', 'Paramètres API')),
-      onPressed: () {
-        showLevitDialog<void>(
-          context: context,
-          builder: (_) => const ApiPicker(),
-        );
-      },
-    );
-  }
-}
-
-class ApiSelection extends LevitController {
-  final _selected = LxVar(target);
-  final _failed = LxVar(false);
-  String get selected => _selected.value;
-  bool get failed => _failed.value;
-  void select(String value) => _selected.value = value;
-  void apply(AdminSession session) {
-    try {
-      browser.writePreference(
-        targetKey,
-        selected == 'configured' ? null : selected,
-      );
-    } catch (_) {
-      _failed.value = true;
-      return;
-    }
-    session.auth.clearCredentials();
-    browser.reload();
-  }
-}
-
-class ApiPicker extends LScopedView<ApiSelection> {
-  const ApiPicker({super.key});
-  @override
-  void onConfigureScope(LevitScope scope) {
-    scope.put<ApiSelection>(ApiSelection.new);
-  }
 
   @override
-  Widget buildView(BuildContext context, ApiSelection controller) {
-    final s = context.levit.find<AdminSession>();
-    final t = s.t;
-    return AlertDialog(
-      title: Text(t('API server', 'Serveur API')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          choice(
-            t('Server', 'Serveur'),
-            controller.selected,
-            targets,
-            controller.select,
-          ),
-          if (controller.failed)
-            Text(
-              t(
-                'Could not save your choice',
-                'Impossible d’enregistrer votre choix',
-              ),
-            ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(t('Cancel', 'Annuler')),
-        ),
-        FilledButton(
-          onPressed: () => controller.apply(s),
-          child: Text(t('Switch API', 'Changer d’API')),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => WebApiSettings(
+    api: adminApi,
+    enabled: enabled,
+    translate: s.t,
+    apply: (value) {
+      browser.writePreference(targetKey, value);
+      s.auth.clearCredentials();
+      browser.reload();
+    },
+  );
 }

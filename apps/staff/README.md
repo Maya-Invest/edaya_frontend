@@ -1,5 +1,7 @@
 # EDAYA Staff for Flutter Web
 
+In debug and staging, choose **API settings** on the sign-in screen to switch servers. The browser remembers the Staff preset and reloads the page. Select the configured URL to reset. Production and `--dart-define=PIN_WEB_API=true` always use the compiled origin. For a local staging release, pass `--dart-define=PRODUCTION=false` and `--dart-define=API_URL=https://staging.api.edayaplus.com`.
+
 Staff is the school workspace for Flutter Web. It uses Levit 0.2.0, the [Admin design pack](../admin/DESIGN.md) and the Rust API. The [migration tracker](tracker/README.md) maps 131 Svelte page directories to 143 route milestones, including both forms of 12 optional paths. Each milestone links to its prerequisites, source review, implementation and comparison. The [journeys](tracker/journeys.md) cover workflows across pages. See the [verification notes](tracker/verification.md) for test boundaries and the [pre-port assessment](../../docs/reference/staff-pre-port.md) for the initial findings.
 
 ## Workspace

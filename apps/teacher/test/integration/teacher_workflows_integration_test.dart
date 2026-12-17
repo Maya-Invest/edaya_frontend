@@ -13,6 +13,9 @@ import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_teacher_v2/features/home/home_lesson_list.dart';
+import 'package:edaya_teacher_v2/features/inbox/inbox_page.dart'
+    show MessageDetailPage;
+import 'package:edaya_teacher_v2/features/inbox/message_detail_controller.dart';
 import 'package:edaya_teacher_v2/features/home/home_timetable_controller.dart';
 import 'package:edaya_teacher_v2/features/calendar/calendar_page.dart';
 import 'package:edaya_teacher_v2/features/calendar/live_calendar_controller.dart';
@@ -828,20 +831,24 @@ Future<void> main() async {
         true,
       );
       expect(await readSavedFacts(), 'Checked facts');
-      await owner.schoolClient.runCommand('take-over-teacher-incident', {
-        'requestId': fixtureId('takeover'),
-        'incidentId': id,
-      });
+      final takeover = await owner.schoolClient.runCommand(
+        'take-over-teacher-incident',
+        {'requestId': fixtureId('takeover'), 'incidentId': id},
+      );
       await controller.load();
       incident = controller.incidents.value.firstWhere(
         (row) => row['id'] == id,
       );
+      final eligibility = incident['eligibility'] as Map;
+      expect(eligibility['locked'], isTrue);
+      expect(eligibility['version'], takeover['version']);
       expect(
         await controller.save(incident, {
           ...incident['proposal'] as Map,
           'description': 'Corrected facts',
         }, reason: 'Original account checked'),
         true,
+        reason: controller.message.value,
       );
       expect(await readSavedFacts(), 'Checked facts');
       expect(await controller.followUp(id, 'Family contacted'), true);
@@ -1406,27 +1413,47 @@ Future<void> main() async {
     (tester) async {
       final message = await createInboxFixture(
         owner,
+        recipientClient: baseline.schoolClient,
+        classGroupId: profile.primaryClassGroupId,
         subjectId: harness.authUserId,
         actorId: harness.context.grants.actorId,
         actorKind: 'teacher',
       );
       final id = message['id'] as String;
+      expect(message['readAt'], isNull);
       await mount(tester, '/inbox');
-      await until(tester, find.widgetWithText(Tab, 'Notifications'));
-      await tester.tap(find.widgetWithText(Tab, 'Notifications'));
-      await until(tester, find.text(message['title'] as String));
-      await tester.pump(const Duration(milliseconds: 500));
-      await reveal(tester, find.text(message['title'] as String));
-      await until(tester, find.text(message['title'] as String).hitTestable());
-      await tester.tap(find.text(message['title'] as String));
-      await until(tester, find.text('Integration message body'));
+      final tab = find.widgetWithText(Tab, 'Notifications').hitTestable();
+      await until(tester, tab);
+      await tester.tap(tab);
+      final title = find.text(message['title'] as String);
+      await reveal(tester, title);
+      await tester.tap(title.hitTestable());
+
+      // The notification preview can show the same body before navigation.
+      final detail = find.byWidgetPredicate(
+        (widget) => widget is MessageDetailPage && widget.messageId == id,
+      );
+      final body = find.descendant(
+        of: detail,
+        matching: find.text('Integration message body'),
+      );
+      await until(tester, body);
+      final controller = findController<MessageDetailController>(
+        tester,
+        detail,
+      );
       await persisted(
         tester,
-        () => baseline.schoolClient.messageDeliveries.get(id),
-        (row) => row['status'] == 'read' && row['readAt'] != null,
+        () async => controller.isMarkingRead.value,
+        (busy) => !busy,
       );
+      expect(controller.errorMessage.value, isEmpty);
+      expect(controller.delivery.value?.readAt, isNotNull);
+      final saved = await baseline.schoolClient.messageDeliveries.get(id);
+      expect(saved['status'], 'read');
+      expect(saved['readAt'], isNotNull);
       harness.scope.find<GoRouter>().go('/message/$id');
-      await until(tester, find.text('Integration message body'));
+      await until(tester, body);
       expect(
         harness.scope.find<GoRouter>().routeInformationProvider.value.uri.path,
         '/inbox/message/$id',

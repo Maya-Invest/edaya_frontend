@@ -47,7 +47,7 @@ flutter run -d chrome --web-hostname localhost --web-port 5174 --dart-define=TES
 
 The local demo bootstrap address is `fixture-admin@edaya.test`. Verify the email, complete registration if offered and continue. The test-code button fills the field only in an opted-in debug build with a compatible local backend. The dedicated browser suite has a separate empty Admin fixture.
 
-CI sets `API_URL` to the canonical API for the target environment and `PIN_WEB_API=true` to disable the picker. These settings override local defaults.
+CI sets `API_URL` to the canonical API for the target environment. Staging enables **API settings** on sign-in and in the account menu. Production or `--dart-define=PIN_WEB_API=true` hides the picker and ignores saved choices.
 
 Local debug defaults to `http://localhost:9999`. Release defaults to `https://api-rs.edayaplus.com`. A release with `--dart-define=PRODUCTION=false` uses `https://staging.api-rs.edayaplus.com` and enables the preset picker. `--dart-define=API_URL=...` overrides the compiled API. Always use a separate trusted Admin origin, distinct from Staff and the API. Static hosting needs a fallback to index.html for application URLs.
 
@@ -70,9 +70,9 @@ dart tool/build_web.dart --dart-define=API_URL=https://api.edayaplus.com --dart-
 TARGET=production bun ../../tooling/web/release-check.ts
 ```
 
-For staging use `--dart-define=API_URL=https://staging.api.edayaplus.com`, add `--dart-define=PRODUCTION=false` and run the check with `TARGET=staging`. To keep builds separate, use `--output=build/staging` and set `ADMIN_BUILD="$PWD/build/staging"` for the check. See [CI setup](../../docs/reference/ci-setup.md#web-workers) for Worker configuration.
+For staging use `--dart-define=API_URL=https://staging.api.edayaplus.com`, replace `--dart-define=PIN_WEB_API=true` with `--dart-define=PRODUCTION=false` and run the check with `TARGET=staging`. To keep builds separate, use `--output=build/staging` and set `ADMIN_BUILD="$PWD/build/staging"` for the check. See [CI setup](../../docs/reference/ci-setup.md#web-workers) for Worker configuration.
 
-The release check opens the same build twice in Chromium. It verifies Skwasm selection, then forces CanvasKit through Flutter's loader in the test. Playwright intercepts all traffic and supplies synthetic accounts. Both runs verify the API origin, deep-link return URL, local fonts, disabled development controls and stable retry IDs after a failed job request.
+The release check opens the same build twice in Chromium. It verifies Skwasm selection, then forces CanvasKit through Flutter's loader in the test. Playwright intercepts all traffic and supplies synthetic accounts. Both runs verify the API origin, deep-link return URL, local fonts, API preference handling and disabled test codes and stable retry IDs after a failed job request.
 
 ## Web release fonts
 

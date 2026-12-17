@@ -205,7 +205,7 @@ function nativePR(platform) {
   const template = read('native/pr')
     .replaceAll('__platform__', platform)
     .replaceAll('__label__', ios ? 'iOS' : 'Android')
-    .replace('__runner__', ios ? 'blacksmith-6vcpu-macos-15' : 'blacksmith-4vcpu-ubuntu-2404')
+    .replace('__runner__', ios ? 'macos-15' : 'ubuntu-24.04')
     .replace(/^      # include ios (environment|cache saves)\n/gm, line => ios ? line : '')
   return nativeSteps(template, true) + '\n'
 }

@@ -26,6 +26,8 @@ For [searchable side menus](../../apps/admin/design/contracts.md#searchable-side
 
 Use the active surface for the workspace and a subtle neutral tint for navigation. In light mode use the supplied color logo. In dark mode use its white variant. Reserve the active palette’s primary color for the current destination, selected tab, main action and data emphasis. Separate sections with fine dividers. Keep the usage summary, delivery history, attention list and invitations on one continuous surface.
 
+Staff Dashboard, Student Profile and School Profile use the [layered workspace](../../apps/admin/design/contracts.md#layered-workspaces). Keep the scroll viewport neutral, group the main summary on a subtle primary tint and reserve the stronger outline for pending work. Use standard panels for independent information groups. Keep directory grids on their existing continuous surface.
+
 Use Poppins at 22 logical pixels for page titles and 16 for section titles. Use Inter at 13 for controls and records and 12 for secondary labels. Allow text to scale. Align the refresh control with the page title. In Admin, group authorized destinations by workspace and operations. Keep preferences, sign out and the operator account at the foot of persistent navigation. The page finder opens from navigation or Cmd/Ctrl K and lists only authorized destinations.
 
 Use the EDAYA adapters for Syncfusion SfDataGrid and SfCalendar as the default Flutter Web table and calendar engines. Keep SfDateRangePicker for query bounds. For event navigation use the [calendar contract](../../apps/admin/design/calendar.md). Calendar presentation alone never grants access to event data.

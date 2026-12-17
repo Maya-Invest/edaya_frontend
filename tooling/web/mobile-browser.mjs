@@ -7,7 +7,7 @@ import { chromium } from 'playwright'
 const { WEB_BUILD: build, TARGET: target, MOBILE_APP: app } = process.env
 assert(['guardian', 'teacher'].includes(app) && ['staging', 'production'].includes(target))
 const origin = 'http://127.0.0.1:14176'
-const api = target === 'staging' ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com'
+const api = target === 'staging' ? 'https://staging.api-rs.edayaplus.com' : 'https://api.edayaplus.com'
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] })
 try {
   const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
@@ -59,6 +59,9 @@ try {
     await methods
     await page.getByRole('textbox', { name: 'Email' }).waitFor({ timeout: 60000 })
     await page.getByRole('button', { name: 'Send code' }).waitFor()
+    const picker = page.getByText(/Developer settings/).or(page.getByLabel(/Developer settings/))
+    if (target === 'staging') await picker.first().waitFor()
+    else assert.equal(await picker.count(), 0)
     assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
     assert.deepEqual(errors, [])
   }

@@ -1,14 +1,16 @@
+import 'package:edaya_shared/web_api_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
+import 'preferences.dart';
 
-const apiUrl = String.fromEnvironment(
-  'API_URL',
-  defaultValue: kReleaseMode
-      ? 'https://api-rs.edayaplus.com'
-      : 'http://localhost:9999',
+final staffApi = WebApiTargets(
+  inspecting: const bool.fromEnvironment('STAFF_INSPECT'),
+  read: () => preference('api-target'),
 );
+String get apiUrl => staffApi.origin;
+
 String rustOrigin(String value) {
   final uri = Uri.parse(value);
   if (uri.hasAuthority &&

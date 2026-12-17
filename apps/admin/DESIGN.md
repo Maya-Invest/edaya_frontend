@@ -188,6 +188,8 @@ Choose navigation by window. From 944 use the 240 sidebar. From 720 through 943 
 
 ## Elevation & Depth
 
+On the three [layered Staff workspaces](design/contracts.md#layered-workspaces), separate zero-elevation panels from the canvas with tonal contrast. Keep overlays visually distinct.
+
 Use flat surfaces, a subtle navigation tint and 1 unit rules. Keep ordinary panels at zero elevation. A popup menu uses Material elevation 5 with the scheme shadow at 24% opacity and a fine border. Dialogs use the modal barrier. Keep overlay focus within the active task, then return it to the opener.
 
 Use 150 ms for local feedback and 200 ms for disclosure with ease-out cubic. Use Desk.motion for custom transitions. Respect reduced motion and avoid entrance sequences on frequent navigation.

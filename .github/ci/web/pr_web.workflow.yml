@@ -16,7 +16,7 @@ env:
   MOBILE_APP: ${{ inputs.app }}
 jobs:
   build:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       # include web build steps

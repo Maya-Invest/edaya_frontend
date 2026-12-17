@@ -1,4 +1,4 @@
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
