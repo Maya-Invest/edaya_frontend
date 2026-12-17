@@ -517,7 +517,7 @@ class Login extends LScopedView<AdminLoginController> {
               ],
               if (busy) const LinearProgressIndicator(),
               if (error.isNotEmpty) problem(context, error),
-              if (!busy) ApiSettings(s),
+              ApiSettings(s, enabled: !busy),
             ],
           ),
         ),

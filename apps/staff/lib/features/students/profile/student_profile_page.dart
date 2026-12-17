@@ -68,62 +68,67 @@ class StudentProfilePage extends LScopedView<StudentProfileController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Desk.group,
         children: [
-          DeskGroup([
-            PersonPortrait(
-              kind: 'student',
-              person: row,
-              permission: 'STUDENT_MANAGE',
-              onSaved: c.photoSaved,
-            ),
-            if (lifeCycle(row) != null) statusBadge(context, row),
-          ]),
-          DeskGroup([
-            ChoiceChip(
-              label: Text(t('Profil', 'Profile')),
-              selected: c.currentTab == 'profile',
-              onSelected: (_) => c.tab('profile'),
-            ),
-            ChoiceChip(
-              label: Text(t('Inscription', 'Enrollment')),
-              selected: c.enrollments,
-              onSelected: (_) => c.tab('enrollments'),
-            ),
-            if (c.canReadAttendance)
-              ChoiceChip(
-                label: Text(t('Assiduité', 'Attendance')),
-                selected: c.attendance,
-                onSelected: (_) => c.tab('attendance'),
-              ),
-            if (c.can('REPORT_CARD_READ'))
-              ChoiceChip(
-                label: Text(t('Bulletin', 'Report card')),
-                selected: c.currentTab == 'report-card',
-                onSelected: (_) => c.tab('report-card'),
-              ),
-            if (c.canReadGrades)
-              ChoiceChip(
-                label: Text(t('Notes', 'Grades')),
-                selected: c.grades,
-                onSelected: (_) => c.tab('grades'),
-              ),
-            if (c.can('DISCIPLINE_READ'))
-              ChoiceChip(
-                label: const Text('Incidents'),
-                selected: c.incidents,
-                onSelected: (_) => c.tab('incidents'),
-              ),
-            if (c.canReadFinances)
-              ChoiceChip(
-                label: const Text('Finances'),
-                selected: c.finances,
-                onSelected: (_) => c.tab('finances'),
-              ),
-            ChoiceChip(
-              label: const Text('Documents'),
-              selected: c.documents,
-              onSelected: (_) => c.tab('documents'),
-            ),
-          ]),
+          DeskPanel(
+            variant: DeskPanelVariant.summary,
+            children: [
+              DeskGroup([
+                PersonPortrait(
+                  kind: 'student',
+                  person: row,
+                  permission: 'STUDENT_MANAGE',
+                  onSaved: c.photoSaved,
+                ),
+                if (lifeCycle(row) != null) statusBadge(context, row),
+              ]),
+              DeskGroup([
+                ChoiceChip(
+                  label: Text(t('Profil', 'Profile')),
+                  selected: c.currentTab == 'profile',
+                  onSelected: (_) => c.tab('profile'),
+                ),
+                ChoiceChip(
+                  label: Text(t('Inscription', 'Enrollment')),
+                  selected: c.enrollments,
+                  onSelected: (_) => c.tab('enrollments'),
+                ),
+                if (c.canReadAttendance)
+                  ChoiceChip(
+                    label: Text(t('Assiduité', 'Attendance')),
+                    selected: c.attendance,
+                    onSelected: (_) => c.tab('attendance'),
+                  ),
+                if (c.can('REPORT_CARD_READ'))
+                  ChoiceChip(
+                    label: Text(t('Bulletin', 'Report card')),
+                    selected: c.currentTab == 'report-card',
+                    onSelected: (_) => c.tab('report-card'),
+                  ),
+                if (c.canReadGrades)
+                  ChoiceChip(
+                    label: Text(t('Notes', 'Grades')),
+                    selected: c.grades,
+                    onSelected: (_) => c.tab('grades'),
+                  ),
+                if (c.can('DISCIPLINE_READ'))
+                  ChoiceChip(
+                    label: const Text('Incidents'),
+                    selected: c.incidents,
+                    onSelected: (_) => c.tab('incidents'),
+                  ),
+                if (c.canReadFinances)
+                  ChoiceChip(
+                    label: const Text('Finances'),
+                    selected: c.finances,
+                    onSelected: (_) => c.tab('finances'),
+                  ),
+                ChoiceChip(
+                  label: const Text('Documents'),
+                  selected: c.documents,
+                  onSelected: (_) => c.tab('documents'),
+                ),
+              ]),
+            ],
+          ),
           if (mode == 'placement-history') ...[
             const _Section(StudentSection.history),
             Align(
@@ -183,7 +188,11 @@ class StudentProfilePage extends LScopedView<StudentProfileController> {
             if (c.can('ENROLLMENT_READ') && !c.editingAnnual)
               const _Section(StudentSection.history),
           ] else ...[
-            if (facts.isNotEmpty) DeskPanel(children: [_Facts(facts)]),
+            if (facts.isNotEmpty)
+              DeskSection(
+                title: t('Identité', 'Identity'),
+                children: [_Facts(facts)],
+              ),
             if (c.showContacts) const _Guardians(),
             if (c.can('STUDENT_HEALTH_READ'))
               const _Section(StudentSection.health),
@@ -219,30 +228,34 @@ class StudentProfilePage extends LScopedView<StudentProfileController> {
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): c.close},
         child: FocusScope(
           autofocus: true,
-          child: StaffScrollPage(
-            key: ValueKey(id),
-            child: DeskPage(
-              title: student == null
-                  ? t('Fiche élève', 'Student profile')
-                  : name(student),
-              primary: DeskGroup([
-                if (menus.isNotEmpty)
-                  PopupMenuButton<String>(
-                    tooltip: t('Actions du profil', 'Profile actions'),
-                    onSelected: c.open,
-                    itemBuilder: (_) => [
-                      for (final key in menus)
-                        PopupMenuItem(value: key, child: Text(action(key))),
-                    ],
+          child: DeskWorkspace(
+            child: StaffScrollPage(
+              key: ValueKey(id),
+              child: DeskPage(
+                title: student == null
+                    ? t('Fiche élève', 'Student profile')
+                    : name(student),
+                primary: DeskGroup([
+                  if (menus.isNotEmpty)
+                    PopupMenuButton<String>(
+                      tooltip: t('Actions du profil', 'Profile actions'),
+                      onSelected: c.open,
+                      itemBuilder: (_) => [
+                        for (final key in menus)
+                          PopupMenuItem(value: key, child: Text(action(key))),
+                      ],
+                    ),
+                  IconButton(
+                    focusNode: c.closeFocus,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    icon: const Icon(Icons.close),
+                    onPressed: c.close,
                   ),
-                IconButton(
-                  focusNode: c.closeFocus,
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  icon: const Icon(Icons.close),
-                  onPressed: c.close,
-                ),
-              ]),
-              body: result(context, c, body),
+                ]),
+                body: result(context, c, body),
+              ),
             ),
           ),
         ),
@@ -363,7 +376,7 @@ class _Section extends LScopedView<StudentSectionController> {
         StudentSection.health => DeskPanel(
           children: [
             DeskGroup([
-              Text(t('Santé', 'Health'), style: context.type.titleMedium),
+              Text(t('Santé', 'Health'), style: context.type.titleLarge),
               if (p.can('STUDENT_HEALTH_UPDATE')) button('edit-health'),
             ]),
             if (items.isEmpty ||

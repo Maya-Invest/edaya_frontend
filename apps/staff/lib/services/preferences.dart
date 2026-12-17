@@ -17,3 +17,13 @@ void remember(String key, String value) {
 }
 
 void setDocumentLanguage(String code) => browser.language(code);
+
+void switchStaffApi(String? value) {
+  const key = 'edaya-staff-api-target';
+  if (value == null) {
+    browser.remove(key);
+  } else {
+    browser.write(key, value);
+  }
+  browser.reload();
+}

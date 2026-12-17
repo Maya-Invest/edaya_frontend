@@ -13,7 +13,7 @@ for (const file of ['main.dart.js', 'main.dart.mjs', 'main.dart.wasm']) {
   }
 }
 const origin = 'http://127.0.0.1:14176'
-const api = staging ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com'
+const api = staging ? 'https://staging.api-rs.edayaplus.com' : 'https://api.edayaplus.com'
 const expectedFonts = [
   'Inter-Regular.woff2', 'Inter-Medium.woff2', 'Inter-SemiBold.woff2',
   'Inter-Bold.woff2', 'Poppins-SemiBold.woff2',
@@ -189,7 +189,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   await boot('/users', page.getByRole('textbox', { name: 'Email address' }))
   assert.equal(new URL(page.url()).pathname, '/login')
   assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/users')
-  assert.equal(await page.getByRole('button', { name: 'API settings' }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'API settings' }).count(), staging ? 1 : 0)
   assert.equal(await page.getByRole('button', { name: 'Enter test code' }).count(), 0)
   assert.deepEqual(fonts, new Set(expectedFonts))
   if (renderer === 'skwasm') {
@@ -208,7 +208,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
     '/auth/edaya/terms',
   ])
   console.log(
-    'PASS offline release sign-in, API origin and disabled developer controls',
+    'PASS offline release sign-in, API preference and test-code restrictions',
   )
   // The real Admin fixture starts without retryable jobs. Exercise the
   // compiled editor against a transient transport failure in isolation.

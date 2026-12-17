@@ -332,25 +332,122 @@ class DeskSearchField extends StatelessWidget {
   }
 }
 
-class DeskPanel extends StatelessWidget {
-  const DeskPanel({super.key, required this.children});
-  final List<Widget> children;
+/// Opt in at the scroll viewport so the canvas also fills short pages.
+class DeskWorkspace extends StatelessWidget {
+  const DeskWorkspace({super.key, required this.child});
+  final Widget child;
+
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Desk.panelRadius),
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(Desk.group),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Desk.inset,
-        children: children,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    return Material(
+      color: Color.alphaBlend(
+        (dark ? colors.shadow : colors.onSurface).withValues(
+          alpha: dark ? .24 : .045,
+        ),
+        colors.surface,
       ),
-    ),
-  );
+      child: child,
+    );
+  }
+}
+
+enum DeskPanelVariant { standard, summary, emphasis, inset, flat }
+
+class DeskPanel extends StatelessWidget {
+  const DeskPanel({
+    super.key,
+    required this.children,
+    this.variant = DeskPanelVariant.standard,
+  });
+  final List<Widget> children;
+  final DeskPanelVariant variant;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Desk.inset,
+      children: children,
+    );
+    if (variant == DeskPanelVariant.flat) return content;
+    final emphasis = variant == DeskPanelVariant.emphasis;
+    final fill = switch (variant) {
+      DeskPanelVariant.summary => Color.alphaBlend(
+        colors.primary.withValues(alpha: dark ? .12 : .055),
+        colors.surface,
+      ),
+      DeskPanelVariant.inset => colors.surfaceContainerLow,
+      _ => colors.surface,
+    };
+    return Material(
+      color: fill,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Desk.panelRadius),
+        side: BorderSide(
+          color: emphasis
+              ? colors.primary.withValues(alpha: .48)
+              : colors.outlineVariant,
+        ),
+      ),
+      child: Padding(padding: const EdgeInsets.all(Desk.group), child: content),
+    );
+  }
+}
+
+/// A heading may lead to a destination independently of its section's rows.
+class DeskSection extends StatelessWidget {
+  const DeskSection({
+    super.key,
+    required this.title,
+    required this.children,
+    this.onOpen,
+    this.variant = DeskPanelVariant.standard,
+  });
+  final String title;
+  final List<Widget> children;
+  final VoidCallback? onOpen;
+  final DeskPanelVariant variant;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final heading = Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: theme.textTheme.titleLarge?.copyWith(
+          color: variant == DeskPanelVariant.emphasis
+              ? theme.colorScheme.primary
+              : null,
+        ),
+      ),
+    );
+    return DeskPanel(
+      variant: variant,
+      children: [
+        if (onOpen == null)
+          heading
+        else
+          InkWell(
+            onTap: onOpen,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Desk.controlHeight),
+              child: Row(
+                children: [
+                  Expanded(child: heading),
+                  const Icon(Icons.chevron_right, size: Desk.icon),
+                ],
+              ),
+            ),
+          ),
+        ...children,
+      ],
+    );
+  }
 }
 
 /// Optional tools are aligned to the first 48px line, even when filters wrap.

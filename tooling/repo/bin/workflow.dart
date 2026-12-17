@@ -131,7 +131,7 @@ Future<void> main(List<String> args) async {
               '--target=tool/main_web.dart',
           ],
           ...releaseDartDefines(target),
-          '--dart-define=PIN_WEB_API=true',
+          if (target == 'production') '--dart-define=PIN_WEB_API=true',
           '--output=build/ci-web',
         ], cwd: dir);
       }

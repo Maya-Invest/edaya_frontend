@@ -19,8 +19,8 @@ Future<void> main() async {
       production ||
       token.isEmpty ||
       Uri.base.origin != 'http://127.0.0.1:14176' ||
-      configured != 'http://127.0.0.1:14987' ||
-      target != 'configured') {
+      adminApi.origin != 'http://127.0.0.1:14987' ||
+      adminApi.selected != 'configured') {
     throw StateError('Inspection requires the local debug fixture and relay.');
   }
   WidgetsFlutterBinding.ensureInitialized();

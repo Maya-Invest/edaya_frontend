@@ -75,3 +75,4 @@ apps/admin/node_modules/
 apps/staff/node_modules/
 tooling/web/node_modules/
 tooling/web/.cloudflare/
+/docs/reference

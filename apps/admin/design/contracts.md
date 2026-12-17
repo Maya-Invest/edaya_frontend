@@ -184,3 +184,12 @@ For generation and import show source, preview, conflicts, row-level errors and 
 ## Verification matrix
 
 Use the page review form alongside these contracts. Test a full operator, a restricted operator, a read-only state and an unavailable capability. Test empty and populated pages, failures on initial load and append, a stale response after scope change, invalid input, pending work, conflict, success followed by a refresh error and dismissal with a draft. Use both languages, long realistic names, keyboard-only traversal, 200% text, reduced motion and actual browser zoom. Inspect the rendered output at both sides of every local breakpoint. Record which conditions were exercised.
+
+## Layered workspaces
+
+Use one DeskWorkspace around the scroll viewport on Staff Dashboard, Student Profile and School Profile. Resolve the canvas, fills and outlines from the active color scheme in both themes. Preserve the default surface elsewhere.
+
+- Use one summary panel for the dashboard metrics, student portrait and status with local navigation, or school identity.
+- Use an emphasis section for Needs attention when there are actions. Keep the heading visible independently of its color.
+- Use standard panels for independent groups. Use inset for secondary content and flat for a group that inherits its surrounding surface without extra padding. Keep ordinary panels at zero elevation.
+- Use DeskSection for a text heading with optional navigation. When the heading opens a destination, keep its chevron and the full heading target. Preserve independent row actions and custom edit controls. Allow headings to wrap at narrow widths.

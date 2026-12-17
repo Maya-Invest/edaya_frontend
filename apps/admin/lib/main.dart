@@ -26,7 +26,7 @@ void main() {
         final session = scope.put<AdminSession>(
           () => AdminSession(
             AuthClient(
-              baseUrl: targets[target]!,
+              baseUrl: adminApi.origin,
               client: createEdayaHttpClient(),
             ),
           ),
