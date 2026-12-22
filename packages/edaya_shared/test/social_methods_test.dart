@@ -82,10 +82,12 @@ void main() {
         final auth = AuthClient(
           baseUrl: 'http://localhost:9999',
           client: MockClient((request) async {
-            if (request.url.path.endsWith('/methods'))
+            if (request.url.path.endsWith('/methods')) {
               return http.Response('{"methods":[]}', 200);
-            if (request.url.path.endsWith('/terms'))
+            }
+            if (request.url.path.endsWith('/terms')) {
               return http.Response('{"enforced":false}', 200);
+            }
             return http.Response(
               jsonEncode({
                 'state': 'totp_required',
