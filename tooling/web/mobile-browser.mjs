@@ -8,6 +8,9 @@ const { WEB_BUILD: build, TARGET: target, MOBILE_APP: app } = process.env
 assert(['guardian', 'teacher'].includes(app) && ['staging', 'production'].includes(target))
 const origin = 'http://127.0.0.1:14176'
 const api = target === 'staging' ? 'https://staging.api-rs.edayaplus.com' : 'https://api.edayaplus.com'
+const providersPath = '/auth/edaya/social/providers'
+const loginPaths = new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods'])
+if (app === 'guardian') loginPaths.add(providersPath)
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] })
 try {
   const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
@@ -42,6 +45,12 @@ try {
       case '/auth/edaya/terms': return route.fulfill({ headers, json: { enforced: false } })
       case '/auth/edaya/methods':
         return route.fulfill({ headers, json: { methods: [{ kind: 'email', available: true }] } })
+      case providersPath:
+        if (app !== 'guardian' || request.method() !== 'GET' || url.search !== '?application=guardian') {
+          errors.push('Unexpected social provider request: ' + request.method() + ' ' + url.href)
+          return route.abort()
+        }
+        return route.fulfill({ headers, json: { providers: [] } })
       default: return route.abort()
     }
   })
@@ -51,18 +60,20 @@ try {
   })
   for (const refresh of [false, true]) {
     requests.clear()
-    const methods = page.waitForResponse(response => response.url() === api + '/auth/edaya/methods' &&
-      response.request().method() !== 'OPTIONS', { timeout: 60000 })
+    const ready = Promise.all([...loginPaths].map(path => page.waitForResponse(
+      response => response.url().split('?')[0] === api + path && response.request().method() !== 'OPTIONS',
+      { timeout: 60000 },
+    )))
     if (refresh) await page.reload()
     else await page.goto(origin + '/login')
     await page.locator('flt-semantics-placeholder').evaluate(element => element.click())
-    await methods
+    await ready
     await page.getByRole('textbox', { name: 'Email' }).waitFor({ timeout: 60000 })
     await page.getByRole('button', { name: 'Send code' }).waitFor()
     const picker = page.getByText(/Developer settings/).or(page.getByLabel(/Developer settings/))
     if (target === 'staging') await picker.first().waitFor()
     else assert.equal(await picker.count(), 0)
-    assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
+    assert.deepEqual(requests, loginPaths)
     assert.deepEqual(errors, [])
   }
   // Exercise the browser fallback for both prefixes. A hash-only Flutter
