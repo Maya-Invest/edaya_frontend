@@ -23,7 +23,7 @@ env:
 jobs:
   submit:
     if: fromJSON(inputs.plan).context.mode == 'release'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     environment: production
     timeout-minutes: 180
     steps:

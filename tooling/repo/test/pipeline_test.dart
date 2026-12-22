@@ -649,6 +649,16 @@ void main() {
     );
   });
 
+  test('iOS deployment jobs use the Intel macOS runner pool', () {
+    for (final (name, job) in [
+      ('_build_ios', 'ios'),
+      ('_upload_testflight', 'publish'),
+      ('_submit_app_review', 'submit'),
+    ]) {
+      expect(workflow(name)['jobs'][job]['runs-on'], 'macos-15-intel');
+    }
+  });
+
   test('unsigned GitHub-hosted builds seed native caches for internal PRs', () {
     for (final platform in ['ios', 'android']) {
       final flow = workflow('_pr_$platform');

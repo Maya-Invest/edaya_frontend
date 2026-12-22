@@ -27,7 +27,7 @@ jobs:
   publish:
     if: fromJSON(inputs.plan).context.mode == 'release'
     environment: ${{ fromJSON(inputs.plan).context.target }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 180
     outputs:
       publish: ${{ steps.guard.outputs.publish }}
