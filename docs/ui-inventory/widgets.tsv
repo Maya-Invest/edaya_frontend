@@ -1,0 +1,659 @@
+definition	line	base	disposition	constructors	productionCalls	consumers	testCalls	toolCalls
+apps/admin/lib/app/admin_app.dart#AdminApp	18	LScopedView	retain owner	new({super.key, this.initialLocation})	1	admin	11	0
+apps/admin/lib/app/admin_app.dart#AuthorizedPage	138	LView	retain owner	new(this.item, this.uri, {super.key})	1	admin	0	0
+apps/admin/lib/app/admin_app.dart#Shell	155	StatelessWidget	retain owner	new(this.uri, {super.key, this.child})	2	admin	0	0
+apps/admin/lib/app/feature_view.dart#FeaturePage	16	StatefulWidget	retain owner	new(this.controller, this.location, this.view, {super.key})	1	admin	0	0
+apps/admin/lib/app/navigation.dart#AdminNavigation	11	StatelessWidget	retain owner	new(this.session, this.user, this.path, {super.key, required this.drawer, this.rail = false, this.findPage, this.logout})	2	admin	0	0
+apps/admin/lib/app/navigation.dart#PageFinderButton	383	StatelessWidget	retain owner	new(this.open, this.label, {super.key})	2	admin	0	0
+apps/admin/lib/app/preferences.dart#ApiSettings	83	StatelessWidget	retain owner	new(this.s, {super.key, this.enabled = true})	3	admin	0	0
+apps/admin/lib/app/workspace.dart#Workspace	16	StatelessWidget	retain owner	new(this.location, {super.key})	1	admin	0	0
+apps/admin/lib/features/login/login.dart#Login	266	LScopedView	retain owner	new({super.key})	1	admin	0	0
+apps/admin/lib/features/overview/delivery_chart.dart#DeliveryChart	32	StatefulWidget	retain owner	new({super.key, required this.daily, required this.session, required this.open})	1	admin	0	0
+apps/admin/lib/features/overview/overview.dart#_MetricsGrid	460	StatelessWidget	retain owner	new(this.items)	2	admin	0	0
+apps/admin/lib/features/overview/overview.dart#_Usage	375	StatelessWidget	retain owner	new(this.s, this.metrics)	1	admin	0	0
+apps/admin/lib/shared/editors/editor.dart#Editor	201	LScopedView	retain owner	new({super.key, required this.owner, required this.title, required this.fields, required this.initial, required this.action, required this.payload, required this.send, required this.submit, required this.permission, this.guard = false})	1	admin	0	0
+apps/admin/lib/shared/lookup/school_lookup.dart#SchoolLookup	67	LScopedView	retain owner	new(this.directory, this.title, this.select, {super.key, this.hint})	2	admin	0	0
+apps/admin/lib/shared/lookup/school_lookup.dart#_LookupInput	89	StatefulWidget	retain owner	new(this.title, this.select, this.controller, this.hint)	1	admin	0	0
+apps/admin/lib/shared/widgets/admin_grid.dart#AdminGrid	8	StatefulWidget	retain owner	new({super.key, required this.tools, this.expandedTools, required this.columns, required this.records, required this.cells, required this.sortValues, required this.paged, required this.session})	1	admin	0	0
+apps/admin/lib/shared/widgets/components.dart#RecordButton	118	StatefulWidget	retain owner	new({required this.text, required this.select, super.key})	2	admin	0	0
+apps/admin/lib/shared/widgets/date_range.dart#DateRangeDialog	10	StatefulWidget	retain owner	new(this.session, this.from, this.to, {super.key})	1	admin	0	0
+apps/admin/lib/shared/widgets/date_range.dart#_Calendar	186	StatefulWidget	retain owner	new({required this.initial, required this.today, required this.onChanged})	1	admin	0	0
+apps/admin/tool/design_gallery.dart#_CalendarExample	32	StatefulWidget	fixture	new()	0		0	1
+apps/admin/tool/design_gallery.dart#_TableExample	169	StatefulWidget	fixture	new()	0		0	1
+apps/guardian/lib/app/prototype_app_root.dart#PrototypeAppRoot	11	StatelessWidget	retain owner	new({super.key, this.store, this.authenticated = false, this.demo})	1	guardian	3	0
+apps/guardian/lib/app/prototype_app_root.dart#_PrototypeMaterialApp	50	StatelessWidget	retain owner	new({required this.live})	1	guardian	0	0
+apps/guardian/lib/app/shell_tabs.dart#GuardianShellScope	81	InheritedWidget	retain owner	new({super.key, required this.hubPath, required this.tabIndex, required super.child})	0		0	0
+apps/guardian/lib/app/workspace_shell.dart#ChildContextCard	73	StatelessWidget	retain owner	new({super.key, this.compact = false})	4	guardian	0	0
+apps/guardian/lib/app/workspace_shell.dart#WorkspaceHost	12	InheritedWidget	retain owner	new({super.key, required super.child})	2	guardian	0	0
+apps/guardian/lib/app/workspace_shell.dart#WorkspaceShell	169	StatefulWidget	retain owner	new({super.key, required this.child, required this.uri})	1	guardian	0	0
+apps/guardian/lib/design/adaptive_page.dart#AdaptiveContent	5	StatelessWidget	mobile variant review	new({super.key, required this.child, this.constrain = true, this.maxWidth = PrototypeBreakpoints.maxContentWidth})	14	guardian	0	0
+apps/guardian/lib/design/components/academic_year_picker.dart#AcademicYearPicker	3	StatelessWidget	mobile variant review	new({super.key, required this.selectedYear, required this.years, required this.onSelected})	0		1	0
+apps/guardian/lib/design/components/attention_card.dart#AttentionCard	18	StatelessWidget	mobile core review	new({super.key, required this.title, required this.subtitle, required this.icon, required this.tone, this.onTap})	0		0	0
+apps/guardian/lib/design/components/empty_state.dart#EmptyState	5	StatelessWidget	mobile core review	new({super.key, required this.title, this.message, this.actionLabel, this.onAction})	20	guardian	0	0
+apps/guardian/lib/design/components/list_row.dart#ListRow	8	StatelessWidget	mobile variant review	new({super.key, required this.title, this.subtitle, this.leading, this.trailing, this.stackTrailingAtLargeText = false, this.badge, this.badgeTone, this.onTap, this.unread = false, this.selected = false, this.tint})	14	guardian	0	0
+apps/guardian/lib/design/components/parent_account_card.dart#ParentAccountCard	8	StatelessWidget	mobile variant review	new({super.key, required this.initials, this.onTap})	0		0	0
+apps/guardian/lib/design/components/person_avatar.dart#PersonAvatar	7	StatelessWidget	shared adapter	new({super.key, required this.initials, this.radius = 20, this.photoUrl})	7	guardian	1	0
+apps/guardian/lib/design/components/prototype_detail_scaffold.dart#PrototypeDetailScaffold	8	StatelessWidget	mobile variant review	new({super.key, this.title, this.titleWidget, required this.body, this.fallbackRoute = '/home', this.embedded})	31	guardian	0	0
+apps/guardian/lib/design/components/prototype_progress_bar.dart#PrototypeProgressBar	5	StatelessWidget	mobile core review	new({super.key, required this.value})	5	guardian	0	0
+apps/guardian/lib/design/components/school_event_cards.dart#NoSchoolDayBanner	12	StatelessWidget	mobile variant review	new({super.key, required this.event})	0		0	0
+apps/guardian/lib/design/components/school_event_cards.dart#SchoolEventRow	63	StatelessWidget	mobile variant review	new({super.key, required this.event})	0		0	0
+apps/guardian/lib/design/components/section_header.dart#SectionHeader	5	StatelessWidget	mobile core review	new({super.key, required this.title, this.action, this.onAction})	19	guardian	0	0
+apps/guardian/lib/design/components/status_chip.dart#StatusChip	6	StatelessWidget	mobile core review	new({super.key, required this.label, this.tone = SemanticTone.neutral, this.icon})	13	guardian	0	0
+apps/guardian/lib/design/components/student_context_card.dart#StudentContextCard	8	StatelessWidget	mobile variant review	new({super.key, required this.studentName, required this.studentInitials, required this.classLabel, required this.schoolName, required this.schoolYear, this.photoUrl, this.onOpenProfile, this.onSelectStudent})	0		0	0
+apps/guardian/lib/design/components/summary_metric.dart#SummaryMetric	3	StatelessWidget	mobile core review	new({super.key, required this.label, required this.value, this.valueColor})	16	guardian	0	0
+apps/guardian/lib/design/components/surface_card.dart#SurfaceCard	5	StatelessWidget	mobile core review	new({super.key, required this.child, this.padding = const EdgeInsets.all(PrototypeSpacing.md), this.onTap, this.tint})	45	guardian	1	0
+apps/guardian/lib/design/components/timetable_summary_card.dart#TimetableSummaryCard	10	StatelessWidget	mobile variant review	new({super.key, required this.summary, this.onTap})	0		0	0
+apps/guardian/lib/design/list_detail_host.dart#ListDetailHost	6	StatelessWidget	mobile variant review	new({super.key, required this.listPath, required this.master, required this.detailChild, this.isListPath})	0		0	0
+apps/guardian/lib/design/master_detail.dart#DetailDrawerMasterColumn	98	StatelessWidget	mobile variant review	new({super.key, required this.child})	1	guardian	0	0
+apps/guardian/lib/design/master_detail.dart#DetailDrawerScaffold	9	StatelessWidget	mobile variant review	new({super.key, required this.master, required this.detail, required this.hasSelection, required this.listPath, this.widthFraction = 0.4})	1	guardian	0	0
+apps/guardian/lib/design/session_category.dart#SessionCategoryIcon	28	StatelessWidget	mobile variant review	new({super.key, required this.category, this.size = 20, this.padding = 8})	4	guardian	0	0
+apps/guardian/lib/design/shell_chrome.dart#ShellChrome	3	InheritedWidget	mobile variant review	new({super.key, required this.showHeader, required this.header, this.appBar, required super.child})	0		0	0
+apps/guardian/lib/design/shell_chrome.dart#ShellChromeBody	32	StatelessWidget	mobile variant review	new({super.key, required this.child})	0		0	0
+apps/guardian/lib/design/shell_chrome.dart#ShellChromeDrawerMaster	69	StatelessWidget	mobile variant review	new({super.key, required this.child})	1	guardian	0	0
+apps/guardian/lib/features/account/account_page.dart#AccountPage	15	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/account/account_page.dart#_LiveAccountPage	123	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/account/account_page.dart#_MockAccountPage	27	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/account/account_profile_page.dart#AccountProfilePage	10	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/account/settings_page.dart#SettingsPage	9	LScopedView	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#CalendarPage	37	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_CalendarDatePicker	218	StatelessWidget	retain owner	new({required this.controller})	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_DayAgenda	349	StatelessWidget	retain owner	new({required this.noSchoolDay, required this.schoolEvents, required this.sessions})	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_LiveCalendarPage	168	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_MergedDayList	268	StatelessWidget	retain owner	new({required this.controller})	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_MockCalendarPage	55	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_MockMergedDayList	145	StatelessWidget	retain owner	new({required this.sessions, required this.events})	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_MockWeekSelector	125	StatelessWidget	retain owner	new({required this.store})	1	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_NoSchoolBanner	408	StatelessWidget	retain owner	new({required this.event})	2	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_SchoolEventRow	462	StatelessWidget	retain owner	new({required this.event})	2	guardian	0	0
+apps/guardian/lib/features/calendar/calendar_page.dart#_WeekSelector	248	StatelessWidget	retain owner	new({required this.controller})	1	guardian	0	0
+apps/guardian/lib/features/calendar/session_detail_page.dart#SessionDetailPage	27	StatelessWidget	retain owner	new({super.key, required this.sessionId, this.kindHint})	1	guardian	0	0
+apps/guardian/lib/features/calendar/session_detail_page.dart#_AssessmentSection	398	StatelessWidget	retain owner	new({required this.controller})	1	guardian	0	0
+apps/guardian/lib/features/calendar/session_detail_page.dart#_LessonSection	350	StatelessWidget	retain owner	new({required this.logbook})	2	guardian	0	0
+apps/guardian/lib/features/calendar/session_detail_page.dart#_LiveSessionDetailPage	215	LScopedView	retain owner	new({required this.sessionId, this.kindHint})	1	guardian	0	0
+apps/guardian/lib/features/calendar/session_detail_page.dart#_MockAssessmentSection	154	StatelessWidget	retain owner	new({required this.assessment})	1	guardian	0	0
+apps/guardian/lib/features/calendar/session_detail_page.dart#_MockSessionDetailPage	43	LScopedView	retain owner	new({required this.sessionId})	1	guardian	0	0
+apps/guardian/lib/features/calendar/session_history_page.dart#SessionHistoryPage	11	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/child_profile/child_profile_page.dart#ChildProfilePage	15	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/child_profile/child_profile_page.dart#_ChildProfileBody	71	StatelessWidget	retain owner	new({required this.controller})	1	guardian	0	0
+apps/guardian/lib/features/child_profile/child_profile_page.dart#_LiveChildProfilePage	38	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/context/archive_workspace.dart#ArchiveWorkspace	8	StatefulWidget	retain owner	new({super.key, required this.child, this.year})	1	guardian	0	0
+apps/guardian/lib/features/context/child_picker.dart#ChildPicker	107	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/context/child_picker.dart#_LiveChildPicker	250	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/context/child_workspace.dart#ChildWorkspace	11	StatelessWidget	retain owner	new({super.key, required this.child})	1	guardian	0	0
+apps/guardian/lib/features/context/child_workspace.dart#_CapturedTransport	65	LScopedView	retain owner	new({super.key, required this.child})	1	guardian	0	0
+apps/guardian/lib/features/family_feedback/family_feedback_page.dart#GuardianFamilyFeedbackPage	97	LScopedView	retain owner	new({super.key})	0		0	0
+apps/guardian/lib/features/family_feedback/family_feedback_page.dart#GuardianFamilyFeedbackQuestionnairePage	336	LScopedView	retain owner	new({super.key, required this.questionnaireArgs})	1	guardian	0	0
+apps/guardian/lib/features/family_feedback/family_feedback_page.dart#GuardianFeedbackCampaignPage	144	GuardianFamilyFeedbackPage	retain owner	new({super.key, required this.campaignId})	1	guardian	0	0
+apps/guardian/lib/features/family_feedback/family_feedback_page.dart#_QuestionnaireBody	376	StatelessWidget	retain owner	new({required this.controller})	1	guardian	0	0
+apps/guardian/lib/features/fees/fee_detail_page.dart#FeeDetailPage	18	StatelessWidget	retain owner	new({super.key, required this.feeId})	1	guardian	0	0
+apps/guardian/lib/features/fees/fee_detail_page.dart#_LiveFeeDetailPage	119	LScopedView	retain owner	new({required this.feeId})	1	guardian	0	0
+apps/guardian/lib/features/fees/fee_detail_page.dart#_MockFeeDetailPage	32	LScopedView	retain owner	new({required this.feeId})	1	guardian	0	0
+apps/guardian/lib/features/fees/fee_widgets.dart#ChargeDetailSummaryCard	81	StatelessWidget	retain owner	new({super.key, required this.charge})	1	guardian	0	0
+apps/guardian/lib/features/fees/fee_widgets.dart#ChargeInstallmentCard	173	StatelessWidget	retain owner	new({super.key, required this.installment, required this.currency})	1	guardian	0	0
+apps/guardian/lib/features/fees/fee_widgets.dart#FeeAmountTrailing	10	StatelessWidget	retain owner	new({super.key, required this.amount, required this.label, this.labelColor, this.showChevron = false})	5	guardian	0	0
+apps/guardian/lib/features/fees/fees_page.dart#FeesPage	19	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/fees/fees_page.dart#_FeeSummaryMetrics	463	StatelessWidget	retain owner	new({required this.metrics})	2	guardian	0	0
+apps/guardian/lib/features/fees/fees_page.dart#_LiveFeesPage	196	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/fees/fees_page.dart#_MockFeesPage	31	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/fees/payment_detail_page.dart#PaymentDetailPage	16	StatelessWidget	retain owner	new({super.key, required this.paymentId})	1	guardian	0	0
+apps/guardian/lib/features/fees/payment_detail_page.dart#_LivePaymentDetailPage	105	LScopedView	retain owner	new({required this.paymentId})	1	guardian	0	0
+apps/guardian/lib/features/fees/payment_detail_page.dart#_MockPaymentDetailPage	30	LScopedView	retain owner	new({required this.paymentId})	1	guardian	0	0
+apps/guardian/lib/features/fees/widgets/fees_summary_card.dart#FeesSummaryCard	7	StatelessWidget	retain owner	new({super.key, required this.summary})	0		0	0
+apps/guardian/lib/features/fees/widgets/fees_summary_card.dart#_Metric	71	StatelessWidget	retain owner	new({required this.label, required this.value, this.valueStyle})	3	guardian	0	0
+apps/guardian/lib/features/home/home_page.dart#HomePage	14	StatelessWidget	retain owner	new({super.key})	1	guardian	0	0
+apps/guardian/lib/features/home/home_page.dart#_AttendanceStatus	410	StatelessWidget	retain owner	new({this.status, required this.failed})	1	guardian	0	0
+apps/guardian/lib/features/home/home_page.dart#_Dashboard	82	StatefulWidget	retain owner	new({this.controller})	2	guardian	0	0
+apps/guardian/lib/features/home/home_page.dart#_LiveDashboard	58	LScopedView	retain owner	new({super.key, required this.id, required this.year, required this.school})	1	guardian	0	0
+apps/guardian/lib/features/inbox/inbox_page.dart#InboxPage	17	StatelessWidget	retain owner	new({super.key})	2	guardian	0	0
+apps/guardian/lib/features/inbox/inbox_page.dart#_CampaignList	249	StatelessWidget	retain owner	new({required this.controller, required this.selectedId})	1	guardian	0	0
+apps/guardian/lib/features/inbox/inbox_page.dart#_LiveInboxPage	142	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/inbox/inbox_page.dart#_MessageList	204	StatelessWidget	retain owner	new({required this.controller, required this.selectedId})	1	guardian	0	0
+apps/guardian/lib/features/inbox/inbox_page.dart#_MockInboxPage	29	LScopedView	retain owner	new()	1	guardian	0	0
+apps/guardian/lib/features/inbox/message_detail_page.dart#MessageDetailPage	16	StatelessWidget	retain owner	new({super.key, required this.messageId, this.initialDelivery})	1	guardian	0	0
+apps/guardian/lib/features/inbox/message_detail_page.dart#_LiveMessageDetailPage	94	LScopedView	retain owner	new({required this.messageId, this.initialDelivery})	1	guardian	0	0
+apps/guardian/lib/features/inbox/message_detail_page.dart#_MockMessageDetailPage	38	LScopedView	retain owner	new({required this.messageId})	1	guardian	0	0
+apps/guardian/lib/features/login/login_page.dart#LoginPage	12	StatelessWidget	retain owner	new({super.key, required this.defaultEmail, required this.onSignInSuccess, this.mockStore})	1	guardian	1	0
+apps/guardian/lib/features/login/login_page.dart#_LiveLoginPage	38	LScopedView	retain owner	new({required this.defaultEmail, required this.onSignInSuccess})	1	guardian	0	0
+apps/guardian/lib/features/login/login_page.dart#_LoginChrome	87	StatelessWidget	retain owner	new({required this.child})	2	guardian	0	0
+apps/guardian/lib/features/login/login_page.dart#_MockLogin	127	StatefulWidget	retain owner	new({required this.defaultEmail, required this.mockStore})	1	guardian	0	0
+apps/guardian/lib/features/login/login_page.dart#_MockLoginPage	71	StatelessWidget	retain owner	new({required this.defaultEmail})	1	guardian	0	0
+apps/guardian/lib/features/scolarite/legacy_result_link.dart#LegacyResultLink	12	StatefulWidget	retain owner	new({super.key, required this.id, required this.report})	2	guardian	0	0
+apps/guardian/lib/features/scolarite/progress_page.dart#ProgressOverviewPage	12	StatelessWidget	retain owner	new({super.key, this.subjectId})	2	guardian	0	0
+apps/guardian/lib/features/scolarite/progress_page.dart#_LiveProgress	51	LScopedView	retain owner	new({super.key, this.subjectId})	1	guardian	0	0
+apps/guardian/lib/features/scolarite/progress_page.dart#_ProgressContent	75	StatelessWidget	retain owner	new({required this.summaries, required this.topics, this.subjectId, this.busy = false, this.error = '', this.refresh})	2	guardian	0	0
+apps/guardian/lib/features/scolarite/results_page.dart#ResultsPage	20	LScopedView	retain owner	new({super.key, this.period})	1	guardian	0	0
+apps/guardian/lib/features/scolarite/results_page.dart#_ReportDownload	206	LScopedView	retain owner	new({super.key, required this.reportId})	1	guardian	0	0
+apps/guardian/lib/features/scolarite/results_page.dart#_Retry	247	StatelessWidget	retain owner	new({required this.onTap})	1	guardian	0	0
+apps/guardian/lib/features/scolarite/results_page.dart#_SubjectRow	184	StatelessWidget	retain owner	new({required this.subject, required this.period, required this.year})	2	guardian	0	0
+apps/guardian/lib/features/scolarite/subject_grades_page.dart#SubjectGradesPage	11	LScopedView	retain owner	new({super.key, required this.periodId, required this.subject, this.expandedMark})	1	guardian	0	0
+apps/guardian/lib/features/scolarite/subject_logbook_page.dart#SubjectLogbookPage	14	StatelessWidget	retain owner	new({super.key, required this.subject, this.byId = false})	2	guardian	0	0
+apps/guardian/lib/features/scolarite/subject_logbook_page.dart#_LiveSubjectLogbookPage	82	LScopedView	retain owner	new({super.key, required this.subject, required this.byId})	1	guardian	0	0
+apps/guardian/lib/features/scolarite/subject_logbook_page.dart#_MockSubjectLogbookPage	37	LScopedView	retain owner	new({required this.subject})	1	guardian	0	0
+apps/guardian/lib/features/waiting/waiting_for_students_page.dart#WaitingForStudentsPage	7	LScopedView	retain owner	new({super.key, required this.onCheckAgain})	1	guardian	0	0
+apps/guardian/lib/features/waiting/waiting_for_students_page.dart#_PendingInvitationCard	131	StatelessWidget	retain owner	new({required this.invitation, required this.busy, required this.accepting, required this.onAccept})	1	guardian	0	0
+apps/staff/lib/app_shell/admission_gate.dart#AdmissionGate	18	LView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/app_shell/app_shell_page.dart#AppShellPage	57	LScopedView	retain owner	new(this.work, {super.key})	1	staff	0	0
+apps/staff/lib/app_shell/app_shell_page.dart#_ToolsTask	500	StatelessWidget	retain owner	new(this.controller, {required this.child})	2	staff	0	0
+apps/staff/lib/app_shell/staff_app.dart#StaffApp	36	LView	retain owner	new({super.key})	1	staff	27	0
+apps/staff/lib/app_shell/widgets/navigation.dart#Navigation	11	LView	retain owner	new(this.rail, this.desktop, {super.key})	2	staff	0	0
+apps/staff/lib/app_shell/widgets/school_picker.dart#SchoolPicker	10	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/common/directory/directory_actions.dart#DirectoryActionsBar	251	LView	retain owner	new({super.key})	4	staff	0	0
+apps/staff/lib/common/directory/directory_actions.dart#DirectoryActionsMenu	178	LView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/common/directory/directory_grid.dart#DirectoryGrid	13	LScopedView	retain owner	new({super.key, this.actions})	1	staff	0	0
+apps/staff/lib/common/directory/directory_page.dart#DirectoryList	50	LView	retain owner	new({super.key, this.primary, this.controls, this.actions})	5	staff	0	0
+apps/staff/lib/common/directory/directory_page.dart#DirectoryPage	14	LScopedView	retain owner	new({super.key})	0		0	0
+apps/staff/lib/common/directory/directory_page.dart#_DirectoryLoading	119	StatelessWidget	retain owner	new()	1	staff	0	0
+apps/staff/lib/common/directory/directory_toolbar.dart#DirectoryToolbar	9	LView	retain owner	new({super.key, this.primary})	1	staff	0	0
+apps/staff/lib/common/profile/account_invitations.dart#AccountInvitations	11	LScopedView	retain owner	new({super.key, required this.kind, required this.person})	3	staff	0	0
+apps/staff/lib/common/profile/contacts.dart#Contacts	9	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/common/profile/person_portrait.dart#PersonPortrait	18	LScopedView	retain owner	new({super.key, required this.kind, required this.person, required this.permission, required this.onSaved}) | related({super.key, required this.kind, required this.person, required this.relatedTo})	6	staff	0	0
+apps/staff/lib/common/profile/profile_facts.dart#ProfileFacts	12	LView	retain owner	new(this.person, {super.key})	1	staff	0	0
+apps/staff/lib/common/profile/profile_panel.dart#ProfilePanel	11	LScopedView	retain owner	new(this.kind, this.id, {super.key})	1	staff	0	0
+apps/staff/lib/common/widgets/preferences.dart#Preferences	23	LView	retain owner	new({super.key})	5	staff	0	0
+apps/staff/lib/common/widgets/preferences.dart#StaffApiSettings	10	StatelessWidget	retain owner	new({super.key, this.enabled = true})	2	staff	0	0
+apps/staff/lib/common/widgets/staff_layers.dart#StaffBackdrops	156	StatefulWidget	retain owner	new({super.key, required this.child})	1	staff	0	0
+apps/staff/lib/common/widgets/staff_layers.dart#StaffDialog	71	StatefulWidget	retain owner	new({super.key, required this.child, required this.onDismiss, this.wide = false, this.assistant = false, this.scroll = false, this.framed = false, this.panel = false})	44	staff	0	0
+apps/staff/lib/common/widgets/staff_layers.dart#StaffLayers	11	StatelessWidget	retain owner	new({super.key, required this.child, this.panel, this.onClose, this.dialog, this.onCancel, this.wide = false, this.assistant = false, this.task = false, this.scroll = false})	29	staff	0	0
+apps/staff/lib/common/widgets/staff_layers.dart#StaffReveal	194	StatefulWidget	retain owner	new({super.key, required this.child, required this.kind, this.onDismiss, this.split = false, this.framed = false})	5	staff	0	0
+apps/staff/lib/common/widgets/staff_layers.dart#StaffScrollPage	404	StatelessWidget	retain owner	new({super.key, required this.child, this.controller, this.footer})	51	staff	0	0
+apps/staff/lib/features/academic_calendar/academic_calendar_page.dart#AcademicCalendarPage	17	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/academic_calendar/academic_calendar_page.dart#_Filters	83	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/academic_calendar/academic_calendar_page.dart#_Notice	144	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/academic_calendar/academic_calendar_page.dart#_Year	185	LView	retain owner	new(this.year, {super.key})	1	staff	0	0
+apps/staff/lib/features/academic_calendar/calendar_editor.dart#CalendarEditor	15	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/account_profile/account_notifications_page.dart#AccountNotificationsPage	15	LView	retain owner	new(this.work, {super.key, this.embedded = false})	2	staff	1	0
+apps/staff/lib/features/account_profile/account_notifications_page.dart#_Contacts	173	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/account_profile/account_notifications_page.dart#_Language	112	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/account_profile/account_notifications_page.dart#_NotificationsEditor	49	LScopedView	retain owner	new(this.work, this.embedded)	1	staff	0	0
+apps/staff/lib/features/account_profile/account_profile_page.dart#AccountProfilePage	20	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/account_profile/account_profile_page.dart#_Identity	163	LScopedView	retain owner	new(this.work)	1	staff	0	0
+apps/staff/lib/features/account_security/account_security_page.dart#AccountSecurityPage	15	LScopedView	retain owner	new({super.key, this.embedded = false})	2	staff	0	0
+apps/staff/lib/features/account_security/account_security_page.dart#_MethodRow	313	LView	retain owner	new(this.item)	1	staff	0	0
+apps/staff/lib/features/account_security/verification_form.dart#ReauthenticationForm	10	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/account_security/verification_form.dart#VerificationForm	31	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/announcements/announcement_detail.dart#_Detail	3	LScopedView	retain owner	new(this.row, {super.key})	1	staff	0	0
+apps/staff/lib/features/announcements/announcement_detail.dart#_History	117	LScopedView	retain owner	new(this.row, {super.key})	1	staff	0	0
+apps/staff/lib/features/announcements/announcement_form.dart#AnnouncementForm	3	LScopedView	retain owner	new(this.request, {super.key})	1	staff	0	0
+apps/staff/lib/features/announcements/announcement_form.dart#_ConfirmAudience	222	LScopedView	retain owner	new(this.request)	1	staff	0	0
+apps/staff/lib/features/announcements/announcements_page.dart#AnnouncementsPage	81	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/announcements/announcements_page.dart#_Choice	59	StatelessWidget	retain owner	new(this.label, this.value, this.options, this.onChanged)	2	staff	0	0
+apps/staff/lib/features/announcements/announcements_page.dart#_Summary	250	StatelessWidget	retain owner	new(this.row, {this.count = false})	2	staff	0	0
+apps/staff/lib/features/assessments/assessment_detail.dart#_Detail	3	LScopedView	retain owner	new(this.item, {super.key})	1	staff	0	0
+apps/staff/lib/features/assessments/assessment_editor.dart#_Editor	3	LScopedView	retain owner	new(this.mode)	2	staff	0	0
+apps/staff/lib/features/assessments/assessments_page.dart#AssessmentsPage	128	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/assessments/assessments_page.dart#_Pick	285	StatelessWidget	retain owner	new(this.label, this.value, this.choices, this.select)	7	staff	0	0
+apps/staff/lib/features/assessments/grading_page.dart#_Changes	171	StatelessWidget	retain owner	new(this.c, this.value)	3	staff	0	0
+apps/staff/lib/features/assessments/grading_page.dart#_Entry	233	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/assessments/grading_page.dart#_GradeRow	319	LView	retain owner	new(this.student, {super.key})	1	staff	0	0
+apps/staff/lib/features/assessments/grading_page.dart#_Grading	20	LScopedView	retain owner	new(this.detail)	1	staff	0	0
+apps/staff/lib/features/assessments/grading_page.dart#_StudentGrade	187	LView	retain owner	new(this.review, this.student)	1	staff	0	0
+apps/staff/lib/features/assessments/teacher_assessments.dart#TeacherAssessments	3	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/attendance/daily_attendance_page.dart#DailyAttendancePage	14	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/attendance/daily_attendance_page.dart#_Days	71	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/attendance/register.dart#AttendanceRegister	24	LScopedView	retain owner	new(this.occurrence, {super.key, this.creating = false, required this.writable, required this.writer, this.onSaved})	2	staff	0	0
+apps/staff/lib/features/attendance/register.dart#_RegisterRow	177	LView	retain owner	new(this.student, this.record, {super.key})	1	staff	0	0
+apps/staff/lib/features/attendance/register.dart#_Review	272	LScopedView	retain owner	new(this.id, this.student, {super.key})	1	staff	0	0
+apps/staff/lib/features/attendance/register.dart#_Save	164	LView	retain owner	new()	2	staff	0	0
+apps/staff/lib/features/attendance/session_attendance.dart#SessionAttendance	12	LScopedView	retain owner	new({super.key, required this.classId, required this.sessionId, this.lesson})	1	staff	0	0
+apps/staff/lib/features/attendance/student_attendance.dart#StudentAttendance	13	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/billing/billing_page.dart#BillingPage	22	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/billing/billing_page.dart#_Filters	141	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/billing/billing_page.dart#_List	275	LView	retain owner	new(this.data)	1	staff	0	0
+apps/staff/lib/features/billing/charge_action_form.dart#ChargeActionForm	24	LScopedView	retain owner	new(this.mode, {super.key})	1	staff	0	0
+apps/staff/lib/features/billing/charge_activity.dart#ChargeActivity	13	LScopedView	retain owner	new(this.tab, {super.key})	1	staff	0	0
+apps/staff/lib/features/billing/charge_page.dart#_ChargePage	3	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/billing/payment_form.dart#PaymentForm	22	LScopedView	retain owner	new(this.student, {required this.visible, required this.cancel, required this.saved, this.chargeId, this.refund = false, super.key})	2	staff	0	0
+apps/staff/lib/features/billing/payment_form.dart#_Target	167	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/class_groups/class_assignments.dart#ClassAssignments	12	LScopedView	retain owner	new(this.group, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_groups/class_groups_page.dart#ClassGroupsPage	19	LView	retain owner	new({super.key})	0		12	0
+apps/staff/lib/features/class_groups/class_groups_page.dart#_ClassList	28	LScopedView	retain owner	new(this.level, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_groups/class_groups_page.dart#_Editor	219	LScopedView	retain owner	new(this.group, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_groups/class_groups_page.dart#_Profile	390	LView	retain owner	new(this.group, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_groups/class_groups_page.dart#_ProfilePeople	456	LScopedView	retain owner	new(this.group)	1	staff	0	0
+apps/staff/lib/features/class_teaching/class_teaching_page.dart#ClassTeachingPage	14	LScopedView	retain owner	new(this.classId, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_teaching/class_teaching_page.dart#_SubjectRow	221	LView	retain owner	new(this.item, {this.detail = false})	2	staff	0	0
+apps/staff/lib/features/class_teaching/teaching_logbook.dart#TeachingLogbook	11	LScopedView	retain owner	new(this.item, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_teaching/teaching_progression.dart#TeachingProgression	10	LScopedView	retain owner	new(this.item, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_teaching/teaching_roster.dart#TeachingRoster	13	LScopedView	retain owner	new(this.item, this.at, this.picking, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_timetable/class_timetable_page.dart#ClassTimetablePage	16	LScopedView	retain owner	new(this.classId, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_timetable/class_timetable_page.dart#_Details	282	LView	retain owner	new(this.e)	1	staff	0	0
+apps/staff/lib/features/class_timetable/class_timetable_page.dart#_WeekView	83	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/class_timetable/schedule_editor.dart#ScheduleEditor	10	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/class_timetable/session_logbook.dart#SessionLogbook	36	LScopedView	retain owner	new(this.event, {super.key})	1	staff	0	0
+apps/staff/lib/features/class_timetable/session_logbook.dart#_Editor	110	LScopedView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/corrections/correction_review.dart#_Changes	187	LView	retain owner	new(this.changes)	2	staff	0	0
+apps/staff/lib/features/corrections/correction_review.dart#_Review	3	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/corrections/corrections_page.dart#CorrectionsPage	13	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/corrections/corrections_page.dart#_Filters	109	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/corrections/corrections_page.dart#_Request	292	LView	retain owner	new(this.item, {super.key})	1	staff	0	0
+apps/staff/lib/features/dashboard/dashboard_page.dart#DashboardPage	10	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/demo_login/demo_login_page.dart#DemoLoginPage	14	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/demo_login/demo_login_page.dart#_AccountForm	129	LScopedView	retain owner	new(this.account)	1	staff	0	0
+apps/staff/lib/features/demo_login/demo_login_page.dart#_AccountPicker	34	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/design_specimens/design_specimens_page.dart#DesignSpecimensPage	16	LScopedView	retain owner	new(this.address, {super.key})	1	staff	1	0
+apps/staff/lib/features/design_specimens/design_specimens_page.dart#_Reference	50	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/design_specimens/reference_controls.dart#_Confirmation	212	LScopedView	retain owner	new(this.destructive)	1	staff	0	0
+apps/staff/lib/features/design_specimens/reference_controls.dart#_Confirmations	163	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/design_specimens/reference_controls.dart#_Controls	3	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/design_specimens/sample_collection.dart#SampleCollection	142	LScopedView	retain owner	new({super.key, this.source})	2	staff	0	0
+apps/staff/lib/features/design_specimens/sample_tasks.dart#SampleTasks	167	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/design_specimens/sample_tasks.dart#_Editor	215	LScopedView	retain owner	new(this.task, this.title)	1	staff	0	0
+apps/staff/lib/features/discipline_catalog/discipline_catalog_page.dart#DisciplineCatalogPage	22	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/discipline_catalog/discipline_catalog_page.dart#_Editor	232	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/discipline_catalog/discipline_catalog_page.dart#_Measure	162	LView	retain owner	new(this.item, {super.key})	1	staff	0	0
+apps/staff/lib/features/family_feedback/campaign_detail.dart#_Confirmation	128	StatelessWidget	retain owner	new(this.c, this.action)	1	staff	0	0
+apps/staff/lib/features/family_feedback/campaign_detail.dart#_Detail	3	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/family_feedback/campaign_editor.dart#_Editor	3	LScopedView	retain owner	new({this.detail})	2	staff	0	0
+apps/staff/lib/features/family_feedback/campaign_editor.dart#_Projection	232	StatelessWidget	retain owner	new(this.row)	2	staff	0	0
+apps/staff/lib/features/family_feedback/campaign_editor.dart#_Select	202	StatelessWidget	retain owner	new({required this.label, required this.value, required this.items, required this.change})	4	staff	0	0
+apps/staff/lib/features/family_feedback/campaign_review.dart#_Review	3	LScopedView	retain owner	new(this.detail, {super.key})	1	staff	0	0
+apps/staff/lib/features/family_feedback/campaign_review.dart#_ThemeEditor	216	LScopedView	retain owner	new(this.detail)	1	staff	0	0
+apps/staff/lib/features/family_feedback/campaigns_page.dart#CampaignsPage	110	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/family_feedback/teacher_feedback.dart#TeacherFeedback	12	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/feedback_templates/feedback_templates_page.dart#FeedbackEditor	197	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/feedback_templates/feedback_templates_page.dart#FeedbackTemplatesPage	14	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/feedback_templates/feedback_templates_page.dart#_Template	120	LView	retain owner	new(this.item, {super.key})	1	staff	0	0
+apps/staff/lib/features/fees/fee_assignment.dart#FeeAssignment	14	LScopedView	retain owner	new(this.fees, {required this.cancel, required this.done, this.fixedId, super.key})	2	staff	0	0
+apps/staff/lib/features/fees/fee_assignment.dart#_Chooser	197	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/fees/fee_detail.dart#_Detail	3	LView	retain owner	new(this.fee, {super.key})	1	staff	0	0
+apps/staff/lib/features/fees/fee_detail.dart#_Runs	111	LScopedView	retain owner	new(this.fee)	1	staff	0	0
+apps/staff/lib/features/fees/fee_editor.dart#_Audience	353	LView	retain owner	new(this.options, this.grade)	2	staff	0	0
+apps/staff/lib/features/fees/fee_editor.dart#_Editor	3	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/fees/fee_editor.dart#_Fields	130	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/fees/fees_page.dart#FeesPage	62	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/fees/fees_page.dart#_Choice	210	StatelessWidget	retain owner	new(this.label, this.value, this.values, this.select)	2	staff	0	0
+apps/staff/lib/features/fees/fees_page.dart#_FeeList	304	LView	retain owner	new(this.items)	1	staff	0	0
+apps/staff/lib/features/fees/fees_page.dart#_Overview	239	LScopedView	retain owner	new(this.id)	2	staff	0	0
+apps/staff/lib/features/finance_checks/finance_checks_page.dart#FinanceChecksPage	10	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/finance_checks/finance_checks_page.dart#_Check	257	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/finance_checks/finance_checks_page.dart#_Rows	156	LView	retain owner	new(this.items)	1	staff	0	0
+apps/staff/lib/features/grade_levels/grade_level_editor.dart#GradeLevelEditor	15	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/grade_levels/grade_levels_page.dart#GradeLevelsPage	15	LScopedView	retain owner	new({super.key, this.childBuilder, this.subjectLevelId, this.classLevelId})	6	staff	1	0
+apps/staff/lib/features/grade_levels/grade_levels_page.dart#_Details	322	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/grade_levels/grade_levels_page.dart#_LevelActions	185	LView	retain owner	new({this.search = false})	3	staff	0	0
+apps/staff/lib/features/grade_levels/grade_levels_page.dart#_Levels	229	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/grade_scales/grade_scale_editor.dart#GradeScaleEditor	34	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/grade_scales/grade_scale_editor.dart#_Pair	285	LView	retain owner	new(this.left, this.right)	2	staff	0	0
+apps/staff/lib/features/grade_scales/grade_scales_page.dart#GradeScalesPage	13	LScopedView	retain owner	new({super.key})	1	staff	1	0
+apps/staff/lib/features/grade_scales/grade_scales_page.dart#_ScaleRow	130	LView	retain owner	new(this.scale, {super.key})	1	staff	0	0
+apps/staff/lib/features/guardians/guardian_editor.dart#GuardianEditor	12	LScopedView	retain owner	new({super.key, this.profile, this.deleting = false})	2	staff	0	0
+apps/staff/lib/features/guardians/guardian_profile_page.dart#GuardianProfilePage	17	LScopedView	retain owner	new(this.id, {super.key})	2	staff	0	0
+apps/staff/lib/features/guardians/guardian_relationship.dart#GuardianRelationship	12	LScopedView	retain owner	new(this.link, {super.key})	1	staff	0	0
+apps/staff/lib/features/guardians/guardians_page.dart#GuardiansPage	11	DirectoryPage	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/guardians/guardians_page.dart#_Actions	29	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/incidents/incident_editor.dart#_IncidentEditor	3	LScopedView	retain owner	new(this.mode, {super.key})	1	staff	0	0
+apps/staff/lib/features/incidents/incidents_page.dart#IncidentsPage	72	LScopedView	retain owner	new({super.key}) | student({super.key})	2	staff	0	0
+apps/staff/lib/features/incidents/incidents_page.dart#_Filters	161	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/incidents/incidents_page.dart#_IncidentDetail	305	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/incidents/incidents_page.dart#_Records	230	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/incidents/incidents_page.dart#_Summary	285	LView	retain owner	new(this.item)	2	staff	0	0
+apps/staff/lib/features/invite/invite_page.dart#InvitePage	15	LScopedView	retain owner	new(Uri address, {super.key})	1	staff	0	0
+apps/staff/lib/features/invite/invite_page.dart#_InvitationTerms	296	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/invite/invite_page.dart#_InviteSignIn	167	LScopedView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/invite/invite_page.dart#_MobileHandoff	185	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/invite/invite_page.dart#_Review	236	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/login/login_page.dart#LoginConnectionNotice	88	LView	retain owner	new({super.key})	2	staff	0	0
+apps/staff/lib/features/login/login_page.dart#LoginPage	15	LScopedView	retain owner	new({super.key})	2	staff	0	0
+apps/staff/lib/features/login/login_page.dart#StaffLoginFrame	131	LView	retain owner	new({super.key, required this.child})	3	staff	0	0
+apps/staff/lib/features/notification_log/delivery_page.dart#DeliveryPageView	20	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/notification_log/delivery_page.dart#_Channel	215	LView	retain owner	new(this.channel, this.summary, this.index)	1	staff	0	0
+apps/staff/lib/features/notification_log/delivery_page.dart#_Content	160	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/notification_log/notification_log_page.dart#NotificationLogPage	15	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/notification_log/notification_log_page.dart#_Deliveries	190	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/notification_log/notification_log_page.dart#_Tools	53	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/onboarding/onboarding_page.dart#OnboardingPage	16	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/onboarding/onboarding_review.dart#OnboardingReview	10	LView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/onboarding/onboarding_review.dart#_GradeReview	161	LView	retain owner	new(this.grade, this.row, {super.key})	1	staff	0	0
+apps/staff/lib/features/onboarding/onboarding_review.dart#_SubjectReview	253	LView	retain owner	new(this.subject, {required this.levelId, super.key})	1	staff	0	0
+apps/staff/lib/features/onboarding/school/onboarding_school_step.dart#OnboardingSchoolStep	9	LScopedView	retain owner	new({super.key, this.initial, this.ownerIdentifier, this.countryCodes = const {'CI'}, required this.onChanged, required this.onContinue})	1	staff	1	0
+apps/staff/lib/features/onboarding/staff/onboarding_staff_step.dart#OnboardingStaffStep	11	LScopedView	retain owner	new({super.key, required this.invites, this.ownerIdentifier, this.loginEmail, required this.onChanged, required this.onContinue, required this.onBack})	1	staff	1	0
+apps/staff/lib/features/onboarding/staff/onboarding_staff_step.dart#_InviteRow	139	LScopedView	retain owner	new({required this.entry, required this.index, required this.errors, required this.controller})	1	staff	0	0
+apps/staff/lib/features/onboarding/structure/onboarding_structure_step.dart#OnboardingStructureStep	10	LScopedView	retain owner	new({super.key, required this.catalog, required this.templates, required this.levels, required this.onChanged, required this.onContinue, required this.onBack})	1	staff	1	0
+apps/staff/lib/features/onboarding/structure/onboarding_structure_step.dart#_GradeRow	127	LView	retain owner	new(this.grade, {super.key})	1	staff	0	0
+apps/staff/lib/features/payment_ledger/ledger_forms.dart#_Payee	3	LScopedView	retain owner	new(this.mode, {super.key})	1	staff	0	0
+apps/staff/lib/features/payment_ledger/ledger_forms.dart#_Reverse	102	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/payment_ledger/ledger_page.dart#LedgerPage	32	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/payment_ledger/ledger_page.dart#_Details	351	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/payment_ledger/ledger_page.dart#_Ledger	209	LView	retain owner	new(this.data)	1	staff	0	0
+apps/staff/lib/features/payment_ledger/ledger_page.dart#_Search	119	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/period_grid/period_editor.dart#PeriodEditor	15	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/period_grid/period_grid_page.dart#PeriodGridPage	16	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/period_grid/period_timeline.dart#PeriodTimeline	14	LScopedView	retain owner	new(this.year, {super.key})	1	staff	0	0
+apps/staff/lib/features/period_grid/period_timeline.dart#_Block	200	LView	retain owner	new(this.slot, this.editable, this.enabled)	1	staff	0	0
+apps/staff/lib/features/permission_profiles/permission_profile_editor.dart#PermissionProfileEditor	13	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/permission_profiles/permission_profiles_page.dart#PermissionProfilesPage	16	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/personal_inbox/personal_inbox_page.dart#PersonalInboxPage	35	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/personal_inbox/personal_inbox_page.dart#_Filters	118	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/personal_inbox/personal_inbox_page.dart#_Message	316	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/personal_inbox/personal_inbox_page.dart#_Row	198	LView	retain owner	new(this.item) | header()	2	staff	0	0
+apps/staff/lib/features/reference_catalog/catalog_editor.dart#CatalogEditor	11	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/reference_catalog/catalog_siblings.dart#CatalogSiblings	39	LScopedView	retain owner	new({super.key, required this.commands, this.checked = const {}})	2	staff	0	0
+apps/staff/lib/features/reference_catalog/reference_catalog_page.dart#ReferenceCatalogPage	16	LScopedView	retain owner	new(this.kind, {super.key})	4	staff	1	0
+apps/staff/lib/features/reference_catalog/reference_catalog_page.dart#_CatalogRow	171	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/report_cards/class_reports_page.dart#ClassReportsPage	93	LScopedView	retain owner	new(this.group, {super.key})	1	staff	0	0
+apps/staff/lib/features/report_cards/class_reports_page.dart#_Select	67	StatelessWidget	retain owner	new(this.label, this.selected, this.items, this.pick)	4	staff	0	0
+apps/staff/lib/features/report_cards/class_reports_page.dart#_StudentRow	240	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/report_cards/report_page.dart#ReportPage	3	LScopedView	retain owner	student({super.key}) | new(this.group, this.id, {super.key})	2	staff	0	0
+apps/staff/lib/features/report_cards/report_page.dart#_Comments	357	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/report_cards/report_page.dart#_Report	71	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/report_cards/report_page.dart#_Section	308	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/school_administration/school_administration_page.dart#AdminEditor	299	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_administration/school_administration_page.dart#SchoolAdministrationPage	47	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/school_administration/school_administration_page.dart#_Fact	143	StatelessWidget	retain owner	new(this.title, this.value)	4	staff	0	0
+apps/staff/lib/features/school_administration/school_administration_page.dart#_Ownership	243	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/school_administration/school_administration_page.dart#_Preferences	171	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/school_calendar/school_calendar_page.dart#SchoolCalendarPage	24	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/school_calendar/school_calendar_page.dart#_Editor	364	LScopedView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/school_calendar/school_calendar_page.dart#_Event	194	LView	retain owner	new(this.row, {this.review = false})	2	staff	0	0
+apps/staff/lib/features/school_messages/conversation_page.dart#ConversationPageView	3	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_messages/conversation_page.dart#_Message	157	StatelessWidget	retain owner	new(this.message, this.destination, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_messages/school_messages_page.dart#SchoolMessagesPage	47	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/school_messages/school_messages_page.dart#_MessageFilters	198	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/school_notifications/event_preview.dart#EventPreview	11	LScopedView	retain owner	new(this.event, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_notifications/school_notifications_page.dart#SchoolNotificationsPage	14	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/school_notifications/school_notifications_page.dart#_Availability	225	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/school_notifications/school_notifications_page.dart#_Detail	304	LView	retain owner	new(this.event, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_notifications/school_notifications_page.dart#_Group	149	LView	retain owner	new(this.group, this.events)	1	staff	0	0
+apps/staff/lib/features/school_notifications/school_notifications_page.dart#_Templates	68	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/school_notifications/settings_editor.dart#SettingsEditor	16	LScopedView	retain owner	new(this.mode, this.event, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_profile/assets/school_assets.dart#SchoolAssets	13	LScopedView	retain owner	new({required this.work, required this.school, required this.editing, required this.save, required this.refresh, required this.onBusy, super.key})	1	staff	2	0
+apps/staff/lib/features/school_profile/assets/school_assets.dart#_AssetPreview	235	LScopedView	retain owner	new(this.id)	1	staff	0	0
+apps/staff/lib/features/school_profile/school_profile_page.dart#SchoolProfilePage	18	LScopedView	retain owner	new(this.work, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_profile/school_profile_page.dart#_Fields	286	LScopedView	retain owner	new(this.section)	1	staff	0	0
+apps/staff/lib/features/school_profile/school_profile_page.dart#_Section	95	LView	retain owner	new(this.section, this.school, {super.key})	1	staff	0	0
+apps/staff/lib/features/school_profile/timetable/school_timetable_settings.dart#SchoolTimetableSettings	14	LScopedView	retain owner	new({required this.work, required this.school, required this.editing, required this.save, required this.cancel, super.key})	1	staff	1	0
+apps/staff/lib/features/school_profile/timetable/school_timetable_settings.dart#_PreferredPeriods	224	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/staff/permissions/staff_permission_editor.dart#StaffPermissionEditor	11	LScopedView	retain owner	new(this.mode, this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/staff/permissions/staff_permissions.dart#StaffPermissions	15	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/staff/staff_editor.dart#StaffEditor	14	LScopedView	retain owner	new({super.key, this.profile, this.deleting = false})	2	staff	0	0
+apps/staff/lib/features/staff/staff_page.dart#StaffPage	12	DirectoryPage	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/staff/staff_page.dart#_Actions	48	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/staff/staff_page.dart#_PermissionEntry	34	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/staff/staff_profile_page.dart#StaffProfilePage	16	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/staff/staff_scope_picker.dart#StaffScopePicker	11	LScopedView	retain owner	new({super.key, required this.policy, required this.values, this.labels = const {}, required this.onChanged})	2	staff	0	0
+apps/staff/lib/features/students/documents/student_documents.dart#AnnualReportForm	247	LScopedView	retain owner	new({super.key})	2	staff	0	0
+apps/staff/lib/features/students/documents/student_documents.dart#StudentDocuments	12	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/finances/student_finances.dart#StudentFinances	14	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/grades/student_grades.dart#StudentGrades	15	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/grades/student_grades.dart#_Subject	62	LView	retain owner	new(this.row, {super.key})	1	staff	0	0
+apps/staff/lib/features/students/profile/annual_profile.dart#StudentAnnualProfile	12	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/profile/annual_profile.dart#StudentParticipation	139	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/profile/student_editor.dart#StudentEditor	47	LScopedView	retain owner	new(this.mode, {super.key})	1	staff	0	0
+apps/staff/lib/features/students/profile/student_profile_page.dart#StudentProfilePage	27	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/students/profile/student_profile_page.dart#_Facts	462	LView	retain owner	new(this.facts)	2	staff	0	0
+apps/staff/lib/features/students/profile/student_profile_page.dart#_Guardians	267	LScopedView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/students/profile/student_profile_page.dart#_Section	337	LScopedView	retain owner	new(this.kind)	5	staff	0	0
+apps/staff/lib/features/students/roster_controls.dart#RosterControls	7	LView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/student_registration.dart#StudentRegistration	13	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/students_page.dart#StudentsPage	18	DirectoryPage	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/students/students_page.dart#_StudentActions	54	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/students/students_page.dart#_StudentControls	65	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/students/students_page.dart#_StudentRow	95	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/students/subject_selection_page.dart#SubjectSelectionPage	13	LScopedView	retain owner	new({super.key, this.profile, this.roster})	3	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_catalog_page.dart#SubjectCatalogPage	21	LView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/staff/lib/features/subject_catalog/subject_catalog_page.dart#_Catalog	81	LScopedView	retain owner	new(this.level, {super.key})	2	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_catalog_page.dart#_Drop	453	LView	retain owner	new({required this.destination, required this.child, this.before})	2	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_catalog_page.dart#_Group	217	LView	retain owner	new(this.group)	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_catalog_page.dart#_SubjectLink	38	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_catalog_page.dart#_SubjectRow	317	LView	retain owner	new(this.item, this.index, this.group, {super.key})	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_catalog_page.dart#_Toolbar	151	LView	retain owner	new(this.data)	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_compatibility.dart#SubjectLevelLink	90	LScopedView	retain owner	new(this.source, {super.key})	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_editor.dart#SubjectEditor	37	LScopedView	retain owner	new(this.target, {super.key})	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_editor.dart#_Form	134	LView	retain owner	new(this.options)	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_editor.dart#_Rank	474	LView	retain owner	new(this.item, this.index, {super.key})	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_progression.dart#SubjectProgression	12	LView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/subject_catalog/subject_progression.dart#_Chapter	117	LView	retain owner	new(this.chapter, {super.key})	1	staff	0	0
+apps/staff/lib/features/support/support_page.dart#SchoolSupport	544	LScopedView	retain owner	new(this.workspace, {super.key})	1	staff	0	0
+apps/staff/lib/features/support/support_page.dart#SupportPage	15	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/support/support_page.dart#_CaseDetail	361	LView	retain owner	new()	2	staff	0	0
+apps/staff/lib/features/support/support_page.dart#_Editor	412	LScopedView	retain owner	new(this.action, this.target)	1	staff	0	0
+apps/staff/lib/features/support/support_page.dart#_GrantDetails	331	LView	retain owner	new(this.grant)	2	staff	0	0
+apps/staff/lib/features/support/support_page.dart#_SupportList	211	LView	retain owner	new()	2	staff	0	0
+apps/staff/lib/features/teachers/hub/teacher_assignment_hub_page.dart#TeacherAssignmentHubPage	11	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_annual.dart#TeacherAnnual	11	LScopedView	retain owner	new(this.mode, {super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_assignments.dart#AssignmentEditor	127	LScopedView	retain owner	new(this.list, {super.key})	2	staff	0	0
+apps/staff/lib/features/teachers/teacher_assignments.dart#TeacherAssignments	12	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_availability.dart#TeacherAvailability	11	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_availability.dart#_RuleEditor	107	LScopedView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_documents.dart#TeacherDocuments	10	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_editor.dart#TeacherEditor	12	LScopedView	retain owner	new({super.key, this.profile, this.deleting = false})	2	staff	0	0
+apps/staff/lib/features/teachers/teacher_profile_page.dart#TeacherProfilePage	25	LScopedView	retain owner	new(this.id, {super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_profile_page.dart#_Facts	209	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_quick_login.dart#TeacherQuickLogin	9	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teacher_timetable.dart#TeacherTimetable	11	LScopedView	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teachers_page.dart#TeachersPage	12	DirectoryPage	retain owner	new({super.key})	1	staff	0	0
+apps/staff/lib/features/teachers/teachers_page.dart#_Actions	31	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/teachers/teachers_page.dart#_TeacherRow	42	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/tools/generation/planner_options.dart#_Rules	68	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/generation/planner_options.dart#_Slots	3	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/generation/planner_review.dart#_Review	3	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/generation/planner_subjects.dart#_Classes	3	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/generation/planner_subjects.dart#_Number	202	LView	retain owner	new(this.name, this.label, {this.hint})	4	staff	0	0
+apps/staff/lib/features/tools/generation/planner_subjects.dart#_Subject	112	LView	retain owner	new(this.row)	1	staff	0	0
+apps/staff/lib/features/tools/generation/school_timetable_planner.dart#SchoolTimetablePlanner	21	LScopedView	retain owner	new({super.key, required this.work, required this.close})	1	staff	0	0
+apps/staff/lib/features/tools/generation/school_timetable_planner.dart#_Range	141	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/imports/import_page.dart#ImportPage	16	LScopedView	retain owner	new(this.batch, {super.key})	1	staff	0	0
+apps/staff/lib/features/tools/imports/import_page.dart#_FileList	354	LView	retain owner	new(this.data, {this.reports = false})	2	staff	0	0
+apps/staff/lib/features/tools/imports/import_page.dart#_Files	252	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/imports/import_page.dart#_History	392	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/imports/import_page.dart#_ImportMenu	235	LView	retain owner	new(this.commands)	3	staff	0	0
+apps/staff/lib/features/tools/imports/import_page.dart#_Settings	138	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/imports/import_rows.dart#_Review	3	LView	retain owner	new()	1	staff	0	0
+apps/staff/lib/features/tools/imports/import_rows.dart#_Row	157	LView	retain owner	new(this.row, {super.key})	1	staff	0	0
+apps/staff/lib/features/tools/tools_page.dart#ToolsPage	13	LScopedView	retain owner	new(this.work, {super.key})	1	staff	1	0
+apps/teacher/lib/app/prototype_app_root.dart#PrototypeAppRoot	11	StatelessWidget	retain owner	new({super.key, this.store, this.authenticated = false, this.live = false, this.demo})	1	teacher	2	0
+apps/teacher/lib/app/prototype_app_root.dart#_PrototypeMaterialApp	53	StatelessWidget	retain owner	new({required this.live})	1	teacher	0	0
+apps/teacher/lib/app/workspace_navigation.dart#ClassContextButton	1139	StatelessWidget	retain owner	new({super.key})	2	teacher	0	0
+apps/teacher/lib/app/workspace_navigation.dart#ClassContextPicker	343	LScopedView	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/app/workspace_navigation.dart#WorkspaceExitGuard	81	StatefulWidget	retain owner	new({super.key, required this.child})	2	teacher	0	0
+apps/teacher/lib/app/workspace_navigation.dart#WorkspaceSheet	854	StatefulWidget	retain owner	new({super.key, required this.title, required this.child, this.fitContent = false})	3	teacher	0	0
+apps/teacher/lib/app/workspace_navigation.dart#WorkspaceShell	551	StatelessWidget	retain owner	new({super.key, required this.child, required this.uri})	1	teacher	1	0
+apps/teacher/lib/app/workspace_navigation.dart#_AccessNotice	705	StatelessWidget	retain owner	new({required this.uri})	2	teacher	0	0
+apps/teacher/lib/design/adaptive_page.dart#AdaptiveContent	5	StatelessWidget	mobile variant review	new({super.key, required this.child, this.constrain = true, this.maxWidth = PrototypeBreakpoints.maxContentWidth})	8	teacher	0	0
+apps/teacher/lib/design/components/academic_year_picker.dart#AcademicYearPicker	3	StatelessWidget	mobile variant review	new({super.key, required this.selectedYear, required this.years, required this.onSelected})	0		0	0
+apps/teacher/lib/design/components/attention_card.dart#AttentionCard	18	StatelessWidget	mobile core review	new({super.key, required this.title, required this.subtitle, required this.icon, required this.tone, this.onTap})	0		0	0
+apps/teacher/lib/design/components/empty_state.dart#EmptyState	5	StatelessWidget	mobile core review	new({super.key, required this.title, this.message, this.actionLabel, this.onAction})	19	teacher	0	0
+apps/teacher/lib/design/components/list_row.dart#ListRow	8	StatelessWidget	mobile variant review	new({super.key, required this.title, this.subtitle, this.leading, this.trailing, this.badge, this.badgeTone, this.onTap, this.unread = false, this.selected = false, this.tint})	16	teacher	0	0
+apps/teacher/lib/design/components/person_avatar.dart#PersonAvatar	7	StatelessWidget	shared adapter	new({super.key, required this.initials, this.radius = 20, this.photoUrl})	11	teacher	1	0
+apps/teacher/lib/design/components/prototype_app_bar.dart#PrototypeAppBar	4	StatelessWidget	mobile variant review	new({super.key, this.onProfileTap, this.onHelpTap})	0		0	0
+apps/teacher/lib/design/components/prototype_detail_scaffold.dart#PrototypeDetailScaffold	6	StatelessWidget	mobile variant review	new({super.key, this.title, this.titleWidget, required this.body, this.fallbackRoute = '/home', this.embedded = false})	32	teacher	0	0
+apps/teacher/lib/design/components/prototype_progress_bar.dart#PrototypeProgressBar	5	StatelessWidget	mobile core review	new({super.key, required this.value})	0		0	0
+apps/teacher/lib/design/components/section_header.dart#SectionHeader	5	StatelessWidget	mobile core review	new({super.key, required this.title, this.action, this.onAction})	4	teacher	0	0
+apps/teacher/lib/design/components/status_chip.dart#StatusChip	6	StatelessWidget	mobile core review	new({super.key, required this.label, this.tone = SemanticTone.neutral, this.icon})	2	teacher	0	0
+apps/teacher/lib/design/components/student_context_card.dart#StudentContextCard	8	StatelessWidget	mobile variant review	new({super.key, required this.studentName, required this.studentInitials, required this.classLabel, required this.schoolName, required this.schoolYear, this.photoUrl, this.onSelectStudent})	0		0	0
+apps/teacher/lib/design/components/summary_metric.dart#SummaryMetric	3	StatelessWidget	mobile core review	new({super.key, required this.label, required this.value, this.valueColor})	0		0	0
+apps/teacher/lib/design/components/surface_card.dart#SurfaceCard	5	StatelessWidget	mobile core review	new({super.key, required this.child, this.padding = const EdgeInsets.all(PrototypeSpacing.md), this.onTap, this.tint})	26	teacher	1	0
+apps/teacher/lib/design/components/teacher_context_card.dart#TeacherContextCard	8	StatelessWidget	mobile variant review	new({super.key, required this.teacherName, required this.teacherInitials, required this.classLabel, required this.subjectLabel, required this.schoolName, required this.schoolYear, this.photoUrl, this.onSelectContext})	0		0	0
+apps/teacher/lib/design/list_detail_host.dart#ListDetailHost	7	StatelessWidget	mobile variant review	new({super.key, required this.listPath, required this.master, required this.detailChild, this.isListPath})	0		0	0
+apps/teacher/lib/design/master_detail.dart#DetailDrawerMasterColumn	78	StatelessWidget	mobile variant review	new({super.key, required this.child})	2	teacher	0	0
+apps/teacher/lib/design/master_detail.dart#DetailDrawerScaffold	9	StatelessWidget	mobile variant review	new({super.key, required this.master, required this.detail, required this.hasSelection, required this.listPath, this.widthFraction = 0.4})	1	teacher	0	0
+apps/teacher/lib/design/shell_chrome.dart#ShellChrome	3	InheritedWidget	mobile variant review	new({super.key, required this.showHeader, required this.header, this.appBar, required super.child})	0		0	0
+apps/teacher/lib/design/shell_chrome.dart#ShellChromeBody	32	StatelessWidget	mobile variant review	new({super.key, required this.child})	0		0	0
+apps/teacher/lib/design/shell_chrome.dart#ShellChromeDrawerMaster	69	StatelessWidget	mobile variant review	new({super.key, required this.child})	1	teacher	0	0
+apps/teacher/lib/design/workspace_layout.dart#AttendanceLayout	154	StatelessWidget	mobile variant review	new({super.key, required this.controls, required this.roster})	1	teacher	0	0
+apps/teacher/lib/design/workspace_layout.dart#ComparisonHeading	188	StatelessWidget	mobile variant review	new(this.labels, {super.key})	2	teacher	0	0
+apps/teacher/lib/design/workspace_layout.dart#ComparisonRow	70	StatelessWidget	mobile variant review	new({super.key, required this.cells, this.onTap, this.heading = false, this.cellWidgets = const {}})	4	teacher	0	0
+apps/teacher/lib/design/workspace_layout.dart#ResponsiveRosterTile	127	StatelessWidget	mobile variant review	new({super.key, required this.cells, required this.compact, this.cellWidgets = const {}})	1	teacher	0	0
+apps/teacher/lib/design/workspace_layout.dart#WorkspaceColumns	13	StatelessWidget	mobile variant review	new({super.key, required this.first, required this.second, this.firstFraction = .5, this.sectionSpacing = 0, this.minimumSplitWidth = 840})	7	teacher	2	0
+apps/teacher/lib/features/account/account_page.dart#AccountPage	22	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/account/account_page.dart#AccountProfilePage	119	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/account/account_page.dart#SettingsPage	175	LScopedView	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/account/account_page.dart#_LiveAccountPage	220	StatelessWidget	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/account/account_page.dart#_MockAccountPage	34	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/account/teacher_portrait.dart#TeacherPortrait	77	StatelessWidget	retain owner	new({super.key, required this.radius})	3	teacher	0	0
+apps/teacher/lib/features/account/teacher_portrait.dart#_PortraitView	100	StatelessWidget	retain owner	new({super.key, required this.radius, required this.name, required this.source, required this.read})	1	teacher	0	0
+apps/teacher/lib/features/calendar/calendar_page.dart#CalendarPage	17	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/calendar/calendar_page.dart#_LiveCalendarPage	131	LView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/calendar/calendar_page.dart#_MockCalendarPage	35	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/calendar/calendar_page.dart#_WeekSelector	251	StatelessWidget	retain owner	new({required this.weekStart, required this.selectedDay, required this.onSelectDay})	2	teacher	0	0
+apps/teacher/lib/features/calendar/session_history_page.dart#SessionHistoryPage	10	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#ClassRosterPage	73	StatelessWidget	retain owner	new({super.key, required this.classId})	0		0	0
+apps/teacher/lib/features/classes/classes_page.dart#ClassesPage	17	StatelessWidget	retain owner	new({super.key})	0		0	0
+apps/teacher/lib/features/classes/classes_page.dart#StudentProfilePage	133	StatelessWidget	retain owner	new({super.key, required this.classId, required this.studentId})	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_LiveClassLogbookTab	466	LView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_LiveClassRosterPage	280	LScopedView	retain owner	new({required this.classId})	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_LiveClassesPage	241	LView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_LiveProgressTab	393	LView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_LiveRosterList	349	StatelessWidget	retain owner	new({required this.classId, required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_LiveStudentProfilePage	515	LScopedView	retain owner	new({required this.classId, required this.studentId})	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_MockClassRosterPage	87	LScopedView	retain owner	new({required this.classId})	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_MockClassesPage	29	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/classes/classes_page.dart#_MockStudentProfilePage	152	LScopedView	retain owner	new({required this.classId, required this.studentId})	1	teacher	0	0
+apps/teacher/lib/features/classes/daily_attendance_page.dart#DailyAttendancePage	435	LScopedView	retain owner	new({super.key, required this.classId, this.initialDate})	1	teacher	0	0
+apps/teacher/lib/features/classes/daily_attendance_page.dart#_RegisterClassPicker	536	StatelessWidget	retain owner	new({required this.classId, required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/classes/new_record_form.dart#NewRecordForm	13	StatefulWidget	retain owner	new({super.key, required this.message})	2	teacher	0	0
+apps/teacher/lib/features/classes/teacher_discipline_page.dart#TeacherDisciplinePage	221	LScopedView	retain owner	new({super.key, required this.classId, this.incidentId, this.mode})	2	teacher	0	0
+apps/teacher/lib/features/classes/teacher_discipline_page.dart#_FollowUpForm	566	StatefulWidget	retain owner	new({required this.controller, required this.incidentId})	1	teacher	0	0
+apps/teacher/lib/features/classes/teacher_discipline_page.dart#_IncidentFactsForm	422	StatefulWidget	retain owner	new({required this.controller, required this.incident})	1	teacher	0	0
+apps/teacher/lib/features/classes/workspace_classes.dart#BulletinsPage	173	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/classes/workspace_classes.dart#ClassSections	15	StatelessWidget	retain owner	new({super.key, required this.builder})	3	teacher	0	0
+apps/teacher/lib/features/classes/workspace_classes.dart#IncidentGroup	260	LScopedView	retain owner	new({super.key, required this.id})	1	teacher	0	0
+apps/teacher/lib/features/classes/workspace_classes.dart#IncidentsPage	232	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/classes/workspace_classes.dart#ProgressPage	45	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/classes/workspace_classes.dart#_Progress	58	LScopedView	retain owner	new({super.key, required this.id})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#EvaluationCreatePage	682	LView	retain owner	new({super.key, this.source})	2	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#EvaluationsPage	25	StatelessWidget	retain owner	new({super.key, this.assessmentId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#MarksEntryPage	117	StatelessWidget	retain owner	new({super.key, required this.evaluationId})	0		0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#ReportCardCommentPage	295	StatelessWidget	retain owner	new({super.key, required this.classId, required this.periodId, required this.rosterId, this.subjectId})	3	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#ReportCardRosterPage	215	StatelessWidget	retain owner	new({super.key, required this.classId, required this.periodId})	2	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_CommentForm	375	StatefulWidget	retain owner	new({required this.classId, required this.periodId, required this.row, required this.onSave})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_EvaluationCreateForm	692	StatefulWidget	retain owner	new({this.source})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_LiveCommentForm	1204	StatefulWidget	retain owner	new({required this.classId, required this.periodId, required this.studentName, required this.fields, required this.readOnly, required this.official, required this.proposals, required this.onDraft, this.correctionRequired = false, required this.message, required this.onSave, this.report})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_LiveMarksEntryPage	454	LScopedView	retain owner	new({required this.evaluationId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_LiveReportCardCommentPage	1131	LScopedView	retain owner	new({super.key, required this.classId, required this.periodId, required this.studentId, this.subjectId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_LiveReportCardRosterPage	999	LScopedView	retain owner	new({super.key, required this.classId, required this.periodId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_MockEvaluationsPage	39	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_MockMarksEntryPage	131	LScopedView	retain owner	new({required this.evaluationId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_MockReportCardCommentPage	328	LScopedView	retain owner	new({required this.classId, required this.periodId, required this.rosterId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/evaluations_page.dart#_MockReportCardRosterPage	238	LScopedView	retain owner	new({required this.classId, required this.periodId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/family_feedback_page.dart#FamilyFeedbackDetailPage	40	StatelessWidget	retain owner	new({super.key, required this.feedbackId, this.fromHome = false})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/family_feedback_page.dart#FamilyFeedbackListPage	17	StatefulWidget	retain owner	new({super.key, this.listVisible = true})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/family_feedback_page.dart#_LiveFamilyFeedbackDetailPage	200	LScopedView	retain owner	new({super.key, required this.feedbackId, required this.fromHome})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/family_feedback_page.dart#_LiveFamilyFeedbackListPage	148	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/evaluations/family_feedback_page.dart#_MockFamilyFeedbackDetailPage	106	LScopedView	retain owner	new({required this.feedbackId, required this.fromHome})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/family_feedback_page.dart#_MockFamilyFeedbackListPage	66	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/evaluations/gradebook_marks_view.dart#DraftMarkRow	299	StatefulWidget	retain owner	new({super.key, required this.row, required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/gradebook_marks_view.dart#GradebookMarksView	13	StatefulWidget	retain owner	new({super.key, required this.controller, this.header, this.action})	1	teacher	3	0
+apps/teacher/lib/features/evaluations/gradebook_marks_view.dart#_DraftActions	223	StatelessWidget	retain owner	new({required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/gradebook_marks_view.dart#_OfficialMarkRow	437	StatelessWidget	retain owner	new({super.key, required this.row, required this.controller, required this.open})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/marks_corrections_panel.dart#MarksCorrectionsPanel	9	StatefulWidget	retain owner	new({super.key, required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/marks_corrections_panel.dart#_CorrectionForm	110	StatefulWidget	retain owner	new({super.key, required this.controller, this.correction})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/pupil_mark_correction_sheet.dart#PupilMarkCorrectionSheet	19	StatefulWidget	retain owner	new({super.key, required this.controller, required this.studentId, required this.close})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/teacher_gradebook_page.dart#EvaluationMarksPane	368	LScopedView	retain owner	new({super.key, required this.evaluationId, this.header, this.action})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/teacher_gradebook_page.dart#TeacherGradebookPage	18	LScopedView	retain owner	new({super.key, this.initialAssessmentId})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/teacher_gradebook_page.dart#_AverageRows	217	StatelessWidget	retain owner	new({required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/evaluations/teacher_gradebook_page.dart#_GradebookPicker	420	StatefulWidget	retain owner	new({super.key, required this.initialValue, required this.isExpanded, required this.decoration, required this.items, required this.onChanged})	2	teacher	0	0
+apps/teacher/lib/features/evaluations/teacher_gradebook_page.dart#_SubjectSummary	303	StatelessWidget	retain owner	new({required this.row, required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/home/home_lesson_list.dart#HomeLessonList	13	LScopedView	retain owner	new({super.key, required this.teacherId, required this.classId, required this.classLabel, required this.subjectId, required this.location})	1	teacher	0	0
+apps/teacher/lib/features/home/home_lesson_list.dart#_Preview	57	StatefulWidget	retain owner	new({required this.controller})	1	teacher	0	0
+apps/teacher/lib/features/home/home_page.dart#HomePage	4	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/home/workspace_home.dart#WorkspaceHome	16	StatefulWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/inbox/inbox_page.dart#InboxPage	21	StatelessWidget	retain owner	new({super.key})	1	teacher	0	0
+apps/teacher/lib/features/inbox/inbox_page.dart#MessageDetailPage	339	StatelessWidget	retain owner	new({super.key, required this.messageId})	1	teacher	0	0
+apps/teacher/lib/features/inbox/inbox_page.dart#_LiveInboxPage	33	LView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/inbox/inbox_page.dart#_LiveMessageDetailPage	353	LScopedView	retain owner	new({required this.messageId})	1	teacher	0	0
+apps/teacher/lib/features/inbox/inbox_page.dart#_MockInboxPage	242	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/inbox/inbox_page.dart#_MockMessageDetailPage	445	LScopedView	retain owner	new({required this.messageId})	1	teacher	0	0
+apps/teacher/lib/features/inbox/inbox_page.dart#_ThreadGroups	45	LScopedView	retain owner	new({required this.inbox})	1	teacher	0	0
+apps/teacher/lib/features/login/login_page.dart#LoginPage	14	StatelessWidget	retain owner	new({super.key})	1	teacher	1	0
+apps/teacher/lib/features/login/login_page.dart#_LiveLoginPage	102	LScopedView	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/login/login_page.dart#_LoginChrome	143	StatelessWidget	retain owner	new({required this.child})	2	teacher	0	0
+apps/teacher/lib/features/login/login_page.dart#_MockLoginPage	26	StatefulWidget	retain owner	new()	1	teacher	0	0
+apps/teacher/lib/features/session/attendance_page.dart#AttendancePage	40	StatelessWidget	retain owner	new({super.key, required this.sessionId})	1	teacher	0	0
+apps/teacher/lib/features/session/logbook_page.dart#LogbookForm	6	StatefulWidget	retain owner	new({super.key, required this.initial, required this.onSave, required this.onDraft, required this.close, this.choices = const {}, this.chapterValue, this.validated = false})	1	teacher	1	0
+apps/teacher/lib/features/session/roll_call.dart#AttendanceStatusPicker	565	StatelessWidget	retain owner	new({super.key, required this.current, required this.onSelect, this.includeLate = false, this.compact = false})	2	teacher	0	0
+apps/teacher/lib/features/session/roll_call.dart#RollCall	19	StatefulWidget	retain owner	new({super.key, required this.rows, required this.submitted, required this.busy, this.savingDraft = false, required this.pending, this.conflict = false, required this.message, required this.onSave, required this.onFinish, required this.onBulk, required this.onSync, required this.onMove, required this.windowOpen, required this.schoolTime, this.dateControl})	3	teacher	3	0
+apps/teacher/lib/features/session/roll_call.dart#_PhotoStatusButtons	529	StatelessWidget	retain owner	new({required this.current, required this.onSelect})	1	teacher	0	0
+apps/teacher/lib/features/session/roll_call.dart#_PupilDetails	654	StatefulWidget	retain owner	new({required this.row, required this.submitted, required this.windowOpen, required this.schoolTime, required this.onSave, required this.onMove, required this.close})	1	teacher	0	0
+apps/teacher/lib/features/session/roll_call.dart#_StatusLabel	634	StatelessWidget	retain owner	new({required this.status, required this.text})	1	teacher	0	0
+apps/teacher/lib/features/session/session_detail_page.dart#SessionDetailPage	16	StatelessWidget	retain owner	new({super.key, required this.sessionId, this.logbook = false})	1	teacher	0	0
+apps/teacher/lib/features/session/session_detail_page.dart#_BookView	270	StatelessWidget	retain owner	new({required this.sessionId, required this.note, required this.programme, required this.chapters, this.controller, this.mock})	2	teacher	0	0
+apps/teacher/lib/features/session/session_detail_page.dart#_SessionScope	66	LScopedView	retain owner	new({required this.sessionId, required this.logbook})	1	teacher	0	0
+apps/teacher/lib/features/session/session_detail_page.dart#_SessionTabs	147	StatelessWidget	retain owner	new({required this.sessionId, required this.logbook, required this.title, required this.subject, this.lessonTitle, required this.time, required this.report})	2	teacher	0	0
+apps/teacher/lib/features/signature/signature_editor_page.dart#SignatureEditorPage	18	StatefulWidget	retain owner	new({super.key, required this.session, required this.identity, this.source, this.onComplete})	1	teacher	3	0
+apps/teacher/lib/features/signature/teacher_signature_page.dart#TeacherSignaturePage	13	LScopedView	retain owner	new({super.key, required this.session, required this.schoolClient})	1	teacher	1	0
+packages/edaya_shared/lib/src/academic/grade_presentation.dart#GradeRecordRow	146	StatefulWidget	retain shared	new({super.key, required this.title, required this.result, this.onDetails, this.details, this.initiallyExpanded = false, this.editLabel, this.onEdit})	6	guardian,teacher	1	0
+packages/edaya_shared/lib/src/academic/grade_presentation.dart#GradeValue	20	StatelessWidget	retain shared	new(this.value, this.result, {super.key, this.style, this.showRank = true, this.allowHistoricalOverallRank = false})	10	guardian,teacher	1	0
+packages/edaya_shared/lib/src/access/workspace_context.dart#WorkspacePage	72	StatelessWidget	retain shared	new({super.key, required this.child})	3	guardian,teacher	0	0
+packages/edaya_shared/lib/src/api/document_issuance.dart#DocumentActionButton	369	StatefulWidget	retain shared	new({super.key, required this.label, required this.run, this.icon = Icons.picture_as_pdf_outlined, this.floating = false})	4	guardian	0	0
+packages/edaya_shared/lib/src/app/edaya_app_root.dart#EdayaAppRoot	17	StatelessWidget	retain shared	new({super.key, required this.scopeName, required this.appTitle, required this.registerDependencies})	0		0	0
+packages/edaya_shared/lib/src/app/edaya_app_root.dart#EdayaBootstrapGate	39	LView	retain shared	new({super.key, required this.appTitle})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/common/widgets/account_sheet_body.dart#AccountSheetBody	10	StatelessWidget	retain shared	new({super.key, required this.session, this.profileHeader, this.childProfileTile, this.beforeSignOut})	0		0	0
+packages/edaya_shared/lib/src/common/widgets/data_state.dart#DataState	7	StatelessWidget	shared UI review	new({super.key, required this.status, this.errorMessage, this.emptyMessage, this.onRetry, required this.child})	9	edaya_shared,guardian,staff,teacher	0	0
+packages/edaya_shared/lib/src/common/widgets/route_error_page.dart#RouteErrorPage	3	StatelessWidget	retain shared	new({super.key, required this.message})	1	guardian	0	0
+packages/edaya_shared/lib/src/config/dev_api_url_settings.dart#DevApiUrlSettings	8	StatefulWidget	retain shared	new({super.key, this.onUrlChanged, this.compact = false, this.enabled = true, this.applyOverride = ApiBaseUrlConfig.saveOverride})	3	edaya_shared,guardian	0	0
+packages/edaya_shared/lib/src/demo/demo_host.dart#DemoAccess	183	InheritedWidget	retain shared	new({super.key, required this.store, required this.change, required this.lifecycle, required super.child})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/demo/demo_host.dart#DemoButton	210	StatelessWidget	retain shared	new({super.key})	5	edaya_shared,guardian,teacher	0	0
+packages/edaya_shared/lib/src/demo/demo_host.dart#DemoFrame	232	StatelessWidget	retain shared	new({super.key, required this.child})	2	guardian,teacher	0	0
+packages/edaya_shared/lib/src/demo/demo_host.dart#DemoHost	15	LScopedView	retain shared	new({super.key, required this.role, required this.initial, this.settings = AppSettingsSnapshot.defaults, required this.prepareLive, this.stopInspection, required Widget Function(DemoStore?) builder})	2	guardian,teacher	0	0
+packages/edaya_shared/lib/src/features/account/account_profile_header.dart#AccountProfileHeader	8	StatelessWidget	retain shared	new({super.key, required this.session, required this.schoolClient, this.onTap})	0		0	0
+packages/edaya_shared/lib/src/features/account/account_profile_page.dart#AccountProfilePage	17	LScopedView	retain shared	new({super.key, required this.session, required this.schoolClient, this.onProfileSaved, this.embedded = false, this.profileActions, this.portrait, this.onOpenSecurity, this.confirmDiscard, this.onClose})	2	guardian,teacher	1	0
+packages/edaya_shared/lib/src/features/account/account_profile_page.dart#_ProfileForm	124	StatelessWidget	retain shared	new({required this.controller, this.profileActions, this.portrait, this.onOpenSecurity})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/account/business_preferences_page.dart#BusinessPreferencesPage	141	LScopedView	retain shared	new({super.key, required this.session, required this.client, this.alternatePhone})	1	edaya_shared	1	0
+packages/edaya_shared/lib/src/features/account/business_preferences_page.dart#_ContactSection	263	StatelessWidget	retain shared	new({required this.kind, required this.data, required this.busy, required this.controller, this.alternatePhone})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/account/business_preferences_page.dart#_NotificationLanguage	216	StatelessWidget	retain shared	new({required this.controller, required this.busy})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/account/business_preferences_page.dart#_VerifyContact	387	StatefulWidget	retain shared	new({required this.kind, required this.controller, this.alternate})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/auth/account_security_page.dart#AccountSecurityPage	207	LScopedView	retain shared	new({super.key, this.embedded = false})	2	edaya_shared,teacher	0	0
+packages/edaya_shared/lib/src/features/auth/login_language_app_bar.dart#_LoginLanguagePicker	18	StatelessWidget	retain shared	new()	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/auth/login_page.dart#LoginPage	11	LScopedView	retain shared	new({super.key, required this.appTitle, required this.subtitle, required this.defaultEmail, this.startWithEnrollment = false, required this.onSignInSuccess})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/auth/otp_delivery_controls.dart#OtpDeliveryControls	6	StatelessWidget	retain shared	new({super.key, required this.state, required this.onResend, required this.onSms, this.onWhatsApp, required this.onRetry})	3	edaya_shared,staff	0	0
+packages/edaya_shared/lib/src/features/auth/otp_delivery_controls.dart#OtpMethodPicker	84	StatelessWidget	retain shared	new({super.key, required this.state, required this.contact})	3	edaya_shared,staff	0	0
+packages/edaya_shared/lib/src/features/auth/passwordless_login_form.dart#PasswordlessLoginForm	10	LView	retain shared	new({super.key, required this.controller, this.subtitle, this.entryTitle, this.keyboardSubmit = false, this.teacherQuickLogin = false, this.showApiSwitcher = false})	7	edaya_shared,guardian,staff,teacher	4	0
+packages/edaya_shared/lib/src/features/auth/profile_picker_page.dart#ProfilePickerPage	7	StatelessWidget	retain shared	new({super.key, required this.onSelected})	0		0	0
+packages/edaya_shared/lib/src/features/auth/terms_acceptance.dart#TermsAcceptance	33	LScopedView	retain shared	new({super.key, required this.controller, required this.locale})	2	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/calendar/session_history.dart#SessionHistoryPanel	110	LScopedView	retain shared	new({super.key, required this.client, required this.query, required this.selection, required this.year, required this.onOpen})	2	guardian,teacher	0	0
+packages/edaya_shared/lib/src/features/invite/invitation_page.dart#InvitationPage	9	LScopedView	retain shared	new({super.key, required this.token, this.routePath, this.profileKind = 'guardian', required this.onAccepted, required this.onContinueToLogin})	2	guardian,teacher	1	0
+packages/edaya_shared/lib/src/features/invite/invitation_page.dart#_ClaimForm	39	StatefulWidget	retain shared	new({required this.page, required this.terms})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/messaging/conversation_message_bubble.dart#ConversationMessageBubble	18	StatelessWidget	retain shared	new({super.key, required this.outgoing, required this.author, required this.body, required this.timestamp})	1	edaya_shared	3	0
+packages/edaya_shared/lib/src/features/messaging/conversation_widgets.dart#ConversationActivity	667	StatefulWidget	retain shared	new({super.key, required this.controller, required this.child})	3	edaya_shared,teacher	0	0
+packages/edaya_shared/lib/src/features/messaging/conversation_widgets.dart#ConversationPage	251	LScopedView	retain shared	new({super.key, required this.conversationId})	2	guardian,teacher	3	0
+packages/edaya_shared/lib/src/features/messaging/conversation_widgets.dart#MessagingInbox	34	LScopedView	retain shared	new({super.key, required this.notices, required this.onNotice, this.onRefreshNotices, this.onMoreNotices, this.loadingMoreNotices = false, this.noticesBusy = false, this.noticesError = '', this.guardian = false, this.studentId, this.studentName})	1	guardian	1	0
+packages/edaya_shared/lib/src/features/messaging/conversation_widgets.dart#_ComposeMessage	458	StatefulWidget	retain shared	new({super.key, required this.controller, this.studentId, this.studentName})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/messaging/conversation_widgets.dart#_ReplyComposer	382	StatefulWidget	retain shared	new({super.key, required this.controller, required this.version})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/profile_photo/profile_photo_crop_page.dart#ProfilePhotoCropPage	24	StatefulWidget	retain shared	new({super.key, required this.source, this.maxBytes = defaultProfilePhotoMaxBytes})	1	edaya_shared	1	0
+packages/edaya_shared/lib/src/features/settings/settings_page.dart#SettingsPage	8	StatelessWidget	retain shared	new({super.key, this.embedded = false, this.footer})	2	guardian,teacher	0	0
+packages/edaya_shared/lib/src/features/settings/settings_page.dart#_PreferenceCard	206	StatelessWidget	retain shared	new({required this.child})	5	edaya_shared	0	0
+packages/edaya_shared/lib/src/features/settings/settings_page.dart#_SectionHeader	186	StatelessWidget	retain shared	new({required this.title})	5	edaya_shared	0	0
+packages/edaya_shared/lib/src/offline/teacher_outbox_sync_summary_card.dart#TeacherOutboxSyncSummaryCard	10	StatelessWidget	retain shared	new({super.key, required this.summary, required this.isSyncing, this.onSyncNow, this.conflicts = const [], this.onDiscardConflict})	2	teacher	1	0
+packages/edaya_shared/lib/src/ui/calendar_week_strip.dart#CalendarWeekStrip	7	StatelessWidget	retain shared	new({super.key, required this.days, required this.selected, required this.onSelected, this.onPreviousWeek, this.onNextWeek, this.daySpacing = 0})	3	guardian,teacher	1	0
+packages/edaya_shared/lib/src/ui/edaya_brand_logo.dart#EdayaBrandLogo	6	StatelessWidget	shared UI review	new({super.key, this.variant = EdayaLogoVariant.horizontal, this.width, this.white, this.decorative = false})	17	admin,edaya_shared,edaya_web_design,guardian,staff,teacher	1	0
+packages/edaya_shared/lib/src/ui/edaya_startup_screen.dart#EdayaStartupScreen	5	StatelessWidget	shared UI review	new({super.key})	3	edaya_shared,guardian,teacher	2	0
+packages/edaya_shared/lib/src/ui/feature_actions.dart#FeatureActionBar	22	StatefulWidget	retain shared	new({super.key, required this.actions})	4	edaya_shared,teacher	0	0
+packages/edaya_shared/lib/src/ui/feature_actions.dart#FeatureActionPanel	143	StatelessWidget	retain shared	new({super.key, required this.actions, required this.child})	6	edaya_shared,teacher	0	0
+packages/edaya_shared/lib/src/ui/person_avatar.dart#PersonAvatar	11	StatefulWidget	retain shared	new({super.key, required this.name, required this.initials, this.photoUrl, this.schoolClient, this.retryTransientLoad = false, this.radius = 20, this.backgroundColor, this.initialsStyle})	8	edaya_shared,guardian,teacher	1	0
+packages/edaya_shared/lib/src/ui/responsive_metrics.dart#ResponsiveMetrics	3	StatelessWidget	retain shared	new({super.key, required this.children, this.minimumWidth = 150})	0		0	0
+packages/edaya_shared/lib/src/ui/scoped_result.dart#ScopedResult	11	StatelessWidget	retain shared	new({super.key, required this.future, required this.builder})	2	guardian,teacher	0	0
+packages/edaya_shared/lib/src/ui/session_card.dart#SessionCard	3	StatelessWidget	retain shared	new({super.key, required this.title, required this.subtitle, this.onTap, this.trailing, this.leading, this.statusBadge})	0		0	0
+packages/edaya_shared/lib/src/ui/status_badge.dart#StatusBadge	5	StatelessWidget	retain shared	new({super.key, required this.label, this.icon, this.tone = StatusBadgeTone.neutral})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/ui/sync_indicator.dart#SyncIndicator	6	StatelessWidget	retain shared	new({super.key, required this.status, this.compact = false})	2	edaya_shared	0	0
+packages/edaya_shared/lib/src/ui/workspace_tabs.dart#WorkspacePageHeading	90	StatelessWidget	shared UI review	new({super.key, required this.title, this.picker})	1	edaya_shared	0	0
+packages/edaya_shared/lib/src/ui/workspace_tabs.dart#WorkspacePickerButton	154	StatelessWidget	retain shared	new({super.key, required this.name, required this.icon, required this.onPressed})	2	guardian,teacher	1	0
+packages/edaya_shared/lib/src/ui/workspace_tabs.dart#WorkspaceTabs	5	StatefulWidget	shared UI review	new({super.key, required this.labels, required this.values, required this.children, this.parameter = 'tab'})	7	edaya_shared,guardian,teacher	1	0
+packages/edaya_shared/lib/web_api_settings.dart#WebApiSettings	47	StatelessWidget	retain shared	new({super.key, required this.api, required this.translate, required this.apply, this.enabled = true})	2	admin,staff	0	0
+packages/edaya_shared/lib/web_api_settings.dart#_ApiPicker	96	LScopedView	retain shared	new(this.settings)	1	edaya_shared	0	0
+packages/edaya_web_design/lib/calendar.dart#DeskCalendar	77	StatelessWidget	web library	new({super.key, required this.selected, required this.today, required this.zone, required this.view, required this.labels, required this.events, required this.onSelect, this.onView, this.onPickDate, this.move, required this.onOpen})	1	staff	1	1
+packages/edaya_web_design/lib/campus.dart#Campus	5	StatelessWidget	web library	new({super.key, this.label = 'Admin'})	2	admin,staff	0	0
+packages/edaya_web_design/lib/collection_toolbar.dart#DeskCollectionMenu	323	StatelessWidget	web library	new({super.key, required this.label, required this.commands, this.focusNode})	40	staff	2	0
+packages/edaya_web_design/lib/collection_toolbar.dart#DeskCollectionToolbar	6	StatelessWidget	web library	new({super.key, this.heading, this.onToggle, this.expanded, this.search, this.filter, this.reset, this.resetLabel, this.summary, this.primary, this.menu})	93	staff	2	0
+packages/edaya_web_design/lib/collection_toolbar.dart#DeskFilterChoice	278	StatelessWidget	web library	new({super.key, required this.label, required this.values, required this.value, required this.onChanged, this.focusNode})	14	staff	1	0
+packages/edaya_web_design/lib/collection_toolbar.dart#DeskFilterMenu	227	StatelessWidget	web library	new({super.key, required this.label, required this.children, required this.active, this.controller, this.focusNode, this.onOpen})	23	staff	1	0
+packages/edaya_web_design/lib/collection_toolbar.dart#DeskFilterPanel	264	StatelessWidget	web library	new({super.key, required this.child})	5	staff	0	0
+packages/edaya_web_design/lib/collection_toolbar.dart#DeskQuickFilter	191	StatelessWidget	web library	new({super.key, required this.label, required this.selected, required this.onPressed})	2	staff	0	0
+packages/edaya_web_design/lib/components.dart#DeskDisclosure	475	StatelessWidget	web library	new({super.key, required this.title, required this.summary, required this.children, this.expanded = false})	6	admin,staff	0	0
+packages/edaya_web_design/lib/components.dart#DeskEmpty	141	StatelessWidget	web library	new(this.title, {super.key, this.action, this.icon = Icons.manage_search})	30	admin,staff	0	0
+packages/edaya_web_design/lib/components.dart#DeskGroup	92	StatelessWidget	web library	new(this.children, {super.key})	317	admin,edaya_web_design,staff	0	0
+packages/edaya_web_design/lib/components.dart#DeskPage	4	StatelessWidget	web library	new({super.key, this.title, required this.body, this.refresh, this.primary, this.reading = false})	88	admin,staff	2	0
+packages/edaya_web_design/lib/components.dart#DeskPanel	358	StatelessWidget	web library	new({super.key, required this.children, this.variant = DeskPanelVariant.standard})	76	admin,edaya_web_design,staff	2	0
+packages/edaya_web_design/lib/components.dart#DeskSearch	230	StatefulWidget	web library	new({super.key, required this.initial, required this.label, required this.submit, this.caption, this.onChanged})	1	admin	1	0
+packages/edaya_web_design/lib/components.dart#DeskSearchField	282	StatelessWidget	web library	new({super.key, required this.field, required this.label, required this.submit, this.caption, this.onChanged, this.showSubmit = false})	33	edaya_web_design,staff	1	0
+packages/edaya_web_design/lib/components.dart#DeskSection	401	StatelessWidget	web library	new({super.key, required this.title, required this.children, this.onOpen, this.variant = DeskPanelVariant.standard})	4	staff	2	0
+packages/edaya_web_design/lib/components.dart#DeskStatus	105	StatelessWidget	web library	new(this.label, {super.key, required this.tone})	36	admin,staff	0	2
+packages/edaya_web_design/lib/components.dart#DeskTabs	176	StatelessWidget	web library	new({super.key, required this.values, required this.selected, required this.onSelected})	11	admin,staff	0	0
+packages/edaya_web_design/lib/components.dart#DeskToolbar	453	StatelessWidget	web library	new({super.key, required this.controls, required this.trailing})	1	admin	0	0
+packages/edaya_web_design/lib/components.dart#DeskWorkspace	335	StatelessWidget	web library	new({super.key, required this.child})	3	staff	1	0
+packages/edaya_web_design/lib/data_grid.dart#DeskDataGrid	242	StatelessWidget	web library	new({super.key, required this.source, required this.columns, this.detailed = false, this.onResize, this.onSorted, this.frozenColumns = 1, this.sortable = true})	2	edaya_web_design,staff	0	0
+packages/edaya_web_design/lib/data_grid.dart#DeskGridCell	72	StatelessWidget	web library	new({super.key, required this.field, required this.child, required this.detailed, this.identity = false})	2	admin,staff	0	1
+packages/edaya_web_design/lib/data_grid.dart#DeskGridSummary	120	StatelessWidget	web library	new(this.text, {super.key, this.compact = false})	2	admin	0	1
+packages/edaya_web_design/lib/data_grid.dart#_Heading	135	StatefulWidget	web library	new(this.column, this.direction, this.activate)	1	edaya_web_design	0	0
+packages/edaya_web_design/lib/navigation.dart#DeskMenuHeading	94	StatelessWidget	web library	new({super.key, required this.title, required this.expanded, required this.onToggle, this.activeLabel, this.compact = false})	1	staff	1	0
+packages/edaya_web_design/lib/navigation.dart#DeskMenuSearch	6	StatelessWidget	web library	new({super.key, required this.controller, required this.focusNode, required this.hint, required this.clearLabel, required this.onChanged, required this.onSubmitted, required this.onClear, this.shortcut})	1	staff	1	0

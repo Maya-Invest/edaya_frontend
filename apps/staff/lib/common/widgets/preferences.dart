@@ -3,6 +3,22 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/services/settings_controller.dart';
+import 'package:edaya_shared/web_api_settings.dart';
+import 'package:edaya_staff/services/preferences.dart';
+import 'package:edaya_staff/services/rust_api.dart';
+
+class StaffApiSettings extends StatelessWidget {
+  const StaffApiSettings({super.key, this.enabled = true});
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => WebApiSettings(
+    enabled: enabled,
+    api: staffApi,
+    translate: (en, fr) => context.t(fr, en),
+    apply: switchStaffApi,
+  );
+}
 
 class Preferences extends LView<SettingsController> {
   const Preferences({super.key});

@@ -31,8 +31,10 @@ class Fixture {
   bool completed = true;
   String expectedYear = 'y';
   bool sessionFailed = false;
+  bool tokenExpired = false;
   int step = 4;
   String role = 'staff';
+  String grantSource = 'owner';
   String actor = 'a';
   bool restricted = false;
   int directoryReads = 0;
@@ -68,7 +70,9 @@ class Fixture {
         expectSync(request.headers['X-Actor-Kind'], 'staff');
         expectSync(request.headers['X-School-Id'], 'one');
         expectSync(request.headers['X-Actor-Id'], 'a');
-        if (!path.endsWith('academic-context')) {
+        // Standalone Support is available without a selected year.
+        if (!path.endsWith('academic-context') &&
+            !path.startsWith('/core/school-administration/support/')) {
           expectSync(request.headers['X-Academic-Year-Id'], expectedYear);
         }
       }
@@ -82,6 +86,9 @@ class Fixture {
             'user': {'id': 'u', 'email': 'synthetic@example.test'},
           });
         case '/auth/edaya/access-token':
+          if (tokenExpired) {
+            return http.Response('{"code":"reauthentication_required"}', 401);
+          }
           return ok({
             'accessToken': 'test.access.fixture',
             'tokenType': 'Bearer',
@@ -130,7 +137,7 @@ class Fixture {
               ])
                 {
                   'permission': key,
-                  'source': 'owner',
+                  'source': grantSource,
                   'scopes': [
                     {'kind': 'school'},
                   ],
@@ -205,6 +212,40 @@ class Fixture {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   LevitFlutter.ensureInitialized();
+  test('reject a mismatched session before any school lookup', () async {
+    final scope = LevitTestScope();
+    addTearDown(scope.close);
+    final fixture = Fixture();
+    fixture.responses['/auth/edaya/session'] = (_) async => {
+      'session': {'id': 'm', 'userId': 'other'},
+      'user': {'id': 'u'},
+    };
+    final session = scope.put(() => StaffSession(fixture.auth()));
+    await session.restore();
+    expect(fixture.paths, ['/auth/edaya/session']);
+    expect(session.admission.value, Admission.anonymous);
+    expect(session.snapshot, isNull);
+    expect(session.work, isNull);
+  });
+
+  test(
+    'return to login if the session expires during token issuance',
+    () async {
+      final scope = LevitTestScope();
+      addTearDown(scope.close);
+      final fixture = Fixture()..tokenExpired = true;
+      final session = scope.put(() => StaffSession(fixture.auth()));
+      await session.restore();
+      expect(fixture.paths, [
+        '/auth/edaya/session',
+        '/auth/edaya/access-token',
+      ]);
+      expect(session.admission.value, Admission.anonymous);
+      expect(session.snapshot, isNull);
+      expect(session.work, isNull);
+    },
+  );
+
   test('allow only Rust API origins and local fixtures', () {
     for (final value in [
       'http://127.0.0.1:14986',
@@ -424,6 +465,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(session.admission.value, Admission.error);
       expect(router.address.path, '/');
+      final settings = find.text('Paramètres API');
+      if (staffApi.targets.length > 1) {
+        await tester.tap(settings);
+        await tester.pumpAndSettle();
+        expect(find.text('Serveur API'), findsOneWidget);
+        await tester.tap(find.text('Annuler'));
+        await tester.pumpAndSettle();
+      } else {
+        expect(settings, findsNothing);
+      }
       fixture.sessionFailed = false;
       await session.retry();
       await tester.pumpAndSettle();

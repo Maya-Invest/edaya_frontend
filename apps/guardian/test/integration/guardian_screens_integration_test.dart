@@ -230,14 +230,21 @@ void _mariamKoneSuite() {
     testWidgets(
       '[guardian-v2.resultspage-lists-published-report-cards-when-present] ResultsPage lists published report cards when present',
       (tester) async {
-        await openScolariteTab(tester, harness);
-
         expect(
           probes.academic.reportCards,
           isNotEmpty,
           reason: 'The fixture must contain a published report card',
         );
 
+        // The current calendar period may still have provisional results.
+        final period = probes.academic.reportCards.first['periodId'] as String;
+        expect(period, isNotEmpty);
+        await pumpGuardianRoute(
+          tester,
+          harness,
+          location:
+              '/scolarite/notes?period=${Uri.encodeQueryComponent(period)}',
+        );
         await pumpUntilFound(tester, find.text('Bulletin publié'));
         expect(find.text('Bulletin publié'), findsWidgets);
       },

@@ -28,24 +28,14 @@ enum SupportFailure { invalid, changed, denied, unavailable }
 /// Bind every call to its verified staff profile, never to a platform actor.
 class SupportController extends LevitController
     with LevitTasksMixin, LevitTimeMixin {
-  SupportController(this.session, this.router, {this.workspace})
-    : _account = session.account;
-  final Workspace? workspace;
+  SupportController(this.session, this.router) : _account = session.account;
   final StaffSession session;
   final StaffRouter router;
   final Object? _account;
 
   bool get signedIn => _account != null;
   bool get current =>
-      !isClosed &&
-      identical(_account, session.account) &&
-      (workspace == null
-          ? router.showSupport
-          : session.work == workspace &&
-                workspace!.can('WORKSPACE_ACCESS') &&
-                workspace!.can('ACCESS_CONTROL_MANAGE') &&
-                router.address.path == '/school/administration' &&
-                router.address.queryParameters['tab'] == 'support');
+      !isClosed && identical(_account, session.account) && router.showSupport;
   final _members = LxVar<List<Membership>>([], isSensitive: true);
   List<Membership> get members => _members.value;
   final _state = LxVar<LxStatus<SupportData?>>(LxWaiting(), isSensitive: true);
@@ -57,7 +47,7 @@ class SupportController extends LevitController
   late final _query = lxComputed(() {
     final params = router.address.queryParameters;
     return (
-      school: workspace?.schoolId ?? params['schoolId'],
+      school: params['schoolId'],
       offset: max(0, int.tryParse(params['offset'] ?? '') ?? 0),
     );
   }, isSensitive: true);
@@ -91,17 +81,6 @@ class SupportController extends LevitController
 
   void _open(String school, int offset, [String? id]) {
     if (!current) return;
-    if (workspace != null) {
-      if (school != workspace!.schoolId) return;
-      final query = Map<String, dynamic>.of(router.address.queryParametersAll)
-        ..removeWhere(
-          (key, _) => const {'schoolId', 'case', 'offset'}.contains(key),
-        );
-      if (offset > 0) query['offset'] = '$offset';
-      if (id != null) query['case'] = id;
-      router.open(router.address.replace(queryParameters: query));
-      return;
-    }
     router.open(
       Uri(
         path: '/support',
@@ -160,22 +139,18 @@ class SupportController extends LevitController
     await runLatestOrNull<void>('support', (task) async {
       bool stale() => task.isCancelled || !current || query != route;
       try {
-        if (workspace case final school?) {
-          _members.value = [school.member];
-        } else {
-          final profiles = await session.client().authorizationProfiles();
-          if (stale()) return;
-          _members.value = profiles
-              .where((p) => p['kind'] == 'staff')
-              .map(Membership.new)
-              .toList();
-        }
+        final profiles = await session.client().authorizationProfiles();
+        if (stale()) return;
+        _members.value = profiles
+            .where((p) => p['kind'] == 'staff')
+            .map(Membership.new)
+            .toList();
         final selected = member;
         if (selected == null) {
           _state.value = const LxSuccess(null);
           return;
         }
-        final client = workspace?.client ?? session.client(selected);
+        final client = session.client(selected);
         final context = await client.requestRoute<Json>(
           'POST',
           '${_root}context',

@@ -210,6 +210,7 @@ class AppShellPage extends LScopedView<AppShellController> {
     required bool small,
   }) => LWatch(() {
     final account = controller.account;
+    final showOwnership = controller.showSchoolOwnership;
     final role = context.roleName(controller.identity?.role);
     final initials = controller.identity?.initials;
     return ColoredBox(
@@ -319,6 +320,13 @@ class AppShellPage extends LScopedView<AppShellController> {
                         context.t('Sécurité du compte', 'Account security'),
                       ),
                     ),
+                    if (showOwnership)
+                      PopupMenuItem(
+                        value: AccountAction.ownership,
+                        child: Text(
+                          context.t('Propriété de l’école', 'School ownership'),
+                        ),
+                      ),
                     PopupMenuItem(
                       value: AccountAction.support,
                       child: Text(context.t('Assistance', 'Support')),
@@ -385,7 +393,8 @@ class AppShellPage extends LScopedView<AppShellController> {
       'R037' => const FeedbackTemplatesPage(),
       'R087' || 'R089' || 'R090' || 'R091' || 'R092' => const CampaignsPage(),
       'R071' => _ToolsTask(controller, child: const TeacherAssignmentHubPage()),
-      'R082' => const SchoolAdministrationPage(),
+      'R082P' => const SchoolAdministrationPage(ownership: false),
+      'R082O' => const SchoolAdministrationPage(ownership: true),
       'R096' || 'R096D' => const SchoolMessagesPage(),
       'R078' || 'R079' => FeesPage(work),
       'R074' || 'R075' || 'R076' || 'R077' => BillingPage(work),
@@ -471,7 +480,7 @@ class AppShellPage extends LScopedView<AppShellController> {
       'R067' ||
       'R067D' => t('Matières', 'Subjects'),
       'R057' || 'R059' || 'R060' => t('Classes', 'Classes'),
-      'R082' => t('Administration de l’école', 'School administration'),
+      'R082O' => t('Propriété de l’école', 'School ownership'),
       'R002' => 'Notifications',
       _ => shell.activeLink?.title(context) ?? 'EDAYA',
     };

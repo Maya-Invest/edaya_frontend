@@ -6,7 +6,7 @@ import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const repo = 'Maya-Invest/edaya_backend_rust'
+const repo = 'Maya-Invest/edaya_backend'
 const limits = {timeout: 60000, maxBuffer: 96 * 1024 * 1024, stdio: ['ignore','pipe','pipe']}
 const api = path => execFileSync('gh', ['api', 'repos/' + repo + '/actions/' + path], limits)
 

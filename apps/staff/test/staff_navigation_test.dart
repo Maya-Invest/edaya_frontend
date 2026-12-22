@@ -17,7 +17,7 @@ void main() {
   );
   test('Every inspection resolves through the production route registry', () {
     const routes = WorkspaceNavigation.routes;
-    expect(routes, hasLength(143));
+    expect(routes, hasLength(145));
     final ids = <String>{};
     for (final route in routes) {
       final uri = Uri.parse(

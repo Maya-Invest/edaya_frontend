@@ -204,6 +204,7 @@ class LoginController extends LevitController
   }
 
   void showEmailEntry() {
+    _afterSocial = null;
     _discardProof();
     setTermsAccepted(false);
     _errorMessage.value = '';
@@ -490,14 +491,41 @@ class LoginController extends LevitController
     });
   }
 
+  bool get needsRecoveryContact => !_authClient.pendingRecoveryEligible;
   void useRecovery() {
+    if (needsRecoveryContact) {
+      showEmailEntry();
+      return;
+    }
     _setOtp('');
     _mode.value = LoginMode.recovery;
+  }
+
+  Future<void> Function()? _afterSocial;
+  Future<void> finishSocial(
+    AuthResult<AuthUser> result,
+    Future<void> Function()? onAuthenticated,
+  ) async {
+    _afterSocial =
+        result.isSuccess ||
+            result.error?.code == 'totp_required' ||
+            result.error?.code == 'enrollment_required'
+        ? onAuthenticated
+        : null;
+    await _finishAuth(result);
   }
 
   Future<void> _finishAuth(AuthResult<AuthUser> result) async {
     if (_closed) {
       _discardProof();
+      return;
+    }
+    if (result.error?.code == 'reauthentication_required' &&
+        (mode.value == LoginMode.verifyTotp ||
+            mode.value == LoginMode.enrollTotp ||
+            mode.value == LoginMode.recovery)) {
+      showEmailEntry();
+      _errorMessage.value = systemL10n().restartEmailVerification;
       return;
     }
     final offer = _authClient.registration;
@@ -556,6 +584,9 @@ class LoginController extends LevitController
   }
 
   Future<void> _completeSession(AuthUser signedInUser) async {
+    final afterSocial = _afterSocial;
+    _afterSocial = null;
+    if (afterSocial != null) await afterSocial();
     if (resumeInvitationAfterSignIn?.call() == true) return;
     final sessionError = await _session.completeSignIn(signedInUser);
     if (sessionError != null) {

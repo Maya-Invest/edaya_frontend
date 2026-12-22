@@ -153,8 +153,9 @@ class AuthClient {
       );
       final body = _decodeBody(response);
       if (response.statusCode >= 400) {
-        if (response.statusCode == 401 && generation == _generation) {
-          clearCredentials();
+        if (response.statusCode == 401) {
+          if (generation == _generation) clearCredentials();
+          throw AuthSessionExpired(_readError(body));
         }
         throw _readError(body);
       }
@@ -223,6 +224,7 @@ class AuthClient {
           .clamp(0, 3600);
   String? pendingChallenge;
   String? pendingStep;
+  bool pendingRecoveryEligible = true;
   String? enrollmentSecret;
   List<String> recoveryCodes = [];
 
@@ -695,6 +697,41 @@ class AuthClient {
     }
   }
 
+  Future<Map<String, dynamic>> social(
+    String application,
+    String action, [
+    Map<String, dynamic> data = const {},
+  ]) async {
+    final response = action == 'providers'
+        ? await _send(
+            'GET',
+            '/edaya/social/providers?application=${Uri.encodeQueryComponent(application)}',
+          )
+        : await _send('POST', '/edaya/social/$action', {
+            ...data,
+            'application': application,
+          });
+    final body = _decodeBody(response);
+    if (response.statusCode >= 400 || body is! Map) throw _readError(body);
+    return Map<String, dynamic>.from(body);
+  }
+
+  Future<AuthResult<AuthUser>> socialLogin(
+    String application,
+    String transaction, {
+    required bool register,
+    String? deviceKey,
+    Map<String, dynamic>? acceptance,
+  }) => _postAuthUser(
+    register ? '/edaya/social/registration/complete' : '/edaya/social/login',
+    {
+      'application': application,
+      'transaction': transaction,
+      'deviceKey': ?deviceKey,
+      'termsAcceptance': ?acceptance,
+    },
+  );
+
   Future<AuthResult<AuthUser>> _postAuthUser(
     String path,
     Map<String, dynamic> payload,
@@ -724,6 +761,7 @@ class AuthClient {
           (body['state'] == 'totp_required' ||
               body['state'] == 'enrollment_required')) {
         primaryStatus = null;
+        pendingRecoveryEligible = body['recoveryEligible'] != false;
         pendingStep = body['state'] as String;
         pendingChallenge = body['challenge'] as String;
         return AuthResult.failure(

@@ -202,10 +202,14 @@ function webSteps(content) {
 
 function nativePR(platform) {
   const ios = platform === 'ios'
+  // Keep concurrent Teacher and Guardian PR builds on separate hosted pools.
+  const runner = ios
+    ? "${{ inputs.app == 'teacher' && 'macos-15-intel' || 'macos-15' }}"
+    : 'ubuntu-24.04'
   const template = read('native/pr')
     .replaceAll('__platform__', platform)
     .replaceAll('__label__', ios ? 'iOS' : 'Android')
-    .replace('__runner__', ios ? 'macos-15' : 'ubuntu-24.04')
+    .replace('__runner__', runner)
     .replace(/^      # include ios (environment|cache saves)\n/gm, line => ios ? line : '')
   return nativeSteps(template, true) + '\n'
 }

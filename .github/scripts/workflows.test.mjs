@@ -191,7 +191,7 @@ test('a missing matching Rust branch falls back to dev and pins its commit', asy
 })
 test('an inaccessible Rust fallback identifies the repository, final ref and required secret', async () => {
   await assert.rejects(rustRevision('feature/admin', true, 'test-token', async () => ({status: 404})),
-    /"dev" in Maya-Invest\/edaya_backend_rust.*404.*BACKEND_CHECKOUT_TOKEN/)
+    /"dev" in Maya-Invest\/edaya_backend \(HTTP 404\).*BACKEND_CHECKOUT_TOKEN/)
   await assert.rejects(rustRevision('dev', true, ''), /BACKEND_CHECKOUT_TOKEN is required/)
 })
 test('authorization errors and explicit Rust refs never select a substitute', async () => {

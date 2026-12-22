@@ -31,6 +31,10 @@ abstract final class ApiBaseUrlConfig {
     return localUrl;
   }
 
+  static const _pinned =
+      DeveloperSettingsConfig.pinnedWebApi ||
+      (bool.fromEnvironment('PIN_SOCIAL_STAGING') &&
+          _dartDefineUrl == rustStagingUrl);
   static const _prefKey = 'edaya_api_base_url';
   static const _productionBackendKey = 'edaya_production_invitation_backend';
 
@@ -77,7 +81,7 @@ abstract final class ApiBaseUrlConfig {
 
   /// Leave locally configured integration servers and untagged links alone.
   static String? invitationTarget(String? backend) {
-    if (DeveloperSettingsConfig.pinnedWebApi) return null;
+    if (_pinned) return null;
     if (backend != '0' && backend != '1') return null;
     if (_productionApi) {
       return backend == '1' ? rustProductionUrl : productionUrl;
@@ -106,7 +110,7 @@ abstract final class ApiBaseUrlConfig {
 
   /// Loads any persisted override before dependency injection starts.
   static Future<void> load() async {
-    if (DeveloperSettingsConfig.pinnedWebApi) {
+    if (_pinned) {
       _resolved = defaultUrl;
       _hasOverride = false;
       return;
@@ -142,8 +146,7 @@ abstract final class ApiBaseUrlConfig {
 
   /// Persists an override, or resets to the build default for a null URL.
   static Future<bool> saveOverride(String? rawUrl) async {
-    if (DeveloperSettingsConfig.production ||
-        DeveloperSettingsConfig.pinnedWebApi) {
+    if (DeveloperSettingsConfig.production || _pinned) {
       return false;
     }
     if (rawUrl == null) return clearOverride();
@@ -163,8 +166,7 @@ abstract final class ApiBaseUrlConfig {
 
   /// Clears the persisted override and reverts to the compile-time URL.
   static Future<bool> clearOverride() async {
-    if (DeveloperSettingsConfig.production ||
-        DeveloperSettingsConfig.pinnedWebApi) {
+    if (DeveloperSettingsConfig.production || _pinned) {
       return false;
     }
     final prefs = await SharedPreferences.getInstance();

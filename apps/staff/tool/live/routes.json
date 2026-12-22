@@ -56,6 +56,8 @@
   "R078": ["/finance/fees", "/finance/fees", "Actions for Transport scolaire"],
   "R080": ["/finance/payment", "/finance/payment", "Bank transfer"],
   "R081": ["/finance/reconciliation?status=all&view=a&view=b", "/configuration/tools/finance-checks?status=all&view=a&view=b", "ci-svc-s9-waived"],
+  "R082P": ["/school/administration?tab=preferences", "/configuration/school-preferences", "Edit channels"],
+  "R082O": ["/school/administration?tab=ownership", "/account/school-ownership", "Invite a new owner"],
   "R083": ["/school/announcements", "/school/announcements", "No announcements yet"],
   "R087": ["/school/family-feedback", "/school/family-feedback", "Comments disabled"],
   "R088": ["/school/family-feedback/ff-campaign-sch-edaya-ci-cocody", "/school/family-feedback/ff-campaign-sch-edaya-ci-cocody/setup", "Communication avec les familles"],

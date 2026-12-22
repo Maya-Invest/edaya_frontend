@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { featureFields, openStaff } from './staff.mjs'
-import { schoolBearerFromPage } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/playwright-identity.ts'
+import { schoolBearerFromPage } from '../../../../../edaya_frontend_legacy/apps/webapp/tests/integration/support/playwright-identity.ts'
 
 export async function workspace(port = 14980) {
   const ctx = await openStaff(port)
@@ -175,7 +175,7 @@ async function inspection({ page, goto, button, click, field, origin }) {
 }
 
 async function ownership({ page, request, received, button, goto, field, label, click }) {
-  const route = '/school/administration?tab=ownership'
+  const route = '/account/school-ownership'
   const prefix = 'school-administration/ownership/'
   const records = async () => (await request(prefix + 'list', {})).items
   assert.ok(!(await records()).some((row) => row.status === 'pending'), 'Requires a clean fixture')

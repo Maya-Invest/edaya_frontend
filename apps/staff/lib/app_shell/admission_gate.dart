@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_shared/design.dart';
 import 'package:edaya_staff/common/copy.dart';
+import 'package:edaya_staff/common/widgets/preferences.dart';
+import 'package:edaya_staff/services/rust_api.dart';
 import 'package:edaya_staff/services/staff_session.dart';
 import 'package:edaya_staff/app_shell/app_shell_page.dart';
 import 'package:edaya_staff/features/login/login_page.dart';
@@ -72,6 +74,9 @@ class AdmissionGate extends LView<StaffSession> {
                           onPressed: session.retry,
                           child: Text(context.t('Réessayer', 'Retry')),
                         ),
+                        if (state == Admission.error &&
+                            staffApi.targets.length > 1)
+                          const StaffApiSettings(),
                         if (!failedLogout)
                           TextButton(
                             onPressed: session.logout,

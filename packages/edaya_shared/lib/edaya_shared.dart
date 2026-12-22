@@ -47,6 +47,7 @@ export 'src/features/auth/app_session_controller.dart';
 export 'src/features/auth/profile_picker_page.dart';
 export 'src/features/auth/auth_session_storage.dart';
 export 'src/features/auth/login_controller.dart';
+export 'src/features/auth/social_methods.dart';
 export 'src/features/auth/login_language_app_bar.dart';
 export 'src/features/auth/login_page.dart';
 export 'src/features/auth/passwordless_login_form.dart';

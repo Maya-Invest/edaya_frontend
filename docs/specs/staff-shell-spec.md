@@ -34,6 +34,14 @@ Order is Dashboard, Inbox, School, Classes, Finance, Configuration. Show only au
 
 Inbox is their only navigation group. Omit Activity log until a public Rust operation, page and school grant exist. Class selection belongs to Classes. Place a term beside its affected academic content with dates on every option. A term is independent of collection filters.
 
+### School preferences and ownership
+
+Place **School preferences** / **Préférences de l’école** immediately after School profile in Settings / Configuration. At `/configuration/school-preferences`, staff with school-wide access management can edit automatic account invitations and teacher quick codes, inspect the portrait size limit and review notification channels. Only the owner can change channel defaults.
+
+In the account menu, place **School ownership** / **Propriété de l’école** between Account security and Support for the selected school's owner. Open `/account/school-ownership` inside the school workspace with a return to the caller. Require a current owner grant and verify ownership for that school before reading transfers or offering invitation, resend or revoke actions. Keep the three personal account tabs unchanged.
+
+Support opens `/support` for the selected school and retains its school picker. Redirect old `/school/administration` links to School preferences, `tab=ownership` to School ownership and `tab=support` to Support. Keep the support case and offset, using the active school even if the old link supplied another school.
+
 ### School and academic year
 
 The entire sidebar identity band is one button. Use the 32 px symbol beside the school name and muted year, a downward chevron at the upper right and a 26 px symbol in collapsed mode. Preserve full names in the accessible label and tooltips even when values truncate. The trigger works expanded, collapsed and inside the mobile sheet. Show the committed school and academic year there. The picker is a single bounded dialog. The mobile sheet remains mounted and inactive beneath it. Dismissal restores its trigger in the still-open sheet.

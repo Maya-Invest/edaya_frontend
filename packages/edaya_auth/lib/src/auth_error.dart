@@ -16,6 +16,12 @@ class AuthError {
   String toString() => code == null ? message : '$code: $message';
 }
 
+/// The token endpoint rejected the current session, even if the body was empty.
+class AuthSessionExpired extends AuthError {
+  AuthSessionExpired(AuthError error)
+    : super(message: error.message, code: error.code);
+}
+
 /// Maps low-level API/runtime failures to user-facing sign-in messages.
 String normalizeAuthErrorMessage(String message) {
   final trimmed = message.trim();

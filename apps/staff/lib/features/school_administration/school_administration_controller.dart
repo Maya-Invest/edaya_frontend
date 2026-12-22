@@ -24,38 +24,21 @@ typedef AdminData = ({
 });
 
 class SchoolAdministrationController extends ReadController<AdminData> {
-  SchoolAdministrationController(this.shell) : super(shell.session, shell.work);
+  SchoolAdministrationController(this.shell, this.ownership)
+    : super(shell.session, shell.work);
   final AppShellController shell;
-  Uri get uri => shell.router.address;
-  String get tab => switch (uri.queryParameters['tab']) {
-    'support' => 'support',
-    'ownership' => 'ownership',
-    _ => 'preferences',
-  };
+  final bool ownership;
   @override
-  bool get canLoad =>
-      work.can('WORKSPACE_ACCESS') &&
-      work
-          .scopes('ACCESS_CONTROL_MANAGE')
-          .whereType<SchoolGrantScope>()
-          .isNotEmpty;
-  bool get active => current && canLoad && shell.route.milestone?.id == 'R082';
+  bool get canLoad => ownership ? work.isSchoolOwner : work.canManageSchool;
+  bool get active =>
+      current &&
+      canLoad &&
+      shell.route.milestone?.id == (ownership ? 'R082O' : 'R082P');
   final _editing = LxVar<EditTarget?>(null, isSensitive: true);
   EditTarget? get editing => _editing.value;
   final _saved = LxVar(false);
   bool get saved => _saved.value;
   bool get owner => data?.owner == true;
-
-  // Keep the label in its slot during the tab's read. Only current data
-  // authorizes a transfer or exposes any settings or transfer records.
-  bool _hadOwnershipTab = false;
-  bool get showOwnershipTab =>
-      owner || (_hadOwnershipTab && state.value is LxWaiting);
-  @override
-  void publish(AdminData value) {
-    _hadOwnershipTab = value.owner;
-    super.publish(value);
-  }
 
   Json get effective => data!.settings!['effective'];
   Json get preferences => data!.settings!['preferences'];
@@ -69,17 +52,6 @@ class SchoolAdministrationController extends ReadController<AdminData> {
     return (config['enabled'] as List).contains(channel) ? 'allowed' : 'off';
   }
 
-  @override
-  void onInit() {
-    super.onInit();
-    LxWorker.onChangeDistinct(lxComputed(() => tab), (value) {
-      if (!active) return;
-      _editing.value = null;
-      _saved.value = false;
-      unawaited(refresh());
-    });
-  }
-
   Future<Json> request(String path, [Json body = const {}]) =>
       work.client.requestRoute<Json>(
         'POST',
@@ -88,23 +60,23 @@ class SchoolAdministrationController extends ReadController<AdminData> {
       );
   @override
   Future<AdminData> read(LevitTaskContext task) async {
-    final selected = tab;
     final context = await request('support/context');
-    if (context['schoolId'] != work.schoolId || !active || tab != selected) {
+    if (context['schoolId'] != work.schoolId || !active || task.isCancelled) {
       throw ApiError(403, null);
     }
     final owner = context['isOwner'] == true;
+    shell.updateOwnership(owner);
     final enabled = context['active'] == true;
     Json? settings;
     List<Json> transfers = [];
-    if (selected == 'preferences' && enabled) {
+    if (!ownership && enabled) {
       settings = await request('preferences/get');
       if (settings['effective']['schoolId'] != null &&
           settings['effective']['schoolId'] != work.schoolId) {
         throw ApiError(403, null);
       }
     }
-    if (selected == 'ownership' && owner) {
+    if (ownership && owner && enabled) {
       transfers = rows((await request('ownership/list'))['items']);
       if (transfers.any((r) => r['schoolId'] != work.schoolId)) {
         throw ApiError(403, null);
@@ -118,31 +90,16 @@ class SchoolAdministrationController extends ReadController<AdminData> {
     );
   }
 
-  void select(String value) {
-    if (!active ||
-        editing != null ||
-        value == tab ||
-        !{'support', 'preferences', if (owner) 'ownership'}.contains(value)) {
-      return;
-    }
-    final query = Map<String, dynamic>.of(uri.queryParametersAll)
-      ..removeWhere(
-        (k, _) => const {'case', 'offset', 'schoolId', 'refresh'}.contains(k),
-      );
-    query['tab'] = value;
-    shell.router.open(uri.replace(queryParameters: query));
-  }
-
   bool permits(AdminAction action, Json? row) {
     if (!active || data == null || !data!.active) return false;
     return switch (action) {
       AdminAction.preferences || AdminAction.notifications =>
-        tab == 'preferences' &&
+        !ownership &&
             data!.settings != null &&
             (action == AdminAction.preferences || owner),
-      AdminAction.transfer => tab == 'ownership' && owner,
+      AdminAction.transfer => ownership && owner,
       AdminAction.resend || AdminAction.revoke =>
-        tab == 'ownership' &&
+        ownership &&
             owner &&
             row != null &&
             data!.transfers.contains(row) &&

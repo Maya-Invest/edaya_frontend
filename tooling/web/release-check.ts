@@ -90,6 +90,14 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
           : file,
       })
     }
+    // The shared sign-in plugin loads GIS at registration, even on Admin.
+    if (url.href === 'https://accounts.google.com/gsi/client' &&
+        route.request().method() === 'GET' && route.request().resourceType() === 'script') {
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: 'window.onGoogleLibraryLoad()',
+      })
+    }
     const headers = {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Credentials': 'true',

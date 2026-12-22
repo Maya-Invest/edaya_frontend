@@ -35,7 +35,7 @@ Future<void> main() async {
       [
         'ls-remote',
         '--heads',
-        'https://github.com/Maya-Invest/edaya_backend_rust.git',
+        'https://github.com/Maya-Invest/edaya_backend.git',
         ref,
         'refs/heads/dev',
       ],

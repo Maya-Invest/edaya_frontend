@@ -145,7 +145,7 @@ export function validateTarget(mode, target, ref, sha, source, event) {
     throw Error('Release source or destination mismatch')
 }
 
-const rustRepo = 'Maya-Invest/edaya_backend_rust'
+const rustRepo = 'Maya-Invest/edaya_backend'
 
 export async function rustRevision(ref, allowFallback, token, request = fetch) {
   if (!token) throw Error('BACKEND_CHECKOUT_TOKEN is required to read ' + rustRepo)

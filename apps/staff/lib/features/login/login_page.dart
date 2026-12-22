@@ -1,6 +1,3 @@
-import 'package:edaya_shared/web_api_settings.dart';
-import 'package:edaya_staff/services/preferences.dart';
-import 'package:edaya_staff/services/rust_api.dart';
 import 'package:edaya_staff/services/settings_controller.dart';
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:edaya_staff/features/demo_login/demo_login_controller.dart';
@@ -53,12 +50,7 @@ class LoginPage extends LScopedView<StaffLoginController> {
                     'Access your school workspace.',
                   ),
           ),
-          WebApiSettings(
-            enabled: !controller.isBusy.value,
-            api: staffApi,
-            translate: (en, fr) => t(fr, en),
-            apply: switchStaffApi,
-          ),
+          StaffApiSettings(enabled: !controller.isBusy.value),
           if (controller.entering) ...[
             if (controller.canSwitch)
               TextButton(

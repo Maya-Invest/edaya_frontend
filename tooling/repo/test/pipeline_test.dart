@@ -332,7 +332,7 @@ void main() {
       final source = steps.singleWhere(
         (s) => s['with']?['repository'] != null,
       )['with'];
-      expect(source['repository'], 'Maya-Invest/edaya_backend_rust');
+      expect(source['repository'], 'Maya-Invest/edaya_backend');
       expect(source['ref'], r'${{ env.CI_BACKEND_SHA }}');
       expect(runner['env']['SUITE'], contains("inputs.app == 'admin'"));
     },
@@ -432,7 +432,7 @@ void main() {
         isNot(
           matches(
             RegExp(
-              r'edaya_backend\b|staff-client|edaya_frontend|FRONTEND_CHECKOUT_TOKEN|\.ci/staff',
+              r'Maya-Invest/edaya_backend[_-]|staff-client|edaya_frontend|FRONTEND_CHECKOUT_TOKEN|\.ci/staff',
               caseSensitive: false,
             ),
           ),
@@ -660,7 +660,12 @@ void main() {
         job['env']['SEED_NATIVE_CACHE'],
         r"${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}",
       );
-      expect(job['runs-on'], platform == 'ios' ? 'macos-15' : 'ubuntu-24.04');
+      expect(
+        job['runs-on'],
+        platform == 'ios'
+            ? r"${{ inputs.app == 'teacher' && 'macos-15-intel' || 'macos-15' }}"
+            : 'ubuntu-24.04',
+      );
       final steps = job['steps'] as YamlList;
       expect(steps.last['with']['stage'], platform + r'_${{ inputs.app }}');
       expect(
