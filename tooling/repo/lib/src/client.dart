@@ -74,7 +74,7 @@ Future<Map<String, dynamic>> acquireClient(
         'git',
         'clone',
         '--no-checkout',
-        'https://github.com/Maya-Invest/edaya_backend_rust.git',
+        'https://github.com/Maya-Invest/edaya_backend.git',
         backend,
       ], quiet: true);
     }

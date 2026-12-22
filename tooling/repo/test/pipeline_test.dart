@@ -332,7 +332,7 @@ void main() {
       final source = steps.singleWhere(
         (s) => s['with']?['repository'] != null,
       )['with'];
-      expect(source['repository'], 'Maya-Invest/edaya_backend_rust');
+      expect(source['repository'], 'Maya-Invest/edaya_backend');
       expect(source['ref'], r'${{ env.CI_BACKEND_SHA }}');
       expect(runner['env']['SUITE'], contains("inputs.app == 'admin'"));
     },
@@ -432,7 +432,7 @@ void main() {
         isNot(
           matches(
             RegExp(
-              r'edaya_backend\b|staff-client|edaya_frontend|FRONTEND_CHECKOUT_TOKEN|\.ci/staff',
+              r'Maya-Invest/edaya_backend[_-]|staff-client|edaya_frontend|FRONTEND_CHECKOUT_TOKEN|\.ci/staff',
               caseSensitive: false,
             ),
           ),

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchFixture, verifyFixture } from './fixture.mjs'
 
 const sha = 'a'.repeat(40)
-const repository = {full_name:'Maya-Invest/edaya_backend_rust'}
+const repository = {full_name:'Maya-Invest/edaya_backend'}
 const run = {id:42, run_attempt:2, path:'.github/workflows/branch_check.yml', head_sha:sha,
   conclusion:'success', event:'push', repository, head_repository:repository}
 const artifact = {id:10, expired:false, name:'mobile-fixture-v1-linux-x64-' + sha + '-2'}
