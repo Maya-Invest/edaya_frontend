@@ -216,7 +216,7 @@ Guardian and Teacher PRs compile the existing Dart CLI in preparation with the l
 
 GitHub hosts Linux jobs on `ubuntu-24.04` and Apple Silicon jobs on `macos-15`. The cache warmer targets both images. Mobile and backend checkouts use the pinned GitHub checkout action. Standalone Push and PR reports fetch only `.github/scripts/report.mjs` at the triggering SHA.
 
-Both iOS PR builds use `macos-15` with Xcode 26.1.1. The generated PR workflows run the same unsigned compilation commands as Deploy validation and cannot accept distribution credentials. The release planner hashes the separate Deploy build workflows.
+Teacher iOS PR builds use `macos-15-intel` and Guardian uses `macos-15` so they can draw from separate runner pools. Both use Xcode 26.1.1. The generated PR workflows run the same unsigned compilation commands as Deploy validation and cannot accept distribution credentials. Signed releases stay on Apple Silicon. The release planner hashes the separate Deploy build workflows.
 
 If GitHub reports an `abandoned` build, check the job annotations for runner availability. When a hosted runner could not pick up the job, choose **Re-run all jobs** once capacity is available. Prepared inputs and stage artifacts are scoped to the run attempt, so a partial retry cannot reuse the previous attempt’s evidence.
 

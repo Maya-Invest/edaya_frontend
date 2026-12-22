@@ -660,7 +660,12 @@ void main() {
         job['env']['SEED_NATIVE_CACHE'],
         r"${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}",
       );
-      expect(job['runs-on'], platform == 'ios' ? 'macos-15' : 'ubuntu-24.04');
+      expect(
+        job['runs-on'],
+        platform == 'ios'
+            ? r"${{ inputs.app == 'teacher' && 'macos-15-intel' || 'macos-15' }}"
+            : 'ubuntu-24.04',
+      );
       final steps = job['steps'] as YamlList;
       expect(steps.last['with']['stage'], platform + r'_${{ inputs.app }}');
       expect(
