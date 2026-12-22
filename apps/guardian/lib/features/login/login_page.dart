@@ -62,6 +62,12 @@ class _LiveLoginPage extends LScopedView<LoginController> {
     return _LoginChrome(
       child: PasswordlessLoginForm(
         controller: controller,
+        social: SocialMethods(
+          application: 'guardian',
+          invitation: context.levit.find<PendingInvitationStore>(),
+          auth: context.levit.find<AuthClient>(),
+          login: controller,
+        ),
         showApiSwitcher: true,
       ),
     );
