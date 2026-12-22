@@ -12,6 +12,7 @@ class PasswordlessLoginForm extends LView<LoginController> {
   const PasswordlessLoginForm({
     super.key,
     required this.controller,
+    this.social,
     this.subtitle,
     this.entryTitle,
     this.keyboardSubmit = false,
@@ -19,6 +20,7 @@ class PasswordlessLoginForm extends LView<LoginController> {
     this.showApiSwitcher = false,
   });
   final LoginController controller;
+  final Widget? social;
   final String? subtitle;
   final String? entryTitle;
   final bool keyboardSubmit;
@@ -69,6 +71,13 @@ class PasswordlessLoginForm extends LView<LoginController> {
         );
       }),
       const SizedBox(height: 24),
+      if (social != null)
+        LWatch(
+          () => Offstage(
+            offstage: controller.mode.value != LoginMode.enterEmail,
+            child: social,
+          ),
+        ),
       LWatch(() {
         final mode = controller.mode.value;
         return Column(
@@ -290,7 +299,13 @@ class PasswordlessLoginForm extends LView<LoginController> {
           return TextButton(
             key: const Key('auth-use-recovery'),
             onPressed: controller.isBusy.value ? null : controller.useRecovery,
-            child: Text(context.tr.useRecoveryCode),
+            child: Text(
+              controller.needsRecoveryContact
+                  ? Localizations.localeOf(context).languageCode == 'fr'
+                        ? 'Utilisez votre téléphone ou courriel de récupération pour saisir un code de secours.'
+                        : 'Sign in with your recovery phone or email to use a recovery code.'
+                  : context.tr.useRecoveryCode,
+            ),
           );
         }
         if (controller.mode.value != LoginMode.verifyOtp) {

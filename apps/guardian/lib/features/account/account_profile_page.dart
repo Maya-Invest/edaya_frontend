@@ -1,3 +1,4 @@
+import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/edaya_shared.dart' as edaya;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -20,6 +21,11 @@ class AccountProfilePage extends StatelessWidget {
         body: edaya.AccountProfilePage(
           session: context.levit.find<edaya.AppSessionController>(),
           schoolClient: context.levit.find<edaya.SchoolClientFactory>(),
+          profileActions: edaya.SocialMethods(
+            application: 'guardian',
+            auth: context.levit.find<AuthClient>(),
+            onSignOut: context.levit.find<edaya.AppSessionController>().signOut,
+          ),
           embedded: true,
         ),
       );

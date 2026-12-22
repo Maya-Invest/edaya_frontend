@@ -1,0 +1,6 @@
+{
+  "API_URL": "https://staging.api-rs.edayaplus.com",
+  "PRODUCTION": false,
+  "PIN_WEB_API": true,
+  "PIN_SOCIAL_STAGING": true
+}

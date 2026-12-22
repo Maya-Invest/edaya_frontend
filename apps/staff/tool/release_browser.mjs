@@ -17,6 +17,7 @@ try {
   // The C locale on headless runners is invalid for Intl.Locale.
   const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
   let expectedApi = api
+  let session = 'anonymous'
   const errors = []
   const requests = new Set()
   page.on('pageerror', error => {
@@ -42,7 +43,16 @@ try {
     switch (url.pathname) {
       case '/public/invitation-claims/verify':
         return route.fulfill({ status: 404, headers, json: {} })
-      case '/auth/edaya/session': return route.fulfill({ status: 401, headers, json: {} })
+      case '/auth/edaya/session':
+        if (session === 'unavailable') return route.fulfill({ status: 503, headers, json: {} })
+        if (session === 'anonymous') return route.fulfill({ status: 401, headers, json: {} })
+        return route.fulfill({ headers, json: {
+          session: { id: 'fixture', userId: session === 'mismatch' ? 'different' : 'u' },
+          user: { id: 'u' },
+        } })
+      case '/auth/edaya/access-token':
+        assert.equal(request.postDataJSON().resource, expectedApi)
+        return route.fulfill({ status: 401, headers, body: '' })
       case '/auth/edaya/terms': return route.fulfill({ headers, json: { enforced: false } })
       case '/auth/edaya/methods':
         return route.fulfill({ headers, json: { methods: [], publicAccountRegistration: true } })
@@ -64,19 +74,32 @@ try {
   const settings = page.getByRole('button', { name: 'API settings' })
   assert.equal(await settings.count(), staging ? 1 : 0)
   if (staging) {
-    for (const target of ['https://staging.api-rs.edayaplus.com', api]) {
+    const alternate = 'https://staging.api-rs.edayaplus.com'
+    for (const [target, scenario] of [
+      [alternate, 'mismatch'], [api, 'expired'],
+      [alternate, 'unavailable'], [api, 'anonymous'],
+    ]) {
       await settings.click()
       await page.getByRole('button', { name: /Server http/ }).click()
       await page.getByText(target, { exact: true }).or(page.getByLabel(target, { exact: true })).first().click()
       await page.getByRole('button', { name: 'Server ' + target }).waitFor()
       expectedApi = target
+      session = scenario
       requests.clear()
       await Promise.all([
         page.waitForEvent('domcontentloaded', { timeout: 60000 }),
         page.getByRole('button', { name: 'Switch API' }).click(),
       ])
-      await page.getByRole('button', { name: 'Send code' }).waitFor()
-      assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
+      const expected = new Set(['/auth/edaya/session'])
+      if (scenario === 'unavailable') {
+        await page.getByText('Workspace unavailable.', { exact: true }).waitFor()
+      } else {
+        await page.getByRole('button', { name: 'Send code' }).waitFor()
+        expected.add('/auth/edaya/terms')
+        expected.add('/auth/edaya/methods')
+        if (scenario === 'expired') expected.add('/auth/edaya/access-token')
+      }
+      assert.deepEqual(requests, expected)
       assert.equal(await page.evaluate(() => localStorage.getItem('edaya-staff-api-target')),
         target === api ? null : 'rust')
     }
