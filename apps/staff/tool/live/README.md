@@ -23,7 +23,7 @@ Use `workspace` to check the browser history within one running app. Its [inspec
 | Suite | Worker | What changes in the disposable demo |
 |---|---:|---|
 | calendars | 14980 | Create four school events and check month groups and class week navigation in English at 1440 and 390 px and in French dark mode at 1179 and 768 px. Set `STAFF_ROUTE_CAPTURES` to save both screens at each width. |
-| routes | 14980 | Open 78 route cases in new Flutter documents, verify redirects, rendered data and successful Rust requests. Uses the historical inbox seed. |
+| routes | 14980 | Open 80 route cases in new Flutter documents, verify redirects, rendered data and successful Rust requests. Uses the historical inbox seed. |
 | lists | 14983 | Toggle the Students column in the class list, then reveal the last two of 52 seeded fees without reloading the catalog. |
 | admission | 14984 | Test root, sign-in, demo selection, the legacy invitation link and provisioning with a lost response. |
 | changes | 14980 | Add, edit and remove a chapter from a class. Preview a permission change, save it and check its effect on a staff member. |

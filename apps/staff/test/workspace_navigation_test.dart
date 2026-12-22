@@ -22,7 +22,7 @@ const _grantGroups = {
   'R051 R051D': 'ACCESS_CONTROL_MANAGE ACCESS_CONTROL_READ',
   'R097 R101 R098 R100 R099 R113 R120 R114 R115 R116 R117 R121 R118 R119':
       'STAFF_READ',
-  'R082': 'ACCESS_CONTROL_MANAGE',
+  'R082 R082P R082O': 'ACCESS_CONTROL_MANAGE',
   'R071 R069': 'FINANCIAL_REPORT_READ SCHOOL_STRUCTURE_READ STUDENT_CREATE',
   'R093 R094': 'PARENT_READ',
   'R102 R110 R103 R106 R105 R104 R109 R108 R111 R107': 'STUDENT_READ',
@@ -57,10 +57,15 @@ void main() {
         .readAsLinesSync()
         .where((line) => line.startsWith('R'))
         .map((line) => line.split(' | '));
-    expect(routes.length, plan.length);
+
     expect(
       {for (final row in routes) row.id: row.pattern},
-      {for (final row in plan) row.first: row[1]},
+      {
+        for (final row in plan) row.first: row[1],
+        // Staff destinations that replace the tabs of the legacy R082 page.
+        'R082P': '/configuration/school-preferences',
+        'R082O': '/account/school-ownership',
+      },
     );
     for (final route in routes) {
       final path = route.pattern
@@ -102,7 +107,7 @@ void main() {
           for (final id in group.key.split(' '))
             id: group.value.isEmpty ? <String>[] : group.value.split(' '),
       };
-      expect(byId.length, 133);
+      expect(byId.length, 135);
       expect(
         routes.where((route) => route.isWorkspace).map((route) => route.id),
         unorderedEquals(byId.keys),
@@ -186,6 +191,12 @@ void main() {
       WorkspaceLink.students,
       WorkspaceLink.announcements,
     ]);
+    enabled.add('ACCESS_CONTROL_MANAGE');
+    expect(links(), contains(WorkspaceLink.schoolPreferences));
+    expect(
+      WorkspaceLink.schoolPreferences.module,
+      WorkspaceModule.configuration,
+    );
     enabled.remove(workspace);
     expect(links(), isEmpty);
     expect(
@@ -200,7 +211,7 @@ void main() {
         '/school/announcements',
         '/finance/fees',
         '/finance/billing',
-        '/school/administration',
+        '/configuration/school-preferences',
         '/school/messages',
         '/school/family-feedback',
         '/classes/class/students',

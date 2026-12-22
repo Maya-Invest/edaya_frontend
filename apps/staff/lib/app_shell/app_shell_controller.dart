@@ -11,7 +11,14 @@ import 'package:edaya_staff/router/workspace_navigation.dart';
 import 'package:edaya_staff/app_shell/shell_data_controller.dart';
 import 'package:edaya_staff/features/account_profile/account_profile_service.dart';
 
-enum AccountAction { profile, notifications, security, support, logout }
+enum AccountAction {
+  profile,
+  notifications,
+  security,
+  ownership,
+  support,
+  logout,
+}
 
 class AppShellController extends LevitController with LevitTimeMixin {
   AppShellController(this.session, this.router, this.work);
@@ -87,6 +94,13 @@ class AppShellController extends LevitController with LevitTimeMixin {
     eager: true,
     isSensitive: true,
   );
+  final _ownerRevoked = LxVar(false, isSensitive: true);
+  bool get showSchoolOwnership =>
+      current && work.isSchoolOwner && !_ownerRevoked.value;
+  void updateOwnership(bool owner) {
+    if (current) _ownerRevoked.value = !owner;
+  }
+
   bool get profileOpen =>
       route.uri.queryParameters['modal'] == 'account-profile';
   late final accountTrigger = own(FocusScopeNode(debugLabel: 'Account menu'));
@@ -164,8 +178,17 @@ class AppShellController extends LevitController with LevitTimeMixin {
         if (await router.canLeave(Uri(path: '/login')) && current) {
           await session.logout();
         }
+      case AccountAction.ownership:
+        if (showSchoolOwnership &&
+            route.milestone != WorkspaceNavigation.schoolOwnership) {
+          router.openRelated(
+            Uri(path: WorkspaceNavigation.schoolOwnership.pattern),
+          );
+        }
       case AccountAction.support:
-        router.openRelated(Uri(path: '/support'));
+        router.openRelated(
+          Uri(path: '/support', queryParameters: {'schoolId': work.schoolId}),
+        );
       default:
         if (profileOpen) return;
         final currentRoute = route;

@@ -23,12 +23,13 @@ class StaffNavigation {
   bool get inspecting =>
       inspections.contains(id) ||
       id == 'R085' && query['correction'] != null ||
-      (id == 'R082' || id == 'R131') && query['case'] != null;
+      id == 'R131' && query['case'] != null;
   bool get secondary =>
       inspecting ||
       task ||
       assistant ||
       form ||
+      id == WorkspaceNavigation.schoolOwnership.id ||
       uri.path == '/support' ||
       uri.path == '/account/security';
 

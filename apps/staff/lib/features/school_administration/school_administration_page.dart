@@ -3,7 +3,6 @@ import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/copy.dart';
 import 'package:edaya_staff/common/widgets/discard_changes.dart';
 import 'package:edaya_staff/common/widgets/read_result.dart';
-import 'package:edaya_staff/features/support/support_page.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -46,11 +45,17 @@ extension _Strings on StaffLabels {
 
 class SchoolAdministrationPage
     extends LScopedView<SchoolAdministrationController> {
-  const SchoolAdministrationPage({super.key});
+  const SchoolAdministrationPage({required this.ownership, super.key});
+  final bool ownership;
+  @override
+  List<Object?> get args => [ownership];
   @override
   void onConfigureScope(LevitScope scope) {
     scope.put(
-      () => SchoolAdministrationController(scope.find<AppShellController>()),
+      () => SchoolAdministrationController(
+        scope.find<AppShellController>(),
+        ownership,
+      ),
     );
   }
 
@@ -66,7 +71,9 @@ class SchoolAdministrationPage
     }
 
     return SingleChildScrollView(
-      key: const PageStorageKey('administration'),
+      key: PageStorageKey(
+        ownership ? 'school-ownership' : 'school-preferences',
+      ),
       child: DeskPage(
         reading: true,
         body: Column(
@@ -75,29 +82,6 @@ class SchoolAdministrationPage
           children: [
             if (c.editing case final target?)
               AdminEditor(target, key: ValueKey(target)),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: DeskTabs(
-                    values: {
-                      'preferences': t('Préférences', 'Preferences'),
-                      if (c.showOwnershipTab)
-                        'ownership': t('Propriété', 'Ownership'),
-                      'support': t('Assistance', 'Support'),
-                    },
-                    selected: c.tab,
-                    onSelected: c.select,
-                  ),
-                ),
-                if (c.tab == 'preferences' && c.data != null)
-                  IconButton(
-                    onPressed: c.refresh,
-                    tooltip: t('Actualiser', 'Refresh'),
-                    icon: const Icon(Icons.refresh, size: Desk.icon),
-                  ),
-              ],
-            ),
             result(
               context,
               c,
@@ -110,23 +94,21 @@ class SchoolAdministrationPage
                       t('Modification enregistrée.', 'Change saved.'),
                       style: context.type.labelLarge,
                     ),
-                  if (c.tab == 'support')
-                    SchoolSupport(c.work)
-                  else if (!data.active)
+                  if (!data.active)
                     Text(
                       t(
                         'Accès suspendu. Vous pouvez contacter l’assistance.',
                         'Access suspended. Support is available.',
                       ),
                     )
-                  else if (c.tab == 'ownership' && !data.owner)
+                  else if (ownership && !data.owner)
                     Text(
                       t(
                         'Accès réservé au propriétaire.',
                         'Only the owner can view ownership transfers.',
                       ),
                     )
-                  else if (c.tab == 'ownership')
+                  else if (ownership)
                     const _Ownership()
                   else
                     const _Preferences(),
@@ -182,9 +164,20 @@ class _Preferences extends LView<SchoolAdministrationController> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Desk.inset,
       children: [
-        Text(
-          t('Préférences effectives', 'Effective preferences'),
-          style: context.type.titleMedium,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                t('Préférences effectives', 'Effective preferences'),
+                style: context.type.titleMedium,
+              ),
+            ),
+            IconButton(
+              onPressed: c.refresh,
+              tooltip: t('Actualiser', 'Refresh'),
+              icon: const Icon(Icons.refresh, size: Desk.icon),
+            ),
+          ],
         ),
         for (final key in policyKeys)
           _Fact(

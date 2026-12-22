@@ -34,6 +34,7 @@ class Fixture {
   bool tokenExpired = false;
   int step = 4;
   String role = 'staff';
+  String grantSource = 'owner';
   String actor = 'a';
   bool restricted = false;
   int directoryReads = 0;
@@ -69,7 +70,9 @@ class Fixture {
         expectSync(request.headers['X-Actor-Kind'], 'staff');
         expectSync(request.headers['X-School-Id'], 'one');
         expectSync(request.headers['X-Actor-Id'], 'a');
-        if (!path.endsWith('academic-context')) {
+        // Standalone Support is available without a selected year.
+        if (!path.endsWith('academic-context') &&
+            !path.startsWith('/core/school-administration/support/')) {
           expectSync(request.headers['X-Academic-Year-Id'], expectedYear);
         }
       }
@@ -134,7 +137,7 @@ class Fixture {
               ])
                 {
                   'permission': key,
-                  'source': 'owner',
+                  'source': grantSource,
                   'scopes': [
                     {'kind': 'school'},
                   ],

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_staff/app_shell/staff_app.dart';
+import 'package:edaya_staff/app_shell/app_shell_controller.dart';
 import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/school_administration/school_administration_page.dart';
 import 'package:edaya_staff/features/school_administration/school_administration_controller.dart';
@@ -23,12 +24,14 @@ class _Page {
   final writes = <Json>[];
   late StaffRouter router;
   int? error;
+  int supportOffset = 0;
   Future<void> open(
     String path, {
     bool manage = true,
     bool owner = true,
     bool narrow = false,
   }) async {
+    if (!owner) f.grantSource = 'manual';
     if (manage) f.extraGrants.add('ACCESS_CONTROL_MANAGE');
     if (narrow) {
       tester.view.devicePixelRatio = 1;
@@ -83,7 +86,7 @@ class _Page {
     for (final key in ['support/list', 'support/grants']) {
       f.responses['$_root$key'] = (req) async {
         expectSync(req.headers['X-School-Id'], 'one');
-        expectSync(jsonDecode(req.body)['offset'], 25);
+        expectSync(jsonDecode(req.body)['offset'], supportOffset);
         return {'items': []};
       };
     }
@@ -105,13 +108,20 @@ class _Page {
           configureStaff(
             scope,
             createAuth: f.auth,
-            initialLocation: '/school/administration$path',
+            initialLocation: path.startsWith('/')
+                ? path
+                : '/school/administration$path',
           );
           router = scope.find<StaffRouter>();
         },
         child: const StaffApp(),
       ),
     );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openMenu() async {
+    await tester.tap(find.byType(PopupMenuButton<AccountAction>));
     await tester.pumpAndSettle();
   }
 
@@ -150,38 +160,68 @@ class _Page {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   LevitFlutter.ensureInitialized();
-  testWidgets('ownership stays mounted while its protected panel loads', (
+  testWidgets(
+    'owner opens a separate page that rechecks access before loading transfers',
+    (tester) async {
+      final s = _Page(tester);
+      await s.open('');
+      final gate = Completer<void>();
+      try {
+        const context = '${_root}support/context';
+        final request = s.f.responses[context]!;
+        s.f.responses[context] = (r) async {
+          await gate.future;
+          return request(r);
+        };
+        expect(s.router.address.path, '/configuration/school-preferences');
+        expect(find.text('Administration'), findsNothing);
+        expect(find.text('Propriété'), findsNothing);
+        expect(s.f.paths, isNot(contains('${_root}ownership/list')));
+        await s.openMenu();
+        await tester.tap(find.text('Propriété de l’école'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
+        expect(s.router.address.path, '/account/school-ownership');
+        expect(s.page.ownership, isTrue);
+        expect(s.page.data, isNull);
+        expect(s.page.permits(AdminAction.transfer, null), isFalse);
+        expect(find.text('Modifier les préférences'), findsNothing);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(s.page.permits(AdminAction.transfer, null), isTrue);
+        s.router.backToCaller();
+        await tester.pumpAndSettle();
+        expect(s.router.address.path, '/configuration/school-preferences');
+        expect(s.page.ownership, isFalse);
+        expect(s.page.data!.transfers, isEmpty);
+      } finally {
+        if (!gate.isCompleted) gate.complete();
+        await s.close();
+      }
+    },
+  );
+
+  testWidgets('fresh context overrides an outdated owner grant', (
     tester,
   ) async {
     final s = _Page(tester);
     await s.open('');
-    final gate = Completer<void>();
-    try {
-      const context = '${_root}support/context';
-      final request = s.f.responses[context]!;
-      s.f.responses[context] = (r) async {
-        await gate.future;
-        return request(r);
-      };
-      final tab = find.widgetWithText(TextButton, 'Propriété');
-      final button = tester.element(tab);
-      final position = tester.getTopLeft(tab);
-      await tester.tap(tab);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(s.page.tab, 'ownership');
-      expect(s.page.data, isNull);
-      expect(s.page.permits(AdminAction.transfer, null), isFalse);
-      expect(tester.element(tab), same(button));
-      expect(tester.getTopLeft(tab), position);
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(tester.element(tab), same(button));
-      expect(s.page.permits(AdminAction.transfer, null), isTrue);
-    } finally {
-      if (!gate.isCompleted) gate.complete();
-      await s.close();
-    }
+    s.f.responses['${_root}support/context'] = (_) async => {
+      'schoolId': 'one',
+      'isOwner': false,
+      'active': true,
+    };
+    s.router.open(Uri(path: '/account/school-ownership'));
+    await tester.pumpAndSettle();
+    expect(s.f.paths, isNot(contains('${_root}ownership/list')));
+    expect(s.page.permits(AdminAction.transfer, null), isFalse);
+    await s.openMenu();
+    expect(
+      find.widgetWithText(PopupMenuItem<AccountAction>, 'Propriété de l’école'),
+      findsNothing,
+    );
+    await s.close();
   });
 
   testWidgets('denied route never reads school administration', (tester) async {
@@ -196,9 +236,21 @@ void main() {
       final s = _Page(tester);
       await s.open('?tab=ownership', owner: false);
       expect(s.f.paths, isNot(contains('${_root}ownership/list')));
-      s.page.edit(AdminAction.transfer);
-      expect(s.page.editing, isNull);
-      s.page.select('preferences');
+      expect(s.router.address.path, '/account/school-ownership');
+      expect(find.text('Accès refusé'), findsOneWidget);
+      expect(find.byType(SchoolAdministrationPage), findsNothing);
+      await s.openMenu();
+      expect(
+        find.widgetWithText(
+          PopupMenuItem<AccountAction>,
+          'Propriété de l’école',
+        ),
+        findsNothing,
+      );
+      expect(find.text('Assistance'), findsOneWidget);
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+      s.router.open(Uri(path: '/configuration/school-preferences'));
       await tester.pumpAndSettle();
       s.page.edit(AdminAction.notifications);
       expect(s.page.editing, isNull);
@@ -284,25 +336,52 @@ void main() {
     },
   );
   testWidgets(
-    'support tab ignores school query and retains scoped pagination',
+    'school preferences opens from Settings and Support opens from Account',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 960);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       final s = _Page(tester);
-      await s.open('?tab=support&offset=25&schoolId=other');
-      final c = tester
-          .element(
-            find
-                .descendant(
-                  of: find.byType(SchoolSupport),
-                  matching: find.byType(FilledButton),
-                )
-                .first,
-          )
-          .levit
-          .find<SupportController>();
-      expect(c.data!.member.school, 'one');
-      expect(c.hasPrevious, isTrue);
-      expect(s.f.paths, contains('${_root}support/grants'));
+      await s.open('/school/students');
+      expect(find.text('Administration'), findsNothing);
+      expect(find.text('Propriété de l’école'), findsNothing);
+      final preferences = find.text('Préférences de l’école');
+      await tester.ensureVisible(preferences);
+      await tester.tap(preferences);
+      await tester.pumpAndSettle();
+      expect(s.router.address.path, '/configuration/school-preferences');
+      expect(find.text('Modifier les canaux'), findsOneWidget);
+      await s.openMenu();
+      await tester.tap(find.text('Assistance'));
+      await tester.pumpAndSettle();
+      expect(s.router.address, Uri.parse('/support?schoolId=one'));
+      expect(find.byType(SupportPage), findsOneWidget);
       await s.close();
     },
   );
+
+  testWidgets('old support links use the active school and keep pagination', (
+    tester,
+  ) async {
+    final s = _Page(tester);
+    s.supportOffset = 25;
+    await s.open('?tab=support&offset=25&schoolId=other');
+    expect(s.router.address, Uri.parse('/support?schoolId=one&offset=25'));
+    final c = tester
+        .element(
+          find
+              .descendant(
+                of: find.byType(SupportPage),
+                matching: find.byType(FilledButton),
+              )
+              .first,
+        )
+        .levit
+        .find<SupportController>();
+    expect(c.data!.member.school, 'one');
+    expect(c.hasPrevious, isTrue);
+    expect(s.f.paths, contains('${_root}support/grants'));
+    await s.close();
+  });
 }

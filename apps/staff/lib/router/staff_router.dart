@@ -189,6 +189,32 @@ class StaffRouter extends LevitController {
           final work = session.work;
           if (admission == Admission.ready && work != null) {
             final routeId = WorkspaceNavigation.resolve(uri)?.id;
+            if (routeId == 'R082') {
+              final query = uri.queryParameters;
+              if (query['tab'] == 'support') {
+                return Uri(
+                  path: '/support',
+                  queryParameters: {
+                    'schoolId': work.schoolId,
+                    'case': ?query['case'],
+                    'offset': ?query['offset'],
+                  },
+                ).toString();
+              }
+              final path = query['tab'] == 'ownership'
+                  ? WorkspaceNavigation.schoolOwnership.pattern
+                  : WorkspaceLink.schoolPreferences.route.pattern;
+              final params = Map.of(uri.queryParametersAll)
+                ..removeWhere(
+                  (key, _) =>
+                      const {'tab', 'case', 'offset', 'schoolId'}.contains(key),
+                );
+              return Uri(
+                path: path,
+                queryParameters: params.isEmpty ? null : params,
+                fragment: uri.hasFragment ? uri.fragment : null,
+              ).toString();
+            }
             if (routeId == 'R095') {
               return uri
                   .replace(
@@ -642,6 +668,8 @@ class StaffRoute {
     denied =
         milestone?.isWorkspace == true &&
         (!milestone!.allows(work.can) ||
+            (milestone == WorkspaceNavigation.schoolOwnership &&
+                !work.isSchoolOwner) ||
             (const {'R071', 'R112'}.contains(milestone?.id) &&
                 !WorkspaceLink.teachers.allows(work.can)) ||
             (const {'R058', 'R059', 'R060'}.contains(milestone?.id) &&

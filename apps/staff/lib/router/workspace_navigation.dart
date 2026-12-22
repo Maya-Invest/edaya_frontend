@@ -58,14 +58,6 @@ enum WorkspaceLink {
       'REPORT_CARD_PUBLISH',
     ],
   ),
-  administration(
-    'R082',
-    WorkspaceModule.school,
-    'Administration',
-    'Administration',
-    Icons.admin_panel_settings_outlined,
-    ['ACCESS_CONTROL_MANAGE'],
-  ),
   students(
     'R102',
     WorkspaceModule.school,
@@ -213,6 +205,14 @@ enum WorkspaceLink {
     'School profile',
     Icons.business_outlined,
     ['SCHOOL_LIFECYCLE_MANAGE', 'SCHOOL_STRUCTURE_READ'],
+  ),
+  schoolPreferences(
+    'R082P',
+    WorkspaceModule.configuration,
+    'Préférences de l’école',
+    'School preferences',
+    Icons.settings_applications_outlined,
+    ['ACCESS_CONTROL_MANAGE'],
   ),
   academic(
     'R035',
@@ -378,7 +378,6 @@ abstract final class WorkspaceNavigation {
     WorkspaceLink.announcements,
     WorkspaceLink.fees,
     WorkspaceLink.billing,
-    WorkspaceLink.administration,
     WorkspaceLink.schoolMessages,
     WorkspaceLink.familyFeedback,
     WorkspaceLink.classStudents,
@@ -393,6 +392,7 @@ abstract final class WorkspaceNavigation {
     WorkspaceLink.reportCards,
     WorkspaceLink.corrections,
     WorkspaceLink.schoolProfile,
+    WorkspaceLink.schoolPreferences,
     WorkspaceLink.academic,
     WorkspaceLink.permissionProfiles,
     WorkspaceLink.referenceData,
@@ -484,6 +484,13 @@ abstract final class WorkspaceNavigation {
     }
     return null;
   }
+
+  static const schoolOwnership = WorkspaceRoute.section(
+    'R082O',
+    '/account/school-ownership',
+    WorkspaceModule.school,
+    ['ACCESS_CONTROL_MANAGE'],
+  );
 
   // Keep this explicit table in sync with tracker/plan.txt. The tests verify
   // each milestone and exercise link and direct-route grants independently.
@@ -588,7 +595,9 @@ abstract final class WorkspaceNavigation {
     WorkspaceRoute.external('R128', '/login'),
     WorkspaceRoute.external('R129', '/login/demo'),
     WorkspaceRoute.external('R130', '/onboarding'),
-    WorkspaceRoute('R082', '/school/administration', WorkspaceLink.administration),
+    WorkspaceRoute.section('R082', '/school/administration', WorkspaceModule.school, ['ACCESS_CONTROL_MANAGE']),
+    WorkspaceRoute('R082P', '/configuration/school-preferences', WorkspaceLink.schoolPreferences),
+    schoolOwnership,
     WorkspaceRoute('R083', '/school/announcements', WorkspaceLink.announcements),
     WorkspaceRoute('R083D', '/school/announcements/[id]', WorkspaceLink.announcements),
     WorkspaceRoute('R084', '/school/calendar', WorkspaceLink.calendar),

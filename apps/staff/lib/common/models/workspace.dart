@@ -33,10 +33,23 @@ class Workspace {
   List<Json> get periods => rows(
     catalog['periods'],
   ).where((item) => item['academicYearId'] == yearId).toList();
-  Iterable<GrantScope> scopes(String permission) sync* {
+  bool get canManageSchool =>
+      can('WORKSPACE_ACCESS') &&
+      scopes('ACCESS_CONTROL_MANAGE').whereType<SchoolGrantScope>().isNotEmpty;
+
+  // Rust binds owner grants to the signed-in subject for this school.
+  bool get isSchoolOwner =>
+      can('WORKSPACE_ACCESS') &&
+      scopes(
+        'ACCESS_CONTROL_MANAGE',
+        source: GrantSource.owner,
+      ).whereType<SchoolGrantScope>().isNotEmpty;
+
+  Iterable<GrantScope> scopes(String permission, {GrantSource? source}) sync* {
     final now = DateTime.now();
     for (final grant in grants.grants) {
       if (grant.permission != permission ||
+          (source != null && grant.source != source) ||
           (grant.academicYearId != null && grant.academicYearId != yearId) ||
           (grant.startsAt?.isAfter(now) ?? false) ||
           (grant.endsAt != null && !grant.endsAt!.isAfter(now))) {

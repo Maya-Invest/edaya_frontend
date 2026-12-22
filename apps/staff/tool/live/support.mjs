@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { run } from './workspace.mjs'
 import { openStaff } from './staff.mjs'
-import { schoolBearerFromPage } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/playwright-identity.ts'
+import { schoolBearerFromPage } from '../../../../../edaya_frontend_legacy/apps/webapp/tests/integration/support/playwright-identity.ts'
 
 async function support({ api, origin, request, page, goto, click, button, label, received }) {
   const path = 'school-administration/support/'
@@ -58,6 +58,7 @@ async function support({ api, origin, request, page, goto, click, button, label,
   await received(path + 'decide-access', () => click('Approve'))
   await check('approved')
   await goto('/school/administration?tab=support')
+  await page.waitForURL((url) => url.pathname === '/support' && url.searchParams.has('schoolId'))
   await label(/Approved/).waitFor()
   await click('Revoke')
   await label(/Revoke access now/).waitFor()
