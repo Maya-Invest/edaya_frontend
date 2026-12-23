@@ -14,7 +14,7 @@ Edit CI in this folder. Each of the six scopes has a **Push**, **PR** and **Depl
 | [evidence](evidence/) | Stage artifacts, qualification and the final report |
 | [publish](publish/) | Cloudflare, Google Play, TestFlight and App Review |
 
-[entries.mjs](entries.mjs) selects jobs by scope and trigger. **Push** handles branches outside `main` and `staging` and runs checks only, including browser validation for Entry. **PR** adds the applicable integration and unsigned build jobs. **Deploy** handles pushes to `main` and `staging` plus manual runs. The five app Deploy workflows publish independently. Common only validates.
+[entries.mjs](entries.mjs) selects jobs by scope and trigger. **Push** handles branches outside `main` and `staging` and runs checks only, including browser validation for Entry. **PR** adds the applicable integration and unsigned build jobs. **Deploy** handles pushes to `main` and `staging` plus manual runs. All pushes validate only. Each of the five app Deploy workflows requires a fresh protected manual dispatch for publication. Common only validates.
 
 The generator follows each local workflow call, including nested calls, to generate that entry’s reusable workflow path filters. Add a job only to entries that can run it. Reserve `if` for decisions that need the [diff](../scripts/gate.mjs), [release fingerprints](../../tooling/repo/lib/src/execution.dart), dispatch inputs or earlier job results. The [report](../scripts/report.mjs) checks the expected jobs and their outcomes for the current app, event and branch.
 

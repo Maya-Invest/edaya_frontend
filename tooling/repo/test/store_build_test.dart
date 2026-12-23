@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 
 void main() {
   test(
-    'release reservations migrate once and advance across branches and retries',
+    'release reservations migrate once and advance across branches but reject retries',
     () async {
       final dir = await Directory.systemTemp.createTemp('store-build-');
       addTearDown(() => dir.delete(recursive: true));
@@ -51,6 +51,7 @@ esac
             'TIP': stale ? 'superseded' : sha,
             'REJECT_WRITE': rejectWrite ? '1' : '',
             'TARGET': branch == 'main' ? 'production' : 'staging',
+            'GITHUB_EVENT_NAME': 'workflow_dispatch',
             'GITHUB_REF_NAME': branch,
             'GITHUB_REF': 'refs/heads/$branch',
             'GITHUB_SHA': sha,
@@ -65,7 +66,7 @@ esac
       for (final (branch, attempt, expected) in [
         ('staging', 1, 21697883),
         ('main', 1, 21697884),
-        ('main', 2, 21697885),
+        ('main', 1, 21697885),
       ]) {
         final result = await reserve(branch, attempt);
         expect(
@@ -78,6 +79,8 @@ esac
           'attempt=$attempt',
         ]);
       }
+      expect((await reserve('main', 2)).exitCode, isNot(0));
+      expect(output.readAsStringSync(), isEmpty);
       expect((await reserve('staging', 1, stale: true)).exitCode, isNot(0));
       expect(output.readAsStringSync(), isEmpty);
       expect((await reserve('main', 3, stale: true)).exitCode, isNot(0));

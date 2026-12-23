@@ -89,7 +89,7 @@ The tracked workflow pins Flutter 3.44.8. Firebase project configuration and eac
 | `EDAYA_ACADEMIC_YEAR_ID` / fallback `ACADEMIC_YEAR_ID` | `2025-ci` | Default year for school sessions. Named test profiles can supply their own year. |
 | `EDAYA_CLASS_GROUP_ID` / fallback `CLASS_GROUP_ID` | `ci-6a` | Candidate for removal. The harness parses this field and a config test checks it. Current journeys select classes from fixture profiles and assignments. |
 | `EDAYA_CALENDAR_REFERENCE_DATE`, `EDAYA_SCHOOL_ID` | `2026-09-17` and `sch-edaya-ci-cocody` | Reference day for calendar probes and school ID for fixture profile selection. |
-| `EDAYA_RUST_ROOT` | Defaults to `../edaya_backend_rust`. CI selects `.ci/rust`. | Select the Rust checkout for isolated Worker tests. |
+| `EDAYA_RUST_ROOT` | Defaults to `../edaya_backend`. CI selects `.ci/rust`. | Select the Rust checkout for isolated Worker tests. |
 | `EDAYA_TEST_OTP_FILE`, `EDAYA_TEST_CLOCK_FILE`, `SEED_AUTH_SESSIONS_FILE` | Private fixture paths. Staging smoke requires a provisioned sessions file. | Local integration can read captured codes and control the test clock. Staging smoke requires capture and clock paths to be unset or empty and host `TEST_OTP_ACCESS` to be unset or `false`. |
 | `EDAYA_STAGING_VALIDATE_ONLY`, `EDAYA_INTEGRATION_ARTIFACTS` | Set by the mobile runners | Select smoke-runner validation in CI or supply the output directory for integration failure diagnostics. |
 | `EDAYA_DESIGN_REVIEW_LOCALE`, `EDAYA_DESIGN_REVIEW_THEME`, `EDAYA_DESIGN_REVIEW_TEXT_SCALE` | `fr`, `light`, `1` | Screenshot options are `fr/en`, `light/dark`, `1/2`. Both suites also accept locale as a Dart define. Teacher accepts theme and scale as Dart defines when host values are absent. |

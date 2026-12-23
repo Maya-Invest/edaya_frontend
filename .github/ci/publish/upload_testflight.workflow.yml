@@ -6,6 +6,7 @@ on:
       app: {type: string, required: true}
       store_build: {type: string, default: ''}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: {required: false}
       APP_STORE_CONNECT_API_KEY_JSON: {required: false}
 # Inherit the entry point token. Only release callers can grant writes.
 env:
@@ -25,7 +26,10 @@ concurrency:
   queue: max
 jobs:
   publish:
-    if: fromJSON(inputs.plan).context.mode == 'release'
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true' &&
+      github.run_attempt == '1' && github.repository == 'Maya-Invest/edaya_frontend' &&
+      fromJSON(inputs.plan).context.source == github.sha && fromJSON(inputs.plan).context.mode == 'release'
     environment: ${{ fromJSON(inputs.plan).context.target }}
     runs-on: macos-15-intel
     timeout-minutes: 180
@@ -36,6 +40,10 @@ jobs:
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
+      - name: Verify protected release approval
+        env:
+          EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
+        run: node .github/scripts/release.mjs approve
       - id: guard
         env:
           GH_TOKEN: ${{ github.token }}

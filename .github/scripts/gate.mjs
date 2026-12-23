@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { pin } from './release.mjs'
 
 const nativeApps = ['guardian', 'teacher']
 const integratedApps = ['admin', ...nativeApps]
@@ -140,12 +141,12 @@ export function changedPaths(base, source, cwd = process.cwd()) {
 export function validateTarget(mode, target, ref, sha, source, event) {
   if (!['branch', 'pr', 'release'].includes(mode) || !['production', 'staging'].includes(target))
     throw Error('Unknown execution mode or target')
-  if (mode === 'release' && (!['push', 'workflow_dispatch'].includes(event) ||
+  if (mode === 'release' && (event !== 'workflow_dispatch' ||
       ref !== 'refs/heads/' + (target === 'production' ? 'main' : 'staging') || source !== sha))
     throw Error('Release source or destination mismatch')
 }
 
-const rustRepo = 'Maya-Invest/edaya_backend'
+const rustRepo = pin.repository
 
 export async function rustRevision(ref, allowFallback, token, request = fetch) {
   if (!token) throw Error('BACKEND_CHECKOUT_TOKEN is required to read ' + rustRepo)
@@ -175,9 +176,11 @@ async function gate(env) {
   const { selected, docs } = selection
   const match = mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch' &&
     !(env.GITHUB_EVENT_NAME === 'push' && ['main', 'staging'].includes(env.GITHUB_REF_NAME))
-  const ref = match ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME) :
-    (env.BACKEND_REF || (target === 'production' ? 'main' : 'staging'))
+  const pinned = mode === 'release' || (!match && !env.BACKEND_REF)
+  const ref = pinned ? pin.commit : match ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME) :
+    env.BACKEND_REF
   const backend = docs ? '' : await rustRevision(ref, match, env.BACKEND_CHECKOUT_TOKEN)
+  if (!docs && pinned && backend !== pin.commit) throw Error('Rust release revision mismatch')
   const ctx = { mode, target, source, backend, ...selection, run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT }
   appendFileSync(env.GITHUB_OUTPUT, 'ctx=' + JSON.stringify(ctx) + '\n')
   appendFileSync(env.GITHUB_STEP_SUMMARY, 'Mode `' + mode + '` • target `' + target + '` • affected ' +

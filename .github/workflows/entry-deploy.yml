@@ -21,6 +21,7 @@ on:
       - '.github/workflows/_test_web_release.yml'
       - '.github/actions/checks/chromium/**'
       - '.github/scripts/gate.mjs'
+      - '.github/scripts/release*'
       - '.github/scripts/publication.mjs'
       - '.github/scripts/report.mjs'
       - 'tooling/repo/bin/workflow.dart'

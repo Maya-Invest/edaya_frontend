@@ -21,13 +21,22 @@ jobs:
     outputs:
       ctx: ${{ steps.gate.outputs.ctx }}
     steps:
+      - name: Reject release overrides before checkout
+        if: inputs.mode == 'release'
+        env:
+          SOURCE: ${{ inputs.source_ref }}
+          BACKEND: ${{ inputs.backend_ref }}
+        run: |
+          test "$GITHUB_REPOSITORY" = Maya-Invest/edaya_frontend
+          test "$SOURCE" = "$GITHUB_SHA"
+          test -z "$BACKEND"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.source_ref }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check generated workflow entries
-        if: github.event_name != 'workflow_dispatch'
+        if: inputs.mode == 'release' || github.event_name != 'workflow_dispatch'
         run: node .github/ci/entries.mjs --check
       - id: gate
         env:

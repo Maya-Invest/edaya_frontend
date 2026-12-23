@@ -3,6 +3,8 @@ on:
   workflow_call:
     inputs:
       plan: {type: string, required: true}
+    secrets:
+      EDAYA_FLUTTER_APPROVAL: {required: false}
     outputs:
       store_build:
         value: ${{ jobs.reserve.outputs.store_build }}
@@ -18,7 +20,11 @@ concurrency:
   queue: max
 jobs:
   reserve:
-    if: fromJSON(inputs.plan).context.mode == 'release'
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true' &&
+      github.run_attempt == '1' && github.repository == 'Maya-Invest/edaya_frontend' &&
+      fromJSON(inputs.plan).context.source == github.sha && fromJSON(inputs.plan).context.mode == 'release'
+    environment: ${{ fromJSON(inputs.plan).context.target }}
     runs-on: ubuntu-24.04
     outputs:
       store_build: ${{ steps.reserve.outputs.store_build }}
@@ -27,6 +33,10 @@ jobs:
         with:
           ref: ${{ env.CI_SOURCE_SHA }}
           persist-credentials: false
+      - name: Verify protected release approval
+        env:
+          EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
+        run: node .github/scripts/release.mjs approve
       - id: reserve
         env:
           GH_TOKEN: ${{ github.token }}

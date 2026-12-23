@@ -432,7 +432,7 @@ void main() {
         isNot(
           matches(
             RegExp(
-              r'Maya-Invest/edaya_backend[_-]|staff-client|edaya_frontend|FRONTEND_CHECKOUT_TOKEN|\.ci/staff',
+              r'Maya-Invest/edaya_backend[_-]|staff-client|edaya_mobile|edaya_frontend_legacy|FRONTEND_CHECKOUT_TOKEN|\.ci/staff',
               caseSensitive: false,
             ),
           ),
@@ -1145,6 +1145,37 @@ void main() {
       });
     }
   }
+  test(
+    'fresh dispatch and protected approval precede every release effect',
+    () {
+      final release = workflow(
+        '_shared',
+      )['on']['workflow_call']['outputs']['release']['value'];
+      expect(release, contains("github.event_name == 'workflow_dispatch'"));
+      expect(release, isNot(contains("github.event_name == 'push'")));
+      expect(release, contains("github.run_attempt == '1'"));
+      for (final effect in {
+        '_reserve_store_build': 'reserve',
+        '_deploy_cloudflare': 'publish',
+        '_publish_play': 'publish',
+        '_upload_testflight': 'publish',
+        '_submit_app_review': 'submit',
+      }.entries) {
+        final job = workflow(effect.key)['jobs'][effect.value];
+        expect(job['if'], contains("github.event_name == 'workflow_dispatch'"));
+        expect(job['if'], contains("github.run_attempt == '1'"));
+        expect(job['if'], contains("github.event.inputs.release == 'true'"));
+        expect(job['environment'], isNotNull);
+        final steps = job['steps'] as YamlList;
+        expect(steps[1]['run'], 'node .github/scripts/release.mjs approve');
+        expect(
+          steps[1]['env']['EDAYA_FLUTTER_APPROVAL'],
+          r'${{ secrets.EDAYA_FLUTTER_APPROVAL }}',
+        );
+      }
+    },
+  );
+
   test('only qualified web publication receives Cloudflare credentials', () {
     const token = 'CLOUDFLARE_API_TOKEN';
     const reference = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
