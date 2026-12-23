@@ -156,7 +156,11 @@ class AdminEditorController extends LevitController with LevitTasksMixin {
   late final _originalChannels =
       (snapshot.settings?['preferences']['notifications']?['enabled'] as List?)
           ?.cast<String>() ??
-      channels;
+      [
+        ...channels,
+        // Unset preferences inherit all channels. Locked values must round-trip.
+        if (!page.effective['allowedChannels'].contains('sms')) 'sms',
+      ];
   late final _enabled = own(LxVar<Set<String>>(_originalChannels.toSet()));
   late final _preferred = own(
     LxVar<String?>(
