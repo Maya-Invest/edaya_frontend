@@ -1145,6 +1145,11 @@ void main() {
       });
     }
   }
+  const approval = 'EDAYA_FLUTTER_APPROVAL';
+  const approvalRef = r'${{ secrets.EDAYA_FLUTTER_APPROVAL }}';
+  const cloudflareToken = 'CLOUDFLARE_API_TOKEN';
+  const cloudflareRef = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
+
   test(
     'fresh dispatch and protected approval precede every release effect',
     () {
@@ -1161,42 +1166,68 @@ void main() {
         '_upload_testflight': 'publish',
         '_submit_app_review': 'submit',
       }.entries) {
-        final job = workflow(effect.key)['jobs'][effect.value];
+        final publisher = workflow(effect.key);
+        final secrets = publisher['on']['workflow_call']['secrets'];
+        expect(secrets[approval], isNotNull);
+        final job = publisher['jobs'][effect.value];
         expect(job['if'], contains("github.event_name == 'workflow_dispatch'"));
         expect(job['if'], contains("github.run_attempt == '1'"));
         expect(job['if'], contains("github.event.inputs.release == 'true'"));
         expect(job['environment'], isNotNull);
         final steps = job['steps'] as YamlList;
         expect(steps[1]['run'], 'node .github/scripts/release.mjs approve');
-        expect(
-          steps[1]['env']['EDAYA_FLUTTER_APPROVAL'],
-          r'${{ secrets.EDAYA_FLUTTER_APPROVAL }}',
-        );
+        expect(steps[1]['env'][approval], approvalRef);
       }
     },
   );
 
-  test('only qualified web publication receives Cloudflare credentials', () {
-    const token = 'CLOUDFLARE_API_TOKEN';
-    const reference = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
+  test('only protected release callers forward approval by name', () {
+    const protected = {
+      'reserve': '_reserve_store_build',
+      'publish_web': '_deploy_cloudflare',
+      'publish_android': '_publish_play',
+      'publish_ios': '_upload_testflight',
+    };
     for (final app in scopes) {
       for (final event in events.keys) {
         final jobs = workflow('$app-$event')['jobs'] as YamlMap;
         for (final name in jobs.keys) {
-          final secrets = jobs[name]['secrets'];
-          if (destinations.containsKey(app) &&
-              event == 'deploy' &&
-              name == 'publish_web') {
-            expect(jobs[name]['with']['app'], app);
-            expect(secrets, {token: reference});
+          final job = jobs[name];
+          final secrets = job['secrets'];
+          expect(secrets, isNot('inherit'));
+          final publisher = protected[name];
+          if (publisher != null) {
+            expect(destinations.containsKey(app), isTrue);
+            expect(event, 'deploy');
+            expect(job['uses'], './.github/workflows/$publisher.yml');
+            expect(job['if'], contains("outputs.release == 'true'"));
+            expect(secrets?[approval], approvalRef, reason: '$app $name');
           } else {
-            expect(secrets?[token], isNull, reason: name.toString());
+            expect(secrets?[approval], isNull, reason: '$app $name');
+          }
+          if (name == 'publish_web') {
+            expect(job['with']['app'], app);
+            expect(secrets, {
+              cloudflareToken: cloudflareRef,
+              approval: approvalRef,
+            });
+          } else {
+            expect(secrets?[cloudflareToken], isNull, reason: name.toString());
           }
         }
       }
     }
+    final review = workflow('_upload_testflight')['jobs']['review'];
+    expect(review['uses'], './.github/workflows/_submit_app_review.yml');
+    expect(review['secrets'][approval], approvalRef);
+  });
+
+  test('only qualified web publication receives Cloudflare credentials', () {
     final deploy = workflow('_deploy_cloudflare');
-    expect(deploy['on']['workflow_call']['secrets'][token]['required'], true);
+    expect(
+      deploy['on']['workflow_call']['secrets'][cloudflareToken]['required'],
+      true,
+    );
     final publish = deploy['jobs']['publish'];
     expect(publish['if'], contains("context.mode == 'release'"));
     expect(
@@ -1204,10 +1235,10 @@ void main() {
       r'${{ fromJSON(inputs.plan).context.target }}',
     );
     final step = (publish['steps'] as YamlList).singleWhere(
-      (step) => step['env']?[token] != null,
+      (step) => step['env']?[cloudflareToken] != null,
     );
     expect(step['if'], "steps.guard.outputs.publish == 'true'");
-    expect(step['env'][token], reference);
+    expect(step['env'][cloudflareToken], cloudflareRef);
     expect(
       step['env']['CLOUDFLARE_ACCOUNT_ID'],
       r'${{ vars.CLOUDFLARE_ACCOUNT_ID }}',

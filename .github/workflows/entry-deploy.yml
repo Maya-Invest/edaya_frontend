@@ -92,6 +92,7 @@ jobs:
       app: entry
       plan: ${{ needs.prepare.outputs.plan }}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   report:
     needs: [prepare, web, browser, qualification, publish_web]

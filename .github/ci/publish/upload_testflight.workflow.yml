@@ -66,4 +66,5 @@ jobs:
       app: ${{ inputs.app }}
       store_build: ${{ inputs.store_build }}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
       APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
