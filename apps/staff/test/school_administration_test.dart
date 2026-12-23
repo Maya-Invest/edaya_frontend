@@ -59,7 +59,7 @@ class _Page {
         },
       },
       'effective': {
-        'allowedChannels': ['email', 'push'],
+        'allowedChannels': ['email', 'sms', 'push'],
         'notifications': {
           'enabled': ['email'],
           'preferred': null,
@@ -272,11 +272,13 @@ void main() {
     (tester) async {
       final s = _Page(tester);
       await s.open('', narrow: true);
+      expect(find.textContaining('SMS'), findsNothing);
       expect(s.page.channelState('sms'), 'locked');
       expect(tester.takeException(), isNull);
       s.page.edit(AdminAction.notifications);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(find.textContaining('SMS'), findsNothing);
       final c = s.form;
       c.toggle('sms', false);
       expect(c.enabled('sms'), isTrue);

@@ -345,6 +345,21 @@ class AuthClient {
     String channel = 'email',
     String locale = 'fr',
     AuthTermsAcceptance? termsAcceptance,
+  }) => _startOtp(
+    '/edaya/otp/start',
+    value: value,
+    channel: channel,
+    locale: locale,
+    termsAcceptance: termsAcceptance,
+  );
+
+  Future<AuthResult<void>> _startOtp(
+    String path, {
+    required String value,
+    required String channel,
+    required String locale,
+    AuthTermsAcceptance? termsAcceptance,
+    bool? recoveryEligible,
   }) async {
     if (!['email', 'phone', 'whatsapp'].contains(channel)) {
       return const AuthResult.failure(
@@ -355,13 +370,14 @@ class AuthClient {
       );
     }
     return _requestOtp(
-      '/edaya/otp/start',
+      path,
       contract.AuthStart(
         kind: channel == 'email' ? 'email' : 'phone',
         channel: channel == 'email' ? null : 'whatsapp',
         value: value,
         locale: locale,
         termsAcceptance: termsAcceptance,
+        recoveryEligible: recoveryEligible,
       ).toJson(),
     );
   }
@@ -495,26 +511,13 @@ class AuthClient {
     required String channel,
     bool recoveryEligible = false,
     String locale = 'fr',
-  }) async {
-    if (!['email', 'phone', 'whatsapp'].contains(channel)) {
-      return const AuthResult.failure(
-        AuthError(
-          message: 'Unsupported verification channel',
-          code: 'unsupported_channel',
-        ),
-      );
-    }
-    return _requestOtp(
-      '/edaya/identifiers/start',
-      contract.AuthStart(
-        kind: channel == 'email' ? 'email' : 'phone',
-        channel: channel == 'email' ? null : 'whatsapp',
-        value: value,
-        recoveryEligible: recoveryEligible,
-        locale: locale,
-      ).toJson(),
-    );
-  }
+  }) => _startOtp(
+    '/edaya/identifiers/start',
+    value: value,
+    channel: channel,
+    locale: locale,
+    recoveryEligible: recoveryEligible,
+  );
 
   Future<AuthResult<void>> verifyIdentifier(String code) async {
     final response = await _send('POST', '/edaya/otp/verify', {

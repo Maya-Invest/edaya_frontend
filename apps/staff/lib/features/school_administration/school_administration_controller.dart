@@ -13,7 +13,7 @@ enum AdminAction { preferences, notifications, transfer, resend, revoke }
 
 enum AdminError { conflict, denied, invalid, failed }
 
-const channels = ['email', 'sms', 'whatsapp', 'push'];
+const channels = ['email', 'whatsapp', 'push'];
 const policyKeys = ['automaticInvitations', 'teacherCodes'];
 typedef EditTarget = ({AdminAction action, Json? row});
 typedef AdminData = ({
@@ -43,6 +43,7 @@ class SchoolAdministrationController extends ReadController<AdminData> {
   Json get effective => data!.settings!['effective'];
   Json get preferences => data!.settings!['preferences'];
   bool allowed(String channel) =>
+      channels.contains(channel) &&
       effective['allowedChannels'].contains(channel);
   String channelState(String channel) {
     if (!allowed(channel)) return 'locked';
@@ -152,15 +153,11 @@ class AdminEditorController extends LevitController with LevitTasksMixin {
     }
   }
 
-  late final _enabled = own(
-    LxVar<Set<String>>(
-      ((snapshot.settings?['preferences']['notifications']?['enabled']
-                  as List?) ??
-              channels)
-          .cast<String>()
-          .toSet(),
-    ),
-  );
+  late final _originalChannels =
+      (snapshot.settings?['preferences']['notifications']?['enabled'] as List?)
+          ?.cast<String>() ??
+      channels;
+  late final _enabled = own(LxVar<Set<String>>(_originalChannels.toSet()));
   late final _preferred = own(
     LxVar<String?>(
       snapshot.settings?['preferences']['notifications']?['preferred'],
@@ -206,7 +203,10 @@ class AdminEditorController extends LevitController with LevitTasksMixin {
         ..._policies.value,
         if (action == AdminAction.notifications)
           'notifications': {
-            'enabled': channels.where(enabled).toList(),
+            'enabled': {
+              ..._originalChannels,
+              ...channels,
+            }.where(enabled).toList(),
             'preferred': preferred,
           },
       },

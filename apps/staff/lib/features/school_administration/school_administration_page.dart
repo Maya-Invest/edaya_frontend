@@ -17,7 +17,6 @@ extension _Strings on StaffLabels {
     ),
     'teacherCodes' => t('Codes rapides des enseignants', 'Teacher quick codes'),
     'email' => t('Courriel', 'Email'),
-    'sms' => 'SMS',
     'whatsapp' => 'WhatsApp',
     'push' => t('Notifications push', 'Push'),
     'notifications' => t('Canaux de notification', 'Notification channels'),
@@ -395,8 +394,8 @@ class AdminEditor extends LScopedView<AdminEditorController> {
                 if (c.preferred != null && !c.page.allowed(c.preferred!))
                   Text(
                     t(
-                      'Le choix enregistré (${l.label(c.preferred!)}) est bloqué. Les messages restent dans la boîte de réception.',
-                      'The saved choice (${l.label(c.preferred!)}) is locked. Messages stay in the inbox.',
+                      'Le choix enregistré est bloqué. Les messages restent dans la boîte de réception.',
+                      'The saved choice is locked. Messages stay in the inbox.',
                     ),
                   ),
                 select(

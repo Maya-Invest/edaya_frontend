@@ -43,6 +43,13 @@ void main() {
           )).isSuccess,
           isFalse,
         );
+        expect(
+          (await client.linkIdentifier(
+            value: '+2250712345678',
+            channel: 'sms',
+          )).isSuccess,
+          isFalse,
+        );
         client.pendingChallenge = 'fixture';
         expect((await client.resendOtp(action: 'sms')).isSuccess, isFalse);
       }

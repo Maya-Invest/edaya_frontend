@@ -248,7 +248,9 @@ void main() {
       await f.close(t);
     },
   );
-  testWidgets('failed correction stays visible in the open editor', (t) async {
+  testWidgets('failed correction stays in the affected pupil editor', (
+    t,
+  ) async {
     final f = AttendanceFixture()
       ..submitted = true
       ..failSecond = true
@@ -261,6 +263,12 @@ void main() {
     final message = find.text('Échec de l’enregistrement. Réessayez.');
     expect(foreground(message), findsOneWidget);
     expect(message, findsOneWidget);
+    await t.tap(foreground(find.text('Fermer')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Modifier').first);
+    await t.pumpAndSettle();
+    expect(foreground(find.text('Aline')), findsOneWidget);
+    expect(message, findsNothing);
     await f.close(t);
   });
   testWidgets(
