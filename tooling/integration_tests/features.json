@@ -56,6 +56,17 @@
         ],
         "actions": [
           {
+            "id": "guardian-v2.upgrade.open-store",
+            "scenarios": [
+              "guardian-v2.upgrade.store-android",
+              "guardian-v2.upgrade.store-ios"
+            ]
+          },
+          {
+            "id": "guardian-v2.upgrade.retry-check",
+            "scenarios": ["guardian-v2.upgrade.retry"]
+          },
+          {
             "id": "guardian-v2.authentication.api-switcher",
             "scenarios": ["guardian-v2.auth.api-switcher"]
           },
@@ -320,6 +331,9 @@
       }
     ],
     "widgetScenarios": [
+      "guardian-v2.upgrade.store-android",
+      "guardian-v2.upgrade.store-ios",
+      "guardian-v2.upgrade.retry",
       "guardian-v2.auth.api-switcher",
       "guardian-v2.auth.language",
       "guardian-v2.coverage.routes",
@@ -337,6 +351,17 @@
           "/profiles"
         ],
         "actions": [
+          {
+            "id": "teacher-v2.upgrade.open-store",
+            "scenarios": [
+              "teacher-v2.upgrade.store-android",
+              "teacher-v2.upgrade.store-ios"
+            ]
+          },
+          {
+            "id": "teacher-v2.upgrade.retry-check",
+            "scenarios": ["teacher-v2.upgrade.retry"]
+          },
           {
             "id": "teacher-v2.authentication.api-switcher",
             "scenarios": ["teacher-v2.auth.api-switcher"]
@@ -682,6 +707,9 @@
       }
     ],
     "widgetScenarios": [
+      "teacher-v2.upgrade.store-android",
+      "teacher-v2.upgrade.store-ios",
+      "teacher-v2.upgrade.retry",
       "teacher-v2.auth.api-switcher",
       "teacher-v2.coverage.routes",
       "teacher-v2.settings.persist",

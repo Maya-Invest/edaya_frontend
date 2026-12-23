@@ -100,6 +100,7 @@ class _MobileUpgradeGateState extends State<MobileUpgradeGate> {
 
   Widget _page(BuildContext context) {
     final tr = context.tr;
+    final errorColor = Theme.of(context).colorScheme.error;
     final teacher = widget.role == DemoRole.teacher;
     final app = teacher ? tr.appTitleTeacher : tr.appTitleGuardian;
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
@@ -147,12 +148,18 @@ class _MobileUpgradeGateState extends State<MobileUpgradeGate> {
                     const SizedBox(height: EdayaTokens.spaceMd),
                     Semantics(
                       liveRegion: true,
-                      child: Text(
-                        tr.upgradeStoreFailed(app),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: EdayaTokens.spaceSm,
+                        children: [
+                          Icon(Icons.error_outline, color: errorColor),
+                          Expanded(
+                            child: Text(
+                              tr.upgradeStoreFailed(app),
+                              style: TextStyle(color: errorColor),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
