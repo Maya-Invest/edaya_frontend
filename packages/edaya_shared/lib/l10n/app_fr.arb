@@ -1,4 +1,23 @@
 {
+  "upgradeStoreFailed": "Impossible d’ouvrir la boutique. Recherchez {app} dans la boutique ou demandez de l’aide à votre école.",
+  "@upgradeStoreFailed": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "upgradeRequired": "Mise à jour requise",
+  "upgradeInstructions": "Installez la dernière version de {app} pour continuer.",
+  "upgradePlay": "Ouvrir Google Play",
+  "upgradeApple": "Ouvrir l’App Store",
+  "@upgradeInstructions": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "logbookFinishedHere": "Chapitre terminé pendant cette séance",
   "logbookCovered": "Abordé",
   "logbookReference": "Référence historique",

@@ -9,6 +9,25 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String upgradeStoreFailed(String app) {
+    return 'Impossible d’ouvrir la boutique. Recherchez $app dans la boutique ou demandez de l’aide à votre école.';
+  }
+
+  @override
+  String get upgradeRequired => 'Mise à jour requise';
+
+  @override
+  String upgradeInstructions(String app) {
+    return 'Installez la dernière version de $app pour continuer.';
+  }
+
+  @override
+  String get upgradePlay => 'Ouvrir Google Play';
+
+  @override
+  String get upgradeApple => 'Ouvrir l’App Store';
+
+  @override
   String get logbookFinishedHere => 'Chapitre terminé pendant cette séance';
 
   @override

@@ -137,6 +137,8 @@ Login canvas and card fills must use the active theme together with its text and
 
 Minimum logo widths: vertical 88, horizontal 128, symbol 32. Symbol on native splash and Flutter bootstrap; vertical on login, invite, and waiting. Do not place the logo on authenticated hub chrome.
 
+On the native update screen, center the vertical logo and localized heading above a short instruction. Stack the store action, inline failure guidance and Retry inside a scrollable safe area. Honor saved appearance, language and enlarged text before sign-in.
+
 Teacher v2's Android launcher pairs the supplied white symbol with the primary-blue background (`#2563EB`), matching its legacy launcher asset. Keep the native splash background white with its color symbol. Android notification small icons use the dedicated monochrome `ic_stat_notification` drawable in both foreground and background notifications; adaptive launcher artwork is not a small notification icon.
 
 ---
