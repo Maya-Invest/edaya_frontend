@@ -4,10 +4,11 @@ import assert from 'node:assert/strict'
 import { randomUUID as uuid } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
-import { schoolBearerFromPage } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/playwright-identity.ts'
 import { featureFields, openStaff } from './staff.mjs'
-import { recipientInvitationLink } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/invitation-mailbox.ts'
-import { acceptInvitationCodeWithRetry } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/api-provision.ts'
+import { legacySupport } from './legacy_support.mjs'
+const { schoolBearerFromPage } = await legacySupport('playwright-identity')
+const { recipientInvitationLink } = await legacySupport('invitation-mailbox')
+const { acceptInvitationCodeWithRetry } = await legacySupport('api-provision')
 
 let step = 'local fixture'
 const stage = (name) => {

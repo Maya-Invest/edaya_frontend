@@ -72,7 +72,7 @@
           {
             "id": "guardian-v2.authentication.phone",
             "scenarios": [
-              "guardian-v2.auth.sms-switch",
+              "guardian-v2.auth.sms-unavailable",
               "guardian-v2.auth.whatsapp"
             ]
           },
@@ -99,7 +99,7 @@
             "scenarios": [
               "guardian-v2.auth.email",
               "guardian-v2.auth.whatsapp",
-              "guardian-v2.auth.sms-switch"
+              "guardian-v2.auth.sms-unavailable"
             ]
           }
         ]
@@ -370,7 +370,7 @@
             "id": "teacher-v2.authentication.phone",
             "scenarios": [
               "teacher-v2.auth.whatsapp",
-              "teacher-v2.auth.sms-switch"
+              "teacher-v2.auth.sms-unavailable"
             ]
           },
           {
@@ -382,7 +382,7 @@
             "scenarios": [
               "teacher-v2.auth.email",
               "teacher-v2.auth.whatsapp",
-              "teacher-v2.auth.sms-switch"
+              "teacher-v2.auth.sms-unavailable"
             ]
           }
         ]

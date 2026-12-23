@@ -5,9 +5,7 @@ import { chromium } from 'playwright'
 
 const origin = 'http://127.0.0.1:14176'
 const staging = !!process.env.WEB_BUILD && process.env.TARGET === 'staging'
-const api = process.env.WEB_BUILD
-  ? (staging ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com')
-  : 'https://api-rs.edayaplus.com'
+const api = staging ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com'
 const build = process.env.WEB_BUILD || resolve(import.meta.dir, '../build/release')
 const browser = await chromium.launch({
   args: process.env.CI === 'true' ? ['--use-gl=angle', '--use-angle=swiftshader'] : [],
@@ -16,7 +14,6 @@ try {
   // Flutter parses navigator.languages before Staff reads its language preference.
   // The C locale on headless runners is invalid for Intl.Locale.
   const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
-  let expectedApi = api
   let session = 'anonymous'
   const errors = []
   const requests = new Set()
@@ -31,7 +28,7 @@ try {
       const path = resolve(build, request.isNavigationRequest() ? 'index.html' : '.' + url.pathname)
       return path.startsWith(build + '/') ? route.fulfill({ path }) : route.abort()
     }
-    if (url.origin !== expectedApi) return route.abort()
+    if (url.origin !== api) return route.abort()
     const headers = {
       'access-control-allow-origin': origin,
       'access-control-allow-credentials': 'true',
@@ -51,7 +48,7 @@ try {
           user: { id: 'u' },
         } })
       case '/auth/edaya/access-token':
-        assert.equal(request.postDataJSON().resource, expectedApi)
+        assert.equal(request.postDataJSON().resource, api)
         return route.fulfill({ status: 401, headers, body: '' })
       case '/auth/edaya/terms': return route.fulfill({ headers, json: { enforced: false } })
       case '/auth/edaya/methods':
@@ -59,10 +56,10 @@ try {
       default: return route.abort()
     }
   })
-  await page.addInitScript(staging => {
+  await page.addInitScript(() => {
     localStorage.setItem('edaya-staff-language', 'en')
-    if (!staging) localStorage.setItem('edaya-staff-api-target', 'rust')
-  }, staging)
+    localStorage.setItem('edaya-staff-api-target', 'rust')
+  })
   await page.goto(origin + '/login/demo')
   assert.equal(await page.evaluate(() => navigator.languages[0]), 'en-US')
   await page.waitForURL(origin + '/login')
@@ -72,24 +69,13 @@ try {
   assert.equal(await page.getByRole('button', { name: /demo account|test code/i }).count(), 0)
   assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
   const settings = page.getByRole('button', { name: 'API settings' })
-  assert.equal(await settings.count(), staging ? 1 : 0)
+  assert.equal(await settings.count(), 0)
+  assert.equal(await page.evaluate(() => localStorage.getItem('edaya-staff-api-target')), null)
   if (staging) {
-    const alternate = 'https://staging.api-rs.edayaplus.com'
-    for (const [target, scenario] of [
-      [alternate, 'mismatch'], [api, 'expired'],
-      [alternate, 'unavailable'], [api, 'anonymous'],
-    ]) {
-      await settings.click()
-      await page.getByRole('button', { name: /Server http/ }).click()
-      await page.getByText(target, { exact: true }).or(page.getByLabel(target, { exact: true })).first().click()
-      await page.getByRole('button', { name: 'Server ' + target }).waitFor()
-      expectedApi = target
+    for (const scenario of ['mismatch', 'expired', 'unavailable', 'anonymous']) {
       session = scenario
       requests.clear()
-      await Promise.all([
-        page.waitForEvent('domcontentloaded', { timeout: 60000 }),
-        page.getByRole('button', { name: 'Switch API' }).click(),
-      ])
+      await page.reload({ timeout: 60000 })
       const expected = new Set(['/auth/edaya/session'])
       if (scenario === 'unavailable') {
         await page.getByText('Workspace unavailable.', { exact: true }).waitFor()
@@ -100,8 +86,6 @@ try {
         if (scenario === 'expired') expected.add('/auth/edaya/access-token')
       }
       assert.deepEqual(requests, expected)
-      assert.equal(await page.evaluate(() => localStorage.getItem('edaya-staff-api-target')),
-        target === api ? null : 'rust')
     }
   }
   if (process.env.WEB_BUILD) {
@@ -110,7 +94,7 @@ try {
       const [request] = await Promise.all([
         page.waitForRequest(req => req.url() === api + '/public/invitation-claims/verify' &&
           req.method() === 'POST', { timeout: 60000 }),
-        page.goto(origin + '/invite/' + kind + '/link?b=1#token=' + token),
+        page.goto(origin + '/account_linking/' + kind + '/link?b=0&b=1#token=' + token),
       ])
       assert.equal(request.postDataJSON().token, token)
       assert(!request.url().includes(token))

@@ -10,7 +10,7 @@
 | CI staging, including internal Play and TestFlight | `https://staging.api.edayaplus.com` | Visible | Off |
 | CI production, including public Play and App Store | `https://api.edayaplus.com` | Hidden | Off |
 
-**A manual release can be locked to staging.** `API_URL` chooses the default endpoint. `PRODUCTION` controls whether the app accepts runtime changes. With switching enabled, a saved URL takes priority over a nonempty `API_URL`, which takes priority over the app default. **Reset default** removes the saved choice. With switching disabled, authentication and school requests use the compiled endpoint even when an older installation saved a different URL. The account-screen picker also requires Flutter debug mode.
+With `PRODUCTION=false`, `API_URL` chooses the default endpoint. `PRODUCTION` controls whether the app accepts runtime changes. With switching enabled, a saved URL takes priority over a nonempty `API_URL`, which takes priority over the app default. **Reset default** removes the saved choice. Explicit `PRODUCTION=true` pins both authentication and school requests to `https://api.edayaplus.com` and ignores older saved URLs. The account-screen picker also requires Flutter debug mode.
 
 CI passes the same three defines on Android and iOS for a given target, including validation builds. Signing a staging release still produces a switchable app. [Dart build arguments](../../tooling/repo/lib/src/runtime.dart) · [iOS archive arguments](../../tooling/apple/release.rb) · [URL resolution](../../packages/edaya_shared/lib/src/config/api_base_url_config.dart)
 

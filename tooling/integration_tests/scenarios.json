@@ -87,7 +87,7 @@
     "guardian-v2.session-row-opens-session-detail-page",
     "guardian-v2.auth.email",
     "guardian-v2.auth.whatsapp",
-    "guardian-v2.auth.sms-switch"
+    "guardian-v2.auth.sms-unavailable"
   ],
   "teacher_v2": [
     "teacher-v2.subject.bootstrap",
@@ -117,7 +117,7 @@
     "teacher-v2.homeroom.report-card.comment",
     "teacher-v2.auth.whatsapp",
     "teacher-v2.invitation.accept",
-    "teacher-v2.auth.sms-switch",
+    "teacher-v2.auth.sms-unavailable",
     "teacher-v2.daily-attendance.submit",
     "teacher-v2.discipline.correction",
     "teacher-v2.messaging.reply",

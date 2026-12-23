@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { workspace } from './workspace.mjs'
 import { openStaff } from './staff.mjs'
-import { schoolBearerFromPage } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/playwright-identity.ts'
+import { legacySupport } from './legacy_support.mjs'
+const { schoolBearerFromPage } = await legacySupport('playwright-identity')
 
 const school = await workspace(14982)
 const {

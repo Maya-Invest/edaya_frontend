@@ -10,24 +10,34 @@ bool isInvitationRoutePath(String matchedLocation) {
       matchedLocation.startsWith('/account_linking/');
 }
 
-/// Only accept a single binary hint. Never use a URL supplied by a message.
-String? invitationBackend(Uri uri) {
-  final parts = uri.pathSegments;
+/// A link may carry a path token or an opaque token in a fragment. Never
+/// promote a fragment secret into a path, where it would reach the web server.
+String mobileInvitationToken(Uri source) {
+  final parts = source.pathSegments;
   if (parts.length != 3 ||
       !const {'invite', 'account_linking'}.contains(parts.first) ||
-      !const {'teacher', 'guardian'}.contains(parts[1]) ||
-      parts.last.isEmpty)
-    return null;
-  final values = uri.queryParametersAll['b'];
-  if (values == null || values.length != 1) return null;
-  return const {'0', '1'}.contains(values.single) ? values.single : null;
+      !const {'teacher', 'guardian'}.contains(parts[1])) {
+    return '';
+  }
+  if (parts.last != 'link') return parts.last;
+  try {
+    final tokens = Uri(query: source.fragment).queryParametersAll['token'];
+    return tokens != null && tokens.length == 1 ? tokens.single : '';
+  } on FormatException {
+    return '';
+  }
 }
 
-/// Preserve the issuer through WhatsApp redirects and a sign-in detour.
-String accountLinkingInvitationRoute(String role, String token, [Uri? source]) {
-  final backend = source == null ? null : invitationBackend(source);
-  final query = backend == null ? '' : '?b=$backend';
-  return '/invite/$role/${Uri.encodeComponent(token)}$query';
+String accountLinkingInvitationRoute(Uri source) {
+  final token = mobileInvitationToken(source);
+  final parts = source.pathSegments;
+  if (parts.length != 3) return '/invite';
+  return Uri(
+    pathSegments: ['', 'invite', parts[1], parts.last],
+    fragment: parts.last == 'link'
+        ? 'token=${Uri.encodeQueryComponent(token)}'
+        : null,
+  ).toString();
 }
 
 bool guardianHasLinkedChildren({

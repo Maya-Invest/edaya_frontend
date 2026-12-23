@@ -271,11 +271,11 @@ class AuthClient {
         if (method['kind'] == 'phone' && method['available'] == true) {
           final methods = (method['channels'] as List? ?? [])
               .whereType<String>()
-              .where((value) => value == 'sms' || value == 'whatsapp')
+              .where((value) => value == 'whatsapp')
               .toList();
           final preferred = method['defaultChannel'];
           return (
-            available: true,
+            available: methods.isNotEmpty,
             publicSignup: body['publicAccountRegistration'] == true,
             discoverySucceeded: true,
             emailAvailable: emailAvailable,
@@ -283,7 +283,7 @@ class AuthClient {
             prefixes: {
               for (final entry
                   in (method['methodPrefixes'] as Map? ?? {}).entries)
-                if (entry.key is String && entry.value is List)
+                if (methods.contains(entry.key) && entry.value is List)
                   entry.key as String: (entry.value as List)
                       .whereType<String>()
                       .toList(),
@@ -346,7 +346,7 @@ class AuthClient {
     String locale = 'fr',
     AuthTermsAcceptance? termsAcceptance,
   }) async {
-    if (!['email', 'phone', 'whatsapp', 'sms'].contains(channel)) {
+    if (!['email', 'phone', 'whatsapp'].contains(channel)) {
       return const AuthResult.failure(
         AuthError(
           message: 'Unsupported verification channel',
@@ -358,7 +358,7 @@ class AuthClient {
       '/edaya/otp/start',
       contract.AuthStart(
         kind: channel == 'email' ? 'email' : 'phone',
-        channel: channel == 'sms' || channel == 'whatsapp' ? channel : null,
+        channel: channel == 'email' ? null : 'whatsapp',
         value: value,
         locale: locale,
         termsAcceptance: termsAcceptance,
@@ -368,6 +368,14 @@ class AuthClient {
 
   /// Requests a replacement challenge; the server retains destination and purpose.
   Future<AuthResult<void>> resendOtp({String action = 'resend'}) async {
+    if (action != 'resend' && action != 'whatsapp') {
+      return const AuthResult.failure(
+        AuthError(
+          message: 'Unsupported verification channel',
+          code: 'unsupported_channel',
+        ),
+      );
+    }
     if (pendingChallenge == null) {
       return const AuthResult.failure(
         AuthError(message: 'Verification expired', code: 'challenge_expired'),
@@ -488,7 +496,7 @@ class AuthClient {
     bool recoveryEligible = false,
     String locale = 'fr',
   }) async {
-    if (!['email', 'phone', 'whatsapp', 'sms'].contains(channel)) {
+    if (!['email', 'phone', 'whatsapp'].contains(channel)) {
       return const AuthResult.failure(
         AuthError(
           message: 'Unsupported verification channel',
@@ -500,7 +508,7 @@ class AuthClient {
       '/edaya/identifiers/start',
       contract.AuthStart(
         kind: channel == 'email' ? 'email' : 'phone',
-        channel: channel == 'sms' || channel == 'whatsapp' ? channel : null,
+        channel: channel == 'email' ? null : 'whatsapp',
         value: value,
         recoveryEligible: recoveryEligible,
         locale: locale,
@@ -999,7 +1007,8 @@ class OtpStatus {
       expiresAt: (json['expiresAt'] as num?)?.toInt() ?? now + 300000,
       nextResendAt: (json['nextResendAt'] as num?)?.toInt() ?? now + 60000,
       canResend: actions?['resend'] != false,
-      canSms: actions?['sms'] == true,
+      // The first canonical clients never offer SMS, including on old fixtures.
+      canSms: false,
       canWhatsApp:
           (json['alternatives'] as List?)?.contains('whatsapp') == true,
       clockOffset: ((json['serverNow'] as num?)?.toInt() ?? now) - now,

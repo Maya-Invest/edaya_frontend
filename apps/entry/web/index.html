@@ -32,7 +32,7 @@
   <script>
     const { pathname, search, hash } = location
     const invitation = /^\/(?:invite|account_linking)\/(guardian|teacher|staff)\/.+/.exec(pathname)
-    const school = /^\/invite\/school-(creation|ownership)\/link\/?$/.test(pathname)
+    const school = /^\/(?:invite|account_linking)\/school-(creation|ownership)\/link\/?$/.test(pathname)
     const bookmark = /^\/(dashboard|login|onboarding)(\/|$)/.test(pathname)
     const hint = new URLSearchParams(search).get('portal')
     const portal = ['guardian', 'teacher', 'staff', 'admin'].includes(hint) ? hint : null
@@ -40,7 +40,9 @@
     if (role) {
       // The role's fixed origin is the only destination. Fragments never enter an HTTP request.
       const origin = document.getElementById(role).origin
-      location.replace(origin + pathname + search + hash)
+      const destination = new URL(origin + pathname + search + hash)
+      if ((invitation || school) && destination.searchParams.has('b')) destination.searchParams.delete('b')
+      location.replace(destination.href)
     } else if (pathname !== '/') {
       document.querySelector('h1').textContent = 'Lien inconnu. Choisissez votre espace.'
     }

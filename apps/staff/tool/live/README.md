@@ -1,9 +1,9 @@
 # Replay the seeded Staff workflows
 
-The [validation report](../../tracker/live.md) maps each workflow to a script and the milestones it covers. Run the commands below from the mobile repository root with the sibling Rust and Svelte checkouts available. Use the repository's Flutter SDK, Bun, Python 3 and the Rust fixture toolchain.
+The [validation report](../../tracker/live.md) maps each workflow to a script and the milestones it covers. Run the commands below from the mobile repository root with the sibling Rust and Svelte checkouts available. In linked trees set `EDAYA_RUST_ROOT` and `EDAYA_LEGACY_ROOT` to their absolute paths. Use the repository's Flutter SDK, Bun, Python 3 and the Rust fixture toolchain.
 
 ```sh
-(cd ../edaya_backend_rust && cargo xtask build fixtures)
+(cd ../edaya_backend && cargo xtask build fixtures)
 flutter pub get
 cd apps/staff
 npm ci --ignore-scripts

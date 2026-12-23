@@ -334,11 +334,11 @@ async function preferences(p) {
   )
   await press(p, 'API settings')
   await p.getByRole('button', { name: /Server http/ }).click()
-  await click(p, 'https://staging.api-rs.edayaplus.com')
+  await click(p, 'https://staging.api.edayaplus.com')
   await p.evaluate(() => {
     const set = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'edaya:api-target') throw new Error('Storage unavailable')
+      if (key === 'edaya:environment') throw new Error('Storage unavailable')
       return set.call(this, key, value)
     }
   })
@@ -347,7 +347,7 @@ async function preferences(p) {
   await p.reload()
   await visible(p, /Authenticator enabled/)
   record('theme-and-rejected-api-switch')
-  // The context blocks all external requests, including this legacy preset.
+  // The context blocks all external requests, including the staging API.
   await press(p, 'API settings')
   await p.getByRole('button', { name: /Server http/ }).click()
   await click(p, 'https://staging.api.edayaplus.com')
@@ -357,7 +357,7 @@ async function preferences(p) {
   await press(p, 'Switch API')
   await changed
   assert.equal(
-    await p.evaluate(() => localStorage.getItem('edaya:api-target')),
+    await p.evaluate(() => localStorage.getItem('edaya:environment')),
     'staging',
   )
   await press(p, 'API settings')
@@ -366,7 +366,7 @@ async function preferences(p) {
   await press(p, 'Switch API')
   await visible(p, /Authenticator enabled/)
   assert.equal(
-    await p.evaluate(() => localStorage.getItem('edaya:api-target')),
+    await p.evaluate(() => localStorage.getItem('edaya:environment')),
     null,
   )
   record('api-preset-storage-and-restore')

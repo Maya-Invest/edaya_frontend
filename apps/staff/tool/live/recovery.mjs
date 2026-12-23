@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import { openStaff } from './staff.mjs'
 import { run } from './workspace.mjs'
-import { schoolBearerFromPage } from '../../../../../edaya_frontend/apps/webapp/tests/integration/support/playwright-identity.ts'
+import { legacySupport } from './legacy_support.mjs'
+const { schoolBearerFromPage } = await legacySupport('playwright-identity')
 
 async function billing({ page, request, click, label, received, goto }) {
   const fee = 'qa-fee'
@@ -75,8 +76,8 @@ async function portrait({
     }
     const seed = await Bun.file(
       resolve(
-        import.meta.dir,
-        '../../../../../edaya_backend_rust/testing/backend/fixtures/demo.json',
+        process.env.EDAYA_RUST_ROOT || resolve(import.meta.dir, '../../../../../edaya_backend'),
+        'testing/backend/fixtures/demo.json',
       ),
     ).json()
     const buffer = Buffer.from(seed.portrait, 'base64')

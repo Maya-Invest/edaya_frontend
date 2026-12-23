@@ -1,97 +1,58 @@
 import 'package:edaya_auth/edaya_auth.dart';
-import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-class _Push extends Fake implements PushNotificationService {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({});
-    ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.stagingUrl);
-  });
-
   test(
-    'only a production API can be selected for a production invitation',
+    'pre-cutover credentials and school selection require one fresh sign-in even on the same host',
     () async {
-      ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.productionUrl);
-      await ApiBaseUrlConfig.load();
-      await ApiBaseUrlConfig.selectInvitationBackend('1');
-      await ApiBaseUrlConfig.load();
-      expect(ApiBaseUrlConfig.authBaseUrl, ApiBaseUrlConfig.rustProductionUrl);
-      await ApiBaseUrlConfig.selectInvitationBackend('0');
-      expect(ApiBaseUrlConfig.apiBaseUrl, ApiBaseUrlConfig.productionUrl);
-    },
-  );
-
-  test('a local integration build keeps using its fixture server', () async {
-    ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.localUrl);
-    await ApiBaseUrlConfig.load();
-    await ApiBaseUrlConfig.selectInvitationBackend('1');
-    expect(ApiBaseUrlConfig.apiBaseUrl, ApiBaseUrlConfig.localUrl);
-  });
-
-  test(
-    'switch before verification, dropping credentials only on origin changes',
-    () async {
-      await ApiBaseUrlConfig.load();
-      final requests = <Uri>[];
-      final auth = AuthClient(
-        baseUrl: ApiBaseUrlConfig.baseUrl,
-        baseUrlProvider: () => ApiBaseUrlConfig.authBaseUrl,
-        client: MockClient((request) async {
-          requests.add(request.url);
-          return http.Response('{"kind":"guardian","action":"register"}', 200);
-        }),
-      );
-      final scope = LevitTestScope();
-      addTearDown(scope.close);
+      const url = 'https://staging.api.edayaplus.com';
+      SharedPreferences.setMockInitialValues({
+        'edaya_selected_actor_id': 'old',
+        'edaya_selected_school_id': 'old-school',
+        'edaya_selected_actor_kind': 'teacher',
+      });
+      FlutterSecureStorage.setMockInitialValues({
+        'edaya_auth_renewal_origin_v1': url,
+        'edaya_auth_renewal_v1': 'stale',
+      });
       final storage = AuthSessionStorage();
-      final refresh = scope.put(() => EdayaRouterRefresh());
-      final session = scope.put(
-        () => AppSessionController(
-          authClient: auth,
-          sessionStorage: storage,
-          pushNotifications: _Push(),
-          routerRefresh: refresh,
-          validateGrants: (_) => null,
-          unauthorizedProfileMessage: () => '',
-        ),
-      );
-      final pending = PendingInvitationStore()..token = 'previous';
-      auth.restoreRenewalCredential('old-session');
-      await storage.persist(auth);
-      await session.prepareInvitation(
-        Uri.parse('/invite/teacher/a?b=0'),
-        pending,
-      );
-      expect(auth.renewalCredential, 'old-session');
-      expect(pending.token, 'previous');
-      await session.prepareInvitation(
-        Uri.parse('/invite/guardian/b?b=1'),
-        pending,
-      );
-      expect(auth.renewalCredential, isNull);
-      expect(pending.token, isNull);
-      expect(await storage.isLoggedOut(), isTrue);
-      await auth.verifyInvitation('first-token');
-      expect(requests.single.origin, ApiBaseUrlConfig.rustStagingUrl);
-      await ApiBaseUrlConfig.load();
-      expect(ApiBaseUrlConfig.apiBaseUrl, ApiBaseUrlConfig.rustStagingUrl);
-      await session.prepareInvitation(
-        Uri.parse('/invite/teacher/c?b=0'),
-        pending,
-      );
-      await auth.verifyInvitation('second-token');
-      expect(requests.last.origin, ApiBaseUrlConfig.stagingUrl);
-      expect(ApiBaseUrlConfig.hasOverride, isFalse);
+      final client = AuthClient(baseUrl: url);
+      await storage.restoreInto(client);
+      expect(client.renewalCredential, isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('edaya_selected_school_id'), isNull);
+      expect(prefs.getString('edaya_selected_actor_id'), isNull);
+      expect(prefs.getString('edaya_selected_actor_kind'), isNull);
+      client.restoreRenewalCredential('fresh');
+      await storage.persist(client);
+      await prefs.setString('edaya_selected_actor_id', 'current');
+      final next = AuthClient(baseUrl: url);
+      await storage.restoreInto(next);
+      expect(next.renewalCredential, 'fresh');
+      expect(prefs.getString('edaya_selected_actor_id'), 'current');
+      await storage.restoreInto(AuthClient(baseUrl: 'http://localhost:9999'));
+      expect(prefs.getString('edaya_selected_actor_id'), isNull);
     },
   );
+
+  test('production ignores stale choices on launch and restart', () async {
+    SharedPreferences.setMockInitialValues({
+      'edaya_api_base_url': 'http://localhost:9999',
+      'edaya_production_invitation_backend': '1',
+    });
+    ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.productionUrl);
+    await ApiBaseUrlConfig.load();
+    expect(
+      await ApiBaseUrlConfig.saveOverride('https://staging.api.edayaplus.com'),
+      isFalse,
+    );
+    await ApiBaseUrlConfig.load();
+    expect(ApiBaseUrlConfig.authBaseUrl, 'https://api.edayaplus.com');
+    expect(ApiBaseUrlConfig.apiBaseUrl, 'https://api.edayaplus.com');
+  });
 }

@@ -215,7 +215,6 @@ Both apps default to `https://staging.api.edayaplus.com`, except Teacher in debu
 | Android emulator | `http://10.0.2.2:9999` |
 | iOS simulator / desktop | `http://localhost:9999` |
 | Staging | `https://staging.api.edayaplus.com` |
-| Staging (Rust) | `https://staging.api-rs.edayaplus.com` |
 
 Set the API URL at build time:
 
@@ -223,7 +222,6 @@ Set the API URL at build time:
 flutter run --dart-define=API_URL=http://localhost:9999
 flutter run --dart-define=API_URL=http://10.0.2.2:9999
 flutter run --dart-define=API_URL=https://staging.api.edayaplus.com
-flutter run --dart-define=API_URL=https://staging.api-rs.edayaplus.com
 ```
 
 Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explicit staging URL when targeting staging.
@@ -237,7 +235,7 @@ Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explic
 
 To run a local release build with the picker, use `flutter run --release --dart-define=PRODUCTION=false` from either app directory. On the login screen, open **Developer settings**, choose a preset or enter a URL, and tap **Save**. The app remembers the selection and starts a fresh sign-in against that API immediately. **Reset default** restores the build's URL. Production builds ignore saved overrides. The account-screen picker is available only in non-production debug builds.
 
-Guardian and Teacher read `b=1` for Rust and `b=0` for TypeScript on invitation links, including WhatsApp redirects. The apps use the matching API in the build's environment and remember that selection for sign-in and relaunch. Production builds choose only between `https://api.edayaplus.com` and `https://api-rs.edayaplus.com`. Changing servers clears the previous local session before verification. A missing, repeated or invalid marker preserves the active API. Locally configured test servers stay pinned.
+Guardian and Teacher ignore historical invitation routing hints, including on WhatsApp links. Opening a link never switches the API. The first launch after the issuer change requires a fresh sign-in and discards old school selections. Production always uses `https://api.edayaplus.com`.
 
 ### Dev credentials
 

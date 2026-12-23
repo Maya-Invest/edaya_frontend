@@ -300,6 +300,7 @@ void main() {
           .element(find.text('Inviter'))
           .levit
           .find<AccountInvitationsController>();
+      expect(c.methods, ['email']);
       c.open(InvitationAction.delivery);
       c.address.text = 'invalid';
       await c.submit('fr');

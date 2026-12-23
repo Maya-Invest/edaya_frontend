@@ -18,8 +18,10 @@ void remember(String key, String value) {
 
 void setDocumentLanguage(String code) => browser.language(code);
 
+void discardLegacyTarget() => browser.remove('edaya-staff-api-target');
+
 void switchStaffApi(String? value) {
-  const key = 'edaya-staff-api-target';
+  const key = 'edaya-staff-environment';
   if (value == null) {
     browser.remove(key);
   } else {

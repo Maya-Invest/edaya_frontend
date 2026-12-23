@@ -11,7 +11,7 @@ import tempfile
 import seeds
 
 STAFF = Path(__file__).resolve().parents[2]
-RUST = STAFF.parents[2] / 'edaya_backend_rust'
+RUST = Path(os.environ.get('EDAYA_RUST_ROOT', STAFF.parents[2] / 'edaya_backend'))
 DEMO = Path('testing/backend/fixtures/demo.json')
 CLOUDFLARE = Path('tooling/cloudflare')
 SUITES = {
@@ -58,7 +58,7 @@ def prepare(root, suite):
         path = CLOUDFLARE / 'miniflare.mjs'
         (root / CLOUDFLARE).mkdir(parents=True)
         (root / path).write_text(seeds.invitation((RUST / path).read_text()))
-        links.extend([CLOUDFLARE / 'node_modules', CLOUDFLARE / 'queues.mjs'])
+        links.extend(CLOUDFLARE / name for name in ('node_modules', 'queues.mjs', 'fixture-classes.mjs'))
     else:
         links.append(CLOUDFLARE)
     for relative in links:
