@@ -127,7 +127,7 @@ class StaffSession extends LevitController
               .where(const {'teacher', 'student', 'guardian'}.contains)
               .firstOrNull;
         }
-        final saved = preference('school-${account.id}');
+        final saved = preference('school-v2-${auth.baseUrl}-${account.id}');
         final chosen = targetSchoolId != null
             ? members.where((m) => m.school == targetSchoolId).firstOrNull
             : selected == null
@@ -167,7 +167,9 @@ class StaffSession extends LevitController
                 ? requested
                 : targetSchoolId != null
                 ? null
-                : preference('year-${account.id}-${member.school}');
+                : preference(
+                    'year-v2-${auth.baseUrl}-${account.id}-${member.school}',
+                  );
             final year =
                 years.where((y) => y['id'] == preferred).firstOrNull ??
                 years.where((y) => y['status'] == 'published').firstOrNull ??
@@ -212,9 +214,12 @@ class StaffSession extends LevitController
         final status = await OnboardingService(next.client).accountStatus();
         if (stale()) return;
         _switchRejected.value = rejected;
-        remember('school-${account.id}', member.school);
+        remember('school-v2-${auth.baseUrl}-${account.id}', member.school);
         if (year != null) {
-          remember('year-${account.id}-${member.school}', year['id']);
+          remember(
+            'year-v2-${auth.baseUrl}-${account.id}-${member.school}',
+            year['id'],
+          );
         }
         if (status != null && !status.wizardCompleted) {
           final local = draft.registeredSchoolId == member.school

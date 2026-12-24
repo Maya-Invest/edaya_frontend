@@ -2,6 +2,14 @@
 
 The [route tracker](README.md) covers every Svelte page in the source inventory. The [journeys](journeys.md) follow actions across routes. Each milestone has its own findings, proposed fixes, Flutter placement, implementation and comparison in [evidence](evidence/). The 442 source checks describe coverage. They are separate from the Flutter test count.
 
+## API routing on 23 December 2026
+
+All 559 Staff unit and widget tests passed against the generated client for Rust `8913ef102438df6168ced87a20f172826a76e1db`. The [invitation tests](../test/invite_test.dart) send valid path and fragment tokens to the configured API regardless of old routing hints. Invalid fragments never reach the API. The [login tests](../test/login_test.dart) check both linking aliases. Shared tests cover pinned web deployments, stale local storage and unavailable SMS.
+
+The [seeded browser suites](../tool/live/README.md) `admission` and `invitation` passed using a debug web build against isolated Rust workers. Admission used a real school creation token with conflicting historical hints on an account-linking URL. It reached setup and recovered after the successful provision response was dropped. The invitation run used a fresh fragment without hints and verified mandatory terms, authenticator enrollment and recovery acknowledgment.
+
+The [source inventory](../tool/tracker.mjs) check and its tests still find drift at Svelte `88ec0c80548b2b07b89033591c0be725c280bb2c`. Two newer paths, `/account/school-ownership` and `/configuration/school-preferences`, need source review. Adding only those paths leaves an unmatched `/configuration/tools?task=import&taskStep=settings` catalog entry. No route milestone or comparison status changed.
+
 ## Staff Levit 0.2.0 refactor on 15 December 2026
 
 The [implementation contract](../spec.md) now covers read cancellation, controller-owned resources, pagination, deferred builders and dialog removal. Staff used its existing Rust clients. The seeded checks used a debug Flutter Web build with test OTP enabled, a new disposable copy of the demo per suite and the same Rust contract as the generated clients (`9c376e0a27a33db32ea5ddebf6ecc95197480c73`).

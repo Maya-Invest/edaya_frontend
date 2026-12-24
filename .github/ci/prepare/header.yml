@@ -14,7 +14,8 @@ on:
       release:
         value: >-
           ${{ inputs.app != 'common' &&
-              (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) &&
+              github.event_name == 'workflow_dispatch' && inputs.release &&
+              github.repository == 'Maya-Invest/edaya_frontend' && github.run_attempt == '1' &&
               (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
               inputs.source_ref == '' && inputs.backend_ref == '' && 'true' || 'false' }}
       ctx:

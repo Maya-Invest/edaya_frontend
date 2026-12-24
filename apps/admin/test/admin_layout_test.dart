@@ -42,11 +42,12 @@ class _AdminSamples extends Fixture {
     if (path.endsWith('/settings/get')) {
       return <String, dynamic>{
             'revision': 1,
+            'notifySms': true,
             for (final section in settingsSections)
               for (final field in section['fields'])
                 field['key'] as String: field['kind'] == 'number'
                     ? (field['key'] == 'profilePhotoMaxBytes' ? 1048576 : 7)
-                    : field['key'] != 'notifySms',
+                    : true,
           }
           as T;
     }
@@ -722,6 +723,10 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          if (page == 'defaults') {
+            expect(find.text('SMS'), findsNothing);
+            expect(find.text('WhatsApp'), findsOneWidget);
+          }
           if (const {
             'tenants',
             'invitations',

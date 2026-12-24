@@ -51,7 +51,7 @@ Future<void> main() async {
     testWidgets('guardian auth disabled', (_) async {}, skip: true);
     return;
   }
-  for (final channel in ['email', 'whatsapp', 'sms-switch']) {
+  for (final channel in ['email', 'whatsapp', 'sms-unavailable']) {
     testWidgets(
       '[guardian-v2.auth.$channel] signs in through the real branded form and captured transport',
       (tester) async {
@@ -141,43 +141,23 @@ Future<void> main() async {
             await setIntegrationClockOffset(Duration.zero);
           }
         }
-        if (channel == 'sms-switch') {
+        if (channel == 'sms-unavailable') {
           final controller = tester
               .element(find.byKey(const Key('auth-code')))
               .levit
               .find<LoginController>();
           expect(controller.delivery.canSms, isFalse);
-          final oldChallenge = harness.scope
-              .find<AuthClient>()
-              .pendingChallenge;
-          await enterFocusedText(
-            tester,
-            find.byKey(const Key('auth-code')),
-            code,
-          );
           try {
             await setIntegrationClockOffset(const Duration(seconds: 61));
             final deadline = DateTime.now().add(const Duration(seconds: 15));
-            while (!controller.delivery.canSms &&
+            while (controller.delivery.remaining.value > 0 &&
                 DateTime.now().isBefore(deadline)) {
               await tester.pump(const Duration(milliseconds: 100));
             }
-            expect(controller.delivery.canSms, isTrue);
-            since = DateTime.now();
-            await tester.ensureVisible(find.byKey(const Key('auth-sms')));
-            await tester.tap(find.byKey(const Key('auth-sms')));
-            code = await capturedOtp(destination, 'sms', since);
-            while (controller.isBusy.value) {
-              await tester.pump(const Duration(milliseconds: 100));
-            }
-            expect(
-              harness.scope.find<AuthClient>().pendingChallenge,
-              isNot(oldChallenge),
-            );
-            expect(controller.otpText.text, isEmpty);
-            expect(controller.delivery.testCode.value.isEmpty, isTrue);
-            expect(controller.delivery.status.value!.channel, 'sms');
-            expect(controller.delivery.status.value!.canSms, isFalse);
+            expect(controller.delivery.remaining.value, 0);
+            expect(controller.delivery.canSms, isFalse);
+            expect(find.byKey(const Key('auth-sms')), findsNothing);
+            expect(controller.delivery.status.value!.channel, 'whatsapp');
           } finally {
             await setIntegrationClockOffset(Duration.zero);
           }

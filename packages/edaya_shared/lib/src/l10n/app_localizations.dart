@@ -98,6 +98,36 @@ abstract class AppLocalizations {
     Locale('fr'),
   ];
 
+  /// No description provided for @upgradeStoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the store. Search for {app} in the store or contact your school for help.'**
+  String upgradeStoreFailed(String app);
+
+  /// No description provided for @upgradeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get upgradeRequired;
+
+  /// No description provided for @upgradeInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the latest version of {app} to continue.'**
+  String upgradeInstructions(String app);
+
+  /// No description provided for @upgradePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Play'**
+  String get upgradePlay;
+
+  /// No description provided for @upgradeApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the App Store'**
+  String get upgradeApple;
+
   /// No description provided for @logbookFinishedHere.
   ///
   /// In en, this message translates to:

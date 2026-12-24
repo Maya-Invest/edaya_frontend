@@ -28,7 +28,6 @@ GoRouter createRouter({
   required bool Function() isAuthenticated,
   bool Function()? isBootstrapping,
   PendingInvitationStore? pendingInvitation,
-  AppSessionController? session,
   Future<void> Function()? onInvitationAccepted,
 }) {
   GoRouter.optionURLReflectsImperativeAPIs = true;
@@ -67,26 +66,14 @@ GoRouter createRouter({
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/account_linking/teacher/:token',
-        redirect: (_, state) => accountLinkingInvitationRoute(
-          'teacher',
-          state.pathParameters['token'] ?? '',
-          state.uri,
-        ),
+        redirect: (_, state) => accountLinkingInvitationRoute(state.uri),
       ),
       GoRoute(
         path: '/invite/teacher/:token',
-        redirect: (_, state) => pendingInvitation == null || demo
-            ? null
-            : session?.prepareInvitation(state.uri, pendingInvitation),
         builder: (context, state) => InvitationPage(
-          key: ValueKey(invitationBackend(state.uri)),
           profileKind: 'teacher',
-          token: state.pathParameters['token'] ?? '',
-          routePath: accountLinkingInvitationRoute(
-            'teacher',
-            state.pathParameters['token'] ?? '',
-            state.uri,
-          ),
+          token: mobileInvitationToken(state.uri),
+          routePath: accountLinkingInvitationRoute(state.uri),
           onContinueToLogin: () async {
             if (context.mounted) context.go('/login');
           },

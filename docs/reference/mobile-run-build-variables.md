@@ -10,7 +10,7 @@
 | CI staging, including internal Play and TestFlight | `https://staging.api.edayaplus.com` | Visible | Off |
 | CI production, including public Play and App Store | `https://api.edayaplus.com` | Hidden | Off |
 
-**A manual release can be locked to staging.** `API_URL` chooses the default endpoint. `PRODUCTION` controls whether the app accepts runtime changes. With switching enabled, a saved URL takes priority over a nonempty `API_URL`, which takes priority over the app default. **Reset default** removes the saved choice. With switching disabled, authentication and school requests use the compiled endpoint even when an older installation saved a different URL. The account-screen picker also requires Flutter debug mode.
+With `PRODUCTION=false`, `API_URL` chooses the default endpoint. `PRODUCTION` controls whether the app accepts runtime changes. With switching enabled, a saved URL takes priority over a nonempty `API_URL`, which takes priority over the app default. **Reset default** removes the saved choice. Explicit `PRODUCTION=true` pins both authentication and school requests to `https://api.edayaplus.com` and ignores older saved URLs. The account-screen picker also requires Flutter debug mode.
 
 CI passes the same three defines on Android and iOS for a given target, including validation builds. Signing a staging release still produces a switchable app. [Dart build arguments](../../tooling/repo/lib/src/runtime.dart) · [iOS archive arguments](../../tooling/apple/release.rb) · [URL resolution](../../packages/edaya_shared/lib/src/config/api_base_url_config.dart)
 
@@ -89,7 +89,7 @@ The tracked workflow pins Flutter 3.44.8. Firebase project configuration and eac
 | `EDAYA_ACADEMIC_YEAR_ID` / fallback `ACADEMIC_YEAR_ID` | `2025-ci` | Default year for school sessions. Named test profiles can supply their own year. |
 | `EDAYA_CLASS_GROUP_ID` / fallback `CLASS_GROUP_ID` | `ci-6a` | Candidate for removal. The harness parses this field and a config test checks it. Current journeys select classes from fixture profiles and assignments. |
 | `EDAYA_CALENDAR_REFERENCE_DATE`, `EDAYA_SCHOOL_ID` | `2026-09-17` and `sch-edaya-ci-cocody` | Reference day for calendar probes and school ID for fixture profile selection. |
-| `EDAYA_RUST_ROOT` | Defaults to `../edaya_backend_rust`. CI selects `.ci/rust`. | Select the Rust checkout for isolated Worker tests. |
+| `EDAYA_RUST_ROOT` | Defaults to `../edaya_backend`. CI selects `.ci/rust`. | Select the Rust checkout for isolated Worker tests. |
 | `EDAYA_TEST_OTP_FILE`, `EDAYA_TEST_CLOCK_FILE`, `SEED_AUTH_SESSIONS_FILE` | Private fixture paths. Staging smoke requires a provisioned sessions file. | Local integration can read captured codes and control the test clock. Staging smoke requires capture and clock paths to be unset or empty and host `TEST_OTP_ACCESS` to be unset or `false`. |
 | `EDAYA_STAGING_VALIDATE_ONLY`, `EDAYA_INTEGRATION_ARTIFACTS` | Set by the mobile runners | Select smoke-runner validation in CI or supply the output directory for integration failure diagnostics. |
 | `EDAYA_DESIGN_REVIEW_LOCALE`, `EDAYA_DESIGN_REVIEW_THEME`, `EDAYA_DESIGN_REVIEW_TEXT_SCALE` | `fr`, `light`, `1` | Screenshot options are `fr/en`, `light/dark`, `1/2`. Both suites also accept locale as a Dart define. Teacher accepts theme and scale as Dart defines when host values are absent. |

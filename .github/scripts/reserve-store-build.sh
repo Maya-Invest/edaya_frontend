@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+test "$GITHUB_EVENT_NAME" = workflow_dispatch
+test "$GITHUB_RUN_ATTEMPT" = 1
 case "$GITHUB_REF/$TARGET" in
   refs/heads/main/production|refs/heads/staging/staging) ;;
   *) echo "::error::Invalid store release destination"; exit 1 ;;

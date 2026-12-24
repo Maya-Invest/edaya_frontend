@@ -30,7 +30,7 @@ export function measure(run, jobs) {
     cacheStepsSkipped: cache.filter(s => s.conclusion === 'skipped').length,
   }
 }
-const repo = process.env.GITHUB_REPOSITORY || 'Maya-Invest/edaya_mobile'
+const repo = process.env.GITHUB_REPOSITORY || 'Maya-Invest/edaya_frontend'
 function fetchApi(path){
   return JSON.parse(execFileSync('gh',['api','repos/'+repo+'/actions/runs/'+path],{encoding:'utf8',maxBuffer:10_000_000}))
 }

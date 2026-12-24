@@ -115,6 +115,7 @@ class GuardianEditorController extends LevitController {
       'id': id,
       'requestId': id,
       'schoolId': directory.work.schoolId,
+      'smsNotificationsEnabled': false,
     } else
       'guardianId': id,
     'firstName': value('firstName'),

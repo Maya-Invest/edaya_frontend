@@ -81,6 +81,15 @@ class RegisterController extends ReadController<AttendanceCall> {
 
   String? get mode => shell.router.address.queryParameters['modal'];
   String? get target => shell.router.address.queryParameters['modalTarget'];
+  @override
+  void onInit() {
+    super.onInit();
+    LxWorker.onChangeDistinct(
+      lxComputed(() => (mode, target), isSensitive: true),
+      (_) => _error.value = null,
+    );
+  }
+
   bool editing(String id) =>
       !creating &&
       canRecord &&
@@ -164,6 +173,7 @@ class RegisterController extends ReadController<AttendanceCall> {
       return;
     }
     _error.value = null;
+    final editor = (mode, target);
     _busy.value = true;
     try {
       await writer.save(
@@ -183,7 +193,7 @@ class RegisterController extends ReadController<AttendanceCall> {
         await refresh();
       }
     } catch (e) {
-      if (active) {
+      if (active && editor == (mode, target)) {
         _error.value = e is ApiError && e.status == 409 ? 'conflict' : 'failed';
       }
     } finally {

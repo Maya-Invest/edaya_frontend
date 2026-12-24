@@ -129,38 +129,54 @@ class Fixture {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('all legacy hints are ignored when verifying a valid token', () async {
+    for (final query in [
+      '',
+      '?b=0',
+      '?b=1',
+      '?b=1&b=0',
+      '?b=1&b=1',
+      '?b=https://other.test',
+    ]) {
+      final fixture = Fixture();
+      await fixture.mount(address: '/invite/staff/$token$query');
+      expect(fixture.tokens, [token]);
+    }
+  });
+  test('invalid paths and missing fragments never send a secret', () async {
+    for (final uri in [
+      '/invite',
+      '/invite/staff/link?b=1',
+      '/invite/unknown/$token',
+      '/invite/staff/short',
+    ]) {
+      final fixture = Fixture();
+      final controller = await fixture.mount(address: uri);
+      expect(controller.address.toString(), isNot(contains(token)));
+      expect(controller.canSubmit, isFalse);
+      expect(fixture.verifies, 0);
+      if (uri != '/invite') expect(controller.error, isNotNull);
+    }
+  });
   test(
-    'legacy, duplicate, malformed issuers and missing fragments never send a secret',
+    'school ownership keeps the token fragment without routing hints',
     () async {
-      for (final uri in [
-        '/invite',
-        '/invite/staff/$token?b=0',
-        '$path&b=0',
-        '$path&b=1',
-        '/invite/staff/$token?b=x',
-        '/invite/staff/link?b=1',
-        '/invite/unknown/$token',
-        '/invite/staff/short',
-      ]) {
-        final fixture = Fixture();
-        final controller = await fixture.mount(address: uri);
-        expect(controller.address.toString(), isNot(contains(token)));
-        expect(controller.canSubmit, isFalse);
-        expect(fixture.verifies, 0);
-        if (uri != '/invite') expect(controller.error, isNotNull);
-      }
+      final redirected = linkingTarget(
+        Uri.parse(
+          '/account_linking/school-ownership/link?b=0&b=1#token=$token',
+        ),
+      )!;
+      expect(
+        redirected.toString(),
+        '/invite/school-ownership/link#token=$token',
+      );
+      final fixture = Fixture()..role = 'school-ownership';
+      final controller = await fixture.mount(address: redirected.toString());
+      expect(controller.role, InviteRole.ownership);
+      expect(fixture.tokens, [token]);
+      expect(fixture.completions, isEmpty);
     },
   );
-  test('account linking keeps the original Rust issuer and fragment', () async {
-    final redirected = linkingTarget(
-      Uri.parse('/account_linking/school-creation/link?b=1#token=$token'),
-    )!;
-    final fixture = Fixture()..role = 'school-creation';
-    final controller = await fixture.mount(address: redirected.toString());
-    expect(controller.role, InviteRole.creation);
-    expect(fixture.tokens, [token]);
-    expect(fixture.completions, isEmpty);
-  });
   test(
     'mobile handoffs, wrong roles and expired claims cannot be accepted on the web',
     () async {

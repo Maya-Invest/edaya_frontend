@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { run } from './workspace.mjs'
 import { openStaff } from './staff.mjs'
-import { schoolBearerFromPage } from '../../../../../edaya_frontend_legacy/apps/webapp/tests/integration/support/playwright-identity.ts'
+import { legacySupport } from './legacy_support.mjs'
+const { schoolBearerFromPage } = await legacySupport('playwright-identity')
 
 async function support({ api, origin, request, page, goto, click, button, label, received }) {
   const path = 'school-administration/support/'

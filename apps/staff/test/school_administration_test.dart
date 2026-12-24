@@ -30,6 +30,7 @@ class _Page {
     bool manage = true,
     bool owner = true,
     bool narrow = false,
+    bool inherited = false,
   }) async {
     if (!owner) f.grantSource = 'manual';
     if (manage) f.extraGrants.add('ACCESS_CONTROL_MANAGE');
@@ -53,17 +54,21 @@ class _Page {
       'preferences': {
         'teacherCodes': null,
         'automaticInvitations': false,
-        'notifications': {
-          'enabled': ['email', 'sms'],
-          'preferred': 'sms',
-        },
+        'notifications': inherited
+            ? null
+            : {
+                'enabled': ['email', 'sms'],
+                'preferred': 'sms',
+              },
       },
       'effective': {
-        'allowedChannels': ['email', 'push'],
-        'notifications': {
-          'enabled': ['email'],
-          'preferred': null,
-        },
+        'allowedChannels': ['email', if (!inherited) 'sms', 'push'],
+        'notifications': inherited
+            ? null
+            : {
+                'enabled': ['email'],
+                'preferred': null,
+              },
         'profilePhotoMaxBytes': 102400,
         'teacherCodes': true,
         'automaticInvitations': false,
@@ -267,16 +272,40 @@ void main() {
       await s.close();
     },
   );
+  testWidgets('first preference keeps inherited locked channels hidden', (
+    tester,
+  ) async {
+    final s = _Page(tester);
+    await s.open('', inherited: true);
+    s.page.edit(AdminAction.notifications);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SMS'), findsNothing);
+    final c = s.form;
+    c.prefer('sms');
+    expect(c.preferred, isNull);
+    c.prefer('email');
+    await c.save();
+    await tester.pumpAndSettle();
+    final notifications = s.writes.single['preferences']['notifications'];
+    expect(notifications['preferred'], 'email');
+    expect(
+      notifications['enabled'],
+      unorderedEquals(['email', 'sms', 'whatsapp', 'push']),
+    );
+    await s.close();
+  });
   testWidgets(
     'locked channels survive changes, conflicts preserve unsaved selection at 200% text',
     (tester) async {
       final s = _Page(tester);
       await s.open('', narrow: true);
+      expect(find.textContaining('SMS'), findsNothing);
       expect(s.page.channelState('sms'), 'locked');
       expect(tester.takeException(), isNull);
       s.page.edit(AdminAction.notifications);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(find.textContaining('SMS'), findsNothing);
       final c = s.form;
       c.toggle('sms', false);
       expect(c.enabled('sms'), isTrue);

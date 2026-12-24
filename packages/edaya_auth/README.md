@@ -2,7 +2,7 @@
 
 `AuthClient.sendOtp(value: ..., channel: 'email' | 'phone', locale: 'fr' | 'en')` starts verification. Phone delivery is selected by Identity. `primaryStatus` contains the transient challenge, channel, delivery result, lifecycle, expiry and server-adjusted cooldown. `phoneAvailable()` reads the advertised deployment availability.
 
-Call `resendOtp()` to replace the current challenge on its current channel or `resendOtp(action: 'sms')` to switch WhatsApp to SMS after cooldown. Resends retain destination, purpose and linking identity on the server. Clear the code field after every successful replacement. `otpStatus()` observes delivery with a POST body; it never sends a message. Poll only while the verification screen is visible and the app is active.
+Call `resendOtp()` to replace the current challenge on its current channel. Phone verification uses WhatsApp only. SMS requests are rejected locally. Resends retain destination, purpose and linking identity on the server. Clear the code field after every successful replacement. `otpStatus()` observes delivery with a POST body; it never sends a message. Poll only while the verification screen is visible and the app is active.
 
 A lost or unavailable HTTP response retains its request ID. `canRetryOtpRequest` and `retryOtpRequest()` recover that original request even when the old challenge has been superseded; they do not create another send. A deliberate successful resend uses a new request ID. Delivery failure and uncertainty retain a usable challenge. Each OTP expires after five minutes; expired pending metadata can still request replacement for an hour.
 

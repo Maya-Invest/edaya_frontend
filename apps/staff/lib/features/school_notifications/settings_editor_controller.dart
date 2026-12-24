@@ -38,7 +38,8 @@ class SettingsEditorController extends LevitController with LevitTasksMixin {
   String get locale => _draft.value['defaultLocale'];
   bool enabled(String key) => _draft.value[key] == true;
   bool available(String purpose, String method) => switch (_methods.value) {
-    LxSuccess<Json>(:final value) => (value[purpose] as List).contains(method),
+    LxSuccess<Json>(:final value) =>
+      method == 'whatsapp' && (value[purpose] as List).contains(method),
     _ => false,
   };
   String? reason(String purpose, String method) {
@@ -53,6 +54,9 @@ class SettingsEditorController extends LevitController with LevitTasksMixin {
 
   static const purposes = ['business', 'invitation'];
   static const methods = ['sms', 'whatsapp'];
+  // Existing SMS policy can be turned off, never enabled by this client.
+  Iterable<String> visibleMethods(String purpose) =>
+      methods.where((method) => method != 'sms' || enabled('$purpose.$method'));
   List<String> allowed(String purpose) =>
       methods.where((m) => enabled('$purpose.$m')).toList();
   String? preferred(String purpose) => _draft.value[purpose];

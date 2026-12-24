@@ -11,7 +11,6 @@ const identityFields = [
 const contactFields = ['phone', 'alternativePhone', 'email'];
 const notificationFields = [
   'emailNotificationsEnabled',
-  'smsNotificationsEnabled',
   'pushNotificationsEnabled',
 ];
 const linkFlags = [
@@ -50,7 +49,6 @@ extension GuardianLabels on StaffLabels {
       'Notifications par courriel',
       'Email notifications',
     ),
-    'smsNotificationsEnabled' => t('Notifications SMS', 'SMS notifications'),
     'pushNotificationsEnabled' => t('Notifications push', 'Push notifications'),
     'hasAccess' => t('Accès au portail', 'Portal access'),
     'sendAccountInvitation' => t(

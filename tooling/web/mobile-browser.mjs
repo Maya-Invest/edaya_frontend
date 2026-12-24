@@ -7,7 +7,7 @@ import { chromium } from 'playwright'
 const { WEB_BUILD: build, TARGET: target, MOBILE_APP: app } = process.env
 assert(['guardian', 'teacher'].includes(app) && ['staging', 'production'].includes(target))
 const origin = 'http://127.0.0.1:14176'
-const api = target === 'staging' ? 'https://staging.api-rs.edayaplus.com' : 'https://api.edayaplus.com'
+const api = target === 'staging' ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com'
 const providersPath = '/auth/edaya/social/providers'
 const loginPaths = new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods'])
 if (app === 'guardian') loginPaths.add(providersPath)
@@ -79,16 +79,19 @@ try {
   // Exercise the browser fallback for both prefixes. A hash-only Flutter
   // router would silently render the login screen and drop the invitation.
   const token = 'synthetic-invitation'
-  const invitation = origin + '/invite/' + app + '/' + token + '?b=1'
-  for (const refresh of [false, true]) {
-    const [request] = await Promise.all([
-      page.waitForRequest(req => req.url() === api + '/public/invitation-claims/verify' &&
-        req.method() === 'POST', { timeout: 60000 }),
-      refresh ? page.reload() : page.goto(invitation.replace('/invite/', '/account_linking/')),
-    ])
-    assert.equal(request.postDataJSON().token, token)
-    await page.waitForURL(invitation)
-    assert.deepEqual(errors, [])
+  for (const suffix of [token, 'link#token=' + token]) {
+    const invitation = origin + '/invite/' + app + '/' + suffix
+    const linking = origin + '/account_linking/' + app + '/' + suffix.replace('link#', 'link?b=0&b=1#')
+    for (const refresh of [false, true]) {
+      const [request] = await Promise.all([
+        page.waitForRequest(req => req.url() === api + '/public/invitation-claims/verify' &&
+          req.method() === 'POST', { timeout: 60000 }),
+        refresh ? page.reload() : page.goto(suffix === token ? linking + '?b=1' : linking),
+      ])
+      assert.equal(request.postDataJSON().token, token)
+      await page.waitForURL(invitation)
+      assert.deepEqual(errors, [])
+    }
   }
   console.log(app, 'login, invitations and refresh passed with intercepted requests to', api)
 } finally {

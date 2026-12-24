@@ -187,15 +187,6 @@ const settingsSections = <Json>[
       },
       {
         "kind": "toggle",
-        "key": "notifySms",
-        "label": ["SMS", "SMS"],
-        "description": [
-          "Disabling pauses this channel even for queued school messages.",
-          "La désactivation bloque aussi les messages scolaires en attente.",
-        ],
-      },
-      {
-        "kind": "toggle",
         "key": "notifyWhatsapp",
         "label": ["WhatsApp", "WhatsApp"],
         "description": [

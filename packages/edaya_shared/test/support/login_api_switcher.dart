@@ -28,6 +28,7 @@ void testLoginApiSwitcher({
       FlutterSecureStorage.setMockInitialValues({});
       ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.stagingUrl);
       await ApiBaseUrlConfig.load();
+      await ApiBaseUrlConfig.saveOverride(previous);
       LevitFlutter.ensureInitialized();
 
       final requests = <Uri>[];
@@ -106,10 +107,12 @@ void testLoginApiSwitcher({
         await tester.pump();
       }
 
-      const fallback = String.fromEnvironment(
-        'API_URL',
-        defaultValue: ApiBaseUrlConfig.stagingUrl,
-      );
+      const fallback = bool.fromEnvironment('PRODUCTION')
+          ? 'https://api.edayaplus.com'
+          : String.fromEnvironment(
+              'API_URL',
+              defaultValue: ApiBaseUrlConfig.stagingUrl,
+            );
       await tester.enterText(
         find.byKey(const Key('auth-identifier')),
         'person@example.com',
@@ -139,11 +142,12 @@ void testLoginApiSwitcher({
           of: picker,
           matching: find.byType(TextFormField),
         );
-        await tap(find.text('Staging (Rust)'));
+        expect(find.text('Staging (Rust)'), findsNothing);
+        await tap(find.text('Staging'));
         await tester.pump();
         expect(
           tester.widget<TextFormField>(urlField).controller!.text,
-          'https://staging.api-rs.edayaplus.com',
+          'https://staging.api.edayaplus.com',
         );
         expect(auth.baseUrl, previous, reason: 'A preset must wait for Save');
         await tester.enterText(urlField, selected);

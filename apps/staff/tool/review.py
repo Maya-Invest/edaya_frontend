@@ -12,8 +12,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--report', type=Path, help='Write a Markdown source map to this file')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[3]
-web = root.parent / "edaya_frontend"
-rust = root.parent / "edaya_backend_rust"
+web = Path(os.environ.get("EDAYA_LEGACY_ROOT", root.parent / "edaya_frontend_legacy"))
+rust = Path(os.environ.get("EDAYA_RUST_ROOT", root.parent / "edaya_backend"))
 src = web / "apps/webapp/src"
 routes = src / "routes"
 schema = json.loads((rust / "contracts/openapi.json").read_text())

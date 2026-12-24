@@ -249,13 +249,14 @@ void main() {
   test('allow only Rust API origins and local fixtures', () {
     for (final value in [
       'http://127.0.0.1:14986',
-      'https://api-rs.edayaplus.com',
-      'https://staging.api-rs.edayaplus.com',
+      'https://api.edayaplus.com',
+      'https://staging.api.edayaplus.com',
     ]) {
       expect(rustOrigin(value), value);
     }
     for (final value in [
-      'https://api.edayaplus.com',
+      'https://api-rs.edayaplus.com',
+      'https://staging.api-rs.edayaplus.com',
       'https://api-rs.edayaplus.com.evil.test',
       'https://api-rs.edayaplus.com/path',
       'http://example.test',

@@ -5,7 +5,8 @@ import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { staffButton } from './browser_controls.mjs'
-import { requestSchoolCreationInvitation } from '../../../../edaya_frontend/apps/webapp/tests/integration/support/api-provision.ts'
+import { legacySupport } from './live/legacy_support.mjs'
+const { requestSchoolCreationInvitation } = await legacySupport('api-provision')
 import { api, replay, serveBundle } from './auth_bundle.mjs'
 
 const origin = 'http://127.0.0.1:14177'
@@ -77,8 +78,9 @@ try {
   await page.goto(origin+'/')
   await text(/Invitation required/).waitFor()
   const prefix = replay ? '/account_linking' : '/invite'
-  await page.goto(origin + prefix + '/school-creation/link#token=' + encodeURIComponent(token))
-  await page.waitForURL(url => url.pathname === '/invite/school-creation/link')
+  const hint = replay ? '?b=0&b=1' : ''
+  await page.goto(origin + prefix + '/school-creation/link' + hint + '#token=' + encodeURIComponent(token))
+  await page.waitForURL(url => url.pathname === '/invite/school-creation/link' && !url.searchParams.has('b'))
   await button('Accept invitation').click()
   await page.waitForURL(/onboarding\?step=1$/)
   await page.goto(origin+'/onboarding?step=4')

@@ -7,3 +7,5 @@ reserve:
   uses: ./.github/workflows/_reserve_store_build.yml
   with:
     plan: ${{ needs.prepare.outputs.plan }}
+  secrets:
+    EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}

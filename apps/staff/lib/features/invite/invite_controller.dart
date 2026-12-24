@@ -17,7 +17,6 @@ import 'invite_stub.dart'
 
 enum InviteError {
   invalid,
-  unsupportedIssuer,
   retry,
   rate,
   expired,
@@ -53,15 +52,9 @@ class InviteAddress {
   int get hashCode => _uri.hashCode;
 
   bool get entry => _uri.path == '/invite';
-  bool get issuerAllowed {
-    final values = _uri.queryParametersAll['b'];
-    return values == null || (values.length == 1 && values.single == '1');
-  }
-
   String? get _token {
     final parts = _uri.pathSegments;
-    if (!issuerAllowed ||
-        parts.length != 3 ||
+    if (parts.length != 3 ||
         !_roles.containsKey(parts[1]) ||
         !const {'invite', 'account_linking'}.contains(parts.first)) {
       return null;
@@ -194,9 +187,7 @@ class InviteController extends LevitController with LevitTasksMixin {
     _action.value = null;
     final token = address._token;
     if (token == null) {
-      _error.value = address.issuerAllowed
-          ? InviteError.invalid
-          : InviteError.unsupportedIssuer;
+      _error.value = InviteError.invalid;
       return;
     }
     final result = await _auth.verifyInvitation(token);

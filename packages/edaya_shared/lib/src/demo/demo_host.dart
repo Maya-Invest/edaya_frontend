@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/foundation.dart';
+import '../app/mobile_upgrade_gate.dart';
 import '../features/settings/app_settings_controller.dart';
 import '../l10n/l10n_extension.dart';
 import 'demo_store.dart';
@@ -42,8 +43,8 @@ class DemoHost extends LScopedView<DemoModeController> {
   }
 
   @override
-  Widget buildView(BuildContext context, DemoModeController mode) {
-    final state = mode.transition.value;
+  Widget buildView(BuildContext context, DemoModeController controller) {
+    final state = controller.transition.value;
     if (state.isLoading || state is LxError<void>) {
       return MaterialApp(
         home: Scaffold(
@@ -51,20 +52,22 @@ class DemoHost extends LScopedView<DemoModeController> {
             child: state.isLoading
                 ? const CircularProgressIndicator()
                 : FilledButton(
-                    onPressed: mode.retry,
-                    child: Text(mode.retryLabel),
+                    onPressed: controller.retry,
+                    child: Text(controller.retryLabel),
                   ),
           ),
         ),
       );
     }
     return DemoAccess(
-      store: mode.store,
-      lifecycle: mode.lifecycle,
-      change: (from) => changeMode(from, mode),
+      store: controller.store,
+      lifecycle: controller.lifecycle,
+      change: (from) => changeMode(from, controller),
       child: KeyedSubtree(
-        key: ObjectKey(mode.lifecycle),
-        child: buildApp(mode.store),
+        key: ObjectKey(controller.lifecycle),
+        child: controller.store == null && !kIsWeb
+            ? MobileUpgradeGate(role: role, child: buildApp(null))
+            : buildApp(controller.store),
       ),
     );
   }
@@ -96,8 +99,9 @@ class DemoHost extends LScopedView<DemoModeController> {
             true) {
       return;
     }
-    if (!from.mounted || mode.isClosed || !identical(previous, mode.store))
+    if (!from.mounted || mode.isClosed || !identical(previous, mode.store)) {
       return;
+    }
     await mode.switchMode(retryLabel);
   }
 }

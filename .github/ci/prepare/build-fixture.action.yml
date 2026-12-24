@@ -14,6 +14,8 @@ runs:
         path: .ci/rust
         token: ${{ inputs.backend-token }}
         persist-credentials: false
+    - shell: bash
+      run: node .github/scripts/release.mjs checkout
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
       with:
         bun-version: '1.4.4'

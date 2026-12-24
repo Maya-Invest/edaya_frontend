@@ -14,7 +14,7 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
   }
   final backend = p.absolute(
     Platform.environment['EDAYA_RUST_ROOT'] ??
-        p.join(root, '../edaya_backend_rust'),
+        p.join(root, '../edaya_backend'),
   );
   await verifyBackend(
     backend,

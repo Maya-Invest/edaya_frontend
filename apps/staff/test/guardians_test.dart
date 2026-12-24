@@ -183,6 +183,7 @@ void main() {
       expect(operation, 'register-guardian');
       expect(body['id'], body['requestId']);
       expect(body['sendAccountInvitation'], false);
+      expect(body['smsNotificationsEnabled'], isFalse);
       expect(body['lastName'], 'Example');
       expect(body['email'], isNull);
       expect(c.isClosed, isTrue);
@@ -227,6 +228,7 @@ void main() {
           .levit
           .find<GuardianEditorController>();
       final router = c.directory.shell.router;
+      expect(find.textContaining('SMS'), findsNothing);
       c.toggle('hasAccess');
       c.fields['occupation']!.text = 'Test';
       await tester.ensureVisible(find.text('Enregistrer'));
@@ -240,6 +242,10 @@ void main() {
       );
       expect(fixture.commands.single.$1, 'update-guardian-profile');
       expect(fixture.commands.single.$2['hasAccess'], false);
+      expect(
+        fixture.commands.single.$2,
+        isNot(contains('smsNotificationsEnabled')),
+      );
       expect(fixture.commands.single.$2['occupation'], 'Test');
       router.open(Uri.parse('$path/g?q=Awa&modal=delete'));
       await tester.pumpAndSettle();
@@ -300,6 +306,7 @@ void main() {
           .element(find.text('Inviter'))
           .levit
           .find<AccountInvitationsController>();
+      expect(c.methods, ['email']);
       c.open(InvitationAction.delivery);
       c.address.text = 'invalid';
       await c.submit('fr');

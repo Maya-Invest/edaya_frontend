@@ -248,6 +248,29 @@ void main() {
       await f.close(t);
     },
   );
+  testWidgets('failed correction stays in the affected pupil editor', (
+    t,
+  ) async {
+    final f = AttendanceFixture()
+      ..submitted = true
+      ..failSecond = true
+      ..statuses = {'s': 'absent', 'b': 'late'};
+    await f.open(t, '$path/$sheet?modal=record-attendance&modalTarget=b');
+    await t.tap(foreground(find.text('Présent')));
+    await t.pumpAndSettle();
+    await t.tap(foreground(find.text('Enregistrer')));
+    await t.pumpAndSettle();
+    final message = find.text('Échec de l’enregistrement. Réessayez.');
+    expect(foreground(message), findsOneWidget);
+    expect(message, findsOneWidget);
+    await t.tap(foreground(find.text('Fermer')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Modifier').first);
+    await t.pumpAndSettle();
+    expect(foreground(find.text('Aline')), findsOneWidget);
+    expect(message, findsNothing);
+    await f.close(t);
+  });
   testWidgets(
     'corrections retry only failed official marks with original request ID',
     (t) async {

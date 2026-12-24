@@ -9,6 +9,25 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String upgradeStoreFailed(String app) {
+    return 'Could not open the store. Search for $app in the store or contact your school for help.';
+  }
+
+  @override
+  String get upgradeRequired => 'Update required';
+
+  @override
+  String upgradeInstructions(String app) {
+    return 'Install the latest version of $app to continue.';
+  }
+
+  @override
+  String get upgradePlay => 'Open Google Play';
+
+  @override
+  String get upgradeApple => 'Open the App Store';
+
+  @override
   String get logbookFinishedHere => 'Completed in this session';
 
   @override

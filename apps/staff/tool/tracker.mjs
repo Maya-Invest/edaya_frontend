@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { QA_TEMPLATE_MATRIX } from '../../../../edaya_frontend/apps/webapp/scripts/qa-template-matrix.ts'
-import { ROUTE_MODAL_CATALOG } from '../../../../edaya_frontend/apps/webapp/src/lib/modal/route-modal-catalog.ts'
-import { NAV_MODULE_DEFS } from '../../../../edaya_frontend/apps/webapp/src/lib/navigation/nav-catalog.ts'
+import { legacyWeb as web } from './live/legacy_support.mjs'
 
 const base = resolve(import.meta.dir, '../tracker')
-const web = resolve(import.meta.dir, '../../../../edaya_frontend/apps/webapp')
+const { QA_TEMPLATE_MATRIX } = await import(join(web, 'scripts/qa-template-matrix.ts'))
+const { ROUTE_MODAL_CATALOG } = await import(join(web, 'src/lib/modal/route-modal-catalog.ts'))
+const { NAV_MODULE_DEFS } = await import(join(web, 'src/lib/navigation/nav-catalog.ts'))
 const routes = join(web, 'src/routes')
 const read = path => readFileSync(path, 'utf8')
 const fields = text => text.split(/\s*\|\s*/).map(s => s.trim())

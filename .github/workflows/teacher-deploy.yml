@@ -114,6 +114,8 @@ jobs:
     uses: ./.github/workflows/_reserve_store_build.yml
     with:
       plan: ${{ needs.prepare.outputs.plan }}
+    secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
   android:
     needs: [prepare, reserve]
     if: >-
@@ -195,6 +197,7 @@ jobs:
       app: teacher
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
   publish_ios:
     needs: [prepare, qualification, reserve]
@@ -211,6 +214,7 @@ jobs:
       app: teacher
       store_build: ${{ needs.reserve.outputs.store_build }}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
       APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
   publish_web:
     needs: [prepare, qualification]
@@ -226,6 +230,7 @@ jobs:
       app: teacher
       plan: ${{ needs.prepare.outputs.plan }}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   report:
     needs: [prepare, quality, unit, integration, release_checks, reserve, android, ios, web, browser, qualification, publish_android, publish_ios, publish_web]

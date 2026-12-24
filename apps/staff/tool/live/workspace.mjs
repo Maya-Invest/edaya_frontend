@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { featureFields, openStaff } from './staff.mjs'
-import { schoolBearerFromPage } from '../../../../../edaya_frontend_legacy/apps/webapp/tests/integration/support/playwright-identity.ts'
+import { legacySupport } from './legacy_support.mjs'
+const { schoolBearerFromPage } = await legacySupport('playwright-identity')
 
 export async function workspace(port = 14980) {
   const ctx = await openStaff(port)

@@ -7,7 +7,8 @@ import 'preferences.dart';
 
 final staffApi = WebApiTargets(
   inspecting: const bool.fromEnvironment('STAFF_INSPECT'),
-  read: () => preference('api-target'),
+  read: () => preference('environment'),
+  discardLegacyTarget: discardLegacyTarget,
 );
 String get apiUrl => staffApi.origin;
 
@@ -16,14 +17,9 @@ String rustOrigin(String value) {
   if (uri.hasAuthority &&
       uri.userInfo.isEmpty &&
       uri.origin == value &&
-      ((value == apiUrl &&
-              const [
-                'https://api.edayaplus.com',
-                'https://staging.api.edayaplus.com',
-              ].contains(value)) ||
-          const [
-            'https://api-rs.edayaplus.com',
-            'https://staging.api-rs.edayaplus.com',
+      (const [
+            'https://api.edayaplus.com',
+            'https://staging.api.edayaplus.com',
           ].contains(value) ||
           (!kReleaseMode &&
               uri.scheme == 'http' &&

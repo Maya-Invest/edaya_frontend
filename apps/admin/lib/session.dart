@@ -13,8 +13,9 @@ const inspecting = bool.fromEnvironment('ADMIN_INSPECT');
 final adminApi = WebApiTargets(
   inspecting: inspecting,
   read: () => browser.readPreference(targetKey),
+  discardLegacyTarget: () => browser.writePreference('edaya:api-target', null),
 );
-const targetKey = 'edaya:api-target';
+const targetKey = 'edaya:environment';
 String preference(String key, Iterable<String> options, String fallback) {
   try {
     final value = browser.readPreference(key);

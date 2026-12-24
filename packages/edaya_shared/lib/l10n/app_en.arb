@@ -1,4 +1,23 @@
 {
+  "upgradeStoreFailed": "Could not open the store. Search for {app} in the store or contact your school for help.",
+  "@upgradeStoreFailed": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "upgradeRequired": "Update required",
+  "upgradeInstructions": "Install the latest version of {app} to continue.",
+  "upgradePlay": "Open Google Play",
+  "upgradeApple": "Open the App Store",
+  "@upgradeInstructions": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "logbookFinishedHere": "Completed in this session",
   "logbookCovered": "Covered",
   "logbookReference": "Historical reference",

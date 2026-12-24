@@ -71,21 +71,7 @@ class AttendanceRegister extends LScopedView<RegisterController> {
               child: Text(t('Charger la journée', 'Load day')),
             ),
           ]),
-        if (c.error != null)
-          Text(switch (c.error) {
-            'date' => t(
-              'Saisissez une date valide, au plus tard aujourd’hui.',
-              'Enter a valid date no later than today.',
-            ),
-            'conflict' => t(
-              'L’appel ou les inscriptions ont changé. Rechargez la journée.',
-              'Attendance or enrollment changed. Reload the day.',
-            ),
-            _ => t(
-              'Échec de l’enregistrement. Réessayez.',
-              'Save failed. Try again.',
-            ),
-          }, style: TextStyle(color: context.colors.error)),
+        if (!c.single && c.error != null) _RegisterError(c.error!),
         result(context, c, (call) {
           if (creating && call.submitted) {
             return DeskEmpty(
@@ -158,6 +144,30 @@ class AttendanceRegister extends LScopedView<RegisterController> {
         }),
       ],
     );
+  }
+}
+
+class _RegisterError extends StatelessWidget {
+  const _RegisterError(this.error);
+  final String error;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Text(switch (error) {
+      'date' => t(
+        'Saisissez une date valide, au plus tard aujourd’hui.',
+        'Enter a valid date no later than today.',
+      ),
+      'conflict' => t(
+        'L’appel ou les inscriptions ont changé. Rechargez la journée.',
+        'Attendance or enrollment changed. Reload the day.',
+      ),
+      _ => t(
+        'Échec de l’enregistrement. Réessayez.',
+        'Save failed. Try again.',
+      ),
+    }, style: TextStyle(color: context.colors.error));
   }
 }
 
@@ -240,6 +250,7 @@ class _RegisterRow extends LView<RegisterController> {
             child: DeskPanel(
               children: [
                 Text(name(student), style: context.type.titleSmall),
+                if (c.editing(id) && c.error != null) _RegisterError(c.error!),
                 choices,
                 if (reviewing && markId != null)
                   _Review(markId, id, key: ValueKey(markId)),

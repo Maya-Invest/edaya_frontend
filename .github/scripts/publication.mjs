@@ -54,7 +54,7 @@ export async function guard(key, plan, api = github, storeBuild = env.EDAYA_STOR
     const other = await latest(key, context.target === 'production' ? 'staging' : 'production', api)
     if (!validStoreBuild(storeBuild) || [prior, other].some(receipt => receipt &&
         (!validStoreBuild(receipt.build) || Number(receipt.build) >= Number(storeBuild))))
-      throw Error('Obsolete or invalid store allocation. Rerun the current branch tip.')
+      throw Error('Obsolete or invalid store allocation. Dispatch a fresh approved run at the current branch tip.')
   }
   return true
 }

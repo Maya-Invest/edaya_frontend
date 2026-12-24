@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { featureFields, openStaff } from './staff.mjs'
+import { legacyWeb } from './legacy_support.mjs'
 
 const qa = process.env.QA_ROSTER
 assert.match(
@@ -293,6 +294,19 @@ try {
   await click('Mark remaining present')
   await save('submit-attendance')
   assert.deepEqual(statuses(await call(lessonCall), session), ['absent', 'present', 'present'])
+  // The Flutter view wrote these marks. Read them through the generated
+  // Svelte client in the teacher's independent authenticated context.
+  const { createSchoolClient } = await import(resolve(legacyWeb, '../../.generated/api-client/dist/index.js'))
+  const reader = createSchoolClient({
+    request(method, path, { body }) {
+      assert.equal(method, 'POST')
+      assert.equal(path, '/core/queries/get-attendance-call')
+      return teacherApi(path.slice('/core/'.length), body)
+    },
+  })
+  const observed = await reader.queries.getAttendanceCall({ occurrence: lessonCall })
+  assert.deepEqual(statuses(observed, session), ['absent', 'present', 'present'])
+  console.log('PASS Flutter Staff attendance read through Svelte client as teacher')
   await seen(/QASession Abel Absent/)
   await snapshot('lesson-attendance')
   await click('Logbook')

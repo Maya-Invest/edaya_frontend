@@ -3,20 +3,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('Rust staging persists for both identity and school requests', () async {
-    SharedPreferences.setMockInitialValues({});
-    ApiBaseUrlConfig.configure(appDefaultUrl: ApiBaseUrlConfig.stagingUrl);
-    await ApiBaseUrlConfig.load();
-    expect(
-      await ApiBaseUrlConfig.saveOverride(ApiBaseUrlConfig.rustStagingUrl),
-      isTrue,
-    );
-    await ApiBaseUrlConfig.load();
-    expect(ApiBaseUrlConfig.baseUrl, 'https://staging.api-rs.edayaplus.com');
-    expect(ApiBaseUrlConfig.authBaseUrl, ApiBaseUrlConfig.baseUrl);
-    await ApiBaseUrlConfig.clearOverride();
-    expect(ApiBaseUrlConfig.baseUrl, ApiBaseUrlConfig.defaultUrl);
-  });
+  test(
+    'retired preferences never change the environment after upgrade or restart',
+    () async {
+      for (final url in [
+        'http://localhost:9999',
+        'https://staging.api.edayaplus.com',
+        'https://api.edayaplus.com',
+      ]) {
+        SharedPreferences.setMockInitialValues({
+          'edaya_api_base_url': 'https://staging.api-rs.edayaplus.com',
+          'edaya_production_invitation_backend': '1',
+        });
+        ApiBaseUrlConfig.configure(appDefaultUrl: url);
+        for (var i = 0; i < 2; i++) {
+          await ApiBaseUrlConfig.load();
+          expect(ApiBaseUrlConfig.baseUrl, url);
+          expect(ApiBaseUrlConfig.authBaseUrl, url);
+          expect(ApiBaseUrlConfig.hasOverride, isFalse);
+        }
+      }
+    },
+  );
 
   test(
     'auth and school follow the selected origin and migrate retired presets',

@@ -2,30 +2,34 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test(
-    'an invitation keeps the backend without copying other query values',
-    () {
-      for (final role in ['guardian', 'teacher']) {
-        for (final hint in ['0', '1']) {
-          final uri = Uri.parse('/account_linking/$role/abc?b=$hint&ignored=x');
-          final route = accountLinkingInvitationRoute(role, 'abc', uri);
-          expect(route, '/invite/$role/abc?b=$hint');
-          expect(invitationBackend(Uri.parse(route)), hint);
-        }
-      }
-      for (final path in [
-        '/login?b=1',
-        '/invite/teacher/t',
-        '/invite/guardian/t?b=0&b=1',
-        '/invite/guardian/t?b=2',
-        '/invite/teacher/t?b=https://example.test',
-        '/invite/teacher/?b=1',
-        '/invite/unknown/t?b=1',
+  test('fragment invitations keep their secret out of the redirected path', () {
+    for (final role in ['guardian', 'teacher']) {
+      final uri = Uri.parse('/account_linking/$role/link?b=0#token=opaque');
+      final redirected = accountLinkingInvitationRoute(uri);
+      expect(redirected, '/invite/$role/link#token=opaque');
+      expect(mobileInvitationToken(Uri.parse(redirected)), 'opaque');
+      expect(
+        mobileInvitationToken(Uri.parse('/invite/$role/link#token=a&token=b')),
+        isEmpty,
+      );
+    }
+  });
+  test('mobile redirects keep the token and drop routing hints', () {
+    for (final role in ['guardian', 'teacher']) {
+      for (final hint in [
+        '',
+        '?b=1',
+        '?b=0',
+        '?b=1&b=0',
+        '?b=https://evil.test',
       ]) {
-        expect(invitationBackend(Uri.parse(path)), isNull);
+        final uri = Uri.parse(
+          'https://other.test/account_linking/$role/a%2Fb$hint',
+        );
+        expect(accountLinkingInvitationRoute(uri), '/invite/$role/a%2Fb');
       }
-    },
-  );
+    }
+  });
 
   test('WhatsApp account_linking links count as invitation routes', () {
     expect(isInvitationRoutePath('/invite/guardian/token'), isTrue);
@@ -38,11 +42,11 @@ void main() {
     'account_linking links map to the invitation route with an encoded token',
     () {
       expect(
-        accountLinkingInvitationRoute('teacher', 'abc'),
+        accountLinkingInvitationRoute(Uri.parse('/invite/teacher/abc')),
         '/invite/teacher/abc',
       );
       expect(
-        accountLinkingInvitationRoute('guardian', 'a/b c'),
+        accountLinkingInvitationRoute(Uri.parse('/invite/guardian/a%2Fb%20c')),
         '/invite/guardian/a%2Fb%20c',
       );
     },
