@@ -29,6 +29,18 @@ class SessionStorage extends AuthSessionStorage {
     await prefs.setString(key, studentId);
   }
 
+  @override
+  Future<void> clearSchoolContext(SharedPreferences prefs) async {
+    await super.clearSchoolContext(prefs);
+    for (final key in prefs.getKeys()) {
+      if (key == _academicYearIdKey ||
+          key.startsWith('$_academicYearIdKey::') ||
+          key.startsWith('${prefix}guardian_v2_child::')) {
+        await prefs.remove(key);
+      }
+    }
+  }
+
   Future<String?> readAcademicYearId() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_academicYearIdKey);

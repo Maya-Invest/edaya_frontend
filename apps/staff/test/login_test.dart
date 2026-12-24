@@ -32,28 +32,25 @@ void main() {
     );
   });
 
-  test(
-    'linking aliases retain encoded identity and issuer without untrusted extras',
-    () {
-      final link = linkingTarget(
-        Uri.parse('/account_linking/staff/abc%2Fdef?b=0&foo=bad'),
-      )!;
-      expect(link.toString(), '/invite/staff/abc%2Fdef?b=0');
-      expect(
-        linkingTarget(
-          Uri.parse('/account_linking/school-creation/link?b=1#token=opaque'),
-        )!.toString(),
-        '/invite/school-creation/link?b=1#token=opaque',
-      );
-      expect(
-        linkingTarget(
-          Uri.parse('/account_linking/staff/t?b=0&b=1'),
-        )!.queryParametersAll['b'],
-        ['0', '1'],
-      );
-      expect(linkingTarget(Uri.parse('/account_linking/staff')), isNull);
-    },
-  );
+  test('linking aliases retain encoded identity without untrusted extras', () {
+    final link = linkingTarget(
+      Uri.parse('/account_linking/staff/abc%2Fdef?b=0&foo=bad'),
+    )!;
+    expect(link.toString(), '/invite/staff/abc%2Fdef');
+    expect(
+      linkingTarget(
+        Uri.parse('/account_linking/school-creation/link?b=1#token=opaque'),
+      )!.toString(),
+      '/invite/school-creation/link#token=opaque',
+    );
+    expect(
+      linkingTarget(
+        Uri.parse('/account_linking/staff/t?b=0&b=1'),
+      )!.queryParametersAll['b'],
+      isNull,
+    );
+    expect(linkingTarget(Uri.parse('/account_linking/staff')), isNull);
+  });
 
   for (final registration in [false, true]) {
     testWidgets('fresh login with public signup set to $registration', (

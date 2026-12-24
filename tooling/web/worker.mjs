@@ -5,7 +5,9 @@ export function worker(app, target) {
   if (!['staging', 'production'].includes(target)) throw Error('Explicit deployment mode required')
   // Host assignment is a separate cutover. Never attach a route or public preview here.
   return {
-    name: 'edaya-' + target + '-' + (app === 'entry' ? 'app' : app),
+    name: target === 'staging' && app === 'admin'
+      ? 'edaya-webadmin-dart-staging'
+      : 'edaya-' + target + '-' + (app === 'entry' ? 'app' : app),
     compatibilityDate: '2026-12-08',
     workersDev: false,
     previewUrls: false,

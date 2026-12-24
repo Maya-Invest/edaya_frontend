@@ -257,6 +257,8 @@ void main() {
       editor.toggle('business', 'sms', true);
       expect(editor.allowed('business'), isEmpty);
       editor.toggle('invitation', 'sms', true);
+      expect(editor.allowed('invitation'), isNot(contains('sms')));
+      expect(editor.visibleMethods('invitation'), ['whatsapp']);
       editor.toggle('invitation', 'whatsapp', true);
       editor.change('invitation', 'whatsapp');
       await tester.pumpAndSettle();

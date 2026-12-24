@@ -9,7 +9,7 @@ void main() {
     final config = jsonDecode(
       File('tool/social-staging.json').readAsStringSync(),
     );
-    expect(config['API_URL'], ApiBaseUrlConfig.rustStagingUrl);
+    expect(config['API_URL'], ApiBaseUrlConfig.stagingUrl);
     expect(config['PRODUCTION'], false);
     expect(config['PIN_SOCIAL_STAGING'], true);
     if (const bool.fromEnvironment('PIN_SOCIAL_STAGING')) {
@@ -17,10 +17,9 @@ void main() {
         'edaya_api_base_url': ApiBaseUrlConfig.stagingUrl,
       });
       await ApiBaseUrlConfig.load();
-      expect(ApiBaseUrlConfig.authBaseUrl, ApiBaseUrlConfig.rustStagingUrl);
-      expect(ApiBaseUrlConfig.invitationTarget('0'), isNull);
+      expect(ApiBaseUrlConfig.authBaseUrl, ApiBaseUrlConfig.stagingUrl);
       expect(
-        await ApiBaseUrlConfig.saveOverride(ApiBaseUrlConfig.stagingUrl),
+        await ApiBaseUrlConfig.saveOverride(ApiBaseUrlConfig.localUrl),
         false,
       );
     }

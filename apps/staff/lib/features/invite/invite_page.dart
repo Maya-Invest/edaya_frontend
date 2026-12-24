@@ -79,10 +79,6 @@ class InvitePage extends LScopedView<InviteController> {
                     'Ce lien est invalide ou a expiré. Demandez un nouveau lien à votre établissement.',
                     'This link is invalid or expired. Ask your school for a new link.',
                   ),
-                  InviteError.unsupportedIssuer => t(
-                    'Cette invitation provient d’un autre service. Demandez un nouveau lien à votre établissement.',
-                    'This invitation came from another service. Ask your school for a new link.',
-                  ),
                   InviteError.retry => t(
                     'Le service est indisponible. Réessayez dans un instant.',
                     'The service is unavailable. Please try again shortly.',
@@ -116,8 +112,8 @@ class InvitePage extends LScopedView<InviteController> {
           if (controller.entry) ...[
             Text(
               t(
-                'Ouvrez le lien reçu par e-mail, SMS ou WhatsApp pour rejoindre votre établissement.',
-                'Open the link you received by email, SMS or WhatsApp to join your school.',
+                'Ouvrez le lien reçu par e-mail ou WhatsApp pour rejoindre votre établissement.',
+                'Open the link you received by email or WhatsApp to join your school.',
               ),
             ),
             login,

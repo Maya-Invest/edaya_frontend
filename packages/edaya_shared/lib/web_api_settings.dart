@@ -4,7 +4,16 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 /// Only preset identifiers are read from browser storage. Resolve once per boot.
 class WebApiTargets {
-  WebApiTargets({required bool inspecting, required String? Function() read}) {
+  WebApiTargets({
+    required bool inspecting,
+    required String? Function() read,
+    void Function()? discardLegacyTarget,
+  }) {
+    try {
+      discardLegacyTarget?.call();
+    } catch (_) {
+      // A blocked storage API cannot affect the pinned origin.
+    }
     if (production || inspecting || const bool.fromEnvironment('PIN_WEB_API')) {
       return;
     }
@@ -24,21 +33,26 @@ class WebApiTargets {
     defaultValue: kReleaseMode,
   );
   static const development = kDebugMode && !production;
-  static const staging = 'https://staging.api-rs.edayaplus.com';
+  static const staging = 'https://staging.api.edayaplus.com';
+  static const local = 'http://localhost:9999';
+  static const presets = {'staging': staging, if (development) 'local': local};
   static const configured = String.fromEnvironment(
     'API_URL',
-    defaultValue: production
-        ? 'https://api-rs.edayaplus.com'
-        : development
-        ? 'http://localhost:9999'
-        : staging,
+    defaultValue: development ? local : staging,
   );
-  static const presets = {
-    'rust': staging,
-    'staging': 'https://staging.api.edayaplus.com',
-    if (development) 'local': 'http://localhost:9999',
-  };
-  static final defaultUrl = configured.replaceFirst(RegExp(r'/+$'), '');
+  static final defaultUrl = production
+      ? 'https://api.edayaplus.com'
+      : _isLocalOrigin(configured)
+      ? configured.replaceFirst(RegExp(r'/+$'), '')
+      : staging;
+  static bool _isLocalOrigin(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        uri.scheme == 'http' &&
+        const {'localhost', '127.0.0.1'}.contains(uri.host) &&
+        uri.origin == value.replaceFirst(RegExp(r'/+$'), '');
+  }
+
   final targets = {'configured': defaultUrl};
   String selected = 'configured';
   String get origin => targets[selected]!;

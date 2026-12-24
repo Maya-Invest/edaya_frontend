@@ -9,7 +9,7 @@ The current release targets are Guardian v2 (`ca.mayainvest.edaya.guardian`) and
 | `staging` | `https://staging.api.edayaplus.com` | Google Play internal testing, plus changed signed APKs in GitHub |
 | `main` | `https://api.edayaplus.com` | Google Play production track, sent for review |
 
-Each application prepares and commits its own verified Play edit after qualification. The two apps can publish concurrently. After testing staging, merge the intended source into `main` to start production qualification. Each commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
+Each application prepares and commits its own verified Play edit after qualification. Pushes validate only. Use a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) per app. Each Play edit commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
 
 ## GitHub credentials
 
@@ -61,10 +61,10 @@ Changed Android builds in one release share a version code.
 PLAY_VERSION_CODE_BASE + storeBuild
 ```
 
-`PLAY_VERSION_CODE_BASE` is an optional repository Actions variable shared by staging and production, defaulting to `1000000`. Before the first run, ensure the resulting code exceeds **every code already uploaded for either app**. Increase the base if needed and do not lower it later. Codes above `2100000000`, invalid bases, and nonpositive build numbers fail the build. A full rerun at the branch tip gets a new code. Dispatch the current tip if the original revision has been superseded. Local builds retain their pubspec version codes. The base need not be a secret.
+`PLAY_VERSION_CODE_BASE` is an optional repository Actions variable shared by staging and production, defaulting to `1000000`. Before the first run, ensure the resulting code exceeds **every code already uploaded for either app**. Increase the base if needed and do not lower it later. Codes above `2100000000`, invalid bases, and nonpositive build numbers fail the build. Only a fresh approved dispatch at the current tip can reserve a new code. Local builds retain their pubspec version codes. The base need not be a secret.
 
 ## Recovery and evidence
 
-The [shared counter](ci-setup.md#store-build-counter) serializes number allocation. Publication is serialized per package across staging and production. If one publication fails, rerun all jobs on the intended branch tip. The successful package retains its receipt and skips an unchanged release. The publisher verifies the existing bundle checksum and rejects downgrades.
+The [shared counter](ci-setup.md#store-build-counter) serializes number allocation. Publication is serialized per package across staging and production. After a failure, reconcile the Play edit before approving a new dispatch. Reruns cannot publish. The successful package retains its receipt and skips an unchanged release. The publisher verifies the existing bundle checksum and rejects downgrades.
 
 The CI command is `dart run edaya_repo:play staging|production`. It requires the qualified local artifacts and a short-lived `PLAY_ACCESS_TOKEN`. Local publisher tests use an in-memory Play API.

@@ -92,7 +92,7 @@ class AccountInvitationsController extends ReadController<Invitations> {
     return [
       if (result['email'] == true) 'email',
       for (final m in (result['methods'] as List))
-        if (m == 'sms' || m == 'whatsapp') m as String,
+        if (m == 'whatsapp') m as String,
     ];
   }
 
@@ -135,7 +135,7 @@ class AccountInvitationsController extends ReadController<Invitations> {
           ? (person['email'] != null ? 'email' : methods.last)
           : pending!['contactChannel'] == 'email'
           ? 'email'
-          : pending!['phoneMethod'] ?? 'sms';
+          : pending!['phoneMethod'] ?? 'whatsapp';
       _method.value = methods.contains(preferred) ? preferred : methods.first;
       _prefill();
     }

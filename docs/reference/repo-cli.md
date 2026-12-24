@@ -19,7 +19,7 @@ The `api`, `guardian_v2`, `teacher_v2` and `admin` integration suites are mandat
 
 ## Admin Web
 
-Use `dart run edaya_repo:repo generate client staging --backend-root ../edaya_backend_rust` to prepare the ignored client from the sibling Rust contract. Run `dart run edaya_repo:repo test rust admin` to exercise Flutter Admin against a disposable platform fixture. See [Admin setup](../../apps/admin/README.md) for browser smoke tests and optional visual checks.
+Use `dart run edaya_repo:repo generate client staging --backend-root ../edaya_backend` to prepare the ignored client from the sibling Rust contract. Run `dart run edaya_repo:repo test rust admin` to exercise Flutter Admin against a disposable platform fixture. See [Admin setup](../../apps/admin/README.md) for browser smoke tests and optional visual checks.
 
 ## Android releases
 

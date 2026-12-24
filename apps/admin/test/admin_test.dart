@@ -230,6 +230,17 @@ void main() {
   });
   test('Section merges cannot overwrite other settings or Spark', () {
     expect(settingsSections, hasLength(7));
+    final notifications = settingsSections.singleWhere(
+      (section) => section['id'] == 'notifications',
+    );
+    expect(
+      mergeSettings(
+        {'notifySms': false},
+        {'notifySms': true, 'notifyWhatsapp': true},
+        notifications,
+      )['notifySms'],
+      isFalse,
+    );
     final snapshot = {
       'revision': 1,
       'initializedAt': 'x',

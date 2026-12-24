@@ -43,6 +43,7 @@ try {
   const links = [
     ['staff', '/dashboard'], ['staff', '/login?portal=https://wrong.test'], ['staff', '/onboarding'],
     ['guardian', '/login?portal=guardian'], ['teacher', '/login?portal=teacher'],
+    ['staff', '/account_linking/school-ownership/link?b=0&b=1#token=synthetic-invitation'],
     ['staff', '/invite/school-creation/link?b=1#token=synthetic-invitation'], ['staff', '/invite/school-ownership/link#token=synthetic-invitation'],
   ]
   for (const role of ['staff', 'teacher', 'guardian'])
@@ -50,7 +51,9 @@ try {
       links.push([role, '/' + prefix + '/' + role + '/link?b=1&lang=fr#token=synthetic-invitation'])
   for (const [role, path] of links) {
     await page.goto(host('app') + path, {waitUntil: 'commit'})
-    await page.waitForURL(host(role) + path)
+    const expected = new URL(path, host(role))
+    if (expected.searchParams.has('b')) expected.searchParams.delete('b')
+    await page.waitForURL(expected.href, { timeout: 5000 })
     assert.equal(await page.evaluate(() => document.referrer), '')
   }
   console.log('Entry role links, recovery and native associations passed')

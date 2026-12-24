@@ -40,10 +40,8 @@ Uri canonicalLogin(Uri uri) {
 Uri? linkingTarget(Uri uri) {
   final parts = uri.pathSegments;
   if (parts.length != 3 || parts.first != 'account_linking') return null;
-  final issuer = uri.queryParametersAll['b'];
   return Uri(
     pathSegments: ['', 'invite', parts[1], parts[2]],
-    queryParameters: issuer == null ? null : {'b': issuer},
     fragment: uri.hasFragment ? uri.fragment : null,
   );
 }

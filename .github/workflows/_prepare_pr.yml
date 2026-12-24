@@ -67,6 +67,9 @@ jobs:
           token: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
           persist-credentials: false
       - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
+        name: Verify Rust checkout and release schema
+        run: node .github/scripts/release.mjs checkout
+      - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}
         id: cache-key
         run: dart run edaya_repo:repo ci client-key .ci/rust
       - if: ${{ !fromJSON(steps.gate.outputs.ctx).docs }}

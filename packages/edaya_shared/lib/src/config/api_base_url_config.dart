@@ -7,8 +7,7 @@ import 'developer_settings_config.dart';
 
 /// Resolves the unified API origin for all mobile requests.
 ///
-/// Invitations can select either known API within the build's environment.
-/// Testing builds also support a developer override.
+/// Only testing builds support a developer override.
 abstract final class ApiBaseUrlConfig {
   ApiBaseUrlConfig._();
 
@@ -16,9 +15,7 @@ abstract final class ApiBaseUrlConfig {
   static const localUrl = 'http://localhost:9999';
   static const androidEmulatorUrl = 'http://10.0.2.2:9999';
   static const stagingUrl = 'https://staging.api.edayaplus.com';
-  static const rustStagingUrl = 'https://staging.api-rs.edayaplus.com';
   static const productionUrl = 'https://api.edayaplus.com';
-  static const rustProductionUrl = 'https://api-rs.edayaplus.com';
 
   /// Default API origin for the current runtime (iOS/macOS → localhost, Android → 10.0.2.2).
   static String get defaultForCurrentPlatform {
@@ -34,9 +31,8 @@ abstract final class ApiBaseUrlConfig {
   static const _pinned =
       DeveloperSettingsConfig.pinnedWebApi ||
       (bool.fromEnvironment('PIN_SOCIAL_STAGING') &&
-          _dartDefineUrl == rustStagingUrl);
-  static const _prefKey = 'edaya_api_base_url';
-  static const _productionBackendKey = 'edaya_production_invitation_backend';
+          _dartDefineUrl == stagingUrl);
+  static const _prefKey = 'edaya_development_origin_v2';
 
   static const _dartDefineUrl = String.fromEnvironment(
     'API_URL',
@@ -53,10 +49,12 @@ abstract final class ApiBaseUrlConfig {
 
   /// Build-time URL from `--dart-define=API_URL`, else the configured app default.
   static String get defaultUrl {
-    if (_dartDefineUrl.isNotEmpty) {
-      return _dartDefineUrl;
-    }
-    return _appDefaultUrl ?? stagingUrl;
+    // Store builds explicitly declare production. A manual release with no
+    // defines keeps the safe staging default and has no development picker.
+    if (const bool.fromEnvironment('PRODUCTION')) return productionUrl;
+    return migratePreset(
+      _dartDefineUrl.isNotEmpty ? _dartDefineUrl : _appDefaultUrl ?? stagingUrl,
+    );
   }
 
   /// Backwards-compatible alias for [defaultUrl].
@@ -76,59 +74,25 @@ abstract final class ApiBaseUrlConfig {
   /// Whether the current URL comes from a persisted dev override.
   static bool get hasOverride => _hasOverride;
 
-  static bool get _productionApi =>
-      defaultUrl == productionUrl || defaultUrl == rustProductionUrl;
+  static bool get _locked =>
+      _pinned ||
+      DeveloperSettingsConfig.production ||
+      defaultUrl == productionUrl;
 
-  /// Leave locally configured integration servers and untagged links alone.
-  static String? invitationTarget(String? backend) {
-    if (_pinned) return null;
-    if (backend != '0' && backend != '1') return null;
-    if (_productionApi) {
-      return backend == '1' ? rustProductionUrl : productionUrl;
-    }
-    if (DeveloperSettingsConfig.production ||
-        (defaultUrl != stagingUrl && defaultUrl != rustStagingUrl)) {
-      return null;
-    }
-    return backend == '1' ? rustStagingUrl : stagingUrl;
-  }
-
-  static Future<void> selectInvitationBackend(String backend) async {
-    final target = invitationTarget(backend);
-    if (target == null || target == baseUrl) return;
-    if (_productionApi) {
-      final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setString(_productionBackendKey, backend)) {
-        throw StateError('Could not save the invitation backend');
-      }
-      _resolved = target;
-      _hasOverride = false;
-    } else {
-      await saveOverride(target == defaultUrl ? null : target);
-    }
-  }
-
-  /// Loads any persisted override before dependency injection starts.
+  /// Discard pre-cutover overrides, including choices made by opening links.
   static Future<void> load() async {
-    if (_pinned) {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in [
+      'edaya_api_base_url',
+      'edaya_production_invitation_backend',
+    ]) {
+      if (prefs.containsKey(key)) await prefs.remove(key);
+    }
+    if (_locked) {
       _resolved = defaultUrl;
       _hasOverride = false;
       return;
     }
-    if (_productionApi) {
-      final prefs = await SharedPreferences.getInstance();
-      _resolved =
-          invitationTarget(prefs.getString(_productionBackendKey)) ??
-          defaultUrl;
-      _hasOverride = false;
-      return;
-    }
-    if (DeveloperSettingsConfig.production) {
-      _resolved = _coerceUrlForPlatform(defaultUrl);
-      _hasOverride = false;
-      return;
-    }
-    final prefs = await SharedPreferences.getInstance();
     final override = prefs.getString(_prefKey);
     if (override != null && override.isNotEmpty) {
       final coerced = _coerceUrlForPlatform(override);
@@ -146,7 +110,7 @@ abstract final class ApiBaseUrlConfig {
 
   /// Persists an override, or resets to the build default for a null URL.
   static Future<bool> saveOverride(String? rawUrl) async {
-    if (DeveloperSettingsConfig.production || _pinned) {
+    if (_locked) {
       return false;
     }
     if (rawUrl == null) return clearOverride();
@@ -166,7 +130,7 @@ abstract final class ApiBaseUrlConfig {
 
   /// Clears the persisted override and reverts to the compile-time URL.
   static Future<bool> clearOverride() async {
-    if (DeveloperSettingsConfig.production || _pinned) {
+    if (_locked) {
       return false;
     }
     final prefs = await SharedPreferences.getInstance();
@@ -201,17 +165,24 @@ abstract final class ApiBaseUrlConfig {
   }
 
   /// Known retired presets require fresh login; custom developer URLs survive.
-  static String migratePreset(String url) =>
-      const {
-        'https://staging.school.api.edayaplus.com': stagingUrl,
-        'https://staging.identity.api.edayaplus.com': stagingUrl,
-        'https://school.api.edayaplus.com': productionUrl,
-        'https://identity.api.edayaplus.com': productionUrl,
-        'http://localhost:9900': localUrl,
-        'http://127.0.0.1:9900': 'http://127.0.0.1:9999',
-        'http://10.0.2.2:9900': androidEmulatorUrl,
-      }[url] ??
-      url;
+  static String migratePreset(String url) {
+    switch (Uri.tryParse(url)?.host) {
+      case 'staging.api-rs.edayaplus.com':
+        return stagingUrl;
+      case 'api-rs.edayaplus.com':
+        return productionUrl;
+    }
+    return const {
+          'https://staging.school.api.edayaplus.com': stagingUrl,
+          'https://staging.identity.api.edayaplus.com': stagingUrl,
+          'https://school.api.edayaplus.com': productionUrl,
+          'https://identity.api.edayaplus.com': productionUrl,
+          'http://localhost:9900': localUrl,
+          'http://127.0.0.1:9900': 'http://127.0.0.1:9999',
+          'http://10.0.2.2:9900': androidEmulatorUrl,
+        }[url] ??
+        url;
+  }
 
   static const _loopbackHosts = {'localhost', '127.0.0.1', '::1'};
 

@@ -74,12 +74,14 @@ Remove Android forwarding with `adb -s DEVICE_ID reverse --remove tcp:19210`.
 
 ## Releases
 
-[Web CI](docs/reference/ci-setup.md#web-workers) publishes separate unbound Cloudflare Workers for Admin, Staff, Guardian, Teacher and Entry. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to `staging` build against the staging API for Google Play internal testing and TestFlight. Pushes to `main` build against the production API for Google Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
+Review the [mobile update and older-installation procedure](docs/reference/mobile-upgrades.md) before enabling a Guardian or Teacher minimum build.
+
+[Web CI](docs/reference/ci-setup.md#web-workers) publishes separate Cloudflare Workers for Admin, Staff, Guardian, Teacher and Entry. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes validate only. Approved manual releases on `staging` target Play internal testing and TestFlight. On `main` they target Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
 
 ## Layout
 
 ```text
-edaya_mobile/
+edaya_frontend/
 ├── apps/
 │   ├── guardian/              parent/guardian release app
 │   └── teacher/               teacher release app
@@ -215,7 +217,6 @@ Both apps default to `https://staging.api.edayaplus.com`, except Teacher in debu
 | Android emulator | `http://10.0.2.2:9999` |
 | iOS simulator / desktop | `http://localhost:9999` |
 | Staging | `https://staging.api.edayaplus.com` |
-| Staging (Rust) | `https://staging.api-rs.edayaplus.com` |
 
 Set the API URL at build time:
 
@@ -223,7 +224,6 @@ Set the API URL at build time:
 flutter run --dart-define=API_URL=http://localhost:9999
 flutter run --dart-define=API_URL=http://10.0.2.2:9999
 flutter run --dart-define=API_URL=https://staging.api.edayaplus.com
-flutter run --dart-define=API_URL=https://staging.api-rs.edayaplus.com
 ```
 
 Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explicit staging URL when targeting staging.
@@ -237,11 +237,11 @@ Run these Flutter commands from `apps/guardian` or `apps/teacher`. Use an explic
 
 To run a local release build with the picker, use `flutter run --release --dart-define=PRODUCTION=false` from either app directory. On the login screen, open **Developer settings**, choose a preset or enter a URL, and tap **Save**. The app remembers the selection and starts a fresh sign-in against that API immediately. **Reset default** restores the build's URL. Production builds ignore saved overrides. The account-screen picker is available only in non-production debug builds.
 
-Guardian and Teacher read `b=1` for Rust and `b=0` for TypeScript on invitation links, including WhatsApp redirects. The apps use the matching API in the build's environment and remember that selection for sign-in and relaunch. Production builds choose only between `https://api.edayaplus.com` and `https://api-rs.edayaplus.com`. Changing servers clears the previous local session before verification. A missing, repeated or invalid marker preserves the active API. Locally configured test servers stay pinned.
+Guardian and Teacher ignore historical invitation routing hints, including on WhatsApp links. Opening a link never switches the API. The first launch after the issuer change requires a fresh sign-in and discards old school selections. Production always uses `https://api.edayaplus.com`.
 
 ### Dev credentials
 
-Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 | App | Email define | Default |
 |-----|--------------|---------|
@@ -294,7 +294,7 @@ melos exec --scope=edaya_auth -- flutter test
 
 ### Local Rust Worker
 
-Prepare the generated mobile client and install the Worker tools in a sibling `edaya_backend_rust` checkout. Set `EDAYA_RUST_ROOT` to use a different checkout. The schema fingerprint must match the prepared client.
+Prepare the generated mobile client and install the Worker tools in a sibling `edaya_backend` checkout. Set `EDAYA_RUST_ROOT` to use a different checkout. The schema fingerprint must match the prepared client.
 
 Before running Guardian, [install Chromium from the Rust checkout](docs/reference/integration-testing.md) so the Worker can render school certificates.
 
@@ -309,7 +309,7 @@ Shared integration tests live in `tooling/integration_tests`. They use `edaya_au
 
 **PR CI** starts independent workflows for affected apps. Each run pins its own Rust commit and prepares its client and any required fixture. Shared checks run separately. Use the Admin, Guardian or Teacher workflow to validate one app manually. See [CI setup](docs/reference/ci-setup.md) for the required read-only checkout permissions and release destinations.
 
-Run `cargo xtask seed local` in `../edaya_backend_rust` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
+Run `cargo xtask seed local` in `../edaya_backend` for disposable schools and local OTP capture. Both apps provide **Enter test code** to fill the input on tap. Tap Verify separately. Teacher enables discovery in debug by default, and Guardian opts in with `TEST_OTP_ACCESS=true`. CI uses the separate internal testing composition and a private captured mailbox; normal staging/production builds omit testing access.
 
 ```bash
 # Isolated Rust fixtures for API, Guardian, Teacher and Admin

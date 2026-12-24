@@ -21,6 +21,7 @@ on:
       - '.github/workflows/_test_web_release.yml'
       - '.github/actions/checks/chromium/**'
       - '.github/scripts/gate.mjs'
+      - '.github/scripts/release*'
       - '.github/scripts/publication.mjs'
       - '.github/scripts/report.mjs'
       - 'tooling/repo/bin/workflow.dart'
@@ -91,6 +92,7 @@ jobs:
       app: entry
       plan: ${{ needs.prepare.outputs.plan }}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   report:
     needs: [prepare, web, browser, qualification, publish_web]

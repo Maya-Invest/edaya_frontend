@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { passwordlessApiLogin } from '../../../../../edaya_frontend_legacy/apps/webapp/tests/integration/support/passwordless.ts'
+import { legacySupport } from './legacy_support.mjs'
+const { passwordlessApiLogin } = await legacySupport('passwordless')
 
 const bundle = process.env.STAFF_LIVE_BUILD || 'staff-live'
 assert.match(bundle, /^[a-z0-9-]+$/)

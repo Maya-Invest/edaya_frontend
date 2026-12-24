@@ -168,7 +168,7 @@ class SettingsEditor extends LScopedView<SettingsEditorController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(purposeTitle(context, purpose), style: context.type.titleSmall),
-        for (final method in SettingsEditorController.methods)
+        for (final method in c.visibleMethods(purpose))
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,

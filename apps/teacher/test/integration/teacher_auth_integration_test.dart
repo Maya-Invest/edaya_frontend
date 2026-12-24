@@ -22,7 +22,6 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/integration_test_lifecycle.dart';
 import 'support/live_api_test_binding.dart';
-import '../../../../packages/edaya_shared/test/support/enter_focused_text.dart';
 import '../../../../packages/edaya_shared/test/support/submit_auth.dart';
 
 Future<void> until(WidgetTester tester, Finder finder) async {
@@ -233,7 +232,7 @@ Future<void> main() async {
     },
   );
 
-  for (final channel in ['whatsapp', 'sms-switch']) {
+  for (final channel in ['whatsapp', 'sms-unavailable']) {
     testWidgets(
       '[teacher-v2.auth.$channel] verifies a linked phone and preserves teaching access',
       (tester) async {
@@ -343,31 +342,18 @@ Future<void> main() async {
           await until(tester, find.byKey(const Key('auth-code')));
           code = await capturedOtp(phone, 'whatsapp', since);
           expect(controller.delivery.remaining.value, greaterThan(110));
-          if (channel == 'sms-switch') {
+          if (channel == 'sms-unavailable') {
             expect(controller.delivery.canSms, isFalse);
-            await enterFocusedText(
-              tester,
-              find.byKey(const Key('auth-code')),
-              code,
-            );
             await setIntegrationClockOffset(const Duration(seconds: 182));
             final deadline = DateTime.now().add(const Duration(seconds: 15));
-            while (!controller.delivery.canSms &&
+            while (controller.delivery.remaining.value > 0 &&
                 DateTime.now().isBefore(deadline)) {
               await tester.pump(const Duration(milliseconds: 100));
             }
-            expect(controller.delivery.canSms, isTrue);
-            since = DateTime.now();
-            await tester.ensureVisible(find.byKey(const Key('auth-sms')));
-            await tester.tap(find.byKey(const Key('auth-sms')));
-            code = await capturedOtp(phone, 'sms', since);
-            while (controller.isBusy.value) {
-              await tester.pump(const Duration(milliseconds: 100));
-            }
-            expect(controller.otpText.text.isEmpty, isTrue);
-            expect(controller.delivery.testCode.value.isEmpty, isTrue);
-            expect(controller.delivery.status.value!.channel, 'sms');
-            expect(controller.delivery.status.value!.canSms, isFalse);
+            expect(controller.delivery.remaining.value, 0);
+            expect(controller.delivery.canSms, isFalse);
+            expect(find.byKey(const Key('auth-sms')), findsNothing);
+            expect(controller.delivery.status.value!.channel, 'whatsapp');
           }
         } finally {
           await setIntegrationClockOffset(Duration.zero);

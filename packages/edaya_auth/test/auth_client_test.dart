@@ -7,6 +7,55 @@ import 'package:http/testing.dart';
 
 void main() {
   test(
+    'only WhatsApp is eligible for phone login, even with stale SMS capabilities',
+    () async {
+      for (final channels in [
+        ['sms'],
+        ['sms', 'whatsapp'],
+      ]) {
+        final client = AuthClient(
+          baseUrl: 'http://localhost:9999',
+          client: MockClient((request) async {
+            expect(request.url.path, '/auth/edaya/methods');
+            return http.Response(
+              jsonEncode({
+                'methods': [
+                  {
+                    'kind': 'phone',
+                    'available': true,
+                    'channels': channels,
+                    'defaultChannel': 'sms',
+                  },
+                ],
+              }),
+              200,
+            );
+          }),
+        );
+        final options = await client.phoneDeliveryOptions();
+        expect(options.methods, channels.length == 1 ? isEmpty : ['whatsapp']);
+        expect(options.available, channels.length == 2);
+        expect(options.preferred, isNot('sms'));
+        expect(
+          (await client.sendOtp(
+            value: '+2250712345678',
+            channel: 'sms',
+          )).isSuccess,
+          isFalse,
+        );
+        expect(
+          (await client.linkIdentifier(
+            value: '+2250712345678',
+            channel: 'sms',
+          )).isSuccess,
+          isFalse,
+        );
+        client.pendingChallenge = 'fixture';
+        expect((await client.resendOtp(action: 'sms')).isSuccess, isFalse);
+      }
+    },
+  );
+  test(
     'session contacts stay bound to the observed account and immutable',
     () async {
       final data = {
@@ -172,7 +221,7 @@ void main() {
           }
           final payload = jsonDecode(request.body) as Map;
           expect(payload['challenge'], 'old');
-          expect(payload['action'], 'sms');
+          expect(payload['action'], 'resend');
           ids.add(payload['requestId'] as String);
           if (++calls == 1) {
             return http.Response(
@@ -183,7 +232,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'challenge': 'new',
-              'channel': 'sms',
+              'channel': 'whatsapp',
               'delivery': 'accepted',
             }),
             200,
@@ -192,7 +241,7 @@ void main() {
       );
       client.pendingChallenge = 'old';
       client.pendingStep = 'primary_required';
-      expect((await client.resendOtp(action: 'sms')).isSuccess, isFalse);
+      expect((await client.resendOtp()).isSuccess, isFalse);
       await client.otpStatus();
       expect(client.primaryStatus!.canResend, isFalse);
       expect(client.canRetryOtpRequest, isTrue);
@@ -281,9 +330,9 @@ void main() {
         isTrue,
       );
       expect(requests[0]['requestId'], requests[1]['requestId']);
-      expect(requests[0].containsKey('channel'), isFalse);
+      expect(requests[0]['channel'], 'whatsapp');
       expect(client.primaryStatus!.delivery, 'uncertain');
-      expect(client.primaryStatus!.canSms, isTrue);
+      expect(client.primaryStatus!.canSms, isFalse);
       expect(client.primaryStatus!.secondsRemaining, greaterThan(55));
       expect(client.renewalCredential, isNull);
       client.clearCredentials();
@@ -292,7 +341,7 @@ void main() {
   );
 
   test(
-    'resend and SMS send only the retained challenge and a new request ID',
+    'resend and WhatsApp send only the retained challenge and a new request ID',
     () async {
       final requests = <Map>[];
       final client = AuthClient(
@@ -304,7 +353,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'challenge': 'replacement',
-              'channel': 'sms',
+              'channel': 'whatsapp',
               'delivery': 'accepted',
               'actions': {'resend': true, 'sms': false},
             }),
@@ -313,11 +362,11 @@ void main() {
         }),
       );
       client.pendingChallenge = 'original';
-      expect((await client.resendOtp(action: 'sms')).isSuccess, isTrue);
+      expect((await client.resendOtp(action: 'whatsapp')).isSuccess, isTrue);
       expect(requests.first['challenge'], 'original');
-      expect(requests.first['action'], 'sms');
+      expect(requests.first['action'], 'whatsapp');
       expect(requests.first.containsKey('value'), isFalse);
-      expect(client.primaryStatus!.channel, 'sms');
+      expect(client.primaryStatus!.channel, 'whatsapp');
       expect(client.primaryStatus!.canSms, isFalse);
       await client.resendOtp();
       expect(requests.last['challenge'], 'replacement');

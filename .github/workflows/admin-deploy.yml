@@ -145,6 +145,7 @@ jobs:
       app: admin
       plan: ${{ needs.prepare.outputs.plan }}
     secrets:
+      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   report:
     needs: [prepare, quality, unit, integration, release_checks, web, browser, qualification, publish_web]

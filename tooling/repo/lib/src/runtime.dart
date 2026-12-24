@@ -26,7 +26,7 @@ String get root {
       ).existsSync()) {
     final parent = directory.parent;
     if (parent.path == directory.path) {
-      throw StateError('Run this command inside edaya_mobile');
+      throw StateError('Run this command inside edaya_frontend');
     }
     directory = parent;
   }

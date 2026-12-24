@@ -13,6 +13,7 @@ publish_android:
     app: __app__
     store_build: ${{ needs.reserve.outputs.store_build }}
   secrets:
+    EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
     GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
 publish_ios:
   needs: [prepare, qualification, reserve]
@@ -29,4 +30,5 @@ publish_ios:
     app: __app__
     store_build: ${{ needs.reserve.outputs.store_build }}
   secrets:
+    EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
     APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}

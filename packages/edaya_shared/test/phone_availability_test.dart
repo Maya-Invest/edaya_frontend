@@ -38,7 +38,11 @@ void main() {
                 return http.Response(
                   jsonEncode({
                     'methods': [
-                      {'kind': 'phone', 'available': available},
+                      {
+                        'kind': 'phone',
+                        'available': available,
+                        'channels': ['sms', 'whatsapp'],
+                      },
                     ],
                   }),
                   200,

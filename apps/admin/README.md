@@ -47,9 +47,9 @@ flutter run -d chrome --web-hostname localhost --web-port 5174 --dart-define=TES
 
 The local demo bootstrap address is `fixture-admin@edaya.test`. Verify the email, complete registration if offered and continue. The test-code button fills the field only in an opted-in debug build with a compatible local backend. The dedicated browser suite has a separate empty Admin fixture.
 
-CI sets `API_URL` to the canonical API for the target environment. Staging enables **API settings** on sign-in and in the account menu. Production or `--dart-define=PIN_WEB_API=true` hides the picker and ignores saved choices.
+CI sets `API_URL` to the canonical API for the target environment. Production pins `https://api.edayaplus.com`. A staging release with `--dart-define=PRODUCTION=false` uses `https://staging.api.edayaplus.com`.
 
-Local debug defaults to `http://localhost:9999`. Release defaults to `https://api-rs.edayaplus.com`. A release with `--dart-define=PRODUCTION=false` uses `https://staging.api-rs.edayaplus.com` and enables the preset picker. `--dart-define=API_URL=...` overrides the compiled API. Always use a separate trusted Admin origin, distinct from Staff and the API. Static hosting needs a fallback to index.html for application URLs.
+Local debug defaults to `http://localhost:9999`. Debug and explicitly configured loopback tests can switch to staging in **API settings**. Use `PIN_WEB_API=true` to disable switching. Always use a separate trusted Admin origin, distinct from Staff and the API. Static hosting needs a fallback to index.html for application URLs.
 
 ## Verify
 

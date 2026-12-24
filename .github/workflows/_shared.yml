@@ -14,7 +14,8 @@ on:
       release:
         value: >-
           ${{ inputs.app != 'common' &&
-              (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) &&
+              github.event_name == 'workflow_dispatch' && inputs.release &&
+              github.repository == 'Maya-Invest/edaya_frontend' && github.run_attempt == '1' &&
               (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
               inputs.source_ref == '' && inputs.backend_ref == '' && 'true' || 'false' }}
       ctx:
@@ -33,10 +34,8 @@ jobs:
     with:
       app: ${{ inputs.app }}
       mode: >-
-        ${{ (inputs.release || (github.event_name == 'push' &&
-            (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'))) &&
-            (inputs.app == 'common' && 'pr' || 'release') ||
-            (github.event_name == 'push' && 'branch' || 'pr') }}
+        ${{ github.event_name == 'workflow_dispatch' && inputs.release && inputs.app != 'common' &&
+            github.run_attempt == '1' && 'release' || 'pr' }}
       target: >-
         ${{ github.event_name == 'workflow_dispatch' && !inputs.release && inputs.target ||
             (github.base_ref || github.ref_name) == 'main' && 'production' || 'staging' }}

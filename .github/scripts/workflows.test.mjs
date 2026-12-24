@@ -200,8 +200,8 @@ test('authorization errors and explicit Rust refs never select a substitute', as
     await assert.rejects(rustRevision('staging', match, 'test-token', request), /ref "staging"/)
   }
 })
-test('Deploy and push releases are confined to their own branch tip', () => {
-  validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'push')
+test('only manually dispatched releases can use their own branch tip', () => {
+  assert.throws(() => validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'push'))
   validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'workflow_dispatch')
   for (const ref of ['refs/heads/staging','refs/tags/main'])
     assert.throws(() => validateTarget('release', 'production', ref, 'a', 'a', 'push'))
@@ -234,7 +234,9 @@ test('unbound Workers are distinct for every application and environment', () =>
   for (const target of ['staging', 'production']) {
     for (const app of webApps) {
       const config = worker(app, target)
-      assert.equal(config.name, 'edaya-' + target + '-' + (app === 'entry' ? 'app' : app))
+      assert.ok(!['edaya-webadmin','edaya-webadmin-staging','edaya-webapp-prod','edaya-webapp-staging'].includes(config.name))
+      assert.equal(config.name, app === 'admin' && target === 'staging' ?
+        'edaya-webadmin-dart-staging' : 'edaya-' + target + '-' + (app === 'entry' ? 'app' : app))
       assert.equal(config.domains, undefined)
       assert.equal(config.routes, undefined)
       assert.equal(config.workersDev, false)
@@ -364,7 +366,7 @@ test('a release with current receipts keeps the deployment graph and skips deliv
   const results = {prepare:{result:'success',outputs:{ctx:JSON.stringify(context),release:'true',plan:JSON.stringify(plan)}}}
   for (const name of ['quality','unit','integration','release_checks','reserve','android','ios',
     'web','browser','publish_web','qualification','publish_ios','publish_android']) results[name] = {result:'skipped'}
-  const check = jobs => validate(jobs,'guardian','push','refs/heads/staging')
+  const check = jobs => validate(jobs,'guardian','workflow_dispatch','refs/heads/staging')
   check(results)
   assert.throws(() => check({...results,publish_ios:{result:'success'}}), /Unexpected result/)
   delete results.reserve
@@ -418,9 +420,9 @@ test('an Admin release checks every prerequisite and only its own jobs', () => {
   for (const job of ['prepare','quality','unit','release_checks','integration','web','browser','qualification','publish_web'])
     results[job] = {result:'success'}
   results.prepare.outputs = {ctx:JSON.stringify(context),rust:context.backend,release:'true',plan:JSON.stringify(plan)}
-  const check = jobs => validate(jobs,'admin','push','refs/heads/main')
+  const check = jobs => validate(jobs,'admin','workflow_dispatch','refs/heads/main')
   check(results)
-  validate(results,'admin','push','refs/heads/staging')
+  assert.throws(() => validate(results,'admin','push','refs/heads/staging'))
   validate(results,'admin','workflow_dispatch','refs/heads/main')
   assert.throws(() => validate(results,'admin','workflow_dispatch','refs/heads/topic'), /identity/)
   assert.throws(() => validate(results,'teacher','push','refs/heads/main'))
@@ -440,6 +442,11 @@ test('a Teacher iOS PR needs no Android, web, store or other application work', 
   for (const job of ['reserve','quality','unit','release_checks','integration','android','web','browser','publish_web','publish_ios','publish_android'])
     results[job] = skip
   validate(results,'teacher', 'workflow_dispatch')
+  for (const ref of ['refs/heads/staging', 'refs/heads/main']) {
+    validate(results, 'teacher', 'push', ref)
+    for (const name of ['reserve', 'publish_web', 'publish_ios', 'publish_android'])
+      assert.throws(() => validate({...results,[name]:{result:'success'}}, 'teacher', 'push', ref))
+  }
   assert.throws(() => validate(results,'teacher','pull_request'), /Unexpected job/)
   for (const job of ['reserve','browser','publish_web','publish_ios','publish_android','release_checks']) delete results[job]
   results.rust = skip
@@ -489,7 +496,7 @@ for (const app of webApps) test(app + ' web-only deployment validates the exact 
   if (shared) Object.assign(results, {quality:success,unit:success,release_checks:success})
   if (integrated) results.integration = success
   if (native) Object.assign(results, {android:skip,ios:skip,reserve:skip,publish_android:skip,publish_ios:skip})
-  const check = jobs => validate(jobs,app,'push','refs/heads/staging')
+  const check = jobs => validate(jobs,app,'workflow_dispatch','refs/heads/staging')
   check(results)
   for (const job of ['web','browser','qualification','publish_web'])
     assert.throws(() => check({...results,[job]:skip}), /Unexpected result/)

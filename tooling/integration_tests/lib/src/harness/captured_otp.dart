@@ -11,7 +11,7 @@ Future<String> capturedOtp(
   return (message['token'] ?? message['code']) as String;
 }
 
-/// Follow the actual delivered route, including the backend hint.
+/// Follow both canonical and historical deliveries without using routing hints.
 Future<String> capturedInvitationRoute(
   String destination,
   DateTime since,
@@ -24,11 +24,10 @@ Future<String> capturedInvitationRoute(
   final link = Uri.parse(message['inviteUrl'] as String);
   if (link.pathSegments.length != 3 ||
       link.pathSegments.first != 'invite' ||
-      link.pathSegments.last != message['token'] ||
-      !const {'0', '1'}.contains(link.queryParameters['b'])) {
-    throw StateError('Expected a tagged profile invitation');
+      link.pathSegments.last != message['token']) {
+    throw StateError('Expected a profile invitation');
   }
-  return '${link.path}?${link.query}';
+  return link.path;
 }
 
 Future<Map<String, dynamic>> _capturedMessage(

@@ -12,7 +12,7 @@ export function paths(app, workflows) {
   if (app === 'entry') return [
     'apps/entry/**', 'tooling/web/**', 'packages/edaya_shared/assets/brand/edaya-horizontal-couleur.png',
     'packages/edaya_shared/assets/fonts/**', '.github/workflows/entry-*.yml', ...workflows,
-    '.github/actions/checks/chromium/**', '.github/scripts/gate.mjs', '.github/scripts/publication.mjs',
+    '.github/actions/checks/chromium/**', '.github/scripts/gate.mjs', '.github/scripts/release*', '.github/scripts/publication.mjs',
     '.github/scripts/report.mjs', 'tooling/repo/bin/workflow.dart', 'tooling/repo/lib/src/execution.dart',
     'tooling/repo/lib/src/pipeline.dart', '!**/*.md', '!**/docs/**',
   ]
@@ -27,7 +27,7 @@ export function paths(app, workflows) {
   ]
   if (app === 'staff') return [
     ...inputs, '.github/actions/flutter/**', '.github/actions/setup/**',
-    '.github/scripts/gate.mjs', '.github/scripts/publication.mjs', '.github/scripts/report.mjs',
+    '.github/scripts/gate.mjs', '.github/scripts/release*', '.github/scripts/publication.mjs', '.github/scripts/report.mjs',
     '.github/actions/restore-publication/**', '.github/actions/stage/**', '.github/actions/checks/staff/**', '.github/actions/checks/chromium/**', '!apps/staff/tracker/**',
     '!tooling/repo/lib/src/rust_worker.dart',
     '!**/*.md', '!**/docs/**',
