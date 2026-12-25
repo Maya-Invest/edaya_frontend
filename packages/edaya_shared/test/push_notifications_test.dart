@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,6 +90,61 @@ void main() {
       expect(messaging.tokenRequests, 0);
       expect(messaging.isAutoInitEnabled, false);
       expect(school.tokens, isEmpty);
+    });
+  });
+
+  group('Android background messages', () {
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    late List<String?> shown;
+
+    setUp(() async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      SharedPreferences.setMockInitialValues({});
+      setupFirebaseCoreMocks();
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+      shown = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'show') {
+              shown.add((call.arguments as Map)['title'] as String?);
+            }
+            return call.method == 'initialize' ? true : null;
+          });
+    });
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    Future<void> receive(RemoteMessage message) =>
+        handleEdayaFcmBackgroundMessage(
+          message,
+          firebaseOptions: const FirebaseOptions(
+            apiKey: 'key',
+            appId: 'app',
+            messagingSenderId: 'sender',
+            projectId: 'project',
+          ),
+          notificationConfig: PushNotificationConfigs.teacher,
+        );
+
+    test('leaves a notification that Android already displayed', () async {
+      await receive(
+        const RemoteMessage(
+          notification: RemoteNotification(title: 'Trip', body: 'At nine'),
+          data: {'deliveryId': 'delivery'},
+        ),
+      );
+      expect(shown, isEmpty);
+    });
+
+    test('displays a data-only message once', () async {
+      await receive(
+        const RemoteMessage(data: {'title': 'Trip', 'body': 'At nine'}),
+      );
+      expect(shown, ['Trip']);
     });
   });
 
