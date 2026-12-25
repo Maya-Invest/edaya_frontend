@@ -334,6 +334,9 @@ Future<void> handleEdayaFcmBackgroundMessage(
   required FirebaseOptions firebaseOptions,
   required PushNotificationConfig notificationConfig,
 }) async {
+  // Android displays notification payloads itself before calling this handler.
+  // Only data-only messages need a local notification.
+  if (message.notification != null) return;
   WidgetsFlutterBinding.ensureInitialized();
   if (await demoActiveInBackground()) return;
   if (Firebase.apps.isEmpty) {
