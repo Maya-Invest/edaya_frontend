@@ -1,0 +1,56 @@
+name: edaya_admin_next
+description: EDAYA platform administration for the web, redesigned.
+publish_to: none
+version: 1.0.0+1
+
+# Deliberately outside the pub workspace: it runs on Levit 0.5, while the
+# workspace apps share one lockfile on Levit 0.2. See README.md.
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  edaya_api_client:
+    path: ../../packages/edaya_api_client
+  edaya_auth:
+    path: ../../packages/edaya_auth
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  go_router: ^17.3.0
+  http: ^1.6.0
+  intl: any
+  levit_flutter: ^0.5.0
+  web: ^1.1.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+dependency_overrides:
+  edaya_api_client:
+    path: ../../packages/edaya_api_client
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/Poppins-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600

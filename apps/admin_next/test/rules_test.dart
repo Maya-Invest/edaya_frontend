@@ -1,0 +1,65 @@
+import 'package:edaya_admin_next/app/destinations.dart';
+import 'package:edaya_admin_next/core/nav.dart';
+import 'package:edaya_admin_next/features/access/scopes.dart';
+import 'package:edaya_admin_next/features/settings/sections.dart';
+import 'package:edaya_admin_next/features/settings/settings.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support.dart';
+
+void main() {
+  test('sign-in returns only to pages of this site', () {
+    expect(safeReturn('/jobs?status=dead'), '/jobs?status=dead');
+    for (final bad in [
+      null, '', 'jobs', '//evil.test', r'/\evil.test', 'https://evil.test', '/%2f%2fevil.test', //
+      '/login', '/a\nb',
+    ]) {
+      expect(safeReturn(bad), '/', reason: '$bad');
+    }
+  });
+
+  test('date filters accept real days only', () {
+    expect(utcBound('2026-02-28'), '2026-02-28T00:00:00.000Z');
+    expect(utcBound('2026-02-28', end: true), '2026-02-28T23:59:59.999Z');
+    for (final bad in [null, '2026-02-30', '28/02/2026', 'today']) {
+      expect(utcBound(bad), isNull);
+    }
+  });
+
+  test('every address of the Svelte admin has a new home', () {
+    String? to(String old) => legacyRedirect(Uri.parse(old));
+    expect(to('/billing'), '/');
+    expect(to('/users?operator=a'), '/operators?id=a');
+    expect(to('/activity?actorId=a&outcome=failed'), '/audit?actorId=a&outcome=failed');
+    expect(to('/tenants?tab=invitations'), '/invitations');
+    expect(to('/tenants?organization='), '/schools?organization=none');
+    expect(to('/operations?tab=accounts'), '/accounts');
+    expect(to('/operations?tab=notifications&outcome=failed'), '/deliveries?outcome=failed');
+    expect(to('/organizations?detail=a'), '/organizations?id=a');
+    expect(to('/support?detail=a&q=b'), '/support?q=b&id=a');
+    expect(to('/support?id=a'), isNull);
+    expect(to('/schools'), isNull);
+  });
+
+  test('a settings section never carries other values along', () {
+    final merged = mergeSettings(
+      {'a': 1, 'teacherCodesEnabled': true, 'teacherCodesDefault': false, 'revision': 4},
+      settingsSections.firstWhere((s) => s.id == 'teacher-codes'),
+      {'teacherCodesEnabled': false, 'teacherCodesDefault': true, 'a': 2},
+    );
+    expect(merged, {'a': 1, 'teacherCodesEnabled': false, 'teacherCodesDefault': true});
+  });
+
+  testWidgets('every scope an integration can hold has a name', (tester) async {
+    final api = await openApp(tester, '/integrations?id=integration-1');
+    final context = tester.element(find.byType(Scaffold).first);
+    final catalog = (await tester.runAsync(
+      () => api.request<Map<String, dynamic>>('GET', '/core/authorization/permission-catalog'),
+    ))!;
+    for (final item in (catalog['items'] as List).cast<Map<String, dynamic>>()) {
+      expect(scopeLabel(context, item['permission'] as String), isNot(item['permission']));
+    }
+    expect(scopeLabel(context, 'SOMETHING_NEW'), 'SOMETHING_NEW');
+  });
+}
