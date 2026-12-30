@@ -15,6 +15,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:timezone/data/latest.dart' as tz;
+import '../../../tooling/flutter_integration/scope_cleanup.dart';
 
 /// The offline demo runs the same controllers as a real account, so these
 /// tests read each screen the way a family gets it.
@@ -71,18 +72,17 @@ void main() {
     });
     addTearDown(() => DemoStore.extendSeed = null);
     await tester.pumpWidget(
-      DemoHost(
-        role: DemoRole.guardian,
-        initial: store,
-        settings: settings,
-        prepareLive: () async {},
-        builder: (local) => PrototypeAppRoot(demo: local),
+      LScope(
+        lifecycle: closedWithTest(tester),
+        child: DemoHost(
+          role: DemoRole.guardian,
+          initial: store,
+          settings: settings,
+          prepareLive: () async {},
+          builder: (local) => PrototypeAppRoot(demo: local),
+        ),
       ),
     );
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox());
-      await settle(tester, 4);
-    });
     await waitFor(tester, find.text('Mathématiques'));
     await settle(tester);
     return tester

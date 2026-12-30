@@ -431,7 +431,7 @@ class _PupilsState extends State<_Pupils> {
               action: context.tr.retry,
               onAction: roster.load,
             )
-          else if (roster.isBusy.value && pupils.isEmpty)
+          else if (roster.loading.value && pupils.isEmpty)
             const LinearProgressIndicator()
           else if (pupils.isEmpty)
             MobileNote(

@@ -32,7 +32,7 @@ abstract class ListingController<T> extends LevitController {
   String idOf(T item);
 
   late final _query = PageQuery(nav, path);
-  late final query = lxComputed(_query.read, equals: PageQuery.same);
+  late final query = lxComputed(_query.read, equals: PageQuery.same, isSensitive: true);
 
   /// The part of the query that decides which rows load.
   late final _filters = lxComputed(
@@ -42,12 +42,17 @@ abstract class ListingController<T> extends LevitController {
       ..remove('new')
       ..remove('for'),
     equals: PageQuery.same,
+    isSensitive: true,
   );
 
-  late final rows = lxAsyncComputed<ListPage<T>>(() {
-    final filters = _filters();
-    return load(filters, int.tryParse(filters['offset'] ?? '')?.clamp(0, 1 << 30) ?? 0);
-  }, emitWaitingOnRecompute: true);
+  late final rows = lxAsyncComputed<ListPage<T>>(
+    () {
+      final filters = _filters();
+      return load(filters, int.tryParse(filters['offset'] ?? '')?.clamp(0, 1 << 30) ?? 0);
+    },
+    emitWaitingOnRecompute: true,
+    isSensitive: true,
+  );
 
   /// The action the panel shows instead of the record. Reset by selection.
   late final _action = own(LxVar<(String, String?)?>(null));

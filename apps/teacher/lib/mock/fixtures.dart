@@ -254,27 +254,6 @@ List<MockEvaluation> _buildEvaluations() {
   ];
 }
 
-List<MockMark> _buildMarks(
-  List<MockEvaluation> evals,
-  List<MockStudent> students,
-) {
-  final marks = <MockMark>[];
-  for (final e in evals) {
-    final roster = students.where((s) => s.classId == e.classId).toList();
-    for (var i = 0; i < roster.length; i++) {
-      final graded = i < e.gradedCount;
-      marks.add(
-        MockMark(
-          evaluationId: e.id,
-          studentId: roster[i].id,
-          score: graded ? (8 + (i % 10)).toDouble() : null,
-        ),
-      );
-    }
-  }
-  return marks;
-}
-
 List<MockReportCardClass> _buildReportCardClasses() => const [
   MockReportCardClass(
     id: 'rc-5b-t1',

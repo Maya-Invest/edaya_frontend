@@ -23,10 +23,19 @@ class FeeDetailController extends LevitController
   final String? academicYearId;
   final String? schoolId;
 
-  final _charge = LxVar<StudentChargeLine?>(null, isSensitive: true);
-  late final charge = _charge.asReadable;
-  final _errorMessage = LxVar('', isSensitive: true);
-  late final errorMessage = _errorMessage.asReadable;
+  final _read = LxVar<LxStatus<StudentChargeLine>>(
+    LxWaiting(),
+    isSensitive: true,
+  );
+  late final charge = lxComputed(
+    () => _read.value.lastValue,
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _read.value.isWaiting);
+  late final errorMessage = lxComputed(
+    () => _read.value.failure(systemL10n().couldNotLoadFees),
+    isSensitive: true,
+  );
 
   @override
   void onInit() {
@@ -37,25 +46,22 @@ class FeeDetailController extends LevitController
 
   Future<void> load() async {
     if (workspaceExpired) return;
+    _read.value = LxWaiting.fromPrevious(_read.value);
     await runLatestOrNull('load-fee-detail', (task) async {
       try {
-        final row = await _schoolClient().studentCharges.get(feeId);
+        final row = await _schoolClient()
+            .cancelledBy(task.cancelled)
+            .studentCharges
+            .get(feeId);
         task.throwIfCancelled();
         if (workspaceExpired) return;
-        final charge = StudentChargeLine.fromJson(row);
-        Levit.batch(() {
-          _errorMessage.value = '';
-          _charge.value = charge;
-        });
-      } catch (error) {
+        _read.value = LxSuccess(StudentChargeLine.fromJson(row));
+      } catch (error, stack) {
         task.throwIfCancelled();
         if (workspaceExpired) return;
-        Levit.batch(() {
-          _errorMessage.value = systemL10n().couldNotLoadFees(error.toString());
-          _charge.value = null;
-        });
+        _read.value = LxError(error, stack);
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<DocumentJobResult> downloadInvoice() {

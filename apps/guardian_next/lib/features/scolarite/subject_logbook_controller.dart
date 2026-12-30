@@ -7,6 +7,8 @@ import '../context/student_context_controller.dart';
 import 'academic_data.dart';
 import 'models/curriculum_scope_models.dart';
 
+typedef _Logbook = ({String? subject, List<CurriculumLogEntry> entries});
+
 class SubjectLogbookController extends LevitController with LevitTasksMixin {
   SubjectLogbookController({
     required this.subject,
@@ -18,8 +20,6 @@ class SubjectLogbookController extends LevitController with LevitTasksMixin {
 
   final String subject;
   final bool byId;
-  final _subjectLabel = LxVar<String?>(null);
-  late final subjectLabel = _subjectLabel.asReadable;
   final StudentContextController _studentContext;
   final SchoolClientFactory _schoolClient;
   int _loadGeneration = 0;
@@ -30,21 +30,36 @@ class SubjectLogbookController extends LevitController with LevitTasksMixin {
     await super.onClose();
   }
 
-  final _entries = LxVar<List<CurriculumLogEntry>>(const []);
-  late final entries = _entries.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  final _read = LxVar<LxStatus<_Logbook>>(LxIdle(), isSensitive: true);
+  late final subjectLabel = lxComputed(
+    () => _read.value.lastValue?.subject,
+    isSensitive: true,
+  );
+  late final entries = lxComputed(
+    () => _read.value.lastValue?.entries ?? const <CurriculumLogEntry>[],
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _read.value.isWaiting);
+  late final errorMessage = lxComputed(
+    () => _read.value.failure(systemL10n().couldNotLoadAcademicData),
+  );
 
   @override
   void onInit() {
     super.onInit();
 
-    for (final stream in [
-      _studentContext.activeStudent.stream,
-      _studentContext.classGroupId.stream,
-    ]) {
-      own(stream.listen((_) => unawaited(load())));
-    }
+    LxWorker(
+      lxComputed(
+        () => (
+          _studentContext.activeStudentId,
+          _studentContext.activeYearId,
+          _studentContext.classGroupId.value,
+          _studentContext.classLabel.value,
+        ),
+        isSensitive: true,
+      ),
+      (_) => load(),
+    );
     unawaited(load());
   }
 
@@ -61,20 +76,18 @@ class SubjectLogbookController extends LevitController with LevitTasksMixin {
         studentId == _studentContext.activeStudentId &&
         classGroupId == _studentContext.classGroupId.value &&
         classLabel == _studentContext.classLabel.value;
-    _errorMessage.value = '';
-    _subjectLabel.value = null;
-    _entries.value = const [];
     if (studentId == null ||
         yearId == null ||
         classGroupId == null ||
         classLabel == null) {
-      _entries.value = const [];
+      _read.value = LxIdle();
       return;
     }
 
+    _read.value = LxWaiting();
     await runLatestOrNull('load', (task) async {
       try {
-        final client = _schoolClient();
+        final client = _schoolClient().cancelledBy(task.cancelled);
         final participation = await StudentSubjectParticipation.load(
           client,
           studentId,
@@ -96,11 +109,15 @@ class SubjectLogbookController extends LevitController with LevitTasksMixin {
             .where((o) => byId ? o.id == subject : o.subjectName == subject)
             .singleOrNull;
         if (option == null) {
-          _entries.value = const [];
+          _read.value = const LxSuccess((subject: null, entries: []));
           return;
         }
 
-        _subjectLabel.value = option.subjectName;
+        // The page is named while its entries are still being read.
+        _read.value = LxWaiting((
+          subject: option.subjectName,
+          entries: const [],
+        ));
         final logEntries = await fetchCurriculumLogEntries(
           studentId: studentId,
           academicYearId: yearId,
@@ -114,14 +131,15 @@ class SubjectLogbookController extends LevitController with LevitTasksMixin {
         );
         task.throwIfCancelled();
         if (!isCurrent()) return;
-        _entries.value = logEntries.where((e) => e.hasContent).toList();
-      } on Object catch (error) {
+        _read.value = LxSuccess((
+          subject: option.subjectName,
+          entries: logEntries.where((e) => e.hasContent).toList(),
+        ));
+      } on Object catch (error, stack) {
+        task.throwIfCancelled();
         if (!isCurrent()) return;
-        _errorMessage.value = systemL10n().couldNotLoadAcademicData(
-          error.toString(),
-        );
-        _entries.value = const [];
+        _read.value = LxError.fromPrevious(error, stack, _read.value);
       }
-    });
+    }, metadata: personalTask);
   }
 }

@@ -131,7 +131,7 @@ class LiveMarksController extends LevitController
   final TeacherOutboxStore _outboxStore;
   final TeacherOutboxContext? Function()? _outboxContext;
 
-  final _evaluation = LxVar<LiveEvaluationSummary?>(null);
+  final _evaluation = LxVar<LiveEvaluationSummary?>(null, isSensitive: true);
   late final evaluation = _evaluation.asReadable;
   final _students = LxVar<List<LiveMarkRow>>(const [], isSensitive: true);
   late final students = _students.asReadable;
@@ -190,12 +190,12 @@ class LiveMarksController extends LevitController
 
   Future<void> load() async {
     _errorMessage.value = '';
-    await runLatestOrNull('load', _read);
+    await runLatestOrNull('load', _read, metadata: personalTask);
   }
 
   Future<void> _read(LevitTaskContext task) async {
     try {
-      final client = _schoolClient();
+      final client = _schoolClient().cancelledBy(task.cancelled);
       // A marks deep link must resolve independently of the class/period
       // currently selected in the evaluations list. The review query enforces
       // access to this assessment before any roster is displayed.
@@ -375,8 +375,10 @@ class LiveMarksController extends LevitController
         }
       }
     } on api.ApiError catch (error) {
+      task.throwIfCancelled();
       _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
     } on Object catch (error) {
+      task.throwIfCancelled();
       _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
     }
   }
@@ -752,6 +754,7 @@ class LiveMarksController extends LevitController
           'score',
           (task) =>
               _saveScore(task, studentId, score, designation: designation),
+          metadata: personalTask,
         ).onError<LevitTaskCancelledException>((error, stack) {
           if (!workspaceExpired) Error.throwWithStackTrace(error, stack);
         });

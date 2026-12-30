@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:edaya_guardian_next/features/scolarite/results_page.dart';
 import 'package:edaya_guardian_next/features/scolarite/period_results_controller.dart';
@@ -54,8 +53,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(second.isClosed, isTrue);
       expect(read().selectedPeriod.value, 't1');
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
     },
   );
 }

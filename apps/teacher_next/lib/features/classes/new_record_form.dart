@@ -85,9 +85,21 @@ class _NewRecordFormState
     super.dispose();
   }
 
-  Future<void> loadClass(String id, {String? pupil}) => editor
-      .runLatestOrNull<void>('loadClass', (_) => _loadClass(id, pupil: pupil));
-  Future<void> _loadClass(String id, {String? pupil}) async {
+  Future<void> loadClass(String id, {String? pupil}) {
+    editor.cancelTask('loadGuardians');
+    return editor.runLatestOrNull<void>(
+      'loadClass',
+      (task) => _loadClass(task, id, pupil: pupil),
+      metadata: personalTask,
+    );
+  }
+
+  Future<void> _loadClass(
+    LevitTaskContext task,
+    String id, {
+    String? pupil,
+  }) async {
+    final client = this.client.cancelledBy(task.cancelled);
     if (!mounted || !editor.isCurrent) return;
     final seq = ++draft.lookup;
     editor.edit((draft) {
@@ -116,11 +128,12 @@ class _NewRecordFormState
       if (pupil == null || !students.any((s) => s['id'] == pupil)) return;
       if (widget.message) {
         // Already inside a task, which cannot start another one.
-        await _loadGuardians(pupil);
+        await _loadGuardians(pupil, task);
       } else if (mounted && editor.isCurrent) {
         editor.edit((draft) => draft.participants = {pupil});
       }
     } catch (e) {
+      task.throwIfCancelled();
       if ((mounted && editor.isCurrent) && seq == draft.lookup) {
         editor.edit(
           (draft) => draft.error = context.tr.couldNotLoadStudents(e),
@@ -129,9 +142,13 @@ class _NewRecordFormState
     }
   }
 
-  Future<void> loadGuardians(String id) =>
-      editor.runLatestOrNull<void>('loadGuardians', (_) => _loadGuardians(id));
-  Future<void> _loadGuardians(String id) async {
+  Future<void> loadGuardians(String id) => editor.runLatestOrNull<void>(
+    'loadGuardians',
+    (task) => _loadGuardians(id, task),
+    metadata: personalTask,
+  );
+  Future<void> _loadGuardians(String id, LevitTaskContext task) async {
+    final client = this.client.cancelledBy(task.cancelled);
     if (!mounted || !editor.isCurrent) return;
     final seq = ++draft.lookup;
     editor.edit((draft) {
@@ -156,6 +173,7 @@ class _NewRecordFormState
         });
       }
     } catch (e) {
+      task.throwIfCancelled();
       if ((mounted && editor.isCurrent) && seq == draft.lookup) {
         editor.edit(
           (draft) => draft.error = context.tr.guardiansUnavailable(e),
@@ -164,8 +182,9 @@ class _NewRecordFormState
     }
   }
 
-  Future<void> submit() => editor.runJoin<void>('submit', (_) => _submit());
-  Future<void> _submit() async {
+  Future<void> submit() =>
+      editor.runJoin<void>('submit', _submit, metadata: personalTask);
+  Future<void> _submit(LevitTaskContext task) async {
     if (!mounted || !editor.isCurrent) return;
     if (draft.busy ||
         draft.committed ||
@@ -252,7 +271,7 @@ class _NewRecordFormState
           [403, 404].contains(e.status) &&
           draft.studentId != null) {
         // Already inside the submit task, which cannot start another one.
-        await _loadGuardians(draft.studentId!);
+        await _loadGuardians(draft.studentId!, task);
       }
       if (mounted && editor.isCurrent) {
         editor.edit(

@@ -10,7 +10,6 @@ import '../../app/when.dart';
 import '../../design/components/components.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
-import '../context/academic_year_controller.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
 import 'fee_widgets.dart';
@@ -97,7 +96,6 @@ class _LiveFeesPage extends LScopedView<FeesController> {
     scope.put<FeesController>(
       () => FeesController(
         studentContext: scope.find<StudentContextController>(),
-        academicYear: scope.find<AcademicYearController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
       ),
     );
@@ -135,7 +133,6 @@ class _LiveFeesPage extends LScopedView<FeesController> {
     }
 
     final totals = controller.chargeTotals.value;
-    final ready = controller.historyStatus.value == DataStatus.ready;
     final schoolId = context.levit.find<AppSessionController>().schoolIdHeader;
     return _Fees(
       now: atSchool(
@@ -178,26 +175,30 @@ class _LiveFeesPage extends LScopedView<FeesController> {
         icon: Icons.download_outlined,
         run: () => controller.downloadStatement(schoolId: schoolId),
       ),
-      instead: ready
-          ? null
-          : controller.historyStatus.value == DataStatus.error
-          ? MobileNote(
-              icon: Icons.cloud_off_outlined,
-              text: controller.errorMessage.value,
-              action: context.tr.retry,
-              onAction: controller.loadFeesData,
-            )
-          : const LinearProgressIndicator(),
+      instead: switch (controller.history.value) {
+        LxSuccess() => null,
+        LxError() => MobileNote(
+          icon: Icons.cloud_off_outlined,
+          text: controller.errorMessage.value,
+          action: context.tr.retry,
+          onAction: controller.loadFeesData,
+        ),
+        _ => const LinearProgressIndicator(),
+      },
       moreCharges: _More(
-        error: controller.chargePageError.value,
+        error: controller.olderCharges.value.failure(
+          context.tr.couldNotLoadFees,
+        ),
         visible: controller.nextChargeCursor.value != null,
-        busy: controller.loadingCharges.value,
+        busy: controller.olderCharges.value.isWaiting,
         onPressed: controller.loadMoreCharges,
       ),
       morePayments: _More(
-        error: controller.paymentPageError.value,
+        error: controller.olderPayments.value.failure(
+          context.tr.couldNotLoadFees,
+        ),
         visible: controller.nextPaymentCursor.value != null,
-        busy: controller.loadingPayments.value,
+        busy: controller.olderPayments.value.isWaiting,
         onPressed: controller.loadMorePayments,
       ),
     );

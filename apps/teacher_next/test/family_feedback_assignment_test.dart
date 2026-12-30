@@ -48,6 +48,8 @@ class _Assignments extends Fake implements TeacherContextController {
 }
 
 class _Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   final requests = <String, Completer<Map<String, dynamic>>>{};
   @override
   Future<Map<String, dynamic>> runGetQuery(
@@ -88,12 +90,14 @@ void main() {
         ),
       );
       await Future<void>.delayed(Duration.zero);
+      final message = c.errorMessage;
+      expect(message.value, isEmpty);
       final closing = scope.dispose();
       await Future<void>.delayed(Duration.zero);
       client.requests['first']!.completeError(StateError('late failure'));
       await closing;
       expect(c.isClosed, isTrue);
-      expect(c.errorMessage.value, isEmpty);
+      expect(message.value, isEmpty);
     },
   );
   test(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import '../../../tooling/flutter_integration/scope_cleanup.dart';
 
 void main() {
   LevitFlutter.ensureInitialized();
@@ -89,6 +90,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       LScope(
+        lifecycle: closedWithTest(tester),
         name: 'routed-editor-test',
         child: MaterialApp.router(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -130,6 +132,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       LScope(
+        lifecycle: closedWithTest(tester),
         name: 'workspace-access-notice-test',
         child: MaterialApp.router(
           theme: PrototypeTheme.light,
@@ -157,6 +160,7 @@ void main() {
     bool? answer;
     await tester.pumpWidget(
       LScope(
+        lifecycle: closedWithTest(tester),
         name: 'short-question-test',
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -219,6 +223,7 @@ void main() {
     var result = '';
     await tester.pumpWidget(
       LScope(
+        lifecycle: closedWithTest(tester),
         name: 'single-sheet-test',
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,

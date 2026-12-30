@@ -159,14 +159,6 @@ class MockEvaluation {
   bool get needsMarks => gradedCount < totalCount;
 }
 
-class MockMark {
-  MockMark({required this.evaluationId, required this.studentId, this.score});
-
-  final String evaluationId;
-  final String studentId;
-  double? score;
-}
-
 class MockReportCardClass {
   const MockReportCardClass({
     required this.id,

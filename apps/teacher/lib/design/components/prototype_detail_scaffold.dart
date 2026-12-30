@@ -33,7 +33,7 @@ class PrototypeDetailScaffold extends StatelessWidget {
         children: [
           if (titleWidget != null || title != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child:
                   titleWidget ??
                   Text(title!, style: Theme.of(context).textTheme.titleMedium),

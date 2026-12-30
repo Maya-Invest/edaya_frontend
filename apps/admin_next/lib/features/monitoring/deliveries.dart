@@ -66,7 +66,7 @@ class DeliveriesController extends ListingController<Delivery> {
     final id = _inspected();
     if (id == null) return null;
     return await session.api.inspectNotificationDelivery({'deliveryId': id}) as Json;
-  });
+  }, isSensitive: true);
 }
 
 class DeliveriesPage extends StatelessWidget {

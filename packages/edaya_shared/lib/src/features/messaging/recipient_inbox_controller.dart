@@ -80,8 +80,10 @@ class RecipientInboxController extends LevitController with LevitTasksMixin {
       }),
     );
     own(messagingRefreshEvents.stream.listen((_) => unawaited(loadInbox())));
-    own(session.user.stream.listen((_) => unawaited(loadInbox())));
-    own(session.grants.stream.listen((_) => unawaited(loadInbox())));
+    LxWorker(
+      lxComputed(() => _recipient, isSensitive: true),
+      (_) => unawaited(loadInbox()),
+    );
     unawaited(loadInbox());
   }
 

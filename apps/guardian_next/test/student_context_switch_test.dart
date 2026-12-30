@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_guardian_next/features/auth/session_storage.dart';
+import 'package:edaya_guardian_next/features/calendar/calendar_controller.dart';
 import 'package:edaya_guardian_next/features/context/academic_year_controller.dart';
 import 'package:edaya_guardian_next/features/context/student_context_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -183,4 +184,45 @@ void main() {
       expect(pupil.errorMessage.value, isNotEmpty);
     },
   );
+
+  test('one change of child is one load of the calendar', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = api.createSchoolClient(_Transport()..slow.complete());
+    final scope = LevitTestScope();
+    addTearDown(scope.dispose);
+    final session = _Session();
+    final years = scope.put(
+      () => AcademicYearController(
+        sessionStorage: SessionStorage(),
+        session: session,
+        schoolClient: () => client,
+      ),
+    );
+    final pupil = scope.put(
+      () => StudentContextController(
+        sessionStorage: SessionStorage(),
+        session: session,
+        academicYear: years,
+        schoolClient: () => client,
+      ),
+    );
+    var loads = 0;
+    scope.put(
+      () => CalendarController(
+        studentContext: pupil,
+        academicYear: years,
+        schoolClient: () {
+          loads++;
+          return client;
+        },
+      ),
+    );
+    pupil.linkedStudentIds.fixture = ['slow', 'fast', 'empty'];
+    await pupil.selectStudent('fast');
+    await pumpEventQueue();
+    expect(loads, 1);
+    await pupil.selectStudent('fast', yearId: 'old');
+    await pumpEventQueue();
+    expect(loads, 2);
+  });
 }

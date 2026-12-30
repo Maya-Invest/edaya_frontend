@@ -13,7 +13,6 @@ import '../../mock/mock_mappers.dart';
 import '../../mock/mock_store.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
-import '../context/academic_year_controller.dart';
 import 'models/calendar_session.dart';
 import 'models/logbook_entry.dart';
 import 'session_detail_controller.dart';
@@ -114,7 +113,6 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
     scope.put<SessionDetailController>(
       () => SessionDetailController(
         sessionId: sessionId,
-        academicYear: scope.find<AcademicYearController>(),
         kindHint: kindHint,
         studentContext: scope.find<StudentContextController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
@@ -124,7 +122,7 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
 
   @override
   Widget buildView(BuildContext context, SessionDetailController controller) {
-    if (controller.isBusy.value && controller.session.value == null) {
+    if (controller.loading.value) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/calendar',
         title: context.tr.session,
@@ -132,8 +130,8 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
       );
     }
 
-    final session = controller.session.value;
-    if (session == null) {
+    final detail = controller.detail.value;
+    if (detail == null) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/calendar',
         title: context.tr.session,
@@ -152,8 +150,7 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
       );
     }
 
-    final record = controller.attendance.value;
-    final title = controller.assessmentTitle.value;
+    final (:session, attendance: record, :logbook, :assessment) = detail;
     return PrototypeDetailScaffold(
       fallbackRoute: '/calendar',
       title: session.subject,
@@ -167,31 +164,13 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
           'rejected' => context.tr.workspaceJustificationRejected,
           _ => null,
         },
-        logbook: controller.logbook.value,
-        assessment: title == null
-            ? null
-            : (
-                title: title,
-                description: controller.assessmentDescription.value,
-                instructions: controller.assessmentInstructions.value,
-                coefficient: controller.assessmentCoefficient.value,
-                maxScore: controller.assessmentMaxScore.value,
-                mark: controller.assessmentMark.value,
-              ),
+        logbook: logbook,
+        assessment: assessment,
         onRefresh: controller.loadDetails,
       ),
     );
   }
 }
-
-typedef _Assessment = ({
-  String title,
-  String? description,
-  String? instructions,
-  double? coefficient,
-  double? maxScore,
-  Map<String, dynamic>? mark,
-});
 
 /// One lesson: when it is and whether the child was there on the frame, then
 /// what was done in class.
@@ -209,7 +188,7 @@ class _Lesson extends StatelessWidget {
   final CalendarSession session;
   final String? status, reason, justification;
   final LogbookEntry? logbook;
-  final _Assessment? assessment;
+  final OccurrenceAssessment? assessment;
   final Future<void> Function()? onRefresh;
 
   @override
@@ -415,7 +394,7 @@ class _AssessmentSection extends StatelessWidget {
 
   /// Already at the top of the page.
   final String heading;
-  final _Assessment? assessment;
+  final OccurrenceAssessment? assessment;
 
   @override
   Widget build(BuildContext context) {

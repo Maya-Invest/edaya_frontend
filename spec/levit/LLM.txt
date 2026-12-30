@@ -60,6 +60,12 @@ idempotency keys. Never retry a non-idempotent write automatically. Recheck
 cancellation and workspace identity after external I/O. Guard failures too.
 Cancellation cannot undo a committed server write.
 
+In a task that can become outdated, read through the client's
+cancelledBy(task.cancelled): its reads stop with the task, its changes are
+always sent. A stopped read throws, so start every catch with
+task.throwIfCancelled(). Pass metadata: personalTask to a task that handles a
+pupil, a family, a member of staff or an account.
+
 A SchoolClientFactory produces clients for the selection at creation. Capture
 one client for multi-step operations. Use bindToWorkspace: true for a
 child scope with frozen headers. WorkspaceContext.capture() invalidates
@@ -85,7 +91,9 @@ Import package:levit_flutter/testing.dart.
   expect(selection.hasSelection.value, isTrue);
 
 For widgets, unmount the subtree and use closeScopeLifecycleInTest for async
-cleanup across Flutter's fake clock. Verify rapid switches, late responses,
+cleanup across Flutter's fake clock. A scope with the lifecycle
+closedWithTest(tester), from tooling/flutter_integration/scope_cleanup.dart,
+does both when the test ends. Verify rapid switches, late responses,
 teardown failures and cancelled tasks. Keep the generated API and auth
 transport free of Flutter DI dependencies.
 

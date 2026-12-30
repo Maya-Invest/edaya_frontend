@@ -7,6 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../tooling/flutter_integration/scope_cleanup.dart';
+
+/// The app's own scope sits inside one that the test waits for.
+Widget root(WidgetTester tester, Widget app) =>
+    LScope(lifecycle: closedWithTest(tester), child: app);
 
 void main() {
   testWidgets(
@@ -14,7 +19,9 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       await AppSettingsController.preload();
-      await tester.pumpWidget(PrototypeAppRoot(store: MockStore()));
+      await tester.pumpWidget(
+        root(tester, PrototypeAppRoot(store: MockStore())),
+      );
       await tester.pumpAndSettle();
 
       final picker = find.byKey(const ValueKey('login-language'));
@@ -37,9 +44,11 @@ void main() {
       expect(find.text('123456'), findsOneWidget);
       await choose('Français');
 
-      await tester.pumpWidget(const SizedBox.shrink());
+      await closeTestScopes(tester);
       await AppSettingsController.preload();
-      await tester.pumpWidget(PrototypeAppRoot(store: MockStore()));
+      await tester.pumpWidget(
+        root(tester, PrototypeAppRoot(store: MockStore())),
+      );
       await tester.pumpAndSettle();
       expect(find.text('FR'), findsOneWidget);
       expect(find.text('Connexion'), findsOneWidget);
@@ -55,7 +64,7 @@ void main() {
     tester.platformDispatcher.localeTestValue = const Locale('es');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     await tester.pumpWidget(
-      PrototypeAppRoot(store: MockStore(), authenticated: true),
+      root(tester, PrototypeAppRoot(store: MockStore(), authenticated: true)),
     );
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(Scaffold).first);
@@ -98,6 +107,5 @@ void main() {
         );
       }
     }
-    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

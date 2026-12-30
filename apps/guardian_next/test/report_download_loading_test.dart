@@ -46,7 +46,6 @@ void main() {
         final controller = controllerScope.put(
           () => ReportCardController(
             reportCardId: 'report',
-            downloadOnly: true,
             schoolClient: () => api.createSchoolClient(documents),
           ),
         );

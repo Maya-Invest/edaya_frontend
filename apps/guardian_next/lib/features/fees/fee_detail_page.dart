@@ -107,7 +107,7 @@ class _LiveFeeDetailPage extends LScopedView<FeeDetailController> {
 
   @override
   Widget buildView(BuildContext context, FeeDetailController controller) {
-    if (controller.isBusy.value && controller.charge.value == null) {
+    if (controller.loading.value && controller.charge.value == null) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.chargeDetails,

@@ -334,14 +334,6 @@
       }
     }
   },
-  "couldNotLoadAttendance": "Could not load attendance: {error}",
-  "@couldNotLoadAttendance": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "attendance": "Attendance",
   "timetableSessionKindLesson": "Lesson",
   "timetableSessionKindActivity": "Activity",
@@ -386,14 +378,6 @@
   "noReportCardsYet": "No published report cards yet.",
   "couldNotLoadAcademicData": "Could not load academic data: {error}",
   "@couldNotLoadAcademicData": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "couldNotLoadReportCard": "Could not load report card: {error}",
-  "@couldNotLoadReportCard": {
     "placeholders": {
       "error": {
         "type": "String"
@@ -990,7 +974,6 @@
   "syncStatusFailed": "Sync failed",
   "duplicateEvaluation": "Duplicate",
   "completeEvaluation": "Mark complete",
-  "ungradedOnlyFilter": "Ungraded only",
   "fillAllMarks": "Fill all",
   "clearAllMarks": "Clear all",
   "familyVisibleSummaryLabel": "Family-visible summary",
@@ -1356,26 +1339,20 @@
   "outboxDiscardConfirm": "This removes only the selected local edit. The server record is unchanged. Review the current record before entering a new edit.",
   "marksAbsent": "Absent",
   "marksExempt": "Exempt",
-  "marksDesignation": "Mark designation",
   "marksSubmit": "Submit for approval",
   "marksSubmitted": "Marks submitted and visible to families.",
   "marksResolveConflicts": "Resolve pending conflicts before submitting.",
   "marksInvalidNumber": "Enter a valid numeric mark.",
   "marksRequestCorrection": "Request correction",
   "marksCorrectionRequested": "Correction requested. Official marks are unchanged.",
-  "marksCorrectionHint": "Official marks stay unchanged until staff approval.",
   "marksCorrectionReason": "Reason for correction",
   "marksCorrectionConfirm": "I have checked all proposed changes.",
   "marksCorrectionPending": "Pending correction",
   "marksCorrectionApproved": "Approved correction",
   "marksCorrectionRejected": "Rejected correction",
   "marksCorrectionWithdrawn": "Withdrawn correction",
-  "marksWithdrawCorrection": "Withdraw request",
   "marksComment": "Mark comment",
-  "marksPublishedLock": "Locked by a published report",
-  "marksOfficial": "Submitted · official marks",
   "marksOriginal": "Original",
-  "marksProposed": "Proposed",
   "deliveryChannel": "Send my code by",
   "phoneUnavailable": "Phone verification is temporarily unavailable. Use email.",
   "phoneCountryHint": "Côte d’Ivoire mobile numbers only. Example: +2250712345678.",
@@ -1437,10 +1414,6 @@
   "dailyAttendance": "Daily attendance",
   "workflowDiscipline": "Discipline",
   "workflowFollowUp": "Add follow-up",
-  "deadlineCompliance": "Homework submission",
-  "deadlineMet": "On time",
-  "deadlineLate": "Late",
-  "deadlineMissed": "Missed",
   "deadlineExcused": "Excused",
   "attendancePresent": "Present",
   "attendanceAbsent": "Absent",
@@ -1622,9 +1595,7 @@
   "noPublishedSchoolYear": "No published school year.",
   "noAssignedClasses": "No assigned classes",
   "noLogbookEntriesForThisSubject": "No logbook entries for this subject",
-  "noMarks": "No marks",
   "noSessionsToday": "No sessions today",
-  "otherMarks": "Other marks",
   "feedback": "Feedback",
   "reportCard": "Report card",
   "reportCardNotGenerated": "Report card not generated",
@@ -1684,14 +1655,6 @@
   "latestMark": "Latest mark",
   "documents": "Documents",
   "chargeDetails": "Charge details",
-  "pendingPupilCount": "{count, plural, =0{Pending · 0 pupils} =1{Pending · 1 pupil} other{Pending · {count} pupils}}",
-  "@pendingPupilCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "couldNotSaveChanges": "Could not save changes.",
   "couldNotSaveChangesLabel": "Could not save changes. {error}",
   "@couldNotSaveChangesLabel": {
@@ -1779,14 +1742,6 @@
   "name": "Name",
   "studentSMark": "Student’s mark",
   "maximumScore": "Maximum score",
-  "officialMark": "Official mark · {result}",
-  "@officialMark": {
-    "placeholders": {
-      "result": {
-        "type": "Object"
-      }
-    }
-  },
   "marks": "Marks",
   "newFeedbackFromHomePastFeedbackHere": "New feedback from Home, past feedback here",
   "newFeedbackIsAvailablePastFeedbackStaysUnder": "New feedback is available. Past feedback stays under Assessments.",
@@ -1818,7 +1773,6 @@
   },
   "searchForAStudent": "Search for a student",
   "accountStatement": "Account statement",
-  "fillWithMaximumScore": "Fill with maximum score",
   "guardianRecipient": "Guardian recipient",
   "guardiansUnavailable": "Guardians unavailable. {error}",
   "@guardiansUnavailable": {
@@ -1879,7 +1833,6 @@
   "homeroomTeacher": "Homeroom teacher",
   "viewAllAttendance": "View all attendance",
   "downloadReceipt": "Download receipt",
-  "confirmEachMarkWithEnterOrNext": "Confirm each mark with Enter or Next.",
   "yourAssignmentHasChangedAnotherTeachingAssignmentHas": "Your assignment has changed. Another teaching assignment has been selected.",
   "verifyCode": "Verify code",
   "ofTheCurriculumCovered": "{percent}% of the curriculum covered",
@@ -1940,17 +1893,6 @@
         "type": "Object"
       },
       "rank": {
-        "type": "Object"
-      }
-    }
-  },
-  "pendingApproval": "{label} · Pending approval: {proposal}",
-  "@pendingApproval": {
-    "placeholders": {
-      "label": {
-        "type": "Object"
-      },
-      "proposal": {
         "type": "Object"
       }
     }
@@ -2036,7 +1978,6 @@
   "studentNotFound": "Student not found",
   "studentNotFoundForThisSurvey": "Student not found for this survey.",
   "students": "Students",
-  "assessmentNotFound": "Assessment not found",
   "assessmentWorkspace": "Assessments",
   "@profilePhotoCropHint": {
     "placeholders": {

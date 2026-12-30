@@ -53,9 +53,9 @@ class _Palette extends LevitController with LevitTasksMixin, LevitTimeMixin {
   final Session session;
   final Directory directory;
 
-  late final text = own(''.lx);
+  late final text = own(LxVar('', isSensitive: true));
   late final cursor = own(0.lx);
-  late final schools = own(<School>[].lx);
+  late final schools = own(LxList<School>(isSensitive: true));
   late final searching = own(false.lx);
   final entries = <_Entry>[];
 
@@ -64,6 +64,9 @@ class _Palette extends LevitController with LevitTasksMixin, LevitTimeMixin {
       text.value = value;
       cursor.value = 0;
     });
+    // Whatever was on its way answers an older text.
+    cancelTimer('schools');
+    cancelTask('schools');
     final wanted = value.trim();
     if (wanted.length < 2 || !directory.canLookup) {
       schools.value = [];
@@ -75,14 +78,15 @@ class _Palette extends LevitController with LevitTasksMixin, LevitTimeMixin {
       unawaited(
         runLatestOrNull<void>('schools', (task) async {
           try {
-            final rows = await directory.search(wanted);
-            if (!task.isCancelled && text.value.trim() == wanted) schools.value = rows;
+            final rows = await directory.search(wanted, task.cancelled);
+            task.throwIfCancelled();
+            schools.value = rows;
           } catch (_) {
+            task.throwIfCancelled();
             schools.value = [];
-          } finally {
-            if (!isClosed && !task.isCancelled) searching.value = false;
           }
-        }),
+          searching.value = false;
+        }, metadata: privateTask),
       );
     });
   }

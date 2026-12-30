@@ -92,11 +92,30 @@ class _LiveSubjectLogbookPage extends LScopedView<SubjectLogbookController> {
     final title =
         controller.subjectLabel.value ?? (byId ? context.tr.logbook : subject);
 
-    if (controller.isBusy.value && entries.isEmpty) {
+    if (controller.loading.value) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/scolarite/progress',
         title: title,
         body: const MobilePage(children: [LinearProgressIndicator()]),
+      );
+    }
+
+    // A failed read must not look like a logbook nobody has filled in.
+    if (controller.errorMessage.value.isNotEmpty) {
+      return PrototypeDetailScaffold(
+        fallbackRoute: '/scolarite/progress',
+        title: title,
+        body: MobilePage(
+          onRefresh: controller.load,
+          children: [
+            MobileNote(
+              icon: Icons.cloud_off_outlined,
+              text: controller.errorMessage.value,
+              action: context.tr.retry,
+              onAction: controller.load,
+            ),
+          ],
+        ),
       );
     }
 

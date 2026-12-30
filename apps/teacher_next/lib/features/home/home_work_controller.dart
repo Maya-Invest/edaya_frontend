@@ -35,21 +35,24 @@ class HomeWorkController extends LevitController {
   /// Further back, the calendar's history is the place to look.
   static const days = 14;
 
-  final _past = LxVar<List<PastLesson>>(const []);
+  final _past = LxVar<List<PastLesson>>(const [], isSensitive: true);
   late final past = _past.asReadable;
-  final _ahead = LxVar<List<TeacherSession>>(const []);
+  final _ahead = LxVar<List<TeacherSession>>(const [], isSensitive: true);
   late final ahead = _ahead.asReadable;
-  final _rolls = LxVar<Map<String, bool>>(const {});
+  final _rolls = LxVar<Map<String, bool>>(const {}, isSensitive: true);
 
   /// Whether the roll of a lesson in progress is finished.
   late final rolls = _rolls.asReadable;
-  final _registers = LxVar<List<HomeRegister>>(const []);
+  final _registers = LxVar<List<HomeRegister>>(const [], isSensitive: true);
   late final registers = _registers.asReadable;
-  final _marks = LxVar<List<DraftMarks>>(const []);
+  final _marks = LxVar<List<DraftMarks>>(const [], isSensitive: true);
   late final marks = _marks.asReadable;
-  final _reports = LxVar<List<PendingReports>>(const []);
+  final _reports = LxVar<List<PendingReports>>(const [], isSensitive: true);
   late final reports = _reports.asReadable;
-  final _progress = LxVar<Map<String, ClassProgress>>(const {});
+  final _progress = LxVar<Map<String, ClassProgress>>(
+    const {},
+    isSensitive: true,
+  );
 
   /// By class subject.
   late final progress = _progress.asReadable;

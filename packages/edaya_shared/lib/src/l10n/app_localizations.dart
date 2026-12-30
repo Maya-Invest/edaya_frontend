@@ -998,12 +998,6 @@ abstract class AppLocalizations {
   /// **'Could not load session details: {error}'**
   String couldNotLoadSessionDetails(String error);
 
-  /// No description provided for @couldNotLoadAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load attendance: {error}'**
-  String couldNotLoadAttendance(String error);
-
   /// No description provided for @attendance.
   ///
   /// In en, this message translates to:
@@ -1177,12 +1171,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load academic data: {error}'**
   String couldNotLoadAcademicData(String error);
-
-  /// No description provided for @couldNotLoadReportCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load report card: {error}'**
-  String couldNotLoadReportCard(String error);
 
   /// No description provided for @subjectFallback.
   ///
@@ -2582,12 +2570,6 @@ abstract class AppLocalizations {
   /// **'Mark complete'**
   String get completeEvaluation;
 
-  /// No description provided for @ungradedOnlyFilter.
-  ///
-  /// In en, this message translates to:
-  /// **'Ungraded only'**
-  String get ungradedOnlyFilter;
-
   /// No description provided for @fillAllMarks.
   ///
   /// In en, this message translates to:
@@ -3680,12 +3662,6 @@ abstract class AppLocalizations {
   /// **'Exempt'**
   String get marksExempt;
 
-  /// No description provided for @marksDesignation.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark designation'**
-  String get marksDesignation;
-
   /// No description provided for @marksSubmit.
   ///
   /// In en, this message translates to:
@@ -3721,12 +3697,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Correction requested. Official marks are unchanged.'**
   String get marksCorrectionRequested;
-
-  /// No description provided for @marksCorrectionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Official marks stay unchanged until staff approval.'**
-  String get marksCorrectionHint;
 
   /// No description provided for @marksCorrectionReason.
   ///
@@ -3764,41 +3734,17 @@ abstract class AppLocalizations {
   /// **'Withdrawn correction'**
   String get marksCorrectionWithdrawn;
 
-  /// No description provided for @marksWithdrawCorrection.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdraw request'**
-  String get marksWithdrawCorrection;
-
   /// No description provided for @marksComment.
   ///
   /// In en, this message translates to:
   /// **'Mark comment'**
   String get marksComment;
 
-  /// No description provided for @marksPublishedLock.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked by a published report'**
-  String get marksPublishedLock;
-
-  /// No description provided for @marksOfficial.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitted · official marks'**
-  String get marksOfficial;
-
   /// No description provided for @marksOriginal.
   ///
   /// In en, this message translates to:
   /// **'Original'**
   String get marksOriginal;
-
-  /// No description provided for @marksProposed.
-  ///
-  /// In en, this message translates to:
-  /// **'Proposed'**
-  String get marksProposed;
 
   /// No description provided for @deliveryChannel.
   ///
@@ -4075,30 +4021,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add follow-up'**
   String get workflowFollowUp;
-
-  /// No description provided for @deadlineCompliance.
-  ///
-  /// In en, this message translates to:
-  /// **'Homework submission'**
-  String get deadlineCompliance;
-
-  /// No description provided for @deadlineMet.
-  ///
-  /// In en, this message translates to:
-  /// **'On time'**
-  String get deadlineMet;
-
-  /// No description provided for @deadlineLate.
-  ///
-  /// In en, this message translates to:
-  /// **'Late'**
-  String get deadlineLate;
-
-  /// No description provided for @deadlineMissed.
-  ///
-  /// In en, this message translates to:
-  /// **'Missed'**
-  String get deadlineMissed;
 
   /// No description provided for @deadlineExcused.
   ///
@@ -5024,23 +4946,11 @@ abstract class AppLocalizations {
   /// **'No logbook entries for this subject'**
   String get noLogbookEntriesForThisSubject;
 
-  /// No description provided for @noMarks.
-  ///
-  /// In en, this message translates to:
-  /// **'No marks'**
-  String get noMarks;
-
   /// No description provided for @noSessionsToday.
   ///
   /// In en, this message translates to:
   /// **'No sessions today'**
   String get noSessionsToday;
-
-  /// No description provided for @otherMarks.
-  ///
-  /// In en, this message translates to:
-  /// **'Other marks'**
-  String get otherMarks;
 
   /// No description provided for @feedback.
   ///
@@ -5269,12 +5179,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Charge details'**
   String get chargeDetails;
-
-  /// No description provided for @pendingPupilCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{Pending · 0 pupils} =1{Pending · 1 pupil} other{Pending · {count} pupils}}'**
-  String pendingPupilCount(int count);
 
   /// No description provided for @couldNotSaveChanges.
   ///
@@ -5534,12 +5438,6 @@ abstract class AppLocalizations {
   /// **'Maximum score'**
   String get maximumScore;
 
-  /// No description provided for @officialMark.
-  ///
-  /// In en, this message translates to:
-  /// **'Official mark · {result}'**
-  String officialMark(Object result);
-
   /// No description provided for @marks.
   ///
   /// In en, this message translates to:
@@ -5641,12 +5539,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account statement'**
   String get accountStatement;
-
-  /// No description provided for @fillWithMaximumScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill with maximum score'**
-  String get fillWithMaximumScore;
 
   /// No description provided for @guardianRecipient.
   ///
@@ -5798,12 +5690,6 @@ abstract class AppLocalizations {
   /// **'Download receipt'**
   String get downloadReceipt;
 
-  /// No description provided for @confirmEachMarkWithEnterOrNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm each mark with Enter or Next.'**
-  String get confirmEachMarkWithEnterOrNext;
-
   /// No description provided for @yourAssignmentHasChangedAnotherTeachingAssignmentHas.
   ///
   /// In en, this message translates to:
@@ -5857,12 +5743,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} {average} · Rank {rank}'**
   String rank(Object label, Object average, Object rank);
-
-  /// No description provided for @pendingApproval.
-  ///
-  /// In en, this message translates to:
-  /// **'{label} · Pending approval: {proposal}'**
-  String pendingApproval(Object label, Object proposal);
 
   /// No description provided for @homeroomTeacherLabel.
   ///
@@ -5952,12 +5832,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Students'**
   String get students;
-
-  /// No description provided for @assessmentNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Assessment not found'**
-  String get assessmentNotFound;
 
   /// No description provided for @assessmentWorkspace.
   ///

@@ -25,7 +25,7 @@ class GrantsController extends ListingController<Grant> {
   late final subjects = lxAsyncComputed<Map<String, String>>(() async {
     final result = await session.api.listSupportCases({'limit': 100, 'offset': 0});
     return {for (final row in result.items) SupportCase(row).id: SupportCase(row).subject};
-  });
+  }, isSensitive: true);
 
   @override
   Future<ListPage<Grant>> load(Map<String, String> query, int offset) async {

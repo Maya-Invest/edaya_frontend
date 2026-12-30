@@ -65,7 +65,7 @@ class _Progress extends LScopedView<LiveClassWorkspaceController> {
     final teacher = context.levit.find<TeacherContextController>();
     final colors = MobileColors.of(context);
     final waiting = [
-      if (c.isBusy.value) const LinearProgressIndicator(),
+      if (c.loading.value) const LinearProgressIndicator(),
       if (c.errorMessage.value.isNotEmpty) ...[
         MobileNote(
           icon: Icons.cloud_off_outlined,

@@ -2,7 +2,7 @@
 
 A proposal for the platform administration app in Flutter. It has every feature of the Svelte admin, uses the current API as it is, and is meant to be the model for Staff.
 
-It stands beside `apps/admin` and outside the pub workspace, because it uses Levit 0.5.0 while the other apps are on an earlier version. No other app changes.
+It stands beside `apps/admin` and outside the pub workspace, so it resolves its own packages and repeats the Levit lint rules in its `analysis_options.yaml`.
 
 ## See it
 
@@ -46,6 +46,18 @@ EDAYA_API_URL=http://127.0.0.1:14995 EDAYA_TEST_OTP_FILE=<otp> flutter test -j 1
 ```
 
 `shapes_test.dart` compares every answer with the demo's, so the demo stays honest.
+
+### Inspect it with Levit DevTools
+
+`lib/main_inspect.dart` opens the demo with Levit DevTools attached, so it only ever shows invented schools. It refuses to start outside debug mode, and neither the app nor the demo loads it.
+
+```sh
+flutter run -d chrome --debug -t lib/main_inspect.dart
+```
+
+Open Flutter's DevTools link, enable **levit_devtools** under Extensions and select State Explorer, Tasks or Timeline. In VS Code, choose **Admin redesign demo · Levit DevTools**.
+
+To inspect it through MCP as well, start the relay as described in the [workspace guide](../../README.md#mcp), choose **Admin redesign demo · Levit DevTools + MCP** and select the `edaya-admin-next-demo` session. It uses the current admin's address, `http://127.0.0.1:14176`, which the relay already accepts, so inspect one of the two at a time.
 
 ## The design
 

@@ -7,6 +7,7 @@ import 'package:levit_flutter/utilities.dart';
 import '../../core/errors.dart';
 import '../../core/models.dart';
 import '../../core/scope.dart';
+import '../../core/session.dart';
 import '../../ui/controls.dart';
 import '../../ui/crest.dart';
 import '../../ui/lang.dart';
@@ -129,11 +130,14 @@ class OperatorName extends StatelessWidget {
   }
 }
 
+/// Reads the matches for a text, and stops when a newer text replaces it.
+typedef Find<T> = Future<List<T>> Function(String text, Future<void> cancelled);
+
 class _Search<T> extends LevitController with LevitTasksMixin, LevitTimeMixin {
   _Search(this.find);
-  final Future<List<T>> Function(String text) find;
+  final Find<T> find;
 
-  late final results = own(LxVar<LxStatus<List<T>>>(LxWaiting<List<T>>()));
+  late final results = own(LxVar<LxStatus<List<T>>>(LxWaiting<List<T>>(), isSensitive: true));
 
   @override
   void onInit() {
@@ -149,12 +153,14 @@ class _Search<T> extends LevitController with LevitTasksMixin, LevitTimeMixin {
     unawaited(
       runLatestOrNull<void>('find', (task) async {
         try {
-          final rows = await find(text);
-          if (!isClosed && !task.isCancelled) results.value = LxSuccess(rows);
+          final rows = await find(text, task.cancelled);
+          task.throwIfCancelled();
+          results.value = LxSuccess(rows);
         } catch (error, stack) {
-          if (!isClosed && !task.isCancelled) results.value = LxError(error, stack);
+          task.throwIfCancelled();
+          results.value = LxError(error, stack);
         }
-      }),
+      }, metadata: privateTask),
     );
   }
 }
@@ -170,7 +176,7 @@ class SearchPicker<T> extends StatelessWidget {
   });
 
   final String hint;
-  final Future<List<T>> Function(String text) find;
+  final Find<T> find;
   final Widget Function(BuildContext context, T item) option;
   final List<Widget> fixed;
 

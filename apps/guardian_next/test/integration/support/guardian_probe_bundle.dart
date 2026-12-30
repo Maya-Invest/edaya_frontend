@@ -1,6 +1,5 @@
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_guardian_next/features/scolarite/models/grade_entry.dart';
-import 'package:edaya_guardian_next/features/scolarite/models/report_card_summary.dart';
 import 'package:edaya_guardian_next/features/calendar/models/calendar_session.dart';
 import 'package:edaya_guardian_next/features/fees/models/payment_record.dart';
 import 'package:edaya_guardian_next/features/inbox/models/inbox_delivery.dart';
@@ -46,7 +45,6 @@ class GuardianProbeBundle {
     required this.firstPayment,
     required this.firstInboxDelivery,
     required this.calendarSession,
-    required this.firstReportCardSummary,
   });
 
   final GuardianAcademicProbe academic;
@@ -62,7 +60,6 @@ class GuardianProbeBundle {
   final PaymentRecord? firstPayment;
   final InboxDelivery? firstInboxDelivery;
   final CalendarSession? calendarSession;
-  final ReportCardSummary? firstReportCardSummary;
 
   static Future<GuardianProbeBundle> load(
     GuardianWidgetTestHarness harness,
@@ -113,7 +110,6 @@ class GuardianProbeBundle {
         ? null
         : InboxDelivery.fromJson(inbox.deliveries.first);
     final calendarSession = _loadCalendarSession(calendar.timetableEvents);
-    final firstReportCardSummary = _loadFirstReportCardSummary(academic);
 
     return GuardianProbeBundle(
       academic: academic,
@@ -129,7 +125,6 @@ class GuardianProbeBundle {
       firstPayment: firstPayment,
       firstInboxDelivery: firstInboxDelivery,
       calendarSession: calendarSession,
-      firstReportCardSummary: firstReportCardSummary,
     );
   }
 
@@ -167,24 +162,6 @@ class GuardianProbeBundle {
       );
     }
     return null;
-  }
-
-  static ReportCardSummary? _loadFirstReportCardSummary(
-    GuardianAcademicProbe academic,
-  ) {
-    if (academic.reportCards.isEmpty) {
-      return null;
-    }
-
-    final row = academic.reportCards.first;
-    final periodId = row['periodId'] as String? ?? '';
-    final periodName = academic.academicPeriods
-        .cast<Map<String, dynamic>>()
-        .where((period) => period['id'] == periodId)
-        .map((period) => period['name'] as String? ?? periodId)
-        .firstOrNull;
-
-    return ReportCardSummary.fromJson(row, periodName: periodName ?? periodId);
   }
 
   static Future<GuardianCalendarSessionProbe?> _loadSessionProbe(

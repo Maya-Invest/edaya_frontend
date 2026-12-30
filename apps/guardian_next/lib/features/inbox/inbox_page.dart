@@ -171,9 +171,10 @@ class _CampaignList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LWatch(() {
-    final campaigns = controller.campaigns.value;
-    final failure = controller.campaignsError.value;
-    final loading = controller.campaignsLoading.value;
+    final read = controller.campaigns.value;
+    final campaigns = read.lastValue ?? const [];
+    final failure = read.failure(context.tr.couldNotLoadInbox);
+    final loading = read.isWaiting;
     return MobilePage(
       onRefresh: controller.refreshRelated,
       children: [

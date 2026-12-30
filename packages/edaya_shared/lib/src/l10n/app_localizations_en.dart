@@ -533,11 +533,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String couldNotLoadAttendance(String error) {
-    return 'Could not load attendance: $error';
-  }
-
-  @override
   String get attendance => 'Attendance';
 
   @override
@@ -630,11 +625,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String couldNotLoadAcademicData(String error) {
     return 'Could not load academic data: $error';
-  }
-
-  @override
-  String couldNotLoadReportCard(String error) {
-    return 'Could not load report card: $error';
   }
 
   @override
@@ -1497,9 +1487,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completeEvaluation => 'Mark complete';
 
   @override
-  String get ungradedOnlyFilter => 'Ungraded only';
-
-  @override
   String get fillAllMarks => 'Fill all';
 
   @override
@@ -2133,9 +2120,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get marksExempt => 'Exempt';
 
   @override
-  String get marksDesignation => 'Mark designation';
-
-  @override
   String get marksSubmit => 'Submit for approval';
 
   @override
@@ -2156,10 +2140,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Correction requested. Official marks are unchanged.';
 
   @override
-  String get marksCorrectionHint =>
-      'Official marks stay unchanged until staff approval.';
-
-  @override
   String get marksCorrectionReason => 'Reason for correction';
 
   @override
@@ -2178,22 +2158,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get marksCorrectionWithdrawn => 'Withdrawn correction';
 
   @override
-  String get marksWithdrawCorrection => 'Withdraw request';
-
-  @override
   String get marksComment => 'Mark comment';
 
   @override
-  String get marksPublishedLock => 'Locked by a published report';
-
-  @override
-  String get marksOfficial => 'Submitted · official marks';
-
-  @override
   String get marksOriginal => 'Original';
-
-  @override
-  String get marksProposed => 'Proposed';
 
   @override
   String get deliveryChannel => 'Send my code by';
@@ -2348,18 +2316,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workflowFollowUp => 'Add follow-up';
-
-  @override
-  String get deadlineCompliance => 'Homework submission';
-
-  @override
-  String get deadlineMet => 'On time';
-
-  @override
-  String get deadlineLate => 'Late';
-
-  @override
-  String get deadlineMissed => 'Missed';
 
   @override
   String get deadlineExcused => 'Excused';
@@ -2859,13 +2815,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No logbook entries for this subject';
 
   @override
-  String get noMarks => 'No marks';
-
-  @override
   String get noSessionsToday => 'No sessions today';
-
-  @override
-  String get otherMarks => 'Other marks';
 
   @override
   String get feedback => 'Feedback';
@@ -2991,18 +2941,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chargeDetails => 'Charge details';
-
-  @override
-  String pendingPupilCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Pending · $count pupils',
-      one: 'Pending · 1 pupil',
-      zero: 'Pending · 0 pupils',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get couldNotSaveChanges => 'Could not save changes.';
@@ -3153,11 +3091,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get maximumScore => 'Maximum score';
 
   @override
-  String officialMark(Object result) {
-    return 'Official mark · $result';
-  }
-
-  @override
   String get marks => 'Marks';
 
   @override
@@ -3213,9 +3146,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountStatement => 'Account statement';
-
-  @override
-  String get fillWithMaximumScore => 'Fill with maximum score';
 
   @override
   String get guardianRecipient => 'Guardian recipient';
@@ -3304,10 +3234,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadReceipt => 'Download receipt';
 
   @override
-  String get confirmEachMarkWithEnterOrNext =>
-      'Confirm each mark with Enter or Next.';
-
-  @override
   String get yourAssignmentHasChangedAnotherTeachingAssignmentHas =>
       'Your assignment has changed. Another teaching assignment has been selected.';
 
@@ -3371,11 +3297,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String pendingApproval(Object label, Object proposal) {
-    return '$label · Pending approval: $proposal';
-  }
-
-  @override
   String homeroomTeacherLabel(Object subject) {
     return '$subject · Homeroom teacher';
   }
@@ -3436,9 +3357,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get students => 'Students';
-
-  @override
-  String get assessmentNotFound => 'Assessment not found';
 
   @override
   String get assessmentWorkspace => 'Assessments';

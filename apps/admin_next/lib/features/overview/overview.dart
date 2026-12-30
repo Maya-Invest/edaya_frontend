@@ -32,25 +32,33 @@ class OverviewController extends LevitController {
   }, emitWaitingOnRecompute: true);
 
   /// The first few pieces of real work, most pressing first.
-  late final cases = lxAsyncComputed<List<SupportCase>>(() async {
-    if (!session.can('SUPPORT_READ')) return const [];
-    final result = await session.api.listSupportCases({
-      'unresolved': true,
-      'limit': 50,
-      'offset': 0,
-    });
-    const rank = {'urgent': 0, 'high': 1, 'normal': 2};
-    return [for (final row in result.items) SupportCase(row)]..sort((a, b) {
-      final byPriority = (rank[a.priority] ?? 3).compareTo(rank[b.priority] ?? 3);
-      return byPriority != 0 ? byPriority : a.updatedAt.compareTo(b.updatedAt);
-    });
-  }, emitWaitingOnRecompute: true);
+  late final cases = lxAsyncComputed<List<SupportCase>>(
+    () async {
+      if (!session.can('SUPPORT_READ')) return const [];
+      final result = await session.api.listSupportCases({
+        'unresolved': true,
+        'limit': 50,
+        'offset': 0,
+      });
+      const rank = {'urgent': 0, 'high': 1, 'normal': 2};
+      return [for (final row in result.items) SupportCase(row)]..sort((a, b) {
+        final byPriority = (rank[a.priority] ?? 3).compareTo(rank[b.priority] ?? 3);
+        return byPriority != 0 ? byPriority : a.updatedAt.compareTo(b.updatedAt);
+      });
+    },
+    emitWaitingOnRecompute: true,
+    isSensitive: true,
+  );
 
-  late final jobs = lxAsyncComputed<List<Job>>(() async {
-    if (!session.can('OPERATIONS_READ')) return const [];
-    final result = await session.api.listOperations({'retryable': true, 'limit': 5, 'offset': 0});
-    return [for (final row in result.items) Job(row)];
-  }, emitWaitingOnRecompute: true);
+  late final jobs = lxAsyncComputed<List<Job>>(
+    () async {
+      if (!session.can('OPERATIONS_READ')) return const [];
+      final result = await session.api.listOperations({'retryable': true, 'limit': 5, 'offset': 0});
+      return [for (final row in result.items) Job(row)];
+    },
+    emitWaitingOnRecompute: true,
+    isSensitive: true,
+  );
 
   void refresh() {
     trend.refresh();

@@ -138,7 +138,7 @@ class PupilPage extends LScopedView<LiveRosterController> {
     if (pupil == null) {
       return SheetBody(
         children: [
-          if (controller.isBusy.value)
+          if (controller.loading.value)
             const LinearProgressIndicator()
           else
             MobileNote(

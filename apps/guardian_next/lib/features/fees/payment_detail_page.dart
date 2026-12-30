@@ -9,7 +9,6 @@ import '../../app/school_time.dart';
 import '../../design/components/components.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
-import '../context/academic_year_controller.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
 import 'fee_widgets.dart';
@@ -85,14 +84,13 @@ class _LivePaymentDetailPage extends LScopedView<PaymentDetailController> {
         paymentId: paymentId,
         schoolClient: scope.find<SchoolClientFactory>(),
         students: scope.find<StudentContextController>(),
-        year: scope.find<AcademicYearController>(),
       ),
     );
   }
 
   @override
   Widget buildView(BuildContext context, PaymentDetailController controller) {
-    if (controller.isBusy.value && controller.payment.value == null) {
+    if (controller.loading.value) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.paymentDetails,

@@ -21,7 +21,7 @@ class AccountController extends LevitController {
     final result = await session.auth.security();
     if (result.error != null) throw result.error!;
     return (enabled: result.data!.totpEnabled, required: result.data!.totpRequired);
-  });
+  }, isSensitive: true);
 }
 
 class AccountPage extends StatelessWidget {

@@ -399,7 +399,7 @@ Future<GuardianInboxProbe> loadGuardianInbox(
   );
 }
 
-/// Mirrors [AttendanceListController.loadAttendance].
+/// Reads the attendance rows a guardian can see for [studentId].
 Future<List<Map<String, dynamic>>> loadGuardianAttendance(
   SchoolClient client, {
   required String studentId,

@@ -2,6 +2,7 @@ import 'localized_auth_error.dart';
 import 'dart:async';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import '../../access/personal_task.dart';
 import 'package:levit_flutter/utilities.dart';
 import 'package:flutter/widgets.dart';
 import 'otp_delivery_state.dart';
@@ -200,7 +201,7 @@ class LoginController extends LevitController
         return;
       }
       _enrollmentSecret.value = _authClient.enrollmentSecret ?? '';
-    });
+    }, metadata: personalTask);
   }
 
   void showEmailEntry() {
@@ -238,7 +239,7 @@ class LoginController extends LevitController
       await _session.clearForApiUrlChange();
       task.throwIfCancelled();
       return true;
-    });
+    }, metadata: personalTask);
     return changed;
   }
 
@@ -275,7 +276,7 @@ class LoginController extends LevitController
           _setOtp('');
           await _finishAuth(result);
           task.throwIfCancelled();
-        });
+        }, metadata: personalTask);
       case LoginMode.register:
         await createAccount();
       case LoginMode.enterEmail:
@@ -293,7 +294,11 @@ class LoginController extends LevitController
         if (user != null) {
           _recoveryCodes.value = [];
           _authClient.recoveryCodes = [];
-          await runJoin('complete-session', (task) => _completeSession(user));
+          await runJoin(
+            'complete-session',
+            (task) => _completeSession(user),
+            metadata: personalTask,
+          );
         }
     }
   }
@@ -362,7 +367,7 @@ class LoginController extends LevitController
       _setOtp('');
       delivery.refresh();
       _mode.value = LoginMode.verifyOtp;
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> verifyOtp() async {
@@ -375,7 +380,7 @@ class LoginController extends LevitController
       task.throwIfCancelled();
       await _finishAuth(result);
       task.throwIfCancelled();
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> resendOtp({String action = 'resend'}) async {
@@ -413,7 +418,7 @@ class LoginController extends LevitController
       } else {
         _setOtp('');
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> _factor(
@@ -423,7 +428,7 @@ class LoginController extends LevitController
     await runJoin('verify-factor', (task) async {
       await _finishAuth(await action(otp.value.trim()));
       task.throwIfCancelled();
-    });
+    }, metadata: personalTask);
   }
 
   bool _deliveryFailure(String? code) {
@@ -488,7 +493,7 @@ class LoginController extends LevitController
       _discardProof();
       await _finishAuth(result);
       task.throwIfCancelled();
-    });
+    }, metadata: personalTask);
   }
 
   bool get needsRecoveryContact => !_authClient.pendingRecoveryEligible;

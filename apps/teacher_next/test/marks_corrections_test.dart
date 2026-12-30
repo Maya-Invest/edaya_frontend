@@ -34,6 +34,8 @@ class _Context extends Fake implements TeacherContextController {
 }
 
 class _Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   final writes = <Map<String, dynamic>>[];
   bool failFirst = false;
   bool hasPolicy = false;

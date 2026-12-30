@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/integration_test_lifecycle.dart';
 import 'support/live_api_test_binding.dart';
 import '../../../../packages/edaya_shared/test/support/submit_auth.dart';
+import '../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 Future<void> until(WidgetTester tester, Finder finder) async {
   final deadline = DateTime.now().add(const Duration(seconds: 30));
@@ -75,8 +76,9 @@ Future<void> main() async {
   }
   final config = IntegrationConfig.fromEnvironment();
   late LevitScope scope;
-  Widget app() {
+  Widget app(WidgetTester tester) {
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'teacher-auth-${DateTime.now().microsecondsSinceEpoch}',
       configure: (current) {
         scope = current;
@@ -136,7 +138,7 @@ Future<void> main() async {
       await resetIntegrationTestSurface(tester);
       await resetIntegrationTestViewport(tester);
     });
-    await tester.pumpWidget(app());
+    await tester.pumpWidget(app(tester));
   }
 
   testWidgets(
@@ -391,14 +393,14 @@ Future<void> main() async {
       await signIn(tester);
       final credential = scope.find<AuthClient>().renewalCredential!;
       await resetIntegrationTestSurface(tester);
-      await tester.pumpWidget(app());
+      await tester.pumpWidget(app(tester));
       await until(tester, find.byType(HomePage));
       final revoked = AuthClient(baseUrl: config.authUrl)
         ..restoreRenewalCredential(credential);
       final result = await revoked.signOut();
       expect(result.isSuccess, isTrue);
       await resetIntegrationTestSurface(tester);
-      await tester.pumpWidget(app());
+      await tester.pumpWidget(app(tester));
       await until(tester, find.byType(teacher.LoginPage));
       await until(tester, find.byKey(const Key('auth-identifier')));
       expect(scope.find<AppSessionController>().hasSchoolSession, isFalse);

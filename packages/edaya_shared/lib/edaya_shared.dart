@@ -10,6 +10,7 @@ export 'src/demo/demo_transport.dart'
 export 'src/demo/demo_host.dart';
 export 'src/demo/school_clock.dart';
 
+export 'src/access/personal_task.dart';
 export 'src/access/school_client.dart';
 export 'src/l10n/l10n_extension.dart';
 export 'src/l10n/l10n_lookup.dart';

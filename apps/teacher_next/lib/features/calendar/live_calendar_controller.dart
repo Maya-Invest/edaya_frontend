@@ -9,6 +9,8 @@ import '../context/teacher_context_controller.dart';
 import 'lesson_work.dart';
 import 'teacher_session.dart';
 
+typedef _Week = ({List<TeacherSession> sessions, Map<String, LessonWork> work});
+
 class LiveCalendarController extends LevitController with LevitTasksMixin {
   LiveCalendarController({
     required TeacherContextController teacherContext,
@@ -32,14 +34,21 @@ class LiveCalendarController extends LevitController with LevitTasksMixin {
   late final weekStart = _weekStart.asReadable;
   final _selectedDay = LxVar(SchoolClock.now());
   late final selectedDay = _selectedDay.asReadable;
-  final _sessions = LxVar<List<TeacherSession>>(const []);
-  late final sessions = _sessions.asReadable;
-  final _work = LxVar<Map<String, LessonWork>>(const {});
+  final _week = LxVar<LxStatus<_Week>>(LxIdle(), isSensitive: true);
+  late final LxReadable<List<TeacherSession>> sessions = lxComputed(
+    () => _week.value.lastValue?.sessions ?? const <TeacherSession>[],
+    isSensitive: true,
+  );
 
   /// The roll and logbook of lessons already over, by lesson.
-  late final work = _work.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  late final work = lxComputed(
+    () => _week.value.lastValue?.work ?? const <String, LessonWork>{},
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _week.value.isWaiting);
+  late final errorMessage = lxComputed(
+    () => _week.value.failure(systemL10n().couldNotLoadCalendar),
+  );
 
   @override
   void onInit() {
@@ -49,21 +58,20 @@ class LiveCalendarController extends LevitController with LevitTasksMixin {
       if (!isClosed) unawaited(loadCalendarData());
     });
 
-    for (final subscription in [
-      _teacherContext.teacherId.stream,
-      _teacherContext.assignedClasses.stream,
-      _teacherContext.taughtClassSubjectIds.stream,
-      _teacherContext.isLoading.stream,
-      _academicYear.selectedYearId.stream,
-      _teacherContext.schoolTimeZone.stream,
-      weekStart.stream,
-    ]) {
-      own(
-        subscription.listen((_) {
-          if (!isClosed) unawaited(loadCalendarData());
-        }),
-      );
-    }
+    LxWorker(
+      lxComputed(
+        () => (
+          _teacherContext.selection?.schoolId,
+          _academicYear.selectedYearId.value,
+          _teacherContext.teacherId.value,
+          _teacherContext.isLoading.value,
+          _teacherContext.assignedClasses.value,
+          _teacherContext.schoolTimeZone.value,
+        ),
+        isSensitive: true,
+      ),
+      (_) => loadCalendarData(),
+    );
   }
 
   List<TeacherSession> get sessionsForSelectedDay {
@@ -86,8 +94,13 @@ class LiveCalendarController extends LevitController with LevitTasksMixin {
   void goToDate(DateTime day) {
     _explicitDay = true;
     final calendarDay = DateTime(day.year, day.month, day.day);
-    _weekStart.value = startOfWeek(calendarDay);
-    _selectedDay.value = calendarDay;
+    final week = startOfWeek(calendarDay);
+    final sameWeek = week == weekStart.value;
+    Levit.batch(() {
+      _weekStart.value = week;
+      _selectedDay.value = calendarDay;
+    });
+    if (!sameWeek) unawaited(loadCalendarData());
   }
 
   int _loadGeneration = 0;
@@ -104,9 +117,7 @@ class LiveCalendarController extends LevitController with LevitTasksMixin {
         : '${workspace.schoolId}/${workspace.academicYearId}/$teacherId';
     if (selectionKey != _selectionKey) {
       _selectionKey = selectionKey;
-      _sessions.value = const [];
-      _work.value = const {};
-      _errorMessage.value = '';
+      _week.value = LxIdle();
     }
     if (workspace == null ||
         teacherId == null ||
@@ -123,11 +134,11 @@ class LiveCalendarController extends LevitController with LevitTasksMixin {
       for (final group in _teacherContext.assignedClasses.value)
         group.id: group.label,
     };
-    _errorMessage.value = '';
+    _week.value = LxWaiting.fromPrevious(_week.value);
     await runLatestOrNull('loadCalendarData', (task) async {
       if (stale()) return;
       try {
-        final client = _schoolClient();
+        final client = _schoolClient().cancelledBy(task.cancelled);
         final occurrences = await fetchTeacherTimetableOccurrences(
           client,
           teacherId,
@@ -135,14 +146,18 @@ class LiveCalendarController extends LevitController with LevitTasksMixin {
         );
         task.throwIfCancelled();
         if (stale()) return;
-        _sessions.value = [
+        final sessions = [
           for (final event in occurrences)
             TeacherSession.fromOccurrence(
               event,
               classLabel: labels[event.classGroupId] ?? event.classGroupId,
             ),
         ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-        if (weekStart.value.isAfter(now)) return;
+        if (weekStart.value.isAfter(now)) {
+          _week.value = LxSuccess((sessions: sessions, work: work.value));
+          return;
+        }
+        _week.value = LxWaiting((sessions: sessions, work: work.value));
         // The week stays readable when what is left to do cannot be told.
         try {
           final past = await readPastLessons(
@@ -155,16 +170,20 @@ class LiveCalendarController extends LevitController with LevitTasksMixin {
           );
           task.throwIfCancelled();
           if (stale()) return;
-          _work.value = {
-            for (final lesson in past) lesson.session.id: lesson.work,
-          };
+          _week.value = LxSuccess((
+            sessions: sessions,
+            work: {for (final lesson in past) lesson.session.id: lesson.work},
+          ));
         } on ApiError {
-          if (!stale()) _work.value = const {};
+          task.throwIfCancelled();
+          if (stale()) return;
+          _week.value = LxSuccess((sessions: sessions, work: const {}));
         }
-      } on Object catch (error) {
+      } on Object catch (error, stack) {
+        task.throwIfCancelled();
         if (stale()) return;
-        _errorMessage.value = systemL10n().couldNotLoadCalendar('$error');
+        _week.value = LxError.fromPrevious(error, stack, _week.value);
       }
-    });
+    }, metadata: personalTask);
   }
 }

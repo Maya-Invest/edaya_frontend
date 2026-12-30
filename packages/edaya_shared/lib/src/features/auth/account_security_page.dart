@@ -2,6 +2,7 @@ import 'localized_auth_error.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import '../../access/personal_task.dart';
 import '../../l10n/l10n_extension.dart';
 import 'app_session_controller.dart';
 import 'login_page.dart';
@@ -139,7 +140,7 @@ class AccountSecurityController extends LevitController with LevitTasksMixin {
         delivery.refresh();
         _challengeSent.value = true;
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> resend({String action = 'resend'}) async {
@@ -165,7 +166,7 @@ class AccountSecurityController extends LevitController with LevitTasksMixin {
         _code.value = '';
         codeText.clear();
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> selectPrimary(String id) async {
@@ -183,7 +184,7 @@ class AccountSecurityController extends LevitController with LevitTasksMixin {
           systemL10n().accountActionFailed,
         );
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> unlink(String id) async {
@@ -199,7 +200,7 @@ class AccountSecurityController extends LevitController with LevitTasksMixin {
       }
       await session.signOut();
       task.throwIfCancelled();
-    });
+    }, metadata: personalTask);
   }
 }
 

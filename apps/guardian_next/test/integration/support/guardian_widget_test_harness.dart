@@ -5,16 +5,17 @@ import 'package:edaya_guardian_next/design/theme.dart';
 import 'package:edaya_guardian_next/features/auth/session_storage.dart';
 import 'package:edaya_guardian_next/features/context/academic_year_controller.dart';
 import 'package:edaya_guardian_next/features/context/student_context_controller.dart';
-import 'package:edaya_guardian_next/features/my_students/linked_student.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_shared/src/features/settings/app_settings_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 /// Wires the guardian app to a live [PortalSession] for widget tests.
 class GuardianWidgetTestHarness {
@@ -106,8 +107,9 @@ class GuardianWidgetTestHarness {
   }
 
   /// Builds the widget tree for a guardian page under test (no shell router).
-  Widget buildApp(Widget child) {
+  Widget buildApp(WidgetTester tester, Widget child) {
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'guardian-widget-integration-${identityHashCode(this)}',
       configure: (scope) {
         _scope = scope;
@@ -118,8 +120,9 @@ class GuardianWidgetTestHarness {
   }
 
   /// Builds the authenticated shell with [GoRouter] (post-bootstrap).
-  Widget buildRouterApp({String? initialRoute}) {
+  Widget buildRouterApp(WidgetTester tester, {String? initialRoute}) {
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'guardian-widget-integration-${identityHashCode(this)}',
       configure: (scope) {
         _scope = scope;
@@ -172,25 +175,16 @@ class GuardianWidgetTestHarness {
     academicYear.years.fixture = context.academicYears;
     academicYear.selectedYearId.fixture = profile.academicYearId;
 
-    final studentRow = context.linkedStudents.firstWhere(
-      (row) => row['id'] == profile.primaryStudentId,
+    // The app only ever learns the child from the school, so the tests do too.
+    await studentContext.initializeFromSession(
+      preferredStudentId: profile.primaryStudentId,
+      preferredYearId: profile.academicYearId,
     );
-    studentContext.linkedStudentIds.fixture = context.linkedStudents
-        .map((r) => r['id'] as String)
-        .toList();
-    studentContext.linkedStudentsResolved.fixture = true;
-    studentContext.activeStudent.fixture = LinkedStudent.fromJson(studentRow);
-    studentContext.classGroupId.fixture = profile.primaryClassGroupId;
-
-    final className =
-        context.primaryClassGroup['name'] as String? ??
-        profile.primaryClassGroupId;
-    final level = context.primaryClassGroup['level'] as String?;
-    studentContext.classLabel.fixture = level == null
-        ? className
-        : '$className · $level';
-    studentContext.isEnrolled.fixture = true;
-    studentContext.isLoading.fixture = false;
+    if (studentContext.verifiedSelection == null) {
+      throw StateError(
+        'Guardian widget harness: ${studentContext.errorMessage.value}',
+      );
+    }
   }
 
   void registerDependencies(LevitScope scope) {

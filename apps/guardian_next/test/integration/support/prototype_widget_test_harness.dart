@@ -1,6 +1,7 @@
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:edaya_guardian_next/design/theme.dart';
 import 'package:edaya_guardian_next/di/prototype_module.dart';
@@ -9,6 +10,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import 'design_review_capture.dart';
 import 'design_review_config.dart';
+import '../../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 class PrototypeWidgetTestHarness {
   PrototypeWidgetTestHarness();
@@ -54,9 +56,10 @@ class PrototypeWidgetTestHarness {
     return RepaintBoundary(key: designReviewRootKey, child: framed);
   }
 
-  Widget buildApp() {
+  Widget buildApp(WidgetTester tester) {
     _scope = null;
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'guardian-prototype-test-${identityHashCode(this)}',
       configure: (scope) {
         _scope = scope;

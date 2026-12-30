@@ -25,9 +25,9 @@ class TeacherDisciplineController extends LevitController {
   bool failedContinuation = false;
   Completer<void>? _abort;
   final TeacherOutboxStore outbox;
-  final _incidents = LxVar<List<Map<String, dynamic>>>([]);
+  final _incidents = LxVar<List<Map<String, dynamic>>>([], isSensitive: true);
   late final incidents = _incidents.asReadable;
-  final _students = LxVar<List<Map<String, dynamic>>>([]);
+  final _students = LxVar<List<Map<String, dynamic>>>([], isSensitive: true);
   late final students = _students.asReadable;
   final _message = LxVar('');
   late final message = _message.asReadable;

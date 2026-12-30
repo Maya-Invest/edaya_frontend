@@ -203,16 +203,7 @@ Future<void> main() async {
                 pageType: FamilyFeedbackDetailPage,
               ),
               (
-                path: (h) =>
-                    '/evaluations/${h.store.evaluations.first.id}/marks',
-                slug: '08-marks',
-                title: 'Marks entry',
-                description: 'Per-student marks for an evaluation.',
-                pageType: MarksEntryPage,
-              ),
-              (
-                path: (h) =>
-                    '/evaluations/report-cards/${h.store.reportCardClasses.first.classId}/${h.store.reportCardClasses.first.periodId}',
+                path: (_) => '/report-cards',
                 slug: '08b-bulletin-roster',
                 title: 'Bulletin comments',
                 description: 'Report-card comment roster for a class period.',

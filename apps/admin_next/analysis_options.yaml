@@ -8,3 +8,22 @@ linter:
   rules:
     prefer_const_constructors: true
     prefer_const_declarations: true
+
+# This app is outside the workspace, so it loads the Levit rules itself. Keep
+# them the same as in ../../analysis_options.yaml.
+plugins:
+  levit_lints:
+    version: ^0.5.0
+    diagnostics:
+      await_levit_lifecycle: true
+      avoid_global_levit_in_widgets: true
+      discarded_levit_future: true
+      must_call_super_levit_lifecycle: true
+      unowned_levit_resource: true
+      avoid_late_lx_worker: true
+      avoid_plain_lx_status_fields: true
+      avoid_preconstructed_levit_put: true
+      avoid_void_levit_put: true
+      avoid_redundant_outer_lwatch: true
+      avoid_unscoped_overlay: true
+      avoid_inline_reactive_in_builder: true

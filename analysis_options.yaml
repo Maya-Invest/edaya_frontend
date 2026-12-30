@@ -21,5 +21,7 @@ plugins:
       avoid_late_lx_worker: true
       avoid_plain_lx_status_fields: true
       avoid_preconstructed_levit_put: true
+      avoid_void_levit_put: true
       avoid_redundant_outer_lwatch: true
       avoid_unscoped_overlay: true
+      avoid_inline_reactive_in_builder: true

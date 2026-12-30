@@ -98,7 +98,10 @@ class AcademicYearController extends LevitController with LevitTasksMixin {
     _errorMessage.value = '';
     await runLatestOrNull('loadYears', (task) async {
       try {
-        final rows = await _schoolClient().academicYears.listAll();
+        final rows = await _schoolClient()
+            .cancelledBy(task.cancelled)
+            .academicYears
+            .listAll();
         task.throwIfCancelled();
         if (!current()) return;
         if (rows.isEmpty) {
@@ -113,6 +116,7 @@ class AcademicYearController extends LevitController with LevitTasksMixin {
         task.throwIfCancelled();
         loaded = true;
       } catch (error) {
+        task.throwIfCancelled();
         if (!current()) return;
         _years.value = const [];
         _yearsBySchool.value = const {};
@@ -121,7 +125,7 @@ class AcademicYearController extends LevitController with LevitTasksMixin {
           error.toString(),
         );
       }
-    });
+    }, metadata: personalTask);
     return loaded && current();
   }
 

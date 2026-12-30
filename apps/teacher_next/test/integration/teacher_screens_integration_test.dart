@@ -67,7 +67,9 @@ Future<void> main() async {
           await resetIntegrationTestSurface(tester);
           await resetIntegrationTestViewport(tester);
         });
-        await tester.pumpWidget(harness.buildRouterApp(initialRoute: route));
+        await tester.pumpWidget(
+          harness.buildRouterApp(tester, initialRoute: route),
+        );
       }
 
       testWidgets(

@@ -6,6 +6,8 @@ import 'package:edaya_teacher_next/features/classes/daily_attendance_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   final writes = <Map<String, dynamic>>[];
   bool submitted = false;
   bool offline = false;

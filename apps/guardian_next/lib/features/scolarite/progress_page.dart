@@ -6,7 +6,6 @@ import '../../app/guardian_words.dart';
 import '../../design/components/components.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart' hide SubjectProgressSummary;
-import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';
 import 'progress_controller.dart';
 
@@ -61,7 +60,6 @@ class _LiveProgress extends LScopedView<ProgressController> {
     () => ProgressController(
       subjectId: subjectId,
       studentContext: scope.find<StudentContextController>(),
-      academicYear: scope.find<AcademicYearController>(),
       schoolClient: scope.find<SchoolClientFactory>(),
     ),
   );
@@ -71,7 +69,7 @@ class _LiveProgress extends LScopedView<ProgressController> {
         subjectId: subjectId,
         summaries: controller.summaries.value,
         topics: controller.topicsBySubject.value,
-        busy: controller.isBusy.value,
+        busy: controller.loading.value,
         error: controller.errorMessage.value,
         refresh: controller.load,
       );

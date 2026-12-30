@@ -53,25 +53,31 @@ class StudentContextController extends LevitController with LevitTasksMixin {
   late final linkedStudentsResolved = _linkedStudentsResolved.asReadable;
   final _activeStudent = LxVar<LinkedStudent?>(null, isSensitive: true);
   late final activeStudent = _activeStudent.asReadable;
-  final _classGroupId = LxVar<String?>(null);
+  final _classGroupId = LxVar<String?>(null, isSensitive: true);
   late final classGroupId = _classGroupId.asReadable;
-  final _classLabel = LxVar<String?>(null);
+  final _classLabel = LxVar<String?>(null, isSensitive: true);
   late final classLabel = _classLabel.asReadable;
   final _schoolTimeZone = LxVar<String>('UTC');
   late final schoolTimeZone = _schoolTimeZone.asReadable;
-  final _schoolName = LxVar<String?>(null);
+  final _schoolName = LxVar<String?>(null, isSensitive: true);
   late final schoolName = _schoolName.asReadable;
-  final _isEnrolled = LxVar(false);
+  final _isEnrolled = LxVar(false, isSensitive: true);
   late final isEnrolled = _isEnrolled.asReadable;
-  final _isLoading = LxVar(false);
-  late final isLoading = _isLoading.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  final _read = LxVar<LxStatus<void>>(LxIdle());
+  late final LxReadable<bool> isLoading = lxComputed(
+    () => _read.value.isWaiting,
+  );
+  late final LxReadable<String> errorMessage = lxComputed(
+    () => _read.value.failure(systemL10n().couldNotLoadStudentContext),
+  );
 
   int _generation = 0;
-  bool _switching = false;
-  String? _appliedYear;
-  (String?, String?, String?, String?)? _resolvedScope;
+  final _switching = LxVar(false);
+  final _appliedYear = LxVar<String?>(null);
+  final _resolvedScope = LxVar<(String?, String?, String?, String?)?>(
+    null,
+    isSensitive: true,
+  );
   (String?, String?, String?, String?) get _scope => (
     _session.user.value?.id,
     _session.schoolIdHeader,
@@ -81,12 +87,14 @@ class StudentContextController extends LevitController with LevitTasksMixin {
 
   void beginSwitch() {
     _generation++;
-    _switching = true;
-    _resolvedScope = null;
-    _linkedStudentIds.value = const [];
-    _linkedStudents.value = const [];
-    _linkedStudentsResolved.value = false;
-    _clearContext();
+    Levit.batch(() {
+      _switching.value = true;
+      _resolvedScope.value = null;
+      _linkedStudentIds.value = const [];
+      _linkedStudents.value = const [];
+      _linkedStudentsResolved.value = false;
+      _clearContext();
+    });
   }
 
   String? get activeYearId => _academicYear.selectedYearId.value;
@@ -99,15 +107,15 @@ class StudentContextController extends LevitController with LevitTasksMixin {
     final (accountId, schoolId, guardianId, kind) = scope;
     final studentId = activeStudentId;
     final yearId = activeYearId;
-    if (_switching ||
-        scope != _resolvedScope ||
+    if (_switching.value ||
+        scope != _resolvedScope.value ||
         kind != 'guardian' ||
         accountId == null ||
         schoolId == null ||
         guardianId == null ||
         studentId == null ||
         yearId == null ||
-        yearId != _appliedYear) {
+        yearId != _appliedYear.value) {
       return null;
     }
     return (
@@ -125,19 +133,17 @@ class StudentContextController extends LevitController with LevitTasksMixin {
   void onInit() {
     super.onInit();
 
-    own(
-      _academicYear.selectedYearId.stream.listen((id) {
-        if (!_switching && id != _appliedYear && activeStudentId != null) {
-          unawaited(reloadContext());
-        }
-      }),
-    );
-    void invalidateScope() {
-      if (_resolvedScope != null && _resolvedScope != _scope) beginSwitch();
-    }
-
-    own(_session.grants.stream.listen((_) => invalidateScope()));
-    own(_session.user.stream.listen((_) => invalidateScope()));
+    LxWorker(_academicYear.selectedYearId, (id) {
+      if (!_switching.value &&
+          id != _appliedYear.value &&
+          activeStudentId != null) {
+        unawaited(reloadContext());
+      }
+    });
+    LxWorker(lxComputed(() => _scope, isSensitive: true), (scope) {
+      final resolved = _resolvedScope.value;
+      if (resolved != null && resolved != scope) beginSwitch();
+    });
   }
 
   Future<void> initializeFromSession({
@@ -165,8 +171,10 @@ class StudentContextController extends LevitController with LevitTasksMixin {
 
   Future<void> clearStudent() async {
     ++_generation;
-    _clearContext();
-    _switching = false;
+    Levit.batch(() {
+      _clearContext();
+      _switching.value = false;
+    });
     await _sessionStorage.writeActiveStudentId(null);
   }
 
@@ -178,18 +186,20 @@ class StudentContextController extends LevitController with LevitTasksMixin {
     final generation = ++_generation;
     final scope = _scope;
     bool current() => !isClosed && _generation == generation && _scope == scope;
-    _switching = true;
-    _clearContext();
-    _resolvedScope = scope;
-    if (!_session.isAuthenticated ||
-        _session.grants.value?.kind != 'guardian') {
-      _linkedStudentIds.value = const [];
-      _linkedStudents.value = const [];
-      _linkedStudentsResolved.value = true;
-      _switching = false;
-      return;
-    }
-    _isLoading.value = true;
+    final guardian =
+        _session.isAuthenticated && _session.grants.value?.kind == 'guardian';
+    Levit.batch(() {
+      _clearContext();
+      _resolvedScope.value = scope;
+      _switching.value = guardian;
+      if (guardian) _read.value = LxWaiting();
+      if (!guardian) {
+        _linkedStudentIds.value = const [];
+        _linkedStudents.value = const [];
+        _linkedStudentsResolved.value = true;
+      }
+    });
+    if (!guardian) return;
     try {
       final result =
           choices ??
@@ -205,10 +215,12 @@ class StudentContextController extends LevitController with LevitTasksMixin {
       }
       final children = result.children;
       final ids = [for (final child in children) child.id]..sort();
-      _linkedStudentIds.value = ids;
-      _linkedStudents.value = [...children]
-        ..sort((a, b) => a.fullName.compareTo(b.fullName));
-      _linkedStudentsResolved.value = true;
+      Levit.batch(() {
+        _linkedStudentIds.value = ids;
+        _linkedStudents.value = [...children]
+          ..sort((a, b) => a.fullName.compareTo(b.fullName));
+        _linkedStudentsResolved.value = true;
+      });
       final stored = studentId ?? await _sessionStorage.readActiveStudentId();
       if (!current()) return;
       final child =
@@ -258,30 +270,35 @@ class StudentContextController extends LevitController with LevitTasksMixin {
       final placement = inYear.firstOrNull;
       await _sessionStorage.writeActiveStudentId(child.id);
       if (!current()) return;
-      _appliedYear = selected;
-      _academicYear.applyGuardianChoices(result.years, selected);
-      _enrollmentYears.value = available;
-      _classGroupId.value = placement?['classGroupId'] as String?;
-      _classLabel.value = placement?['classLabel'] as String?;
-      _isEnrolled.value = placement != null;
-      _schoolName.value = result.schoolName;
-      _schoolTimeZone.value = result.timeZone;
-      _activeStudent.value = child;
-    } catch (error) {
+      // One change of child is one change for everything that follows it.
+      Levit.batch(() {
+        _appliedYear.value = selected;
+        _academicYear.applyGuardianChoices(result.years, selected);
+        _enrollmentYears.value = available;
+        _classGroupId.value = placement?['classGroupId'] as String?;
+        _classLabel.value = placement?['classLabel'] as String?;
+        _isEnrolled.value = placement != null;
+        _schoolName.value = result.schoolName;
+        _schoolTimeZone.value = result.timeZone;
+        _activeStudent.value = child;
+        _switching.value = false;
+        _read.value = const LxSuccess(null);
+      });
+    } catch (error, stack) {
       if (!current()) return;
-      _errorMessage.value = systemL10n().couldNotLoadStudentContext(
-        error.toString(),
-      );
+      _read.value = LxError(error, stack);
       if (error is StateError) rethrow;
     } finally {
       if (current()) {
-        _switching = false;
-        _isLoading.value = false;
+        Levit.batch(() {
+          _switching.value = false;
+          if (_read.value.isWaiting) _read.value = const LxSuccess(null);
+        });
       }
     }
   }
 
-  void _clearContext() {
+  void _clearContext() => Levit.batch(() {
     _activeStudent.value = null;
     _enrollmentYears.value = const [];
     _classGroupId.value = null;
@@ -289,7 +306,6 @@ class StudentContextController extends LevitController with LevitTasksMixin {
     _schoolName.value = null;
     _schoolTimeZone.value = 'UTC';
     _isEnrolled.value = false;
-    _errorMessage.value = '';
-    _isLoading.value = false;
-  }
+    _read.value = LxIdle();
+  });
 }

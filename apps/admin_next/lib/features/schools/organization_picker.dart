@@ -13,7 +13,7 @@ class OrganizationNames extends LevitController {
   OrganizationNames(this.session);
   final Session session;
 
-  late final _names = own(<String, String>{}.lx);
+  late final _names = own(LxMap<String, String>(isSensitive: true));
   final _asked = <String>{};
 
   String? of(String? id) {
@@ -43,8 +43,8 @@ class OrganizationNames extends LevitController {
     _names.value = {...known, for (final r in rows) r.id: r.name};
   }
 
-  Future<List<Organization>> search(String text) async {
-    final result = await session.api.listOrganizations({
+  Future<List<Organization>> search(String text, Future<void> cancelled) async {
+    final result = await session.cancelledBy(cancelled).listOrganizations({
       'limit': 25,
       'offset': 0,
       if (text.isNotEmpty) 'search': text,
@@ -142,8 +142,8 @@ class OrganizationField extends StatelessWidget {
     content: (context, close) => SearchPicker<Organization>(
       hint: context.t('Organization name', 'Nom de l’organisation'),
       // Archived organizations cannot take schools.
-      find: (text) async => [
-        for (final row in await names.search(text))
+      find: (text, cancelled) async => [
+        for (final row in await names.search(text, cancelled))
           if (!row.archived) row,
       ],
       fixed: [

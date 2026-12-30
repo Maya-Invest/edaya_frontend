@@ -23,10 +23,17 @@ class HomeTimetableController extends LevitController with LevitTimeMixin {
   final String? classId;
   static const pollInterval = Duration(minutes: 1);
   static const _readTimeout = Duration(seconds: 90);
-  final _entries = LxVar<List<TeacherSession>?>(null);
-  late final entries = _entries.asReadable;
-  final _failed = LxVar(false);
-  late final failed = _failed.asReadable;
+  final _today = LxVar<LxStatus<List<TeacherSession>>>(
+    LxWaiting(),
+    isSensitive: true,
+  );
+  late final entries = lxComputed(
+    () => _today.value.lastValue,
+    isSensitive: true,
+  );
+
+  /// Stays set while the next poll is under way, so its note does not blink.
+  late final failed = lxComputed(() => _today.value.hasError);
   late final _clock = own(LxVar(schoolNow()));
   late final clock = _clock.asReadable;
   bool _visible = false;
@@ -66,8 +73,7 @@ class HomeTimetableController extends LevitController with LevitTimeMixin {
     if (!isSameCalendarDay(now, clock.value)) {
       _generation++;
       _pending = null;
-      _entries.value = null;
-      _failed.value = false;
+      _today.value = LxWaiting();
     }
     _clock.value = now;
     _scheduleBoundary();
@@ -92,14 +98,14 @@ class HomeTimetableController extends LevitController with LevitTimeMixin {
         ),
       ).timeout(_readTimeout);
       if (isClosed || generation != _generation) return;
-      _entries.value = rows;
-      _failed.value = false;
-    } on Object catch (error) {
+      _today.value = LxSuccess(rows);
+    } on Object catch (error, stack) {
       if (isClosed || generation != _generation) return;
-      if (error is ApiError && (error.status == 401 || error.status == 403)) {
-        _entries.value = null;
-      }
-      _failed.value = true;
+      final denied =
+          error is ApiError && (error.status == 401 || error.status == 403);
+      _today.value = denied
+          ? LxError(error, stack)
+          : LxError.fromPrevious(error, stack, _today.value);
     }
     final current = schoolNow();
     if (!isSameCalendarDay(now, current)) {

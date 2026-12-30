@@ -12,39 +12,37 @@ class InboxController extends RecipientInboxController {
        super(kind: 'guardian');
 
   final StudentContextController _students;
-  final _campaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
+  final _campaigns = LxVar<LxStatus<List<GuardianFamilyFeedbackCampaign>>>(
+    LxIdle(),
+    isSensitive: true,
+  );
   late final campaigns = _campaigns.asReadable;
-  final _campaignsLoading = LxVar(false);
-  late final campaignsLoading = _campaignsLoading.asReadable;
-  final _campaignsError = LxVar('');
-  late final campaignsError = _campaignsError.asReadable;
   int _generation = 0;
   GuardianPupilSelection? _selection;
 
   int get openCampaignCount =>
-      campaigns.value.where((item) => item.hasOpenTargets).length;
+      campaigns.value.lastValue?.where((item) => item.hasOpenTargets).length ??
+      0;
 
   @override
   void onInit() {
     super.onInit();
-    for (final changes in [
-      _students.activeStudent.stream,
-      _students.isLoading.stream,
-      _students.linkedStudentsResolved.stream,
-    ]) {
-      own(changes.listen((_) => unawaited(refreshRelated())));
-    }
+    LxWorker(
+      lxComputed(() => _students.verifiedSelection, isSensitive: true),
+      (_) => unawaited(refreshRelated()),
+    );
   }
 
   @override
   Future<void> refreshRelated() async {
     final generation = ++_generation;
     final selection = hasRecipient ? _students.verifiedSelection : null;
-    if (_selection != selection || selection == null)
-      _campaigns.value = const [];
+    _campaigns.value = selection == null
+        ? LxIdle()
+        : _selection == selection
+        ? LxWaiting.fromPrevious(_campaigns.value)
+        : LxWaiting();
     _selection = selection;
-    _campaignsError.value = '';
-    _campaignsLoading.value = selection != null;
     if (selection == null) return;
     bool current() =>
         !isClosed &&
@@ -56,16 +54,9 @@ class InboxController extends RecipientInboxController {
         schoolClient(),
         studentId: selection.studentId,
       );
-      if (current()) _campaigns.value = result;
-    } catch (error) {
-      if (current()) {
-        _campaigns.value = const [];
-        _campaignsError.value = systemL10n().couldNotLoadInbox(
-          error.toString(),
-        );
-      }
-    } finally {
-      if (current()) _campaignsLoading.value = false;
+      if (current()) _campaigns.value = LxSuccess(result);
+    } catch (error, stack) {
+      if (current()) _campaigns.value = LxError(error, stack);
     }
   }
 }

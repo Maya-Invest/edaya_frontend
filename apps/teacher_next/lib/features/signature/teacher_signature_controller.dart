@@ -17,11 +17,11 @@ class TeacherSignatureController extends LevitController {
   final AppSessionController session;
   final SchoolClientFactory schoolClient;
   final http.Client _http;
-  final _currentAttachmentId = LxVar<String?>(null);
+  final _currentAttachmentId = LxVar<String?>(null, isSensitive: true);
   late final currentAttachmentId = _currentAttachmentId.asReadable;
-  final _currentImage = LxVar<Uint8List?>(null);
+  final _currentImage = LxVar<Uint8List?>(null, isSensitive: true);
   late final currentImage = _currentImage.asReadable;
-  final _draft = LxVar<Uint8List?>(null);
+  final _draft = LxVar<Uint8List?>(null, isSensitive: true);
   late final draft = _draft.asReadable;
   bool confirmingClose = false;
   final _loading = LxVar(false);
@@ -32,7 +32,7 @@ class TeacherSignatureController extends LevitController {
   late final error = _error.asReadable;
   final _message = LxVar('');
   late final message = _message.asReadable;
-  final _identity = LxVar('');
+  final _identity = LxVar('', isSensitive: true);
   late final identity = _identity.asReadable;
   Map<String, dynamic>? _intent;
   String? _attemptId;
@@ -69,8 +69,7 @@ class TeacherSignatureController extends LevitController {
       unawaited(load());
     }
 
-    own(session.grants.stream.listen((_) => changed()));
-    own(session.user.stream.listen((_) => changed()));
+    LxWorker(lxComputed(() => sessionKey, isSensitive: true), (_) => changed());
     unawaited(load());
   }
 

@@ -134,9 +134,6 @@ class LiveMarksController extends LevitController
   late final evaluation = _evaluation.asReadable;
   final _students = LxVar<List<LiveMarkRow>>(const [], isSensitive: true);
   late final students = _students.asReadable;
-  final _ungradedOnly = LxVar(false);
-  late final ungradedOnly = _ungradedOnly.asReadable;
-  void changeUngradedOnly(bool next) => _ungradedOnly.value = next;
   final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
   final _saveMessage = LxVar('', isSensitive: true);
@@ -174,7 +171,6 @@ class LiveMarksController extends LevitController
   late final edits = _edits.asReadable;
   final _entryErrors = LxVar<Map<String, String>>({}, isSensitive: true);
   late final entryErrors = _entryErrors.asReadable;
-  void discardScoreInputs() => _pendingScoreInputs.value = {};
   final _pendingScoreInputs = LxVar<Map<String, String>>({}, isSensitive: true);
   late final pendingScoreInputs = _pendingScoreInputs.asReadable;
   Future<void> _draftWrites = Future<void>.value();
@@ -189,21 +185,6 @@ class LiveMarksController extends LevitController
 
     _evaluation.value = _evaluations.evaluationById(evaluationId);
     unawaited(load());
-  }
-
-  List<LiveMarkRow> get visibleStudents {
-    final rows = students.value;
-    if (!ungradedOnly.value) {
-      return rows;
-    }
-    return rows
-        .where(
-          (row) =>
-              row.score == null &&
-              row.designation != 'absent' &&
-              row.designation != 'exempt',
-        )
-        .toList();
   }
 
   Future<void> load() async {
@@ -920,17 +901,6 @@ class LiveMarksController extends LevitController
     }
   }
 
-  Future<void> clearUnlocked() async {
-    if (workspaceExpired) return;
-    for (final row in students.value) {
-      if (workspaceExpired) return;
-      if (row.marksLocked || row.score == null) {
-        continue;
-      }
-      await saveScore(row.studentId, null);
-    }
-  }
-
   void trackScoreInput(String studentId, String value) {
     final normalized = value.trim().replaceAll(',', '.');
     final score = double.tryParse(normalized);
@@ -976,18 +946,6 @@ class LiveMarksController extends LevitController
         else
           item,
     ];
-  }
-
-  Future<void> saveScoreText(String studentId, String value) async {
-    final normalized = value.trim().replaceAll(',', '.');
-    final score = double.tryParse(normalized);
-    if (normalized.isNotEmpty && (score == null || !score.isFinite)) {
-      _saveMessage.value = systemL10n().couldNotSaveMark(
-        systemL10n().marksInvalidNumber,
-      );
-      return;
-    }
-    await saveScore(studentId, score);
   }
 
   Future<Map<String, dynamic>> _onlineCommand(

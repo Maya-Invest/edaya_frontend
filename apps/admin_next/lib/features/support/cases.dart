@@ -30,15 +30,19 @@ class CasesController extends ListingController<SupportCase> {
   /// Unresolved work is the default. The Svelte page showed everything first.
   bool get all => filter('view') == 'all';
 
-  late final grants = lxAsyncComputed<List<Grant>>(() async {
-    final id = selectedId;
-    if (id == null) return const [];
-    final result = await session.api.listSupportGrants({'limit': 100, 'offset': 0});
-    return [
-      for (final row in result.items)
-        if (Grant(row).caseId == id) Grant(row),
-    ];
-  }, emitWaitingOnRecompute: true);
+  late final grants = lxAsyncComputed<List<Grant>>(
+    () async {
+      final id = selectedId;
+      if (id == null) return const [];
+      final result = await session.api.listSupportGrants({'limit': 100, 'offset': 0});
+      return [
+        for (final row in result.items)
+          if (Grant(row).caseId == id) Grant(row),
+      ];
+    },
+    emitWaitingOnRecompute: true,
+    isSensitive: true,
+  );
 
   @override
   Future<ListPage<SupportCase>> load(Map<String, String> query, int offset) async {

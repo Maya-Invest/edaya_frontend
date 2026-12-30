@@ -42,7 +42,7 @@ class HomeFiguresController extends LevitController {
   late final money = _money.asReadable;
   final _result = LxVar<HomeResult?>(null, isSensitive: true);
   late final result = _result.asReadable;
-  final _ahead = LxVar<List<CalendarSession>>(const []);
+  final _ahead = LxVar<List<CalendarSession>>(const [], isSensitive: true);
 
   /// Lessons and assessments of the coming week, today excluded.
   late final ahead = _ahead.asReadable;

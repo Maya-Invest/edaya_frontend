@@ -9,7 +9,19 @@ import 'package:edaya_auth/edaya_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/testing.dart';
+
+LScopeController? _lifecycle;
+
+/// Leaves the application and waits until everything it owned has finished. A
+/// cleanup that fails, fails the test.
+Future<void> closeApp(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  final lifecycle = _lifecycle;
+  _lifecycle = null;
+  if (lifecycle == null) return;
+  await closeScopeLifecycleInTest(lifecycle, pump: tester.pump, runAsync: tester.runAsync);
+}
 
 /// Opens the real application over the demo backend, or over a [live] server.
 Future<DemoApi> openApp(
@@ -33,12 +45,14 @@ Future<DemoApi> openApp(
   }
   final backend = api ?? DemoApi(latency: Duration.zero);
   // A second visit in one test starts from nothing, as a new tab does.
-  await tester.pumpWidget(const SizedBox());
-  await tester.pump(const Duration(seconds: 1));
+  await closeApp(tester);
+  final lifecycle = _lifecycle = LScopeController();
+  addTearDown(() => closeApp(tester));
   late Session session;
   await tester.pumpWidget(
     LScope(
       name: 'test',
+      lifecycle: lifecycle,
       configure: (scope) {
         configureServices(scope, () {
           session = live != null
@@ -63,10 +77,6 @@ Future<DemoApi> openApp(
     ),
   );
   await settle(tester);
-  addTearDown(() async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
-  });
   return backend;
 }
 

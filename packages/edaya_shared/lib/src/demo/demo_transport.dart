@@ -12,6 +12,10 @@ class DemoSchoolClient extends SchoolClient {
   DemoSchoolClient(super.transport, this.store, {this.openDocument});
   final Future<void> Function(String asset, String title)? openDocument;
   final DemoStore store;
+
+  /// The demo answers from memory: there is nothing to stop.
+  @override
+  DemoSchoolClient cancelledBy(Future<void> cancelled) => this;
 }
 
 class DemoTransport implements Transport {

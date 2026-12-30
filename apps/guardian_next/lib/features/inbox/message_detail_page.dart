@@ -108,7 +108,7 @@ class _LiveMessageDetailPage extends LScopedView<MessageDetailController> {
 
   @override
   Widget buildView(BuildContext context, MessageDetailController controller) {
-    if (controller.isBusy.value && controller.delivery.value == null) {
+    if (controller.loading.value && controller.delivery.value == null) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/inbox',
         title: context.tr.messageDefaultTitle,

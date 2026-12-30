@@ -36,7 +36,7 @@ Future<void> pumpGuardianPage<T extends Widget>(
   await resetIntegrationTestSurface(tester);
   await configureDesignReviewViewport(tester, formFactor);
   harness.viewportSize = designReviewLogicalSize(formFactor);
-  await tester.pumpWidget(harness.buildApp(Scaffold(body: page)));
+  await tester.pumpWidget(harness.buildApp(tester, Scaffold(body: page)));
   await pumpUntilFound(tester, find.byType(T));
 }
 
@@ -54,7 +54,9 @@ Future<void> pumpGuardianShellUntil<T extends Widget>(
   await resetIntegrationTestSurface(tester);
   await configureDesignReviewViewport(tester, formFactor);
   harness.viewportSize = designReviewLogicalSize(formFactor);
-  await tester.pumpWidget(harness.buildRouterApp(initialRoute: initialRoute));
+  await tester.pumpWidget(
+    harness.buildRouterApp(tester, initialRoute: initialRoute),
+  );
   await pumpUntilFound(tester, find.byType(T));
 }
 
@@ -72,7 +74,9 @@ Future<void> pumpGuardianRoute(
   await resetIntegrationTestSurface(tester);
   await configureDesignReviewViewport(tester, formFactor);
   harness.viewportSize = designReviewLogicalSize(formFactor);
-  await tester.pumpWidget(harness.buildRouterApp(initialRoute: location));
+  await tester.pumpWidget(
+    harness.buildRouterApp(tester, initialRoute: location),
+  );
   await tester.pump();
 }
 

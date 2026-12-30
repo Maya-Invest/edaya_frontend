@@ -14,6 +14,8 @@ const args = GuardianFamilyFeedbackQuestionnaireArgs(
 );
 
 class Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   Client(this.already, {this.readable = false});
   final bool already;
 

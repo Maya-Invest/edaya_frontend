@@ -1,8 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../l10n/l10n_extension.dart';
 
 enum DataStatus { loading, empty, error, ready }
+
+/// What a screen shows for one read held as a single [LxStatus].
+extension ReadStatus<T> on LxStatus<T> {
+  /// Why the last attempt failed, in the reader's words; empty otherwise.
+  String failure(String Function(String error) words) => switch (this) {
+    LxError(:final error) => words('$error'),
+    _ => '',
+  };
+
+  /// What is already known stays readable while it is read again or when that
+  /// fails. Without anything to show, the screen says why.
+  DataStatus dataStatus(bool Function(T value) isEmpty) {
+    if (hasLastValue && !isEmpty(lastValue as T)) return DataStatus.ready;
+    if (isWaiting) return DataStatus.loading;
+    return hasError ? DataStatus.error : DataStatus.empty;
+  }
+}
 
 class DataState extends StatelessWidget {
   const DataState({

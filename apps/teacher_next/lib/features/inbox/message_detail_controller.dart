@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
@@ -19,12 +19,24 @@ class MessageDetailController extends LevitController with LevitTasksMixin {
   final InboxDelivery? initialDelivery;
   final void Function(InboxDelivery updated)? onDeliveryUpdated;
 
-  final _delivery = LxVar<InboxDelivery?>(null);
-  late final delivery = _delivery.asReadable;
-  final _isMarkingRead = LxVar(false);
-  late final isMarkingRead = _isMarkingRead.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  final _read = LxVar<LxStatus<InboxDelivery>>(LxWaiting(), isSensitive: true);
+  late final delivery = lxComputed(
+    () => _read.value.lastValue,
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _read.value.isWaiting);
+
+  /// The message is on screen while the server records that it was read.
+  late final isMarkingRead = lxComputed(
+    () => _read.value.isWaiting && _read.value.hasLastValue,
+  );
+  late final errorMessage = lxComputed(
+    () => _read.value.failure(
+      _read.value.hasLastValue
+          ? systemL10n().couldNotMarkMessageRead
+          : systemL10n().couldNotLoadInbox,
+    ),
+  );
 
   @override
   void onInit() {
@@ -33,52 +45,40 @@ class MessageDetailController extends LevitController with LevitTasksMixin {
     if (initialDelivery != null &&
         initialDelivery!.id == messageId &&
         !initialDelivery!.isPreview) {
-      _delivery.value = initialDelivery;
+      _read.value = LxSuccess(initialDelivery!);
     }
     unawaited(loadAndMarkRead());
   }
 
   Future<void> loadAndMarkRead() async {
+    _read.value = delivery.value == null
+        ? LxWaiting()
+        : LxSuccess(delivery.value!);
     await runLatestOrNull('load-message-detail', (task) async {
       try {
-        final client = _schoolClient();
+        final client = _schoolClient().cancelledBy(task.cancelled);
         var parsed = delivery.value;
         if (parsed == null) {
+          // POST /one keeps `:` / `%3A` in the JSON body. GET /:id decodes
+          // `%3A` in the path and 404s for notification delivery ids.
           final row = await client.messageDeliveries.one({'id': messageId});
           task.throwIfCancelled();
           parsed = InboxDelivery.fromJson(row);
-          _delivery.value = parsed;
         }
-
         if (parsed.isUnread) {
-          _isMarkingRead.value = true;
-          try {
-            final result = await client.markDeliveryRead({
-              'deliveryId': parsed.id,
-            });
-            task.throwIfCancelled();
-            parsed = InboxDelivery.fromJson(result);
-            _delivery.value = parsed;
-            onDeliveryUpdated?.call(parsed);
-          } on api.ApiError catch (error) {
-            _errorMessage.value = systemL10n().couldNotMarkMessageRead(
-              error.toString(),
-            );
-          } on Object catch (error) {
-            _errorMessage.value = systemL10n().couldNotMarkMessageRead(
-              error.toString(),
-            );
-          } finally {
-            _isMarkingRead.value = false;
-          }
+          _read.value = LxWaiting(parsed);
+          final result = await client.markDeliveryRead({
+            'deliveryId': parsed.id,
+          });
+          task.throwIfCancelled();
+          parsed = InboxDelivery.fromJson(result);
+          onDeliveryUpdated?.call(parsed);
         }
-      } on api.ApiError catch (error) {
-        _errorMessage.value = systemL10n().couldNotLoadInbox(error.toString());
-        if (delivery.value == null) _delivery.value = null;
-      } on Object catch (error) {
-        _errorMessage.value = systemL10n().couldNotLoadInbox(error.toString());
-        if (delivery.value == null) _delivery.value = null;
+        _read.value = LxSuccess(parsed);
+      } on Object catch (error, stack) {
+        task.throwIfCancelled();
+        _read.value = LxError.fromPrevious(error, stack, _read.value);
       }
-    });
+    }, metadata: personalTask);
   }
 }

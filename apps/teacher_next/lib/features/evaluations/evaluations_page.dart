@@ -192,6 +192,8 @@ class _EvaluationList extends StatelessWidget {
                   action: context.tr.retry,
                   onAction: ev.reload,
                 )
+              else if (rows.isEmpty && ev.loading.value)
+                const LinearProgressIndicator()
               else if (rows.isEmpty)
                 MobileNote(
                   icon: Icons.fact_check_outlined,

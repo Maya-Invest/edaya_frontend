@@ -15,7 +15,6 @@ import '../features/context/teacher_assignment_catalog.dart';
 import '../features/evaluations/family_feedback_controller.dart';
 import '../features/evaluations/live_evaluations_controller.dart';
 import '../features/inbox/live_inbox_controller.dart';
-import '../features/report_cards/live_report_cards_controller.dart';
 import '../features/home/home_work_controller.dart';
 import '../features/offline/teacher_outbox_controller.dart';
 import '../live/noop_push.dart';
@@ -251,11 +250,13 @@ void registerPrototypeDependencies(
             initializeTeacherAuthenticatedContext(scope),
       ),
     );
-    scope.find<AppBootstrapController>().isReady.stream.listen((ready) {
-      if (ready) {
-        scope.find<EdayaRouterRefresh>().refresh();
-      }
-    });
+    final router = scope.find<EdayaRouterRefresh>();
+    router.own(
+      LxWorker.onRising(
+        scope.find<AppBootstrapController>().isReady,
+        router.refresh,
+      ),
+    );
   }
 
   scope.put<GoRouter>(
@@ -294,14 +295,6 @@ void registerTeacherWorkspace(LevitScope scope) {
     () => LiveEvaluationsController(
       teacherContext: scope.find<TeacherContextController>(),
       academicYear: scope.find<AcademicYearController>(),
-      schoolClient: scope.find<SchoolClientFactory>(),
-    ),
-  );
-  scope.lazyPut<LiveReportCardsController>(
-    () => LiveReportCardsController(
-      teacherContext: scope.find<TeacherContextController>(),
-      academicYear: scope.find<AcademicYearController>(),
-      evaluations: scope.find<LiveEvaluationsController>(),
       schoolClient: scope.find<SchoolClientFactory>(),
     ),
   );

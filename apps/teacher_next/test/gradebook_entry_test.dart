@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
+import '../../../tooling/flutter_integration/scope_cleanup.dart';
 
 class _Evaluations extends Fake implements LiveEvaluationsController {
   @override
@@ -52,27 +53,37 @@ class _SchoolTime extends LevitController implements TeacherContextController {
 }
 
 /// The page reads the school's time and the address it stands at.
-GoRouter _router(LiveMarksController c, {bool guarded = false}) => GoRouter(
-  initialLocation: '/evaluations?assessment=first',
-  onEnter: guarded ? workspaceCanEnter : null,
-  routes: [
-    GoRoute(
-      path: '/evaluations',
-      onExit: guarded ? workspaceCanExit : null,
-      builder: (_, _) => LScope(
-        configure: (scope) =>
-            scope.put<TeacherContextController>(() => _SchoolTime()),
-        child: Scaffold(body: GradebookMarksView(controller: c)),
+GoRouter _router(
+  WidgetTester tester,
+  LiveMarksController c, {
+  bool guarded = false,
+}) {
+  final lifecycle = closedWithTest(tester);
+  return GoRouter(
+    initialLocation: '/evaluations?assessment=first',
+    onEnter: guarded ? workspaceCanEnter : null,
+    routes: [
+      GoRoute(
+        path: '/evaluations',
+        onExit: guarded ? workspaceCanExit : null,
+        builder: (_, _) => LScope(
+          lifecycle: lifecycle,
+          configure: (scope) =>
+              scope.put<TeacherContextController>(() => _SchoolTime()),
+          child: Scaffold(body: GradebookMarksView(controller: c)),
+        ),
       ),
-    ),
-    GoRoute(
-      path: '/other',
-      builder: (_, _) => const Scaffold(body: Text('Other page')),
-    ),
-  ],
-);
+      GoRoute(
+        path: '/other',
+        builder: (_, _) => const Scaffold(body: Text('Other page')),
+      ),
+    ],
+  );
+}
 
 class _Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   final writes = <Map<String, dynamic>>[];
   final results = <Map<String, dynamic>>[];
   final proposals = <Map<String, dynamic>>[];
@@ -428,7 +439,7 @@ void main() {
     final c = (await tester.runAsync(
       () => _make(client, InMemoryTeacherOutboxStore()),
     ))!;
-    final router = _router(c);
+    final router = _router(tester, c);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(
@@ -457,7 +468,7 @@ void main() {
       final c = (await tester.runAsync(
         () => _make(client, InMemoryTeacherOutboxStore()),
       ))!;
-      final router = _router(c, guarded: true);
+      final router = _router(tester, c, guarded: true);
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(
@@ -538,7 +549,7 @@ void main() {
         await tester.binding.setSurfaceSize(Size(width, height));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         addTearDown(tester.view.resetViewInsets);
-        final router = _router(c);
+        final router = _router(tester, c);
         addTearDown(router.dispose);
         await tester.pumpWidget(
           MaterialApp.router(

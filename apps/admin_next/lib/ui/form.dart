@@ -171,7 +171,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
   late final _initial = <String, Object?>{
     for (final item in widget.items.whereType<ValueItem>()) item.name: item.initial,
   };
-  late final _values = own(FormValuesVar({..._initial}));
+  late final _values = own(FormValuesVar({..._initial}, isSensitive: true));
   late final _errors = own(<String, String>{}.lx);
   late final _failure = own(''.lx);
   late final _busy = own(false.lx);

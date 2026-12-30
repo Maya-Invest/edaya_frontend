@@ -7,33 +7,9 @@ import 'package:levit_flutter/levit_flutter.dart';
 import '../../live/runtime.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';
-import '../evaluations/live_evaluations_controller.dart';
 import 'report_card_comment_draft_storage.dart';
 import 'report_card_comment_logic.dart';
 import 'report_card_logic.dart';
-
-class ReportCardClassSummary {
-  const ReportCardClassSummary({
-    required this.classGroupId,
-    required this.classLabel,
-    required this.periodId,
-    required this.periodLabel,
-    required this.generatedCount,
-    required this.commentFilledCount,
-    this.remainingFields = 0,
-  });
-
-  final String classGroupId;
-  final String classLabel;
-  final String periodId;
-  final String periodLabel;
-  final int generatedCount;
-  final int commentFilledCount;
-  final int remainingFields;
-
-  int get pendingComments =>
-      (generatedCount - commentFilledCount).clamp(0, generatedCount);
-}
 
 class ReportCardStudentRow {
   const ReportCardStudentRow({
@@ -79,90 +55,7 @@ List<ReportCardCommentField> _responsibilities(
   taughtClassSubjectIds: context.taughtClassSubjectIds.value,
 );
 
-class LiveReportCardsController extends LevitController with LevitTasksMixin {
-  LiveReportCardsController({
-    required TeacherContextController teacherContext,
-    required AcademicYearController academicYear,
-    required LiveEvaluationsController evaluations,
-    required SchoolClientFactory schoolClient,
-  }) : _teacherContext = teacherContext,
-       _academicYear = academicYear,
-       _evaluations = evaluations,
-       _schoolClient = schoolClient;
-
-  final TeacherContextController _teacherContext;
-  final AcademicYearController _academicYear;
-  final LiveEvaluationsController _evaluations;
-  final SchoolClientFactory _schoolClient;
-
-  final _classSummaries = LxVar<List<ReportCardClassSummary>>(const []);
-  late final classSummaries = _classSummaries.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
-
-  @override
-  void onInit() {
-    super.onInit();
-
-    for (final subscription in [
-      _teacherContext.assignedClasses.stream,
-      _evaluations.selectedPeriodId.stream,
-      _academicYear.selectedYearId.stream,
-    ]) {
-      own(subscription.listen((_) => unawaited(loadClassSummaries())));
-    }
-    unawaited(loadClassSummaries());
-  }
-
-  List<ReportCardClassSummary> get pendingCommentClasses =>
-      classSummaries.value.where((item) => item.pendingComments > 0).toList();
-
-  int _summaryGeneration = 0;
-  Future<void> loadClassSummaries() async {
-    final generation = ++_summaryGeneration;
-    bool stale() => isClosed || generation != _summaryGeneration;
-    final periodId = _evaluations.selectedPeriodId.value;
-    final periodLabel = _evaluations.selectedPeriodLabel ?? periodId ?? '';
-    final classes = _teacherContext.assignedClasses.value;
-    if (periodId == null || classes.isEmpty) {
-      _classSummaries.value = const [];
-      return;
-    }
-    _errorMessage.value = '';
-    await runLatestOrNull('loadClassSummaries', (task) async {
-      try {
-        final client = _schoolClient();
-        final summaries = <ReportCardClassSummary>[];
-        for (final assigned in classes) {
-          final response = await client.getClassReportRoster({
-            'classGroupId': assigned.id,
-            'periodId': periodId,
-            'view': 'summary',
-          });
-          task.throwIfCancelled();
-          if (stale()) return;
-          final totals = response['totals'] as Map;
-          summaries.add(
-            ReportCardClassSummary(
-              classGroupId: assigned.id,
-              classLabel: assigned.label,
-              periodId: periodId,
-              periodLabel: periodLabel,
-              generatedCount: totals['generatedCount'] as int,
-              commentFilledCount: totals['commentFilledCount'] as int,
-              remainingFields: totals['remainingFields'] as int,
-            ),
-          );
-        }
-        if (!stale()) _classSummaries.value = summaries;
-      } on Object catch (error) {
-        if (stale()) return;
-        _errorMessage.value = systemL10n().couldNotLoadReportCards('$error');
-        _classSummaries.value = const [];
-      }
-    });
-  }
-}
+typedef _ReportRows = ({List<ReportCardStudentRow> rows, String? next});
 
 class LiveReportCardRosterController extends LevitController
     with LevitTasksMixin {
@@ -181,36 +74,35 @@ class LiveReportCardRosterController extends LevitController
   final AcademicYearController _academicYear;
   final SchoolClientFactory _schoolClient;
 
-  final _students = LxVar<List<ReportCardStudentRow>>(
-    const [],
+  final _read = LxVar<LxStatus<_ReportRows>>(LxWaiting(), isSensitive: true);
+  late final students = lxComputed(
+    () => _read.value.lastValue?.rows ?? const <ReportCardStudentRow>[],
     isSensitive: true,
   );
-  late final students = _students.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
-
-  final _nextCursor = LxVar<String?>(null);
-  late final nextCursor = _nextCursor.asReadable;
-  final _loading = LxVar(false);
-  late final loading = _loading.asReadable;
+  late final nextCursor = lxComputed(() => _read.value.lastValue?.next);
+  late final loading = lxComputed(() => _read.value.isWaiting);
+  late final errorMessage = lxComputed(
+    () => _read.value.failure(systemL10n().couldNotLoadReportCardRoster),
+  );
   Completer<void>? _abort;
 
   @override
   void onInit() {
     super.onInit();
 
-    for (final stream in [
-      _academicYear.selectedYearId.stream,
-      teacherContext.assignments.stream,
-    ]) {
-      own(
-        stream.listen((_) {
-          _students.value = const [];
-          _nextCursor.value = null;
-          unawaited(load());
-        }),
-      );
-    }
+    LxWorker(
+      lxComputed(
+        () => (
+          _academicYear.selectedYearId.value,
+          teacherContext.assignments.value,
+        ),
+        isSensitive: true,
+      ),
+      (_) {
+        _read.value = LxIdle();
+        unawaited(load());
+      },
+    );
     unawaited(load());
   }
 
@@ -227,8 +119,7 @@ class LiveReportCardRosterController extends LevitController
     _abort?.complete();
     final abort = _abort = Completer<void>();
     bool current() => identical(_abort, abort) && !isClosed;
-    _loading.value = true;
-    _errorMessage.value = '';
+    _read.value = LxWaiting.fromPrevious(_read.value);
     try {
       final client = _schoolClient();
       final previousCount = students.value.length;
@@ -264,20 +155,16 @@ class LiveReportCardRosterController extends LevitController
         }
         cursor = response['nextCursor'] as String?;
       } while (!more && cursor != null && rows.length < previousCount);
-      _students.value = rows.values.toList();
-      _nextCursor.value = cursor;
-    } on Object catch (error) {
+      _read.value = LxSuccess((rows: rows.values.toList(), next: cursor));
+    } on Object catch (error, stack) {
       if (!current()) return;
-      if (error is ApiError && [400, 401, 403, 404].contains(error.status)) {
-        _students.value = const [];
-        _nextCursor.value = null;
-      }
-      _errorMessage.value = systemL10n().couldNotLoadReportCardRoster('$error');
+      final gone =
+          error is ApiError && [400, 401, 403, 404].contains(error.status);
+      _read.value = gone
+          ? LxError(error, stack)
+          : LxError.fromPrevious(error, stack, _read.value);
     } finally {
-      if (current()) {
-        _abort = null;
-        _loading.value = false;
-      }
+      if (current()) _abort = null;
     }
   }
 }
@@ -312,13 +199,21 @@ class LiveReportCardCommentController extends LevitController
 
   final _studentName = LxVar('', isSensitive: true);
   late final studentName = _studentName.asReadable;
-  final _fields = LxVar<List<ReportCardCommentField>>(
-    const [],
+  final _read = LxVar<LxStatus<List<ReportCardCommentField>?>>(
+    LxWaiting(),
     isSensitive: true,
   );
-  late final fields = _fields.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  late final fields = lxComputed(
+    () => _read.value.lastValue ?? const <ReportCardCommentField>[],
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _read.value.isWaiting);
+  late final errorMessage = lxComputed(
+    () => switch (_read.value) {
+      LxSuccess(value: null) => systemL10n().reportCardNotFound,
+      final read => read.failure(systemL10n().couldNotLoadReportCardComments),
+    },
+  );
   final _saveMessage = LxVar('');
   late final saveMessage = _saveMessage.asReadable;
   final _isReadOnly = LxVar(false);
@@ -341,10 +236,10 @@ class LiveReportCardCommentController extends LevitController
     if (isClosed) return;
     final generation = ++_readGeneration;
     bool current() => !isClosed && generation == _readGeneration;
-    _errorMessage.value = '';
+    _read.value = LxWaiting.fromPrevious(_read.value);
     await runLatestOrNull('load', (task) async {
       try {
-        final client = _schoolClient();
+        final client = _schoolClient().cancelledBy(task.cancelled);
         final results = await client.results.list({
           'classGroupId': classGroupId,
           'periodId': periodId,
@@ -354,8 +249,7 @@ class LiveReportCardCommentController extends LevitController
         if (!current()) return;
         final result = results.where(reportCardIsGenerated).firstOrNull;
         if (result == null) {
-          _errorMessage.value = systemL10n().reportCardNotFound;
-          _fields.value = const [];
+          _read.value = const LxSuccess(null);
           return;
         }
         final homeroomClassGroupIds = _teacherContext.assignments.value
@@ -401,6 +295,7 @@ class LiveReportCardCommentController extends LevitController
                 })
               : Future<Map<String, dynamic>?>.value(null),
         ).wait;
+        task.throwIfCancelled();
         if (!current()) return;
         _resultRow = result;
         _eligibility = eligibility;
@@ -426,21 +321,20 @@ class LiveReportCardCommentController extends LevitController
         _isReadOnly.value = proposals.values.any(
           (p) => p.status.startsWith(systemL10n().approved),
         );
-        _fields.value = initial;
-        if (!isReadOnly.value) {
-          await _restoreDraft(initial, result['id'] as String, current);
-          task.throwIfCancelled();
-        }
-      } on Object catch (error) {
+        // The form opens once, already carrying what was left unfinished.
+        final fields = isReadOnly.value
+            ? initial
+            : await _restoreDraft(initial, result['id'] as String);
+        task.throwIfCancelled();
+        if (current()) _read.value = LxSuccess(fields);
+      } on Object catch (error, stack) {
+        task.throwIfCancelled();
         if (!current()) return;
         _resultRow = null;
         _eligibility = null;
-        _errorMessage.value = systemL10n().couldNotLoadReportCardComments(
-          '$error',
-        );
-        _fields.value = const [];
+        _read.value = LxError(error, stack);
       }
-    });
+    }, metadata: personalTask);
   }
 
   String get _draftOwner =>
@@ -529,22 +423,20 @@ class LiveReportCardCommentController extends LevitController
     );
   }
 
-  Future<void> _restoreDraft(
+  Future<List<ReportCardCommentField>> _restoreDraft(
     List<ReportCardCommentField> editableFields,
     String resultId,
-    bool Function() current,
   ) async {
     final draft = await ReportCardCommentDraftStorage.load(
       prefix: schoolStoragePrefix(_schoolClient()),
       resultId: resultId,
       studentId: _draftOwner,
     );
-    if (!current() ||
-        draft == null ||
+    if (draft == null ||
         draft.baseVersion != (_resultRow?['version'] as num?)?.toInt()) {
-      return;
+      return editableFields;
     }
-    _fields.value = editableFields
+    return editableFields
         .map(
           (field) => ReportCardCommentField(
             sectionId: field.sectionId,

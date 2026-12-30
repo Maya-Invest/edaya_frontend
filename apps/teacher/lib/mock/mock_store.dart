@@ -19,7 +19,6 @@ class MockStore extends RevisionController {
     _attendance.addAll(_buildAttendance(_sessions, _students));
     _logbooks.addAll(_buildLogbooks(_sessions));
     _evaluations.addAll(_buildEvaluations());
-    _marks.addAll(_buildMarks(_evaluations, _students));
     _reportCardClasses.addAll(_buildReportCardClasses());
     _reportCardStudents.addAll(_buildReportCardRoster(_students));
     _messages.addAll(_buildMessages());
@@ -50,7 +49,6 @@ class MockStore extends RevisionController {
   final Map<String, List<MockAttendanceRecord>> _attendance = {};
   final Map<String, MockLogbook> _logbooks = {};
   final List<MockEvaluation> _evaluations = [];
-  final List<MockMark> _marks = [];
   final List<MockReportCardClass> _reportCardClasses = [];
   final List<MockReportCardStudent> _reportCardStudents = [];
   final List<MockMessage> _messages = [];
@@ -266,14 +264,6 @@ class MockStore extends RevisionController {
   List<MockEvaluation> get evaluationsNeedingMarks =>
       _evaluations.where((e) => e.needsMarks).toList();
 
-  MockEvaluation? evaluationById(String id) {
-    try {
-      return _evaluations.firstWhere((e) => e.id == id);
-    } on Object {
-      return null;
-    }
-  }
-
   // The completed fractions assessment predates the editable demo evaluations.
   Map<String, dynamic>? latestSubmittedMark(String classId, String studentId) {
     const scores = [14, 16, 12, 14, 10, 15, 18, 11, 19, 13];
@@ -292,23 +282,6 @@ class MockStore extends RevisionController {
       'participantCount': cohort.length,
       'grading': demoGrade(score),
     };
-  }
-
-  List<MockMark> marksFor(String evaluationId) =>
-      _marks.where((m) => m.evaluationId == evaluationId).toList();
-
-  void setMark(String evaluationId, String studentId, double? score) {
-    final mark = _marks.firstWhere(
-      (m) => m.evaluationId == evaluationId && m.studentId == studentId,
-    );
-    mark.score = score;
-    final eval = evaluationById(evaluationId);
-    if (eval != null) {
-      eval.gradedCount = marksFor(
-        evaluationId,
-      ).where((m) => m.score != null).length;
-    }
-    refresh();
   }
 
   List<MockReportCardClass> get reportCardClasses =>

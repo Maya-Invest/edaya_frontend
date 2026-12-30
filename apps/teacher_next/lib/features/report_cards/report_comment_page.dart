@@ -60,7 +60,7 @@ class ReportCardCommentPage
     if (fields.isEmpty) {
       return SheetBody(
         children: [
-          if (c.isBusy.value && c.errorMessage.value.isEmpty)
+          if (c.loading.value)
             const Center(child: CircularProgressIndicator())
           else
             MobileNote(

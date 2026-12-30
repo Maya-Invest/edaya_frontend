@@ -541,11 +541,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String couldNotLoadAttendance(String error) {
-    return 'Impossible de charger les présences : $error';
-  }
-
-  @override
   String get attendance => 'Présence';
 
   @override
@@ -640,11 +635,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String couldNotLoadAcademicData(String error) {
     return 'Impossible de charger les données scolaires : $error';
-  }
-
-  @override
-  String couldNotLoadReportCard(String error) {
-    return 'Impossible de charger le bulletin : $error';
   }
 
   @override
@@ -1514,9 +1504,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get completeEvaluation => 'Marquer terminée';
 
   @override
-  String get ungradedOnlyFilter => 'Non notés seulement';
-
-  @override
   String get fillAllMarks => 'Remplir tout';
 
   @override
@@ -2160,9 +2147,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get marksExempt => 'Dispensé';
 
   @override
-  String get marksDesignation => 'Désignation de la note';
-
-  @override
   String get marksSubmit => 'Soumettre pour validation';
 
   @override
@@ -2181,10 +2165,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get marksCorrectionRequested =>
       'Correction demandée. Les notes officielles restent inchangées.';
-
-  @override
-  String get marksCorrectionHint =>
-      'Les notes officielles restent inchangées jusqu’à la validation du personnel.';
 
   @override
   String get marksCorrectionReason => 'Motif de la correction';
@@ -2206,22 +2186,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get marksCorrectionWithdrawn => 'Correction retirée';
 
   @override
-  String get marksWithdrawCorrection => 'Retirer la demande';
-
-  @override
   String get marksComment => 'Commentaire de note';
 
   @override
-  String get marksPublishedLock => 'Verrouillée par un bulletin publié';
-
-  @override
-  String get marksOfficial => 'Soumises · notes officielles';
-
-  @override
   String get marksOriginal => 'Valeur initiale';
-
-  @override
-  String get marksProposed => 'Valeur proposée';
 
   @override
   String get deliveryChannel => 'Recevoir mon code par';
@@ -2377,18 +2345,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get workflowFollowUp => 'Ajouter un suivi';
-
-  @override
-  String get deadlineCompliance => 'Remise du devoir';
-
-  @override
-  String get deadlineMet => 'À temps';
-
-  @override
-  String get deadlineLate => 'En retard';
-
-  @override
-  String get deadlineMissed => 'Non rendu';
 
   @override
   String get deadlineExcused => 'Justifié';
@@ -2892,13 +2848,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune entrée pour cette matière';
 
   @override
-  String get noMarks => 'Aucune note';
-
-  @override
   String get noSessionsToday => 'Aucune séance ce jour';
-
-  @override
-  String get otherMarks => 'Autres notes';
 
   @override
   String get feedback => 'Avis';
@@ -3024,18 +2974,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get chargeDetails => 'Détail des frais';
-
-  @override
-  String pendingPupilCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'En attente · $count élèves',
-      one: 'En attente · 1 élève',
-      zero: 'En attente · 0 élèves',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get couldNotSaveChanges => 'Enregistrement impossible';
@@ -3186,11 +3124,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get maximumScore => 'Note maximale';
 
   @override
-  String officialMark(Object result) {
-    return 'Note officielle · $result';
-  }
-
-  @override
   String get marks => 'Notes';
 
   @override
@@ -3246,9 +3179,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountStatement => 'Relevé de compte';
-
-  @override
-  String get fillWithMaximumScore => 'Remplir max';
 
   @override
   String get guardianRecipient => 'Responsable destinataire';
@@ -3337,10 +3267,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get downloadReceipt => 'Télécharger le reçu';
 
   @override
-  String get confirmEachMarkWithEnterOrNext =>
-      'Validez chaque note avec Entrée ou Suivant.';
-
-  @override
   String get yourAssignmentHasChangedAnotherTeachingAssignmentHas =>
       'Votre affectation a changé. Un autre enseignement a été sélectionné.';
 
@@ -3404,11 +3330,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String pendingApproval(Object label, Object proposal) {
-    return '$label · En attente d’approbation : $proposal';
-  }
-
-  @override
   String homeroomTeacherLabel(Object subject) {
     return '$subject · Titulaire';
   }
@@ -3468,9 +3389,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get students => 'Élèves';
-
-  @override
-  String get assessmentNotFound => 'Évaluation introuvable';
 
   @override
   String get assessmentWorkspace => 'Évaluations';

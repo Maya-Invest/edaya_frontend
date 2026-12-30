@@ -150,7 +150,7 @@ class FamilyFeedbackDetailPage
     if (item == null) {
       return SheetBody(
         children: [
-          if (controller.isBusy.value)
+          if (controller.status.value == DataStatus.loading)
             const Center(child: CircularProgressIndicator())
           else
             MobileNote(

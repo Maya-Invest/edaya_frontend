@@ -20,15 +20,21 @@ class LiveFamilyFeedbackController extends LevitController
   final AppSessionController _session;
   final SchoolClientFactory _schoolClient;
 
-  final _results = LxVar<List<TeacherFamilyFeedbackResult>>(
-    const [],
+  final _read = LxVar<LxStatus<List<TeacherFamilyFeedbackResult>>>(
+    LxWaiting(),
     isSensitive: true,
   );
-  late final results = _results.asReadable;
-  final _errorMessage = LxVar('', isSensitive: true);
-  late final errorMessage = _errorMessage.asReadable;
-  final _status = LxVar(DataStatus.loading);
-  late final status = _status.asReadable;
+  late final results = lxComputed(
+    () => _read.value.valueOrNull ?? const <TeacherFamilyFeedbackResult>[],
+    isSensitive: true,
+  );
+  late final errorMessage = lxComputed(
+    () => _read.value.failure((error) => error),
+    isSensitive: true,
+  );
+  late final status = lxComputed(
+    () => _read.value.dataStatus((results) => results.isEmpty),
+  );
   int _generation = 0;
   Object? _pendingScope;
   Future<void>? _pending;
@@ -64,17 +70,7 @@ class LiveFamilyFeedbackController extends LevitController
   void onInit() {
     super.onInit();
 
-    own(_session.grants.stream.listen((_) => unawaited(load())));
-    own(_session.user.stream.listen((_) => unawaited(load())));
-    final context = teacherContext;
-    if (context != null) {
-      for (final changes in [
-        context.activeAssignmentId.stream,
-        context.assignments.stream,
-      ]) {
-        own(changes.listen((_) => unawaited(load())));
-      }
-    }
+    LxWorker(lxComputed(() => _selection, isSensitive: true), (_) => load());
     unawaited(load());
   }
 
@@ -94,11 +90,7 @@ class LiveFamilyFeedbackController extends LevitController
     final generation = ++_generation;
     _pending = null;
     _pendingScope = scope;
-    Levit.batch(() {
-      _results.value = const [];
-      _errorMessage.value = '';
-      _status.value = scope == null ? DataStatus.empty : DataStatus.loading;
-    });
+    _read.value = scope == null ? LxIdle() : LxWaiting();
     if (scope == null) return Future.value();
     bool current() =>
         !isClosed &&
@@ -112,37 +104,38 @@ class LiveFamilyFeedbackController extends LevitController
             final id = feedbackId;
             final data = id == null
                 ? await listTeacherFeedbackSummaries(
-                    _schoolClient(),
+                    _schoolClient().cancelledBy(task.cancelled),
                     academicYearId: scope.year,
                     classGroupId: scope.group,
                     classSubjectId: scope.offering,
                   )
-                : [await getTeacherFamilyFeedbackResult(_schoolClient(), id)];
+                : [
+                    await getTeacherFamilyFeedbackResult(
+                      _schoolClient().cancelledBy(task.cancelled),
+                      id,
+                    ),
+                  ];
             task.throwIfCancelled();
             if (current()) {
-              _results.value = data
-                  .where(
-                    (item) =>
-                        (scope.group == null ||
-                            item.classGroupId == scope.group) &&
-                        (scope.year == null ||
-                            item.academicYearId == scope.year) &&
-                        (scope.offering == null ||
-                            item.classSubjectId == scope.offering),
-                  )
-                  .toList();
-              _status.value = results.value.isEmpty
-                  ? DataStatus.empty
-                  : DataStatus.ready;
+              _read.value = LxSuccess(
+                data
+                    .where(
+                      (item) =>
+                          (scope.group == null ||
+                              item.classGroupId == scope.group) &&
+                          (scope.year == null ||
+                              item.academicYearId == scope.year) &&
+                          (scope.offering == null ||
+                              item.classSubjectId == scope.offering),
+                    )
+                    .toList(),
+              );
             }
-          } on Object catch (error) {
+          } on Object catch (error, stack) {
             task.throwIfCancelled();
-            if (current()) {
-              _errorMessage.value = '$error';
-              _status.value = DataStatus.error;
-            }
+            if (current()) _read.value = LxError(error, stack);
           }
-        }).whenComplete(() {
+        }, metadata: personalTask).whenComplete(() {
           if (generation == _generation) _pending = null;
         });
   }

@@ -15,11 +15,11 @@ class Directory extends LevitController {
 
   final Session session;
 
-  late final _schools = own(<String, String>{}.lx);
+  late final _schools = own(LxMap<String, String>(isSensitive: true));
 
   /// The same people by operator id and by sign-in account.
-  late final _operators = own(<String, String>{}.lx);
-  late final _subjects = own(<String, String>{}.lx);
+  late final _operators = own(LxMap<String, String>(isSensitive: true));
+  late final _subjects = own(LxMap<String, String>(isSensitive: true));
   late final _complete = own(false.lx);
   late final _unnamed = own(<String>{}.lx);
   late final _operatorsKnown = own(false.lx);
@@ -82,8 +82,8 @@ class Directory extends LevitController {
     _schools.value = {...known, for (final r in rows) r.id: r.name};
   }
 
-  Future<List<School>> search(String text) async {
-    final result = await session.api.lookupSchools({
+  Future<List<School>> search(String text, Future<void> cancelled) async {
+    final result = await session.cancelledBy(cancelled).lookupSchools({
       'limit': 12,
       if (text.isNotEmpty) 'search': text,
     });

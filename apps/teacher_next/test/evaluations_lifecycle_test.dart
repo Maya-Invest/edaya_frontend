@@ -124,7 +124,7 @@ void main() {
             controller.selectedPeriodId.fixture = 'period';
             return controller;
           });
-          final observed = [
+          final observed = <LxReadable<Object?>>[
             controller.periods,
             controller.classSubjects,
             controller.evaluations,

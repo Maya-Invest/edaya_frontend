@@ -88,7 +88,6 @@ class _LiveCalendarPage extends LScopedView<CalendarController> {
   @override
   Widget buildView(BuildContext context, CalendarController controller) {
     // Subscribe under LScopedView autoWatch (child widgets alone do not).
-    controller.isBusy.value;
     controller.weekStart.value;
     controller.view.value;
     final error = controller.errorMessage.value;

@@ -110,7 +110,7 @@ class _Week extends LView<LiveCalendarController> {
           ),
           const SizedBox(height: 12),
         ],
-        if (controller.isBusy.value && sessions.isEmpty)
+        if (controller.loading.value && day.isEmpty)
           const LinearProgressIndicator()
         else if (day.isEmpty && error.isEmpty)
           MobileNote(

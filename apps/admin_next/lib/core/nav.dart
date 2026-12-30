@@ -7,7 +7,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 /// Filters, paging and the open record all live in the URL, so every view can
 /// be shared, bookmarked and restored.
 class Nav extends LevitController {
-  late final _location = own(LxVar<Uri>(Uri(path: '/')));
+  late final _location = own(LxVar<Uri>(Uri(path: '/'), isSensitive: true));
   GoRouter? _router;
 
   Uri get location => _location();

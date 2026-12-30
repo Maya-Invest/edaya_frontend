@@ -438,7 +438,6 @@ class _ReportDownload extends LScopedView<ReportCardController> {
   void onConfigureScope(LevitScope scope) => scope.put<ReportCardController>(
     () => ReportCardController(
       reportCardId: reportId,
-      downloadOnly: true,
       schoolClient: scope.find<SchoolClientFactory>(),
     ),
   );

@@ -91,28 +91,3 @@ class GradeEntry {
     };
   }
 }
-
-class SubjectGradeGroup {
-  const SubjectGradeGroup({
-    required this.subjectName,
-    required this.entries,
-    this.average,
-  });
-
-  final String subjectName;
-  final List<GradeEntry> entries;
-  final double? average;
-}
-
-double? averageGrades(
-  Iterable<GradeEntry> entries,
-  GradingPolicyView? policy,
-) => gradingAverage([
-  for (final entry in entries.where((row) => row.hasScore))
-    (
-      score: entry.score,
-      maximum: entry.maxScore,
-      coefficient: entry.coefficient,
-      calculation: entry.calculation,
-    ),
-], policy: policy);

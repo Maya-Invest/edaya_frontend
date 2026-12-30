@@ -21,10 +21,17 @@ class GuardianFamilyFeedbackController extends LevitController
   final StudentContextController _studentContext;
   final SchoolClientFactory _schoolClient;
 
-  final _campaigns = LxVar<List<GuardianFamilyFeedbackCampaign>>(const []);
-  late final campaigns = _campaigns.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  final _read = LxVar<LxStatus<List<GuardianFamilyFeedbackCampaign>>>(
+    LxIdle(),
+    isSensitive: true,
+  );
+  late final campaigns = lxComputed(
+    () => _read.value.lastValue ?? const <GuardianFamilyFeedbackCampaign>[],
+    isSensitive: true,
+  );
+  late final errorMessage = lxComputed(
+    () => _read.value.failure((error) => error),
+  );
 
   GuardianPupilSelection? _selection;
   Future<void>? _pending;
@@ -34,28 +41,15 @@ class GuardianFamilyFeedbackController extends LevitController
   void onInit() {
     super.onInit();
 
-    for (final changes in [
-      _studentContext.activeStudent.stream,
-      _studentContext.isLoading.stream,
-      _studentContext.linkedStudentsResolved.stream,
-    ]) {
-      own(changes.listen((_) => unawaited(_loadSelection())));
-    }
+    LxWorker(
+      lxComputed(() => _studentContext.verifiedSelection, isSensitive: true),
+      (_) => _loadSelection(),
+    );
     unawaited(_loadSelection());
   }
 
-  DataStatus get dataStatus {
-    if (isBusy.value && campaigns.value.isEmpty) {
-      return DataStatus.loading;
-    }
-    if (errorMessage.value.isNotEmpty && campaigns.value.isEmpty) {
-      return DataStatus.error;
-    }
-    if (campaigns.value.isEmpty) {
-      return DataStatus.empty;
-    }
-    return DataStatus.ready;
-  }
+  DataStatus get dataStatus =>
+      _read.value.dataStatus((campaigns) => campaigns.isEmpty);
 
   String emptyMessage(BuildContext context) => context.tr.familyFeedbackEmpty;
 
@@ -70,8 +64,11 @@ class GuardianFamilyFeedbackController extends LevitController
     final generation = ++_generation;
     _selection = selection;
     _pending = null;
-    _errorMessage.value = '';
-    if (changed) _campaigns.value = const [];
+    _read.value = selection == null
+        ? LxIdle()
+        : changed
+        ? LxWaiting()
+        : LxWaiting.fromPrevious(_read.value);
     if (selection == null) return Future.value();
     bool current() =>
         !isClosed &&
@@ -81,15 +78,18 @@ class GuardianFamilyFeedbackController extends LevitController
         runLatestOrNull('_loadSelection', (task) async {
           try {
             final items = await listGuardianFamilyFeedbackCampaigns(
-              _schoolClient(),
+              _schoolClient().cancelledBy(task.cancelled),
               studentId: selection.studentId,
             );
             task.throwIfCancelled();
-            if (current()) _campaigns.value = items;
-          } on Object catch (error) {
-            if (current()) _errorMessage.value = error.toString();
+            if (current()) _read.value = LxSuccess(items);
+          } on Object catch (error, stack) {
+            task.throwIfCancelled();
+            if (current()) {
+              _read.value = LxError.fromPrevious(error, stack, _read.value);
+            }
           }
-        }).whenComplete(() {
+        }, metadata: personalTask).whenComplete(() {
           if (generation == _generation) _pending = null;
         });
   }
@@ -255,18 +255,25 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
   final GuardianFamilyFeedbackQuestionnaireArgs questionnaireArgs;
   final SchoolClientFactory _schoolClient;
 
-  final _questionnaire = LxVar<GuardianFamilyFeedbackQuestionnaire?>(null);
-  late final questionnaire = _questionnaire.asReadable;
+  final _read = LxVar<LxStatus<GuardianFamilyFeedbackQuestionnaire>>(
+    LxWaiting(),
+    isSensitive: true,
+  );
+  late final questionnaire = lxComputed(
+    () => _read.value.lastValue,
+    isSensitive: true,
+  );
+  late final errorMessage = lxComputed(
+    () => _read.value.failure((error) => error),
+  );
   void answer(String id, Object answer) =>
       _answers.value = {...answers.value, id: answer};
-  final _answers = LxVar<Map<String, Object>>({});
+  final _answers = LxVar<Map<String, Object>>({}, isSensitive: true);
   late final answers = _answers.asReadable;
-  final _comment = LxVar('');
+  final _comment = LxVar('', isSensitive: true);
   late final comment = _comment.asReadable;
   void changeComment(String next) => _comment.value = next;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
-  final _receipt = LxVar<FamilyFeedbackReceipt?>(null);
+  final _receipt = LxVar<FamilyFeedbackReceipt?>(null, isSensitive: true);
   late final receipt = _receipt.asReadable;
   final _submissionFailed = LxVar(false);
   late final submissionFailed = _submissionFailed.asReadable;
@@ -278,15 +285,7 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
     unawaited(load());
   }
 
-  DataStatus get dataStatus {
-    if (isBusy.value && questionnaire.value == null) {
-      return DataStatus.loading;
-    }
-    if (errorMessage.value.isNotEmpty && questionnaire.value == null) {
-      return DataStatus.error;
-    }
-    return DataStatus.ready;
-  }
+  DataStatus get dataStatus => _read.value.dataStatus((_) => false);
 
   int _loadGeneration = 0;
   String? _language;
@@ -303,11 +302,11 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
     final generation = ++_loadGeneration;
     final language = _language ?? systemL10n().localeName;
     _language = language;
-    _errorMessage.value = '';
+    _read.value = LxWaiting.fromPrevious(_read.value);
     await runLatestOrNull('load', (task) async {
       try {
         final result = await getGuardianFamilyFeedbackQuestionnaire(
-          _schoolClient(),
+          _schoolClient().cancelledBy(task.cancelled),
           campaignId: questionnaireArgs.campaignId,
           studentId: questionnaireArgs.studentId,
           targetId: questionnaireArgs.targetId,
@@ -315,12 +314,13 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
         );
         task.throwIfCancelled();
         if (!isClosed && generation == _loadGeneration)
-          _questionnaire.value = result;
-      } catch (error) {
+          _read.value = LxSuccess(result);
+      } catch (error, stack) {
+        task.throwIfCancelled();
         if (!isClosed && generation == _loadGeneration)
-          _errorMessage.value = error.toString();
+          _read.value = LxError.fromPrevious(error, stack, _read.value);
       }
-    });
+    }, metadata: personalTask);
   }
 
   String? _requestId;
@@ -364,7 +364,7 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
       } catch (_) {
         if (!isClosed) _submissionFailed.value = true;
       }
-    });
+    }, metadata: personalTask);
     // A running task cannot start another one, so reload once it has ended.
     if (sent && !isClosed) await load();
   }

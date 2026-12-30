@@ -83,7 +83,7 @@ class MessageDetailPage extends LScopedView<MessageDetailController> {
     if (message == null) {
       return SheetBody(
         children: [
-          if (controller.isBusy.value)
+          if (controller.loading.value)
             const Center(child: CircularProgressIndicator())
           else
             MobileNote(

@@ -271,7 +271,9 @@ Future<void> main() async {
       await resetIntegrationTestSurface(tester);
       await resetIntegrationTestViewport(tester);
     });
-    await tester.pumpWidget(harness.buildRouterApp(initialRoute: route));
+    await tester.pumpWidget(
+      harness.buildRouterApp(tester, initialRoute: route),
+    );
   }
 
   Future<Map<String, dynamic>> lessonFixture() async {
@@ -297,6 +299,18 @@ Future<void> main() async {
       await tapAction(tester, 'choose-${assignment.id}');
       await gone(tester, ClassContextPicker);
       harness.scope.find<GoRouter>().go('/home');
+      await until(tester, find.text('Mes classes'));
+      // It closes the page, which is longer on days with more left to do.
+      await tester.scrollUntilVisible(
+        key('home-calendar'),
+        300,
+        scrollable: find
+            .ancestor(
+              of: find.text('Mes classes'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tapAction(tester, 'home-calendar');
       await until(tester, find.byType(CalendarPage));
       await tester.pump(const Duration(milliseconds: 400));
@@ -614,6 +628,10 @@ Future<void> main() async {
       final task = key('task-/classes/$classId/attendance');
       await until(tester, find.text('À terminer'));
       final more = find.textContaining('de plus');
+      // Each class answers on its own, so the task can follow the title.
+      for (var i = 0; i < 100 && !tester.any(task) && !tester.any(more); i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       if (!tester.any(task)) {
         await reveal(tester, more);
         await tester.tap(more);

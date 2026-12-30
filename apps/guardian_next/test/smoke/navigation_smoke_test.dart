@@ -103,7 +103,7 @@ void main() {
     tester.view.physicalSize = size;
     await tester.binding.setSurfaceSize(size);
     h.viewportSize = size;
-    await tester.pumpWidget(h.designReviewRoot(child: h.buildApp()));
+    await tester.pumpWidget(h.designReviewRoot(child: h.buildApp(tester)));
     h.router.go('/fees');
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

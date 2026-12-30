@@ -14,6 +14,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 import '../integration/support/design_review_environment.dart';
+import '../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 /// The offline demo runs the same controllers as a real account, so tests on
 /// it read each screen the way a teacher gets it: Tuesday 10 November 2026 at
@@ -100,19 +101,18 @@ Future<GoRouter> startTeacherDemo(
   await tester.pumpWidget(
     RepaintBoundary(
       key: key,
-      child: DemoHost(
-        role: DemoRole.teacher,
-        initial: store,
-        settings: settings,
-        prepareLive: () async {},
-        builder: (local) => PrototypeAppRoot(demo: local),
+      child: LScope(
+        lifecycle: closedWithTest(tester),
+        child: DemoHost(
+          role: DemoRole.teacher,
+          initial: store,
+          settings: settings,
+          prepareLive: () async {},
+          builder: (local) => PrototypeAppRoot(demo: local),
+        ),
       ),
     ),
   );
-  addTearDown(() async {
-    await tester.pumpWidget(const SizedBox());
-    await settle(tester, 4);
-  });
   await waitFor(tester, byKey('home-calendar'));
   await settle(tester);
   return demoScope(tester).find<GoRouter>();

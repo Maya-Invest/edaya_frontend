@@ -65,6 +65,10 @@ class Session extends LevitController with LevitTasksMixin {
   late final Transport _transport;
   late final PlatformClient api;
 
+  /// The same API for one task: its reads stop when the task is cancelled.
+  PlatformClient cancelledBy(Future<void> cancelled) =>
+      PlatformClient(CancellableTransport(_transport, cancelled));
+
   /// The generated client cannot return the empty answer the server gives for
   /// an email nobody uses.
   Future<Json?> inspectAccount(Json body) => _transport.request<Json?>(

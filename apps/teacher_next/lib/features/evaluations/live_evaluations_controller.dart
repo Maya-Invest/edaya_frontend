@@ -90,60 +90,50 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
   final AcademicYearController _academicYear;
   final SchoolClientFactory _schoolClient;
 
-  final _evaluations = LxVar<List<LiveEvaluationSummary>>(const []);
-  late final evaluations = _evaluations.asReadable;
+  final _read = LxVar<LxStatus<List<LiveEvaluationSummary>>>(
+    LxIdle(),
+    isSensitive: true,
+  );
+  late final LxReadable<List<LiveEvaluationSummary>> evaluations = lxComputed(
+    () => _read.value.lastValue ?? const <LiveEvaluationSummary>[],
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _read.value.isWaiting);
+  late final errorMessage = lxComputed(
+    () => _read.value.failure(systemL10n().couldNotLoadEvaluations),
+  );
   final _periods = LxVar<List<Map<String, dynamic>>>(const []);
   late final periods = _periods.asReadable;
   final _selectedPeriodId = LxVar<String?>(null);
   late final selectedPeriodId = _selectedPeriodId.asReadable;
   final _classSubjects = LxVar<List<ClassSubjectOption>>(const []);
   late final classSubjects = _classSubjects.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
   final _selectedEvaluationId = LxVar<String?>(null);
   late final selectedEvaluationId = _selectedEvaluationId.asReadable;
   void changeSelectedEvaluationId(String? next) =>
       _selectedEvaluationId.value = next;
   String? _contextKey;
 
-  Completer<void>? _abort;
-  @override
-  Future<void> onClose() async {
-    _abort?.complete();
-    _abort = null;
-    await super.onClose();
-  }
-
   @override
   void onInit() {
     super.onInit();
 
-    for (final subscription in [
-      _teacherContext.assignedClasses.stream,
-      _teacherContext.activeAssignmentId.stream,
-      _teacherContext.taughtClassSubjectIds.stream,
-      _academicYear.selectedYearId.stream,
-    ]) {
-      own(subscription.listen((_) => unawaited(reload())));
-    }
+    LxWorker(
+      lxComputed(
+        () => (
+          _selectionKey,
+          _teacherContext.assignedClasses.value,
+          _teacherContext.taughtClassSubjectIds.value,
+        ),
+        isSensitive: true,
+      ),
+      (_) => unawaited(reload()),
+    );
     unawaited(reload());
   }
 
   List<LiveEvaluationSummary> get needingMarks =>
       evaluations.value.where((item) => item.needsMarks).toList();
-
-  String? get selectedPeriodLabel {
-    final periodId = selectedPeriodId.value;
-    if (periodId == null) {
-      return null;
-    }
-    for (final period in periods.value) {
-      if (period['id'] == periodId) {
-        return academicPeriodLabel(period);
-      }
-    }
-    return periodId;
-  }
 
   LiveEvaluationSummary? evaluationById(String id) {
     for (final item in evaluations.value) {
@@ -155,6 +145,7 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
   }
 
   void selectPeriod(String periodId) {
+    if (periodId != selectedPeriodId.value) _read.value = LxIdle();
     _selectedEvaluationId.value = null;
     _selectedPeriodId.value = periodId;
     unawaited(loadEvaluations());
@@ -172,11 +163,12 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
     if (_contextKey != key) {
       _contextKey = key;
       _classSubjects.value = const [];
-      _abort?.complete();
-      _abort = null;
+      cancelTask('loadEvaluations');
       _selectedEvaluationId.value = null;
-      _evaluations.value = const [];
+      _read.value = LxIdle();
     }
+    // The list waits for the periods and subjects it is read from.
+    _read.value = LxWaiting.fromPrevious(_read.value);
     await loadPeriods();
     if (isClosed || key != _selectionKey) return;
     if (!_useEvaluationQuery ||
@@ -275,12 +267,10 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
 
   Future<void> loadEvaluations() async {
     final context = _contextKey;
-    _abort?.complete();
-    final abort = _abort = Completer<void>();
+    cancelTask('loadEvaluations');
     final selectedPeriod = selectedPeriodId.value;
     bool stale() =>
         isClosed ||
-        _abort != abort ||
         context != _contextKey ||
         context != _selectionKey ||
         selectedPeriod != selectedPeriodId.value;
@@ -294,14 +284,14 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
         taughtSubjectIds.isEmpty ||
         classGroupIds.isEmpty ||
         periodId == null) {
-      _evaluations.value = const [];
+      _read.value = const LxSuccess([]);
       return;
     }
 
-    _errorMessage.value = '';
+    _read.value = LxWaiting.fromPrevious(_read.value);
     await runLatestOrNull('loadEvaluations', (task) async {
       try {
-        final client = _schoolClient();
+        final client = _schoolClient().cancelledBy(task.cancelled);
         final classLabelById = {
           for (final assigned in _teacherContext.assignedClasses.value)
             assigned.id: assigned.label,
@@ -351,7 +341,7 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
             'classSubjectId': id,
             'periodId': periodId,
             'academicYearId': yearId,
-          }, abortTrigger: abort.future);
+          });
           final status = {
             for (final row in await sheets) row['id']: row['marksStatus'],
           };
@@ -360,7 +350,7 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
           final group = page['classGroupId'] as String;
           if (!classGroupIds.contains(group)) {
             _classSubjects.value = const [];
-            _evaluations.value = const [];
+            _read.value = const LxSuccess([]);
             return;
           }
           final subject =
@@ -376,7 +366,7 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
               label: '$label · $subject',
             ),
           ];
-          _evaluations.value = [
+          _read.value = LxSuccess([
             for (final row in assessments)
               summary(
                 {...row, 'marksStatus': status[row['id']]},
@@ -386,7 +376,7 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
                 students,
                 row['gradedCount'] as int,
               ),
-          ];
+          ]);
           return;
         }
         final classSubjectRows = await client.classSubjects.list(
@@ -477,29 +467,25 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
           }
         }
         if (stale()) return;
-        _evaluations.value = summaries;
-      } on api.ApiError catch (error) {
+        _read.value = LxSuccess(summaries);
+      } on Object catch (error, stack) {
+        task.throwIfCancelled();
         if (stale()) return;
         if (_useEvaluationQuery) _classSubjects.value = const [];
-        _errorMessage.value = systemL10n().couldNotLoadEvaluations('$error');
-        _evaluations.value = const [];
-      } on Object catch (error) {
-        if (stale()) return;
-        if (_useEvaluationQuery) _classSubjects.value = const [];
-        _errorMessage.value = systemL10n().couldNotLoadEvaluations('$error');
-        _evaluations.value = const [];
+        _read.value = LxError(error, stack);
       }
-    });
+    }, metadata: personalTask);
   }
 
   void patchGradedCount(String evaluationId, int gradedCount) {
-    _evaluations.value = [
+    if (_read.value is! LxSuccess) return;
+    _read.value = LxSuccess([
       for (final item in evaluations.value)
         if (item.id == evaluationId)
           item.copyWith(gradedCount: gradedCount)
         else
           item,
-    ];
+    ]);
   }
 
   Future<String?> createEvaluation({

@@ -10,10 +10,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../tooling/flutter_integration/scope_cleanup.dart';
 
 class _NoPush extends Fake implements PushNotificationService {}
 
-Widget _login() {
+Widget _login(WidgetTester tester) {
   final auth = AuthClient(
     baseUrl: 'https://school.example',
     client: MockClient(
@@ -28,6 +29,7 @@ Widget _login() {
     ),
   );
   return LScope(
+    lifecycle: closedWithTest(tester),
     configure: (scope) {
       scope.put<AuthClient>(() => auth);
       scope.put<PendingInvitationStore>(() => PendingInvitationStore());
@@ -69,7 +71,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     LevitFlutter.ensureInitialized();
     await AppSettingsController.preload();
-    await tester.pumpWidget(_login());
+    await tester.pumpWidget(_login(tester));
     await tester.pumpAndSettle();
     const email = 'teacher@example.test';
     await tester.enterText(find.byType(TextField), email);
@@ -82,9 +84,9 @@ void main() {
     expect(find.text('FR'), findsOneWidget);
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text(email), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
+    await closeTestScopes(tester);
     await AppSettingsController.preload();
-    await tester.pumpWidget(_login());
+    await tester.pumpWidget(_login(tester));
     await tester.pumpAndSettle();
     expect(find.text('FR'), findsOneWidget);
     await tester.tap(picker);
@@ -99,7 +101,6 @@ void main() {
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
 

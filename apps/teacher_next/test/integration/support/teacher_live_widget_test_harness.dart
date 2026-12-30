@@ -6,6 +6,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_shared/src/features/settings/app_settings_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +17,7 @@ import 'package:edaya_teacher_next/features/auth/session_storage.dart';
 import 'package:edaya_teacher_next/features/context/academic_year_controller.dart';
 import 'package:edaya_teacher_next/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_next/live/noop_push.dart';
+import '../../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 /// Wires Accueil teacher controllers to a live [PortalSession] for widget tests.
 class TeacherLiveWidgetTestHarness {
@@ -92,8 +94,9 @@ class TeacherLiveWidgetTestHarness {
     );
   }
 
-  Widget buildRouterApp({String? initialRoute}) {
+  Widget buildRouterApp(WidgetTester tester, {String? initialRoute}) {
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'teacher-live-integration-${identityHashCode(this)}',
       configure: (scope) {
         _scope = scope;

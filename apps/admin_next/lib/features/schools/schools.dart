@@ -418,7 +418,7 @@ class _RecentActivityState extends State<_RecentActivity> with LevitStateMixin {
       'offset': 0,
     });
     return [for (final row in result.items) AuditEntry(row)];
-  });
+  }, isSensitive: true);
 
   @override
   Widget build(BuildContext context) => Column(
