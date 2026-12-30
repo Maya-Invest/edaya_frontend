@@ -6,10 +6,10 @@ import 'package:edaya_staff/features/design_specimens/sample_tasks.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Fixture {
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   Future<DesignSpecimensController> open(
     WidgetTester tester,
     String url, {

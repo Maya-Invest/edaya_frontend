@@ -42,7 +42,7 @@ class ProgressTopic {
   final String status;
 }
 
-class ProgressController extends LevitController with LevitReactiveTasksMixin {
+class ProgressController extends LevitController with LevitTasksMixin {
   ProgressController({
     this.subjectId,
     required StudentContextController studentContext,

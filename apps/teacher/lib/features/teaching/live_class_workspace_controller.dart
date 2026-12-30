@@ -16,7 +16,7 @@ typedef _TeacherScope = ({
 });
 
 class LiveClassWorkspaceController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitTasksMixin {
   LiveClassWorkspaceController({
     required this.classGroupId,
     this.recordedOnly = true,

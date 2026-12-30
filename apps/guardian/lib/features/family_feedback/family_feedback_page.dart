@@ -10,7 +10,7 @@ import '../../design/components/components.dart';
 import '../context/student_context_controller.dart';
 
 class GuardianFamilyFeedbackController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitTasksMixin {
   GuardianFamilyFeedbackController({
     required StudentContextController studentContext,
     required SchoolClientFactory schoolClient,
@@ -211,7 +211,7 @@ class GuardianFamilyFeedbackQuestionnaireArgs {
 }
 
 class GuardianFamilyFeedbackQuestionnaireController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitTasksMixin {
   GuardianFamilyFeedbackQuestionnaireController({
     required this.questionnaireArgs,
     required SchoolClientFactory schoolClient,
@@ -301,6 +301,7 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
       return;
     }
     _submissionFailed.value = false;
+    var sent = false;
     await runJoin('submit', (task) async {
       try {
         final text = current.instrument?.allowComment == true
@@ -324,12 +325,13 @@ class GuardianFamilyFeedbackQuestionnaireController extends LevitController
         task.throwIfCancelled();
         if (isClosed) return;
         _receipt.value = result;
-        await load();
-        task.throwIfCancelled();
+        sent = true;
       } catch (_) {
         if (!isClosed) _submissionFailed.value = true;
       }
     });
+    // A running task cannot start another one, so reload once it has ended.
+    if (sent && !isClosed) await load();
   }
 }
 

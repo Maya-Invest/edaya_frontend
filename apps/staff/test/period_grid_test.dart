@@ -10,7 +10,7 @@ import 'package:edaya_staff/services/staff_session.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'package:edaya_staff/features/period_grid/period_grid_page.dart';
 import 'package:edaya_staff/features/period_grid/period_grid_controller.dart';
@@ -107,7 +107,7 @@ class _Fixture implements Transport {
       [member],
     );
   }
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late Workspace work;
   late _Session session;
   late StaffRouter router;

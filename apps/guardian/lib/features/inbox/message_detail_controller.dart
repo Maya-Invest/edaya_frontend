@@ -6,8 +6,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import 'models/inbox_delivery.dart';
 
-class MessageDetailController extends LevitController
-    with LevitReactiveTasksMixin {
+class MessageDetailController extends LevitController with LevitTasksMixin {
   MessageDetailController({
     required this.messageId,
     required SchoolClientFactory schoolClient,

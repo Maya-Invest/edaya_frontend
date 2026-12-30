@@ -18,7 +18,7 @@ import 'package:edaya_staff/services/table_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Session extends StaffSession {
   _Session(this.active) : super(AuthClient(baseUrl: 'http://127.0.0.1:14983'));
@@ -37,7 +37,7 @@ class _Catalog implements Transport {
   });
   final ReferenceCatalogKind kind;
   final List<String> grants;
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final writes = <Json>[];
   final paths = <String>[];
   final rows = <Json>[];

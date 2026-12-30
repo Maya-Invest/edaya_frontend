@@ -10,7 +10,7 @@ import 'package:edaya_staff/features/payment_ledger/ledger_page.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/feature_fields.dart';
 import 'support/finance_fixture.dart';
 

@@ -6,8 +6,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../auth/session_storage.dart';
 
-class AcademicYearController extends LevitController
-    with LevitReactiveTasksMixin {
+class AcademicYearController extends LevitController with LevitTasksMixin {
   AcademicYearController({
     required SessionStorage sessionStorage,
     required AppSessionController session,

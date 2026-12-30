@@ -4,6 +4,7 @@ import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:levit_flutter/levit_flutter.dart';
 
 import 'package:edaya_shared/edaya_shared.dart';
+import '../../app/school_time.dart';
 import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';
 import 'models/calendar_session.dart';
@@ -11,7 +12,7 @@ import 'models/school_event.dart';
 
 enum CalendarView { timetable, events }
 
-class CalendarController extends LevitController with LevitReactiveTasksMixin {
+class CalendarController extends LevitController with LevitTasksMixin {
   CalendarController({
     required StudentContextController studentContext,
     required AcademicYearController academicYear,
@@ -20,8 +21,18 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
   }) : _studentContext = studentContext,
        _academicYear = academicYear,
        _schoolClient = schoolClient,
-       _weekStart = LxVar(startOfWeek(defaultCalendarDay(clock.read()))),
-       _selectedDay = LxVar(defaultCalendarDay(clock.read()));
+       _weekStart = LxVar(
+         startOfWeek(
+           defaultCalendarDay(
+             atSchool(clock.read(), studentContext.schoolTimeZone.value),
+           ),
+         ),
+       ),
+       _selectedDay = LxVar(
+         defaultCalendarDay(
+           atSchool(clock.read(), studentContext.schoolTimeZone.value),
+         ),
+       );
 
   final StudentContextController _studentContext;
   final AcademicYearController _academicYear;
@@ -192,7 +203,12 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
         task.throwIfCancelled();
         if (!isCurrent()) return;
         _sessions.value = occurrences
-            .map(CalendarSession.fromOccurrence)
+            .map(
+              (occurrence) => CalendarSession.fromOccurrence(
+                occurrence,
+                timeZone: _studentContext.schoolTimeZone.value,
+              ),
+            )
             .toList(growable: false);
       } on api.ApiError catch (error) {
         if (!isCurrent()) return;

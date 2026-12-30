@@ -6,7 +6,7 @@ import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'staff_test.dart' show Fixture;
 
@@ -28,7 +28,7 @@ Future<void> withMenu(
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final fixture = Fixture();
   await tester.pumpWidget(
     LScope(
@@ -66,12 +66,12 @@ void main() {
     tester,
   ) async {
     await withMenu(tester, const Size(1280, 900), (menu, fixture) async {
-      expect(find.byType(DeskCollectionToolbar),findsOneWidget);
-      expect(find.byType(DeskFilterMenu),findsOneWidget);
+      expect(find.byType(DeskCollectionToolbar), findsOneWidget);
+      expect(find.byType(DeskFilterMenu), findsOneWidget);
       expect(find.text('1 fiche'), findsOneWidget);
       expect(find.byTooltip('Actions du tableau'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_forward),findsNothing);
-      expect(find.byIcon(Icons.filter_alt_off_outlined),findsNothing);
+      expect(find.byIcon(Icons.arrow_forward), findsNothing);
+      expect(find.byIcon(Icons.filter_alt_off_outlined), findsNothing);
       await tester.tap(find.text('Filtrer'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Photos en attente'));

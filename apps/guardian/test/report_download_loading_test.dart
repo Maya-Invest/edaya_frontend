@@ -1,4 +1,4 @@
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_guardian_v2/features/scolarite/report_card_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +50,7 @@ void main() {
             schoolClient: () => api.createSchoolClient(documents),
           ),
         );
-        addTearDown(controllerScope.close);
+        addTearDown(controllerScope.dispose);
 
         await Future<void>.delayed(Duration.zero);
         expect(documents.paths, isEmpty);

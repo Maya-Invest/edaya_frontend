@@ -9,8 +9,7 @@ import 'otp_delivery_state.dart';
 import 'otp_delivery_controls.dart';
 import '../../l10n/l10n_lookup.dart';
 
-class AccountSecurityController extends LevitController
-    with LevitReactiveTasksMixin {
+class AccountSecurityController extends LevitController with LevitTasksMixin {
   AccountSecurityController(this.auth, this.session);
   final AuthClient auth;
   final AppSessionController session;

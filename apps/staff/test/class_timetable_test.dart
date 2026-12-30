@@ -7,7 +7,7 @@ import 'package:edaya_staff/features/class_timetable/timetable.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'class_teaching_test.dart' show TeachingFixture;
 
 const path = '/classes/g/timetable', week = 'week=2026-12-14';

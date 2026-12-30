@@ -10,7 +10,7 @@ import 'package:edaya_staff/common/models/workspace.dart';
 import 'package:edaya_staff/router/workspace_navigation.dart';
 import 'package:edaya_staff/services/staff_session.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Session extends StaffSession {
   _Session(Workspace active)
@@ -176,7 +176,7 @@ void main() {
     f.groupSchool = 'another';
     await expectLater(f.data.refreshAcademicContext(), throwsA(anything));
     expect(f.data.yearLabel, 'New title');
-    await f.scope.close();
+    await f.scope.dispose();
   });
   testWidgets(
     'student filters share the shell data only for the active workspace',
@@ -195,7 +195,7 @@ void main() {
       f.session.leave();
       await tester.pump();
       expect(students.classes, isEmpty);
-      await f.scope.close();
+      await f.scope.dispose();
     },
   );
 
@@ -236,7 +236,7 @@ void main() {
       expect(c.failed, isFalse);
       expect(c.badge(WorkspaceLink.students), 7);
       expect(f.messages, 0);
-      await f.scope.close();
+      await f.scope.dispose();
     },
   );
 
@@ -282,7 +282,7 @@ void main() {
       await tick(90);
       expect(c.unresolvedCount, isNull);
       expect(f.messages, 6);
-      await f.scope.close();
+      await f.scope.dispose();
     },
   );
 
@@ -307,7 +307,7 @@ void main() {
       f.data.onAppResumed();
       await tester.pump(const Duration(minutes: 1));
       expect(f.messages, 1);
-      await f.scope.close();
+      await f.scope.dispose();
     },
   );
 }

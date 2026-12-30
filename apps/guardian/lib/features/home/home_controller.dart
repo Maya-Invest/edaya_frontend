@@ -53,7 +53,7 @@ class HomeDayPlan {
       sessions.where((s) => s.kind == 'assessment').length;
 }
 
-class HomeController extends LevitController with LevitReactiveTasksMixin {
+class HomeController extends LevitController with LevitTasksMixin {
   HomeController({
     required StudentContextController studentContext,
     required AcademicYearController academicYear,
@@ -418,7 +418,12 @@ class HomeController extends LevitController with LevitReactiveTasksMixin {
       );
       if (!isCurrent()) return;
       final sessions = occurrences
-          .map(CalendarSession.fromOccurrence)
+          .map(
+            (occurrence) => CalendarSession.fromOccurrence(
+              occurrence,
+              timeZone: _studentContext.schoolTimeZone.value,
+            ),
+          )
           .toList(growable: false);
 
       List<SchoolEvent> events = const [];

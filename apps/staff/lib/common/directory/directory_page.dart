@@ -22,7 +22,7 @@ abstract class DirectoryPage<C extends DirectoryController>
   @override
   void onConfigureScope(LevitScope scope) {
     scope.put<C>(() => createController(scope.find<AppShellController>()));
-    scope.bindExisting<DirectoryController, C>();
+    scope.alias<DirectoryController, C>();
   }
 
   @override
@@ -30,7 +30,7 @@ abstract class DirectoryPage<C extends DirectoryController>
     // Keep the list outside the panel observer. Only pointer, focus and
     // semantic access to the list changes during inspection.
     final list = directory(controller);
-    return LBuilder(controller.panel, (panel) {
+    return LWatch.value(controller.panel, (panel) {
       final id = panel.id;
       final page = foreground(controller);
       return StaffLayers(

@@ -41,7 +41,7 @@ class GridSource extends DataGridSource {
     return DataGridRowAdapter(
       cells: [
         for (final (i, cell) in row.getCells().indexed)
-          LSelectorBuilder(
+          LWatch.select(
             () => (
               current: directory.highlighted == person['id'],
               checked: directory.checked(person['id']),

@@ -18,7 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 const _path = '/configuration/academic';
 const _create = (action: CalendarAction.create, id: null);
@@ -128,7 +128,7 @@ class _Fixture implements Transport {
       [member],
     );
   }
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late Workspace work;
   late _Session session;
   late _Shell shell;

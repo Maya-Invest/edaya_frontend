@@ -770,7 +770,10 @@ extension DemoFamily on DemoSchool {
               'grading': demoGrade(
                 20 * (result['score'] as num) / (assessment['maxScore'] as num),
               ),
-            'subjectId': 'demo-math',
+            'subjectId': one(
+              'class-subjects',
+              assessment['classSubjectId'],
+            )['subjectId'],
             'date': assessment['startsAt'],
           });
         }

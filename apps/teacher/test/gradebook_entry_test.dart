@@ -2,7 +2,7 @@ import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:edaya_teacher_v2/app/workspace_navigation.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
@@ -33,7 +33,10 @@ class _Evaluations extends Fake implements LiveEvaluationsController {
 
 class _Year extends Fake implements AcademicYearController {}
 
-class _Teacher extends Fake implements TeacherContextController {}
+class _Teacher extends Fake implements TeacherContextController {
+  @override
+  final taughtClassSubjectIds = LxVar<Set<String>>({});
+}
 
 class _Client extends Fake implements api.SchoolClient {
   final writes = <Map<String, dynamic>>[];
@@ -100,7 +103,7 @@ Future<LiveMarksController> _make(
 ) async {
   final evaluations = _Evaluations();
   final scope = LevitTestScope(name: 'gradebook-test');
-  addTearDown(scope.close);
+  addTearDown(scope.dispose);
   final c = scope.put(
     () => LiveMarksController(
       evaluationId: 'a',
@@ -182,6 +185,37 @@ void main() {
         (client.writes.last['results'] as List).single.containsKey('mentionId'),
         false,
       );
+    },
+  );
+
+  test(
+    'a reviewed mark saved from the queue is read back and reported saved',
+    () async {
+      final store = InMemoryTeacherOutboxStore(), client = _Client();
+      await store.enqueue(
+        buildTeacherOutboxEntry(
+          id: 'legacy',
+          idempotencyKey: 'legacy',
+          kind: TeacherOutboxKind.mark,
+          payload: {
+            'assessmentId': 'a',
+            'results': [
+              {'id': 'r1', 'studentId': 'one', 'mentionId': 'B'},
+            ],
+          },
+        ).copyWith(state: TeacherOutboxState.rejected),
+      );
+      final c = await _make(client, store);
+      await c.saveScore('one', 11);
+      expect(client.results.single['score'], 11);
+      expect(c.saveMessage.value, systemL10n().gradebookSaved);
+      expect(
+        c.students.value
+            .firstWhere((r) => r.studentId == 'one')
+            .official['score'],
+        11,
+      );
+      expect(await store.findEntry('legacy'), isNull);
     },
   );
 

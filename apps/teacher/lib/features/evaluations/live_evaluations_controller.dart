@@ -72,8 +72,7 @@ class ClassSubjectOption {
   final String label;
 }
 
-class LiveEvaluationsController extends LevitController
-    with LevitReactiveTasksMixin {
+class LiveEvaluationsController extends LevitController with LevitTasksMixin {
   LiveEvaluationsController({
     required TeacherContextController teacherContext,
     required AcademicYearController academicYear,

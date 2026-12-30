@@ -1,9 +1,11 @@
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/foundation.dart';
+import '../mobile/mobile_theme.dart';
 import '../app/mobile_upgrade_gate.dart';
 import '../features/settings/app_settings_controller.dart';
 import '../l10n/l10n_extension.dart';
@@ -45,11 +47,11 @@ class DemoHost extends LScopedView<DemoModeController> {
   @override
   Widget buildView(BuildContext context, DemoModeController controller) {
     final state = controller.transition.value;
-    if (state.isLoading || state is LxError<void>) {
+    if (state.isWaiting || state is LxError<void>) {
       return MaterialApp(
         home: Scaffold(
           body: Center(
-            child: state.isLoading
+            child: state.isWaiting
                 ? const CircularProgressIndicator()
                 : FilledButton(
                     onPressed: controller.retry,
@@ -73,7 +75,7 @@ class DemoHost extends LScopedView<DemoModeController> {
   }
 
   Future<void> changeMode(BuildContext from, DemoModeController mode) async {
-    if (mode.transition.value.isLoading) return;
+    if (mode.transition.value.isWaiting) return;
     final retryLabel = from.tr.retry;
     final previous = mode.store;
     if (previous != null &&
@@ -130,8 +132,8 @@ class DemoModeController extends LevitController {
   final Future<void> Function() prepareLive;
   DemoStore? _store;
   DemoStore? get store => _store;
-  LevitScopeLifecycleController _lifecycle = LevitScopeLifecycleController();
-  LevitScopeLifecycleController get lifecycle => _lifecycle;
+  LScopeController _lifecycle = LScopeController();
+  LScopeController get lifecycle => _lifecycle;
   final _transition = LxVar<LxStatus<void>>(const LxSuccess(null));
   LxReadable<LxStatus<void>> get transition => _transition.asReadable;
   String retryLabel = '';
@@ -153,7 +155,7 @@ class DemoModeController extends LevitController {
     try {
       // Unmount the Navigator first. A frame alone does not drain tasks.
       await WidgetsBinding.instance.endOfFrame;
-      await lifecycle.close();
+      await lifecycle.dispose();
       if (isClosed) return;
       if (_entering) {
         _store ??= await DemoStore.start(role);
@@ -167,7 +169,7 @@ class DemoModeController extends LevitController {
         prefix: _store?.prefix ?? '',
       );
       if (isClosed) return;
-      _lifecycle = LevitScopeLifecycleController();
+      _lifecycle = LScopeController();
       _transition.value = const LxSuccess(null);
     } catch (error, stack) {
       if (!isClosed) _transition.value = LxError(error, stack);
@@ -178,7 +180,7 @@ class DemoModeController extends LevitController {
   Future<void> onBeforeClose() async {
     await super.onBeforeClose();
     await _pending;
-    await lifecycle.close();
+    await lifecycle.dispose();
     if (_stopInspection != null) await _detachInspection();
     await _store?.close();
   }
@@ -193,7 +195,7 @@ class DemoAccess extends InheritedWidget {
     required super.child,
   });
   final DemoStore? store;
-  final LevitScopeLifecycleController lifecycle;
+  final LScopeController lifecycle;
   Widget buildFailure(BuildContext context, Object error) => MaterialApp(
     home: Scaffold(
       body: Center(
@@ -243,13 +245,22 @@ class DemoFrame extends StatelessWidget {
     final day = DateFormat.yMMMd(
       Localizations.localeOf(context).toString(),
     ).format(SchoolClock.demoDate);
-    return Column(
+    final colors = MobileColors.maybeOf(context);
+    final frame = Column(
       children: [
         Material(
-          color: Theme.of(context).colorScheme.secondaryContainer,
+          color:
+              colors?.frame ?? Theme.of(context).colorScheme.secondaryContainer,
           child: SafeArea(
             bottom: false,
-            child: Center(child: Text('${context.tr.demoLabel} · $day')),
+            child: Center(
+              child: Text(
+                '${context.tr.demoLabel} · $day',
+                style: colors == null
+                    ? null
+                    : TextStyle(color: colors.onFrameMuted),
+              ),
+            ),
           ),
         ),
         Expanded(
@@ -267,6 +278,12 @@ class DemoFrame extends StatelessWidget {
         ),
       ],
     );
+    return colors == null
+        ? frame
+        : AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: frame,
+          );
   }
 }
 

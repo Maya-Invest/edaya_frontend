@@ -2,7 +2,7 @@ import 'package:edaya_staff/features/class_teaching/teaching_progression_control
 import 'package:edaya_staff/features/class_teaching/class_teaching_controller.dart';
 import 'package:edaya_staff/features/subject_catalog/subject_catalog_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'class_teaching_test.dart';
 
 class Chapters extends TeachingFixture {

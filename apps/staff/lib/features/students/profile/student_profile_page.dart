@@ -34,7 +34,7 @@ class StudentProfilePage extends LScopedView<StudentProfileController> {
     scope.put<StudentProfileController>(
       () => StudentProfileController(scope.find<DirectoryController>(), id),
     );
-    scope.bindExisting<ProfileController, StudentProfileController>();
+    scope.alias<ProfileController, StudentProfileController>();
   }
 
   @override

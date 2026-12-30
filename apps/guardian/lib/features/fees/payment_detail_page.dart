@@ -2,6 +2,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
+import '../../app/school_time.dart';
 import '../../app/formatters.dart' as proto;
 import '../../design/components/components.dart';
 import '../../design/spacing.dart';
@@ -164,7 +165,7 @@ class _LivePaymentDetailPage extends LScopedView<PaymentDetailController> {
                       ),
                     ),
                     Text(
-                      context.formatShortDate(payment.paymentDate),
+                      context.formatShortDate(calendarDay(payment.paymentDate)),
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ],

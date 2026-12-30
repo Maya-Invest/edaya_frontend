@@ -32,9 +32,9 @@ class PeriodResultsController extends LevitController with WorkspaceBound {
     () => _readStatus.value.valueOrNull,
     isSensitive: true,
   );
-  late final loading = lxComputed(() => _readStatus.value.isLoading);
+  late final loading = lxComputed(() => _readStatus.value.isWaiting);
   late final failed = lxComputed(() => _readStatus.value.hasError);
-  late final loadingMore = lxComputed(() => _appendStatus.value.isLoading);
+  late final loadingMore = lxComputed(() => _appendStatus.value.isWaiting);
   late final pageFailed = lxComputed(() => _appendStatus.value.hasError);
 
   late final Future<void> initialized;

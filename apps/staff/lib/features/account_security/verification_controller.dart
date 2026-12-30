@@ -41,8 +41,7 @@ class _SameAccount implements LoginSession {
 
 enum VerificationError { invalid, unavailable, code, delivery, retry, failed }
 
-class VerificationController extends LevitController
-    with LevitReactiveTasksMixin {
+class VerificationController extends LevitController with LevitTasksMixin {
   VerificationController(this.owner, this.settings)
     : auth = owner.newChallenge(),
       enrollment = owner.step == SecurityStep.enroll;

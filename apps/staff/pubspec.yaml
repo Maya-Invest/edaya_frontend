@@ -23,9 +23,9 @@ dependencies:
   html: ^0.15.6
   intl: any
   timezone: ^0.11.1
-  levit_devtools: ^0.2.0
-  levit_monitor: ^0.2.0
-  levit_flutter: ^0.2.0
+  levit_devtools: ^0.5.0
+  levit_monitor: ^0.5.0
+  levit_flutter: ^0.5.0
   syncfusion_flutter_datagrid:
     path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datagrid
   syncfusion_localizations:

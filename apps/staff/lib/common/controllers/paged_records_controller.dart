@@ -28,7 +28,7 @@ abstract class PagedReadController<T extends Object> extends ReadController<T> {
   @override
   Future<void> refresh() {
     if (!current || !canLoad) return Future.value();
-    taskEngine.cancel('append');
+    reads.cancel('append');
     _more.value = Continuation.idle;
     return super.refresh();
   }
@@ -43,7 +43,7 @@ abstract class PagedReadController<T extends Object> extends ReadController<T> {
     bool valid() => current && canAppend && identical(state.value, source);
     _more.value = Continuation.loading;
     try {
-      final next = await latestRead<T>(
+      final next = await reads.latestRead<T>(
         'append',
         (task) => fetchPage(offset, task),
       );

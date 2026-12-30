@@ -4,7 +4,7 @@ import 'package:edaya_staff/features/class_teaching/class_teaching_controller.da
 import 'package:edaya_staff/features/class_teaching/teaching_subject.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'teachers_test.dart' show TeacherFixture;
 
 const teachingPath = '/classes/g/teaching';

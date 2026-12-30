@@ -12,7 +12,7 @@ import 'package:edaya_staff/features/billing/finance_editor.dart';
 import 'package:edaya_staff/features/billing/payment_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'support/feature_fields.dart';
 import 'support/finance_fixture.dart';

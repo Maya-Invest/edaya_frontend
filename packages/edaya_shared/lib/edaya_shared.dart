@@ -64,7 +64,13 @@ export 'src/features/settings/app_settings_controller.dart';
 export 'src/features/settings/app_date_formatting.dart';
 export 'src/features/settings/app_settings_storage.dart'
     show AppSettingsStorage;
-export 'src/features/settings/app_settings_models.dart' show LanguagePreference;
+export 'src/features/settings/app_settings_models.dart'
+    show
+        AppTimezone,
+        DateFormatPreference,
+        LanguagePreference,
+        ThemePreference,
+        TimeFormatPreference;
 export 'src/features/settings/settings_page.dart';
 export 'src/features/account/account_profile_header.dart';
 export 'src/features/account/account_profile_models.dart';
@@ -81,6 +87,7 @@ export 'src/ui/sync_indicator.dart';
 export 'src/offline/teacher_outbox_store.dart';
 
 export 'src/features/messaging/conversation_widgets.dart';
+export 'src/features/messaging/mobile_conversation_list.dart';
 export 'src/features/messaging/conversation_controller.dart';
 export 'src/features/messaging/conversation_notification_navigation.dart';
 export 'src/features/messaging/messaging_events.dart';

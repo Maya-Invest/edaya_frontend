@@ -9,7 +9,7 @@ import 'package:edaya_staff/features/report_cards/report_controller.dart';
 import 'package:edaya_staff/features/students/grades/student_grades_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'assessments_test.dart' show BookFixture;
 import 'report_cards_test.dart' show ReportsFixture, draft;
 

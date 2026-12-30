@@ -7,7 +7,7 @@ import 'package:edaya_staff/features/feedback_templates/feedback_templates_contr
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'staff_test.dart' show Fixture;
 
 const _list = '/core/queries/list-family-feedback-templates';
@@ -28,7 +28,7 @@ class _Page {
   _Page(this.tester);
   final WidgetTester tester;
   final f = Fixture();
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final writes = <Json>[];
   late StaffRouter router;
   bool fail = false;

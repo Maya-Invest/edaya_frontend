@@ -7,7 +7,7 @@ import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Delay implements api.Transport {
@@ -53,7 +53,7 @@ void main() {
     (tester) async {
       final scope = LevitTestScope();
       final identity = LxVar('pupil-a/year-a');
-      addTearDown(identity.close);
+      addTearDown(identity.dispose);
       final router = GoRouter(
         routes: [
           GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
@@ -104,7 +104,7 @@ void main() {
         }
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
-        await scope.close();
+        await scope.dispose();
       }
     },
   );
@@ -114,9 +114,9 @@ void main() {
       'a round trip between workspaces invalidates a late ${failed ? "failure" : "success"}',
       () async {
         final scope = LevitTestScope();
-        addTearDown(scope.close);
+        addTearDown(scope.dispose);
         final selection = LxVar('first');
-        addTearDown(selection.close);
+        addTearDown(selection.dispose);
         final context = scope.put(
           () => WorkspaceContext(() => selection.value),
         );
@@ -147,8 +147,8 @@ void main() {
 
   test('parallel mode scopes keep independent clocks and settings', () async {
     final live = LevitTestScope(), demo = LevitTestScope();
-    addTearDown(live.close);
-    addTearDown(demo.close);
+    addTearDown(live.dispose);
+    addTearDown(demo.dispose);
     live.put(() => const SchoolClock());
     demo.put(() => const SchoolClock(demo: true));
     expect(SchoolClock.of(demo.scope).read(), SchoolClock.demoDate);
@@ -224,7 +224,7 @@ void main() {
       expect(mode.transition.value, isA<LxSuccess<void>>());
       expect(demo.erased, 1);
       expect(attempts, 2);
-      await root.close();
+      await root.dispose();
       expect(events, ['stop:0', 'live', 'live']);
     },
   );

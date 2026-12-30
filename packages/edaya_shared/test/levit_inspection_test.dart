@@ -8,7 +8,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_shared/levit_inspection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_devtools/levit_devtools.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:levit_monitor/levit_monitor.dart';
 
 class _Secret extends LevitController {
@@ -70,7 +70,7 @@ void main() {
             .cast<Map>();
         expect(variables.singleWhere((v) => v['id'] == id)['value'], '***');
       } finally {
-        await scope.close();
+        await scope.dispose();
       }
       await check();
       expect(login.delivery.isClosed, isTrue);
@@ -97,7 +97,7 @@ void main() {
         expect(events, contains('levit.tasks'));
         expect(events, contains('inspection-test'));
       } finally {
-        await scope.close();
+        await scope.dispose();
         await DemoInspector.detach();
       }
       expect(LevitDevTools.isAttached, isFalse);

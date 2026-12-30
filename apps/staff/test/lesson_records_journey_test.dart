@@ -4,7 +4,7 @@ import 'package:edaya_staff/features/attendance/register_controller.dart';
 import 'package:edaya_staff/features/class_timetable/session_logbook_controller.dart';
 import 'package:edaya_staff/features/corrections/corrections_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'class_logbook_test.dart' show BookFixture, session;
 import 'session_attendance_test.dart' show SessionFixture;

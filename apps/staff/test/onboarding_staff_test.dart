@@ -5,7 +5,7 @@ import 'package:edaya_staff/features/onboarding/staff/onboarding_staff_step.dart
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 const _guest = StaffInput(
   email: 'guest@example.test',
@@ -17,7 +17,7 @@ const _login = 'me@example.test';
 Finder _input(String name) => find.byKey(ValueKey('staff-$name'));
 
 class _Form {
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   List<StaffInput> saved = [];
   String? owner;
   int continued = 0, back = 0;

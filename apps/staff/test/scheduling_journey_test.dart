@@ -5,7 +5,7 @@ import 'package:edaya_staff/features/class_timetable/class_timetable_controller.
 import 'package:edaya_staff/features/teachers/teacher_assignments_controller.dart';
 import 'package:edaya_staff/features/teachers/teacher_timetable_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/feature_fields.dart';
 
 import 'class_timetable_test.dart' show ScheduleFixture, editor;

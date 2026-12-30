@@ -10,13 +10,13 @@ import 'package:edaya_staff/features/family_feedback/teacher_feedback_controller
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'staff_test.dart' show Fixture;
 
 class _Page {
   _Page(this.tester);
   final WidgetTester tester;
-  final scope = LevitScopeLifecycleController();
+  final scope = LScopeController();
   final f = Fixture();
   late StaffRouter router;
   String status = 'draft';

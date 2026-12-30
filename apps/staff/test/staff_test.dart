@@ -22,7 +22,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/feature_fields.dart';
 
 class Fixture {
@@ -214,7 +214,7 @@ void main() {
   LevitFlutter.ensureInitialized();
   test('reject a mismatched session before any school lookup', () async {
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     final fixture = Fixture();
     fixture.responses['/auth/edaya/session'] = (_) async => {
       'session': {'id': 'm', 'userId': 'other'},
@@ -232,7 +232,7 @@ void main() {
     'return to login if the session expires during token issuance',
     () async {
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final fixture = Fixture()..tokenExpired = true;
       final session = scope.put(() => StaffSession(fixture.auth()));
       await session.restore();
@@ -293,7 +293,7 @@ void main() {
     () async {
       for (final role in ['guardian', 'teacher', 'student', 'staff']) {
         final testScope = LevitTestScope();
-        addTearDown(testScope.close);
+        addTearDown(testScope.dispose);
         final fixture = Fixture()
           ..role = role
           ..actor = 'different';
@@ -309,7 +309,7 @@ void main() {
     'a late directory response cannot cross a new admission to the same school',
     () async {
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final fixture = Fixture()..pending = Completer<void>();
       final session = scope.put(() => StaffSession(fixture.auth()));
       await session.restore();
@@ -335,7 +335,7 @@ void main() {
     'a stale year choice revalidates the original membership and grants',
     () async {
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final fixture = Fixture();
       final session = scope.put(() => StaffSession(fixture.auth()));
       await session.restore();
@@ -356,7 +356,7 @@ void main() {
     'only a local, authorized student inspection can be a guardian origin',
     () async {
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final fixture = Fixture();
       final session = scope.put(() => StaffSession(fixture.auth()));
       await session.restore();
@@ -385,7 +385,7 @@ void main() {
     'a school year change replaces the grant set and prevents reusing the old picker',
     () async {
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final f = Fixture();
       f.responses['/core/queries/get-academic-context'] = (_) async => {
         'school': {'id': 'one'},
@@ -421,7 +421,7 @@ void main() {
 
   test('the school picker cannot apply after workspace replacement', () async {
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     final fixture = Fixture();
     final session = scope.put(() => StaffSession(fixture.auth()));
     await session.restore();
@@ -445,7 +445,7 @@ void main() {
         ..sessionFailed = true
         ..completed = false
         ..step = 2;
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       late StaffSession session;
       late StaffRouter router;
       await tester.pumpWidget(
@@ -496,11 +496,11 @@ void main() {
     },
   );
 
-  Future<LevitScopeLifecycleController> openStudents(
+  Future<LScopeController> openStudents(
     WidgetTester tester,
     Fixture fixture,
   ) async {
-    final lifecycle = LevitScopeLifecycleController();
+    final lifecycle = LScopeController();
     await tester.pumpWidget(
       LScope(
         lifecycle: lifecycle,
@@ -707,7 +707,7 @@ void main() {
     tester,
   ) async {
     final fixture = Fixture()..restricted = true;
-    final lifecycle = LevitScopeLifecycleController();
+    final lifecycle = LScopeController();
     await tester.pumpWidget(
       LScope(
         lifecycle: lifecycle,
@@ -753,7 +753,7 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       }
       final fixture = Fixture();
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       await tester.pumpWidget(
         LScope(
           lifecycle: lifecycle,

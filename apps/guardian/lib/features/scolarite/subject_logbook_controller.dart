@@ -7,8 +7,7 @@ import '../context/student_context_controller.dart';
 import 'academic_data.dart';
 import 'models/curriculum_scope_models.dart';
 
-class SubjectLogbookController extends LevitController
-    with LevitReactiveTasksMixin {
+class SubjectLogbookController extends LevitController with LevitTasksMixin {
   SubjectLogbookController({
     required this.subject,
     this.byId = false,

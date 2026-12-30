@@ -17,8 +17,7 @@ typedef _Recipient = ({
 });
 
 /// Owns the currently signed-in recipient's notice pages and the two unread counts.
-class RecipientInboxController extends LevitController
-    with LevitReactiveTasksMixin {
+class RecipientInboxController extends LevitController with LevitTasksMixin {
   RecipientInboxController({
     required this.session,
     required this.schoolClient,

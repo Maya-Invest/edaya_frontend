@@ -8,7 +8,7 @@ import 'package:edaya_staff/features/personal_inbox/personal_inbox_page.dart';
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'staff_test.dart' show Fixture;
 
 const _messages = '/core/entities/message-deliveries';
@@ -31,7 +31,7 @@ class _Screen {
   _Screen(this.tester);
   final WidgetTester tester;
   final f = Fixture();
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final pages = <Json>[];
   final counts = <Json>[];
   final marks = <String>[];

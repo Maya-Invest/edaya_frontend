@@ -8,6 +8,7 @@ workspace:
   - apps/admin
   - apps/staff
   - apps/guardian
+  - apps/guardian_next
   - apps/teacher
   - packages/edaya_api_client
   - packages/edaya_auth
@@ -17,7 +18,7 @@ workspace:
   - tooling/repo
 
 dev_dependencies:
-  levit_mcp: 0.2.0
+  levit_mcp: 0.5.0
   melos: ^8.0.0
 
 dependency_overrides:

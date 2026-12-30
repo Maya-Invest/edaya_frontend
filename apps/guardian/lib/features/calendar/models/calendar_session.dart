@@ -1,5 +1,7 @@
 import 'package:edaya_shared/edaya_shared.dart';
 
+import '../../../app/school_time.dart';
+
 class CalendarSession {
   const CalendarSession({
     required this.id,
@@ -12,13 +14,16 @@ class CalendarSession {
     this.status,
   });
 
-  factory CalendarSession.fromOccurrence(TimetableOccurrence occurrence) {
+  factory CalendarSession.fromOccurrence(
+    TimetableOccurrence occurrence, {
+    required String timeZone,
+  }) {
     return CalendarSession(
       id: occurrence.id,
       title: occurrence.title,
       kind: occurrence.kind,
-      startsAt: occurrence.startsAt,
-      endsAt: occurrence.endsAt,
+      startsAt: atSchool(occurrence.startsAt, timeZone),
+      endsAt: atSchool(occurrence.endsAt, timeZone),
       classSubjectId: occurrence.classSubjectId,
       subjectLabel: occurrence.subjectLabel,
       status: occurrence.status,
@@ -28,6 +33,8 @@ class CalendarSession {
   final String id;
   final String title;
   final String kind;
+
+  /// On the school's clock.
   final DateTime startsAt;
   final DateTime endsAt;
   final String? classSubjectId;

@@ -18,8 +18,7 @@ typedef GuardianPupilSelection = ({
   String academicYearId,
 });
 
-class StudentContextController extends LevitController
-    with LevitReactiveTasksMixin {
+class StudentContextController extends LevitController with LevitTasksMixin {
   StudentContextController({
     required SessionStorage sessionStorage,
     required AppSessionController session,

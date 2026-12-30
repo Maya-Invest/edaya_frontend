@@ -5,7 +5,7 @@ import 'package:edaya_staff/features/discipline_catalog/discipline_catalog_page.
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/feature_fields.dart';
 
 import 'staff_test.dart' show Fixture;
@@ -26,7 +26,7 @@ const _entry = {
 class _Screen {
   _Screen(this.tester);
   final WidgetTester tester;
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final fixture = Fixture();
   late StaffRouter router;
 

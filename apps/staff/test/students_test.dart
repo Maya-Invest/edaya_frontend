@@ -9,11 +9,11 @@ import 'package:edaya_staff/router/destination.dart';
 import 'package:edaya_staff/router/directory_query.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'staff_test.dart' show Fixture;
 
 class StudentFixture extends Fixture {
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final writes = <Json>[];
   final registrations = <Json>[];
   final enrollments = <Json>[];

@@ -12,9 +12,11 @@ import 'package:edaya_guardian_v2/features/scolarite/subject_logbook_controller.
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Students implements StudentContextController {
+  @override
+  final schoolTimeZone = LxVar('UTC');
   @override
   final activeStudent = LxVar<LinkedStudent?>(child('first'));
   @override
@@ -196,7 +198,7 @@ void main() {
           schoolClient: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await until(
         () =>
@@ -224,7 +226,7 @@ void main() {
           schoolClient: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await until(() => transport.pending.length == 1);
       students.activeStudent.fixture = child('second');
@@ -260,7 +262,7 @@ void main() {
         );
         final controllerScope = LevitTestScope();
         controllerScope.put<LevitController>(() => home ? dashboard : calendar);
-        addTearDown(controllerScope.close);
+        addTearDown(controllerScope.dispose);
 
         await until(() => transport.pending.length == 1);
         students.activeStudent.fixture = child('second');

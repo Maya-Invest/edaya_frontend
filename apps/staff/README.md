@@ -2,7 +2,7 @@
 
 In debug, choose **API settings** on the sign-in screen or the workspace error screen to switch servers. The browser remembers the Staff preset and reloads the page. Select the configured URL to reset. Production pins `https://api.edayaplus.com`. Staging releases use the staging API. For a local staging release, pass `--dart-define=PRODUCTION=false` and `--dart-define=API_URL=https://staging.api.edayaplus.com`.
 
-Staff is the school workspace for Flutter Web. It uses Levit 0.2.0, the [Admin design pack](../admin/DESIGN.md) and the Rust API. The [migration tracker](tracker/README.md) maps 131 Svelte page directories to 143 route milestones, including both forms of 12 optional paths. Each milestone links to its prerequisites, source review, implementation and comparison. The [journeys](tracker/journeys.md) cover workflows across pages. See the [verification notes](tracker/verification.md) for test boundaries and the [pre-port assessment](../../docs/reference/staff-pre-port.md) for the initial findings.
+Staff is the school workspace for Flutter Web. It uses Levit 0.5.0, the [Admin design pack](../admin/DESIGN.md) and the Rust API. The [migration tracker](tracker/README.md) maps 131 Svelte page directories to 143 route milestones, including both forms of 12 optional paths. Each milestone links to its prerequisites, source review, implementation and comparison. The [journeys](tracker/journeys.md) cover workflows across pages. See the [verification notes](tracker/verification.md) for test boundaries and the [pre-port assessment](../../docs/reference/staff-pre-port.md) for the initial findings.
 
 ## Workspace
 
@@ -78,7 +78,7 @@ Build into a separate directory to preserve the running demo. Local releases def
 bun apps/staff/tool/release_browser.mjs
 ```
 
-## Levit 0.2.0
+## Levit 0.5.0
 
 Read the [Staff architecture specification](spec.md) before adding features. [StaffSession](lib/services/staff_session.dart) owns admission. [StaffRouter](lib/router/staff_router.dart) owns browser navigation. [AppShellPage](lib/app_shell/app_shell_page.dart) scopes each admitted workspace. Each [feature](lib/features/) has a page and controller. The [directory](lib/common/directory/) and [profile](lib/common/profile/) components share controllers through the widget scope hierarchy.
 

@@ -24,8 +24,7 @@ class TeacherWorkspaceSelection {
   final String? classSubjectId;
 }
 
-class TeacherContextController extends LevitController
-    with LevitReactiveTasksMixin {
+class TeacherContextController extends LevitController with LevitTasksMixin {
   TeacherContextController({
     required SessionStorage sessionStorage,
     required AppSessionController session,

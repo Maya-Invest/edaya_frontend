@@ -8,7 +8,7 @@ import 'package:edaya_guardian_v2/features/context/student_context_controller.da
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 LinkedStudent child(String id) => LinkedStudent(
   id: id,
@@ -120,7 +120,7 @@ void main() {
     year = _Year();
     pupils = _Pupils(year);
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     controller = scope.put(
       () => ChildProfileController(
         schoolClient: () => api.createSchoolClient(wire),

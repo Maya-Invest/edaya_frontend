@@ -9,7 +9,7 @@ Widget result<T extends Object>(
   ReadController<T> controller,
   Widget Function(T) ready, {
   Widget? waiting,
-}) => LStatusBuilder<T>(
+}) => LWatch.status<T>(
   controller.state,
   onWaiting: (_) =>
       waiting ??

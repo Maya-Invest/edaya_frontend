@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'staff_test.dart' as staff;
 
@@ -111,7 +111,7 @@ class Fixture {
 
   Future<InviteController> mount({String address = path}) async {
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     settings = scope.put(SettingsController.new);
     final session = scope.put(() => StaffSession(auth()));
     final controller = scope.put(
@@ -220,7 +220,7 @@ void main() {
         ..registerTerms = true
         ..termsDelays['fr'] = Completer<void>();
       final c = await f.mount();
-      expect(c.terms.isLoading, isTrue);
+      expect(c.terms.isWaiting, isTrue);
       c.confirm(true);
       f.settings.selectLanguage('en');
       await Future<void>.delayed(Duration.zero);
@@ -324,7 +324,7 @@ void main() {
         ],
       };
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final settings = scope.put(SettingsController.new);
       final session = scope.put(() => StaffSession(f.auth()));
       final destinations = <String>[];
@@ -380,7 +380,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final f = Fixture()..action = 'register';
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       await tester.pumpWidget(
         LScope(
           lifecycle: lifecycle,

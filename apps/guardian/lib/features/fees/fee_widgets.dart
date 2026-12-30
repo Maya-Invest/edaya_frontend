@@ -1,6 +1,7 @@
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/school_time.dart';
 import '../../design/colors.dart';
 import '../../design/components/components.dart';
 import '../../design/spacing.dart';
@@ -107,7 +108,9 @@ class ChargeDetailSummaryCard extends StatelessWidget {
               ),
               if (charge.dueDate != null)
                 Text(
-                  context.tr.dueDate(context.formatShortDate(charge.dueDate!)),
+                  context.tr.dueDate(
+                    context.formatShortDate(calendarDay(charge.dueDate!)),
+                  ),
                   style: textTheme.labelSmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -214,7 +217,9 @@ class ChargeInstallmentCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     context.tr.dueDate(
-                      context.formatShortDate(installment.dueDate!),
+                      context.formatShortDate(
+                        calendarDay(installment.dueDate!),
+                      ),
                     ),
                     style: textTheme.bodySmall,
                   ),

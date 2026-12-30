@@ -6,7 +6,7 @@ import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 const _catalog = DatasetCatalog(
   id: 'ci',
@@ -113,7 +113,7 @@ void main() {
         var templates = <String>[];
         var levels = <LevelInput>[];
         var next = 0, back = 0;
-        final app = LevitScopeLifecycleController();
+        final app = LScopeController();
         await tester.pumpWidget(
           LScope(
             lifecycle: app,

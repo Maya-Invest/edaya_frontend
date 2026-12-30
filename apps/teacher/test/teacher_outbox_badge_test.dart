@@ -1,4 +1,4 @@
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 
@@ -44,7 +44,7 @@ void main() {
           schoolClient: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       for (final (id, kind, payload) in [
         ('zero', TeacherOutboxKind.mark, {'score': 0, 'mentionId': 'old'}),

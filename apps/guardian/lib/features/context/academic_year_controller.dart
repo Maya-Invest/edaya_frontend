@@ -6,8 +6,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import '../auth/session_storage.dart';
 
-class AcademicYearController extends LevitController
-    with LevitReactiveTasksMixin {
+class AcademicYearController extends LevitController with LevitTasksMixin {
   AcademicYearController({
     this.archive = false,
     this.initialYearId,

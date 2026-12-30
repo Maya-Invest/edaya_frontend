@@ -7,7 +7,7 @@ import 'package:edaya_shared/src/features/messaging/conversation_message_bubble.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class NoAuth implements AuthClient {
   @override
@@ -164,7 +164,7 @@ void main() {
           visible: false,
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await flush();
       expect(transport.reads, 0);
@@ -196,7 +196,7 @@ void main() {
           client: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await flush();
       for (var page = 1; page < 5; page++) {
@@ -236,7 +236,7 @@ void main() {
           conversationId: 'thread',
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await flush();
       for (var poll = 0; poll < 5; poll++) {
@@ -280,7 +280,7 @@ void main() {
           client: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await flush();
       final input = {
@@ -317,7 +317,7 @@ void main() {
         conversationId: 'thread',
       ),
     );
-    addTearDown(controllerScope.close);
+    addTearDown(controllerScope.dispose);
 
     await flush();
     session.grants.fixture = null;
@@ -343,7 +343,7 @@ void main() {
         onReady: paths.add,
       );
       expect(deliver(), isTrue);
-      await scope.close();
+      await scope.dispose();
       session.user.fixture = const AuthUser(
         id: 'other',
         email: 'other@example.test',

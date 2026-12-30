@@ -95,7 +95,7 @@ class _FeatureActionBarState extends State<FeatureActionBar> {
         ),
       );
       openSheet = null;
-      await sheetActions.close();
+      await sheetActions.dispose();
       if (context.mounted) choice?.run?.call();
     }
 

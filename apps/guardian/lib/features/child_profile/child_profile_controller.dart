@@ -10,7 +10,7 @@ import '../context/student_context_controller.dart';
 import '../my_students/linked_student.dart';
 
 class ChildProfileController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   ChildProfileController({
     required SchoolClientFactory schoolClient,
     required StudentContextController studentContext,

@@ -9,7 +9,7 @@ import 'package:edaya_staff/features/report_cards/report_controller.dart';
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'student_documents_test.dart' show DocumentsFixture;
 
 const base = '/classes/class/report-cards';

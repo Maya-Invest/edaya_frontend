@@ -12,7 +12,7 @@ import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 const _path = '/configuration/school';
 const _ids = 'timetablePreferredPeriodDefinitionIds';
@@ -52,7 +52,7 @@ class _Host extends LView<StaffRouter> {
 }
 
 class _Fixture implements Transport {
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late Workspace work;
   late _Session session;
   late StaffRouter router;

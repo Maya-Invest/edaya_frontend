@@ -256,7 +256,7 @@ class _Entry extends LScopedView<GradeEntryController> {
               ),
             ),
             for (final s in c.roster) _GradeRow(s, key: ValueKey(s['id'])),
-            LBuilder(
+            LWatch.value(
               c.progress,
               (progress) => Text(
                 t(
@@ -297,7 +297,7 @@ class _Entry extends LScopedView<GradeEntryController> {
               child: Text(t('Vérifier la version', 'Verify revision')),
             )
           else if (c.available)
-            LSelectorBuilder(
+            LWatch.select(
               () => c.ready,
               (ready) => FilledButton(
                 onPressed: ready ? c.save : null,

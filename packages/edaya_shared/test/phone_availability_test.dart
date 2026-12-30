@@ -1,4 +1,4 @@
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:convert';
 import 'package:edaya_auth/edaya_auth.dart';
@@ -119,7 +119,7 @@ void main() {
       final controller = controllerScope.put(
         () => AccountSecurityController(auth, FixtureSession()),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
       await controller.load();
       writes = 0;
       controller.value.fixture = '+2250712345678';
@@ -134,7 +134,7 @@ void main() {
       controller.value.fixture = '+2250712345678';
       await controller.link();
       expect(writes, 2);
-      await controllerScope.close();
+      await controllerScope.dispose();
     },
   );
 }

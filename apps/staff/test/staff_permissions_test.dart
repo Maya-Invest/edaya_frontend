@@ -3,7 +3,7 @@ import 'package:edaya_staff/common/models/record.dart';
 import 'package:edaya_staff/features/staff/permissions/staff_permissions_controller.dart';
 import 'package:edaya_staff/features/staff/permissions/staff_permission_editor_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/feature_fields.dart';
 import 'staff_members_test.dart' show StaffFixture;
 

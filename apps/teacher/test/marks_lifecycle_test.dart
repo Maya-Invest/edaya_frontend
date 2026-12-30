@@ -111,7 +111,7 @@ void main() {
       marks.trackScoreInput('first', '12');
       expect(marks.pendingScoreInputs.value, isEmpty);
       await marks.onClose();
-      await teacher.taughtClassSubjectIds.close();
+      await teacher.taughtClassSubjectIds.dispose();
     },
   );
   for (final deferStore in [true, false]) {
@@ -180,7 +180,7 @@ void main() {
             reason: 'Disposed scope must never be consulted for another row',
           );
           expect(transport.writes, deferStore ? 0 : 1);
-          await teacher.taughtClassSubjectIds.close();
+          await teacher.taughtClassSubjectIds.dispose();
         },
       );
     }

@@ -8,7 +8,7 @@ import 'package:edaya_staff/features/school_messages/school_messages_page.dart';
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'staff_test.dart' show Fixture;
 
 const _when = '2026-09-04T14:00:00Z';
@@ -17,7 +17,7 @@ class _Page {
   _Page(this.tester);
   final WidgetTester tester;
   final f = Fixture();
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late StaffRouter router;
   bool review = false, unread = true, wrong = false, failMore = false;
   int version = 4;

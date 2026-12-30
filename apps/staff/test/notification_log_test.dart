@@ -11,7 +11,7 @@ import 'package:edaya_staff/router/staff_router.dart';
 import 'package:edaya_staff/router/history_address.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'staff_test.dart' show Fixture;
 
@@ -71,7 +71,7 @@ class _Harness {
   _Harness(this.tester);
   final WidgetTester tester;
   final f = Fixture();
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final pages = <Json>[];
   final inspections = <String>[];
   late StaffRouter router;

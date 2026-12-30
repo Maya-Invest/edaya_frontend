@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -58,7 +58,7 @@ void main() {
             };
           }),
         );
-        final lifecycle = LevitScopeLifecycleController();
+        final lifecycle = LScopeController();
         await tester.pumpWidget(
           LScope(
             lifecycle: lifecycle,

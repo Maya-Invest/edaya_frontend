@@ -7,7 +7,7 @@ import 'package:edaya_staff/common/widgets/read_result.dart';
 import 'package:edaya_staff/services/staff_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'staff_test.dart' show Fixture;
 import 'support/structure_fixture.dart';
@@ -54,7 +54,7 @@ RecordPage _page(List<String> ids, int? next) => (
 Future<void> _tick() => Future<void>.delayed(Duration.zero);
 
 Future<StaffSession> _admit(LevitTestScope scope) async {
-  addTearDown(scope.close);
+  addTearDown(scope.dispose);
   final session = scope.put(() => StaffSession(Fixture().auth()));
   await session.restore();
   return session;
@@ -93,7 +93,7 @@ void main() {
       final page = scope.put(() => _Reads(session));
       await _tick();
       final pending = page.calls.single;
-      final closing = scope.close();
+      final closing = scope.dispose();
       await pending.task.cancelled;
       pending.reply.completeError(ApiError(503, null));
       await closing;
@@ -138,7 +138,7 @@ void main() {
   testWidgets(
     'a successful result observes editor changes inside its own builder',
     (tester) async {
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       late _Reads page;
       var builds = 0;
       await tester.pumpWidget(

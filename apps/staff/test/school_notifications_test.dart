@@ -11,7 +11,7 @@ import 'package:edaya_staff/features/school_notifications/settings_editor_contro
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'staff_test.dart' show Fixture;
 
@@ -26,7 +26,7 @@ class _Screen {
   _Screen(this.tester);
   final WidgetTester tester;
   final f = Fixture();
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final settings = <String, dynamic>{
     'schoolId': 'one',
     'defaultLocale': 'fr',

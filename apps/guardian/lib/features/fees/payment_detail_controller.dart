@@ -9,8 +9,7 @@ import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';
 import 'models/payment_record.dart';
 
-class PaymentDetailController extends LevitController
-    with LevitReactiveTasksMixin {
+class PaymentDetailController extends LevitController with LevitTasksMixin {
   PaymentDetailController({
     required this.paymentId,
     required SchoolClientFactory schoolClient,

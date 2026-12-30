@@ -40,6 +40,9 @@ class DemoStore {
     return _open(role, id);
   }
 
+  /// Lets an app add its own invented records when a demo is created.
+  static Map<String, dynamic> Function(Map<String, dynamic> seed)? extendSeed;
+
   static Future<DemoStore> start(DemoRole role) async {
     final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
     final store = await _open(role, id);
@@ -145,7 +148,13 @@ class DemoStore {
         final seed = await rootBundle.loadString(
           'packages/edaya_shared/assets/demo/school-v1.json',
         );
-        await db.insert('school', {'id': 1, 'body': seed});
+        final extend = extendSeed;
+        await db.insert('school', {
+          'id': 1,
+          'body': extend == null
+              ? seed
+              : jsonEncode(extend(jsonDecode(seed) as Map<String, dynamic>)),
+        });
       },
     );
     return DemoStore._(role, id, db);

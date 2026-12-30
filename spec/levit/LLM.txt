@@ -1,4 +1,4 @@
-EDAYA mobile lifetime and async guide for Levit 0.2.0
+EDAYA mobile lifetime and async guide for Levit 0.5.0
 
 Registration
 
@@ -51,6 +51,9 @@ focus, gesture and rendering objects with their Flutter widgets.
 
 Work and teardown
 
+A running task cannot start another on the same engine. Reload after it ends,
+or give the reads their own engine as the Staff ReadController does.
+
 Use runLatestOrNull for superseded reads, runJoin for identical submissions
 and runQueued when every write must be applied in order. Keep original
 idempotency keys. Never retry a non-idempotent write automatically. Recheck
@@ -68,15 +71,15 @@ super.onClose() for owned cleanup. Never dispose a scope inside its own
 initialization or a task whose completion that scope is awaiting.
 
 For live/demo transitions, unmount the old Navigator and await its
-LevitScopeLifecycleController.close() before clearing storage or mounting
-the next mode. A lifecycle controller is terminal after close.
+LScopeController.dispose() before clearing storage or mounting
+the next mode. A lifecycle controller is terminal after disposal.
 
 Tests
 
-Import package:levit_flutter/levit_testing.dart.
+Import package:levit_flutter/testing.dart.
 
   final testScope = LevitTestScope();
-  addTearDown(testScope.close);
+  addTearDown(testScope.dispose);
   final selection = testScope.put(() => Selection());
   selection.select('first');
   expect(selection.hasSelection.value, isTrue);
@@ -86,7 +89,7 @@ cleanup across Flutter's fake clock. Verify rapid switches, late responses,
 teardown failures and cancelled tasks. Keep the generated API and auth
 transport free of Flutter DI dependencies.
 
-Levit 0.2.0 setup and inspection
+Levit 0.5.0 setup and inspection
 
 A failing synchronous setup hook starts cleanup. Outside the failed owner,
 await the registering scope's waitForInitialization() before checking the

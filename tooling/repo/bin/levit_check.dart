@@ -10,7 +10,7 @@ Future<void> main(List<String> paths) async {
       config['plugins']['levit_lints']['diagnostics'] as YamlMap;
   final rules = diagnostics.keys.map((k) => k.toString().toUpperCase()).toSet();
   if (rules.length != 10 || diagnostics.values.any((value) => value != true)) {
-    throw StateError('Enable all ten Levit 0.2 rules.');
+    throw StateError('Enable all ten Levit 0.5 rules.');
   }
   for (final path
       in paths.isNotEmpty
@@ -19,6 +19,7 @@ Future<void> main(List<String> paths) async {
               'apps/admin',
               'apps/staff',
               'apps/guardian',
+              'apps/guardian_next',
               'apps/teacher',
               'packages/edaya_shared',
             ]) {

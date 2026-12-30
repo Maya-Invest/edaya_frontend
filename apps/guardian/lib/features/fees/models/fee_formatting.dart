@@ -9,8 +9,12 @@ import 'student_charge_line.dart';
 String formatMoney(int minorUnits, String currency, [String? locale]) {
   final digits = currencyFractionDigits(currency);
   final major = minorUnits / math.pow(10, digits);
-  return NumberFormat.currency(locale: locale ?? Intl.getCurrentLocale(), name: currency,
-      symbol: currency == 'EUR' ? '€' : currency, decimalDigits: digits).format(major);
+  return NumberFormat.currency(
+    locale: locale ?? Intl.getCurrentLocale(),
+    name: currency,
+    symbol: currency == 'EUR' ? '€' : currency,
+    decimalDigits: digits,
+  ).format(major);
 }
 
 String formatPaymentMethod(AppLocalizations l10n, String method) {

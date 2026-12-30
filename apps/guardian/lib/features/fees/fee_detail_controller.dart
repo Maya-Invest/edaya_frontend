@@ -8,7 +8,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'models/student_charge_line.dart';
 
 class FeeDetailController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   FeeDetailController({
     required this.feeId,
     required SchoolClientFactory schoolClient,

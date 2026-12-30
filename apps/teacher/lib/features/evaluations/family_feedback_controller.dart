@@ -6,7 +6,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 import '../context/teacher_context_controller.dart';
 
 class LiveFamilyFeedbackController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitTasksMixin {
   LiveFamilyFeedbackController({
     required AppSessionController session,
     required SchoolClientFactory schoolClient,

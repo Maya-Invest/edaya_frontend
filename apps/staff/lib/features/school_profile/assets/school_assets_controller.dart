@@ -160,12 +160,12 @@ class AssetPreviewController extends LevitController {
   // the next asset's image, including during a failed refresh.
   late final _image = lxAsyncComputed<Uint8List>(
     () => service.preview(asset),
-    showWaiting: true,
+    emitWaitingOnRecompute: true,
     isSensitive: true,
   );
 
   Uint8List? get image => service.current ? _image.value.valueOrNull : null;
-  bool get loading => service.current && _image.value.isLoading;
+  bool get loading => service.current && _image.value.isWaiting;
   void load() {
     if (!isClosed && service.current) _image.refresh();
   }

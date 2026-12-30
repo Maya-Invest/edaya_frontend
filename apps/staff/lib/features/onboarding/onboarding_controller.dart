@@ -292,6 +292,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
       go(invalidStep);
       return;
     }
+    var reload = false;
     await runJoin<void>('provision', (task) async {
       _phase.value = SetupPhase.sending;
       _focusTop();
@@ -313,7 +314,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
           if (member != null) {
             draft.recover();
             _save();
-            unawaited(load());
+            reload = true;
             await _checkAccess();
             return;
           }
@@ -339,6 +340,8 @@ class OnboardingController extends LevitController with LevitTasksMixin {
         }
       }
     }, metadata: privateTask);
+    // A running task cannot start another one, so reload once it has ended.
+    if (reload && _active) unawaited(load());
   }
 
   Future<void> finishLinked() async {

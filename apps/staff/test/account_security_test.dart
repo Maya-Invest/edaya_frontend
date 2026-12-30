@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Api {
   Completer<void>? waitForLinkedRefresh;
@@ -24,7 +24,7 @@ class _Api {
       enrolled = false,
       linked = false;
   final paths = <String>[];
-  final app = LevitScopeLifecycleController();
+  final app = LScopeController();
   final email = 'qa.staff@example.test';
   AuthClient client() => AuthClient(
     baseUrl: 'http://127.0.0.1:14986',

@@ -70,7 +70,7 @@ class LiveSessionStudent {
 }
 
 class LiveSessionController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   LiveSessionController({
     required this.sessionId,
     required LiveCalendarController calendar,
@@ -646,6 +646,8 @@ class LiveSessionController extends LevitController
 
   Future<void> completeAttendance() async {
     if (workspaceExpired || attendanceSubmitted.value) return;
+    var reload = false;
+    String? notice;
     await runJoin('complete-attendance', (task) async {
       bool current() => !workspaceExpired && !task.isCancelled;
       if (!current()) return;
@@ -683,9 +685,8 @@ class LiveSessionController extends LevitController
           return;
         }
         if (call['version'] != _attendanceVersion) {
-          await load();
-          if (!current()) return;
-          _saveMessage.value = systemL10n().rollRegisterChanged;
+          reload = true;
+          notice = systemL10n().rollRegisterChanged;
           return;
         }
         final result = await client.runCommand(AttendanceCallCommands.submit, {
@@ -697,11 +698,15 @@ class LiveSessionController extends LevitController
         if (!current()) return;
         _attendanceVersion = (result['version'] as num).toInt();
         _attendanceSubmitted.value = true;
-        await load();
+        reload = true;
       } on Object {
         if (current()) _saveMessage.value = systemL10n().attendanceSubmitFailed;
       }
     });
+    // A running task cannot start another one, so reload once it has ended.
+    if (!reload || workspaceExpired) return;
+    await load();
+    if (notice != null && !workspaceExpired) _saveMessage.value = notice!;
   }
 
   bool get arrivalWindowActive {

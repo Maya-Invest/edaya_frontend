@@ -166,7 +166,7 @@ class _SchoolChoicesController extends LevitController {
   }
 
   Future<void> retry() async {
-    if (isClosed || _status.value.isLoading) return;
+    if (isClosed || _status.value.isWaiting) return;
     _status.value = LxWaiting();
     try {
       final group = await load();
@@ -307,7 +307,7 @@ class _LiveChildPicker extends LScopedView<_ChildPickerController> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 12),
-                  if (snapshot.isLoading)
+                  if (snapshot.isWaiting)
                     const LinearProgressIndicator()
                   else if (group?.data == null)
                     TextButton.icon(
@@ -319,7 +319,7 @@ class _LiveChildPicker extends LScopedView<_ChildPickerController> {
                     Text(
                       words(context, 'Aucun enfant lié', 'No linked children'),
                     ),
-                  if (group != null && !snapshot.isLoading)
+                  if (group != null && !snapshot.isWaiting)
                     for (final child in group.children)
                       LWatch(() {
                         final key =

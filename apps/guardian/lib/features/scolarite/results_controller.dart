@@ -60,7 +60,7 @@ class SubjectPeriodResult {
 }
 
 /// Notes + bulletins for the Scolarité list tab (from EvaluationsController).
-class ResultsController extends LevitController with LevitReactiveTasksMixin {
+class ResultsController extends LevitController with LevitTasksMixin {
   ResultsController({
     required StudentContextController studentContext,
     required AcademicYearController academicYear,

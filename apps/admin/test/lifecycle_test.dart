@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_devtools/levit_devtools.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:levit_monitor/levit_monitor.dart';
 
 import 'admin_test.dart' show Fixture, account;
@@ -21,10 +21,10 @@ import 'admin_test.dart' show Fixture, account;
 class _Delayed extends FeatureController {
   _Delayed(super.workspace, super.location);
   final reads = <Completer<Json>>[];
-  final tasks = <LevitTaskContext>[];
+  final contexts = <LevitTaskContext>[];
   @override
   Future<Json> read(LevitTaskContext task) {
-    tasks.add(task);
+    contexts.add(task);
     final response = Completer<Json>();
     reads.add(response);
     return response.future;
@@ -48,7 +48,7 @@ void main() {
       'superseded ${fail ? "failure" : "success"} cannot replace fresh data',
       () async {
         final scope = LevitTestScope();
-        addTearDown(scope.close);
+        addTearDown(scope.dispose);
         final workspace = await admit(scope);
         final controller = scope.put<_Delayed>(
           () => _Delayed(
@@ -59,7 +59,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         final next = controller.refresh();
         await Future<void>.delayed(Duration.zero);
-        expect(controller.tasks.first.isCancelled, isTrue);
+        expect(controller.contexts.first.isCancelled, isTrue);
         controller.reads.last.complete({'data': 'current'});
         await next;
         if (fail) {
@@ -80,7 +80,7 @@ void main() {
     'same operator re-admission invalidates the old editor and its reply',
     () async {
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final workspace = await admit(scope);
       final feature = scope.put<OperatorsController>(
         () => OperatorsController(
@@ -117,7 +117,7 @@ void main() {
       await LevitDevTools.attach();
       addTearDown(LevitDevTools.detach);
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final workspace = await admit(scope);
       final feature = scope.put<OperatorsController>(
         () => OperatorsController(
@@ -140,7 +140,7 @@ void main() {
         jsonEncode([LevitMonitor.history, LevitMonitor.snapshot]),
         isNot(contains('private-marker')),
       );
-      await scope.close();
+      await scope.dispose();
       await LevitMonitor.flush();
       expect(editor.isClosed, isTrue);
       expect(feature.isClosed, isTrue);
@@ -159,7 +159,7 @@ void main() {
       () => SchoolLookupController(session.client),
     );
     lookup.lookup('example');
-    await scope.close();
+    await scope.dispose();
     await tester.pump(const Duration(seconds: 1));
     expect(fixture.paths, isEmpty);
   });
@@ -180,7 +180,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 230));
     expect(fixture.paths.single, endsWith('/schools/lookup'));
     lookup.lookup('second');
-    final closing = scope.close();
+    final closing = scope.dispose();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(fixture.paths, hasLength(1));
@@ -197,7 +197,7 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       final fixture = Fixture();
       await tester.pumpWidget(
         LScope(

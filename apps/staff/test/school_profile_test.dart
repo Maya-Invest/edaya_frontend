@@ -8,7 +8,7 @@ import 'package:edaya_staff/router/staff_router.dart';
 import 'package:edaya_staff/services/csv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/feature_fields.dart';
 
 import 'staff_test.dart' show Fixture;
@@ -34,7 +34,7 @@ Future<StaffRouter> _open(
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, 760);
   tester.platformDispatcher.textScaleFactorTestValue = scale;
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late StaffRouter router;
   await tester.pumpWidget(
     LScope(

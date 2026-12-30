@@ -16,7 +16,7 @@ import 'package:edaya_staff/services/staff_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Session extends StaffSession {
   _Session(this.active) : super(AuthClient(baseUrl: 'http://127.0.0.1:14983'));
@@ -31,7 +31,7 @@ class _Session extends StaffSession {
 class _Fixture implements Transport {
   _Fixture({this.grants = const ["GRADE_SCALE_CONFIGURE"]});
   final List<String> grants;
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final writes = <Json>[];
   final paths = <String>[];
   final rows = <Json>[_scale()];

@@ -79,8 +79,7 @@ List<ReportCardCommentField> _responsibilities(
   taughtClassSubjectIds: context.taughtClassSubjectIds.value,
 );
 
-class LiveReportCardsController extends LevitController
-    with LevitReactiveTasksMixin {
+class LiveReportCardsController extends LevitController with LevitTasksMixin {
   LiveReportCardsController({
     required TeacherContextController teacherContext,
     required AcademicYearController academicYear,
@@ -166,7 +165,7 @@ class LiveReportCardsController extends LevitController
 }
 
 class LiveReportCardRosterController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitTasksMixin {
   LiveReportCardRosterController({
     required this.classGroupId,
     required this.periodId,
@@ -284,7 +283,7 @@ class LiveReportCardRosterController extends LevitController
 }
 
 class LiveReportCardCommentController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitTasksMixin {
   LiveReportCardCommentController({
     required this.classGroupId,
     required this.periodId,

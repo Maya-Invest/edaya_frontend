@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/tasks.dart';
 import 'package:edaya_staff/common/models/workspace.dart';
 import 'package:edaya_staff/services/staff_session.dart';
 
@@ -52,6 +53,21 @@ abstract class ReadController<T extends Object> extends LevitController
   @protected
   Future<T> read(LevitTaskContext task);
 
+  /// Reads have their own engine. A running write reads its page again, and an
+  /// engine refuses work submitted by one of its own running tasks.
+  @protected
+  LevitTaskEngine get reads => _reads ??= own<LevitTaskEngine>(
+    LevitTaskEngine(maxConcurrent: maxConcurrentTasks, ownerPath: ownerPath),
+  );
+  LevitTaskEngine? _reads;
+
+  @override
+  FutureOr<void> onBeforeClose() {
+    // A write may be waiting for a read. Stop the reads before it is drained.
+    _reads?.cancelAll();
+    return super.onBeforeClose();
+  }
+
   // The engine handles overlapping runs. The revision also covers a refresh
   // started after a task settled but before its awaiting caller resumed.
   int _revision = 0;
@@ -67,7 +83,7 @@ abstract class ReadController<T extends Object> extends LevitController
     });
     if (!valid()) return;
     try {
-      final value = await latestRead<T>('load', read);
+      final value = await reads.latestRead<T>('load', read);
       if (value != null && valid()) publish(value);
     } catch (error, stack) {
       if (!valid()) return;

@@ -10,8 +10,7 @@ import 'models/report_card_summary.dart';
 
 enum ReportCardPdfStatus { idle, downloading, pending, missing, failed }
 
-class ReportCardController extends LevitController
-    with LevitReactiveTasksMixin {
+class ReportCardController extends LevitController with LevitTasksMixin {
   ReportCardController({
     required this.reportCardId,
     required SchoolClientFactory schoolClient,

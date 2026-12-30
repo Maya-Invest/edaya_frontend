@@ -9,7 +9,7 @@ import '../context/student_context_controller.dart';
 import 'models/payment_record.dart';
 import 'models/student_charge_line.dart';
 
-class FeesController extends LevitController with LevitReactiveTasksMixin {
+class FeesController extends LevitController with LevitTasksMixin {
   FeesController({
     required StudentContextController studentContext,
     required AcademicYearController academicYear,

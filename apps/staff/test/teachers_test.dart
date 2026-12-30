@@ -13,7 +13,7 @@ import 'package:edaya_staff/features/teachers/teacher_profile_controller.dart';
 import 'package:edaya_staff/features/teachers/teacher_annual_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/feature_fields.dart';
 import 'staff_test.dart' show Fixture;
 
@@ -131,7 +131,7 @@ class TeacherFixture extends Fixture {
   bool reject = false;
   final commands = <(String, Json)>[];
 
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   Future<void> open(
     WidgetTester tester,
     String location, {

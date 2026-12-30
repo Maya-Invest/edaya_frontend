@@ -23,7 +23,7 @@ enum LoginMode {
 }
 
 class LoginController extends LevitController
-    with LevitReactiveTasksMixin, LevitTimeMixin {
+    with LevitTasksMixin, LevitTimeMixin {
   LoginController({
     required AuthClient authClient,
     required LoginSession session,

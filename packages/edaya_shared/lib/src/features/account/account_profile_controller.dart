@@ -16,7 +16,7 @@ import 'account_profile_data.dart';
 import 'account_profile_models.dart';
 
 class AccountProfileController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   AccountProfileController({
     required AppSessionController session,
     required SchoolClientFactory schoolClient,

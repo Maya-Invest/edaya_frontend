@@ -9,6 +9,7 @@ import 'package:edaya_staff/services/staff_session.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/tasks.dart';
 import 'package:levit_flutter/utilities.dart';
 
 import 'invite_stub.dart'
@@ -89,11 +90,16 @@ class InviteController extends LevitController with LevitTasksMixin {
   final _contact = LxVar(false);
   // Only the public terms document is keyed. Claims and acceptance stay
   // private to this controller and never enter the map or its task labels.
-  late final _terms = lxAsyncMap<String, AuthTerms>((locale, task) async {
-    final result = await _auth.getTerms(locale: locale);
-    task.throwIfCancelled();
-    return result.data ?? (throw StateError('Terms unavailable'));
-  }, maxInactiveEntries: 2);
+  // Its own engine lets a running invitation task ask for the document.
+  late final _terms = lxAsyncMap<String, AuthTerms>(
+    (locale, task) async {
+      final result = await _auth.getTerms(locale: locale);
+      task.throwIfCancelled();
+      return result.data ?? (throw StateError('Terms unavailable'));
+    },
+    engine: own(LevitTaskEngine(maxConcurrent: 2)),
+    maxInactiveEntries: 2,
+  );
   final _agreed = LxVar(false);
   final _secret = LxVar<String?>(null, isSensitive: true);
   final _factor = LxVar('', isSensitive: true);

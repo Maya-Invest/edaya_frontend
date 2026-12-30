@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:edaya_staff/features/teachers/teacher_timetable_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'teachers_test.dart' show TeacherFixture;
 
 const path = '/school/teachers/w/timetable';

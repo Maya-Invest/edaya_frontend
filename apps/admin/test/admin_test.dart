@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import '../../../tooling/flutter_integration/route_inventory.dart';
 
@@ -316,7 +316,7 @@ void main() {
       await pending;
       expect(session.status, Admission.anonymous);
       expect(session.actor, isNull);
-      await scope.close();
+      await scope.dispose();
     },
   );
   for (final status in [401, 403, 503]) {
@@ -333,7 +333,7 @@ void main() {
         session.status,
         status == 503 ? Admission.error : Admission.restricted,
       );
-      await scope.close();
+      await scope.dispose();
     });
   }
   for (final route in [

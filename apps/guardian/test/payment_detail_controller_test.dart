@@ -8,7 +8,7 @@ import 'package:edaya_guardian_v2/features/fees/payment_detail_controller.dart';
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Year implements AcademicYearController {
   @override
@@ -98,7 +98,7 @@ void main() {
           schoolClient: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(cScope.close);
+      addTearDown(cScope.dispose);
 
       await Future<void>.delayed(Duration.zero);
       students.activeStudent.fixture = pupil('second');

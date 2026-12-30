@@ -265,7 +265,7 @@ class ClassContextPickerController extends LevitController {
   }
 
   Future<void> load() async {
-    if (!_active || _choices.value.isLoading) return;
+    if (!_active || _choices.value.isWaiting) return;
     final account = session.user.value?.id;
     _choices.value = LxWaiting();
     try {
@@ -395,7 +395,7 @@ class ClassContextPicker extends LScopedView<ClassContextPickerController> {
     return ListView(
       padding: const EdgeInsets.all(PrototypeSpacing.md),
       children: [
-        if (snapshot.isLoading || switching) const LinearProgressIndicator(),
+        if (snapshot.isWaiting || switching) const LinearProgressIndicator(),
         if (snapshot.hasError)
           TextButton(onPressed: controller.load, child: Text(context.tr.retry)),
         if (error != null)

@@ -30,7 +30,7 @@ class DirectoryGrid extends LScopedView<GridController> {
     final records = controller.records;
     final directory = controller.directory;
     final selecting = directory.selecting;
-    return LBuilder(directory.queryState, (query) {
+    return LWatch.value(directory.queryState, (query) {
       final list = directory.showingList;
       final sort = query.fields['sort'];
       final direction = query.fields['sortDir'];
@@ -65,7 +65,7 @@ class DirectoryGrid extends LScopedView<GridController> {
                         child: Column(
                           children: [
                             const Divider(height: 1),
-                            LSelectorBuilder(
+                            LWatch.select(
                               () => directory.highlighted == record['id'],
                               (selected) => Material(
                                 color: selected
@@ -88,7 +88,7 @@ class DirectoryGrid extends LScopedView<GridController> {
                                         Row(
                                           children: [
                                             if (selecting)
-                                              LSelectorBuilder(
+                                              LWatch.select(
                                                 () => directory.checked(
                                                   record['id'],
                                                 ),
@@ -198,7 +198,7 @@ class DirectoryGrid extends LScopedView<GridController> {
     String? direction,
   ) {
     if (field.role == DeskField.actions && directory.selecting) {
-      return LSelectorBuilder(
+      return LWatch.select(
         () {
           final records = directory.data?.records ?? const <Json>[];
           final count = records.where((r) => directory.checked(r['id'])).length;

@@ -28,7 +28,7 @@ class PendingSessionInvitation {
 }
 
 class WaitingForStudentsController extends LevitController
-    with LevitReactiveTasksMixin {
+    with LevitTasksMixin {
   WaitingForStudentsController({
     required AppSessionController session,
     required SchoolClientFactory schoolClient,

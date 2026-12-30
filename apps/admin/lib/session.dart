@@ -6,7 +6,7 @@ import 'package:edaya_shared/web_api_settings.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'stub.dart' if (dart.library.js_interop) 'browser.dart' as browser;
 
-const privateTask = LevitTaskMetadata(sensitive: true);
+const privateTask = LevitTaskMeta(sensitive: true);
 typedef Json = PlatformJson;
 const production = WebApiTargets.production;
 const inspecting = bool.fromEnvironment('ADMIN_INSPECT');

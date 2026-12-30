@@ -24,7 +24,7 @@ class AdmissionGate extends LView<StaffSession> {
     final router = context.levit.find<StaffRouter>();
     final work = session.work;
     final setup = session.setup;
-    return LBuilder(router.admissionRoute, (entry) {
+    return LWatch.value(router.admissionRoute, (entry) {
       if (entry.design case final uri?) return DesignSpecimensPage(uri);
       if (entry.invite case final uri?) return InvitePage(uri);
       if (entry.support &&

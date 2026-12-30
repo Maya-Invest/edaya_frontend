@@ -13,7 +13,7 @@ import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 const path = '/configuration/permission-profiles';
 const editing = '$path/bursar?q=bursar&modal=edit&modalTarget=bursar';
@@ -70,7 +70,7 @@ class _Fixture implements Transport {
   }
   late final Workspace work;
   late final _Session session;
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late StaffRouter router;
   final calls = <String>[];
   final writes = <Json>[];

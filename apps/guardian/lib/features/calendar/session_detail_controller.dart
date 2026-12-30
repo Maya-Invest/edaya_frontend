@@ -4,6 +4,7 @@ import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
+import '../../app/school_time.dart';
 import '../context/student_context_controller.dart';
 import '../context/academic_year_controller.dart';
 import 'models/attendance_record.dart';
@@ -11,8 +12,7 @@ import 'models/calendar_session.dart';
 import 'models/logbook_entry.dart';
 
 /// Resolves a timetable occurrence by path id and loads attendance + logbook.
-class SessionDetailController extends LevitController
-    with LevitReactiveTasksMixin {
+class SessionDetailController extends LevitController with LevitTasksMixin {
   SessionDetailController({
     required this.sessionId,
     this.kindHint,
@@ -124,8 +124,14 @@ class SessionDetailController extends LevitController
           id: sessionId,
           kind: row['kind'] as String,
           title: row['title'] as String,
-          startsAt: parseApiDateTime(row['startsAt'])!,
-          endsAt: parseApiDateTime(row['endsAt'])!,
+          startsAt: atSchool(
+            parseApiDateTime(row['startsAt'])!,
+            _studentContext.schoolTimeZone.value,
+          ),
+          endsAt: atSchool(
+            parseApiDateTime(row['endsAt'])!,
+            _studentContext.schoolTimeZone.value,
+          ),
           classSubjectId: row['classSubjectId'] as String?,
           subjectLabel: row['subjectLabel'] as String?,
           status: row['status'] as String?,
@@ -178,8 +184,7 @@ class SessionDetailController extends LevitController
   }
 }
 
-class AttendanceListController extends LevitController
-    with LevitReactiveTasksMixin {
+class AttendanceListController extends LevitController with LevitTasksMixin {
   AttendanceListController({
     required StudentContextController studentContext,
     required SchoolClientFactory schoolClient,

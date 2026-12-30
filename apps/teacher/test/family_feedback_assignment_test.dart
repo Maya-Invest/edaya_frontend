@@ -8,7 +8,7 @@ import 'package:edaya_teacher_v2/features/context/teacher_assignment_catalog.dar
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_v2/features/evaluations/family_feedback_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Session extends Fake implements AppSessionController {
   @override
@@ -88,7 +88,7 @@ void main() {
         ),
       );
       await Future<void>.delayed(Duration.zero);
-      final closing = scope.close();
+      final closing = scope.dispose();
       await Future<void>.delayed(Duration.zero);
       client.requests['first']!.completeError(StateError('late failure'));
       await closing;
@@ -108,7 +108,7 @@ void main() {
           teacherContext: assignments,
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       final old = controller.load();
       expect(identical(old, controller.load()), isTrue);

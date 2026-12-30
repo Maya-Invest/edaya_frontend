@@ -18,7 +18,7 @@ import 'package:edaya_staff/router/workspace_navigation.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'assessments_test.dart' show BookFixture;
 import 'attendance_test.dart' show AttendanceFixture, path, sheet;

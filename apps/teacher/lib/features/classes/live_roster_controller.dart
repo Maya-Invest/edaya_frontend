@@ -23,8 +23,7 @@ class LiveRosterStudent {
   final String? photoUrl;
 }
 
-class LiveRosterController extends LevitController
-    with LevitReactiveTasksMixin {
+class LiveRosterController extends LevitController with LevitTasksMixin {
   LiveRosterController({
     required this.classGroupId,
     this.studentId,

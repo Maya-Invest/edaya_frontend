@@ -15,8 +15,8 @@ The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) cover
 ## Inspect a mobile demo with Levit
 
 The Guardian and Teacher debug entry points in `apps/*/lib/main_inspect.dart` attach
-[DevTools](https://pub.dev/packages/levit_devtools/versions/0.2.0) and optional
-[MCP](https://pub.dev/packages/levit_mcp/versions/0.2.0) telemetry.
+[DevTools](https://pub.dev/packages/levit_devtools/versions/0.5.0) and optional
+[MCP](https://pub.dev/packages/levit_mcp/versions/0.5.0) telemetry.
 They start or resume the device's ordinary offline demo. Use synthetic data
 only, including photos and drafts. Leaving the demo stops inspection before
 erasing the demo and enabling live sign-in. Restart the inspection launch to
@@ -84,6 +84,7 @@ Review the [mobile update and older-installation procedure](docs/reference/mobil
 edaya_frontend/
 ├── apps/
 │   ├── guardian/              parent/guardian release app
+│   ├── guardian_next/         new Guardian design, not released
 │   └── teacher/               teacher release app
 ├── packages/
 │   ├── edaya_api_client/      domain-shaped Core API client
@@ -339,7 +340,7 @@ Integration tests run against two demo-ci teacher profiles automatically:
 
 Covered API chains mirror the teacher app: bootstrap/context, calendar/timetable enrichment, evaluations, session detail (enrollments, students, attendance, logbook reads), and `recordAttendance` write-back. `EDAYA_TEACHER_EMAIL` only overrides the subject-teacher defaults when running a single profile manually.
 
-Guardian v2 is available in `apps/guardian`, with a child picker, two Home menu groups and unified period results. See [its workspace specification](docs/specs/guardian-v2-workspace-spec.md).
+Guardian v2 is available in `apps/guardian`, with a child picker, two Home menu groups and unified period results. See [its workspace specification](docs/specs/guardian-v2-workspace-spec.md). A [new design](apps/guardian_next/README.md) stands beside it and is not released.
 
 ## Optional workspace queries
 

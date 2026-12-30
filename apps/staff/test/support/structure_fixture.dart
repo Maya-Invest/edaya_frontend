@@ -15,7 +15,7 @@ import 'package:edaya_staff/services/staff_session.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class StructureSession extends StaffSession {
   StructureSession(this.active)
@@ -35,7 +35,7 @@ class StructureFixture implements Transport {
     this.grants = const ["SCHOOL_CONFIGURE", "REPORT_CARD_CONFIGURE"],
   });
   final List<String> grants;
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   final writes = <Json>[];
   final paths = <String>[];
   final rows = <Json>[fakeLevel()];

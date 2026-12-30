@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_teacher_v2/features/classes/daily_attendance_page.dart';
@@ -62,8 +62,8 @@ void main() {
     () async {
       final scope = LevitTestScope();
       final selection = LxVar('a');
-      addTearDown(selection.close);
-      addTearDown(scope.close);
+      addTearDown(selection.dispose);
+      addTearDown(scope.dispose);
       scope.put(() => WorkspaceContext(() => selection.value));
       final client = _Client();
       final c = scope.put(

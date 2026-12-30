@@ -8,7 +8,7 @@ import 'package:edaya_staff/features/onboarding/data/onboarding_service.dart';
 import 'package:edaya_staff/services/preferences.dart';
 import 'package:edaya_staff/services/rust_api.dart';
 
-const privateTask = LevitTaskMetadata(sensitive: true);
+const privateTask = LevitTaskMeta(sensitive: true);
 
 enum Admission {
   loading,

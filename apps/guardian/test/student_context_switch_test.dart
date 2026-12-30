@@ -7,7 +7,7 @@ import 'package:edaya_guardian_v2/features/context/academic_year_controller.dart
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Session implements AppSessionController {
@@ -118,7 +118,7 @@ void main() {
           schoolClient: () => client,
         ),
       );
-      addTearDown(yearsScope.close);
+      addTearDown(yearsScope.dispose);
       years.years.fixture = [
         {'id': 'current', 'startDate': '2026-01-01', 'status': 'published'},
         {'id': 'old', 'startDate': '2025-01-01', 'status': 'archived'},
@@ -132,10 +132,10 @@ void main() {
           schoolClient: () => client,
         ),
       );
-      addTearDown(pupilScope.close);
+      addTearDown(pupilScope.dispose);
       addTearDown(() async {
-        await pupilScope.close();
-        await yearsScope.close();
+        await pupilScope.dispose();
+        await yearsScope.dispose();
       });
       pupil.linkedStudentIds.fixture = ['slow', 'fast', 'empty'];
       final slow = pupil.selectStudent('slow');

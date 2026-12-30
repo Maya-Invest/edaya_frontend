@@ -1,6 +1,6 @@
 import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
@@ -135,17 +135,17 @@ void main() {
             addTearDown(subscription.cancel);
           }
 
-          addTearDown(year.selectedYearId.close);
-          addTearDown(teacher.assignedClasses.close);
-          addTearDown(teacher.teacherId.close);
-          addTearDown(teacher.activeAssignmentId.close);
-          addTearDown(teacher.taughtClassSubjectIds.close);
+          addTearDown(year.selectedYearId.dispose);
+          addTearDown(teacher.assignedClasses.dispose);
+          addTearDown(teacher.teacherId.dispose);
+          addTearDown(teacher.activeAssignmentId.dispose);
+          addTearDown(teacher.taughtClassSubjectIds.dispose);
 
           final completion = expectLater(controller.initialReload, completes);
           await transport.requested.future.timeout(const Duration(seconds: 2));
           final requestCount = transport.requests.length;
           final beforeClose = [for (final reactive in observed) reactive.value];
-          final closing = scope.close();
+          final closing = scope.dispose();
           if (fails) {
             transport.response.completeError(StateError('Late API failure'));
           } else {

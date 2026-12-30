@@ -109,7 +109,7 @@ class Navigation extends LView<StaffMenuController> {
               onSubmitted: controller.submit,
             ),
     );
-    final links = LBuilder(
+    final links = LWatch.value(
       controller.visibleLinks,
       (entries) => LWatch(() {
         final groups = controller.groupLinks(entries, rail: rail);
@@ -139,7 +139,7 @@ class Navigation extends LView<StaffMenuController> {
                   Padding(
                     key: ValueKey(group.key),
                     padding: const EdgeInsets.only(top: Desk.micro),
-                    child: LSelectorBuilder(
+                    child: LWatch.select(
                       () => group.value.contains(shell.activeLink)
                           ? shell.activeLink
                           : null,
@@ -158,7 +158,7 @@ class Navigation extends LView<StaffMenuController> {
                   if (group.key == WorkspaceModule.classes)
                     LWatch(() => _classPicker(context, controller, data)),
                   for (final entry in group.value)
-                    LSelectorBuilder(
+                    LWatch.select(
                       key: ValueKey(entry),
                       () => (
                         selected: shell.activeLink == entry,

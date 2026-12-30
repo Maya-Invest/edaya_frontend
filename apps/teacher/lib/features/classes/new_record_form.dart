@@ -224,7 +224,8 @@ class _NewRecordFormState
           e is ApiError &&
           [403, 404].contains(e.status) &&
           draft.studentId != null) {
-        await loadGuardians(draft.studentId!);
+        // Already inside the submit task, which cannot start another one.
+        await _loadGuardians(draft.studentId!);
       }
       if (mounted && editor.isCurrent) {
         editor.edit(

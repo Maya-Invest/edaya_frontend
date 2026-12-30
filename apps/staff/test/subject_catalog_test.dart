@@ -12,7 +12,7 @@ import 'package:edaya_staff/features/subject_catalog/subject_service.dart';
 import 'package:edaya_web_design/edaya.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'support/structure_fixture.dart';
 
 const _scope = {

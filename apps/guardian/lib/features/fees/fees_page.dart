@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
+import '../../app/school_time.dart';
 import '../../app/formatters.dart' as proto;
 import '../../design/components/components.dart';
 import '../../design/spacing.dart';
@@ -368,7 +369,7 @@ class _LiveFeesPage extends LScopedView<FeesController> {
                       ),
                       title: fee.label,
                       subtitle:
-                          '${context.tr.dueDate(fee.dueDate != null ? context.formatShortDate(fee.dueDate!) : '—')} · ${context.tr.paymentCount(fee.settlementCount)}',
+                          '${context.tr.dueDate(fee.dueDate != null ? context.formatShortDate(calendarDay(fee.dueDate!)) : '—')} · ${context.tr.paymentCount(fee.settlementCount)}',
                       selected: selectedFeeId == fee.id,
                       trailing: FeeAmountTrailing(
                         amount: formatMoney(
@@ -413,7 +414,7 @@ class _LiveFeesPage extends LScopedView<FeesController> {
                       stackTrailingAtLargeText: true,
                       title: formatPaymentMethod(context.tr, payment.method),
                       subtitle:
-                          '${payment.feeLabel} · ${context.formatShortDate(payment.paymentDate)}',
+                          '${payment.feeLabel} · ${context.formatShortDate(calendarDay(payment.paymentDate))}',
                       selected: selectedPaymentId == payment.id,
                       trailing: FeeAmountTrailing(
                         amount: formatMoney(

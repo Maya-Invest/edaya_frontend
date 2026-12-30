@@ -121,7 +121,7 @@ class AppShellPage extends LScopedView<AppShellController> {
                     small: small,
                   ),
                   const Divider(height: 1),
-                  LSelectorBuilder(
+                  LWatch.select(
                     () => data.failed,
                     (failed) => !failed
                         ? const SizedBox.shrink()
@@ -167,7 +167,7 @@ class AppShellPage extends LScopedView<AppShellController> {
         ),
       ),
     );
-    return LSelectorBuilder(
+    return LWatch.select(
       () => controller.profileOpen,
       (covered) => Stack(
         fit: StackFit.expand,
@@ -349,7 +349,7 @@ class AppShellPage extends LScopedView<AppShellController> {
   Widget _destination(
     BuildContext context,
     AppShellController controller,
-  ) => LBuilder(controller.screen, (route) {
+  ) => LWatch.value(controller.screen, (route) {
     return switch (route.denied ? null : route.milestone) {
       'R002' => AccountNotificationsPage(work),
       'R001' || 'R001D' => const PersonalInboxPage(),

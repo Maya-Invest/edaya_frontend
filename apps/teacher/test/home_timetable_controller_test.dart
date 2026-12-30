@@ -7,7 +7,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_teacher_v2/features/calendar/teacher_session.dart';
 import 'package:edaya_teacher_v2/features/home/home_timetable_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -49,7 +49,7 @@ void main() {
         expect(days, [8, 9, 9]);
         expect(c.status.value.valueOrNull!.single.done, isTrue);
       } finally {
-        await scope.close();
+        await scope.dispose();
       }
       await tester.pump(const Duration(days: 1));
       expect(days, [8, 9, 9]);
@@ -123,7 +123,7 @@ void main() {
           reason: 'A revoked grant must clear the saved day',
         );
       } finally {
-        await scope.close();
+        await scope.dispose();
       }
     },
   );
@@ -164,7 +164,7 @@ void main() {
         expect(c.entries.value, isEmpty);
         expect(c.failed.value, false);
       } finally {
-        await scope.close();
+        await scope.dispose();
       }
     },
   );
@@ -201,7 +201,7 @@ void main() {
         expect(c.entries.value, isEmpty);
         expect(c.failed.value, false);
       } finally {
-        await scope.close();
+        await scope.dispose();
       }
     },
   );
@@ -230,7 +230,7 @@ void main() {
       expect(c.failed.value, false);
       expect(c.entries.value, isEmpty);
     } finally {
-      await scope.close();
+      await scope.dispose();
     }
   });
 }

@@ -12,7 +12,7 @@ import 'package:edaya_staff/features/assessments/marks_review.dart';
 import 'package:edaya_staff/router/staff_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'teachers_test.dart' show TeacherFixture;
 import 'staff_test.dart' show Fixture;
 
@@ -149,7 +149,7 @@ class BookFixture extends Fixture {
     'allowedActions': {'submit': true, 'requestCorrection': true},
     'corrections': corrections,
   };
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late StaffRouter router;
   late WidgetTester tester;
   Future<void> start(WidgetTester t, String path, {bool write = true}) async {

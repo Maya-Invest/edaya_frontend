@@ -17,7 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Session extends StaffSession {
   _Session(super.auth, this.active);
@@ -79,7 +79,7 @@ class _Fixture implements Transport {
       [member],
     );
   }
-  final lifecycle = LevitScopeLifecycleController();
+  final lifecycle = LScopeController();
   late final Workspace work;
   late _Session session;
   late StaffRouter router;

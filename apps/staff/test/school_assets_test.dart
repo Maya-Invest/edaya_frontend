@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Session extends StaffSession {
   _Session(super.auth, this.active);
@@ -126,7 +126,7 @@ class _Fixture implements Transport {
 
   SchoolAssetsController mount() {
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     session = scope.put(() => _Session(auth, work));
     return scope.put(
       () => SchoolAssetsController(
@@ -245,7 +245,7 @@ void main() {
     (tester) async {
       final f = _Fixture()..url = 'https://invalid.test/image';
       f.school.remove('stampAttachmentId');
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       await tester.pumpWidget(
         LScope(
           lifecycle: lifecycle,
@@ -326,7 +326,7 @@ void main() {
     'compact asset editor wraps at 200% and opens a bounded removal confirmation',
     (tester) async {
       final f = _Fixture();
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       tester.view.physicalSize = const Size(320, 840);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);

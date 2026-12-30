@@ -7,7 +7,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 class TeacherOutboxController extends LevitController
-    with LevitReactiveTasksMixin, WidgetsBindingObserver {
+    with LevitTasksMixin, WidgetsBindingObserver {
   TeacherOutboxController({
     required TeacherOutboxStore outboxStore,
     required SchoolClientFactory schoolClient,

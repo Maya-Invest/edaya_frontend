@@ -10,8 +10,7 @@ import '../context/teacher_context_controller.dart';
 import '../session/session_logbook_logic.dart';
 import 'teacher_session.dart';
 
-class LiveCalendarController extends LevitController
-    with LevitReactiveTasksMixin {
+class LiveCalendarController extends LevitController with LevitTasksMixin {
   LiveCalendarController({
     required TeacherContextController teacherContext,
     required AcademicYearController academicYear,
