@@ -85,7 +85,8 @@ edaya_frontend/
 ├── apps/
 │   ├── guardian/              parent/guardian release app
 │   ├── guardian_next/         new Guardian design, not released
-│   └── teacher/               teacher release app
+│   ├── teacher/               teacher release app
+│   └── teacher_next/          new Teacher design, not released
 ├── packages/
 │   ├── edaya_api_client/      domain-shaped Core API client
 │   ├── edaya_auth/            Better Auth HTTP client
@@ -341,6 +342,8 @@ Integration tests run against two demo-ci teacher profiles automatically:
 Covered API chains mirror the teacher app: bootstrap/context, calendar/timetable enrichment, evaluations, session detail (enrollments, students, attendance, logbook reads), and `recordAttendance` write-back. `EDAYA_TEACHER_EMAIL` only overrides the subject-teacher defaults when running a single profile manually.
 
 Guardian v2 is available in `apps/guardian`, with a child picker, two Home menu groups and unified period results. See [its workspace specification](docs/specs/guardian-v2-workspace-spec.md). A [new design](apps/guardian_next/README.md) stands beside it and is not released.
+
+Teacher also has a [new design](apps/teacher_next/README.md) beside `apps/teacher`. It is not released.
 
 ## Optional workspace queries
 

@@ -212,6 +212,13 @@ abstract final class MobileTheme {
                 ? scheme.onSurfaceVariant
                 : scheme.onSurface,
           ),
+          side: WidgetStateProperty.resolveWith(
+            (states) => BorderSide(
+              color: states.contains(WidgetState.disabled)
+                  ? scheme.outlineVariant
+                  : scheme.outline,
+            ),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

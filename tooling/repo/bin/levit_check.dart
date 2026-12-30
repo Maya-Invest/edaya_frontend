@@ -20,6 +20,7 @@ Future<void> main(List<String> paths) async {
               'apps/staff',
               'apps/guardian',
               'apps/guardian_next',
+              'apps/teacher_next',
               'apps/teacher',
               'packages/edaya_shared',
             ]) {

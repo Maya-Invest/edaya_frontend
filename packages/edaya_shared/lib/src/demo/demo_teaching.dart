@@ -222,7 +222,10 @@ extension DemoTeaching on DemoSchool {
       'id': id,
       'classGroupId': group,
       'date': day,
-      'students': roster(group),
+      // Names only: a pupil's school status is not a mark on the register.
+      'students': [
+        for (final pupil in roster(group)) {...pupil}..remove('status'),
+      ],
       'version': 0,
       'submitted': records.isNotEmpty,
       'entries': [],
@@ -411,7 +414,13 @@ extension DemoTeaching on DemoSchool {
           throw ApiError(409, 'ATTENDANCE_SUBMITTED');
         }
         final submit = name == 'submit-attendance';
-        final entries = (b['entries'] ?? call['entries']) as List;
+        // What is sent completes the saved draft, as on the server.
+        final sent = (b['entries'] as List?) ?? const [];
+        final entries = [
+          for (final row in call['entries'] as List)
+            if (!sent.any((s) => s['studentId'] == row['studentId'])) row,
+          ...sent,
+        ];
         if (submit && entries.length != (call['students'] as List).length) {
           throw ApiError(409, 'INCOMPLETE_ATTENDANCE');
         }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/edaya_tokens.g.dart';
+import 'mobile_components.dart' show mobileLargeText;
 import 'mobile_theme.dart';
 
 /// The navy frame around every signed-in page. The body draws its own pale
@@ -276,7 +277,7 @@ class MobileFrameTitle extends StatelessWidget {
                   if (subtitle?.isNotEmpty ?? false)
                     Text(
                       subtitle!,
-                      maxLines: 1,
+                      maxLines: mobileLargeText(context) ? 3 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodyMedium?.copyWith(
                         fontSize: MobileText.detail,

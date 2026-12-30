@@ -46,6 +46,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
     this.noticesBusy = false,
     this.noticesError = '',
     this.guardian = false,
+    this.onCompose,
     this.studentId,
     this.studentName,
   });
@@ -56,6 +57,9 @@ class MessagingInbox extends LScopedView<ConversationController> {
   final void Function(String id) onNotice;
   final Future<void> Function()? onRefreshNotices;
   final bool guardian;
+
+  /// Starts a conversation on the mobile inbox, in place of the guardian form.
+  final VoidCallback? onCompose;
   final String? studentId, studentName;
   @override
   void onConfigureScope(LevitScope scope) => scope.put<ConversationController>(
@@ -96,7 +100,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
     if (MobileColors.maybeOf(context) != null) {
       return _mobile(context, controller, [
         for (final item in combined) item.row!,
-      ], compose);
+      ], onCompose ?? (guardian ? compose : null));
     }
     return ConversationActivity(
       controller: controller,
@@ -256,7 +260,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
     BuildContext context,
     ConversationController controller,
     List<Map<String, dynamic>> rows,
-    Future<void> Function() compose,
+    VoidCallback? compose,
   ) {
     final unread = controller.unreadCount.value;
     final unreadNotices = notices.where((notice) => notice.unread).length;
@@ -277,7 +281,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
               MobilePage(
                 storageKey: const PageStorageKey('conversations'),
                 onRefresh: controller.refresh,
-                bottomRoom: guardian ? 96 : 24,
+                bottomRoom: compose != null ? 96 : 24,
                 children: [
                   if (controller.busy.value) const LinearProgressIndicator(),
                   if (controller.error.value.isNotEmpty)
@@ -302,7 +306,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
                     ),
                 ],
               ),
-              if (guardian)
+              if (compose != null)
                 Positioned(
                   left: 0,
                   right: 0,
