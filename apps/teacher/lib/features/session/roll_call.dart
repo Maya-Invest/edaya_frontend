@@ -4,8 +4,6 @@ import 'package:edaya_shared/edaya_shared.dart' hide PersonAvatar;
 import 'package:flutter/material.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/components.dart';
-import '../../design/workspace_layout.dart';
-import '../../mock/mock_store.dart';
 import 'live_session_controller.dart';
 
 typedef SaveRollEntry =
@@ -33,7 +31,7 @@ class RollCall extends StatefulWidget {
     required this.onMove,
     required this.windowOpen,
     required this.schoolTime,
-    this.dateControl,
+    this.afterFinish,
   });
   final List<LiveSessionStudent> rows;
   final bool submitted, busy, savingDraft, pending, conflict, windowOpen;
@@ -42,7 +40,9 @@ class RollCall extends StatefulWidget {
   final SaveRollEntry onSave;
   final Future<void> Function() onFinish, onBulk, onSync;
   final Future<bool> Function(LiveSessionStudent row, bool departure) onMove;
-  final Widget? dateControl;
+
+  /// What to do next, said once the roll is finished.
+  final Widget? afterFinish;
   @override
   State<RollCall> createState() => _RollCallState();
 }
@@ -108,6 +108,10 @@ class _RollCallState extends ScopedEditorState<RollCall, _RollCallDraft> {
     if (!identical(widget.rows, oldWidget.rows)) {
       final ids = widget.rows.map((row) => row.studentId).toSet();
       _cards.removeWhere((id, _) => !ids.contains(id));
+    }
+    // What comes next is written at the top of a finished roll.
+    if (widget.submitted && !oldWidget.submitted && scroll.hasClients) {
+      scroll.jumpTo(0);
     }
   }
 
@@ -179,220 +183,272 @@ class _RollCallState extends ScopedEditorState<RollCall, _RollCallDraft> {
   @override
   Widget buildEditor(BuildContext context) {
     final rows = widget.rows;
+    if (rows.isEmpty && widget.busy) {
+      return const Center(child: CircularProgressIndicator());
+    }
     final count = rows.where((r) => visibleStatus(r) != null).length;
     final index = rows.indexWhere((r) => r.studentId == draft.pupil);
     final photo = !widget.submitted && index >= 0;
     final enabled = !widget.busy && !draft.writing;
-    final compact = phoneActions(context);
-    if (rows.isEmpty && widget.busy)
-      return const Center(child: CircularProgressIndicator());
-    final progress = context.tr.rollRosterCount(rows.length, count);
-    final Widget? notice = widget.conflict
-        ? Column(
-            children: [
-              Text(context.tr.rollConflictProfile),
-              TextButton(
-                onPressed: () => context.push('/account'),
-                child: Text(context.tr.myProfile),
-              ),
-            ],
-          )
-        : rows.isEmpty && widget.message.isNotEmpty
-        ? TextButton(
-            onPressed: widget.onSync,
-            child: Text('${widget.message} · ${context.tr.retry}'),
-          )
-        : widget.pending || widget.message.isNotEmpty
-        ? Text(widget.pending ? context.tr.rollToSend : widget.message)
-        : null;
-    final toggle = TextButton.icon(
-      onPressed: enabled && rows.isNotEmpty
-          ? () => editor.edit((draft) {
-              draft.pupil = photo
-                  ? null
-                  : (rows.where((r) => visibleStatus(r) == null).firstOrNull ??
-                            rows.first)
-                        .studentId;
-            })
-          : null,
-      icon: Icon(photo ? Icons.list : Icons.portrait_outlined),
-      label: Text(photo ? context.tr.rollList : context.tr.rollOneByOne),
-    );
-    final commands = <FeatureAction>[
-      if (!widget.submitted && rows.isNotEmpty) ...[
-        FeatureAction(
-          photo ? context.tr.rollList : context.tr.rollOneByOne,
-          photo ? Icons.list : Icons.portrait_outlined,
-          toggle.onPressed,
+    return Column(
+      children: [
+        Expanded(
+          child: photo
+              ? _onePupil(context, index, enabled)
+              : _roster(context, enabled),
         ),
-        if (!photo) ...[
-          FeatureAction(
-            context.tr.rollMarkRemaining,
-            Icons.done_all,
-            enabled && count < rows.length
-                ? () => perform(() => afterRowWrites(widget.onBulk))
-                : null,
+        if (!widget.submitted && rows.isNotEmpty)
+          ActionBar(
+            child: photo
+                ? _PhotoStatusButtons(
+                    current: visibleStatus(rows[index]),
+                    onSelect: enabled
+                        ? (s) => markInPhoto(rows[index], s)
+                        : null,
+                  )
+                : _finish(context, count, enabled),
           ),
-          FeatureAction(
-            context.tr.attendanceFinish,
-            Icons.check_circle_outline,
-            enabled &&
-                    count == rows.length &&
-                    !widget.conflict &&
-                    !widget.pending &&
-                    !widget.savingDraft &&
-                    _rowWrites.isEmpty
-                ? () => perform(widget.onFinish)
-                : null,
-            subtitle: progress,
-            disabledReason: widget.conflict
-                ? context.tr.rollConflictProfile
-                : null,
-          ),
-          if (widget.conflict)
-            FeatureAction(
-              context.tr.myProfile,
-              Icons.person_outline,
-              () => context.push('/account'),
-            ),
-        ],
       ],
-    ];
-    if (photo) {
-      final row = rows[index];
-      return FeatureActionPanel(
-        actions: commands,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (!compact)
-              Align(alignment: AlignmentDirectional.centerEnd, child: toggle),
-            Center(
-              child: PersonAvatar(
-                key: ValueKey(row.studentId),
-                initials: row.initials,
-                photoUrl: row.photoUrl,
-                radius: 68,
-              ),
-            ),
+    );
+  }
+
+  Widget? _notice(BuildContext context) => widget.conflict
+      ? MobileNote(
+          tone: MobileTone.error,
+          icon: Icons.sync_problem,
+          text: context.tr.rollConflictProfile,
+          action: context.tr.myProfile,
+          onAction: () => context.push('/account'),
+        )
+      : widget.rows.isEmpty && widget.message.isNotEmpty
+      ? MobileNote(
+          icon: Icons.cloud_off_outlined,
+          text: widget.message,
+          action: context.tr.retry,
+          onAction: widget.onSync,
+        )
+      : widget.pending
+      ? MobileNote(
+          tone: MobileTone.warning,
+          icon: Icons.cloud_upload_outlined,
+          text: context.tr.rollToSend,
+          action: words(context, 'Envoyer', 'Send'),
+          onAction: widget.busy ? null : widget.onSync,
+        )
+      : widget.message.isNotEmpty
+      ? MobileNote(icon: Icons.info_outline, text: widget.message)
+      : null;
+
+  Widget _summary(BuildContext context, bool enabled) {
+    final rows = widget.rows;
+    int of(AttendanceStatus status) =>
+        rows.where((r) => visibleStatus(r) == status).length;
+    final absent = of(AttendanceStatus.absent),
+        late = of(AttendanceStatus.late);
+    final count = Text(
+      [
+        words(context, '${rows.length} élèves', '${rows.length} students'),
+        if (absent > 0)
+          words(
+            context,
+            absent == 1 ? '1 absent' : '$absent absents',
+            '$absent absent',
+          ),
+        if (late > 0) words(context, '$late en retard', '$late late'),
+      ].join(' · '),
+      style: Theme.of(context).textTheme.titleMedium,
+    );
+    if (widget.submitted) return count;
+    final oneByOne = TextButton.icon(
+      key: const ValueKey('roll-one-by-one'),
+      onPressed: enabled
+          ? () => editor.edit(
+              (draft) => draft.pupil =
+                  (rows.where((r) => visibleStatus(r) == null).firstOrNull ??
+                          rows.first)
+                      .studentId,
+            )
+          : null,
+      icon: const Icon(Icons.portrait_outlined),
+      label: Text(context.tr.rollOneByOne),
+    );
+    return mobileLargeText(context)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [count, oneByOne],
+          )
+        : Row(
+            children: [
+              Expanded(child: count),
+              oneByOne,
+            ],
+          );
+  }
+
+  Widget _roster(BuildContext context, bool enabled) {
+    final rows = widget.rows;
+    final notice = _notice(context);
+    return MobileWidth(
+      child: ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          if (widget.submitted && widget.afterFinish != null) ...[
+            widget.afterFinish!,
             const SizedBox(height: 12),
-            Text(
-              row.fullName,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: MaterialLocalizations.of(
-                    context,
-                  ).previousPageTooltip,
-                  onPressed: enabled && index > 0
-                      ? () => editor.edit(
-                          (draft) => draft.pupil = rows[index - 1].studentId,
-                        )
-                      : null,
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Text(context.tr.rollPosition(index + 1, rows.length)),
-                IconButton(
-                  tooltip: MaterialLocalizations.of(context).nextPageTooltip,
-                  onPressed: enabled && index + 1 < rows.length
-                      ? () => editor.edit(
-                          (draft) => draft.pupil = rows[index + 1].studentId,
-                        )
-                      : null,
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Center(
-              child: _PhotoStatusButtons(
-                current: visibleStatus(row),
-                onSelect: enabled ? (s) => markInPhoto(row, s) : null,
-              ),
-            ),
-            if (notice != null) Center(child: notice),
           ],
-        ),
-      );
-    }
-    return FeatureActionPanel(
-      actions: commands,
-      child: AttendanceLayout(
-        controls: [
-          if (widget.dateControl != null) widget.dateControl!,
-          if (!compact && commands.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.end,
-                children: [
-                  toggle,
-                  TextButton.icon(
-                    key: const ValueKey('roll-mark-remaining'),
-                    onPressed: commands[1].run,
-                    icon: Icon(commands[1].icon),
-                    label: Text(commands[1].label),
-                  ),
-                  FilledButton(
-                    onPressed: commands[2].run,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(commands[2].label),
-                          Text(
-                            progress,
-                            style: TextStyle(
-                              color: commands[2].run == null
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant
-                                  : null,
-                              fontSize: Theme.of(
-                                context,
-                              ).textTheme.bodySmall?.fontSize,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          if (notice != null) ...[notice, const SizedBox(height: 12)],
+          if (rows.isEmpty)
+            MobileNote(
+              icon: Icons.groups_outlined,
+              text: context.tr.noStudentsToRecord,
+            )
+          else ...[
+            _summary(context, enabled),
+            const SizedBox(height: 8),
+            MobileRows(
+              children: [for (final row in rows) rosterRow(row, enabled)],
             ),
-          if (notice != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: notice,
-            ),
+          ],
         ],
-        roster: rows.isEmpty
-            ? Center(child: Text(context.tr.noStudentsToRecord))
-            : ListView.separated(
-                controller: scroll,
-                padding: const EdgeInsets.all(16),
-                itemCount: rows.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) => rosterCard(rows[i], enabled),
-              ),
       ),
     );
   }
 
-  Widget rosterCard(LiveSessionStudent row, bool enabled) {
+  /// What is left, then the two taps that end a roll call: everyone else is
+  /// here, and finished.
+  Widget _finish(BuildContext context, int count, bool enabled) {
+    final total = widget.rows.length, left = total - count;
+    final text = Theme.of(context).textTheme;
+    final ready =
+        enabled &&
+        left == 0 &&
+        !widget.conflict &&
+        !widget.pending &&
+        !widget.savingDraft &&
+        _rowWrites.isEmpty;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Row(
+          spacing: 12,
+          children: [
+            Expanded(child: MobileBar(value: count / total)),
+            Text(
+              context.tr.rollRosterCount(total, count),
+              style: text.labelLarge,
+            ),
+          ],
+        ),
+        if (left > 0)
+          FilledButton.icon(
+            key: const ValueKey('roll-mark-remaining'),
+            onPressed: enabled
+                ? () => perform(() => afterRowWrites(widget.onBulk))
+                : null,
+            icon: const Icon(Icons.done_all),
+            label: Text(
+              count == 0
+                  ? words(context, 'Tous présents', 'Everyone is here')
+                  : left == 1
+                  ? words(
+                      context,
+                      'Le dernier est présent',
+                      'The last one is here',
+                    )
+                  : words(
+                      context,
+                      'Les $left autres sont présents',
+                      'The other $left are here',
+                    ),
+            ),
+          )
+        else
+          FilledButton.icon(
+            key: const ValueKey('roll-finish'),
+            onPressed: ready ? () => perform(widget.onFinish) : null,
+            icon: const Icon(Icons.check),
+            label: Text(context.tr.attendanceFinish),
+          ),
+      ],
+    );
+  }
+
+  Widget _onePupil(BuildContext context, int index, bool enabled) {
+    final rows = widget.rows, row = rows[index];
+    final notice = _notice(context);
+    void go(int to) => editor.edit((draft) => draft.pupil = rows[to].studentId);
+    return MobileWidth(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr.rollPosition(index + 1, rows.length),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: enabled
+                    ? () => editor.edit((draft) => draft.pupil = null)
+                    : null,
+                icon: const Icon(Icons.list),
+                label: Text(context.tr.rollList),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).previousPageTooltip,
+                onPressed: enabled && index > 0 ? () => go(index - 1) : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Center(
+                    child: PersonAvatar(
+                      key: ValueKey(row.studentId),
+                      initials: row.initials,
+                      photoUrl: row.photoUrl,
+                      radius: 76,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).nextPageTooltip,
+                onPressed: enabled && index + 1 < rows.length
+                    ? () => go(index + 1)
+                    : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(
+            row.fullName,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          if (notice != null) ...[const SizedBox(height: 16), notice],
+        ],
+      ),
+    );
+  }
+
+  Widget rosterRow(LiveSessionStudent row, bool enabled) {
     final status = visibleStatus(row);
     final departure = row.departedAt == null
         ? null
         : widget.schoolTime(row.departedAt!);
     // Daily attendance can supply fresh row objects on every notification.
-    // Reuse unchanged cards by their visible inputs, not by object identity.
+    // Reuse unchanged rows by their visible inputs, not by object identity.
     final inputs = (
       row.fullName,
       row.initials,
@@ -412,80 +468,145 @@ class _RollCallState extends ScopedEditorState<RollCall, _RollCallDraft> {
     final card = Builder(
       key: ValueKey(id),
       builder: (context) {
-        final compact = phoneActions(context);
-        final name = Row(
-          children: [
-            if (!compact || MediaQuery.sizeOf(context).width >= 360)
-              PersonAvatar(
-                initials: row.initials,
-                photoUrl: row.photoUrl,
-                radius: 20,
-              ),
-            if (!compact || MediaQuery.sizeOf(context).width >= 360)
-              const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    row.fullName,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  if (!compact && (row.reason?.isNotEmpty ?? false))
-                    Text(row.reason!),
-                  if (!compact && departure != null)
-                    Text(_departureLabel(context, departure)),
-                  if (!compact && row.pendingCorrection != null)
-                    Text(context.tr.workflowCorrectionPending),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: row.fullName,
-              onPressed: enabled
-                  ? () => afterRowWrites(() => details(currentRow()))
-                  : null,
-              icon: const Icon(Icons.more_horiz),
-            ),
-          ],
-        );
-        final control = widget.submitted
+        final large = mobileLargeText(context);
+        final detail = [
+          ?departure == null ? null : _departureLabel(context, departure),
+          if (row.pendingCorrection != null)
+            context.tr.workflowCorrectionPending,
+          if (row.reason?.isNotEmpty ?? false) row.reason!,
+        ].join(' · ');
+        final Widget control = widget.submitted
             ? _StatusLabel(status: status, text: _statusText(context, status))
-            : AttendanceStatusPicker(
+            : _Marks(
+                pupil: row.fullName,
                 current: status,
-                compact: compact,
                 onSelect: enabled ? (s) => markInRoster(currentRow(), s) : null,
               );
-        return SurfaceCard(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: LayoutBuilder(
-            builder: (_, constraints) {
-              if (!compact &&
-                  (constraints.maxWidth >= 470 &&
-                      MediaQuery.textScalerOf(context).scale(14) < 22)) {
-                return Row(
-                  children: [
-                    Expanded(child: name),
-                    const SizedBox(width: 12),
-                    control,
-                  ],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  name,
-                  const SizedBox(height: 4),
-                  Center(child: control),
-                ],
-              );
-            },
+        final theme = Theme.of(context);
+        final name = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(row.fullName, style: theme.textTheme.titleMedium),
+            if (detail.isNotEmpty)
+              Text(
+                detail,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: MobileText.detail,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        );
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+          child: Flex(
+            direction: large ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: large
+                ? CrossAxisAlignment.stretch
+                : CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                flex: large ? 0 : 1,
+                child: Tooltip(
+                  message: row.fullName,
+                  excludeFromSemantics: true,
+                  child: Semantics(
+                    button: true,
+                    hint: words(context, 'Détails', 'Details'),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(MobileCorner.control),
+                      onTap: enabled
+                          ? () => afterRowWrites(() => details(currentRow()))
+                          : null,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Row(
+                          spacing: 12,
+                          children: [
+                            ExcludeSemantics(
+                              child: PersonAvatar(
+                                initials: row.initials,
+                                photoUrl: row.photoUrl,
+                              ),
+                            ),
+                            Expanded(child: name),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8, height: 4),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                widthFactor: 1,
+                child: control,
+              ),
+            ],
           ),
         );
       },
     );
     _cards[id] = (inputs: inputs, card: card);
     return card;
+  }
+}
+
+/// Here or not here: the two marks of a roll call, one tap each.
+class _Marks extends StatelessWidget {
+  const _Marks({
+    required this.pupil,
+    required this.current,
+    required this.onSelect,
+  });
+
+  final String pupil;
+  final AttendanceStatus? current;
+  final ValueChanged<AttendanceStatus>? onSelect;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final status in [AttendanceStatus.present, AttendanceStatus.absent])
+        _mark(context, status),
+    ],
+  );
+
+  Widget _mark(BuildContext context, AttendanceStatus status) {
+    final scheme = Theme.of(context).colorScheme;
+    final (soft, strong) = _colors(context, status);
+    final selected = status == current;
+    final label = _statusText(context, status);
+    return Semantics(
+      container: true,
+      selected: selected,
+      child: IconButton(
+        key: ValueKey('mark-${status.name}-$pupil'),
+        tooltip: '$label, $pupil',
+        isSelected: selected,
+        onPressed: onSelect == null
+            ? null
+            : () {
+                if (!selected) onSelect!(status);
+              },
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(44),
+          backgroundColor: selected ? soft : null,
+          foregroundColor: selected ? strong : scheme.onSurfaceVariant,
+          disabledForegroundColor: selected ? strong : null,
+          disabledBackgroundColor: selected ? soft : null,
+          side: BorderSide(color: selected ? strong : scheme.outlineVariant),
+        ),
+        icon: Icon(
+          status == AttendanceStatus.present ? Icons.check : Icons.close,
+          size: 22,
+        ),
+      ),
+    );
   }
 }
 
@@ -498,31 +619,15 @@ String _statusText(BuildContext context, AttendanceStatus? s) => switch (s) {
 };
 
 String _departureLabel(BuildContext context, DateTime time) =>
-    context.tr.rollLeftAt(
-      MaterialLocalizations.of(
-        context,
-      ).formatTimeOfDay(TimeOfDay.fromDateTime(time)),
-    );
+    context.tr.rollLeftAt(clockText(context, time));
 
 (Color, Color) _colors(BuildContext context, AttendanceStatus? status) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
+  final colors = MobileColors.of(context);
   return switch (status) {
-    AttendanceStatus.present =>
-      dark
-          ? (EdayaTokens.darkSuccessSoft, EdayaTokens.darkSuccess)
-          : (EdayaTokens.lightSuccessSoft, const Color(0xff166534)),
-    AttendanceStatus.absent =>
-      dark
-          ? (EdayaTokens.darkDestructiveSoft, EdayaTokens.darkDestructive)
-          : (EdayaTokens.lightDestructiveSoft, const Color(0xff991b1b)),
-    AttendanceStatus.late =>
-      dark
-          ? (const Color(0xff482b18), const Color(0xffffcf9e))
-          : (const Color(0xffffedd5), const Color(0xff9a3412)),
-    _ => (
-      Theme.of(context).colorScheme.surfaceContainerHighest,
-      Theme.of(context).colorScheme.onSurface,
-    ),
+    AttendanceStatus.present => (colors.okSoft, colors.ok),
+    AttendanceStatus.absent => (colors.dangerSoft, colors.danger),
+    AttendanceStatus.late => (colors.warnSoft, colors.warn),
+    _ => (colors.neutralSoft, colors.neutral),
   };
 }
 
@@ -536,25 +641,29 @@ class _PhotoStatusButtons extends StatelessWidget {
     String label(AttendanceStatus s) => s == AttendanceStatus.present
         ? context.tr.attendancePresent
         : context.tr.attendanceAbsent;
-    return Wrap(
-      alignment: WrapAlignment.center,
+    return Row(
       spacing: 12,
-      runSpacing: 8,
       children: [
         for (final s in choices)
-          Semantics(
-            selected: current == s,
-            child: FilledButton.icon(
-              onPressed: onSelect == null ? null : () => onSelect!(s),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(128, 64),
-                backgroundColor: _colors(context, s).$1,
-                foregroundColor: _colors(context, s).$2,
+          Expanded(
+            child: Semantics(
+              selected: current == s,
+              child: FilledButton.icon(
+                onPressed: onSelect == null ? null : () => onSelect!(s),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(64),
+                  backgroundColor: _colors(context, s).$1,
+                  foregroundColor: _colors(context, s).$2,
+                ),
+                icon: Icon(
+                  current == s
+                      ? Icons.check_circle
+                      : s == AttendanceStatus.present
+                      ? Icons.check
+                      : Icons.close,
+                ),
+                label: Text(label(s)),
               ),
-              icon: Icon(
-                current == s ? Icons.check_circle : Icons.circle_outlined,
-              ),
-              label: Text(label(s)),
             ),
           ),
       ],
@@ -568,17 +677,15 @@ class AttendanceStatusPicker extends StatelessWidget {
     required this.current,
     required this.onSelect,
     this.includeLate = false,
-    this.compact = false,
   });
   final AttendanceStatus? current;
   final ValueChanged<AttendanceStatus>? onSelect;
-  final bool includeLate, compact;
+  final bool includeLate;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Wrap(
-      alignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [
@@ -636,19 +743,16 @@ class _StatusLabel extends StatelessWidget {
   final AttendanceStatus? status;
   final String text;
   @override
-  Widget build(BuildContext context) {
-    final (bg, fg) = _colors(context, status);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Text(text, style: TextStyle(color: fg)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MobileStatus(
+    label: text,
+    tone: switch (status) {
+      AttendanceStatus.present => MobileTone.success,
+      AttendanceStatus.absent => MobileTone.error,
+      AttendanceStatus.late => MobileTone.warning,
+      AttendanceStatus.excused => MobileTone.info,
+      null => MobileTone.neutral,
+    },
+  );
 }
 
 class _PupilDetails extends StatefulWidget {

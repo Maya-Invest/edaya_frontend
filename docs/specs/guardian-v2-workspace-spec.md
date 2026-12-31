@@ -1,6 +1,8 @@
 # Guardian v2 workspace
 
-This is the normative contract for `apps/guardian`. It uses the EDAYA tokens and bundled Poppins/Inter typography.
+> **Archived.** This describes the previous Guardian. The current design is in its [README](../../apps/guardian/README.md). See [archived apps](../archived-apps.md).
+
+This was the contract for the archived `apps/guardian`. It used the EDAYA tokens and bundled Poppins/Inter typography.
 
 ## Navigation and child context
 

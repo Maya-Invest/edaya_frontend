@@ -229,15 +229,7 @@ void main() {
         'tooling/web/worker.mjs': entries,
         'apps/entry/web/.well-known/assetlinks.json': ['entry'],
         'apps/guardian/web/index.html': ['guardian'],
-        'external_packages/Syncfusion/version/Flutter/Packages/flutter_charts/lib/charts.dart':
-            ['admin', 'staff'],
         'apps/staff/lib/main.dart': ['staff'],
-        'apps/staff/tracker/auth.md': <String>[],
-        'packages/edaya_web_design/lib/button.dart': [
-          'admin',
-          'staff',
-          'common',
-        ],
         '.github/ci/publish/stores.job.yml': ['common'],
         '.github/actions/checks/staff/action.yml': ['staff', 'common'],
         '.github/actions/checks/chromium/action.yml': entries,

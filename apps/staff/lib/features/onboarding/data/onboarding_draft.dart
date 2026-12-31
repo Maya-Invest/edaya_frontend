@@ -1,8 +1,6 @@
 import 'dart:convert';
-import 'package:edaya_staff/common/models/record.dart';
-import 'package:edaya_staff/services/stub.dart'
-    if (dart.library.js_interop) 'package:edaya_staff/services/browser.dart'
-    as browser;
+import '../../../core/json.dart';
+import '../../../core/browser.dart' as browser;
 import '../school/school_calendar.dart';
 import 'onboarding_service.dart';
 
@@ -40,9 +38,7 @@ class OnboardingDraft {
   bool committed = false;
   bool finished = false;
   bool get pendingInvitation =>
-      invitationId?.isNotEmpty == true &&
-      registeredSchoolId == null &&
-      !finished;
+      invitationId?.isNotEmpty == true && registeredSchoolId == null && !finished;
 
   static Json? _read(String key) {
     for (final read in [browser.read, browser.readSession]) {
@@ -76,11 +72,7 @@ class OnboardingDraft {
 
   factory OnboardingDraft.load(String accountId) {
     final empty = OnboardingDraft(accountId);
-    return OnboardingDraft.restore(
-      accountId,
-      _read(empty._key),
-      _read(empty._attemptKey),
-    );
+    return OnboardingDraft.restore(accountId, _read(empty._key), _read(empty._attemptKey));
   }
 
   factory OnboardingDraft.restore(String accountId, Json? raw, Json? saved) {
@@ -97,11 +89,9 @@ class OnboardingDraft {
     }
     if (saved != null && !draft.finished) {
       try {
-        final payload =
-            (saved['payload'] ?? jsonDecode(saved['fingerprint'])) as Json;
+        final payload = (saved['payload'] ?? jsonDecode(saved['fingerprint'])) as Json;
         final structure = Map<String, dynamic>.of(payload['structure'] as Json);
-        if (structure['datasetSnapshot'] == null &&
-            structure['templateSnapshots'] == null) {
+        if (structure['datasetSnapshot'] == null && structure['templateSnapshots'] == null) {
           structure.remove('disciplineMappings');
           structure['dataset'] ??= _legacyDataset;
         }
@@ -109,8 +99,7 @@ class OnboardingDraft {
           ...saved,
           'payload': {...payload, 'structure': structure},
         });
-        if (draft.invitationId == null ||
-            draft.invitationId == payload['creationInvitationId']) {
+        if (draft.invitationId == null || draft.invitationId == payload['creationInvitationId']) {
           draft.attempt = attempt;
           if (saved['committed'] == true) draft.recover();
         }
@@ -126,14 +115,11 @@ class OnboardingDraft {
     school = SchoolInput.fromJson({
       ...school.toJson(),
       ...schoolJson,
-      'timeZone':
-          schoolJson['timezone'] ?? schoolJson['timeZone'] ?? school.timeZone,
+      'timeZone': schoolJson['timezone'] ?? schoolJson['timeZone'] ?? school.timeZone,
     });
     ownerIdentifier = raw['ownerIdentifier'];
     invitationId = raw['creationInvitationId'];
-    invites = rows(
-      raw['staffInvites'] ?? raw['invites'] ?? [],
-    ).map(StaffInput.fromJson).toList();
+    invites = rows(raw['staffInvites'] ?? raw['invites'] ?? []).map(StaffInput.fromJson).toList();
     final structure = raw['structure'] as Json? ?? {};
     final dataset = legacy ? _legacyDataset : structure['dataset'] as Json?;
     pin = dataset == null
@@ -179,8 +165,7 @@ class OnboardingDraft {
       'timezone': school.timeZone,
       'academicYearLabel': school.academicYearLabel,
       'periods': [
-        for (final (i, p) in school.periods.indexed)
-          {'id': 'period-$i', ...p.toJson()},
+        for (final (i, p) in school.periods.indexed) {'id': 'period-$i', ...p.toJson()},
       ],
     },
     'structure': {
@@ -189,8 +174,7 @@ class OnboardingDraft {
       'levels': [for (final level in levels) level.toJson()],
     },
     'staffInvites': [
-      for (final (i, invite) in invites.indexed)
-        {'id': 'invite-$i', ...invite.toJson()},
+      for (final (i, invite) in invites.indexed) {'id': 'invite-$i', ...invite.toJson()},
     ],
   };
 

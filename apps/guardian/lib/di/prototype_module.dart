@@ -1,6 +1,6 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
@@ -9,7 +9,6 @@ import '../features/auth/session_storage.dart';
 import '../features/context/academic_year_controller.dart';
 import '../features/context/child_picker.dart';
 import '../features/context/student_context_controller.dart';
-import '../features/push/noop_push_notification_service.dart';
 import '../live/prototype_runtime.dart';
 import '../mock/mock_store.dart';
 import '../navigation/notification_navigation.dart';
@@ -43,9 +42,6 @@ void registerPrototypeDependencies(
   final mockStore = store;
   if (mockStore != null) {
     scope.put<MockStore>(() => mockStore);
-    scope.put<MockGuardianContextBridge>(
-      () => MockGuardianContextBridge(store: mockStore),
-    );
   }
 
   if (isLive) {
@@ -105,20 +101,7 @@ void registerPrototypeDependencies(
       ),
     );
     scope.put<AcademicYearController>(
-      () => AcademicYearController(
-        sessionStorage: scope.find<SessionStorage>(),
-        session: scope.find<AppSessionController>(),
-        schoolClient: () {
-          final session = scope.find<AppSessionController>();
-          return createEdayaSchoolClient(
-            scope.find<AuthClient>(),
-            getSchoolId: () => session.schoolIdHeader,
-            getActorKind: () => 'guardian',
-            getActorId: () => session.actorIdHeader,
-            getAcademicYearId: () => null,
-          );
-        },
-      ),
+      () => AcademicYearController(session: scope.find<AppSessionController>()),
     );
     scope.put<StudentContextController>(
       () => StudentContextController(
@@ -198,23 +181,4 @@ void registerPrototypeDependencies(
       ),
     ),
   );
-  scope.put<EdayaAppRouter>(() => PrototypeAppRouter(scope.find<GoRouter>()));
-}
-
-/// Adapts [MockStore] for shell chrome rebuilds in mock tests.
-class MockGuardianContextBridge extends LevitController {
-  MockGuardianContextBridge({required MockStore store}) : _store = store;
-
-  final MockStore _store;
-  MockStore get store => _store;
-  LxReadable<int> get storeTick => store.revision;
-}
-
-class PrototypeAppRouter implements EdayaAppRouter {
-  PrototypeAppRouter(this._router);
-
-  final GoRouter _router;
-
-  @override
-  RouterConfig<Object> config() => _router;
 }

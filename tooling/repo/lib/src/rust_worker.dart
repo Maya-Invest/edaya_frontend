@@ -13,8 +13,7 @@ Future<void> rustWorker({String? suite, bool benchmark = false}) async {
     throw ArgumentError('Expected one of $integrationSuites');
   }
   final backend = p.absolute(
-    Platform.environment['EDAYA_RUST_ROOT'] ??
-        p.join(root, '../edaya_backend'),
+    Platform.environment['EDAYA_RUST_ROOT'] ?? p.join(root, '../edaya_backend'),
   );
   await verifyBackend(
     backend,

@@ -1,85 +1,111 @@
-# EDAYA Staff for Flutter Web
+# EDAYA Staff
 
-In debug, choose **API settings** on the sign-in screen or the workspace error screen to switch servers. The browser remembers the Staff preset and reloads the page. Select the configured URL to reset. Production pins `https://api.edayaplus.com`. Staging releases use the staging API. For a local staging release, pass `--dart-define=PRODUCTION=false` and `--dart-define=API_URL=https://staging.api.edayaplus.com`.
+The school workspace in Flutter for the web. It covers every feature of the Svelte Staff app, which remains in service, and shares its design with [Admin](../admin/README.md).
 
-Staff is the school workspace for Flutter Web. It uses Levit 0.5.0, the [Admin design pack](../admin/DESIGN.md) and the Rust API. The [migration tracker](tracker/README.md) maps 131 Svelte page directories to 143 route milestones, including both forms of 12 optional paths. Each milestone links to its prerequisites, source review, implementation and comparison. The [journeys](tracker/journeys.md) cover workflows across pages. See the [verification notes](tracker/verification.md) for test boundaries and the [pre-port assessment](../../docs/reference/staff-pre-port.md) for the initial findings.
+[PARITY.md](PARITY.md) lists what each Svelte page became, what was added and what the API does not allow yet.
 
-## Workspace
+## See it
 
-- Sign in, register, accept invitations, link an account, set up a school and manage account security. The [Staff shell](../../docs/specs/staff-shell-spec.md) restores the session and applies school, year and role restrictions to navigation. The dashboard shows school figures, events and class risks for the selected period.
-- Manage students, enrollment, guardians, staff, teachers, invitations and assignments. Open profiles from school and class directories.
-- Configure the school, academic calendar, grade levels, classes, subjects, permissions, period grid, grading scales, templates and reference data. Import records and generate timetables.
-- Review teaching assignments, schedules, lesson logs, daily and session attendance, incidents and corrections. Manage assessments, enter grades and prepare, publish and export reports.
-- Manage fees, billing, payments, receipts, cash ledgers and financial checks.
-- Read the personal inbox, handle school conversations, announcements and family feedback, configure delivery preferences and inspect the notification log.
+Start the demo school in `edaya_backend`:
 
-Deployment is separate. The Flutter app has no automatic production rollout.
-
-The [collection header inventory](collection-headers.md) links the shared component to its Staff screens and lists the focused checks for this UI change.
-
-## Run the Staff app
-
-[Replay the seeded Rust checks](tool/live/README.md) to verify persisted workflows in disposable schools. The [validation report](tracker/live.md) links the results to individual milestones.
-
-Use the Flutter SDK selected for this workspace. From the mobile root run the source inventory and unit tests.
-
-```sh
-flutter pub get
-python3 apps/staff/tool/review.py
-bun apps/staff/tool/tracker.mjs --check
-bun test apps/staff/tool/tracker.test.mjs
-(cd apps/staff && flutter test --no-pub)
+```bash
+cargo xtask serve --demo --label staff --port 14995
 ```
 
-For inbox and history QA, run `python3 apps/staff/tool/inbox_fixture.py` with a sibling Rust checkout and its fixtures worker already built. It starts a separate local Rust server on port 14982 with historical records for the Cocody owner. The initial page has 25 inbox entries, the full inbox has 54, and the delivery log includes a separate conversation. The launcher prints its temporary OTP file path. Use the printed path only for local automated login. Restart the fixture to restore the original read states.
+The first line it prints names a folder. Sign-in codes arrive in its `otp.jsonl`. Then, here:
 
-Run a disposable Rust demo Worker in another terminal from the same root. Leave it running for the browser checks.
-
-```sh
-cd ../edaya_backend_rust
-cargo xtask serve --label flutter-staff-review --port 14986 --demo
+```bash
+flutter build web --profile --dart-define=PRODUCTION=false --dart-define=API_URL=http://127.0.0.1:14995 --no-web-resources-cdn
 ```
 
-For manual use, serve the app from the allowed loopback origin. Open `/login/demo` and choose Aminata Koné for the owner view. Test codes are for the local demo only.
-
-```sh
-cd apps/staff
-flutter run -d chrome --web-hostname=127.0.0.1 --web-port=14177 \
-  --dart-define=API_URL=http://127.0.0.1:14986 --dart-define=TEST_OTP_ACCESS=true
+```bash
+python3 tool/serve.py build/web 14177
 ```
 
-For the automated journey, use the local Playwright Chromium build. The harness serves the compiled files by request interception and blocks requests outside the app and fixture origins.
+Open <http://127.0.0.1:14177> and sign in as one of the invented people:
 
-```sh
-(cd apps/staff && npm ci --ignore-scripts && npx playwright install chromium)
-(cd apps/staff && flutter build web --debug --no-pub --no-web-resources-cdn --no-wasm-dry-run \
-  --dart-define=API_URL=http://127.0.0.1:14986 --dart-define=TEST_OTP_ACCESS=true)
-bun apps/staff/tool/browser.mjs
+| Address | Role |
+| --- | --- |
+| `a.kone@ecole-ci.edaya.dev` | Owner |
+| `j.aka@ecole-ci.edaya.dev` | Principal |
+| `f.assi@ecole-ci.edaya.dev` | Deputy principal |
+| `m.zongo@ecole-ci.edaya.dev` | Supervisor |
+| `p.gbe@ecole-ci.edaya.dev` | Staff member with few rights |
+
+## Check it
+
+```bash
+flutter analyze
 ```
 
-To keep a manual preview running, launch the test Worker with port `14985` and a separate label. For the test build use `--output=build/journey` and `--dart-define=API_URL=http://127.0.0.1:14985`. Run `bun apps/staff/tool/browser.mjs --isolated` to use that build and Worker.
-
-For account and onboarding journeys, build the same debug app with `--output=build/auth` against that disposable Worker. Set `EDAYA_TEST_OTP_FILE` to the absolute path of the fixture's private `otp.jsonl`. School creation uses the sibling frontend checkout's test invitation helper and a fresh synthetic address. The tests intentionally drop a successful provision response. The second variant edits the draft and verifies that the original school is recovered without a second write.
-
-```sh
-bun apps/staff/tool/auth_browser.mjs
-bun apps/staff/tool/onboarding_browser.mjs
-bun apps/staff/tool/onboarding_browser.mjs --edit-retry
+```bash
+flutter test
 ```
 
-The screenshots in `.ci-evidence/staff/` use synthetic data. Do not commit captures of real people.
+Without a server, the tests replay answers recorded from the demo school. They open every page and every tab of its first record, in both languages, on a computer and on a phone, for a person with every right and one with few. They also check lost answers, refusals, double taps, unsaved text and old addresses.
 
-## Verify a release build locally
+### Against the real API
 
-Build into a separate directory to preserve the running demo. Local releases default to the Rust production API. [Web CI](../../docs/reference/ci-setup.md#web-workers) explicitly selects the canonical API for its environment. The browser check intercepts requests locally, supplies a signed-out session and verifies that the demo URL redirects to the ordinary login. Neither command deploys the app.
+The tests in `test/live` and `test/live_press` need the demo server above. They change records, so they refuse to run anywhere but `127.0.0.1`.
 
-```sh
-(cd apps/staff && flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --output=build/release)
-bun apps/staff/tool/release_browser.mjs
+```bash
+EDAYA_API_URL=http://127.0.0.1:14995 EDAYA_TEST_OTP_FILE=<folder>/otp.jsonl flutter test test/live
 ```
 
-## Levit 0.5.0
+| Tests | What they do |
+| --- | --- |
+| `test/live/pages_*` | Open every page and tab. `EDAYA_WHO=p.gbe` chooses the person, `EDAYA_SHOTS=<folder>` keeps pictures |
+| `test/live/flow_*` | Do the real work, then read the result back from the API |
+| `test/live_press` | Press every button on every page. Takes about six minutes |
+| `test/live/record_test.dart` | With `EDAYA_RECORD=1`, records the answers again. Do it on a fresh server after the API changes |
 
-Read the [Staff architecture specification](spec.md) before adding features. [StaffSession](lib/services/staff_session.dart) owns admission. [StaffRouter](lib/router/staff_router.dart) owns browser navigation. [AppShellPage](lib/app_shell/app_shell_page.dart) scopes each admitted workspace. Each [feature](lib/features/) has a page and controller. The [directory](lib/common/directory/) and [profile](lib/common/profile/) components share controllers through the widget scope hierarchy.
+### Inspect it with Levit DevTools
 
-For local DevTools and MCP, start the workspace [MCP launcher](../../tooling/levit-mcp.sh) from the editor and choose **Staff Web · Levit DevTools + MCP**. It uses the private ignored token file and [main_inspect.dart](lib/main_inspect.dart). Only debug builds on the fixture origins accept this entry point. Omit the token to inspect with DevTools alone. Keep these options out of release builds. The [workspace Levit guide](../../spec/levit/AGENTS.md) links the skill.
+`lib/main_inspect.dart` opens the app with Levit DevTools attached. It refuses to start outside debug mode or against anything but a local API.
+
+```bash
+flutter run -d chrome --web-port 14177 --web-hostname 127.0.0.1 -t lib/main_inspect.dart --dart-define=API_URL=http://127.0.0.1:14995
+```
+
+## The design
+
+**One frame.** Navigation stays on the left in groups that follow how a school works: the day, people, school life, money, exchanges, the school itself. A page you cannot open is not listed.
+
+**There is always a way back.** Any link that leaves a page puts the page you came from above the next heading, with its filters and its record. Choosing in the menu starts afresh. `Nav.trail` keeps it.
+
+**Every page works the same way.** A list, its filters, and a panel for the record you opened. Forms open in that panel, so the list stays in view. The address holds the filters, the record and its tab, so any view can be shared or bookmarked.
+
+**A class is a place.** Students, timetable, attendance, assessments, teaching and report cards are tabs of the class, in the order of a school day. Moving to the next student keeps the tab and the term.
+
+**Today says what needs someone.** It lists what is late or waiting, the most serious first, and each line opens the exact list. Subjects without a teacher are among them, and the class is where one is named.
+
+**Rare work goes one step at a time.** Imports and timetables are whole pages that ask one question per step. The steps stay in sight above, Previous and Continue below. `StepPage` draws them.
+
+**Set-up keeps its sections beside the page.** They follow the order a school prepares its year; lists that hardly change come last.
+
+**One school year at a time.** It is chosen under the school's name and nowhere else.
+
+**Alarms stay quiet until there is one.** Balances are checked in Billing, which says something only when one does not match.
+
+**Peek.** A name inside another record opens a short card over the page, so nothing typed is lost.
+
+**A record is read in cards.** Each part of a record is a titled card (`SectionCard` in an `Inspector(cards: true)`), and thin lines (`Ruled`) separate the rows inside it. A card never holds another card. What acts on one part sits in that card; what acts on the whole record sits in the panel's header, by its name: beside it when there is room, under it otherwise. Only a form keeps its buttons at the foot, where it is finished. Previews and forms stay flat.
+
+**Small blue words name a group.** `GroupName` and grouped rows use them, and they never open anything. A small label that opens something carries an arrow instead. The open section and the open row share one mark: a tint and a bar on the left.
+
+**A page of fixed width stands in the middle,** with its heading and its buttons (`Workbench.maxWidth`): the agenda, imports and timetables.
+
+**Names, not ids.** The API returns ids beside most records. The app looks names up once and shares them.
+
+**It protects what people type.** Leaving an unsaved form asks first, and a draft survives a reload. Sending again after a lost connection repeats the same request, so nothing is applied twice. If someone else changed a record, the form says so.
+
+**School time.** Days and hours are those of the school, whatever the computer says.
+
+## Where things are
+
+| Folder | Holds |
+| --- | --- |
+| `packages/edaya_workbench` | The design system, shared with Admin |
+| `lib/core` | Session, addresses, names, list behaviour, dates and money |
+| `lib/app` | Navigation, routes, search, peek |
+| `lib/features` | One folder per section |

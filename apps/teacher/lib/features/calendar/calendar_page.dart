@@ -1,283 +1,134 @@
-import 'session_history_page.dart';
-import '../context/teacher_context_controller.dart';
-import '../../app/workspace_navigation.dart';
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/formatters.dart';
-import '../../design/components/components.dart';
-import '../../design/spacing.dart';
-import '../../live/runtime.dart';
-import '../../mock/mock_store.dart';
-import '../context/store_bound_controller.dart';
+import '../../app/teacher_page.dart';
+import '../../app/workspace_navigation.dart';
+import '../context/teacher_context_controller.dart';
+import 'day_timeline.dart';
 import 'live_calendar_controller.dart';
+import 'session_history_page.dart';
 
+/// The teacher's week in every class, and the lessons behind it.
 class CalendarPage extends StatelessWidget {
   const CalendarPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return WorkspaceTabs(
+  Widget build(BuildContext context) => TeacherPage(
+    title: context.tr.navAgenda,
+    child: WorkspaceTabs(
       values: const ['schedule', 'history'],
-      labels: [context.tr.workspaceSchedule, context.tr.workspaceHistory],
-      children: [
-        prototypeIsLive(context)
-            ? const _LiveCalendarPage()
-            : const _MockCalendarPage(),
-        const SessionHistoryPage(),
+      labels: [
+        context.tr.workspaceSchedule,
+        words(context, 'Cours passés', 'Past lessons'),
       ],
-    );
-  }
+      children: const [_Week(), SessionHistoryPage()],
+    ),
+  );
 }
 
-class _MockCalendarPage extends LScopedView<StoreBoundController> {
-  const _MockCalendarPage();
-
-  @override
-  void onConfigureScope(LevitScope scope) {
-    scope.put<StoreBoundController>(
-      () => StoreBoundController(scope.find<MockStore>()),
-    );
-  }
-
-  @override
-  Widget buildView(BuildContext context, StoreBoundController controller) {
-    controller.storeTick.value;
-    final store = controller.store;
-    final upcoming = store.selectedDaySessions
-        .where(
-          (s) => DateTime(
-            s.date.year,
-            s.date.month,
-            s.date.day,
-            s.endHour,
-          ).isAfter(SchoolClock.of(LScope.of(context)).read()),
-        )
-        .toList();
-    final selectedId = GoRouterState.of(context).pathParameters['id'];
-
-    return AdaptiveContent(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PrototypeSpacing.md,
-              PrototypeSpacing.sm,
-              PrototypeSpacing.md,
-              0,
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () async {
-                  final picked = await showWorkspaceDatePicker(
-                    context: context,
-                    initialDate: store.selectedCalendarDate,
-                    firstDate: DateTime(2018),
-                    lastDate: DateTime(2030),
-                  );
-                  if (picked != null) store.selectCalendarDate(picked);
-                },
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(formatDate(store.selectedCalendarDate)),
-              ),
-            ),
-          ),
-          _WeekSelector(
-            weekStart: store.dateForWeekDay(0),
-            selectedDay: store.selectedCalendarDate,
-            onSelectDay: (day) => store.selectCalendarDate(day),
-          ),
-          Expanded(
-            child: upcoming.isEmpty
-                ? EmptyState(title: context.tr.noSessionsToday)
-                : ListView.separated(
-                    padding: const EdgeInsets.all(PrototypeSpacing.md),
-                    itemCount: upcoming.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: PrototypeSpacing.xs),
-                    itemBuilder: (context, i) {
-                      final s = upcoming[i];
-                      final selected = selectedId == s.id;
-                      return ListRow(
-                        title: '${s.classLabel} · ${s.subject}',
-                        subtitle: [
-                          '${formatTimeRange(s.startHour, s.endHour)} · ${s.room}',
-                          [
-                            if (!s.attendanceComplete) context.tr.attendance,
-                            if (!s.logbookComplete) context.tr.logbook,
-                          ].join(' · '),
-                        ].where((line) => line.isNotEmpty).join('\n'),
-                        selected: selected,
-                        onTap: () => context.push('/session/${s.id}'),
-                        trailing: Icon(
-                          Icons.chevron_right,
-                          color: selected
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LiveCalendarPage extends LView<LiveCalendarController> {
-  const _LiveCalendarPage();
+class _Week extends LView<LiveCalendarController> {
+  const _Week();
 
   @override
   Widget buildView(BuildContext context, LiveCalendarController controller) {
-    controller.sessions.value;
-    controller.selectedDay.value;
-    controller.weekStart.value;
-    controller.attendanceCompletionBySessionId.value;
-    controller.logbookCompleteBySessionId.value;
-    controller.errorMessage.value;
-    final selectedId = GoRouterState.of(context).pathParameters['id'];
-    final sessions = controller.sessionsForSelectedDay
-        .where(
-          (s) => s.endsAt.isAfter(SchoolClock.of(LScope.of(context)).read()),
-        )
-        .toList();
-    final completion = controller.attendanceCompletionBySessionId.value;
-    final logbookComplete = controller.logbookCompleteBySessionId.value;
-    return AdaptiveContent(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PrototypeSpacing.md,
-              PrototypeSpacing.sm,
-              PrototypeSpacing.md,
-              0,
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () async {
-                  final picked = await showWorkspaceDatePicker(
-                    context: context,
-                    initialDate: controller.selectedDay.value,
-                    firstDate: DateTime(2018),
-                    lastDate: DateTime(2030),
-                  );
-                  if (picked != null) controller.goToDate(picked);
-                },
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(formatDate(controller.selectedDay.value)),
-              ),
-            ),
-          ),
-          _WeekSelector(
-            weekStart: controller.weekStart.value,
-            selectedDay: controller.selectedDay.value,
-            onSelectDay: controller.goToDate,
-          ),
-          Expanded(
-            child: controller.errorMessage.value.isNotEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(controller.errorMessage.value),
-                        TextButton(
-                          onPressed: controller.loadCalendarData,
-                          child: Text(context.tr.retry),
-                        ),
-                      ],
-                    ),
-                  )
-                : controller.isBusy.value && sessions.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : sessions.isEmpty
-                ? EmptyState(
-                    title: context.tr.noSessionsToday,
-                    message: controller.errorMessage.value,
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(PrototypeSpacing.md),
-                    itemCount: sessions.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: PrototypeSpacing.xs),
-                    itemBuilder: (context, i) {
-                      final s = sessions[i];
-                      final selected = selectedId == s.id;
-                      final attendanceDone =
-                          completion[s.id]?.isComplete ?? false;
-                      final cahierDone = logbookComplete[s.id] ?? false;
-                      return ListRow(
-                        key: ValueKey('agenda-lesson-${s.id}'),
-                        title: '${s.classLabel} · ${s.subjectLabel}',
-                        subtitle: [
-                          formatClockRange(
-                            context.levit
-                                .find<TeacherContextController>()
-                                .schoolTime(s.startsAt),
-                            context.levit
-                                .find<TeacherContextController>()
-                                .schoolTime(s.endsAt),
-                          ),
-                          [
-                            if (s.kind == 'lesson' && !attendanceDone)
-                              context.tr.attendance,
-                            if (s.kind == 'lesson' && !cahierDone)
-                              context.tr.logbook,
-                          ].join(' · '),
-                        ].where((line) => line.isNotEmpty).join('\n'),
-                        selected: selected,
-                        onTap: () => context.push('/session/${s.id}'),
-                        trailing: Icon(
-                          Icons.chevron_right,
-                          color: selected
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
+    final teacher = context.levit.find<TeacherContextController>();
+    final now = teacher.schoolTime(SchoolClock.of(LScope.of(context)).read());
+    final week = controller.weekStart.value;
+    final selected = controller.selectedDay.value;
+    final sessions = controller.sessions.value;
+    final day = controller.sessionsForSelectedDay;
+    final error = controller.errorMessage.value;
+    bool cancelled(String? status) =>
+        {'canceled', 'cancelled'}.contains(status);
+    MobileDayMark mark(DateTime date) {
+      final held = sessions.where(
+        (s) =>
+            !cancelled(s.status) &&
+            isSameCalendarDay(teacher.schoolTime(s.startsAt), date),
+      );
+      if (held.any((s) => s.kind != 'lesson')) return MobileDayMark.assessment;
+      return held.isEmpty ? MobileDayMark.none : MobileDayMark.lessons;
+    }
+
+    Future<void> pick() async {
+      final picked = await showWorkspaceDatePicker(
+        context: context,
+        initialDate: selected,
+        firstDate: DateTime(2018),
+        lastDate: DateTime(2035),
+      );
+      if (picked != null) controller.goToDate(picked);
+    }
+
+    void shift(int days) => controller.goToDate(
+      DateTime(selected.year, selected.month, selected.day + days),
     );
-  }
-}
-
-class _WeekSelector extends StatelessWidget {
-  const _WeekSelector({
-    required this.weekStart,
-    required this.selectedDay,
-    required this.onSelectDay,
-  });
-
-  final DateTime weekStart;
-  final DateTime selectedDay;
-  final ValueChanged<DateTime> onSelectDay;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: PrototypeSpacing.md,
-        vertical: PrototypeSpacing.sm,
+    final distance = distanceText(context, selected, now);
+    return MobilePage(
+      storageKey: const PageStorageKey('agenda'),
+      onRefresh: controller.loadCalendarData,
+      top: MobileWeekStrip(
+        days: [
+          for (var i = 0; i < 7; i++)
+            DateTime(week.year, week.month, week.day + i),
+        ],
+        selected: selected,
+        today: now,
+        markOf: mark,
+        markLabel: (mark) => switch (mark) {
+          MobileDayMark.none => null,
+          MobileDayMark.lessons => words(context, 'cours', 'lessons'),
+          MobileDayMark.assessment => words(
+            context,
+            'évaluation',
+            'assessment',
+          ),
+          MobileDayMark.closed => context.tr.noSchool,
+        },
+        onSelected: controller.goToDate,
+        onPreviousWeek: () => shift(-7),
+        onNextWeek: () => shift(7),
+        onPickDate: pick,
+        pickDateLabel: context.tr.chooseDate,
       ),
-      child: CalendarWeekStrip(
-        days: List.generate(7, (i) => weekStart.add(Duration(days: i))),
-        selected: selectedDay,
-        onSelected: onSelectDay,
-        daySpacing: PrototypeSpacing.xxs,
-        onPreviousWeek: () => onSelectDay(
-          DateTime(selectedDay.year, selectedDay.month, selectedDay.day - 7),
+      children: [
+        MobileSectionTitle(
+          title:
+              '${toBeginningOfSentence(dayText(context, selected))} · $distance',
         ),
-        onNextWeek: () => onSelectDay(
-          DateTime(selectedDay.year, selectedDay.month, selectedDay.day + 7),
-        ),
-      ),
+        if (error.isNotEmpty) ...[
+          MobileNote(
+            icon: Icons.cloud_off_outlined,
+            text: error,
+            action: context.tr.retry,
+            onAction: controller.loadCalendarData,
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (controller.loading.value && day.isEmpty)
+          const LinearProgressIndicator()
+        else if (day.isEmpty && error.isEmpty)
+          MobileNote(
+            icon: Icons.event_available_outlined,
+            text: words(
+              context,
+              'Pas de cours ce jour.',
+              'No lessons this day.',
+            ),
+          )
+        else
+          DayTimeline(
+            sessions: day,
+            now: now,
+            schoolTime: teacher.schoolTime,
+            work: controller.work.value,
+            onOpen: (session) =>
+                context.push('/session/${Uri.encodeComponent(session.id)}'),
+          ),
+      ],
     );
   }
 }

@@ -2,34 +2,39 @@
 library;
 
 import 'dart:async';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart'
     show ClientException, BaseRequest, StreamedResponse;
 
 import 'package:edaya_auth/edaya_auth.dart';
-import 'package:edaya_teacher_v2/app/workspace_navigation.dart';
 import 'package:edaya_teacher_v2/features/offline/teacher_outbox_controller.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_teacher_v2/features/home/home_lesson_list.dart';
+import 'package:edaya_shared/mobile_design.dart'
+    show MessageDetailController, MobileRow;
+import 'package:edaya_teacher_v2/app/class_picker.dart';
+import 'package:edaya_teacher_v2/features/home/home_page.dart';
+import 'package:edaya_teacher_v2/features/home/today_panel.dart';
 import 'package:edaya_teacher_v2/features/inbox/inbox_page.dart'
     show MessageDetailPage;
-import 'package:edaya_teacher_v2/features/inbox/message_detail_controller.dart';
 import 'package:edaya_teacher_v2/features/home/home_timetable_controller.dart';
 import 'package:edaya_teacher_v2/features/calendar/calendar_page.dart';
 import 'package:edaya_teacher_v2/features/calendar/live_calendar_controller.dart';
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_v2/features/classes/daily_attendance_page.dart';
-import 'package:edaya_teacher_v2/features/classes/teacher_discipline_page.dart';
+import 'package:edaya_teacher_v2/features/classes/incidents_controller.dart';
 import 'package:edaya_teacher_v2/features/evaluations/evaluations_page.dart';
-import 'package:edaya_teacher_v2/features/evaluations/teacher_gradebook_page.dart';
+import 'package:edaya_teacher_v2/features/classes/incidents_page.dart';
+import 'package:edaya_teacher_v2/features/calendar/session_history_page.dart';
+import 'package:edaya_teacher_v2/features/evaluations/evaluation_form.dart';
+import 'package:edaya_teacher_v2/features/report_cards/report_comment_page.dart';
 import 'package:edaya_teacher_v2/features/evaluations/live_evaluations_controller.dart';
+import 'package:edaya_teacher_v2/features/evaluations/gradebook_marks_view.dart';
 import 'package:edaya_teacher_v2/features/evaluations/live_marks_controller.dart';
 import 'package:edaya_teacher_v2/features/evaluations/pupil_mark_correction_sheet.dart';
 import 'package:edaya_teacher_v2/features/session/logbook_page.dart';
+import 'package:edaya_teacher_v2/features/session/logbook_view.dart';
 import 'package:edaya_teacher_v2/features/session/roll_call.dart';
-import 'package:edaya_teacher_v2/design/components/surface_card.dart';
 import 'package:edaya_teacher_v2/features/signature/signature_editor_page.dart';
 import 'package:edaya_teacher_v2/features/signature/teacher_signature_controller.dart';
 import 'package:edaya_teacher_v2/features/session/attendance_page.dart';
@@ -88,7 +93,11 @@ Future<void> until(WidgetTester tester, Finder finder) async {
       fail(tester.widget<Text>(bootstrapFailure.first).data!);
     }
   }
-  fail('Expected teacher workflow widget: $finder');
+  final shown = tester
+      .widgetList<Text>(find.byType(Text))
+      .map((text) => text.data ?? text.textSpan?.toPlainText())
+      .join(' | ');
+  fail('Expected teacher workflow widget: $finder\nOn screen: $shown');
 }
 
 Future<void> reveal(WidgetTester tester, Finder finder) async {
@@ -100,45 +109,35 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
   await until(tester, finder.hitTestable());
 }
 
-/// Exercise the same enabled action through its narrow-screen overflow menu.
-Future<void> tapPageAction(WidgetTester tester, String label) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 30));
-  while (DateTime.now().isBefore(deadline)) {
-    await tester.pump(const Duration(milliseconds: 200));
-    var target = find.text(label).hitTestable();
-    final menu = find.byType(FloatingActionButton).hitTestable();
-    if (!tester.any(target)) {
-      final overflow = tester.any(menu)
-          ? menu
-          : find.byType(PopupMenuButton<String>);
-      if (!tester.any(overflow)) continue;
-      await tester.ensureVisible(overflow.first);
-      await tester.tap(overflow.first);
-      await tester.pump(const Duration(milliseconds: 300));
-      target = find.text(label).hitTestable();
-    }
-    final enabled = find.ancestor(
-      of: target,
-      matching: find.byWidgetPredicate(
-        (w) =>
-            (w is ListTile && w.enabled) ||
-            (w is FloatingActionButton && w.onPressed != null) ||
-            (w is PopupMenuItem && w.enabled) ||
-            (w is ButtonStyleButton && w.onPressed != null),
-      ),
-    );
-    if (tester.any(target) && tester.any(enabled)) {
-      await tester.tap(target.first);
-      await tester.pump(const Duration(milliseconds: 300));
-      return;
-    }
-    if (tester.any(find.byType(PopupMenuItem<int>)) ||
-        tester.any(find.byType(PopupMenuItem<String>))) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-  }
-  fail('Enabled session action unavailable: $label');
+Finder key(String value) => find.byKey(ValueKey(value));
+
+/// Waits for the button to be on screen and usable, then taps it.
+Future<void> tapAction(WidgetTester tester, String value) async {
+  final button = find.byWidgetPredicate(
+    (w) =>
+        w.key == ValueKey(value) &&
+        (w is! ButtonStyleButton || w.onPressed != null) &&
+        (w is! IconButton || w.onPressed != null),
+  );
+  await reveal(tester, button);
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(button.hitTestable());
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+LiveEvaluationsController evaluationsOf(WidgetTester tester) => tester
+    .element(find.byType(EvaluationsPage))
+    .levit
+    .find<LiveEvaluationsController>();
+
+Future<void> pickPeriod(WidgetTester tester, String name) async {
+  final choice = find.descendant(
+    of: find.byType(PeriodChoices),
+    matching: find.text(name),
+  );
+  await reveal(tester, choice);
+  await tester.tap(choice);
+  await tester.pump();
 }
 
 Future<void> gone(WidgetTester tester, Type type) async {
@@ -168,7 +167,9 @@ Future<T> persisted<T>(
 }
 
 Finder field(String label) => find.byWidgetPredicate(
-  (widget) => widget is TextField && widget.decoration?.labelText == label,
+  (widget) =>
+      widget is TextField &&
+      (widget.decoration?.labelText ?? widget.decoration?.hintText) == label,
 );
 
 T findController<T extends LevitController>(
@@ -194,7 +195,7 @@ Future<void> enterAllMarks(
   );
   await until(
     tester,
-    find.descendant(of: pane, matching: find.byType(SingleChildScrollView)),
+    find.descendant(of: pane, matching: find.byType(DraftMarkRow)),
   );
   final controller = findController<LiveMarksController>(tester, pane);
   await persisted(
@@ -222,10 +223,7 @@ Future<void> enterAllMarks(
   expect(controller.students.value.map((r) => r.score).toList(), before);
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump();
-  final save = find.descendant(
-    of: pane,
-    matching: find.widgetWithText(FilledButton, 'Enregistrer'),
-  );
+  final save = find.descendant(of: pane, matching: key('marks-save'));
   await until(tester, save.hitTestable());
   await tester.tap(save);
   await persisted(tester, () async => !controller.writing.value, (v) => v);
@@ -272,7 +270,9 @@ Future<void> main() async {
       await resetIntegrationTestSurface(tester);
       await resetIntegrationTestViewport(tester);
     });
-    await tester.pumpWidget(harness.buildRouterApp(initialRoute: route));
+    await tester.pumpWidget(
+      harness.buildRouterApp(tester, initialRoute: route),
+    );
   }
 
   Future<Map<String, dynamic>> lessonFixture() async {
@@ -286,33 +286,44 @@ Future<void> main() async {
   testWidgets(
     '[teacher-v2.navigation.sheets] opens class and date pickers as routed sheets',
     (tester) async {
-      await mount(tester, '/home');
-      await until(tester, find.byKey(const ValueKey('home-profile')));
-      await tester.tap(find.byIcon(Icons.expand_more).first);
+      await mount(tester, '/evaluations');
+      await tapAction(tester, 'change-class');
       await until(tester, find.byType(ClassContextPicker));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(BottomSheet), findsOneWidget);
       final assignment = harness.scope
           .find<TeacherContextController>()
           .activeAssignment!;
-      await until(tester, find.text(assignment.label));
       expect(find.text('Toutes les classes'), findsNothing);
-      await tester.tap(find.text(assignment.label).last);
+      await tapAction(tester, 'choose-${assignment.id}');
       await gone(tester, ClassContextPicker);
-      await tester.tap(find.text('Agenda').first);
+      harness.scope.find<GoRouter>().go('/home');
+      await until(tester, find.text('Mes classes'));
+      // It closes the page, which is longer on days with more left to do.
+      await tester.scrollUntilVisible(
+        key('home-calendar'),
+        300,
+        scrollable: find
+            .ancestor(
+              of: find.text('Mes classes'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapAction(tester, 'home-calendar');
       await until(tester, find.byType(CalendarPage));
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.byIcon(Icons.calendar_today_outlined).first);
+      await tester.tap(find.byTooltip('Choisir la date').first);
       await until(tester, find.byType(CalendarDatePicker));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(BottomSheet), findsOneWidget);
       harness.scope.find<GoRouter>().pop();
       await gone(tester, CalendarDatePicker);
-      await tester.tap(find.widgetWithText(Tab, 'Historique'));
-      await until(tester, find.byType(SessionHistoryPanel));
+      await tester.tap(find.widgetWithText(Tab, 'Cours passés'));
+      await until(tester, find.byType(SessionHistoryPage));
       final history = findController<SessionHistoryController>(
         tester,
-        find.byType(SessionHistoryPanel),
+        find.byType(SessionHistoryPage),
       );
       await persisted(
         tester,
@@ -341,7 +352,7 @@ Future<void> main() async {
       expect(
         findController<SessionHistoryController>(
           tester,
-          find.byType(SessionHistoryPanel),
+          find.byType(SessionHistoryPage),
         ),
         same(history),
       );
@@ -449,15 +460,15 @@ Future<void> main() async {
             'body': 'Which exercise should we complete?',
           });
       await mount(tester, '/inbox');
-      await until(tester, find.text(subject));
-      await tester.tap(find.text(subject));
+      await until(tester, find.textContaining(subject));
+      await tester.tap(find.textContaining(subject));
       await until(tester, find.byType(ConversationPage));
       await until(tester, field('Répondre'));
       await tester.enterText(
         field('Répondre'),
         'Please complete exercise three.',
       );
-      await tester.tap(find.text('Envoyer'));
+      await tester.tap(find.byTooltip('Envoyer'));
       await persisted(
         tester,
         () => guardianSession.schoolClient.runQuery('get-conversation', {
@@ -482,13 +493,7 @@ Future<void> main() async {
       );
       expect(initialCall['students'] as List, isNotEmpty);
       await mount(tester, '/session/$id/attendance');
-      await until(tester, find.byType(AttendanceStatusPicker));
-      await until(
-        tester,
-        find
-            .byWidgetPredicate((w) => w is ChoiceChip && w.onSelected != null)
-            .hitTestable(),
-      );
+      await until(tester, key('roll-mark-remaining'));
       final ordered = (initialCall['students'] as List).cast<Map>().toList()
         ..sort(
           (a, b) => "${a['firstName']} ${a['lastName']}".compareTo(
@@ -499,18 +504,11 @@ Future<void> main() async {
       final fullName =
           "${firstStudent['firstName']} ${firstStudent['lastName']}";
       final pupilButton = find.byTooltip(fullName);
-      final pupilCard = find
-          .ancestor(of: pupilButton, matching: find.byType(SurfaceCard))
-          .first;
       for (final label in ['Présent', 'Absent']) {
-        final chip = find.descendant(
-          of: pupilCard,
-          matching: find.byWidgetPredicate(
-            (w) => w is ChoiceChip && w.tooltip == label,
-          ),
+        await tapAction(
+          tester,
+          'mark-${label == 'Présent' ? 'present' : 'absent'}-$fullName',
         );
-        await reveal(tester, chip);
-        await tester.tap(chip);
         await persisted(tester, () async {
           final snapshot = await baseline.schoolClient.runQuery(
             'get-attendance-call',
@@ -532,15 +530,14 @@ Future<void> main() async {
       );
       await until(tester, selectedChip);
       expect(tester.widget<ChoiceChip>(selectedChip).selected, isTrue);
-      await tester.tap(find.text('Fermer'));
+      await tester.tap(find.byTooltip('Fermer'));
       await gone(tester, BottomSheet);
-      await tapPageAction(tester, 'Marquer les élèves restants présents');
-      await until(tester, find.text('Présent'));
+      await tapAction(tester, 'roll-mark-remaining');
       expect(
         await baseline.schoolClient.attendance.list({'sheetId': 'lesson:$id'}),
         isEmpty,
       );
-      await tapPageAction(tester, 'Terminer l’appel');
+      await tapAction(tester, 'roll-finish');
       final call = await baseline.schoolClient.runQuery('get-attendance-call', {
         'occurrence': {'kind': 'lesson', 'lessonSessionId': id},
       });
@@ -563,7 +560,7 @@ Future<void> main() async {
       await gone(tester, AttendancePage);
       harness.scope.find<GoRouter>().go('/session/$id/attendance');
       await until(tester, find.text('Présent'));
-      expect(find.byType(AttendanceStatusPicker), findsNothing);
+      expect(key('roll-finish'), findsNothing);
       expect(find.text('Présent'), findsWidgets);
     },
   );
@@ -627,17 +624,26 @@ Future<void> main() async {
       });
       await mount(tester, '/home');
       await until(tester, find.byKey(const ValueKey('home-profile')));
-      final context = harness.scope.find<TeacherContextController>();
-      await context.selectClass(classId);
-      expect(context.activeAssignment?.classGroupId, classId);
-      await until(tester, find.text('Faire l’appel du jour'));
+      final task = key('task-/classes/$classId/attendance');
+      await until(tester, find.text('À terminer'));
+      final more = find.textContaining('de plus');
+      // Each class answers on its own, so the task can follow the title.
+      for (var i = 0; i < 100 && !tester.any(task) && !tester.any(more); i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      if (!tester.any(task)) {
+        await reveal(tester, more);
+        await tester.tap(more);
+      }
+      await until(tester, task);
       expect(
         transport.statusClasses.where((id) => id == classId),
         hasLength(1),
       );
       expect(transport.detailReads, 0);
-      await tapPageAction(tester, 'Faire l’appel du jour');
-      await until(tester, find.byType(AttendanceStatusPicker));
+      await reveal(tester, task);
+      await tester.tap(task);
+      await until(tester, key('roll-mark-remaining'));
       expect(transport.detailReads, greaterThan(0));
       final controller = findController<DailyAttendanceController>(
         tester,
@@ -649,8 +655,7 @@ Future<void> main() async {
         (ready) => ready,
       );
       await tester.pump();
-      await tapPageAction(tester, 'Marquer les élèves restants présents');
-      await until(tester, find.text('Présent'));
+      await tapAction(tester, 'roll-mark-remaining');
       await persisted(
         tester,
         () async => controller.busy.value,
@@ -662,7 +667,7 @@ Future<void> main() async {
       );
       expect(call['submitted'], false);
       expect(call['records'], isEmpty);
-      await tapPageAction(tester, 'Terminer l’appel');
+      await tapAction(tester, 'roll-finish');
       await persisted(
         tester,
         () => harness.portalSession.schoolClient.runQuery(
@@ -697,11 +702,13 @@ Future<void> main() async {
       expect(find.byType(DailyAttendancePage), findsOneWidget);
       final detailReads = transport.detailReads;
       harness.scope.find<GoRouter>().pop();
-      await until(tester, find.text('Consulter l’appel du jour'));
-      expect(
-        transport.statusClasses.where((id) => id == classId),
-        hasLength(2),
+      // Home asks again, and the finished register leaves the list.
+      await persisted(
+        tester,
+        () async => transport.statusClasses.where((id) => id == classId).length,
+        (reads) => reads == 2,
       );
+      await persisted(tester, () async => tester.any(task), (seen) => !seen);
       expect(transport.detailReads, detailReads);
     },
   );
@@ -796,10 +803,10 @@ Future<void> main() async {
         }
       }
       await mount(tester, '/classes/${profile.primaryClassGroupId}/discipline');
-      await until(tester, find.byType(TeacherDisciplinePage));
+      await until(tester, find.byType(IncidentGroup));
       final list = findController<TeacherDisciplineController>(
         tester,
-        find.byType(TeacherDisciplinePage),
+        find.byType(IncidentGroup),
       );
       await persisted(tester, () async => list.busy.value, (busy) => !busy);
       final summary = list.incidents.value.firstWhere((row) => row['id'] == id);
@@ -811,7 +818,7 @@ Future<void> main() async {
       await until(tester, find.text('Original facts').hitTestable());
       final controller = findController<TeacherDisciplineController>(
         tester,
-        find.byType(TeacherDisciplinePage).last,
+        find.byType(IncidentPage),
       );
       expect(controller.incidentId, id);
       await persisted(
@@ -883,7 +890,7 @@ Future<void> main() async {
             ),
         true,
       );
-      expect(find.byType(TeacherDisciplinePage).last, findsOneWidget);
+      expect(find.byType(IncidentPage), findsOneWidget);
     },
   );
 
@@ -944,31 +951,20 @@ Future<void> main() async {
         bool add = false,
         bool locked = false,
       }) async {
-        final action = add
-            ? find.text('Ajouter un chapitre')
-            : find.byTooltip('Modifier ${chapterNames[index]}');
-        if (add) {
-          await tapPageAction(tester, 'Ajouter un chapitre');
-        } else {
-          await until(tester, action);
-          await reveal(tester, action);
-          await tester.tap(action);
-        }
+        await tapAction(
+          tester,
+          add ? 'logbook-add-chapter' : 'chapter-${links[index]}',
+        );
         await until(tester, find.byType(LogbookForm));
-        if (add) {
-          final dropdown = find.byType(DropdownButtonFormField<String>);
-          await until(tester, dropdown.hitTestable());
-          await tester.tap(dropdown);
-          await until(tester, find.text(chapterNames[index]).hitTestable());
-          await tester.tap(find.text(chapterNames[index]).hitTestable().last);
-        }
-        final checkbox = find.widgetWithText(
-          CheckboxListTile,
+        if (add) await tapAction(tester, 'choose-chapter-${links[index]}');
+        final finished = find.widgetWithText(
+          SwitchListTile,
           'Chapitre terminé pendant cette séance',
         );
-        await until(tester, checkbox);
-        if (tester.widget<CheckboxListTile>(checkbox).value != completed) {
-          await tester.tap(checkbox);
+        await reveal(tester, finished);
+        if (tester.widget<SwitchListTile>(finished).value != completed) {
+          await tester.tap(finished);
+          await tester.pump();
         }
         if (locked) {
           await tester.enterText(
@@ -986,7 +982,7 @@ Future<void> main() async {
       }
 
       await mount(tester, '/session/$id/logbook');
-      await tapPageAction(tester, 'Créer une entrée');
+      await tapAction(tester, 'logbook-edit');
       await until(tester, find.byType(LogbookForm));
       await until(tester, field('Contenu abordé'));
       await tester.enterText(field('Contenu abordé'), content);
@@ -996,7 +992,7 @@ Future<void> main() async {
       await tester.enterText(field('Synthèse familles'), family);
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Fermer'));
+      await tester.tap(find.byTooltip('Fermer'));
       await gone(tester, LogbookForm);
       await until(tester, find.text('Brouillon local disponible'));
       expect(
@@ -1011,7 +1007,7 @@ Future<void> main() async {
         (await baseline.schoolClient.lessonSessions.get(id))['sessionNote'],
         isNull,
       );
-      await tapPageAction(tester, 'Créer une entrée');
+      await tapAction(tester, 'logbook-edit');
       await until(tester, field('Contenu abordé'));
       expect(
         tester.widget<TextField>(field('Contenu abordé')).controller!.text,
@@ -1044,7 +1040,7 @@ Future<void> main() async {
       await gone(tester, SessionDetailPage);
       await until(tester, find.widgetWithText(Tab, 'Cahier de texte'));
       await tester.tap(find.widgetWithText(Tab, 'Cahier de texte'));
-      final datedEntry = find.widgetWithText(ListTile, id);
+      final datedEntry = find.widgetWithText(MobileRow, id);
       await until(tester, datedEntry);
       await reveal(tester, datedEntry);
       await tester.tap(datedEntry);
@@ -1063,13 +1059,7 @@ Future<void> main() async {
       harness.scope.find<GoRouter>().go('/home');
       await gone(tester, SessionDetailPage);
       harness.scope.find<GoRouter>().go('/session/$id/logbook');
-      final entryOptions = find.byTooltip('Demander une modification');
-      await reveal(tester, entryOptions);
-      await tester.tap(entryOptions);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(PopupMenuItem<String>, 'Demander une modification'),
-      );
+      await tapAction(tester, 'logbook-edit');
       await until(tester, field('Contenu abordé'));
       final revised = 'Révision $id';
       await tester.enterText(field('Contenu abordé'), revised);
@@ -1081,7 +1071,10 @@ Future<void> main() async {
       await reveal(tester, find.text('Demander une correction'));
       await tester.tap(find.text('Demander une correction'));
       await gone(tester, LogbookForm);
-      await until(tester, find.text('Correction en attente de validation'));
+      await until(
+        tester,
+        find.textContaining('Correction en attente de validation'),
+      );
       expect(
         decodeStructuredSessionNote(
           (await baseline.schoolClient.lessonSessions.get(id))['sessionNote']
@@ -1093,12 +1086,20 @@ Future<void> main() async {
       // Queue the revision while writes are offline. Retrying the same edit
       // on reconnect must use its original request ID.
       transport.offline = true;
-      final editChapter = find.byTooltip('Modifier ${chapterNames[0]}');
-      await reveal(tester, editChapter);
-      await tester.tap(editChapter);
+      await tester.scrollUntilVisible(
+        key('chapter-${links[0]}'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(LogbookView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tapAction(tester, 'chapter-${links[0]}');
       await until(tester, find.byType(LogbookForm));
       final checkbox = find.widgetWithText(
-        CheckboxListTile,
+        SwitchListTile,
         'Chapitre terminé pendant cette séance',
       );
       await reveal(tester, checkbox);
@@ -1160,11 +1161,8 @@ Future<void> main() async {
     (tester) async {
       final title = 'UI evaluation ${DateTime.now().microsecondsSinceEpoch}';
       await mount(tester, '/evaluations');
-      await until(tester, find.byType(WorkspaceShell));
-      final evaluations = tester
-          .element(find.byType(WorkspaceShell).first)
-          .levit
-          .find<LiveEvaluationsController>();
+      await until(tester, find.byType(PeriodChoices));
+      final evaluations = evaluationsOf(tester);
       await persisted(
         tester,
         () async =>
@@ -1173,27 +1171,11 @@ Future<void> main() async {
             evaluations.evaluations.value.isNotEmpty,
         (ready) => ready,
       );
-      final termPicker = find.byWidgetPredicate(
-        (widget) =>
-            widget is DropdownButtonFormField<String> &&
-            widget.decoration.labelText == 'Période',
-      );
-      await until(tester, termPicker.hitTestable());
-      await tester.tap(termPicker);
-      await tester.pump();
-      await tester.scrollUntilVisible(
-        find.text('Trimestre 2'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await until(tester, find.text('Trimestre 2').hitTestable());
-      await tester.tap(find.text('Trimestre 2').hitTestable().last);
-      await tester.pump();
+      await pickPeriod(tester, 'Trimestre 2');
       harness.scope.find<GoRouter>().go('/evaluations/create');
-      await until(tester, field('Titre'));
-      await tester.enterText(field('Titre'), title);
-      await reveal(tester, find.text('Créer'));
-      await tester.tap(find.text('Créer'));
+      await until(tester, key('evaluation-title'));
+      await tester.enterText(key('evaluation-title'), title);
+      await tapAction(tester, 'create-evaluation');
       final rows = await persisted(
         tester,
         () => baseline.schoolClient.assessments.list({'title': title}),
@@ -1283,12 +1265,7 @@ Future<void> main() async {
         (a) => a.classSubjectId == profile.expectedClassSubjectIds.first,
       );
       await tc.selectAssignment(initial.id);
-      final section = find
-          .descendant(
-            of: find.byType(HomeLessonList),
-            matching: find.byType(Column),
-          )
-          .first;
+      final section = find.byType(TodayPanel);
       await until(tester, section);
       final today = tester
           .element(section)
@@ -1327,63 +1304,62 @@ Future<void> main() async {
         (timetable['events'] as List).where((e) => e['id'] == id),
         hasLength(1),
       );
-      final shortcut = find.byKey(ValueKey('home-lesson-$id'));
       // The controller's clock tests cover polling. Load the newly saved lesson now.
       await today.refresh();
-      await persisted(
-        tester,
-        () async => tester.any(shortcut),
-        (visible) => visible,
-        timeout: const Duration(seconds: 80),
-      );
+      bool shown() =>
+          today.entries.value?.any((entry) => entry.id == id) ?? false;
+      expect(shown(), isTrue);
       transport.offline = true;
       await today.refresh();
-      await until(tester, find.text('Réessayer'));
-      expect(shortcut, findsOneWidget);
+      await until(
+        tester,
+        find.text('Certaines informations sont indisponibles.'),
+      );
+      expect(shown(), isTrue);
       transport.offline = false;
       await today.refresh();
       await tester.pump();
       expect(today.failed.value, isFalse);
-      await tester.ensureVisible(shortcut);
-      await tester.tap(shortcut);
-      await until(tester, find.widgetWithText(Tab, 'Appel'));
+      await until(tester, find.textContaining('En ce moment'));
+      await tapAction(tester, 'home-roll');
+      await until(tester, key('lesson-roll'));
+      expect(find.byType(HomePage).hitTestable(), findsNothing);
       expect(find.byType(BottomSheet), findsNothing);
       harness.scope.find<GoRouter>().go('/calendar');
       final row = find.byKey(ValueKey('agenda-lesson-$id'));
       await until(tester, row);
-      await tester.ensureVisible(row);
+      await reveal(tester, row);
       await tester.tap(row);
-      await until(tester, find.widgetWithText(Tab, 'Cahier de texte'));
+      await until(tester, key('lesson-logbook'));
       await until(tester, find.byTooltip('Retour').hitTestable());
       await tester.tap(find.byTooltip('Retour').hitTestable());
       await until(tester, row);
-      final other = tc.assignments.value.firstWhere(
-        (a) => a.classGroupId != initial.classGroupId,
-      );
       final calendar = tester
-          .element(find.byType(WorkspaceShell).first)
+          .element(find.byType(CalendarPage))
           .levit
           .find<LiveCalendarController>();
+      // A read overtaken by another must not bring its older answer back.
       final delayedRead = Completer<void>();
       transport.holdNext = delayedRead;
       final oldRequest = calendar.loadCalendarData();
       await transport.held.future.timeout(const Duration(seconds: 10));
-      await tc.selectAssignment(other.id);
-      await gone(tester, SessionDetailPage);
-      await persisted(
-        tester,
-        () async => tester.any(row),
-        (visible) => !visible,
-      );
+      await owner.schoolClient.rescheduleOccurrence({
+        'lessonSessionId': id,
+        'startsAt': now.subtract(const Duration(minutes: 1)).toIso8601String(),
+        'endsAt': now.add(const Duration(minutes: 50)).toIso8601String(),
+      });
+      await calendar.loadCalendarData();
+      final latest = calendar.sessions.value;
       delayedRead.complete();
       await oldRequest;
-      expect(
-        calendar.todaySessions.value.every(
-          (lesson) => lesson.classGroupId == other.classGroupId,
-        ),
-        isTrue,
+      expect(calendar.sessions.value, same(latest));
+      // The agenda keeps every class, whichever one is being worked on.
+      await tc.selectAssignment(
+        tc.assignments.value
+            .firstWhere((a) => a.classGroupId != initial.classGroupId)
+            .id,
       );
-      await tc.selectAssignment(initial.id);
+      await tester.pump(const Duration(milliseconds: 300));
       await until(tester, row);
       transport.offline = true;
       await calendar.loadCalendarData();
@@ -1399,11 +1375,12 @@ Future<void> main() async {
     (tester) async {
       await mount(tester, '/calendar');
       await until(tester, find.byType(CalendarPage));
-      await until(tester, find.byIcon(Icons.calendar_today_outlined));
-      await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+      final date = find.byTooltip('Choisir la date');
+      await until(tester, date);
+      await tester.tap(date);
       await until(tester, find.byType(CalendarDatePicker));
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Fermer').last);
+      await tester.tap(find.byTooltip('Fermer').last);
       await gone(tester, CalendarDatePicker);
     },
   );
@@ -1476,25 +1453,12 @@ Future<void> main() async {
   testWidgets(
     '[teacher-v2.account.signature] draws, uploads, replaces, and removes a private signature',
     (tester) async {
-      await mount(tester, '/account/profile');
-      await until(tester, find.text('Signature'));
-      await tester.tap(find.text('Signature'));
-      await until(tester, find.text('Dessiner'));
+      await mount(tester, '/account');
+      await tapAction(tester, 'account-signature');
+      await until(tester, key('signature-draw'));
       final teacherId = harness.context.grants.actorId;
       Future<void> draw() async {
-        final drawButton = find.byWidgetPredicate(
-          (widget) =>
-              widget is OutlinedButton &&
-              widget.key == const ValueKey('signature-draw') &&
-              widget.onPressed != null,
-        );
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('signature-draw')),
-          -160,
-          scrollable: find.byType(Scrollable).last,
-        );
-        await until(tester, drawButton);
-        await tester.tap(drawButton);
+        await tapAction(tester, 'signature-draw');
         final surface = find.byKey(const ValueKey('signature-editor-surface'));
         await until(tester, surface);
         await until(tester, surface.hitTestable());
@@ -1503,16 +1467,11 @@ Future<void> main() async {
         await tester.tap(find.text('Utiliser la signature'));
         await gone(tester, SignatureEditorPage);
         await until(tester, find.text('Aperçu avant enregistrement'));
-        await tester.scrollUntilVisible(
-          find.text('Enregistrer'),
-          160,
-          scrollable: find.byType(Scrollable).last,
-        );
         final signatureController = tester
             .element(find.text('Aperçu avant enregistrement'))
             .levit
             .find<TeacherSignatureController>();
-        await tester.tap(find.text('Enregistrer'));
+        await tapAction(tester, 'signature-save');
         final deadline = DateTime.now().add(const Duration(seconds: 20));
         while (signatureController.saving.value &&
             DateTime.now().isBefore(deadline)) {
@@ -1529,17 +1488,18 @@ Future<void> main() async {
       await draw();
       final replaced = await baseline.schoolClient.teachers.get(teacherId);
       expect(replaced['signatureAttachmentId'], isNot(firstId));
-      await tester.scrollUntilVisible(
-        find.text('Supprimer la signature'),
-        160,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.tap(find.text('Supprimer la signature'));
+      final remove = find.text('Supprimer la signature');
+      await reveal(tester, remove);
+      await tester.tap(remove);
       final confirmRemoval = find.widgetWithText(
         FilledButton,
         'Supprimer la signature',
       );
       await until(tester, confirmRemoval);
+      // The sheet is still sliding in; a tap now would land beside it.
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.byType(BottomSheet), findsOneWidget);
       await tester.tap(confirmRemoval);
       await until(tester, find.text(systemL10n().teacherSignatureRemoved));
@@ -1564,27 +1524,7 @@ Future<void> main() async {
         await mount(tester, '$route/${card['studentId']}');
         if (role.kind == TeacherPortalKind.homeroom) {
           await until(tester, find.byType(ReportCardCommentPage));
-          await persisted(
-            tester,
-            () async => find
-                .descendant(
-                  of: find.byType(ReportCardCommentPage),
-                  matching: find.byType(ListView),
-                )
-                .evaluate()
-                .isNotEmpty,
-            (ready) => ready,
-          );
-          await tester.scrollUntilVisible(
-            field('Commentaire titulaire'),
-            200,
-            scrollable: find
-                .descendant(
-                  of: find.byType(ReportCardCommentPage),
-                  matching: find.byType(Scrollable),
-                )
-                .last,
-          );
+          await until(tester, field('Commentaire titulaire'));
         }
         await until(tester, find.byType(TextField));
         final homeroom = field('Commentaire titulaire');
@@ -1601,44 +1541,15 @@ Future<void> main() async {
         await tester.enterText(input, comment);
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pump();
-        await tester.scrollUntilVisible(
-          find.text('Enregistrer'),
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byType(ListView),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        await Scrollable.ensureVisible(
-          tester.element(find.text('Enregistrer')),
-          alignment: 0.5,
-        );
-        await until(tester, find.text('Enregistrer').hitTestable());
-        await tester.tap(find.text('Enregistrer'));
+        await tapAction(tester, 'comment-save');
         await persisted(
           tester,
           () => owner.schoolClient.results.get(id),
           (row) => row.toString().contains(comment),
         );
-        await tester.tap(find.text('Fermer').last);
+        await tester.tap(find.byTooltip('Fermer').last);
         await gone(tester, ReportCardCommentPage);
         harness.scope.find<GoRouter>().go('$route/${card['studentId']}');
-        if (role.kind == TeacherPortalKind.homeroom) {
-          final list = find.descendant(
-            of: find.byType(ReportCardCommentPage),
-            matching: find.byType(ListView),
-          );
-          await until(tester, list);
-          await tester.scrollUntilVisible(
-            find.text(comment),
-            200,
-            scrollable: find
-                .descendant(of: list, matching: find.byType(Scrollable))
-                .first,
-          );
-        }
         await until(tester, find.text(comment));
       },
     );
@@ -1696,33 +1607,15 @@ Future<void> main() async {
       });
       final roster = call['students'] as List;
       await mount(tester, '/session/$id/attendance');
-      await until(tester, find.byType(AttendanceStatusPicker));
-      await until(
-        tester,
-        find
-            .byWidgetPredicate((w) => w is ChoiceChip && w.onSelected != null)
-            .hitTestable(),
-      );
+      await until(tester, key('roll-mark-remaining'));
       transport.offline = true;
-      await tapPageAction(tester, 'Marquer les élèves restants présents');
-      await until(tester, find.text('Présent'));
+      await tapAction(tester, 'roll-mark-remaining');
       await until(
         tester,
         find.byWidgetPredicate((w) => w is RollCall && w.pending),
       );
-      await tester.tap(find.byType(FloatingActionButton));
-      await tester.pumpAndSettle();
       expect(find.text('Réessayer'), findsNothing);
-      expect(
-        tester
-            .widget<ListTile>(find.widgetWithText(ListTile, 'Terminer l’appel'))
-            .enabled,
-        isFalse,
-      );
-      Navigator.of(
-        tester.element(find.widgetWithText(ListTile, 'Terminer l’appel')),
-      ).pop();
-      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(key('roll-finish')).onPressed, isNull);
       final outbox = harness.scope.find<TeacherOutboxController>();
       transport.offline = false;
       connections.add(true);
@@ -1737,7 +1630,7 @@ Future<void> main() async {
         await baseline.schoolClient.attendance.list({'sheetId': 'lesson:$id'}),
         isEmpty,
       );
-      await tapPageAction(tester, 'Terminer l’appel');
+      await tapAction(tester, 'roll-finish');
       final saved = await persisted(
         tester,
         () => baseline.schoolClient.attendance.list({'sheetId': 'lesson:$id'}),
@@ -1873,33 +1766,15 @@ Future<void> main() async {
         'endsAt': starts.add(const Duration(hours: 1)).toIso8601String(),
       });
       await mount(tester, '/evaluations');
-      await until(tester, find.byType(WorkspaceShell));
-      final evaluations = tester
-          .element(find.byType(WorkspaceShell).first)
-          .levit
-          .find<LiveEvaluationsController>();
+      await until(tester, find.byType(PeriodChoices));
+      final evaluations = evaluationsOf(tester);
       await persisted(
         tester,
         () async =>
             evaluations.periods.value.any((item) => item['id'] == period['id']),
         (ready) => ready,
       );
-      final termPicker = find.byWidgetPredicate(
-        (widget) =>
-            widget is DropdownButtonFormField<String> &&
-            widget.decoration.labelText == 'Période',
-      );
-      await until(tester, termPicker.hitTestable());
-      await tester.tap(termPicker);
-      await tester.pump();
-      await tester.scrollUntilVisible(
-        find.text('Trimestre 2'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await until(tester, find.text('Trimestre 2').hitTestable());
-      await tester.tap(find.text('Trimestre 2').hitTestable().last);
-      await tester.pump();
+      await pickPeriod(tester, 'Trimestre 2');
       harness.scope.find<GoRouter>().go('/evaluations/$id/marks');
       await until(tester, find.byType(EvaluationMarksPane));
       final roster = await baseline.schoolClient.enrollments.list(
@@ -1928,18 +1803,7 @@ Future<void> main() async {
         ),
         isFalse,
       );
-      await until(
-        tester,
-        find.byWidgetPredicate(
-          (w) =>
-              w is FilledButton &&
-              w.onPressed != null &&
-              w.child is Text &&
-              (w.child as Text).data == 'Soumettre les notes',
-        ),
-      );
-      await reveal(tester, find.text('Soumettre les notes'));
-      await tester.tap(find.text('Soumettre les notes'));
+      await tapAction(tester, 'marks-submit');
       await persisted(
         tester,
         () => baseline.schoolClient.getAssessmentMarksReview({
@@ -1947,8 +1811,10 @@ Future<void> main() async {
         }),
         (review) => (review['assessment'] as Map)['marksStatus'] == 'submitted',
       );
-      await until(tester, find.text('Note officielle'));
-      await until(tester, find.byTooltip('Options du résultat').hitTestable());
+      final official = find.byWidgetPredicate(
+        (w) => '${w.key}'.contains('official-'),
+      );
+      await until(tester, official.hitTestable());
       final submittedSummary = await readSummary();
       final officialAverages = averages(submittedSummary);
       expect(
@@ -1959,12 +1825,8 @@ Future<void> main() async {
         ),
         isTrue,
       );
-      expect(find.text('Soumettre les notes'), findsNothing);
-      await tester.tap(
-        find.byTooltip('Options du résultat').hitTestable().first,
-      );
-      await until(tester, find.text('Modifier la note').hitTestable());
-      await tester.tap(find.text('Modifier la note').hitTestable());
+      expect(key('marks-submit'), findsNothing);
+      await tester.tap(official.hitTestable().first);
       await until(tester, find.byKey(const ValueKey('correction-score')));
       await tester.enterText(
         find.byKey(const ValueKey('correction-score')),
@@ -2004,14 +1866,9 @@ Future<void> main() async {
               )['studentId']
               as String;
       await gone(tester, BottomSheet);
-      final editPupil = find.descendant(
-        of: find.byKey(ValueKey(pupilId)),
-        matching: find.byTooltip('Options du résultat'),
-      );
+      final editPupil = key('official-$pupilId');
       await reveal(tester, editPupil);
       await tester.tap(editPupil);
-      await until(tester, find.text('Modifier la note').hitTestable());
-      await tester.tap(find.text('Modifier la note').hitTestable());
       await until(tester, find.byType(PupilMarkCorrectionSheet));
       await tester.enterText(
         find.byKey(const ValueKey('correction-score')),
@@ -2038,8 +1895,6 @@ Future<void> main() async {
       await gone(tester, BottomSheet);
       await reveal(tester, editPupil);
       await tester.tap(editPupil);
-      await until(tester, find.text('Modifier la note').hitTestable());
-      await tester.tap(find.text('Modifier la note').hitTestable());
       await until(tester, find.byType(PupilMarkCorrectionSheet));
       await revealCorrectionAction(find.text('Retirer la demande'));
       await tester.tap(find.text('Retirer la demande'));
@@ -2096,8 +1951,6 @@ Future<void> main() async {
       await tester.pump();
       await reveal(tester, editPupil);
       await tester.tap(editPupil);
-      await until(tester, find.text('Modifier la note').hitTestable());
-      await tester.tap(find.text('Modifier la note').hitTestable());
       await until(tester, find.byType(PupilMarkCorrectionSheet));
       expect(tester.widget<TextField>(field('Motif')).readOnly, isTrue);
       expect(
@@ -2135,8 +1988,6 @@ Future<void> main() async {
       await gone(tester, BottomSheet);
       await reveal(tester, editPupil);
       await tester.tap(editPupil);
-      await until(tester, find.text('Modifier la note').hitTestable());
-      await tester.tap(find.text('Modifier la note').hitTestable());
       await until(tester, find.byType(PupilMarkCorrectionSheet));
       await tester.scrollUntilVisible(
         find.text('Retirer la demande'),

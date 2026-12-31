@@ -1,55 +1,39 @@
-import 'session_history_page.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:levit_flutter/levit_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../design/colors.dart';
+import '../../app/school_time.dart';
 import '../../design/components/components.dart';
-import '../../design/session_category.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_mappers.dart';
-import '../../mock/mock_store.dart' show HomeDayCategory, MockStore;
+import '../../mock/mock_store.dart';
 import '../context/academic_year_controller.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
+import 'calendar_controller.dart';
 import 'models/calendar_session.dart';
 import 'models/school_event.dart';
-import 'calendar_controller.dart';
-
-HomeDayCategory _categoryForKind(String kind) {
-  return switch (kind) {
-    'assessment' => HomeDayCategory.assessment,
-    _ => HomeDayCategory.lesson,
-  };
-}
-
-String _formatSessionTime(CalendarSession session) {
-  final fmt = AppDateFormatting.clockFormat(
-    AppSettingsController.preferredTimeFormat,
-    systemL10n().localeName,
-  );
-  return '${fmt.format(session.startsAt)} – ${fmt.format(session.endsAt)}';
-}
+import 'session_history_page.dart';
 
 class CalendarPage extends StatelessWidget {
   const CalendarPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return WorkspaceTabs(
-      values: const ['schedule', 'history'],
-      labels: [context.tr.workspaceSchedule, context.tr.workspaceHistory],
-      children: [
-        prototypeIsLive(context)
-            ? const _LiveCalendarPage()
-            : const _MockCalendarPage(),
-        const SessionHistoryPage(),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => WorkspaceTabs(
+    values: const ['schedule', 'history'],
+    labels: [
+      context.tr.workspaceSchedule,
+      words(context, 'Présences', 'Attendance'),
+    ],
+    children: [
+      prototypeIsLive(context)
+          ? const _LiveCalendarPage()
+          : const _MockCalendarPage(),
+      const SessionHistoryPage(),
+    ],
+  );
 }
 
 class _MockCalendarPage extends LScopedView<StoreBoundController> {
@@ -66,101 +50,20 @@ class _MockCalendarPage extends LScopedView<StoreBoundController> {
   Widget buildView(BuildContext context, StoreBoundController controller) {
     controller.storeTick.value;
     final store = controller.store;
-    return AdaptiveContent(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PrototypeSpacing.md,
-              PrototypeSpacing.sm,
-              PrototypeSpacing.md,
-              0,
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton.icon(
-                  onPressed: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: store.selectedCalendarDate,
-                      firstDate: DateTime(2018),
-                      lastDate: DateTime(2030),
-                    );
-                    if (picked != null) store.selectCalendarDate(picked);
-                  },
-                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                  label: Text(
-                    DateFormat.yMMMd(
-                      context.tr.localeName,
-                    ).format(store.selectedCalendarDate),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _MockWeekSelector(store: store),
-          Expanded(
-            child: _MockMergedDayList(
-              sessions: store.sessionsForSelectedDay
-                  .map(calendarSessionFromMock)
-                  .where(
-                    (s) => s.endsAt.isAfter(
-                      SchoolClock.of(LScope.of(context)).read(),
-                    ),
-                  )
-                  .toList(),
-              events: store.eventsForSelectedDay
-                  .map(schoolEventFromMock)
-                  .toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MockWeekSelector extends StatelessWidget {
-  const _MockWeekSelector({required this.store});
-
-  final MockStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: PrototypeSpacing.sm),
-      child: CalendarWeekStrip(
-        days: List.generate(7, store.dateForWeekDay),
-        selected: store.selectedCalendarDate,
-        onSelected: store.selectCalendarDate,
-        onPreviousWeek: store.goToPreviousWeek,
-        onNextWeek: store.goToNextWeek,
-      ),
-    );
-  }
-}
-
-class _MockMergedDayList extends StatelessWidget {
-  const _MockMergedDayList({required this.sessions, required this.events});
-
-  final List<CalendarSession> sessions;
-  final List<SchoolEvent> events;
-
-  @override
-  Widget build(BuildContext context) {
-    final noSchoolDay = events.where((e) => e.isNonSchoolDay).firstOrNull;
-    final schoolEvents = events.where((e) => !e.isNonSchoolDay).toList();
-    final hasContent =
-        noSchoolDay != null || schoolEvents.isNotEmpty || sessions.isNotEmpty;
-    if (!hasContent) {
-      return EmptyState(title: context.tr.nothingScheduledForThisDay);
-    }
-    return _DayAgenda(
-      noSchoolDay: noSchoolDay,
-      schoolEvents: schoolEvents,
-      sessions: sessions,
+    final days = List.generate(7, store.dateForWeekDay);
+    return _Agenda(
+      days: days,
+      selected: store.selectedCalendarDate,
+      now: SchoolClock.now(),
+      sessions: [
+        for (final day in days)
+          ...store.sessionsForDay(day).map(calendarSessionFromMock),
+      ],
+      events: store.eventsForSelectedDay.map(schoolEventFromMock).toList(),
+      onSelected: store.selectCalendarDate,
+      onPicked: store.selectCalendarDate,
+      onPreviousWeek: store.goToPreviousWeek,
+      onNextWeek: store.goToNextWeek,
     );
   }
 }
@@ -183,296 +86,265 @@ class _LiveCalendarPage extends LScopedView<CalendarController> {
   @override
   Widget buildView(BuildContext context, CalendarController controller) {
     // Subscribe under LScopedView autoWatch (child widgets alone do not).
-    controller.isBusy.value;
-    controller.sessions.value;
-    controller.events.value;
-    controller.selectedDay.value;
     controller.weekStart.value;
-    controller.errorMessage.value;
     controller.view.value;
+    final error = controller.errorMessage.value;
+    void pick(DateTime day) {
+      controller.selectDay(day);
+      controller.changeWeekStart(startOfWeek(day));
+    }
 
-    return AdaptiveContent(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PrototypeSpacing.md,
-              PrototypeSpacing.sm,
-              PrototypeSpacing.md,
-              0,
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [_CalendarDatePicker(controller: controller)],
-            ),
-          ),
-          _WeekSelector(controller: controller),
-          Expanded(child: _MergedDayList(controller: controller)),
-        ],
+    return _Agenda(
+      days: controller.weekDays,
+      selected: controller.selectedDay.value,
+      now: atSchool(
+        SchoolClock.of(LScope.of(context)).read(),
+        context.levit.find<StudentContextController>().schoolTimeZone.value,
       ),
+      sessions: controller.sessions.value,
+      events: controller.events.value,
+      onSelected: controller.selectDay,
+      onPicked: pick,
+      onPreviousWeek: () => controller.shiftWeek(-1),
+      onNextWeek: () => controller.shiftWeek(1),
+      onRefresh: controller.loadCalendarData,
+      instead: switch (controller.dataStatus) {
+        DataStatus.loading => const LinearProgressIndicator(),
+        DataStatus.error => MobileNote(
+          icon: Icons.cloud_off_outlined,
+          text: error.isEmpty ? context.tr.couldNotLoadTheCalendar : error,
+          action: context.tr.retry,
+          onAction: controller.loadCalendarData,
+        ),
+        DataStatus.empty => MobileNote(
+          icon: Icons.event_available_outlined,
+          text: controller.emptyMessage,
+        ),
+        DataStatus.ready => null,
+      },
     );
   }
 }
 
-class _CalendarDatePicker extends StatelessWidget {
-  const _CalendarDatePicker({required this.controller});
-
-  final CalendarController controller;
-
-  Future<void> _pickDate(BuildContext context) async {
-    final selected = controller.selectedDay.value;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: selected,
-      firstDate: DateTime(2018),
-      lastDate: DateTime(2030),
-    );
-    if (picked != null) {
-      controller.selectDay(picked);
-      controller.changeWeekStart(startOfWeek(picked));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = controller.selectedDay.value;
-    return TextButton.icon(
-      onPressed: () => _pickDate(context),
-      icon: const Icon(Icons.calendar_today_outlined, size: 18),
-      label: Text(DateFormat.yMMMd(context.tr.localeName).format(selected)),
-    );
-  }
-}
-
-class _WeekSelector extends StatelessWidget {
-  const _WeekSelector({required this.controller});
-
-  final CalendarController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: PrototypeSpacing.sm),
-      child: CalendarWeekStrip(
-        days: controller.weekDays,
-        selected: controller.selectedDay.value,
-        onSelected: controller.selectDay,
-        onPreviousWeek: () => controller.shiftWeek(-1),
-        onNextWeek: () => controller.shiftWeek(1),
-      ),
-    );
-  }
-}
-
-class _MergedDayList extends StatelessWidget {
-  const _MergedDayList({required this.controller});
-
-  final CalendarController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    if (controller.dataStatus == DataStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (controller.dataStatus == DataStatus.error) {
-      return EmptyState(
-        title: controller.errorMessage.value.isEmpty
-            ? context.tr.couldNotLoadTheCalendar
-            : controller.errorMessage.value,
-      );
-    }
-    if (controller.dataStatus == DataStatus.empty) {
-      return EmptyState(title: controller.emptyMessage);
-    }
-
-    final sessions = controller.sessionsForSelectedDay
-        .where(
-          (s) => s.endsAt.isAfter(SchoolClock.of(LScope.of(context)).read()),
-        )
-        .toList();
-    final events = controller.eventsForSelectedDay;
-    final noSchoolDay = events.where((e) => e.isNonSchoolDay).firstOrNull;
-    final schoolEvents = events.where((e) => !e.isNonSchoolDay).toList();
-    final hasContent =
-        noSchoolDay != null || schoolEvents.isNotEmpty || sessions.isNotEmpty;
-
-    if (!hasContent) {
-      return EmptyState(title: context.tr.nothingScheduledForThisDay);
-    }
-
-    return ListView(
-      padding: const EdgeInsets.all(PrototypeSpacing.md),
-      children: [
-        if (noSchoolDay != null) ...[
-          _NoSchoolBanner(event: noSchoolDay),
-          if (schoolEvents.isNotEmpty || sessions.isNotEmpty)
-            const SizedBox(height: PrototypeSpacing.sm),
-        ],
-        for (var i = 0; i < schoolEvents.length; i++) ...[
-          if (i > 0) const SizedBox(height: PrototypeSpacing.xs),
-          _SchoolEventRow(event: schoolEvents[i]),
-        ],
-        if (schoolEvents.isNotEmpty && sessions.isNotEmpty)
-          const SizedBox(height: PrototypeSpacing.sm),
-        if (sessions.isNotEmpty &&
-            (noSchoolDay != null || schoolEvents.isNotEmpty))
-          Padding(
-            padding: const EdgeInsets.only(bottom: PrototypeSpacing.xs),
-            child: Text(
-              context.tr.calendarViewTimetable,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        for (var i = 0; i < sessions.length; i++) ...[
-          if (i > 0) const SizedBox(height: PrototypeSpacing.xs),
-          ListRow(
-            title: sessions[i].subjectLabel ?? sessions[i].title,
-            subtitle: _formatSessionTime(sessions[i]),
-            leading: SessionCategoryIcon(
-              category: _categoryForKind(sessions[i].kind),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(
-              '/session/${Uri.encodeComponent(sessions[i].id)}',
-              extra: sessions[i].kind,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _DayAgenda extends StatelessWidget {
-  const _DayAgenda({
-    required this.noSchoolDay,
-    required this.schoolEvents,
+/// The week on the frame, marked where something happens; under it, the whole
+/// chosen day.
+class _Agenda extends StatelessWidget {
+  const _Agenda({
+    required this.days,
+    required this.selected,
+    required this.now,
     required this.sessions,
+    required this.events,
+    required this.onSelected,
+    required this.onPicked,
+    required this.onPreviousWeek,
+    required this.onNextWeek,
+    this.onRefresh,
+    this.instead,
   });
 
-  final SchoolEvent? noSchoolDay;
-  final List<SchoolEvent> schoolEvents;
+  final List<DateTime> days;
+  final DateTime selected, now;
+
+  /// Everything in the visible week.
   final List<CalendarSession> sessions;
+  final List<SchoolEvent> events;
+  final ValueChanged<DateTime> onSelected, onPicked;
+  final VoidCallback onPreviousWeek, onNextWeek;
+  final Future<void> Function()? onRefresh;
+
+  /// Shown in place of the day while there is nothing to trust.
+  final Widget? instead;
+
+  Future<void> _pick(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(selected.year, selected.month, selected.day),
+      firstDate: DateTime(2018),
+      lastDate: DateTime(2035),
+    );
+    if (picked != null) onPicked(picked);
+  }
+
+  MobileDayMark _mark(DateTime day) {
+    if (events.any((e) => e.isNonSchoolDay && e.occursOn(day))) {
+      return MobileDayMark.closed;
+    }
+    final held = sessions.where((s) => !s.cancelled && s.occursOn(day));
+    if (held.any((s) => s.assessment)) return MobileDayMark.assessment;
+    return held.isEmpty ? MobileDayMark.none : MobileDayMark.lessons;
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final closedDay = noSchoolDay;
-    return ListView(
-      padding: const EdgeInsets.all(PrototypeSpacing.md),
+  Widget build(BuildContext context) => MobilePage(
+    storageKey: const PageStorageKey('agenda'),
+    onRefresh: onRefresh,
+    top: MobileWeekStrip(
+      days: days,
+      selected: selected,
+      today: now,
+      markOf: _mark,
+      markLabel: (mark) => switch (mark) {
+        MobileDayMark.none => null,
+        MobileDayMark.lessons => words(context, 'cours', 'lessons'),
+        MobileDayMark.assessment => words(context, 'évaluation', 'assessment'),
+        MobileDayMark.closed => context.tr.noSchool,
+      },
+      onSelected: onSelected,
+      onPreviousWeek: onPreviousWeek,
+      onNextWeek: onNextWeek,
+      onPickDate: () => _pick(context),
+      pickDateLabel: words(context, 'Choisir une date', 'Choose a date'),
+    ),
+    children: [
+      _heading(context),
+      ?instead,
+      if (instead == null) ..._day(context),
+    ],
+  );
+
+  Widget _heading(BuildContext context) {
+    final theme = Theme.of(context);
+    final held = sessions
+        .where((s) => !s.cancelled && s.occursOn(selected))
+        .toList();
+    final away = daysUntil(selected, now);
+    final near = away.abs() <= 1;
+    final summary = [
+      if (near) toBeginningOfSentenceCase(distanceText(context, selected, now)),
+      if (held.isNotEmpty) ...[
+        words(
+          context,
+          '${held.length} cours',
+          '${held.length} ${held.length == 1 ? 'lesson' : 'lessons'}',
+        ),
+        hoursText(
+          context,
+          held.map((s) => s.startsAt).reduce((a, b) => a.isBefore(b) ? a : b),
+          held.map((s) => s.endsAt).reduce((a, b) => a.isAfter(b) ? a : b),
+        ),
+      ],
+    ].join(' · ');
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (closedDay != null) ...[
-          _NoSchoolBanner(event: closedDay),
-          if (schoolEvents.isNotEmpty || sessions.isNotEmpty)
-            const SizedBox(height: PrototypeSpacing.sm),
-        ],
-        for (var i = 0; i < schoolEvents.length; i++) ...[
-          if (i > 0) const SizedBox(height: PrototypeSpacing.xs),
-          _SchoolEventRow(event: schoolEvents[i]),
-        ],
-        if (schoolEvents.isNotEmpty && sessions.isNotEmpty)
-          const SizedBox(height: PrototypeSpacing.sm),
-        if (sessions.isNotEmpty &&
-            (closedDay != null || schoolEvents.isNotEmpty))
-          Padding(
-            padding: const EdgeInsets.only(bottom: PrototypeSpacing.xs),
-            child: Text(
-              context.tr.calendarViewTimetable,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+        Semantics(
+          header: true,
+          child: Text(
+            toBeginningOfSentenceCase(
+              DateFormat.MMMMEEEEd(context.tr.localeName).format(selected),
+            ),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: MobileText.section,
             ),
           ),
-        for (var i = 0; i < sessions.length; i++) ...[
-          if (i > 0) const SizedBox(height: PrototypeSpacing.xs),
-          ListRow(
-            title: sessions[i].subjectLabel ?? sessions[i].title,
-            subtitle: _formatSessionTime(sessions[i]),
-            leading: SessionCategoryIcon(
-              category: _categoryForKind(sessions[i].kind),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(
-              '/session/${Uri.encodeComponent(sessions[i].id)}',
-              extra: sessions[i].kind,
+        ),
+        if (summary.isNotEmpty)
+          Text(
+            summary,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: MobileText.detail,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ],
       ],
     );
-  }
-}
-
-class _NoSchoolBanner extends StatelessWidget {
-  const _NoSchoolBanner({required this.event});
-
-  final SchoolEvent event;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      tint: Theme.of(
-        context,
-      ).colorScheme.errorContainer.withValues(alpha: 0.45),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.event_busy_outlined,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          const SizedBox(width: PrototypeSpacing.sm),
-          Expanded(
-            child: Column(
+    final back = away == 0
+        ? null
+        : TextButton.icon(
+            onPressed: () => onPicked(DateTime(now.year, now.month, now.day)),
+            icon: const Icon(Icons.today_outlined, size: 20),
+            label: Text(words(context, 'Aujourd’hui', 'Today')),
+          );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: mobileLargeText(context)
+          ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr.noSchool,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  event.title,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                if ((event.description ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    event.description!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+              children: [title, ?back],
+            )
+          : ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                children: [
+                  Expanded(child: title),
+                  ?back,
                 ],
-              ],
+              ),
             ),
-          ),
-          StatusChip(
-            label: event.kindLabel(context.tr),
-            tone: SemanticTone.error,
-          ),
-        ],
-      ),
     );
   }
-}
 
-class _SchoolEventRow extends StatelessWidget {
-  const _SchoolEventRow({required this.event});
+  List<Widget> _day(BuildContext context) {
+    final colors = MobileColors.of(context);
+    final today = events.where((e) => e.occursOn(selected)).toList();
+    final closed = today.where((e) => e.isNonSchoolDay).firstOrNull;
+    final other = today.where((e) => !e.isNonSchoolDay).toList();
+    final lessons = sessions.where((s) => s.occursOn(selected)).toList()
+      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    if (today.isEmpty && lessons.isEmpty) return [_empty(context)];
+    return [
+      if (closed != null) ...[
+        MobileCard(
+          padding: EdgeInsets.zero,
+          color: colors.dangerSoft,
+          borderColor: colors.dangerSoft,
+          child: MobileRow(
+            icon: Icons.event_busy_outlined,
+            iconColor: colors.danger,
+            title: '${context.tr.noSchool} · ${closed.title}',
+            subtitle: closed.description,
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (other.isNotEmpty) ...[
+        MobileRows(
+          children: [
+            for (final event in other)
+              MobileRow(
+                icon: Icons.event_outlined,
+                iconColor: colors.info,
+                title: event.title,
+                subtitle: [
+                  event.kindLabel(context.tr),
+                  if ((event.description ?? '').isNotEmpty) event.description!,
+                ].join(' · '),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+      LessonTimeline(
+        sessions: lessons,
+        now: now,
+        onOpen: (session) => context.push(
+          '/session/${Uri.encodeComponent(session.id)}',
+          extra: session.kind,
+        ),
+      ),
+    ];
+  }
 
-  final SchoolEvent event;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListRow(
-      title: event.title,
-      subtitle: [
-        event.kindLabel(context.tr),
-        if ((event.description ?? '').isNotEmpty) event.description!,
-      ].join(' · '),
-      leading: const Icon(Icons.event_outlined),
+  /// An empty day points to the next one with something on it.
+  Widget _empty(BuildContext context) {
+    final next =
+        sessions
+            .where((s) => !s.cancelled && daysUntil(s.startsAt, selected) > 0)
+            .toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final first = next.firstOrNull;
+    return MobileNote(
+      icon: Icons.event_available_outlined,
+      text: words(context, 'Aucun cours ce jour.', 'No lessons this day.'),
+      action: first == null
+          ? words(context, 'Semaine suivante', 'Next week')
+          : words(
+              context,
+              'Voir ${dayText(context, first.startsAt)}',
+              'See ${dayText(context, first.startsAt)}',
+            ),
+      onAction: first == null ? onNextWeek : () => onSelected(first.startsAt),
     );
   }
 }

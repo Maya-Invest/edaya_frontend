@@ -395,6 +395,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(source));
+        await tester.pump();
         await tester.runAsync(() async {
           await tester.tap(find.text(source));
         });
@@ -415,13 +417,15 @@ void main() {
         await tester.runAsync(flush);
         await tester.pumpAndSettle();
         final controller = tester
-            .element(find.byType(ListView))
+            .element(find.text(source))
             .levit
             .find<TeacherSignatureController>();
         final draft = controller.draft.value;
         expect(draft, isNotNull);
         expect(controller.currentAttachmentId.value, isNull);
         picker.cancelled = true;
+        await tester.ensureVisible(find.text(source));
+        await tester.pump();
         await tester.tap(find.text(source));
         await tester.pumpAndSettle();
         expect(find.byType(SignatureEditorPage), findsNothing);

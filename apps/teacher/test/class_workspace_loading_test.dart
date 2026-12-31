@@ -17,7 +17,6 @@ class _Context implements TeacherContextController {
   final selection = const TeacherWorkspaceSelection(
     schoolId: 'school',
     academicYearId: 'year',
-    classGroupId: 'class',
   );
 
   @override
@@ -67,6 +66,11 @@ class _Transport implements api.Transport {
   }
 }
 
+Future<void> _select(LiveClassWorkspaceController c, String subject) {
+  c.selectedClassSubjectId.fixture = subject;
+  return c.loadTeachingData();
+}
+
 void main() {
   testWidgets(
     'progress renders independently, stale failures are ignored and revoked access clears the panel',
@@ -87,10 +91,10 @@ void main() {
             classLabel: 'Class',
           ),
       ];
-      final first = c.selectSubject('one');
+      final first = _select(c, 'one');
       await tester.pump();
       expect(c.progressOverview.value?.matters.single.name, 'Fractions');
-      final second = c.selectSubject('two');
+      final second = _select(c, 'two');
       expect(c.progressOverview.value, isNull);
       await tester.pump();
       transport.lessons['one']!.completeError(api.ApiError(403, 'Old scope'));
@@ -142,7 +146,7 @@ void main() {
         ],
         'nextCursor': next,
       };
-      final initial = c.selectSubject('one');
+      final initial = _select(c, 'one');
       await tester.pump();
       transport.lessons['one']!.complete(page(['3', '2'], 'next'));
       await initial;
@@ -167,7 +171,7 @@ void main() {
         '1',
       ]);
       final old = c.loadMoreLogbook();
-      final current = c.selectSubject('two');
+      final current = _select(c, 'two');
       await tester.pump();
       expect(transport.aborted, contains('one/last'));
       expect(c.logbookEntries.value, isEmpty);

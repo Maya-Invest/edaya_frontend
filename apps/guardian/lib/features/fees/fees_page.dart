@@ -4,17 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/school_time.dart';
-import '../../app/formatters.dart' as proto;
+import '../../app/money.dart';
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
-import '../context/academic_year_controller.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
 import 'fee_widgets.dart';
 import 'fees_controller.dart';
-import 'models/fee_formatting.dart';
 import 'models/student_charge_line.dart';
 
 class FeesPage extends StatelessWidget {
@@ -28,6 +25,13 @@ class FeesPage extends StatelessWidget {
     return const _MockFeesPage();
   }
 }
+
+void _open(BuildContext context, String kind, String id) => context.push(
+  Uri(
+    path: '/fees/$kind/$id',
+    queryParameters: GoRouterState.of(context).uri.queryParameters,
+  ).toString(),
+);
 
 class _MockFeesPage extends LScopedView<StoreBoundController> {
   const _MockFeesPage();
@@ -43,153 +47,41 @@ class _MockFeesPage extends LScopedView<StoreBoundController> {
   Widget buildView(BuildContext context, StoreBoundController controller) {
     controller.storeTick.value;
     final store = controller.store;
-    final path = GoRouterState.of(context).uri.path;
-    final selectedFeeId = path.startsWith('/fees/fee/')
-        ? path.split('/').last
-        : null;
-    final selectedPaymentId = path.startsWith('/fees/payment/')
-        ? path.split('/').last
-        : null;
-    final progress = store.feeExpected == 0
-        ? 0.0
-        : (store.feePaid / store.feeExpected).clamp(0.0, 1.0);
     final currency = store.feeLines.isEmpty
         ? 'EUR'
         : store.feeLines.first.currency;
-
-    return AdaptiveContent(
-      child: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          SectionHeader(title: context.tr.summary),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _FeeSummaryMetrics(
-                  metrics: [
-                    SummaryMetric(
-                      label: context.tr.expected,
-                      value: proto.formatMoney(store.feeExpected, currency),
-                    ),
-                    SummaryMetric(
-                      label: context.tr.feeStatusPaid,
-                      value: proto.formatMoney(store.feePaid, currency),
-                    ),
-                    SummaryMetric(
-                      label: context.tr.balance,
-                      value: proto.formatMoney(store.feeBalance, currency),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                PrototypeProgressBar(value: progress),
-                const SizedBox(height: PrototypeSpacing.xs),
-                Text(
-                  context.tr.paidLabel((progress * 100).round()),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (store.overdueFeeCount > 0) ...[
-                  const SizedBox(height: PrototypeSpacing.sm),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                      const SizedBox(width: PrototypeSpacing.xxs),
-                      Expanded(
-                        child: Text(
-                          context.tr.overdueChargesCount(store.overdueFeeCount),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
+    return _Fees(
+      now: SchoolClock.now(),
+      left: minorUnits(store.feeBalance, currency),
+      expected: minorUnits(store.feeExpected, currency),
+      paid: minorUnits(store.feePaid, currency),
+      overdue: store.overdueFeeCount,
+      currency: currency,
+      charges: [
+        for (final fee in store.feeLines)
+          (
+            id: fee.id,
+            label: fee.label,
+            due: fee.dueDate,
+            expected: minorUnits(fee.expected, fee.currency),
+            paid: minorUnits(fee.paid, fee.currency),
+            left: minorUnits(fee.balance, fee.currency),
+            currency: fee.currency,
+            status: parseChargeStatus(fee.status),
           ),
-          const SizedBox(height: PrototypeSpacing.xl),
-          SectionHeader(title: context.tr.feeLinesSection),
-          for (final fee in store.feeLines) ...[
-            ListRow(
-              stackTrailingAtLargeText: true,
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: fee.status == 'overdue'
-                      ? Theme.of(context).colorScheme.errorContainer
-                      : Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.receipt_long_outlined,
-                  size: 20,
-                  color: fee.status == 'overdue'
-                      ? Theme.of(context).colorScheme.error
-                      : Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              title: fee.label,
-              subtitle:
-                  '${context.tr.dueDate(fee.dueDate != null ? proto.formatDate(fee.dueDate!) : '—')} · ${context.tr.paymentCount(fee.paymentCount)}',
-              selected: selectedFeeId == fee.id,
-              trailing: FeeAmountTrailing(
-                amount: proto.formatMoney(fee.balance, fee.currency),
-                label: formatChargeStatus(
-                  context.tr,
-                  parseChargeStatus(fee.status),
-                ),
-                labelColor: fee.status == 'overdue'
-                    ? Theme.of(context).colorScheme.error
-                    : null,
-                showChevron: true,
-              ),
-              onTap: () => context.push(
-                Uri(
-                  path: '/fees/fee/${fee.id}',
-                  queryParameters: GoRouterState.of(
-                    context,
-                  ).uri.queryParameters,
-                ).toString(),
-              ),
-            ),
-            const SizedBox(height: PrototypeSpacing.xs),
-          ],
-          const SizedBox(height: PrototypeSpacing.xl),
-          SectionHeader(title: context.tr.paymentsSection),
-          for (final payment in store.payments) ...[
-            ListRow(
-              stackTrailingAtLargeText: true,
-              title: formatPaymentMethod(context.tr, payment.method),
-              subtitle:
-                  '${payment.feeLabel} · ${proto.formatDate(payment.date)}',
-              selected: selectedPaymentId == payment.id,
-              trailing: FeeAmountTrailing(
-                amount: proto.formatMoney(payment.amount, payment.currency),
-                label: context.tr.paymentKindReceipt,
-                showChevron: true,
-              ),
-              onTap: () => context.push(
-                Uri(
-                  path: '/fees/payment/${payment.id}',
-                  queryParameters: GoRouterState.of(
-                    context,
-                  ).uri.queryParameters,
-                ).toString(),
-              ),
-            ),
-            const SizedBox(height: PrototypeSpacing.xs),
-          ],
-        ],
-      ),
+      ],
+      receipts: [
+        for (final payment in store.payments)
+          (
+            id: payment.id,
+            fee: payment.feeLabel,
+            date: payment.date,
+            amount: minorUnits(payment.amount, payment.currency),
+            currency: payment.currency,
+            method: payment.method,
+            kind: 'receipt',
+          ),
+      ],
     );
   }
 }
@@ -202,7 +94,6 @@ class _LiveFeesPage extends LScopedView<FeesController> {
     scope.put<FeesController>(
       () => FeesController(
         studentContext: scope.find<StudentContextController>(),
-        academicYear: scope.find<AcademicYearController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
       ),
     );
@@ -210,276 +101,385 @@ class _LiveFeesPage extends LScopedView<FeesController> {
 
   @override
   Widget buildView(BuildContext context, FeesController controller) {
-    final path = GoRouterState.of(context).uri.path;
-    final selectedFeeId = path.startsWith('/fees/fee/')
-        ? path.split('/').last
-        : null;
-    final selectedPaymentId = path.startsWith('/fees/payment/')
-        ? path.split('/').last
-        : null;
-
-    if (controller.dataStatus == DataStatus.loading) {
-      return const AdaptiveContent(
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (controller.dataStatus == DataStatus.error) {
-      return AdaptiveContent(
-        child: EmptyState(
-          title: controller.errorMessage.value,
-          actionLabel: context.tr.retry,
-          onAction: controller.loadFeesData,
-        ),
-      );
-    }
-    if (controller.dataStatus == DataStatus.empty) {
-      return AdaptiveContent(child: EmptyState(title: controller.emptyMessage));
+    switch (controller.dataStatus) {
+      case DataStatus.loading:
+        return const MobilePage(children: [LinearProgressIndicator()]);
+      case DataStatus.error:
+        return MobilePage(
+          onRefresh: controller.loadFeesData,
+          children: [
+            MobileNote(
+              icon: Icons.cloud_off_outlined,
+              text: controller.errorMessage.value,
+              action: context.tr.retry,
+              onAction: controller.loadFeesData,
+            ),
+          ],
+        );
+      case DataStatus.empty:
+        return MobilePage(
+          onRefresh: controller.loadFeesData,
+          children: [
+            MobileNote(
+              icon: Icons.receipt_long_outlined,
+              text: controller.emptyMessage,
+            ),
+          ],
+        );
+      case DataStatus.ready:
+        break;
     }
 
     final totals = controller.chargeTotals.value;
-    final progress = controller.totalExpected == 0
-        ? 0.0
-        : (controller.totalPaid / controller.totalExpected).clamp(0.0, 1.0);
-    final currency = controller.summary.value!.currency;
     final schoolId = context.levit.find<AppSessionController>().schoolIdHeader;
-
-    final phone = phoneActions(context);
-    final statement = DocumentActionButton(
-      label: context.tr.featureDownloadStatement,
-      floating: phone,
-      icon: Icons.download_outlined,
-      run: () => controller.downloadStatement(schoolId: schoolId),
-    );
-    final content = Column(
-      children: [
-        Expanded(
-          child: AdaptiveContent(
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(PrototypeSpacing.md),
-              children: [
-                SectionHeader(title: context.tr.summary),
-                SurfaceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _FeeSummaryMetrics(
-                        metrics: [
-                          if (totals != null)
-                            SummaryMetric(
-                              label: context.tr.expected,
-                              value: formatMoney(
-                                controller.totalExpected,
-                                currency,
-                                context.tr.localeName,
-                              ),
-                            ),
-                          if (totals != null)
-                            SummaryMetric(
-                              label: context.tr.feeStatusPaid,
-                              value: formatMoney(
-                                controller.totalPaid,
-                                currency,
-                                context.tr.localeName,
-                              ),
-                            ),
-                          SummaryMetric(
-                            label: context.tr.balance,
-                            value: formatMoney(
-                              controller.totalBalance,
-                              currency,
-                              context.tr.localeName,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (totals != null) ...[
-                        const SizedBox(height: PrototypeSpacing.sm),
-                        PrototypeProgressBar(value: progress),
-                        const SizedBox(height: PrototypeSpacing.xs),
-                        Text(
-                          context.tr.paidLabel((progress * 100).round()),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                      if (controller.overdueCount > 0) ...[
-                        const SizedBox(height: PrototypeSpacing.sm),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.error_outline,
-                              size: 16,
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                            const SizedBox(width: PrototypeSpacing.xxs),
-                            Expanded(
-                              child: Text(
-                                context.tr.overdueChargesCount(
-                                  controller.overdueCount,
-                                ),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.error,
-                                    ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: PrototypeSpacing.md),
-                      if (!phone) statement,
-                    ],
-                  ),
-                ),
-                const SizedBox(height: PrototypeSpacing.xl),
-                if (controller.historyStatus.value != DataStatus.ready)
-                  DataState(
-                    status: controller.historyStatus.value,
-                    errorMessage: controller.errorMessage.value,
-                    onRetry: controller.loadFeesData,
-                    child: const SizedBox.shrink(),
-                  )
-                else ...[
-                  SectionHeader(title: context.tr.feeLinesSection),
-                  for (final fee in controller.charges.value) ...[
-                    ListRow(
-                      stackTrailingAtLargeText: true,
-                      leading: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: fee.status == ChargeStatus.overdue
-                              ? Theme.of(context).colorScheme.errorContainer
-                              : Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.receipt_long_outlined,
-                          size: 20,
-                          color: fee.status == ChargeStatus.overdue
-                              ? Theme.of(context).colorScheme.error
-                              : Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      title: fee.label,
-                      subtitle:
-                          '${context.tr.dueDate(fee.dueDate != null ? context.formatShortDate(calendarDay(fee.dueDate!)) : '—')} · ${context.tr.paymentCount(fee.settlementCount)}',
-                      selected: selectedFeeId == fee.id,
-                      trailing: FeeAmountTrailing(
-                        amount: formatMoney(
-                          fee.remainingObligation,
-                          fee.currency,
-                          context.tr.localeName,
-                        ),
-                        label: formatChargeStatus(context.tr, fee.status),
-                        labelColor: fee.status == ChargeStatus.overdue
-                            ? Theme.of(context).colorScheme.error
-                            : null,
-                        showChevron: true,
-                      ),
-                      onTap: () => context.push(
-                        Uri(
-                          path: '/fees/fee/${fee.id}',
-                          queryParameters: GoRouterState.of(
-                            context,
-                          ).uri.queryParameters,
-                        ).toString(),
-                      ),
-                    ),
-                    const SizedBox(height: PrototypeSpacing.xs),
-                  ],
-                  if (controller.chargePageError.value.isNotEmpty)
-                    Text(controller.chargePageError.value),
-                  if (controller.nextChargeCursor.value != null)
-                    TextButton(
-                      onPressed: controller.loadingCharges.value
-                          ? null
-                          : controller.loadMoreCharges,
-                      child: Text(
-                        controller.chargePageError.value.isEmpty
-                            ? context.tr.showMore
-                            : context.tr.retry,
-                      ),
-                    ),
-                  const SizedBox(height: PrototypeSpacing.xl),
-                  SectionHeader(title: context.tr.paymentsSection),
-                  for (final payment in controller.payments.value) ...[
-                    ListRow(
-                      stackTrailingAtLargeText: true,
-                      title: formatPaymentMethod(context.tr, payment.method),
-                      subtitle:
-                          '${payment.feeLabel} · ${context.formatShortDate(calendarDay(payment.paymentDate))}',
-                      selected: selectedPaymentId == payment.id,
-                      trailing: FeeAmountTrailing(
-                        amount: formatMoney(
-                          payment.amount,
-                          payment.currency,
-                          context.tr.localeName,
-                        ),
-                        label: formatPaymentKind(context.tr, payment.kind),
-                        showChevron: true,
-                      ),
-                      onTap: () => context.push(
-                        Uri(
-                          path: '/fees/payment/${payment.id}',
-                          queryParameters: GoRouterState.of(
-                            context,
-                          ).uri.queryParameters,
-                        ).toString(),
-                      ),
-                    ),
-                    const SizedBox(height: PrototypeSpacing.xs),
-                  ],
-                  if (controller.paymentPageError.value.isNotEmpty)
-                    Text(controller.paymentPageError.value),
-                  if (controller.nextPaymentCursor.value != null)
-                    TextButton(
-                      onPressed: controller.loadingPayments.value
-                          ? null
-                          : controller.loadMorePayments,
-                      child: Text(
-                        controller.paymentPageError.value.isEmpty
-                            ? context.tr.showMore
-                            : context.tr.retry,
-                      ),
-                    ),
-                ],
-              ],
-            ),
+    return _Fees(
+      now: atSchool(
+        SchoolClock.of(LScope.of(context)).read(),
+        context.levit.find<StudentContextController>().schoolTimeZone.value,
+      ),
+      left: controller.totalBalance,
+      expected: totals == null ? null : controller.totalExpected,
+      paid: totals == null ? null : controller.totalPaid,
+      overdue: controller.overdueCount,
+      currency: controller.summary.value!.currency,
+      charges: [
+        for (final fee in controller.charges.value)
+          (
+            id: fee.id,
+            label: fee.label,
+            due: fee.dueDate == null ? null : calendarDay(fee.dueDate!),
+            expected: fee.expectedAmount,
+            paid: fee.allocatedAmount,
+            left: fee.remainingObligation,
+            currency: fee.currency,
+            status: fee.status,
           ),
-        ),
-        if (phone && path == '/fees') statement,
       ],
+      receipts: [
+        for (final payment in controller.payments.value)
+          (
+            id: payment.id,
+            fee: payment.feeLabel,
+            date: calendarDay(payment.paymentDate),
+            amount: payment.amount,
+            currency: payment.currency,
+            method: payment.method,
+            kind: payment.kind,
+          ),
+      ],
+      onRefresh: controller.loadFeesData,
+      statement: DocumentActionButton(
+        label: context.tr.featureDownloadStatement,
+        icon: Icons.download_outlined,
+        run: () => controller.downloadStatement(schoolId: schoolId),
+      ),
+      instead: switch (controller.history.value) {
+        LxSuccess() => null,
+        LxError() => MobileNote(
+          icon: Icons.cloud_off_outlined,
+          text: controller.errorMessage.value,
+          action: context.tr.retry,
+          onAction: controller.loadFeesData,
+        ),
+        _ => const LinearProgressIndicator(),
+      },
+      moreCharges: _More(
+        error: controller.olderCharges.value.failure(
+          context.tr.couldNotLoadFees,
+        ),
+        visible: controller.nextChargeCursor.value != null,
+        busy: controller.olderCharges.value.isWaiting,
+        onPressed: controller.loadMoreCharges,
+      ),
+      morePayments: _More(
+        error: controller.olderPayments.value.failure(
+          context.tr.couldNotLoadFees,
+        ),
+        visible: controller.nextPaymentCursor.value != null,
+        busy: controller.olderPayments.value.isWaiting,
+        onPressed: controller.loadMorePayments,
+      ),
     );
-    return RefreshIndicator(onRefresh: controller.loadFeesData, child: content);
   }
 }
 
-class _FeeSummaryMetrics extends StatelessWidget {
-  const _FeeSummaryMetrics({required this.metrics});
+/// What is left to pay on the frame; then what to pay first, what was paid,
+/// and what is settled out of the way.
+class _Fees extends StatefulWidget {
+  const _Fees({
+    required this.now,
+    required this.left,
+    required this.expected,
+    required this.paid,
+    required this.overdue,
+    required this.currency,
+    required this.charges,
+    required this.receipts,
+    this.onRefresh,
+    this.statement,
+    this.instead,
+    this.moreCharges,
+    this.morePayments,
+  });
 
-  final List<SummaryMetric> metrics;
+  final DateTime now;
+  final int left, overdue;
+  final int? expected, paid;
+  final String currency;
+  final List<Charge> charges;
+  final List<Receipt> receipts;
+  final Future<void> Function()? onRefresh;
+  final Widget? statement, instead, moreCharges, morePayments;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final textScale = MediaQuery.textScalerOf(context);
-      if (box.maxWidth / metrics.length < textScale.scale(88)) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: PrototypeSpacing.sm,
-          children: metrics,
-        );
-      }
-      return Row(
-        children: [for (final metric in metrics) Expanded(child: metric)],
+  State<_Fees> createState() => _FeesState();
+}
+
+class _FeesState extends State<_Fees> {
+  bool showSettled = false;
+
+  @override
+  Widget build(BuildContext context) {
+    int byDue(Charge a, Charge b) {
+      final late = (b.status == ChargeStatus.overdue ? 1 : 0).compareTo(
+        a.status == ChargeStatus.overdue ? 1 : 0,
       );
-    },
+      if (late != 0) return late;
+      if (a.due == null || b.due == null) {
+        return (a.due == null ? 1 : 0).compareTo(b.due == null ? 1 : 0);
+      }
+      return a.due!.compareTo(b.due!);
+    }
+
+    final open = widget.charges.where((c) => !chargeSettled(c)).toList()
+      ..sort(byDue);
+    final settled = widget.charges.where(chargeSettled).toList();
+    final next = open
+        .where((c) => c.due != null && daysUntil(c.due!, widget.now) >= 0)
+        .firstOrNull;
+    return MobilePage(
+      storageKey: const PageStorageKey('fees'),
+      onRefresh: widget.onRefresh,
+      top: _Balance(
+        left: widget.left,
+        expected: widget.expected,
+        paid: widget.paid,
+        overdue: widget.overdue,
+        currency: widget.currency,
+        next: next,
+        now: widget.now,
+        action: widget.statement,
+      ),
+      children: [
+        if (widget.instead != null)
+          widget.instead!
+        else ...[
+          MobileSectionTitle(title: words(context, 'À payer', 'To pay')),
+          if (open.isEmpty)
+            MobileNote(
+              tone: MobileTone.success,
+              icon: Icons.check_circle_outline,
+              text: widget.charges.isEmpty
+                  ? words(context, 'Aucune ligne de frais.', 'No fee lines.')
+                  : words(
+                      context,
+                      'Rien à payer pour le moment.',
+                      'Nothing to pay for now.',
+                    ),
+            )
+          else
+            MobileRows(
+              children: [
+                for (final charge in open)
+                  ChargeRow(
+                    charge: charge,
+                    now: widget.now,
+                    onTap: () => _open(context, 'fee', charge.id),
+                  ),
+              ],
+            ),
+          if (settled.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            MobileRows(
+              children: [
+                MobileRow(
+                  icon: Icons.check_circle_outline,
+                  iconColor: MobileColors.of(context).ok,
+                  title: words(
+                    context,
+                    '${settled.length} ${settled.length == 1 ? 'ligne réglée' : 'lignes réglées'}',
+                    '${settled.length} settled ${settled.length == 1 ? 'line' : 'lines'}',
+                  ),
+                  chevron: false,
+                  trailing: Icon(
+                    showSettled ? Icons.expand_less : Icons.expand_more,
+                    semanticLabel: showSettled
+                        ? words(context, 'Masquer', 'Hide')
+                        : words(context, 'Afficher', 'Show'),
+                  ),
+                  onTap: () => setState(() => showSettled = !showSettled),
+                ),
+                if (showSettled)
+                  for (final charge in settled)
+                    ChargeRow(
+                      charge: charge,
+                      now: widget.now,
+                      onTap: () => _open(context, 'fee', charge.id),
+                    ),
+              ],
+            ),
+          ],
+          ?widget.moreCharges,
+          const SizedBox(height: 24),
+          MobileSectionTitle(title: context.tr.paymentsSection),
+          if (widget.receipts.isEmpty)
+            MobileNote(
+              icon: Icons.receipt_long_outlined,
+              text: words(
+                context,
+                'Aucun paiement enregistré.',
+                'No payments recorded.',
+              ),
+            )
+          else
+            MobileRows(
+              children: [
+                for (final receipt in widget.receipts)
+                  ReceiptRow(
+                    receipt: receipt,
+                    onTap: () => _open(context, 'payment', receipt.id),
+                  ),
+              ],
+            ),
+          ?widget.morePayments,
+        ],
+      ],
+    );
+  }
+}
+
+class _More extends StatelessWidget {
+  const _More({
+    required this.error,
+    required this.visible,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String error;
+  final bool visible, busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (error.isNotEmpty)
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text(error)),
+      if (visible)
+        TextButton(
+          onPressed: busy ? null : onPressed,
+          child: Text(error.isEmpty ? context.tr.showMore : context.tr.retry),
+        ),
+    ],
   );
+}
+
+/// What is left to pay, before any detail.
+class _Balance extends StatelessWidget {
+  const _Balance({
+    required this.left,
+    required this.expected,
+    required this.paid,
+    required this.overdue,
+    required this.currency,
+    required this.next,
+    required this.now,
+    this.action,
+  });
+
+  final int left, overdue;
+  final int? expected, paid;
+  final String currency;
+  final Charge? next;
+  final DateTime now;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MobileColors.of(context);
+    final text = Theme.of(context).textTheme;
+    String money(int minor) => moneyText(context, minor, currency);
+    final muted = text.bodyMedium?.copyWith(color: colors.onFrameMuted);
+    final total = expected, settled = paid;
+    return MobileOnFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            words(context, 'Reste à payer', 'Left to pay'),
+            style: text.labelLarge?.copyWith(color: colors.frameAccent),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: MobileDisplay(
+              child: Text(
+                money(left),
+                style: text.headlineLarge?.copyWith(
+                  fontSize: MobileText.hero,
+                  height: 1.2,
+                  color: colors.onFrame,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          if (total != null && settled != null && total > 0) ...[
+            const SizedBox(height: 10),
+            MobileBar(value: settled / total, onFrame: true),
+            const SizedBox(height: 8),
+            Text(
+              words(
+                context,
+                '${money(settled)} payés sur ${money(total)}',
+                '${money(settled)} paid of ${money(total)}',
+              ),
+              style: muted,
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (overdue > 0)
+                FrameStatus(
+                  icon: Icons.error_outline,
+                  color: MobileFrameTone.danger,
+                  label: context.tr.overdueChargesCount(overdue),
+                )
+              else if (left <= 0)
+                FrameStatus(
+                  icon: Icons.check_circle_outline,
+                  color: MobileFrameTone.ok,
+                  label: words(context, 'À jour', 'Up to date'),
+                ),
+              if (next != null)
+                FrameStatus(
+                  icon: Icons.event_outlined,
+                  label: words(
+                    context,
+                    'Prochaine échéance ${distanceText(context, next!.due!, now)}',
+                    'Next due ${distanceText(context, next!.due!, now)}',
+                  ),
+                ),
+            ],
+          ),
+          if (action != null) ...[const SizedBox(height: 14), action!],
+        ],
+      ),
+    );
+  }
 }

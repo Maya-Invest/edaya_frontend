@@ -4,15 +4,19 @@ import '../session/roll_call.dart';
 import '../session/attendance_draft_queue.dart';
 import '../session/live_session_controller.dart';
 import '../../live/runtime.dart';
+import '../../app/search_text.dart';
+import '../../app/teacher_page.dart';
 import '../../app/workspace_navigation.dart';
 import 'dart:async';
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import '../../design/components/components.dart';
 import '../context/teacher_context_controller.dart';
-import '../../mock/mock_store.dart';
+
+String _sortName(Map<String, dynamic> row) =>
+    searchText('${row['firstName']} ${row['lastName']}');
 
 class DailyAttendanceController extends LevitController with WorkspaceBound {
   DailyAttendanceController({
@@ -122,6 +126,8 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
         for (final student in students)
           {
             ...Map<String, dynamic>.from(student),
+            // The pupil's own school status is not a mark on this register.
+            'status': null,
             ...Map<String, dynamic>.from(
               entries
                       .where((row) => row['studentId'] == student['id'])
@@ -134,7 +140,7 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
                 .where((row) => row['studentId'] == student['id'])
                 .firstOrNull,
           },
-      ];
+      ]..sort((a, b) => _sortName(a).compareTo(_sortName(b)));
     } on Object catch (error) {
       if (!current()) return;
       _rows.value = [];
@@ -459,148 +465,168 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
         ),
       );
   @override
-  Widget buildView(
-    BuildContext context,
-    DailyAttendanceController controller,
-  ) => PrototypeDetailScaffold(
-    title: context.tr.dailyAttendance,
-    fallbackRoute: '/classes/$classId',
-    body: LWatch(
-      () => RollCall(
-        key: ValueKey(controller.draftId),
-        dateControl: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _RegisterClassPicker(classId: classId, controller: controller),
-            TextButton.icon(
-              icon: const Icon(Icons.calendar_today_outlined, size: 18),
-              onPressed: controller.busy.value
-                  ? null
-                  : () async {
-                      final date = await showWorkspaceDatePicker(
-                        context: context,
-                        initialDate: controller.date.value,
-                        firstDate: DateTime(2020),
-                        lastDate: context.levit
-                            .find<TeacherContextController>()
-                            .schoolTime(
-                              SchoolClock.of(LScope.of(context)).read(),
-                            ),
-                      );
-                      if (date != null) {
-                        await controller.draftWrites.settled;
-                        if (controller.isClosed) return;
-                        controller.selectDate(date);
-                        controller.clearDay();
+  Widget buildView(BuildContext context, DailyAttendanceController controller) {
+    final c = controller;
+    final teacher = context.levit.find<TeacherContextController>();
+    final classes = teacher.assignedClasses.value;
+    final today = teacher.schoolTime(SchoolClock.of(LScope.of(context)).read());
+    final day = c.date.value;
+    final registers = classes
+        .where(
+          (g) =>
+              g.dailyAttendance &&
+              teacher.assignments.value.any(
+                (a) => a.classGroupId == g.id && a.isHomeroom,
+              ),
+        )
+        .toList();
+    Future<void> show(DateTime date) async {
+      await c.draftWrites.settled;
+      if (c.isClosed) return;
+      c.selectDate(date);
+      c.clearDay();
+      await c.load();
+    }
 
-                        await controller.load();
-                      }
-                    },
-              label: Text(
-                MaterialLocalizations.of(
-                  context,
-                ).formatMediumDate(controller.date.value),
+    Future<void> pick() async {
+      final date = await showWorkspaceDatePicker(
+        context: context,
+        initialDate: day,
+        firstDate: DateTime(2020),
+        lastDate: today,
+      );
+      if (date != null) await show(date);
+    }
+
+    Future<void> change(String id) async {
+      await c.draftWrites.settled;
+      if (!context.mounted) return;
+      await teacher.selectClass(id);
+      if (!context.mounted) return;
+      context.replace(
+        Uri(
+          pathSegments: ['', 'classes', id, 'attendance'],
+          queryParameters: {'date': day.toIso8601String().substring(0, 10)},
+        ).toString(),
+      );
+    }
+
+    final colors = MobileColors.of(context);
+    return TeacherPage(
+      title: context.tr.dailyAttendance,
+      subtitle: classes.where((g) => g.id == classId).firstOrNull?.label,
+      parent: '/classes/${Uri.encodeComponent(classId)}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MobileWidth(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: MobileOnFrame(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (registers.length > 1)
+                      MobileChoices<String>(
+                        values: [for (final g in registers) g.id],
+                        selected: classId,
+                        labelOf: (id) =>
+                            registers.firstWhere((g) => g.id == id).label,
+                        onSelected: change,
+                      ),
+                    Row(
+                      children: [
+                        IconButton(
+                          tooltip: words(
+                            context,
+                            'Jour précédent',
+                            'Previous day',
+                          ),
+                          color: colors.onFrame,
+                          onPressed: c.busy.value
+                              ? null
+                              : () => show(
+                                  DateTime(day.year, day.month, day.day - 1),
+                                ),
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                        Expanded(
+                          child: TextButton.icon(
+                            key: const ValueKey('register-date'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: colors.onFrame,
+                            ),
+                            onPressed: c.busy.value ? null : pick,
+                            icon: const Icon(Icons.calendar_today_outlined),
+                            label: Text(
+                              toBeginningOfSentence(dayText(context, day)),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: words(context, 'Jour suivant', 'Next day'),
+                          color: colors.onFrame,
+                          onPressed: c.busy.value || !_before(day, today)
+                              ? null
+                              : () => show(
+                                  DateTime(day.year, day.month, day.day + 1),
+                                ),
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
-        rows: [for (final r in controller.rows.value) _dailyPupil(r)],
-        submitted: controller.submitted.value,
-        busy: controller.busy.value,
-        savingDraft: controller.draftWrites.writing.value,
-        pending: controller.draftPending.value,
-        conflict: controller.draftConflict.value,
-        message: controller.message.value,
-        windowOpen: controller.arrivalWindowActive,
-        schoolTime: context.levit.find<TeacherContextController>().schoolTime,
-        onFinish: controller.finish,
-        onBulk: controller.markRemainingPresent,
-        onSync: controller.draftConflict.value || controller.rows.value.isEmpty
-            ? controller.load
-            : controller.syncDraft,
-        onSave: (row, status, comment, reason) => controller.setStatus(
-          row.studentId,
-          status.name,
-          reason: reason,
-          teacherExplanation: comment,
-        ),
-        onMove: (row, departure) => controller.recordArrival(
-          controller.rows.value.firstWhere((r) => r['id'] == row.studentId),
-          departure: departure,
-        ),
-      ),
-    ),
-  );
-}
-
-class _RegisterClassPicker extends StatelessWidget {
-  const _RegisterClassPicker({required this.classId, required this.controller});
-  final String classId;
-  final DailyAttendanceController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final teacher = context.levit.find<TeacherContextController>();
-    return LWatch(() {
-      final groups = teacher.assignedClasses.value;
-      final current = groups.where((g) => g.id == classId).firstOrNull;
-      final eligible = groups
-          .where(
-            (g) =>
-                g.dailyAttendance &&
-                teacher.assignments.value.any(
-                  (a) => a.classGroupId == g.id && a.isHomeroom,
+          ),
+          Expanded(
+            child: MobileSheet(
+              child: RollCall(
+                key: ValueKey(c.draftId),
+                rows: [for (final r in c.rows.value) _dailyPupil(r)],
+                submitted: c.submitted.value,
+                busy: c.busy.value,
+                savingDraft: c.draftWrites.writing.value,
+                pending: c.draftPending.value,
+                conflict: c.draftConflict.value,
+                message: c.message.value,
+                windowOpen: c.arrivalWindowActive,
+                schoolTime: teacher.schoolTime,
+                onFinish: c.finish,
+                onBulk: c.markRemainingPresent,
+                onSync: c.draftConflict.value || c.rows.value.isEmpty
+                    ? c.load
+                    : c.syncDraft,
+                afterFinish: MobileNote(
+                  tone: MobileTone.success,
+                  icon: Icons.check_circle_outline,
+                  text: words(context, 'Appel terminé.', 'Roll finished.'),
                 ),
-          )
-          .toList();
-      if (current == null) return const SizedBox.shrink();
-      if (eligible.length <= 1)
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(current.label),
-        );
-      return TextButton.icon(
-        icon: const Icon(Icons.school_outlined),
-        label: Text(current.label),
-        onPressed: controller.busy.value
-            ? null
-            : () async {
-                final selected = await showWorkspaceEditor<String>(
-                  context: context,
-                  title: context.tr.classLabel,
-                  builder: (_, close) => ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final group in eligible)
-                        ListTile(
-                          title: Text(group.label),
-                          selected: group.id == classId,
-                          onTap: () => close(group.id),
-                        ),
-                    ],
-                  ),
-                );
-                if (!context.mounted || selected == null || selected == classId)
-                  return;
-                await controller.draftWrites.settled;
-                if (!context.mounted) return;
-                await teacher.selectClass(selected);
-                if (!context.mounted) return;
-                context.replace(
-                  Uri(
-                    pathSegments: ['', 'classes', selected, 'attendance'],
-                    queryParameters: {
-                      'date': controller.date.value.toIso8601String().substring(
-                        0,
-                        10,
-                      ),
-                    },
-                  ).toString(),
-                );
-              },
-      );
-    });
+                onSave: (row, status, comment, reason) => c.setStatus(
+                  row.studentId,
+                  status.name,
+                  reason: reason,
+                  teacherExplanation: comment,
+                ),
+                onMove: (row, departure) => c.recordArrival(
+                  c.rows.value.firstWhere((r) => r['id'] == row.studentId),
+                  departure: departure,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
+
+  static bool _before(DateTime a, DateTime b) => DateTime(
+    a.year,
+    a.month,
+    a.day,
+  ).isBefore(DateTime(b.year, b.month, b.day));
 }
 
 LiveSessionStudent _dailyPupil(Map<String, dynamic> row) {

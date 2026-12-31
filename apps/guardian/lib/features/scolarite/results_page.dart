@@ -2,16 +2,12 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import '../../app/guardian_words.dart';
-import '../../design/components/surface_card.dart';
+import '../../app/grades.dart';
+import '../../design/components/components.dart';
 import 'period_results_controller.dart';
 import 'period_results_scope.dart';
 import 'report_card_controller.dart';
 
-String resultLabel(Map<String, dynamic> row) => formatCalculatedGrade(
-  (row['average'] as num?)?.toDouble(),
-  (row['grading'] as Map?)?.cast<String, dynamic>(),
-);
 List<Map<String, dynamic>> sectionChildren(Map<String, dynamic> row) =>
     (row['subResults'] as List? ?? [])
         .map((r) => Map<String, dynamic>.from(r as Map))
@@ -30,29 +26,56 @@ class ResultsPage extends LScopedView<PeriodResultsController> {
   Widget buildView(BuildContext context, PeriodResultsController controller) {
     final data = controller.result.value;
     final selected = controller.selectedPeriod.value;
-    return ListView(
-      key: const PageStorageKey('results'),
-      padding: const EdgeInsets.all(16),
+    return MobilePage(
+      storageKey: const PageStorageKey('results'),
+      onRefresh: () => selected == null
+          ? controller.initialize()
+          : controller.select(selected),
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (controller.periods.value.length > 1)
+            MobileChoices<String>(
+              values: [
+                for (final p in controller.periods.value) p['id'] as String,
+              ],
+              selected: selected,
+              labelOf: (id) {
+                final p = controller.periods.value.firstWhere(
+                  (row) => row['id'] == id,
+                );
+                return '${p['name'] ?? p['label'] ?? id}';
+              },
+              onSelected: controller.select,
+            ),
+          if (data != null)
+            ResultHeadline(
+              over: [
+                words(context, 'Moyenne générale', 'Overall average'),
+                // A lone period has no selector to name it.
+                if (controller.periods.value.length == 1)
+                  '${controller.periods.value.single['name'] ?? ''}',
+              ].where((part) => part.isNotEmpty).join(' · '),
+              result: data,
+              published: data['state'] == 'published',
+              missing: data['calculationReady'] == true
+                  ? words(context, 'Pas encore de moyenne', 'No average yet')
+                  : words(
+                      context,
+                      'Moyenne en cours de calcul',
+                      'Average being calculated',
+                    ),
+              action: data['reportId'] is String
+                  ? _ReportDownload(
+                      key: ValueKey(data['reportId']),
+                      reportId: data['reportId'] as String,
+                    )
+                  : null,
+            ),
+        ],
+      ),
       children: [
-        DropdownButtonFormField<String>(
-          key: ValueKey(selected),
-          initialValue: selected,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: words(context, 'Période', 'Period'),
-          ),
-          items: [
-            for (final p in controller.periods.value)
-              DropdownMenuItem(
-                value: p['id'] as String,
-                child: Text('${p['name'] ?? p['label'] ?? p['id']}'),
-              ),
-          ],
-          onChanged: (id) {
-            if (id != null) controller.select(id);
-          },
-        ),
-        const SizedBox(height: 24),
         if (controller.loading.value) const LinearProgressIndicator(),
         if (controller.failed.value)
           _Retry(
@@ -60,147 +83,351 @@ class ResultsPage extends LScopedView<PeriodResultsController> {
                 ? controller.initialize()
                 : controller.select(selected),
           ),
-        if (!controller.loading.value && controller.periods.value.isEmpty)
-          Text(
-            words(
+        if (!controller.loading.value &&
+            !controller.failed.value &&
+            controller.periods.value.isEmpty)
+          MobileNote(
+            text: words(
               context,
               'Aucune période disponible.',
               'No periods available.',
             ),
           ),
-        if (data != null) ...[
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  data['state'] == 'published'
-                      ? words(context, 'Bulletin publié', 'Published report')
-                      : words(
-                          context,
-                          'Résultats provisoires',
-                          'Provisional results',
-                        ),
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 8),
-                GradeValue(
-                  resultLabel(data),
-                  data,
-                  showRank: false,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                if (data['calculationReady'] != true)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      words(
-                        context,
-                        'Les moyennes sont en cours de calcul. Les notes restent consultables.',
-                        'Averages are being calculated. Marks remain available.',
-                      ),
-                    ),
-                  ),
-                for (final key in ['teacherComment', 'principalComment'])
-                  if (data[key] is String && (data[key] as String).isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(data[key] as String),
-                    ),
-                if (data['reportId'] is String)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: _ReportDownload(
-                      key: ValueKey(data['reportId']),
-                      reportId: data['reportId'] as String,
-                    ),
-                  ),
-              ],
-            ),
+        if (data != null)
+          ..._results(context, data, controller.sections, (subject) {
+            context.push(
+              Uri(
+                path:
+                    '/scolarite/period/$selected/subject/${subject['subjectId'] ?? subject['classSubjectId']}',
+                queryParameters: {'year': controller.yearId},
+              ).toString(),
+            );
+          }),
+      ],
+    );
+  }
+
+  List<Widget> _results(
+    BuildContext context,
+    Map<String, dynamic> data,
+    List<Map<String, dynamic>> sections,
+    ValueChanged<Map<String, dynamic>> open,
+  ) {
+    final loose = [
+      for (final row in sections)
+        if (row['sectionKind'] != 'module') row,
+    ];
+    final modules = [
+      for (final row in sections)
+        if (row['sectionKind'] == 'module') row,
+    ];
+    final comments = [
+      for (final (key, author) in [
+        (
+          'teacherComment',
+          words(context, 'Appréciation de l’enseignant', 'Teacher’s comment'),
+        ),
+        (
+          'principalComment',
+          words(context, 'Appréciation de la direction', 'Head’s comment'),
+        ),
+      ])
+        if (data[key] is String && (data[key] as String).trim().isNotEmpty)
+          MobileRow(
+            icon: Icons.format_quote,
+            title: author,
+            subtitle: data[key] as String,
           ),
-          const SizedBox(height: 24),
-          if (controller.sections.isEmpty)
-            Text(
-              words(
-                context,
-                'Aucun résultat disponible pour cette période.',
-                'No results available for this period.',
+    ];
+    return [
+      if (comments.isNotEmpty) ...[
+        MobileRows(children: comments),
+        const SizedBox(height: 20),
+      ],
+      if (sections.isEmpty)
+        MobileNote(
+          icon: Icons.assessment_outlined,
+          text: words(
+            context,
+            'Aucun résultat disponible pour cette période.',
+            'No results available for this period.',
+          ),
+        )
+      else ...[
+        _Extremes([
+          ...loose,
+          for (final module in modules) ...sectionChildren(module),
+        ]),
+        if (loose.isNotEmpty) ...[
+          MobileSectionTitle(title: context.tr.academicSubjects),
+          MobileRows(
+            children: [
+              for (final subject in loose)
+                _SubjectRow(subject: subject, onOpen: () => open(subject)),
+            ],
+          ),
+          const SizedBox(height: 20),
+        ],
+        for (final module in modules) ...[
+          _ModuleTitle(module),
+          MobileRows(
+            children: [
+              for (final subject in sectionChildren(module))
+                _SubjectRow(subject: subject, onOpen: () => open(subject)),
+            ],
+          ),
+          const SizedBox(height: 20),
+        ],
+      ],
+    ];
+  }
+}
+
+/// A result on the frame: the figure first, then how far it can be trusted.
+class ResultHeadline extends StatelessWidget {
+  const ResultHeadline({
+    super.key,
+    required this.over,
+    required this.result,
+    required this.published,
+    required this.missing,
+    this.title,
+    this.facts = const [],
+    this.action,
+  });
+
+  final String over, missing;
+  final String? title;
+  final Map<String, dynamic> result;
+  final bool published;
+  final List<String> facts;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MobileColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final grade = gradeParts(context, result);
+    return MobileOnFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            over,
+            style: text.labelLarge?.copyWith(color: colors.frameAccent),
+          ),
+          if (title != null) ...[
+            const SizedBox(height: 2),
+            MobileDisplay(
+              child: Text(
+                title!,
+                style: text.titleLarge?.copyWith(
+                  fontSize: MobileText.title,
+                  height: 1.2,
+                  color: colors.onFrame,
+                ),
               ),
             ),
-          for (final section in controller.sections) ...[
-            if (section['sectionKind'] == 'module')
-              SurfaceCard(
-                padding: EdgeInsets.zero,
-                child: ExpansionTile(
-                  key: PageStorageKey((
-                    controller.studentId,
-                    selected,
-                    section['sectionId'],
-                  )),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  maintainState: true,
-                  title: Text(
-                    section['name']?.toString() ?? context.tr.academicSubjects,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  subtitle: GradeValue(
-                    resultLabel(section),
-                    section,
-                    showRank: false,
-                  ),
-                  children: [
-                    if (section['comment'] is String)
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(section['comment'] as String),
+          ],
+          const SizedBox(height: 4),
+          if (grade == null)
+            Text(
+              missing,
+              style: text.titleMedium?.copyWith(color: colors.onFrame),
+            )
+          else ...[
+            MobileDisplay(child: GradeText(grade, size: MobileText.hero)),
+            const SizedBox(height: 10),
+            MobileBar(value: grade.share, onFrame: true),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              published
+                  ? FrameStatus(
+                      icon: Icons.verified_outlined,
+                      color: MobileFrameTone.ok,
+                      label: words(
+                        context,
+                        'Bulletin publié',
+                        'Report published',
                       ),
-                    for (final subject in sectionChildren(section))
-                      _SubjectRow(
-                        subject: subject,
-                        period: selected!,
-                        year: controller.yearId,
+                    )
+                  : FrameStatus(
+                      icon: Icons.pending_outlined,
+                      color: MobileFrameTone.warn,
+                      label: words(
+                        context,
+                        'Résultats provisoires',
+                        'Provisional results',
                       ),
-                  ],
+                    ),
+              if (grade?.mention != null)
+                FrameStatus(
+                  icon: Icons.workspace_premium_outlined,
+                  label: grade!.mention!,
                 ),
-              )
-            else
-              SurfaceCard(
-                padding: EdgeInsets.zero,
-                child: _SubjectRow(
-                  subject: section,
-                  period: selected!,
-                  year: controller.yearId,
+            ],
+          ),
+          if (facts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              facts.join(' · '),
+              style: text.bodyMedium?.copyWith(color: colors.onFrameMuted),
+            ),
+          ],
+          if (action != null) ...[const SizedBox(height: 14), action!],
+        ],
+      ),
+    );
+  }
+}
+
+/// The two ends of the list, once there are enough subjects to compare.
+class _Extremes extends StatelessWidget {
+  const _Extremes(this.subjects);
+
+  final List<Map<String, dynamic>> subjects;
+
+  @override
+  Widget build(BuildContext context) {
+    final graded = [
+      for (final row in subjects)
+        if (gradeParts(context, row) case final parts?)
+          (name: '${row['name']}', grade: parts),
+    ]..sort((a, b) => b.grade.share.compareTo(a.grade.share));
+    if (graded.length < 4 ||
+        graded.first.grade.share == graded.last.grade.share) {
+      return const SizedBox.shrink();
+    }
+    Widget tile(
+      IconData icon,
+      String label,
+      ({String name, GradeParts grade}) row,
+    ) => MobileCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Row(
+            spacing: 6,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              Expanded(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            const SizedBox(height: 8),
-          ],
+            ],
+          ),
+          MobileDisplay(child: GradeText(row.grade, size: MobileText.tile)),
+          Text(row.name, style: Theme.of(context).textTheme.bodyMedium),
         ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: MobileTiles(
+        children: [
+          tile(
+            Icons.trending_up,
+            words(context, 'La plus haute', 'Highest'),
+            graded.first,
+          ),
+          tile(
+            Icons.trending_down,
+            words(context, 'La plus basse', 'Lowest'),
+            graded.last,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModuleTitle extends StatelessWidget {
+  const _ModuleTitle(this.module);
+
+  final Map<String, dynamic> module;
+
+  @override
+  Widget build(BuildContext context) {
+    final grade = gradeParts(context, module);
+    final comment = module['comment'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: MobileSectionTitle(
+                title:
+                    module['name']?.toString() ?? context.tr.academicSubjects,
+              ),
+            ),
+            if (grade != null) GradeText(grade, size: MobileText.section),
+          ],
+        ),
+        if (comment is String && comment.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(comment),
+          ),
       ],
     );
   }
 }
 
 class _SubjectRow extends StatelessWidget {
-  const _SubjectRow({
-    required this.subject,
-    required this.period,
-    required this.year,
-  });
+  const _SubjectRow({required this.subject, required this.onOpen});
+
   final Map<String, dynamic> subject;
-  final String period, year;
+  final VoidCallback onOpen;
+
   @override
-  Widget build(BuildContext context) => GradeRecordRow(
-    title: '${subject['name']}',
-    result: subject,
-    onDetails: () => context.push(
-      Uri(
-        path:
-            '/scolarite/period/$period/subject/${subject['subjectId'] ?? subject['classSubjectId']}',
-        queryParameters: {'year': year},
-      ).toString(),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final grade = gradeParts(context, subject);
+    final rank = subject['rank'];
+    final count = subject['participantCount'] ?? subject['classSize'];
+    final comment = subject['comment'];
+    return MobileRow(
+      title: '${subject['name']}',
+      subtitle: [
+        if (grade == null) words(context, 'Pas encore de note', 'No mark yet'),
+        if (subject['coefficient'] is num)
+          words(
+            context,
+            'Coef. ${gradeNumber(context, subject['coefficient'] as num)}',
+            'Coef. ${gradeNumber(context, subject['coefficient'] as num)}',
+          ),
+        if (rank is int && count is int && rank > 0 && rank <= count)
+          words(
+            context,
+            'Rang ${compactRank(rank, count, 'fr')}',
+            'Rank ${compactRank(rank, count, 'en')}',
+          ),
+        ?grade?.mention,
+        if (comment is String && comment.trim().isNotEmpty) comment.trim(),
+      ].join(' · '),
+      trailing: grade == null
+          ? null
+          : GradeText(grade, size: MobileText.section),
+      below: grade == null ? null : MobileBar(value: grade.share),
+      onTap: onOpen,
+    );
+  }
 }
 
 class _ReportDownload extends LScopedView<ReportCardController> {
@@ -218,24 +445,16 @@ class _ReportDownload extends LScopedView<ReportCardController> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PopupMenuButton<String>(
-            tooltip: words(context, 'Actions du bulletin', 'Report actions'),
-            onSelected: (_) => controller.downloadPdf(),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'download',
-                enabled:
-                    controller.downloadStatus.value !=
-                    ReportCardPdfStatus.downloading,
-                child: Text(
-                  words(
-                    context,
-                    'Télécharger le bulletin',
-                    'Download report card',
-                  ),
-                ),
-              ),
-            ],
+          OutlinedButton.icon(
+            onPressed:
+                controller.downloadStatus.value ==
+                    ReportCardPdfStatus.downloading
+                ? null
+                : controller.downloadPdf,
+            icon: const Icon(Icons.download_outlined),
+            label: Text(
+              words(context, 'Télécharger le bulletin', 'Download report card'),
+            ),
           ),
           if (controller.downloadMessage.value.isNotEmpty)
             Text(controller.downloadMessage.value),
@@ -248,23 +467,16 @@ class _Retry extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          words(
-            context,
-            'Impossible de charger les résultats.',
-            'Unable to load results.',
-          ),
-        ),
-        TextButton.icon(
-          onPressed: onTap,
-          icon: const Icon(Icons.refresh),
-          label: Text(words(context, 'Réessayer', 'Retry')),
-        ),
-      ],
+    padding: const EdgeInsets.only(bottom: 16),
+    child: MobileNote(
+      icon: Icons.cloud_off_outlined,
+      text: words(
+        context,
+        'Impossible de charger les résultats.',
+        'Unable to load results.',
+      ),
+      action: words(context, 'Réessayer', 'Retry'),
+      onAction: onTap,
     ),
   );
 }

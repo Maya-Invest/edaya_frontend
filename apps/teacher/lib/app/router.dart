@@ -3,19 +3,24 @@ import '../features/evaluations/live_evaluations_controller.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../di/prototype_module.dart';
 import '../features/classes/daily_attendance_page.dart';
-import '../features/classes/teacher_discipline_page.dart';
+import '../features/classes/incidents_page.dart';
 import 'package:edaya_shared/edaya_shared.dart'
     hide AccountProfilePage, LoginPage, SettingsPage;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'teacher_page.dart';
 import 'workspace_navigation.dart';
 import '../features/classes/new_record_form.dart';
-import '../features/classes/workspace_classes.dart';
+import '../features/classes/class_page.dart';
+import '../features/classes/pupil_page.dart';
+import '../features/teaching/progress_page.dart';
+import '../features/report_cards/report_cards_page.dart';
 import '../features/account/account_page.dart';
 import '../features/calendar/calendar_page.dart';
-import '../features/classes/classes_page.dart';
+import '../features/evaluations/evaluation_form.dart';
 import '../features/evaluations/evaluations_page.dart';
+import '../features/report_cards/report_comment_page.dart';
 import '../features/evaluations/family_feedback_page.dart';
 import '../features/home/home_page.dart';
 import '../features/inbox/inbox_page.dart';
@@ -91,7 +96,7 @@ GoRouter createRouter({
             name: 'teacher-workspace',
             args: [session?.user.value?.id],
             configure: session == null ? null : registerTeacherWorkspace,
-            child: WorkspaceShell(uri: state.uri, child: child),
+            child: child,
           );
         }),
         routes: [
@@ -99,14 +104,6 @@ GoRouter createRouter({
             path: '/home',
             builder: (_, _) => const HomePage(),
             routes: [
-              record(
-                'student/:classId/:studentId',
-                (context) => context.tr.student,
-                (s) => StudentProfilePage(
-                  classId: s.pathParameters['classId']!,
-                  studentId: s.pathParameters['studentId']!,
-                ),
-              ),
               GoRoute(
                 path: 'avis/:feedbackId',
                 redirect: (_, s) =>
@@ -152,35 +149,45 @@ GoRouter createRouter({
               ),
             ],
           ),
-          for (final path in [
-            '/class-roll',
-            '/classes',
-            '/classes/:classId',
-            '/class-roll/editor',
-            '/classes/:classId/editor',
-          ])
+          for (final path in ['/classes', '/class-roll', '/class-roll/editor'])
             GoRoute(path: path, redirect: (_, _) => '/home'),
-          for (final path in [
-            '/class-roll/context',
-            '/classes/:classId/context',
-          ])
-            GoRoute(path: path, redirect: (_, _) => '/home/context'),
+          GoRoute(
+            path: '/class-roll/context',
+            redirect: (_, _) => '/home/context',
+          ),
           for (final path in [
             '/class-roll/:classId/:studentId',
-            '/classes/:classId/student/:studentId',
+            '/home/student/:classId/:studentId',
           ])
             GoRoute(
               path: path,
               redirect: (_, s) => Uri(
                 pathSegments: [
                   '',
-                  'home',
-                  'student',
+                  'classes',
                   s.pathParameters['classId']!,
+                  'student',
                   s.pathParameters['studentId']!,
                 ],
               ).toString(),
             ),
+          workspaceRoute(
+            path: '/classes/:classId',
+            builder: (_, s) => ClassPage(
+              key: ValueKey(s.pathParameters['classId']),
+              classId: s.pathParameters['classId']!,
+            ),
+            routes: [
+              record(
+                'student/:studentId',
+                (context) => context.tr.student,
+                (s) => PupilPage(
+                  classId: s.pathParameters['classId']!,
+                  studentId: s.pathParameters['studentId']!,
+                ),
+              ),
+            ],
+          ),
           workspaceRoute(
             path: '/classes/:classId/attendance',
             builder: (_, s) => DailyAttendancePage(
@@ -193,7 +200,7 @@ GoRouter createRouter({
           ),
           workspaceRoute(
             path: '/classes/:classId/discipline',
-            builder: (_, s) => TeacherDisciplinePage(
+            builder: (_, s) => IncidentsPage(
               key: ValueKey(s.uri.path),
               classId: s.pathParameters['classId']!,
             ),
@@ -205,13 +212,17 @@ GoRouter createRouter({
               record(
                 'new',
                 (context) => context.tr.reportAnIncident,
-                (_) => const NewRecordForm(message: false),
+                (s) => NewRecordForm(
+                  message: false,
+                  classId: s.uri.queryParameters['class'],
+                  studentId: s.uri.queryParameters['pupil'],
+                ),
                 wide: true,
               ),
               record(
                 ':classId/:incidentId',
                 (context) => context.tr.incident,
-                (s) => TeacherDisciplinePage(
+                (s) => IncidentPage(
                   key: ValueKey(s.uri.toString()),
                   classId: s.pathParameters['classId']!,
                   incidentId: s.pathParameters['incidentId']!,
@@ -274,7 +285,7 @@ GoRouter createRouter({
           ),
           workspaceRoute(
             path: '/report-cards',
-            builder: (_, state) => _periodPage(state, const BulletinsPage()),
+            builder: (_, state) => _periodPage(state, const ReportCardsPage()),
             routes: [
               GoRoute(
                 path: ':classId/:periodId',
@@ -334,6 +345,10 @@ GoRouter createRouter({
                     classId: s.pathParameters['classId']!,
                     periodId: s.pathParameters['periodId']!,
                     rosterId: s.pathParameters['rosterId']!,
+                    next: switch (s.extra) {
+                      final List<dynamic> pupils => pupils.cast<String>(),
+                      _ => const [],
+                    },
                   ),
                 ),
               ),
@@ -356,14 +371,22 @@ GoRouter createRouter({
               record(
                 'new',
                 (context) => context.tr.newConversation,
-                (_) => const NewRecordForm(message: true),
+                (s) => NewRecordForm(
+                  message: true,
+                  classId: s.uri.queryParameters['class'],
+                  studentId: s.uri.queryParameters['pupil'],
+                ),
                 wide: true,
               ),
-              record(
-                'conversation/:conversationId',
-                (context) => context.tr.conversation,
-                (s) => ConversationPage(
-                  conversationId: s.pathParameters['conversationId']!,
+              workspaceRoute(
+                path: 'conversation/:conversationId',
+                builder: (context, s) => TeacherPage(
+                  title: context.tr.conversation,
+                  parent: '/inbox',
+                  child: ConversationPage(
+                    conversationId: s.pathParameters['conversationId']!,
+                    framed: true,
+                  ),
                 ),
               ),
               record(

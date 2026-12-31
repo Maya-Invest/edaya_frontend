@@ -1,12 +1,3 @@
-import 'package:flutter/widgets.dart';
-import 'package:levit_flutter/levit_flutter.dart';
-
-import 'prototype_runtime.dart';
-
-bool prototypeIsLive(BuildContext context) {
-  return context.levit.find<PrototypeRuntime>().live;
-}
-
 String personInitials(String name) {
   final parts = name
       .trim()

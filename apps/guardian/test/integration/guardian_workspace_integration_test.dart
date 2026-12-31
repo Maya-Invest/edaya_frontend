@@ -1,14 +1,16 @@
 @Tags(['integration'])
 library;
 
-import 'package:edaya_guardian_v2/app/workspace_shell.dart';
+import 'package:edaya_guardian_v2/app/child_context.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_guardian_v2/design/components/components.dart';
-import 'package:edaya_guardian_v2/design/components/summary_metric.dart';
+import 'package:edaya_guardian_v2/features/fees/fee_widgets.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_guardian_v2/features/calendar/session_detail_page.dart';
 import 'package:edaya_guardian_v2/features/home/home_page.dart';
 import 'package:edaya_guardian_v2/features/fees/payment_detail_page.dart';
 import 'package:edaya_guardian_v2/features/home/dashboard_controller.dart';
+import 'package:edaya_guardian_v2/features/home/today_panel.dart';
 import 'package:edaya_guardian_v2/features/context/academic_year_controller.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_guardian_v2/features/scolarite/results_page.dart';
@@ -42,7 +44,7 @@ Future<void> main() async {
   });
 
   testWidgets(
-    '[guardian-v2.workspace.home] home has child context and two menu groups',
+    '[guardian-v2.workspace.home] home has the child, today and every feature',
     (tester) async {
       final h = await GuardianWidgetTestHarness.create();
       await pumpGuardianShellUntil<HomePage>(tester, h, initialRoute: '/home');
@@ -67,20 +69,23 @@ Future<void> main() async {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(
-        find.byType(LinearProgressIndicator),
+        find.byWidgetPredicate(
+          (widget) => widget is LinearProgressIndicator && widget.value == null,
+        ),
         findsNothing,
         reason: 'Loaded sessions must replace the visible loading indicator',
       );
-      await pumpUntilFound(tester, find.text('Bulletin disponible'));
+      // Later periods are still empty: the published one stays in view.
+      await pumpUntilFound(tester, find.text('Bulletin publié'));
+      expect(find.text('Moyenne · Trimestre 1'), findsOneWidget);
       expect(find.byType(ChildContextCard), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-      await pumpUntilFound(tester, find.text('Scolarité'));
+      expect(find.byType(TodayPanel), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Vie scolaire'),
+        find.text('Dossier de l’enfant'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Vie scolaire'), findsOneWidget);
+      expect(find.text('Dossier de l’enfant'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -103,12 +108,16 @@ Future<void> main() async {
       final campaignId = feedback['id'] as String;
       addTearDown(() => disposeFeedbackFixture(owner, campaignId));
       await pumpGuardianShellUntil<HomePage>(tester, h, initialRoute: '/home');
-      for (final d in destinations.where(
-        (entry) =>
-            const {'/calendar', '/fees', '/inbox/avis'}.contains(entry.path),
-      )) {
+      for (final d in const [
+        (path: '/calendar', label: 'Présences'),
+        (path: '/fees', label: 'Frais'),
+        (path: '/inbox/avis', label: 'Votre avis'),
+      ]) {
         final menuLabel = find
-            .descendant(of: find.byType(HomePage), matching: find.text(d.fr))
+            .descendant(
+              of: find.byType(HomePage),
+              matching: find.textContaining(d.label),
+            )
             .first;
         await tester.ensureVisible(menuLabel);
         await pumpUntilFound(tester, menuLabel.hitTestable());
@@ -116,8 +125,8 @@ Future<void> main() async {
         await tester.pump(const Duration(seconds: 1));
         await pumpUntilFound(tester, find.byType(BackButton));
         final loadedContent = switch (d.path) {
-          '/calendar' => find.text('Historique'),
-          '/fees' => find.text('Attendu'),
+          '/calendar' => find.text('Tous les cours'),
+          '/fees' => find.text('Reste à payer'),
           '/inbox/avis' => await campaignRow(tester, h, campaignId),
           _ => throw StateError('Missing content check for ${d.path}'),
         };
@@ -148,7 +157,7 @@ Future<void> main() async {
             ),
           );
           expect(
-            find.descendant(of: detailPage, matching: find.text('Horaire')),
+            find.descendant(of: detailPage, matching: find.byType(MobilePage)),
             findsOneWidget,
           );
           h.router.pop();
@@ -190,11 +199,11 @@ Future<void> main() async {
           expect(expectedFees, isNotEmpty);
           h.router.push('/fees/payment/${receipt['id']}');
           final feeMetric = find.byWidgetPredicate(
-            (widget) => widget is SummaryMetric && widget.label == 'Frais',
+            (widget) => widget is FeeFact && widget.label == 'Pour',
           );
           await pumpUntilFound(tester, feeMetric);
           expect(
-            tester.widget<SummaryMetric>(feeMetric).value.split(', '),
+            tester.widget<FeeFact>(feeMetric).value.split(', '),
             unorderedEquals(expectedFees),
           );
           expect(
@@ -269,15 +278,13 @@ Future<void> main() async {
       final subject = module['sectionKind'] == 'module'
           ? (module['subResults'] as List).first as Map
           : module;
-      if (module['sectionKind'] == 'module') {
-        await tester.ensureVisible(find.text(module['name'] as String).first);
-        await tester.tap(find.text(module['name'] as String).first);
-        await tester.pump(const Duration(milliseconds: 400));
-      }
       await tester.ensureVisible(find.text(subject['name'] as String).first);
       await tester.tap(find.text(subject['name'] as String).first);
       await pumpUntilFound(tester, find.byType(SubjectGradesPage));
-      await pumpUntilFound(tester, find.text('Toutes les notes'));
+      await pumpUntilFound(
+        tester,
+        find.textContaining(RegExp(r'^\d+ notes?$|^Aucune note')),
+      );
       final marks = (data['marks'] as List)
           .cast<Map>()
           .where(
@@ -308,8 +315,7 @@ Future<void> main() async {
           250,
           scrollable: find.byType(Scrollable).last,
         );
-        await tester.tap(title);
-        await tester.pump(const Duration(milliseconds: 400));
+        expect(title, findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     },
@@ -320,11 +326,15 @@ Future<void> main() async {
       final h = await GuardianWidgetTestHarness.create();
       await pumpGuardianShellUntil<HomePage>(tester, h, initialRoute: '/home');
       final year = h.scope.find<AcademicYearController>().selectedYearId.value;
+      final placements = await h.portalSession!.schoolClient.enrollments.list({
+        'studentId': h.profile!.primaryStudentId,
+      });
+      final enrolled = placements.map((row) => row['academicYearId']).toSet();
       final alternate = h.scope
-          .find<StudentContextController>()
-          .enrollmentYears
+          .find<AcademicYearController>()
+          .years
           .value
-          .where((r) => r['id'] != year)
+          .where((r) => r['id'] != year && enrolled.contains(r['id']))
           .firstOrNull;
       h.router.push('/scolarite/notes?year=${alternate?['id'] ?? year}');
       await tester.pump(const Duration(seconds: 1));
@@ -365,8 +375,9 @@ Future<Finder> campaignRow(
   final title = campaign.title;
   return find.byWidgetPredicate(
     (widget) =>
-        widget is ListRow &&
+        widget is MobileRow &&
         widget.title == title &&
-        widget.subtitle == '${campaign.completed} / ${campaign.total}',
+        widget.subtitle ==
+            '${campaign.completed} sur ${campaign.total} complétés',
   );
 }

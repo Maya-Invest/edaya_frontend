@@ -1,5 +1,5 @@
-import 'package:edaya_staff/features/onboarding/data/dataset_catalog.dart';
-import 'package:edaya_staff/features/onboarding/data/provision_inputs.dart';
+import '../data/dataset_catalog.dart';
+import '../data/provision_inputs.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 typedef _Structure = ({List<String> templates, Map<String, LevelInput> levels});
@@ -14,9 +14,7 @@ class OnboardingStructureController extends LevitController {
     this.onBack,
   ) {
     _draft = LxVar(
-      _sync(templates.toSet(), {
-        for (final level in levels) level.gradeLevelId: level,
-      }),
+      _sync(templates.toSet(), {for (final level in levels) level.gradeLevelId: level}),
       isSensitive: true,
     );
   }
@@ -27,30 +25,19 @@ class OnboardingStructureController extends LevitController {
   late final LxVar<_Structure> _draft;
   static const maxClasses = 10;
   static const modes = ['numerical', 'alphabetical'];
-  bool selected(DatasetTemplate template) =>
-      _draft.value.templates.contains(template.id);
+  bool selected(DatasetTemplate template) => _draft.value.templates.contains(template.id);
   LevelInput level(DatasetLevel grade) => _draft.value.levels[grade.id]!;
   Iterable<LevelInput> get _configured =>
       _draft.value.levels.values.where((level) => level.classCount > 0);
-  int get levelCount => _configured.length;
-  int get classCount =>
-      _configured.fold(0, (count, level) => count + level.classCount);
-  static bool valid(
-    DatasetCatalog catalog,
-    List<String> templates,
-    List<LevelInput> levels,
-  ) {
+
+  int get classCount => _configured.fold(0, (count, level) => count + level.classCount);
+  static bool valid(DatasetCatalog catalog, List<String> templates, List<LevelInput> levels) {
     if (templates.isEmpty || templates.toSet().length != templates.length) {
       return false;
     }
-    final selected = catalog.templates
-        .where((t) => templates.contains(t.id))
-        .toList();
+    final selected = catalog.templates.where((t) => templates.contains(t.id)).toList();
     if (selected.length != templates.length) return false;
-    final permitted = selected
-        .expand((t) => t.gradeLevels)
-        .map((grade) => grade.id)
-        .toSet();
+    final permitted = selected.expand((t) => t.gradeLevels).map((grade) => grade.id).toSet();
     final seen = <String>{};
     var configured = false;
     for (final row in levels) {
@@ -66,11 +53,7 @@ class OnboardingStructureController extends LevitController {
     return configured;
   }
 
-  bool get ready => valid(
-    catalog,
-    _draft.value.templates,
-    _draft.value.levels.values.toList(),
-  );
+  bool get ready => valid(catalog, _draft.value.templates, _draft.value.levels.values.toList());
   String preview(DatasetLevel grade) {
     final row = level(grade);
     final names = List.generate(
@@ -91,9 +74,7 @@ class OnboardingStructureController extends LevitController {
       final saved = prior[grade.id];
       levels[grade.id] = LevelInput(
         gradeLevelId: grade.id,
-        classCount: saved == null || saved.classCount < 0
-            ? 0
-            : saved.classCount,
+        classCount: saved == null || saved.classCount < 0 ? 0 : saved.classCount,
         capacity: saved?.capacity ?? 30,
         classNamingMode: saved?.classNamingMode ?? 'numerical',
       );
@@ -103,10 +84,7 @@ class OnboardingStructureController extends LevitController {
 
   void _publish() {
     final draft = _draft.value;
-    onChanged(
-      List.unmodifiable(draft.templates),
-      List.unmodifiable(draft.levels.values),
-    );
+    onChanged(List.unmodifiable(draft.templates), List.unmodifiable(draft.levels.values));
   }
 
   void toggle(DatasetTemplate template, bool? enabled) {
@@ -132,17 +110,12 @@ class OnboardingStructureController extends LevitController {
       capacity: capacity ?? current.capacity,
       classNamingMode: mode ?? current.classNamingMode,
     );
-    _draft.value = (
-      templates: draft.templates,
-      levels: {...draft.levels, grade.id: row},
-    );
+    _draft.value = (templates: draft.templates, levels: {...draft.levels, grade.id: row});
     _publish();
   }
 
-  void adjust(DatasetLevel grade, int delta) => _update(
-    grade,
-    count: (level(grade).classCount + delta).clamp(0, maxClasses),
-  );
+  void adjust(DatasetLevel grade, int delta) =>
+      _update(grade, count: (level(grade).classCount + delta).clamp(0, maxClasses));
   void setCapacity(DatasetLevel grade, String value) =>
       _update(grade, capacity: int.tryParse(value) ?? 0);
   void setMode(DatasetLevel grade, String mode) {

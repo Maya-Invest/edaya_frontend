@@ -1,14 +1,12 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import 'package:edaya_shared/edaya_shared.dart';
-import '../features/context/student_context_controller.dart';
-import '../features/context/academic_year_controller.dart';
-import '../live/runtime.dart';
-import '../mock/mock_store.dart';
-import '../design/components/surface_card.dart';
-import 'guardian_words.dart';
 
+import 'child_context.dart';
+import 'feature_roots.dart';
+
+/// Marks pages whose frame, title and back button come from the workspace.
 class WorkspaceHost extends InheritedWidget {
   const WorkspaceHost({super.key, required super.child});
   static bool present(BuildContext context) =>
@@ -17,247 +15,96 @@ class WorkspaceHost extends InheritedWidget {
   bool updateShouldNotify(WorkspaceHost oldWidget) => false;
 }
 
-const destinations =
-    <({String path, String fr, String en, IconData icon, bool academic})>[
-      (
-        path: '/calendar',
-        fr: 'Agenda',
-        en: 'Calendar',
-        icon: Icons.calendar_today_outlined,
-        academic: true,
-      ),
-      (
-        path: '/scolarite/progress',
-        fr: 'Progression',
-        en: 'Progress',
-        icon: Icons.menu_book_outlined,
-        academic: true,
-      ),
-      (
-        path: '/scolarite/notes',
-        fr: 'Résultats',
-        en: 'Results',
-        icon: Icons.assessment_outlined,
-        academic: true,
-      ),
-      (
-        path: '/fees',
-        fr: 'Frais',
-        en: 'Fees',
-        icon: Icons.payments_outlined,
-        academic: false,
-      ),
-      (
-        path: '/inbox',
-        fr: 'Messages',
-        en: 'Messages',
-        icon: Icons.forum_outlined,
-        academic: false,
-      ),
-      (
-        path: '/inbox/avis',
-        fr: 'Avis',
-        en: 'Feedback',
-        icon: Icons.poll_outlined,
-        academic: false,
-      ),
-      (
-        path: '/child',
-        fr: 'Dossier de l’enfant',
-        en: 'Child record',
-        icon: Icons.badge_outlined,
-        academic: false,
-      ),
-    ];
+/// Shown as a sheet over the page underneath, which keeps the frame.
+bool _isSheet(String path) =>
+    path == '/children' ||
+    path == '/settings' ||
+    path == '/account/profile' ||
+    path.startsWith('/fees/fee/') ||
+    path.startsWith('/fees/payment/') ||
+    path.startsWith('/inbox/message/') ||
+    RegExp(r'^/inbox/avis/[^/]+/[^/]+').hasMatch(path);
 
-class ChildContextCard extends StatelessWidget {
-  const ChildContextCard({super.key, this.compact = false});
-  final bool compact;
-  @override
-  Widget build(BuildContext context) => LWatch(() {
-    final live = prototypeIsLive(context);
-    final student = live
-        ? context.levit.find<StudentContextController>()
-        : null;
-    final mock = live ? null : context.levit.find<MockStore>();
-    final active = student?.activeStudent.value;
-    final name =
-        active?.fullName ??
-        mock?.activeStudent.fullName ??
-        words(context, 'Choisir un enfant', 'Choose a child');
-    final school = student?.schoolName.value ?? mock?.activeSchool.name;
-    final year = live
-        ? context.levit.find<AcademicYearController>().selectedYearLabel
-        : mock?.selectedYear;
-    void chooseChild() {
-      final path = GoRouterState.of(context).uri.path;
-      final root = path.startsWith('/session')
-          ? '/calendar'
-          : path.startsWith('/scolarite/progress') || path.endsWith('/cahier')
-          ? '/scolarite/progress'
-          : path.startsWith('/scolarite')
-          ? '/scolarite/notes'
-          : path.startsWith('/fees')
-          ? '/fees'
-          : path.startsWith('/inbox/avis')
-          ? '/inbox/avis'
-          : path.startsWith('/inbox')
-          ? '/inbox'
-          : path;
-      context.push(
-        Uri(path: '/children', queryParameters: {'return': root}).toString(),
-      );
-    }
+/// Whether a page follows the selected child. A conversation belongs to the
+/// family and names its own child, who may be another one.
+bool _aboutChild(String path) =>
+    !path.startsWith('/account') && !path.startsWith('/inbox/conversation/');
 
-    if (compact)
-      return WorkspacePickerButton(
-        name: name,
-        icon: Icons.person_outline,
-        onPressed: chooseChild,
-      );
-    return SurfaceCard(
-      padding: EdgeInsets.zero,
-      onTap: chooseChild,
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 12 : 16),
-        child: Row(
-          children: [
-            if (!compact)
-              PersonAvatar(
-                name: name,
-                initials: active?.initials ?? 'E',
-                photoUrl: active?.photoUrl,
-                radius: compact ? 20 : 26,
-              ),
-            if (!compact) const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: compact ? 1 : null,
-                    overflow: compact ? TextOverflow.ellipsis : null,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      (compact
-                              ? [year, school, student?.classLabel.value]
-                              : [school, student?.classLabel.value, year])
-                          .whereType<String>()
-                          .where((s) => s.isNotEmpty)
-                          .join(' · '),
-                      maxLines: compact ? 1 : null,
-                      overflow: compact ? TextOverflow.ellipsis : null,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.expand_more),
-          ],
-        ),
-      ),
-    );
-  });
-}
+String _title(BuildContext context, String path) =>
+    path.startsWith('/inbox/avis')
+    ? words(context, 'Votre avis', 'Your feedback')
+    : path.startsWith('/inbox/conversation')
+    ? words(context, 'Conversation', 'Conversation')
+    : path.endsWith('/cahier')
+    ? words(context, 'Cahier de texte', 'Logbook')
+    : path.startsWith('/scolarite/progress')
+    ? words(context, 'Programme', 'Curriculum')
+    : path.startsWith('/scolarite')
+    ? words(context, 'Résultats', 'Results')
+    : path.startsWith('/calendar')
+    ? words(context, 'Agenda', 'Calendar')
+    : path.startsWith('/fees')
+    ? words(context, 'Frais', 'Fees')
+    : path.startsWith('/inbox')
+    ? words(context, 'Messages', 'Messages')
+    : path.startsWith('/session')
+    ? words(context, 'Cours', 'Lesson')
+    : path == '/child'
+    ? words(context, 'Dossier de l’enfant', 'Child record')
+    : path.startsWith('/account')
+    ? words(context, 'Mon profil', 'My profile')
+    : words(context, 'Détails', 'Details');
 
-class WorkspaceShell extends StatefulWidget {
+class WorkspaceShell extends StatelessWidget {
   const WorkspaceShell({super.key, required this.child, required this.uri});
   final Widget child;
   final Uri uri;
-  @override
-  State<WorkspaceShell> createState() => _WorkspaceShellState();
-}
 
-class _WorkspaceShellState extends State<WorkspaceShell> {
-  String? _basePath;
+  /// Every page currently open, oldest first.
+  static List<String> _open(BuildContext context) {
+    final matches = GoRouter.of(
+      context,
+    ).routerDelegate.currentConfiguration.matches;
+    return [
+      for (final match in matches)
+        if (match is ShellRouteMatch)
+          for (final page in match.matches) page.matchedLocation
+        else
+          match.matchedLocation,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final raw = widget.uri.path;
-    final overlay =
-        raw == '/children' ||
-        raw == '/settings' ||
-        raw == '/account/profile' ||
-        raw.startsWith('/fees/fee/') ||
-        raw.startsWith('/fees/payment/') ||
-        raw.startsWith('/inbox/message/');
-    if (!overlay)
-      _basePath = raw.startsWith('/inbox/avis/') ? '/inbox/avis' : raw;
-    final path = _basePath ?? '/home';
+    final open = _open(context);
+    final path =
+        open.where((page) => !_isSheet(page)).lastOrNull ??
+        (_isSheet(uri.path) ? '/home' : uri.path);
     final home = path == '/home';
-    final account = path.startsWith('/account') || path == '/settings';
-    final destination = destinations.where((d) => d.path == path).firstOrNull;
-    final title = home
-        ? words(context, 'Accueil', 'Home')
-        : destination != null
-        ? words(context, destination.fr, destination.en)
-        : path.endsWith('/cahier')
-        ? words(context, 'Cahier de texte', 'Logbook')
-        : path.startsWith('/scolarite/progress')
-        ? words(context, 'Progression', 'Progress')
-        : path.startsWith('/scolarite/period')
-        ? words(context, 'Résultats de la matière', 'Subject results')
-        : path.startsWith('/session')
-        ? words(context, 'Séance', 'Session')
-        : account
-        ? words(context, 'Mon profil', 'My profile')
-        : words(context, 'Détails', 'Details');
     return WorkspaceHost(
-      child: Scaffold(
-        appBar: AppBar(
-          centerTitle: false,
-          toolbarHeight: home
-              ? null
-              : WorkspacePageHeading.toolbarHeight(
-                  context,
-                  hasPicker: !account,
+      child: PopScope(
+        canPop: home || context.canPop(),
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) context.go(FeatureRoots.parentOf(path));
+        },
+        child: MobileFrame(
+          header: home
+              ? ChildContextCard(path: path)
+              : LWatch(
+                  () => MobileFrameTitle(
+                    title: _title(context, path),
+                    subtitle: !_aboutChild(path) || path == '/child'
+                        ? null
+                        : watchChildContext(context).child?.name,
+                    onBack: () => context.canPop()
+                        ? context.pop()
+                        : context.go(FeatureRoots.parentOf(path)),
+                    actions: [
+                      if (_aboutChild(path)) ChildContextButton(path: path),
+                    ],
+                  ),
                 ),
-          title: home
-              ? Text(title)
-              : WorkspacePageHeading.forAppBar(
-                  context,
-                  title: title,
-                  picker: !account && path != '/children'
-                      ? const ChildContextCard(compact: true)
-                      : null,
-                ),
-          automaticallyImplyLeading: false,
-          leading: home
-              ? null
-              : BackButton(
-                  onPressed: () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/home');
-                    }
-                  },
-                ),
-          actions: [
-            if (home)
-              Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: TextButton.icon(
-                  onPressed: () => context.push('/account'),
-                  icon: const Icon(Icons.account_circle_outlined, size: 30),
-                  label: Text(words(context, 'Mon profil', 'My profile')),
-                  style: TextButton.styleFrom(minimumSize: const Size(68, 68)),
-                ),
-              ),
-          ],
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1168),
-              child: Column(children: [Expanded(child: widget.child)]),
-            ),
-          ),
+          body: child,
         ),
       ),
     );
@@ -269,32 +116,64 @@ class GuardianSheetPage extends Page<Object?> {
     super.key,
     required this.child,
     required this.title,
+    this.named = false,
   });
   final Widget child;
   final String title;
+
+  /// The content opens with its own title; [title] only says what it is.
+  final bool named;
   @override
   Route<Object?> createRoute(BuildContext context) =>
       ModalBottomSheetRoute<Object?>(
         settings: this,
         isScrollControlled: true,
         useSafeArea: true,
-        showDragHandle: true,
         constraints: const BoxConstraints(maxWidth: 640),
         builder: (context) {
           final page = ModalRoute.of(context)!.settings as GuardianSheetPage;
           return WorkspaceHost(
-            child: SizedBox(
-              height: MediaQuery.sizeOf(context).height * .88,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .9,
+              ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Material's own handle takes 48 pixels; the close button
+                  // is the accessible way out.
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 32,
+                      height: 4,
+                      margin: const EdgeInsets.only(top: 10, bottom: 2),
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.outline.withValues(alpha: .5),
+                        borderRadius: BorderRadius.circular(MobileCorner.bar),
+                      ),
+                    ),
+                  ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            page.title,
-                            style: Theme.of(context).textTheme.titleLarge,
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              page.title,
+                              style: page.named
+                                  ? Theme.of(
+                                      context,
+                                    ).textTheme.labelLarge?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    )
+                                  : Theme.of(context).textTheme.titleLarge,
+                            ),
                           ),
                         ),
                         IconButton(
@@ -305,7 +184,7 @@ class GuardianSheetPage extends Page<Object?> {
                       ],
                     ),
                   ),
-                  Expanded(child: page.child),
+                  Flexible(child: page.child),
                 ],
               ),
             ),

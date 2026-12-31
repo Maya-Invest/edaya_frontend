@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 import 'package:edaya_api_client/edaya_api_client.dart';
-import 'package:edaya_staff/common/models/class_context.dart';
-import 'package:edaya_staff/common/models/record.dart';
-import 'package:edaya_staff/common/models/school_dates.dart';
-import 'package:edaya_staff/common/models/workspace.dart';
+import '../../core/class_context.dart';
+import '../../core/json.dart';
+import '../../core/workspace.dart';
 
 const assessmentKinds = ['quiz', 'homework', 'project', 'other'];
 String civilDay(String? value) => value?.split('T').first ?? '';
@@ -18,24 +17,15 @@ class MarkStatistics {
   MarkStatistics(List<Json> results, num maxScore) {
     final scored = results
         .where(
-          (r) =>
-              r['score'] is num &&
-              r['designation'] != 'absent' &&
-              r['designation'] != 'exempt',
+          (r) => r['score'] is num && r['designation'] != 'absent' && r['designation'] != 'exempt',
         )
         .toList();
     graded = results
         .where(
-          (r) =>
-              r['score'] is num ||
-              r['designation'] == 'absent' ||
-              r['designation'] == 'exempt',
+          (r) => r['score'] is num || r['designation'] == 'absent' || r['designation'] == 'exempt',
         )
         .length;
-    final scale = scored
-        .map((r) => r['calculation'])
-        .whereType<Json>()
-        .firstOrNull;
+    final scale = scored.map((r) => r['calculation']).whereType<Json>().firstOrNull;
     updating =
         scale != null &&
         scored.any(
@@ -56,11 +46,8 @@ class MarkStatistics {
     final precision = scale?['decimalPlaces'] as int? ?? 2;
     final factor = math.pow(10, precision);
     final scaled = sum / scored.length * factor;
-    final adjusted =
-        scaled + 2.220446049250313e-16 * math.max(1, scaled.abs()) * 4;
-    final rounded = scale?['roundingMode'] == 'truncate'
-        ? adjusted.truncate()
-        : adjusted.round();
+    final adjusted = scaled + 2.220446049250313e-16 * math.max(1, scaled.abs()) * 4;
+    final rounded = scale?['roundingMode'] == 'truncate' ? adjusted.truncate() : adjusted.round();
     average = (rounded / factor).toStringAsFixed(precision);
   }
   late final int graded;
@@ -78,24 +65,21 @@ class Assessment {
   String get id => row['id'];
   String get kind => row['kind'];
   bool get homework => kind == 'homework';
-  String get date => civilDay(
-    row['startsAt'] ?? row['dueAt'] ?? row['completedAt'] ?? row['endsAt'],
-  );
+  String get date =>
+      civilDay(row['startsAt'] ?? row['dueAt'] ?? row['completedAt'] ?? row['endsAt']);
   late final stats = MarkStatistics(results ?? [], row['maxScore']);
   int? get count => results == null
       ? null
       : homework
       ? results!.where((r) => submission(r) == 'submitted').length
       : stats.graded;
-  String? get completion => count == null ? null : '$count/$total';
+
   List<Json> get attachments => rows(row['attachments'] ?? []);
 }
 
 class AssessmentBook {
   AssessmentBook(this.group, this.period, Json raw) {
-    final subjects = {
-      for (final subject in rows(raw['subjectsRaw'])) subject['id']: subject,
-    };
+    final subjects = {for (final subject in rows(raw['subjectsRaw'])) subject['id']: subject};
     for (final link in rows(raw['classSubjectsRaw'])) {
       final subject = subjects[link['subjectId']];
       if (subject != null &&
@@ -106,8 +90,7 @@ class AssessmentBook {
       }
     }
     final marks = {
-      for (final result in rows(raw['markResults'] ?? []))
-        result['assessmentId']: result,
+      for (final result in rows(raw['markResults'] ?? [])) result['assessmentId']: result,
     };
     for (final row in rows(raw['assessmentsRaw'])) {
       if (row['classGroupId'] != group.id || row['periodId'] != period['id']) {
@@ -116,9 +99,7 @@ class AssessmentBook {
       final sheet = marks[row['id']];
       final results = sheet == null
           ? null
-          : rows(
-              sheet['results'],
-            ).where((r) => r['assessmentId'] == row['id']).toList();
+          : rows(sheet['results']).where((r) => r['assessmentId'] == row['id']).toList();
       items.add(
         Assessment(
           row,
@@ -134,11 +115,7 @@ class AssessmentBook {
   final Json period;
   final offerings = <String, Json>{};
   final items = <Assessment>[];
-  static Future<AssessmentBook> load(
-    Workspace work,
-    String classId,
-    Json period,
-  ) async {
+  static Future<AssessmentBook> load(Workspace work, String classId, Json period) async {
     final group = await ClassContext.load(work, classId);
     final data = await work.client.getAssessmentEditorContext({
       'classGroupId': classId,
@@ -156,9 +133,6 @@ class AssessmentBook {
       offerings.containsKey(subject) &&
       group.allows(permission, subject: offerings[subject]!['subjectId']);
   bool manages(String id) => !locked && allows('ASSESSMENT_MANAGE', id);
-  List<String> get available => offerings.keys
-      .where((id) => offerings[id]!['isOffered'] != false && manages(id))
-      .toList();
-  String dateText(Assessment item, String language) =>
-      SchoolDates.displayDate(item.date, language);
+  List<String> get available =>
+      offerings.keys.where((id) => offerings[id]!['isOffered'] != false && manages(id)).toList();
 }

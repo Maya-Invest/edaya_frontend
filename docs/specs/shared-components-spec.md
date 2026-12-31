@@ -1,6 +1,8 @@
 # EDAYA mobile component registry — 1.0.0
 
-Normative for the current Guardian and Teacher apps. Extend these components before adding new shared UI. Controllers, calculations, routing and callback conditions remain unchanged by visual work.
+> Rows that name `Desk…`, `Admin…` or `Staff…` widgets, `edaya_web_design`, or files that no longer exist describe the [archived apps](../archived-apps.md). Admin and Staff now use `packages/edaya_workbench`.
+
+Normative for shared components in Guardian and Teacher. Extend these components before adding new shared UI. Controllers, calculations, routing and callback conditions remain unchanged by visual work.
 
 | Component | Source | Reuse contract |
 |---|---|---|
@@ -33,7 +35,7 @@ Normative for the current Guardian and Teacher apps. Extend these components bef
 | DeliveryChart | `apps/admin/lib/features/overview/delivery_chart.dart` | The overview supplies authorized daily counts. Use labelled series controls, distinct markers, gaps for unavailable outcomes and keyboard-accessible daily links with the same UTC bounds as point selection. |
 | DateRangeDialog | `apps/admin/lib/shared/widgets/date_range.dart` | Notifications, background work and Admin Activity use the shared filter panel. Presets and manual dates update the draft. Filter applies the query and restarts loading. |
 | Android app / notification icons | app `android/app/src/main/res/`; shared `features/push/push_notifications.dart` | Teacher v2 pairs its white adaptive foreground with primary blue; local notifications and FCM metadata use the monochrome `ic_stat_notification` small icon |
-| MobilePage, MobileCard, MobileRow, MobileTile, MobileStatus and theme | shared [`lib/mobile_design.dart`](../../packages/edaya_shared/lib/mobile_design.dart) | Used by the new [Guardian](../../apps/guardian_next/README.md) and [Teacher](../../apps/teacher_next/README.md) designs only. Shared widgets check `MobileColors.maybeOf`, so apps on the earlier theme keep their look. |
+| MobilePage, MobileCard, MobileRow, MobileTile, MobileStatus and theme | shared [`lib/mobile_design.dart`](../../packages/edaya_shared/lib/mobile_design.dart) | Used by [Guardian](../../apps/guardian/README.md) and [Teacher](../../apps/teacher/README.md). Shared widgets check `MobileColors.maybeOf`, so apps on the earlier theme keep their look. |
 | CalendarWeekStrip | shared `lib/src/ui/` | Theme-aware day buttons, 48dp targets, full-date labels and selected semantics; scrolling at large text; optional `daySpacing` (default 0) preserves existing callers; localized week chevrons use caller callbacks |
 | ResponsiveMetrics | shared `lib/src/ui/` | Wrap existing metric values by width/text scale; never compute domain totals |
 | PersonAvatar | shared `lib/src/ui/` | Preserve names/initials/photo fallback and operational identity; both app wrappers use the shared authenticated download-grant loader, including pending student portraits. Rewrite local storage hosts for emulators; authenticate same-origin memory storage and never forward API credentials to external storage |

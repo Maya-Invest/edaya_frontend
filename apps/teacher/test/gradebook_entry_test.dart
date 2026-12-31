@@ -5,15 +5,17 @@ import 'package:edaya_teacher_v2/app/workspace_navigation.dart';
 import 'package:levit_flutter/testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_v2/features/evaluations/live_evaluations_controller.dart';
 import 'package:edaya_teacher_v2/features/evaluations/live_marks_controller.dart';
 import 'package:edaya_teacher_v2/features/evaluations/gradebook_marks_view.dart';
+import 'package:edaya_teacher_v2/design/components/action_bar.dart';
 import 'package:edaya_teacher_v2/design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
+import '../../../tooling/flutter_integration/scope_cleanup.dart';
 
 class _Evaluations extends Fake implements LiveEvaluationsController {
   @override
@@ -31,14 +33,48 @@ class _Evaluations extends Fake implements LiveEvaluationsController {
       );
 }
 
-class _Year extends Fake implements AcademicYearController {}
-
-class _Teacher extends Fake implements TeacherContextController {
+class _SchoolTime extends LevitController implements TeacherContextController {
   @override
-  final taughtClassSubjectIds = LxVar<Set<String>>({});
+  tz.TZDateTime schoolTime(DateTime instant) =>
+      tz.TZDateTime.from(instant, tz.UTC);
+  @override
+  Future<void> onClose() async => super.onClose();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The page reads the school's time and the address it stands at.
+GoRouter _router(
+  WidgetTester tester,
+  LiveMarksController c, {
+  bool guarded = false,
+}) {
+  final lifecycle = closedWithTest(tester);
+  return GoRouter(
+    initialLocation: '/evaluations?assessment=first',
+    onEnter: guarded ? workspaceCanEnter : null,
+    routes: [
+      GoRoute(
+        path: '/evaluations',
+        onExit: guarded ? workspaceCanExit : null,
+        builder: (_, _) => LScope(
+          lifecycle: lifecycle,
+          configure: (scope) =>
+              scope.put<TeacherContextController>(() => _SchoolTime()),
+          child: Scaffold(body: GradebookMarksView(controller: c)),
+        ),
+      ),
+      GoRoute(
+        path: '/other',
+        builder: (_, _) => const Scaffold(body: Text('Other page')),
+      ),
+    ],
+  );
 }
 
 class _Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   final writes = <Map<String, dynamic>>[];
   final results = <Map<String, dynamic>>[];
   final proposals = <Map<String, dynamic>>[];
@@ -108,8 +144,6 @@ Future<LiveMarksController> _make(
     () => LiveMarksController(
       evaluationId: 'a',
       evaluations: evaluations,
-      academicYear: _Year(),
-      teacherContext: _Teacher(),
       schoolClient: () => client,
       outboxStore: store,
     ),
@@ -206,7 +240,8 @@ void main() {
         ).copyWith(state: TeacherOutboxState.rejected),
       );
       final c = await _make(client, store);
-      await c.saveScore('one', 11);
+      c.editMark('one', const MarkDraft(text: '11'));
+      expect(await c.saveDraft(), isTrue);
       expect(client.results.single['score'], 11);
       expect(c.saveMessage.value, systemL10n().gradebookSaved);
       expect(
@@ -394,11 +429,13 @@ void main() {
     final c = (await tester.runAsync(
       () => _make(client, InMemoryTeacherOutboxStore()),
     ))!;
+    final router = _router(tester, c);
+    addTearDown(router.dispose);
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp.router(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: GradebookMarksView(controller: c)),
+        routerConfig: router,
       ),
     );
     await tester.pumpAndSettle();
@@ -421,22 +458,7 @@ void main() {
       final c = (await tester.runAsync(
         () => _make(client, InMemoryTeacherOutboxStore()),
       ))!;
-      final router = GoRouter(
-        initialLocation: '/evaluations?assessment=first',
-        onEnter: workspaceCanEnter,
-        routes: [
-          GoRoute(
-            path: '/evaluations',
-            onExit: workspaceCanExit,
-            builder: (_, _) =>
-                Scaffold(body: GradebookMarksView(controller: c)),
-          ),
-          GoRoute(
-            path: '/other',
-            builder: (_, _) => const Scaffold(body: Text('Other page')),
-          ),
-        ],
-      );
+      final router = _router(tester, c, guarded: true);
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(
@@ -517,8 +539,10 @@ void main() {
         await tester.binding.setSurfaceSize(Size(width, height));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         addTearDown(tester.view.resetViewInsets);
+        final router = _router(tester, c);
+        addTearDown(router.dispose);
         await tester.pumpWidget(
-          MaterialApp(
+          MaterialApp.router(
             locale: Locale(language),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -531,7 +555,7 @@ void main() {
               ).copyWith(textScaler: TextScaler.linear(width == 320 ? 2 : 1)),
               child: child!,
             ),
-            home: Scaffold(body: GradebookMarksView(controller: c)),
+            routerConfig: router,
           ),
         );
         await tester.pumpAndSettle();
@@ -548,7 +572,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           tester.getBottomLeft(last).dy,
-          lessThanOrEqualTo(tester.getTopLeft(find.textContaining('/26 ·')).dy),
+          lessThanOrEqualTo(tester.getTopLeft(find.byType(ActionBar)).dy),
         );
         tester.view.resetViewInsets();
         await tester.binding.setSurfaceSize(

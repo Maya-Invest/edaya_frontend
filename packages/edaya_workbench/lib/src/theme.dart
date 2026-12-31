@@ -160,6 +160,8 @@ ThemeData edayaTheme(Brightness brightness) {
       );
   TextStyle poppins(double size, {double height = 1.25}) => TextStyle(
     fontFamily: 'Poppins',
+    // Poppins has few letters. The web would fetch the others from Google.
+    fontFamilyFallback: const ['Inter'],
     fontSize: size,
     fontWeight: FontWeight.w600,
     height: height,

@@ -1,18 +1,6 @@
-export '../adaptive_page.dart';
-export '../breakpoints.dart';
-export '../master_detail.dart';
-export '../shell_chrome.dart';
-export 'academic_year_picker.dart';
-export 'attention_card.dart';
-export 'empty_state.dart';
-export 'list_row.dart';
+export 'package:edaya_shared/mobile_design.dart';
+
+export 'action_bar.dart';
+export 'class_badge.dart';
+export 'frame_status.dart';
 export 'person_avatar.dart';
-export 'prototype_app_bar.dart';
-export 'prototype_detail_scaffold.dart';
-export 'prototype_progress_bar.dart';
-export 'section_header.dart';
-export 'status_chip.dart';
-export 'student_context_card.dart';
-export 'teacher_context_card.dart';
-export 'summary_metric.dart';
-export 'surface_card.dart';

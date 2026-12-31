@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_teacher_v2/features/classes/teacher_discipline_page.dart';
+import 'package:edaya_teacher_v2/features/classes/incidents_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Incidents implements api.Transport {

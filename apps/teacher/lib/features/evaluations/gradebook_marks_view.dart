@@ -1,24 +1,26 @@
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+
+import '../../app/teacher_page.dart';
 import '../../app/workspace_navigation.dart';
-import '../../design/components/surface_card.dart';
+import '../../design/components/action_bar.dart';
+import '../../design/components/frame_status.dart';
+import '../context/teacher_context_controller.dart';
+import 'evaluation_form.dart';
+import 'period_averages.dart';
 import 'live_marks_controller.dart';
 import 'pupil_mark_correction_sheet.dart';
 import 'evaluations_page.dart';
 import 'package:edaya_api_client/edaya_api_client.dart'
     show GeneratedSchoolClientEntities;
 
+/// The marks of one evaluation: typed down the list, saved, handed in, and
+/// corrected one pupil at a time after that.
 class GradebookMarksView extends StatefulWidget {
-  const GradebookMarksView({
-    super.key,
-    required this.controller,
-    this.header,
-    this.action,
-  });
-  final Widget? header;
-  final FeatureAction? action;
+  const GradebookMarksView({super.key, required this.controller});
   final LiveMarksController controller;
   @override
   State<GradebookMarksView> createState() => _GradebookMarksState();
@@ -87,142 +89,180 @@ class _GradebookMarksState extends State<GradebookMarksView> {
 
   Future<void> edit(LiveMarkRow row) => showWorkspaceEditor<void>(
     context: context,
-    ownerUri: Uri(
-      path: '/evaluations',
-      queryParameters: {'assessment': c.evaluationId},
-    ),
-    title: context.tr.gradebookEdit,
+    ownerUri: _uri,
+    title: row.fullName,
     builder: (_, close) => PupilMarkCorrectionSheet(
       controller: c,
       studentId: row.studentId,
       close: () => close(null),
     ),
   );
+
+  Uri get _uri => Uri(
+    path: '/evaluations',
+    queryParameters: {'assessment': c.evaluationId},
+  );
+
+  Future<void> duplicate() async {
+    if (!await leave() || !mounted) return;
+    try {
+      final source = await context.levit
+          .find<SchoolClientFactory>()()
+          .assessments
+          .get(c.evaluationId);
+      if (!mounted) return;
+      await showWorkspaceEditor<void>(
+        context: context,
+        ownerUri: _uri,
+        title: context.tr.duplicateEvaluation,
+        builder: (_, close) => EvaluationCreatePage(source: source),
+      );
+    } on Object catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => LWatch(() {
     final tr = context.tr;
     final rows = c.students.value;
+    final evaluation = c.evaluation.value;
     final submitted = c.marksStatus.value == 'submitted';
-    if (c.evaluation.value == null && c.isBusy.value) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    final body = Column(
-      children: [
-        if (c.errorMessage.value.isNotEmpty)
-          TextButton(onPressed: c.load, child: Text(c.errorMessage.value)),
-        Expanded(
-          child: SingleChildScrollView(
-            key: PageStorageKey(('marks', c.evaluationId)),
-            padding: const EdgeInsets.all(16),
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Column(
-                children: List.generate(rows.length + 1, (index) {
-                  if (index == 0) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (widget.header != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: widget.header!,
+    final teacher = context.levit.find<TeacherContextController>();
+    return PopScope(
+      canPop: !c.hasUnsaved && !c.writing.value && !c.submitting.value,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop && await leave() && context.mounted) {
+          await WidgetsBinding.instance.endOfFrame;
+          if (context.mounted) await backFromWorkspace(context);
+        }
+      },
+      child: TeacherPage(
+        title: evaluation?.title ?? tr.marks,
+        subtitle: evaluation == null
+            ? null
+            : [
+                evaluation.classLabel,
+                evaluationFacts(
+                  context,
+                  evaluation,
+                  teacher.schoolTime,
+                  scale: false,
+                ),
+              ].join(' · '),
+        parent: '/evaluations',
+        actions: [
+          IconButton(
+            key: const ValueKey('duplicate-evaluation'),
+            tooltip: tr.duplicateEvaluation,
+            onPressed: duplicate,
+            icon: const Icon(Icons.copy_all_outlined),
+          ),
+        ],
+        child: Column(
+          children: [
+            Expanded(
+              child: FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: MobilePage(
+                  storageKey: PageStorageKey(('marks', c.evaluationId)),
+                  top: rows.isEmpty
+                      ? null
+                      : MobileOnFrame(
+                          child: _Progress(
+                            marked: c.completedCount,
+                            total: rows.length,
+                            submitted: submitted,
                           ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                submitted
-                                    ? tr.gradebookOfficial
-                                    : tr.gradebookDraft,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                            ),
-                            PopupMenuButton<String>(
-                              tooltip: tr.duplicateEvaluation,
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: 'duplicate',
-                                  child: Text(tr.duplicateEvaluation),
-                                ),
-                              ],
-                              onSelected: (_) async {
-                                if (!await leave() || !context.mounted) return;
-                                try {
-                                  final source = await context.levit
-                                      .find<SchoolClientFactory>()()
-                                      .assessments
-                                      .get(c.evaluationId);
-                                  if (!context.mounted) return;
-                                  await showWorkspaceEditor<void>(
-                                    context: context,
-                                    ownerUri: Uri(
-                                      path: '/evaluations',
-                                      queryParameters: {
-                                        'assessment': c.evaluationId,
-                                      },
-                                    ),
-                                    title: tr.duplicateEvaluation,
-                                    builder: (_, close) =>
-                                        EvaluationCreatePage(source: source),
-                                  );
-                                } on Object catch (e) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('$e')),
-                                    );
-                                  }
-                                }
-                              },
-                            ),
-                          ],
                         ),
-                      ],
-                    );
-                  }
-                  final row = rows[index - 1];
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: submitted
-                        ? _OfficialMarkRow(
-                            key: ValueKey(row.studentId),
-                            row: row,
-                            controller: c,
-                            open: () => edit(row),
-                          )
-                        : DraftMarkRow(
-                            key: ValueKey(row.studentId),
-                            row: row,
-                            controller: c,
-                          ),
-                  );
-                }),
+                  children: [
+                    if (c.errorMessage.value.isNotEmpty) ...[
+                      MobileNote(
+                        icon: Icons.cloud_off_outlined,
+                        text: c.errorMessage.value,
+                        action: tr.retry,
+                        onAction: c.load,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (rows.isEmpty && c.isBusy.value)
+                      const Center(child: CircularProgressIndicator()),
+                    if (rows.isNotEmpty)
+                      MobileRows(
+                        children: [
+                          for (final row in rows)
+                            submitted
+                                ? _OfficialMarkRow(
+                                    key: ValueKey(row.studentId),
+                                    row: row,
+                                    controller: c,
+                                    open: () => edit(row),
+                                  )
+                                : DraftMarkRow(
+                                    key: ValueKey(row.studentId),
+                                    row: row,
+                                    controller: c,
+                                  ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
+            if (!submitted && rows.isNotEmpty) _DraftActions(controller: c),
+          ],
         ),
-        if (widget.action case final action?)
-          FeatureActionBar(actions: [action]),
-        if (!submitted) _DraftActions(controller: c),
-      ],
-    );
-    return LWatch(
-      () => PopScope(
-        canPop: !c.hasUnsaved && !c.writing.value && !c.submitting.value,
-        onPopInvokedWithResult: (didPop, _) async {
-          if (!didPop && await leave() && context.mounted) {
-            await WidgetsBinding.instance.endOfFrame;
-            if (context.mounted) await backFromWorkspace(context);
-          }
-        },
-        child: body,
       ),
     );
   });
 }
 
+/// How many pupils have a result, and whether the marks were handed in.
+class _Progress extends StatelessWidget {
+  const _Progress({
+    required this.marked,
+    required this.total,
+    required this.submitted,
+  });
+
+  final int marked, total;
+  final bool submitted;
+
+  @override
+  Widget build(BuildContext context) => submitted
+      ? Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FrameStatus(
+            icon: Icons.task_alt,
+            color: MobileFrameTone.ok,
+            label: words(context, 'Notes rendues', 'Marks submitted'),
+          ),
+        )
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Text(
+              words(
+                context,
+                '$marked sur $total notés',
+                '$marked of $total marked',
+              ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: MobileColors.of(context).onFrame,
+              ),
+            ),
+            MobileBar(value: marked / total, onFrame: true),
+          ],
+        );
+}
+
 class _DraftActions extends StatelessWidget {
   const _DraftActions({required this.controller});
+
   final LiveMarksController controller;
+
   @override
   Widget build(BuildContext context) => LWatch(() {
     final c = controller, tr = context.tr;
@@ -239,79 +279,93 @@ class _DraftActions extends StatelessWidget {
     );
     final save = !busy && (unsaved || queued) ? c.saveDraft : null;
     final submit = !busy && complete ? c.saveAndSubmit : null;
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${c.completedCount}/${c.students.value.length} · ${unsaved
-                    ? tr.gradebookUnsaved
-                    : failed
-                    ? tr.marksResolveConflicts
-                    : queued
-                    ? tr.gradebookQueued
-                    : tr.gradebookSaved}',
-              ),
-              if (c.saveMessage.value.isNotEmpty) Text(c.saveMessage.value),
-              if (failed || (c.hasUnsaved && c.saveMessage.value.isNotEmpty))
-                TextButton(
-                  onPressed: busy ? null : c.reviewSaveFailure,
-                  child: Text(tr.retry),
+    final (icon, state) = unsaved
+        ? (Icons.edit_outlined, tr.gradebookUnsaved)
+        : failed
+        ? (Icons.error_outline, tr.marksResolveConflicts)
+        : queued
+        ? (Icons.cloud_upload_outlined, tr.gradebookQueued)
+        : (Icons.cloud_done_outlined, tr.gradebookSaved);
+    return ActionBar(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              spacing: 8,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (unsaved)
-                    FilledButton(onPressed: save, child: Text(tr.gradebookSave))
-                  else
-                    OutlinedButton(
-                      onPressed: save,
-                      child: Text(tr.gradebookSave),
-                    ),
-                  if (unsaved)
-                    OutlinedButton(
-                      onPressed: submit,
-                      child: Text(tr.gradebookSubmit),
-                    )
-                  else
-                    FilledButton(
-                      onPressed: submit,
-                      child: Text(tr.gradebookSubmit),
-                    ),
-                ],
-              ),
-            ],
+                Expanded(
+                  child: Text(
+                    [
+                      state,
+                      if (c.saveMessage.value.isNotEmpty) c.saveMessage.value,
+                    ].join(' · '),
+                  ),
+                ),
+                if (failed || (unsaved && c.saveMessage.value.isNotEmpty))
+                  TextButton(
+                    onPressed: busy ? null : c.reviewSaveFailure,
+                    child: Text(tr.retry),
+                  ),
+              ],
+            ),
           ),
-        ),
+          // One filled button: what comes next.
+          ActionPair(
+            secondary: unsaved && !complete
+                ? FilledButton(
+                    key: const ValueKey('marks-save'),
+                    onPressed: save,
+                    child: Text(tr.gradebookSave),
+                  )
+                : OutlinedButton(
+                    key: const ValueKey('marks-save'),
+                    onPressed: save,
+                    child: Text(tr.gradebookSave),
+                  ),
+            primary: complete
+                ? FilledButton(
+                    key: const ValueKey('marks-submit'),
+                    onPressed: submit,
+                    child: Text(tr.gradebookSubmit),
+                  )
+                : OutlinedButton(
+                    key: const ValueKey('marks-submit'),
+                    onPressed: submit,
+                    child: Text(tr.gradebookSubmit),
+                  ),
+          ),
+        ],
       ),
     );
   });
 }
 
+/// One pupil and the box for their mark. Next moves down the list.
 class DraftMarkRow extends StatefulWidget {
   const DraftMarkRow({super.key, required this.row, required this.controller});
+
   final LiveMarkRow row;
   final LiveMarksController controller;
+
   @override
   State<DraftMarkRow> createState() => _DraftMarkRowState();
 }
 
-class _DraftMarkRowState extends State<DraftMarkRow>
-    with AutomaticKeepAliveClientMixin {
+class _DraftMarkRowState extends State<DraftMarkRow> {
   late final text = TextEditingController(
     text: widget.controller.draftFor(widget.row).text,
   );
   final focus = FocusNode();
-  @override
-  bool get wantKeepAlive => true;
+
   @override
   void dispose() {
     text.dispose();
@@ -319,121 +373,141 @@ class _DraftMarkRowState extends State<DraftMarkRow>
     super.dispose();
   }
 
+  void _designate(String? value) {
+    text.clear();
+    widget.controller.editMark(
+      widget.row.studentId,
+      MarkDraft(designation: value),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return LWatch(() {
-      final c = widget.controller, row = widget.row, tr = context.tr;
-      final draft = c.draftFor(row);
-      if (text.text != draft.text && !focus.hasFocus) {
-        text.value = TextEditingValue(
-          text: draft.text,
-          selection: TextSelection.collapsed(offset: draft.text.length),
-        );
-      }
-      final enabled =
-          !row.marksLocked &&
-          !row.published &&
-          !c.writing.value &&
-          !c.submitting.value;
-      final error =
-          c.entryErrors.value[row.studentId] ?? c.recoveryPrompt(row.studentId);
-      final entry = draft.exceptional
-          ? Text(
-              draft.designation == 'absent' ? tr.marksAbsent : tr.marksExempt,
-            )
-          : TextField(
+  Widget build(BuildContext context) => LWatch(() {
+    final c = widget.controller, row = widget.row, tr = context.tr;
+    final draft = c.draftFor(row);
+    if (text.text != draft.text && !focus.hasFocus) {
+      text.value = TextEditingValue(
+        text: draft.text,
+        selection: TextSelection.collapsed(offset: draft.text.length),
+      );
+    }
+    final enabled =
+        !row.marksLocked &&
+        !row.published &&
+        !c.writing.value &&
+        !c.submitting.value;
+    final error =
+        c.entryErrors.value[row.studentId] ?? c.recoveryPrompt(row.studentId);
+    final index = c.students.value.indexWhere(
+      (r) => r.studentId == row.studentId,
+    );
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(row.fullName, style: theme.textTheme.titleMedium),
+        if (row.published) Text(tr.gradebookLocked, style: quiet),
+        if (row.syncState != MarkSyncState.synced)
+          Text(tr.gradebookQueued, style: quiet),
+        if (error != null)
+          Text(
+            error,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+      ],
+    );
+    final entry = draft.exceptional
+        ? Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: MobileStatus(
+              icon: draft.designation == 'absent'
+                  ? Icons.person_off_outlined
+                  : Icons.do_not_disturb_on_outlined,
+              label: draft.designation == 'absent'
+                  ? tr.marksAbsent
+                  : tr.marksExempt,
+            ),
+          )
+        : FocusTraversalOrder(
+            order: NumericFocusOrder(index.toDouble()),
+            child: TextField(
               key: ValueKey('score-${row.studentId}'),
               controller: text,
               focusNode: focus,
               enabled: enabled,
+              textAlign: TextAlign.end,
+              style: theme.textTheme.titleMedium,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: tr.gradebookResult,
-                floatingLabelBehavior: FloatingLabelBehavior.always,
-                suffixText:
-                    '/ ${formatGradeNumber(c.evaluation.value?.maxScore ?? 20)}',
-                errorText: error,
+                isDense: true,
                 hintText: '—',
+                suffixText:
+                    ' / ${formatGradeNumber(c.evaluation.value?.maxScore ?? 20)}',
+                error: error == null ? null : const SizedBox.shrink(),
+                semanticCounterText: '${tr.gradebookResult} ${row.fullName}',
+              ),
+              onTap: () => text.selection = TextSelection(
+                baseOffset: 0,
+                extentOffset: text.text.length,
               ),
               onChanged: (value) =>
                   c.editMark(row.studentId, MarkDraft(text: value)),
               onEditingComplete: () {},
               onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-            );
-      return SurfaceCard(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final actions = Row(
+            ),
+          );
+    final options = FocusTraversalOrder(
+      order: NumericFocusOrder((c.students.value.length + index).toDouble()),
+      child: PopupMenuButton<String>(
+        key: ValueKey('mark-options-${row.studentId}'),
+        tooltip: '${tr.gradebookOptions}, ${row.fullName}',
+        enabled: enabled,
+        icon: const Icon(Icons.more_vert),
+        onSelected: (value) => _designate(value == 'clear' ? null : value),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'absent', child: Text(tr.marksAbsent)),
+          PopupMenuItem(value: 'exempt', child: Text(tr.marksExempt)),
+          PopupMenuItem(value: 'clear', child: Text(tr.gradebookClear)),
+        ],
+      ),
+    );
+    final large = mobileLargeText(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 2, 6),
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: FocusTraversalOrder(
-                    order: NumericFocusOrder(
-                      c.students.value
-                          .indexWhere((r) => r.studentId == row.studentId)
-                          .toDouble(),
-                    ),
-                    child: entry,
-                  ),
-                ),
-                FocusTraversalOrder(
-                  order: NumericFocusOrder(
-                    c.students.value.length +
-                        c.students.value
-                            .indexWhere((r) => r.studentId == row.studentId)
-                            .toDouble(),
-                  ),
-                  child: PopupMenuButton<String>(
-                    tooltip: tr.gradebookOptions,
-                    enabled: enabled,
-                    onSelected: (value) {
-                      text.clear();
-                      c.editMark(
-                        row.studentId,
-                        MarkDraft(designation: value == 'clear' ? null : value),
-                      );
-                    },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: 'absent',
-                        child: Text(tr.marksAbsent),
-                      ),
-                      PopupMenuItem(
-                        value: 'exempt',
-                        child: Text(tr.marksExempt),
-                      ),
-                      PopupMenuItem(
-                        value: 'clear',
-                        child: Text(tr.gradebookClear),
-                      ),
-                    ],
-                  ),
+                name,
+                Row(
+                  children: [
+                    Expanded(child: entry),
+                    options,
+                  ],
                 ),
               ],
-            );
-            final name = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            )
+          : Row(
               children: [
-                Text(
-                  row.fullName,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                if (row.published) Text(tr.gradebookLocked),
-                if (row.syncState != MarkSyncState.synced)
-                  Text(tr.gradebookQueued),
+                Expanded(child: name),
+                const SizedBox(width: 10),
+                SizedBox(width: 108, child: entry),
+                options,
               ],
-            );
-            return _markRowLayout(context, box, name, actions);
-          },
-        ),
-      );
-    });
-  }
+            ),
+    );
+  });
 }
 
+/// A mark already handed in. A tap tells more and asks for a correction.
 class _OfficialMarkRow extends StatelessWidget {
   const _OfficialMarkRow({
     super.key,
@@ -441,88 +515,32 @@ class _OfficialMarkRow extends StatelessWidget {
     required this.controller,
     required this.open,
   });
+
   final LiveMarkRow row;
   final LiveMarksController controller;
   final VoidCallback open;
+
   @override
   Widget build(BuildContext context) => LWatch(() {
-    final tr = context.tr, c = controller;
-    final pending = c.pendingFor(row);
-    final proposed = pending == null
-        ? null
-        : (pending['changes'] as List).cast<Map>().firstWhere(
-                (v) => v['resultId'] == row.resultId,
-              )['proposed']
-              as Map;
-    final official = MarkDraft.fromRow(row);
-    final evaluation = c.evaluation.value;
-    final date = DateTime.tryParse(evaluation?.date ?? '');
-    return SurfaceCard(
-      padding: EdgeInsets.zero,
-      child: GradeRecordRow(
-        title: row.fullName,
-        result: row.official,
-        editLabel: c.canEditCorrection(row) ? tr.gradebookEdit : null,
-        onEdit: c.canEditCorrection(row) ? open : null,
-        details: Column(
-          spacing: 12,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GradeValue(
-              '${tr.gradebookOfficial} · ${row.official.isEmpty ? pupilResultLabel(context, c, official.values) : officialMarkLabel(context, row.official)}',
-              row.official,
-              key: ValueKey('official-${row.studentId}'),
+    final c = controller;
+    final proposed = proposedMark(c, row);
+    return MobileRow(
+      title: row.fullName,
+      below: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          GradeLine(row.official, key: ValueKey('official-${row.studentId}')),
+          if (proposed != null)
+            MobileStatus(
+              tone: MobileTone.warning,
+              icon: Icons.hourglass_empty,
+              label:
+                  '${context.tr.gradebookPending} · ${pupilResultLabel(context, c, proposed)}',
             ),
-            if (date != null)
-              Text(
-                MaterialLocalizations.of(
-                  context,
-                ).formatMediumDate(date.toLocal()),
-              ),
-            if (evaluation?.coefficient case final num coefficient)
-              Text(
-                tr.coefficient(
-                  formatGradeNumber(
-                    coefficient,
-                    locale: Localizations.localeOf(context).languageCode,
-                  ),
-                ),
-              ),
-            if (row.notes?.isNotEmpty ?? false)
-              Text('${tr.marksComment} · ${row.notes}'),
-            if (proposed != null)
-              Text(
-                '${tr.gradebookPending} · ${pupilResultLabel(context, c, proposed)}',
-              ),
-            if (pending?['reason'] case final String reason)
-              Text('${tr.gradebookReason} · $reason'),
-            if (!c.canEditCorrection(row)) Text(tr.gradebookLocked),
-          ],
-        ),
+        ],
       ),
+      onTap: open,
     );
   });
-}
-
-/// Draft inputs retain their responsive editor columns.
-Widget _markRowLayout(
-  BuildContext context,
-  BoxConstraints box,
-  Widget name,
-  Widget actions,
-) {
-  final stacked =
-      box.maxWidth < 290 || MediaQuery.textScalerOf(context).scale(14) > 22;
-  return stacked
-      ? Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [name, const SizedBox(height: 8), actions],
-        )
-      : Row(
-          children: [
-            Expanded(child: name),
-            const SizedBox(width: 12),
-            SizedBox(width: box.maxWidth < 500 ? 155 : 240, child: actions),
-          ],
-        );
 }

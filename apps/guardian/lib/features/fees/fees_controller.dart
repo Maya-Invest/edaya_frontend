@@ -4,50 +4,52 @@ import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:levit_flutter/levit_flutter.dart';
 
 import 'package:edaya_shared/edaya_shared.dart';
-import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';
 import 'models/payment_record.dart';
 import 'models/student_charge_line.dart';
 
+typedef _Balance = ({
+  FeesSummary summary,
+  ({int expected, int paid, int overdue}) totals,
+  String? accountId,
+});
+
 class FeesController extends LevitController with LevitTasksMixin {
   FeesController({
     required StudentContextController studentContext,
-    required AcademicYearController academicYear,
     required SchoolClientFactory schoolClient,
   }) : _studentContext = studentContext,
-       _academicYear = academicYear,
        _schoolClient = schoolClient;
 
   final StudentContextController _studentContext;
-  final AcademicYearController _academicYear;
   final SchoolClientFactory _schoolClient;
 
-  final _charges = LxVar<List<StudentChargeLine>>(const []);
+  final _charges = LxVar<List<StudentChargeLine>>(const [], isSensitive: true);
   late final charges = _charges.asReadable;
-  final _payments = LxVar<List<PaymentRecord>>(const []);
+  final _payments = LxVar<List<PaymentRecord>>(const [], isSensitive: true);
   late final payments = _payments.asReadable;
-  final _summary = LxVar<FeesSummary?>(null);
-  late final summary = _summary.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
-
-  final _chargeTotals = LxVar<({int expected, int paid, int overdue})?>(null);
-  late final chargeTotals = _chargeTotals.asReadable;
-  final _historyStatus = LxVar(DataStatus.loading);
-  late final historyStatus = _historyStatus.asReadable;
+  final _balance = LxVar<LxStatus<_Balance>>(LxIdle(), isSensitive: true);
+  late final summary = lxComputed(
+    () => _balance.value.valueOrNull?.summary,
+    isSensitive: true,
+  );
+  late final chargeTotals = lxComputed(
+    () => _balance.value.valueOrNull?.totals,
+    isSensitive: true,
+  );
+  final _history = LxVar<LxStatus<void>>(LxIdle());
+  late final history = _history.asReadable;
+  late final errorMessage = lxComputed(
+    () => _history.value.failure(systemL10n().couldNotLoadFees),
+  );
   final _nextChargeCursor = LxVar<String?>(null);
   late final nextChargeCursor = _nextChargeCursor.asReadable;
   final _nextPaymentCursor = LxVar<String?>(null);
   late final nextPaymentCursor = _nextPaymentCursor.asReadable;
-  final _loadingCharges = LxVar(false);
-  late final loadingCharges = _loadingCharges.asReadable;
-  final _loadingPayments = LxVar(false);
-  late final loadingPayments = _loadingPayments.asReadable;
-  final _chargePageError = LxVar('');
-  late final chargePageError = _chargePageError.asReadable;
-  final _paymentPageError = LxVar('');
-  late final paymentPageError = _paymentPageError.asReadable;
-  String? _accountId;
+  final _olderCharges = LxVar<LxStatus<void>>(LxIdle());
+  late final olderCharges = _olderCharges.asReadable;
+  final _olderPayments = LxVar<LxStatus<void>>(LxIdle());
+  late final olderPayments = _olderPayments.asReadable;
   Completer<void>? _abort;
   GuardianPupilSelection? _selection;
   int _generation = 0;
@@ -57,13 +59,10 @@ class FeesController extends LevitController with LevitTasksMixin {
   void onInit() {
     super.onInit();
 
-    for (final stream in [
-      _studentContext.activeStudent.stream,
-      _academicYear.selectedYearId.stream,
-      _studentContext.isLoading.stream,
-    ]) {
-      own(stream.listen((_) => unawaited(_select())));
-    }
+    LxWorker(
+      lxComputed(() => _studentContext.verifiedSelection, isSensitive: true),
+      (_) => unawaited(_select()),
+    );
     unawaited(_select());
   }
 
@@ -75,8 +74,7 @@ class FeesController extends LevitController with LevitTasksMixin {
           : DataStatus.empty;
     }
     if (_selection != selection) return DataStatus.loading;
-    if (summary.value != null) return DataStatus.ready;
-    return errorMessage.value.isEmpty ? DataStatus.loading : DataStatus.error;
+    return _balance.value.dataStatus((_) => false);
   }
 
   String get emptyMessage {
@@ -92,7 +90,7 @@ class FeesController extends LevitController with LevitTasksMixin {
     if (isClosed) return Future.value();
     final selection = _studentContext.verifiedSelection;
     final changed = selection != _selection;
-    final loading = _pending != null && historyStatus.value != DataStatus.error;
+    final loading = _pending != null && !history.value.hasError;
     if (!changed && (!refresh || loading)) {
       return _pending ?? Future.value();
     }
@@ -100,32 +98,33 @@ class FeesController extends LevitController with LevitTasksMixin {
     _selection = selection;
     _pending = null;
     _cancelReads();
-    _clear();
-    _errorMessage.value = '';
-    _historyStatus.value = DataStatus.loading;
+    Levit.batch(() {
+      _clear();
+      if (selection == null) return;
+      _balance.value = LxWaiting();
+      _history.value = LxWaiting();
+    });
     if (selection == null) return Future.value();
     _abort = Completer<void>();
     return _pending =
         runLatestOrNull(
           '_select',
           (task) => _read(selection, generation),
+          metadata: personalTask,
         ).whenComplete(() {
           if (_generation == generation) _pending = null;
         });
   }
 
   void _clear() {
-    _summary.value = null;
-    _chargeTotals.value = null;
+    _balance.value = LxIdle();
+    _history.value = LxIdle();
     _charges.value = const [];
     _payments.value = const [];
     _nextChargeCursor.value = null;
     _nextPaymentCursor.value = null;
-    _paymentPageError.value = '';
-    _chargePageError.value = '';
-    _loadingPayments.value = false;
-    _loadingCharges.value = false;
-    _accountId = null;
+    _olderCharges.value = LxIdle();
+    _olderPayments.value = LxIdle();
   }
 
   void _cancelReads() {
@@ -162,16 +161,20 @@ class FeesController extends LevitController with LevitTasksMixin {
   bool _denied(Object error) =>
       error is api.ApiError && (error.status == 401 || error.status == 403);
 
-  void _report(Object error) {
-    if (_denied(error)) {
-      ++_generation;
-      _pending = null;
-      _cancelReads();
-      _clear();
-    }
-    _errorMessage.value = systemL10n().couldNotLoadFees(error.toString());
-    _historyStatus.value = DataStatus.error;
-  }
+  /// Without a balance the page has nothing to show; without the history it
+  /// still says what is left to pay.
+  void _report(Object error, StackTrace stack, {bool balance = false}) =>
+      Levit.batch(() {
+        final denied = _denied(error);
+        if (denied) {
+          ++_generation;
+          _pending = null;
+          _cancelReads();
+          _clear();
+        }
+        if (denied || balance) _balance.value = LxError(error, stack);
+        _history.value = LxError(error, stack);
+      });
 
   Future<void> _read(GuardianPupilSelection selection, int generation) async {
     final abort = _abort!.future;
@@ -185,15 +188,19 @@ class FeesController extends LevitController with LevitTasksMixin {
         if (!_current(selection, generation)) return;
         _verifyScope(data, selection);
         final balance = FeesSummary.fromJson(data);
-        _accountId = data['accountId'] as String?;
-        _chargeTotals.value = (
-          expected: data['expected'] as int,
-          paid: data['paid'] as int,
-          overdue: data['overdueCount'] as int,
-        );
-        _summary.value = balance;
-      } on Object catch (error) {
-        if (_current(selection, generation)) _report(error);
+        _balance.value = LxSuccess((
+          summary: balance,
+          totals: (
+            expected: data['expected'] as int,
+            paid: data['paid'] as int,
+            overdue: data['overdueCount'] as int,
+          ),
+          accountId: data['accountId'] as String?,
+        ));
+      } on Object catch (error, stack) {
+        if (_current(selection, generation)) {
+          _report(error, stack, balance: true);
+        }
       }
     }
 
@@ -206,10 +213,10 @@ class FeesController extends LevitController with LevitTasksMixin {
       await balance;
       if (_current(selection, generation) && summary.value != null) {
         _applyPage(page, selection);
-        _historyStatus.value = DataStatus.ready;
+        _history.value = const LxSuccess(null);
       }
-    } on Object catch (error) {
-      if (_current(selection, generation)) _report(error);
+    } on Object catch (error, stack) {
+      if (_current(selection, generation)) _report(error, stack);
     }
     await balance;
   }
@@ -221,7 +228,8 @@ class FeesController extends LevitController with LevitTasksMixin {
   }) {
     _verifyScope(page, selection);
     final currency = summary.value!.currency;
-    if (page['accountId'] != _accountId || page['currency'] != currency) {
+    if (page['accountId'] != _balance.value.valueOrNull?.accountId ||
+        page['currency'] != currency) {
       throw const FormatException('Unexpected settlement account or currency');
     }
     final lines = (page['charges'] as List).cast<Map<String, dynamic>>().map((
@@ -276,17 +284,15 @@ class FeesController extends LevitController with LevitTasksMixin {
   Future<void> _loadMore(bool chargeSection) async {
     final selection = _selection;
     final generation = _generation;
-    final busy = chargeSection ? _loadingCharges : _loadingPayments;
-    final errorText = chargeSection ? _chargePageError : _paymentPageError;
+    final older = chargeSection ? _olderCharges : _olderPayments;
     final cursor = (chargeSection ? nextChargeCursor : nextPaymentCursor).value;
     if (selection == null ||
         !_current(selection, generation) ||
         cursor == null ||
-        busy.value) {
+        older.value.isWaiting) {
       return;
     }
-    busy.value = true;
-    errorText.value = '';
+    older.value = LxWaiting();
     try {
       final page = await _schoolClient().getGuardianSettlements({
         ..._scope(selection),
@@ -294,16 +300,15 @@ class FeesController extends LevitController with LevitTasksMixin {
       }, abortTrigger: _abort!.future);
       if (_current(selection, generation)) {
         _applyPage(page, selection, chargeSection: chargeSection);
+        older.value = const LxSuccess(null);
       }
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       if (!_current(selection, generation)) return;
       if (_denied(error)) {
-        _report(error);
+        _report(error, stack);
       } else {
-        errorText.value = systemL10n().couldNotLoadFees(error.toString());
+        older.value = LxError(error, stack);
       }
-    } finally {
-      if (_current(selection, generation)) busy.value = false;
     }
   }
 
@@ -334,67 +339,6 @@ class FeesController extends LevitController with LevitTasksMixin {
         currency: currency,
       ),
       templateKey: 'account-statement.v1',
-      studentId: studentId,
-      academicYearId: yearId,
-    );
-  }
-}
-
-class PaymentDetailsController extends LevitController {
-  PaymentDetailsController({
-    required this.payment,
-    required SchoolClientFactory schoolClient,
-    required this.studentId,
-    required this.academicYearId,
-  }) : _schoolClient = schoolClient;
-
-  final PaymentRecord payment;
-  final SchoolClientFactory _schoolClient;
-  final String? studentId;
-  final String? academicYearId;
-
-  Future<DocumentJobResult> downloadReceipt() {
-    return downloadReadyIssuance(
-      _schoolClient(),
-      sourceId: payment.id,
-      templateKey: 'receipt.v1',
-      studentId: studentId,
-      academicYearId: academicYearId,
-    );
-  }
-}
-
-class ChargeDetailsController extends LevitController {
-  ChargeDetailsController({
-    required this.charge,
-    required SchoolClientFactory schoolClient,
-    required this.studentId,
-    required this.academicYearId,
-    required this.schoolId,
-  }) : _schoolClient = schoolClient;
-
-  final StudentChargeLine charge;
-  final SchoolClientFactory _schoolClient;
-  final String? studentId;
-  final String? academicYearId;
-  final String? schoolId;
-
-  Future<DocumentJobResult> downloadInvoice() {
-    final schoolId = this.schoolId;
-    final studentId = this.studentId;
-    final yearId = academicYearId;
-    if (schoolId == null || studentId == null || yearId == null) {
-      return Future.value(const DocumentJobResult.missing());
-    }
-    return downloadReadyIssuance(
-      _schoolClient(),
-      sourceId: studentYearAccountSourceId(
-        schoolId: schoolId,
-        studentId: studentId,
-        academicYearId: yearId,
-        currency: charge.currency,
-      ),
-      templateKey: 'invoice.v1',
       studentId: studentId,
       academicYearId: yearId,
     );

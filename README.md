@@ -2,15 +2,20 @@
 
 Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.invertase.dev/) and [pub workspaces](https://dart.dev/tools/pub/workspaces).
 
-[EDaya Admin for Flutter Web](apps/admin/README.md) runs live Flutter integration tests against Rust alongside Guardian and Teacher. Browser smoke tests check the web build separately.
+| App | For | Runs on |
+| --- | --- | --- |
+| [Guardian](apps/guardian/README.md) | Families | Android, iOS, web |
+| [Teacher](apps/teacher/README.md) | Teachers | Android, iOS, web |
+| [Staff](apps/staff/README.md) | School staff | Web |
+| [Admin](apps/admin/README.md) | EDAYA operators | Web |
 
-## Staff Web
+Staff and Admin share the design in `packages/edaya_workbench`. Guardian and Teacher share `packages/edaya_shared/lib/mobile_design.dart`. The Svelte Staff and Admin apps remain in service in `edaya_frontend_legacy`.
 
-[Staff](apps/staff/README.md) shares the [Admin design pack](apps/admin/DESIGN.md) through [edaya_web_design](packages/edaya_web_design/lib/edaya.dart). Follow the [Staff architecture specification](apps/staff/spec.md) for feature structure and Levit ownership. Use the [route tracker](apps/staff/tracker/README.md) for dependencies and milestone evidence, and the [pre-port review](docs/reference/staff-pre-port.md) for the initial findings. The existing Svelte app remains in service.
+These four apps replaced earlier Flutter versions. [Archived apps](docs/archived-apps.md) says where those are and how to get one back.
 
-## Inspect Admin Web with Levit
+## Inspect Admin or Staff with Levit
 
-The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) covers the dedicated local Web entry point, the shared MCP launcher and the repeatable lifecycle audit. Only use synthetic fixture data.
+The [Admin](apps/admin/README.md#inspect-it-with-levit-devtools) and [Staff](apps/staff/README.md#inspect-it-with-levit-devtools) guides cover their debug entry points. Only use synthetic data.
 
 ## Inspect a mobile demo with Levit
 
@@ -83,14 +88,16 @@ Review the [mobile update and older-installation procedure](docs/reference/mobil
 ```text
 edaya_frontend/
 ├── apps/
-│   ├── guardian/              parent/guardian release app
-│   ├── guardian_next/         new Guardian design, not released
-│   ├── teacher/               teacher release app
-│   └── teacher_next/          new Teacher design, not released
+│   ├── admin/                 platform administration, web
+│   ├── entry/                 static page that opens the right app
+│   ├── guardian/              families, Android, iOS and web
+│   ├── staff/                 school staff, web
+│   └── teacher/               teachers, Android, iOS and web
 ├── packages/
 │   ├── edaya_api_client/      domain-shaped Core API client
 │   ├── edaya_auth/            Better Auth HTTP client
-│   └── edaya_shared/          shared config, UI, auth scaffolding, and utilities
+│   ├── edaya_shared/          shared config, mobile design, auth scaffolding, and utilities
+│   └── edaya_workbench/       design system of Admin and Staff
 ├── tooling/
 │   └── integration_tests/     live API integration tests (teacher portal, shared harness)
 ├── tooling/repo/              Dart generation, integration, design-review and release tooling
@@ -340,10 +347,6 @@ Integration tests run against two demo-ci teacher profiles automatically:
 | Homeroom teacher (ci-t2) | `k.diomande@ecole-ci.edaya.dev` | `ci-6b` |
 
 Covered API chains mirror the teacher app: bootstrap/context, calendar/timetable enrichment, evaluations, session detail (enrollments, students, attendance, logbook reads), and `recordAttendance` write-back. `EDAYA_TEACHER_EMAIL` only overrides the subject-teacher defaults when running a single profile manually.
-
-Guardian v2 is available in `apps/guardian`, with a child picker, two Home menu groups and unified period results. See [its workspace specification](docs/specs/guardian-v2-workspace-spec.md). A [new design](apps/guardian_next/README.md) stands beside it and is not released.
-
-Teacher also has a [new design](apps/teacher_next/README.md) beside `apps/teacher`. It is not released.
 
 ## Optional workspace queries
 

@@ -4,7 +4,6 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
 import 'package:levit_flutter/testing.dart';
 
 const args = GuardianFamilyFeedbackQuestionnaireArgs(
@@ -14,6 +13,8 @@ const args = GuardianFamilyFeedbackQuestionnaireArgs(
 );
 
 class Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   Client(this.already, {this.readable = false});
   final bool already;
 

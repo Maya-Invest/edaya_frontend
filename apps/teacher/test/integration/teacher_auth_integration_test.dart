@@ -1,18 +1,17 @@
 @Tags(['integration'])
 library;
 
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_teacher_v2/di/prototype_module.dart';
 import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
-import 'package:edaya_teacher_v2/app/workspace_navigation.dart';
 import 'package:edaya_teacher_v2/design/theme.dart';
 import 'package:edaya_teacher_v2/features/home/home_page.dart';
 import 'package:edaya_teacher_v2/features/login/login_page.dart' as teacher;
-import 'package:edaya_teacher_v2/live/noop_push.dart';
-import 'package:edaya_teacher_v2/mock/mock_store.dart';
+import 'package:edaya_teacher_v2/app/class_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -23,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/integration_test_lifecycle.dart';
 import 'support/live_api_test_binding.dart';
 import '../../../../packages/edaya_shared/test/support/submit_auth.dart';
+import '../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 Future<void> until(WidgetTester tester, Finder finder) async {
   final deadline = DateTime.now().add(const Duration(seconds: 30));
@@ -76,15 +76,14 @@ Future<void> main() async {
   }
   final config = IntegrationConfig.fromEnvironment();
   late LevitScope scope;
-  Widget app() {
+  Widget app(WidgetTester tester) {
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'teacher-auth-${DateTime.now().microsecondsSinceEpoch}',
       configure: (current) {
         scope = current;
         registerPrototypeDependencies(
           current,
-          store: MockStore(),
-          live: true,
           connections: const Stream.empty(),
           pushNotifications: NoOpPushNotificationService(),
         );
@@ -139,7 +138,7 @@ Future<void> main() async {
       await resetIntegrationTestSurface(tester);
       await resetIntegrationTestViewport(tester);
     });
-    await tester.pumpWidget(app());
+    await tester.pumpWidget(app(tester));
   }
 
   testWidgets(
@@ -394,14 +393,14 @@ Future<void> main() async {
       await signIn(tester);
       final credential = scope.find<AuthClient>().renewalCredential!;
       await resetIntegrationTestSurface(tester);
-      await tester.pumpWidget(app());
+      await tester.pumpWidget(app(tester));
       await until(tester, find.byType(HomePage));
       final revoked = AuthClient(baseUrl: config.authUrl)
         ..restoreRenewalCredential(credential);
       final result = await revoked.signOut();
       expect(result.isSuccess, isTrue);
       await resetIntegrationTestSurface(tester);
-      await tester.pumpWidget(app());
+      await tester.pumpWidget(app(tester));
       await until(tester, find.byType(teacher.LoginPage));
       await until(tester, find.byKey(const Key('auth-identifier')));
       expect(scope.find<AppSessionController>().hasSchoolSession, isFalse);
@@ -427,7 +426,10 @@ Future<void> main() async {
         )['status'],
         'published',
       );
-      scope.find<GoRouter>().push('/home/context');
+      scope.find<GoRouter>().go('/evaluations');
+      final change = find.byKey(const ValueKey('change-class'));
+      await until(tester, change);
+      await tester.tap(change);
       await until(tester, find.byType(ClassContextPicker));
       expect(find.byType(DropdownButtonFormField<String>), findsNothing);
       await until(tester, find.textContaining(year.selectedYearLabel!));

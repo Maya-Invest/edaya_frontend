@@ -18,36 +18,20 @@
       ]
     },
     {
-      "name": "Admin Web · Levit DevTools + MCP",
+      "name": "Admin demo · Levit DevTools",
       "type": "dart",
       "request": "launch",
       "cwd": "${workspaceFolder}/apps/admin",
       "program": "${workspaceFolder}/apps/admin/lib/main_inspect.dart",
       "flutterMode": "debug",
-      "deviceId": "chrome",
-      "toolArgs": [
-        "--web-hostname=127.0.0.1",
-        "--web-port=14176",
-        "--dart-define=ADMIN_INSPECT=true",
-        "--dart-define=API_URL=http://127.0.0.1:14987",
-        "--dart-define-from-file=${workspaceFolder}/.dart_tool/edaya-levit.json"
-      ]
-    },
-    {
-      "name": "Admin redesign demo · Levit DevTools",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "${workspaceFolder}/apps/admin_next",
-      "program": "${workspaceFolder}/apps/admin_next/lib/main_inspect.dart",
-      "flutterMode": "debug",
       "deviceId": "chrome"
     },
     {
-      "name": "Admin redesign demo · Levit DevTools + MCP",
+      "name": "Admin demo · Levit DevTools + MCP",
       "type": "dart",
       "request": "launch",
-      "cwd": "${workspaceFolder}/apps/admin_next",
-      "program": "${workspaceFolder}/apps/admin_next/lib/main_inspect.dart",
+      "cwd": "${workspaceFolder}/apps/admin",
+      "program": "${workspaceFolder}/apps/admin/lib/main_inspect.dart",
       "flutterMode": "debug",
       "deviceId": "chrome",
       "toolArgs": [

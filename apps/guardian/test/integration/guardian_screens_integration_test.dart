@@ -2,14 +2,16 @@
 library;
 
 import 'package:edaya_api_client/edaya_api_client.dart';
+import 'package:edaya_guardian_v2/app/child_context.dart' show ChildContextCard;
 import 'package:edaya_guardian_v2/app/workspace_shell.dart';
 import 'package:edaya_guardian_v2/design/components/components.dart';
-import 'package:edaya_guardian_v2/design/components/summary_metric.dart';
+import 'package:edaya_guardian_v2/app/money.dart';
+import 'package:edaya_guardian_v2/features/fees/fee_widgets.dart';
 import 'package:edaya_guardian_v2/features/calendar/session_detail_page.dart';
+import 'package:edaya_guardian_v2/features/calendar/session_history_page.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_guardian_v2/features/fees/fees_page.dart';
 import 'package:edaya_guardian_v2/features/fees/models/fee_formatting.dart';
-import 'package:edaya_shared/edaya_shared.dart' show lookupAppLocalizations;
 import 'package:edaya_guardian_v2/features/fees/payment_detail_page.dart';
 import 'package:edaya_guardian_v2/features/home/home_page.dart';
 import 'package:edaya_guardian_v2/features/inbox/inbox_routes.dart';
@@ -90,7 +92,7 @@ void _mariamKoneSuite() {
           tester,
           preferDay: probes.sessionProbe?.sessionDay,
         );
-        expect(find.byType(ListRow), findsWidgets);
+        expect(find.byType(LessonTimeline), findsOneWidget);
       },
     );
 
@@ -109,13 +111,19 @@ void _mariamKoneSuite() {
         await tapSessionRow(tester);
         await tester.pump();
         await pumpUntilFound(tester, find.byType(SessionDetailPage));
-        await pumpUntilFound(tester, find.text('Horaire'));
+        await pumpUntilFound(
+          tester,
+          find.descendant(
+            of: find.byType(SessionDetailPage),
+            matching: find.byType(MobilePage),
+          ),
+        );
         expect(find.text('Séance introuvable'), findsNothing);
       },
     );
 
     testWidgets(
-      '[guardian-v2.calendar.history] legacy Presence opens Agenda history with saved attendance',
+      '[guardian-v2.calendar.history] legacy Presence opens attendance with the saved record',
       (tester) async {
         // Open the same history window as the seeded daily attendance record.
         // Daily records belong to a `daily:<classGroupId>:<YYYY-MM-DD>` sheet.
@@ -129,7 +137,7 @@ void _mariamKoneSuite() {
         );
         await openAttendancePage(tester, harness);
 
-        expect(find.text('Historique'), findsOneWidget);
+        expect(find.text('Présences'), findsOneWidget);
         expect(
           harness
               .router
@@ -140,13 +148,12 @@ void _mariamKoneSuite() {
           'history',
         );
 
-        await pumpUntilFound(tester, find.byType(ListTile));
-        expect(find.byType(ListTile), findsWidgets);
+        await pumpUntilFound(tester, find.byType(MobileRow));
         final history = tester
             .element(
               find.descendant(
-                of: find.byType(SessionHistoryPanel),
-                matching: find.byType(ListView),
+                of: find.byType(SessionHistoryPage),
+                matching: find.byType(MobilePage),
               ),
             )
             .levit
@@ -190,10 +197,10 @@ void _mariamKoneSuite() {
 
         await pumpUntilFound(
           tester,
-          find.byType(PrototypeProgressBar),
+          find.byType(MobileBar),
           timeout: const Duration(seconds: 45),
         );
-        expect(find.byType(PrototypeProgressBar), findsWidgets);
+        expect(find.byType(MobileBar), findsWidgets);
       },
     );
 
@@ -256,9 +263,7 @@ void _mariamKoneSuite() {
       '[guardian-v2.feespage-loads-billed-fees-from-the-live-api] FeesPage loads billed fees from the live API',
       (tester) async {
         await openFeesTab(tester, harness);
-        await pumpUntilFound(tester, find.text('Résumé'));
-
-        expect(find.byType(SummaryMetric), findsWidgets);
+        await pumpUntilFound(tester, find.text('Reste à payer'));
 
         expect(
           probes.fees.studentCharges,
@@ -268,6 +273,7 @@ void _mariamKoneSuite() {
         final firstFeeName =
             probes.fees.studentCharges.first['label'] as String;
         expect(firstFeeName, isNotEmpty);
+        await showSettledFees(tester);
         await pumpUntilFound(tester, find.text(firstFeeName));
         expect(find.text(firstFeeName), findsWidgets);
       },
@@ -302,7 +308,11 @@ void _mariamKoneSuite() {
           find.descendant(
             of: detail,
             matching: find.text(
-              formatMoney(payment.amount, payment.currency, labels.localeName),
+              moneyText(
+                tester.element(detail),
+                payment.amount,
+                payment.currency,
+              ),
             ),
           ),
         );
@@ -316,15 +326,14 @@ void _mariamKoneSuite() {
         final fee = find.descendant(
           of: detail,
           matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is SummaryMetric && widget.label == labels.navFees,
+            (widget) => widget is FeeFact && widget.label == 'Pour',
           ),
         );
         final chargeLabels = probes.fees.studentCharges
             .map((row) => row['label'])
             .toSet();
         expect(
-          tester.widget<SummaryMetric>(fee).value.split(', '),
+          tester.widget<FeeFact>(fee).value.split(', '),
           everyElement(isIn(chargeLabels)),
         );
       },
@@ -439,8 +448,8 @@ void _koffiYaoSuite() {
       await openFeesTab(tester, harness);
       await pumpUntilFound(tester, find.byType(FeesPage));
       expect(find.byType(FeesPage), findsOneWidget);
-      await pumpUntilFound(tester, find.text('Résumé'));
-      expect(find.text('Résumé'), findsWidgets);
+      await pumpUntilFound(tester, find.text('Reste à payer'));
+      expect(find.text('Reste à payer'), findsWidgets);
     },
   );
 }

@@ -1,4 +1,4 @@
-import 'package:edaya_staff/common/models/school_dates.dart';
+import '../../../core/school_dates.dart';
 import '../data/onboarding_service.dart';
 
 abstract final class SchoolCalendar {
@@ -6,8 +6,7 @@ abstract final class SchoolCalendar {
   static DateTime? parse(String raw) => SchoolDates.parse(raw);
   static String displayDate(String value, String language) =>
       SchoolDates.displayDate(value, language);
-  static String input(String raw, String language) =>
-      SchoolDates.input(raw, language);
+  static String input(String raw, String language) => SchoolDates.input(raw, language);
   static int count(String type) => SchoolDates.count(type);
   static bool ordered(String a, String b) => SchoolDates.ordered(a, b);
 

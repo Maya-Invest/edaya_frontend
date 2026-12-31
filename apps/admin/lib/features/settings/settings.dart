@@ -1,371 +1,349 @@
-import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import 'package:levit_flutter/tasks.dart';
-import '../../session.dart';
-import '../../design/edaya.dart';
-import '../../app/workspace_controller.dart';
-import '../../app/feature_view.dart';
-import '../../shared/widgets/components.dart';
-import '../../shared/localization/labels.dart';
 
-const settingsSections = <Json>[
-  {
-    "id": "invitation-delivery",
-    "tab": "platform",
-    "title": ["Invitation delivery", "Envoi des invitations"],
-    "description": [
-      "Applies across the platform to account, school creation and ownership-transfer invitations.",
-      "S’applique aux invitations de compte, de création d’école et de transfert de propriété sur toute la plateforme.",
-    ],
-    "fields": [
-      {
-        "kind": "toggle",
-        "key": "accountInvitationsEnabled",
-        "label": [
-          "Allow invitation sending",
-          "Autoriser l’envoi des invitations",
-        ],
-        "description": [
-          "Disabling pauses all invitation sending. Existing valid invitation links remain usable.",
-          "La désactivation suspend tous les envois d’invitations. Les liens déjà émis et encore valides restent utilisables.",
-        ],
-      },
-    ],
-  },
-  {
-    "id": "school-creation",
-    "tab": "platform",
-    "title": ["School creation", "Création d’école"],
-    "description": [
-      "Platform operators invite recipients by email to create a school through the school app.",
-      "Les opérateurs invitent les destinataires par courriel à créer une école dans l’application école.",
-    ],
-    "fields": [
-      {
-        "kind": "toggle",
-        "key": "creationInvitationsEnabled",
-        "label": [
-          "Allow school creation invitations",
-          "Autoriser les invitations de création d’école",
-        ],
-        "description": [
-          "Invitation sending must also be allowed above.",
-          "L’envoi des invitations doit également être autorisé ci-dessus.",
-        ],
-      },
-      {
-        "kind": "number",
-        "key": "creationInvitationTtlDays",
-        "min": 1,
-        "max": 30,
-        "label": [
-          "School creation invitation validity (days)",
-          "Validité des invitations de création d’école (jours)",
-        ],
-        "description": [
-          "Applies to newly issued or resent invitations. Existing links keep their expiry.",
-          "S’applique aux nouvelles invitations et aux renvois. Les liens existants conservent leur échéance.",
-        ],
-      },
-    ],
-  },
-  {
-    "id": "portraits",
-    "tab": "schools",
-    "title": ["Portraits", "Portraits"],
-    "description": [
-      "A platform limit for uploads in every school. Schools cannot override it.",
-      "Une limite de la plateforme pour les téléversements de toutes les écoles. Les écoles ne peuvent pas la modifier.",
-    ],
-    "fields": [
-      {
-        "kind": "number",
-        "key": "profilePhotoMaxBytes",
-        "min": 262144,
-        "max": 8388608,
-        "label": [
-          "Portrait size limit (bytes)",
-          "Taille maximale des portraits (octets)",
-        ],
-        "description": [
-          "256 KiB–8 MiB. Existing portraits remain valid when the limit is lowered.",
-          "256 Kio–8 Mio. Les portraits existants restent valides si la limite est réduite.",
-        ],
-      },
-    ],
-  },
-  {
-    "id": "account-invitations",
-    "tab": "schools",
-    "title": ["Account invitations", "Invitations de compte"],
-    "description": [
-      "Controls invitations for school members. The platform invitation-delivery restriction always applies.",
-      "Règles des invitations des membres des écoles. La restriction d’envoi de la plateforme s’applique toujours.",
-    ],
-    "fields": [
-      {
-        "kind": "toggle",
-        "key": "automaticInvitationsDefault",
-        "label": [
-          "Automatic invitations by default",
-          "Invitations automatiques par défaut",
-        ],
-        "description": [
-          "Affects all schools using the platform default, including existing schools. Each school can choose its preference in the school app.",
-          "Concerne toutes les écoles qui héritent de cette valeur, y compris les écoles existantes. Chaque école peut choisir sa préférence dans l’application école.",
-        ],
-      },
-      {
-        "kind": "number",
-        "key": "accountInvitationTtlDays",
-        "min": 1,
-        "max": 30,
-        "label": [
-          "Account invitation validity (days)",
-          "Validité des invitations de compte (jours)",
-        ],
-        "description": [
-          "Applies to newly issued account invitation links across all schools.",
-          "S’applique aux nouveaux liens d’invitation de compte de toutes les écoles.",
-        ],
-      },
-    ],
-  },
-  {
-    "id": "teacher-codes",
-    "tab": "schools",
-    "title": ["Teacher sign-in codes", "Codes de connexion enseignant"],
-    "description": [
-      "Set platform availability separately from the default used by schools.",
-      "Définissez séparément la disponibilité sur la plateforme et la valeur par défaut des écoles.",
-    ],
-    "fields": [
-      {
-        "kind": "toggle",
-        "key": "teacherCodesEnabled",
-        "label": [
-          "Allow teacher sign-in codes",
-          "Autoriser les codes de connexion enseignant",
-        ],
-        "description": [
-          "Disabling blocks teacher-code access in every school, regardless of its preference.",
-          "La désactivation bloque l’accès par code enseignant dans toutes les écoles, quelle que soit leur préférence.",
-        ],
-      },
-      {
-        "kind": "toggle",
-        "key": "teacherCodesDefault",
-        "label": [
-          "Teacher codes enabled by default",
-          "Codes enseignant activés par défaut",
-        ],
-        "description": [
-          "Affects schools using the platform default. A school can enable codes only while the platform allows them.",
-          "Concerne les écoles qui héritent de cette valeur. Une école ne peut activer les codes que si la plateforme les autorise.",
-        ],
-      },
-    ],
-  },
-  {
-    "id": "notifications",
-    "tab": "schools",
-    "title": ["Notification channels", "Canaux de notification"],
-    "description": [
-      "Allow schools to use these channels for messages and alerts. The inbox, sign-in codes and invitations are unaffected.",
-      "Autorisez ces canaux pour les messages et alertes des écoles. La boîte de réception, les codes de connexion et les invitations restent inchangés.",
-    ],
-    "fields": [
-      {
-        "kind": "toggle",
-        "key": "notifyEmail",
-        "label": ["Email", "Courriel"],
-        "description": [
-          "Disabling pauses this channel even for queued school messages.",
-          "La désactivation bloque aussi les messages scolaires en attente.",
-        ],
-      },
-      {
-        "kind": "toggle",
-        "key": "notifyWhatsapp",
-        "label": ["WhatsApp", "WhatsApp"],
-        "description": [
-          "Disabling pauses this channel even for queued school messages.",
-          "La désactivation bloque aussi les messages scolaires en attente.",
-        ],
-      },
-      {
-        "kind": "toggle",
-        "key": "notifyPush",
-        "label": ["Push", "Push"],
-        "description": [
-          "Disabling pauses this channel even for queued school messages.",
-          "La désactivation bloque aussi les messages scolaires en attente.",
-        ],
-      },
-    ],
-  },
-  {
-    "id": "ownership-transfers",
-    "tab": "schools",
-    "title": ["Ownership transfers", "Transferts de propriété"],
-    "description": [
-      "School owners initiate transfers in the school app. This validity limit applies to every school.",
-      "Les propriétaires lancent les transferts dans l’application école. Cette durée de validité s’applique à toutes les écoles.",
-    ],
-    "fields": [
-      {
-        "kind": "number",
-        "key": "ownershipTransferTtlDays",
-        "min": 1,
-        "max": 30,
-        "label": [
-          "Ownership transfer validity (days)",
-          "Validité des transferts de propriété (jours)",
-        ],
-        "description": [
-          "Applies to new or resent transfer invitations. Existing links keep their expiry; invitation sending must be allowed.",
-          "S’applique aux nouvelles invitations de transfert et aux renvois. Les liens existants conservent leur échéance ; l’envoi des invitations doit être autorisé.",
-        ],
-      },
-    ],
-  },
-];
+import '../../core/errors.dart';
+import '../../core/labels.dart';
+import '../../core/scope.dart';
+import '../../core/session.dart';
+import 'sections.dart';
 
-Json mergeSettings(Json snapshot, Json draft, Json section) {
-  final settings = {...snapshot}
-    ..remove('revision')
-    ..remove('initializedAt');
-  for (final field in section['fields']) {
-    final key = field['key'];
-    settings[key] = draft[key] ?? snapshot[key] ?? true;
+/// The whole snapshot with only one section's values replaced. The API saves
+/// one revisioned document, so a section must never carry others along.
+Json mergeSettings(Json snapshot, SettingsSection section, Json values) => {
+  for (final entry in snapshot.entries)
+    if (entry.key != 'revision' && entry.key != 'initializedAt') entry.key: entry.value,
+  for (final setting in section.settings) setting.key: values[setting.key],
+};
+
+class SettingsController extends LevitController {
+  SettingsController(this.session);
+  final Session session;
+
+  late final snapshot = lxAsyncComputed<Json>(
+    () async => await session.api.getSettings({}) as Json,
+    emitWaitingOnRecompute: true,
+  );
+  late final editing = own(LxVar<SettingsSection?>(null));
+  bool _outdated = false;
+
+  void edit(SettingsSection section) => editing.value = section;
+  void endEdit() {
+    editing.value = null;
+    if (_outdated) snapshot.refresh();
+    _outdated = false;
   }
-  return settings;
-}
 
-class SettingsController extends FeatureController {
-  SettingsController(super.workspace, super.location, this.client);
-  final api.PlatformSettings client;
-
-  @override
-  Future<Json> read(LevitTaskContext task) async {
-    return client.getSettings({});
+  Future<String?> save(
+    Json before,
+    SettingsSection section,
+    Json values,
+    String reason,
+    String Function(String, String) t,
+  ) async {
+    try {
+      await session.change('settings.update', {
+        'revision': before['revision'],
+        'settings': mergeSettings(before, section, values),
+        'reason': reason,
+      }, session.api.updateSettings);
+      if (!isClosed) snapshot.refresh();
+      return null;
+    } catch (error) {
+      _outdated = errorCode(error) == 'ADMIN_REVISION_CONFLICT';
+      return describeError(error, t);
+    }
   }
 }
 
-class SettingsView extends FeatureView<SettingsController> {
-  api.PlatformSettings get client => controller.client;
-  @override
-  Future<void> showSelected(Json data, String id) async {
-    if (can('SETTINGS_MANAGE')) await editSettings(data, id);
-  }
+String settingValue(BuildContext context, Setting setting, Object? value) => switch (setting.kind) {
+  SettingKind.toggle => value == false ? context.t('Off', 'Désactivé') : context.t('On', 'Activé'),
+  SettingKind.days => context.t(
+    '$value ${value == 1 ? 'day' : 'days'}',
+    '$value ${value == 1 ? 'jour' : 'jours'}',
+  ),
+  SettingKind.size => _size(context, (value! as num).toInt()),
+};
 
-  String translated(dynamic pair) => t(pair[0], pair[1]);
-  Iterable<Json> get sections =>
-      settingsSections.where((section) => section['tab'] == tab);
+String _size(BuildContext context, int bytes) {
+  const mb = 1024 * 1024;
+  if (bytes >= mb) {
+    final value = bytes / mb;
+    final text = value == value.roundToDouble() ? '${value.round()}' : value.toStringAsFixed(1);
+    return context.t('$text MB', '${text.replaceAll('.', ',')} Mo');
+  }
+  return context.t('${(bytes / 1024).round()} KB', '${(bytes / 1024).round()} Ko');
+}
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
   @override
-  List<Widget> content(Json data) => [
-    tabs({
-      'platform': t(
-        'Platform administration',
-        'Administration de la plateforme',
-      ),
-      'schools': t(
-        'School defaults and limits',
-        'Valeurs par défaut et limites des écoles',
-      ),
-    }),
-    if (tab == 'schools')
-      Text(
-        t(
-          'Limits apply to every school. School preferences are managed in the school app.',
-          'Les limites s’appliquent à toutes les écoles. Chaque école gère ses préférences dans son application.',
-        ),
-      ),
-    for (final section in sections)
-      Panel(
-        children: [
-          Row(
-            spacing: Desk.inset,
-            children: [
-              Expanded(child: heading(translated(section['title']))),
-              if (can('SETTINGS_MANAGE'))
-                action(
-                  t('Edit', 'Modifier'),
-                  () => go({
-                    'modal': 'edit-settings',
-                    'modalTarget': section['id'],
-                  }),
-                ),
-            ],
-          ),
-          Text(
-            translated(section['description']),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const Divider(height: 1),
-          for (final field in section['fields'])
-            Row(
+  Widget build(BuildContext context) => LScopedView<SettingsController>.put(
+    () => SettingsController(context.session),
+    builder: (context, c) {
+      final status = c.snapshot();
+      final data = status.lastValue;
+      final section = c.editing();
+      final manage = context.session.can('SETTINGS_MANAGE');
+      final Widget body;
+      if (status case LxError(:final error)) {
+        body = FailedState(message: describeError(error, context.t), retry: c.snapshot.refresh);
+      } else if (data == null) {
+        body = const Padding(padding: EdgeInsets.all(Gap.xxl), child: LoadingState());
+      } else {
+        body = Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: Text(translated(field['label']))),
-                const SizedBox(width: Desk.inset),
-                Text(
-                  field['kind'] == 'number'
-                      ? '${data[field['key']] ?? '—'}'
-                      : label(s, data[field['key']] ?? true),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                if (data['accountInvitationsEnabled'] == false)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Gap.lg),
+                    child: Notice(
+                      context.t(
+                        'Invitation sending is paused for the whole platform.',
+                        'L’envoi des invitations est suspendu sur toute la plateforme.',
+                      ),
+                      tone: Tone.warn,
+                    ),
+                  ),
+                for (final (group, title, detail) in [
+                  (
+                    'platform',
+                    context.t('Whole platform', 'Toute la plateforme'),
+                    context.t('What operators can send.', 'Ce que les opérateurs peuvent envoyer.'),
+                  ),
+                  (
+                    'schools',
+                    context.t('Every school', 'Toutes les écoles'),
+                    context.t(
+                      'Limits no school can exceed, and defaults a school can change.',
+                      'Limites qu’aucune école ne peut dépasser et valeurs qu’une école peut modifier.',
+                    ),
+                  ),
+                ]) ...[
+                  Semantics(header: true, child: Text(title, style: context.type.titleLarge)),
+                  Text(detail, style: context.type.bodySmall),
+                  const SizedBox(height: Gap.md),
+                  Surface(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, s)
+                            in settingsSections.where((s) => s.group == group).indexed) ...[
+                          if (i > 0) const Divider(height: 1),
+                          _Section(
+                            section: s,
+                            data: data,
+                            active: identical(section, s),
+                            onEdit: manage
+                                ? () async {
+                                    if (await context.drafts.confirmLeave(context)) c.edit(s);
+                                  }
+                                : null,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Gap.xl),
+                ],
+                Notice(
+                  context.t(
+                    'Spark settings are blocked until Spark enforces these policies.',
+                    'Les paramètres Spark sont bloqués tant que Spark n’applique pas ces règles.',
+                  ),
+                  tone: Tone.neutral,
                 ),
               ],
             ),
-        ],
-      ),
-    Text(
-      t(
-        'Spark policy changes are blocked.',
-        'Les modifications des règles Spark sont bloquées.',
-      ),
-      style: Theme.of(context).textTheme.bodySmall,
-    ),
-  ];
-  Future<void> editSettings(Json data, String id) async {
-    final section = sections.where((e) => e['id'] == id).firstOrNull;
-    if (section == null) return;
-    final result = await edit(
-      'settings.$id',
-      translated(section['title']),
-      'SETTINGS_MANAGE',
-      (d) => [
-        for (final f in section['fields']) ...[
-          if (f['kind'] == 'toggle')
-            d.check(f['key'], translated(f['label']))
-          else
-            d.field(
-              f['key'],
-              translated(f['label']),
-              min: f['min'],
-              max: f['max'],
-            ),
-          Text(translated(f['description'])),
-        ],
-        d.field(
-          'reason',
-          t('Reason for the change', 'Motif de la modification'),
+          ),
+        );
+      }
+      return Workbench(
+        title: context.t('Settings', 'Paramètres'),
+        scroll: true,
+        body: body,
+        panel: section == null || data == null || !manage
+            ? null
+            : _SectionEditor(c, section, data, key: ValueKey(section.id)),
+      );
+    },
+  );
+}
+
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.section,
+    required this.data,
+    required this.active,
+    required this.onEdit,
+  });
+  final SettingsSection section;
+  final Json data;
+  final bool active;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: active ? context.ed.tint : null,
+    padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(context.copy(section.title, ''), style: context.type.titleSmall),
+              const SizedBox(height: 2),
+              Text(context.copy(section.description, ''), style: context.type.bodySmall),
+              const SizedBox(height: Gap.sm),
+              for (final setting in section.settings)
+                MergeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            // The value beside it already carries the unit.
+                            context.copy(setting.label, '').replaceFirst(RegExp(r' \(.+\)$'), ''),
+                            style: context.type.bodyMedium,
+                          ),
+                        ),
+                        const SizedBox(width: Gap.md),
+                        if (setting.kind == SettingKind.toggle) ...[
+                          Icon(
+                            data[setting.key] == false
+                                ? Icons.remove_circle_outline
+                                : Icons.check_circle,
+                            size: 16,
+                            color: data[setting.key] == false ? context.ed.muted : context.ed.ok,
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(
+                          settingValue(context, setting, data[setting.key]),
+                          style: context.type.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
+        if (onEdit != null)
+          Padding(
+            padding: const EdgeInsets.only(left: Gap.md),
+            child: TextButton(
+              onPressed: onEdit,
+              child: Text(
+                context.t('Edit', 'Modifier'),
+                semanticsLabel:
+                    '${context.t('Edit', 'Modifier')} ${context.copy(section.title, '')}',
+              ),
+            ),
+          ),
       ],
-      (d) => {
-        'revision': data['revision'],
-        'settings': mergeSettings(data, d.values, section),
-        'reason': d.getString('reason'),
+    ),
+  );
+}
+
+class _SectionEditor extends StatefulWidget {
+  const _SectionEditor(this.c, this.section, this.data, {super.key});
+  final SettingsController c;
+  final SettingsSection section;
+  final Json data;
+
+  @override
+  State<_SectionEditor> createState() => _SectionEditorState();
+}
+
+class _SectionEditorState extends State<_SectionEditor> {
+  // The version the person started from, whatever loads later.
+  late final Json _before = widget.data;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final section = widget.section;
+    String? range(String value, int low, int high) {
+      final number = int.tryParse(value);
+      return number == null || number < low || number > high
+          ? context.t('Choose between $low and $high.', 'Choisissez entre $low et $high.')
+          : null;
+    }
+
+    return Inspector(
+      title: context.copy(section.title, ''),
+      onClose: () async {
+        if (await context.drafts.confirmLeave(context)) c.endEdit();
       },
-      client.updateSettings,
-      guard: true,
-      initial: {
-        for (final f in section['fields']) f['key']: data[f['key']] ?? true,
-      },
-      submit: t('Save changes', 'Enregistrer les modifications'),
+      scroll: false,
+      child: PanelForm(
+        allowUnchanged: false,
+        submit: context.t('Save', 'Enregistrer'),
+        items: [
+          for (final setting in section.settings)
+            switch (setting.kind) {
+              SettingKind.toggle => ToggleItem(
+                setting.key,
+                context.copy(setting.label, ''),
+                initial: _before[setting.key] != false,
+                help: context.copy(setting.help, ''),
+              ),
+              SettingKind.days => TextItem(
+                setting.key,
+                context.copy(setting.label, ''),
+                initial: '${_before[setting.key]}',
+                kind: TextInputType.number,
+                help: context.copy(setting.help, ''),
+                check: (value) => range(value, 1, 30),
+              ),
+              SettingKind.size => TextItem(
+                setting.key,
+                '${context.copy(setting.label, '')} (${context.t('KB', 'Ko')})',
+                initial: '${((_before[setting.key]! as num) / 1024).round()}',
+                kind: TextInputType.number,
+                help: context.copy(setting.help, ''),
+                check: (value) => range(value, 256, 8192),
+              ),
+            },
+          TextItem.reason(context.t('Reason', 'Motif')),
+        ],
+        onSubmit: (v) => c.save(
+          _before,
+          section,
+          {
+            for (final setting in section.settings)
+              setting.key: switch (setting.kind) {
+                SettingKind.toggle => v[setting.key],
+                SettingKind.days => int.parse(v[setting.key]! as String),
+                // An exact byte value survives when nobody touched it.
+                SettingKind.size =>
+                  v[setting.key] == '${((_before[setting.key]! as num) / 1024).round()}'
+                      ? _before[setting.key]
+                      : int.parse(v[setting.key]! as String) * 1024,
+              },
+          },
+          v['reason']! as String,
+          context.t,
+        ),
+        onCancel: c.endEdit,
+        onDone: () {
+          c.endEdit();
+          showToast(
+            ScaffoldMessenger.of(context),
+            context.t('Settings saved', 'Paramètres enregistrés'),
+          );
+        },
+      ),
     );
-    if (result != null) notify(t('Settings saved.', 'Paramètres enregistrés.'));
   }
 }

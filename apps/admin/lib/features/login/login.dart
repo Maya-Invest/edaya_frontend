@@ -1,527 +1,604 @@
-import 'dart:async';
 import 'package:edaya_auth/edaya_auth.dart';
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import 'package:levit_flutter/utilities.dart';
-import '../../app/preferences.dart';
-import '../../design/edaya.dart';
-import '../../session.dart';
-import '../../shared/localization/labels.dart';
-import '../../shared/widgets/components.dart';
 
-enum LoginStep {
-  contact,
-  primary,
-  registration,
-  authenticator,
-  enrollment,
-  recoveryCodes,
-}
+import '../../app/shell.dart';
+import '../../core/api_target.dart';
+import '../../core/labels.dart';
+import '../../core/scope.dart';
+import 'login_controller.dart';
 
-class AdminLoginController extends LevitController
-    with LevitTasksMixin, LevitTimeMixin, LevitAppLifecycleMixin {
-  AdminLoginController(this.s);
-  final AdminSession s;
-  AuthClient get auth => s.auth;
-  late final contact = own(TextEditingController());
-  late final code = own(TextEditingController());
-  final _busy = LxVar(false),
-      _accepted = LxVar(false),
-      _recovery = LxVar(false),
-      _test = LxVar(false);
-  final _channel = LxVar('email');
-  final _error = LxVar('', isSensitive: true);
-  final _terms = LxVar<AuthTerms?>(null, isSensitive: true);
-  final _seconds = LxVar(0);
-  final _phone = LxVar(false), _email = LxVar(false);
-  LoginStep get step {
-    if (auth.recoveryCodes.isNotEmpty) return LoginStep.recoveryCodes;
-    if (auth.registration != null) return LoginStep.registration;
-    if (auth.pendingStep == 'totp_required') return LoginStep.authenticator;
-    if (auth.pendingStep == 'enrollment_required') return LoginStep.enrollment;
-    return auth.primaryStatus == null ? LoginStep.contact : LoginStep.primary;
-  }
-
-  late final _methodsReady = lxComputed(
-    () => terms != null && (phone || email) && !busy,
-  );
-  bool get canSubmit =>
-      _methodsReady.value &&
-      auth.registration?.eligible != false &&
-      (step != LoginStep.contact && step != LoginStep.registration ||
-          terms?.enforced == false ||
-          accepted);
-  OtpStatus? get otp => auth.primaryStatus;
-  bool get canRetry => auth.canRetryOtpRequest;
-  List<String> get codes => List.unmodifiable(auth.recoveryCodes);
-  String? get enrollmentSecret => auth.enrollmentSecret;
-  bool get eligible => auth.registration?.eligible == true;
-
-  int get secondsRemaining => _seconds.value;
-  bool get busy => _busy.value;
-  bool get accepted => _accepted.value;
-  bool get recovery => _recovery.value;
-  bool get phone => _phone.value;
-  bool get email => _email.value;
-  bool get test => _test.value;
-  AuthTerms? get terms => _terms.value;
-  String get channel => _channel.value;
-  String get error => _error.value;
-  void accept(bool value) => _accepted.value = value;
-  void chooseChannel(String value) => _channel.value = value;
-  void toggleRecovery() {
-    cancelCapture();
-    code.clear();
-    _recovery.value = !recovery;
-  }
-
-  void restart() {
-    cancelCapture();
-    auth.clearCredentials();
-    _recovery.value = false;
-    _accepted.value = false;
-    code.clear();
-    _error.value = '';
-    unawaited(load());
-  }
+class LoginPage extends StatelessWidget {
+  const LoginPage({super.key});
 
   @override
-  void onInit() {
-    super.onInit();
-    unawaited(load());
-    startInterval('expiry', const Duration(seconds: 1), (_) => tick());
-  }
-
-  @override
-  Future<void> onBeforeClose() async {
-    // Stop callbacks synchronously before Levit waits for in-flight I/O.
-    cancelAllTimers();
-    await super.onBeforeClose();
-  }
-
-  void tick() {
-    if (isClosed) return;
-    final otp = auth.primaryStatus;
-    _seconds.value = otp?.secondsRemaining ?? 0;
-    if (otp != null &&
-        DateTime.now().millisecondsSinceEpoch + otp.clockOffset >=
-            otp.expiresAt &&
-        code.text.isNotEmpty) {
-      code.clear();
-    }
-  }
-
-  void cancelCapture() => taskEngine.cancel('test-code');
-  @override
-  void onAppInactive() {
-    if (isClosed) return;
-    cancelCapture();
-    code.clear();
-  }
-
-  @override
-  void onAppHidden() => onAppInactive();
-  @override
-  void onAppPaused() => onAppInactive();
-
-  Future<void> load() async {
-    final locale = s.locale;
-    _terms.value = null;
-    _accepted.value = false;
-    _error.value = '';
-    await runLatestOrNull<void>('methods', (task) async {
-      try {
-        final methods = await auth.phoneDeliveryOptions();
-        task.throwIfCancelled();
-        final policy = await auth.getTerms(locale: locale);
-        if (isClosed || task.isCancelled || locale != s.locale) return;
-        if (policy.error != null) throw policy.error!;
-        _phone.value = methods.available;
-        _email.value = methods.emailAvailable;
-        if (!phone) chooseChannel('email');
-        if (!email) chooseChannel('phone');
-        _terms.value = policy.data;
-        if (!production && auth.testOtpEnabled) {
-          final available = await auth.testingOtpAvailable().catchError(
-            (_) => false,
-          );
-          if (!isClosed && !task.isCancelled) _test.value = available;
-        }
-      } catch (_) {
-        if (!isClosed && !task.isCancelled) {
-          _error.value = s.t(
-            'Unable to load sign-in options',
-            'Options de connexion indisponibles',
-          );
-        }
-      }
-    }, metadata: privateTask);
-  }
-
-  AuthTermsAcceptance? get consent => terms?.enforced == true && accepted
-      ? AuthTermsAcceptance(
-          version: terms!.document!.version,
-          locale: terms!.document!.locale,
-          accepted: true,
-        )
-      : null;
-  Future<void> run([String action = 'next']) async {
-    if (busy || isClosed || action == 'next' && !canSubmit) return;
-
-    cancelCapture();
-    _busy.value = true;
-    _error.value = '';
-    try {
-      await runJoin<void>('authenticate', (task) async {
-        try {
-          AuthResult<dynamic> result;
-          if (action == 'retry') {
-            result = await auth.retryOtpRequest();
-          } else if (action == 'status') {
-            result = await auth.otpStatus();
-          } else if (action == 'resend' || action == 'sms') {
-            result = await auth.resendOtp(action: action);
-          } else if (auth.registration != null) {
-            result = await auth.completeRegistration(
-              auth.registration!,
-              consent,
-            );
-          } else if (auth.pendingStep == 'totp_required') {
-            result = recovery
-                ? await auth.recover(code.text.trim())
-                : await auth.verifyTotp(code.text.trim());
-          } else if (auth.pendingStep == 'enrollment_required') {
-            result = auth.enrollmentSecret == null
-                ? await auth.beginTotpEnrollment()
-                : await auth.confirmTotp(code.text.trim());
-          } else if (auth.primaryStatus != null) {
-            result = await auth.verifyOtp(code.text.trim());
-          } else {
-            result = await auth.sendOtp(
-              value: contact.text.trim(),
-              channel: channel,
-              locale: s.locale,
-              termsAcceptance: consent,
-            );
-          }
-          if (isClosed || task.isCancelled) return;
-          if (action != 'status') code.clear();
-          if (result.error?.code == 'enrollment_required') {
-            _recovery.value = false;
-            final setup = await auth.beginTotpEnrollment();
-            if (setup.error != null) throw setup.error!;
-          } else if (result.error != null &&
-              ![
-                'registration_required',
-                'totp_required',
-              ].contains(result.error!.code)) {
-            throw result.error!;
-          } else if (result.data is AuthUser && auth.recoveryCodes.isEmpty) {
-            await s.restore();
-          }
-        } catch (e) {
-          if (isClosed || task.isCancelled) return;
-          _error.value = e is AuthError
-              ? e.message
-              : s.t(
-                  'Verification failed. Retry.',
-                  'Échec de vérification. Réessayez.',
-                );
-        } finally {
-          if (!isClosed) {
-            tick();
-            _busy.value = false;
-          }
-        }
-      }, metadata: privateTask);
-    } on LevitTaskCancelledException {
-      if (!isClosed) rethrow;
-    }
-  }
-
-  Future<void> reveal() async {
-    final challenge = auth.pendingChallenge!;
-    await runLatestOrNull<void>('test-code', (task) async {
-      try {
-        final result = await auth.revealTestOtp(challenge);
-        if (!isClosed &&
-            !task.isCancelled &&
-            result != null &&
-            challenge == auth.pendingChallenge &&
-            code.text.isEmpty &&
-            result.expiresAt >
-                DateTime.now().millisecondsSinceEpoch +
-                    auth.primaryStatus!.clockOffset) {
-          code.text = result.otp;
-        }
-      } catch (_) {
-        if (!isClosed && !task.isCancelled) {
-          _error.value = s.t('Code unavailable', 'Code indisponible');
-        }
-      }
-    }, metadata: privateTask);
-  }
-}
-
-class Login extends LScopedView<AdminLoginController> {
-  const Login({super.key});
-  @override
-  void onConfigureScope(LevitScope scope) {
-    scope.put<AdminLoginController>(
-      () => AdminLoginController(scope.find<AdminSession>()),
-    );
-  }
-
-  @override
-  Widget buildView(BuildContext context, AdminLoginController controller) {
-    final c = controller;
-    final s = c.s,
-        terms = c.terms,
-        accepted = c.accepted,
-        phone = c.phone,
-        email = c.email;
-    final busy = c.busy,
-        recovery = c.recovery,
-        test = c.test,
-        channel = c.channel,
-        error = c.error;
-    final code = c.code, contact = c.contact, run = c.run, reveal = c.reveal;
-    final t = s.t, otp = c.otp;
-    final step = c.step;
-    final totp = step == LoginStep.authenticator,
-        enroll = step == LoginStep.enrollment;
-    final start = step == LoginStep.contact,
-        register = step == LoginStep.registration;
-    final document = terms?.document;
-    final canSubmit = c.canSubmit;
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(Desk.group),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Desk.inset,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  t('Platform sign in', 'Connexion à la plateforme'),
-                  style: theme.textTheme.headlineLarge,
-                ),
-              ),
-              if (start)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Desk.inset),
-                  child: Text(
-                    t(
-                      'Use your operator account to access EDAYA Admin.',
-                      'Utilisez votre compte opérateur pour accéder à EDAYA Admin.',
-                    ),
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              if (c.codes.isNotEmpty) ...[
-                Text(
-                  t(
-                    'Save your recovery codes',
-                    'Enregistrez vos codes de récupération',
-                  ),
-                ),
-                for (final value in c.codes) SelectableText(value),
-                FilledButton(
-                  onPressed: s.restore,
-                  child: Text(
-                    t('I saved my codes', 'J’ai enregistré mes codes'),
-                  ),
-                ),
-              ] else if (terms == null) ...[
-                if (error.isEmpty)
-                  const LinearProgressIndicator()
-                else
-                  TextButton(
-                    onPressed: c.load,
-                    child: Text(t('Retry', 'Réessayer')),
-                  ),
-              ] else ...[
-                if (start) ...[
-                  if (email && phone)
-                    choice(t('Method', 'Méthode'), channel, {
-                      'email': t('Email', 'Courriel'),
-                      'phone': t('Phone', 'Téléphone'),
-                    }, c.chooseChannel),
-                  TextField(
-                    controller: contact,
-                    keyboardType: channel == "email"
-                        ? TextInputType.emailAddress
-                        : TextInputType.phone,
-                    enabled: !busy,
-                    autofillHints: [
-                      channel == 'email'
-                          ? AutofillHints.email
-                          : AutofillHints.telephoneNumber,
-                    ],
-                    decoration: InputDecoration(
-                      isDense: false,
-                      floatingLabelBehavior: FloatingLabelBehavior.always,
-                      prefixIcon: Icon(
-                        channel == 'email'
-                            ? Icons.mail_outline
-                            : Icons.phone_outlined,
-                      ),
-                      labelText: channel == 'email'
-                          ? t('Email address', 'Adresse courriel')
-                          : t('Phone number', 'Numéro de téléphone'),
-                    ),
-                    onSubmitted: (_) {
-                      if (canSubmit) run();
-                    },
-                  ),
-                ] else if (register)
-                  Text(
-                    c.eligible
-                        ? t(
-                            'No account exists. Create one to continue.',
-                            'Aucun compte existant. Créez un compte pour continuer.',
-                          )
-                        : t(
-                            'Account creation is unavailable',
-                            'Création de compte indisponible',
-                          ),
-                  )
-                else ...[
-                  if (enroll && c.enrollmentSecret != null) ...[
-                    Text(
-                      t(
-                        'Add this secret to your authenticator',
-                        'Ajoutez cette clé à votre application d’authentification',
-                      ),
-                    ),
-                    SelectableText(c.enrollmentSecret!),
-                  ],
-                  if (otp != null)
-                    Text(
-                      '${label(s, otp.channel)} · ${label(s, otp.delivery)}',
-                    ),
-                  if (!enroll || c.enrollmentSecret != null)
-                    TextField(
-                      key: ValueKey((step, recovery)),
-                      controller: code,
-                      enabled: !busy,
-                      autofocus: true,
-                      onChanged: (_) => c.cancelCapture(),
-                      decoration: InputDecoration(
-                        isDense: false,
-                        floatingLabelBehavior: FloatingLabelBehavior.always,
-                        labelText: recovery
-                            ? t('Recovery code', 'Code de récupération')
-                            : t('Verification code', 'Code de vérification'),
-                      ),
-                      onSubmitted: (_) {
-                        if (canSubmit) run();
-                      },
-                    ),
-                  if (otp != null && test)
-                    TextButton(
-                      onPressed: busy ? null : reveal,
-                      child: Text(
-                        t('Enter test code', 'Saisir le code de test'),
-                      ),
-                    ),
-                  if (totp)
-                    TextButton(
-                      onPressed: busy ? null : c.toggleRecovery,
-                      child: Text(
-                        recovery
-                            ? t(
-                                'Use authenticator',
-                                'Utiliser l’authentificateur',
-                              )
-                            : t(
-                                'Use a recovery code',
-                                'Utiliser un code de récupération',
-                              ),
-                      ),
-                    ),
-                ],
-                if ((start || register) &&
-                    terms.enforced &&
-                    document != null) ...[
-                  ExpansionTile(
-                    title: Text(document.title),
-                    children: [
-                      for (final section in document.sections)
-                        ListTile(
-                          title: Text(section.heading),
-                          subtitle: Text(section.paragraphs.join('\n')),
-                        ),
-                    ],
-                  ),
-                  CheckboxListTile(
-                    value: accepted,
-                    title: Text(
-                      t('I accept the terms', 'J’accepte les conditions'),
-                    ),
-                    onChanged: (v) => c.accept(v!),
-                  ),
-                ],
-                FilledButton(
-                  onPressed: canSubmit ? () => run() : null,
-                  child: Text(
-                    !register
-                        ? t('Continue', 'Continuer')
-                        : t('Create account', 'Créer le compte'),
-                  ),
-                ),
-                if (otp != null)
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: Desk.related,
-                    runSpacing: Desk.related,
-                    children: [
-                      TextButton(
-                        onPressed:
-                            busy ||
-                                c.secondsRemaining > 0 ||
-                                ['pending', 'uncertain'].contains(otp.delivery)
-                            ? null
-                            : () => run('resend'),
-                        child: Text(
-                          '${t('Resend', 'Renvoyer')}${c.secondsRemaining > 0 ? ' (${c.secondsRemaining}s)' : ''}',
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: busy ? null : () => run('status'),
-                        child: Text(t('Check status', 'Vérifier l’état')),
-                      ),
-                      if (otp.canSms)
-                        TextButton(
-                          onPressed: busy ? null : () => run('sms'),
-                          child: const Text('SMS'),
-                        ),
-                    ],
-                  ),
-                if (c.canRetry)
-                  TextButton(
-                    onPressed: busy ? null : () => run('retry'),
-                    child: Text(t('Retry', 'Réessayer')),
-                  ),
-                if (!start)
-                  TextButton(
-                    onPressed: busy ? null : c.restart,
-                    child: Text(t('Start over', 'Recommencer')),
-                  ),
-              ],
-              if (busy) const LinearProgressIndicator(),
-              if (error.isNotEmpty) problem(context, error),
-              ApiSettings(s, enabled: !busy),
-            ],
+  Widget build(BuildContext context) {
+    final c = context.ed;
+    final wide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    final form = SafeArea(
+      top: wide,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.xl, vertical: Gap.xxl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: LScopedView<LoginController>.put(
+              () => LoginController(context.session, context.preferences),
+              builder: (context, login) => _Form(login),
+            ),
           ),
         ),
       ),
     );
+    final sheet = Material(
+      color: c.canvas,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.only(
+        topLeft: const Radius.circular(Corner.sheet),
+        topRight: wide ? Radius.zero : const Radius.circular(Corner.sheet),
+        bottomLeft: wide ? const Radius.circular(Corner.sheet) : Radius.zero,
+      ),
+      child: form,
+    );
+    final logo = Image.asset(
+      'assets/brand/edaya-horizontal-blanc.png',
+      width: wide ? 168 : 136,
+      semanticLabel: 'EDAYA',
+      filterQuality: FilterQuality.medium,
+    );
+    return Scaffold(
+      backgroundColor: c.frame,
+      body: wide
+          ? Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: ClipRect(
+                    child: Stack(
+                      children: [
+                        // The brand symbol, large and quiet, cut by the frame.
+                        Positioned(
+                          left: -150,
+                          bottom: -170,
+                          child: ExcludeSemantics(
+                            child: Opacity(
+                              opacity: .07,
+                              child: Image.asset(
+                                'assets/brand/edaya-symbole-blanc.png',
+                                width: 620,
+                                filterQuality: FilterQuality.medium,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(48),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              logo,
+                              const Spacer(),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 420),
+                                child: Text(
+                                  context.t(
+                                    'Every school, looked after from one place.',
+                                    'Toutes les écoles, suivies depuis un seul endroit.',
+                                  ),
+                                  style: context.type.displaySmall!.copyWith(color: c.onFrame),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(flex: 6, child: sheet),
+              ],
+            )
+          : SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Padding(padding: const EdgeInsets.all(Gap.xl), child: logo),
+                  Expanded(child: sheet),
+                ],
+              ),
+            ),
+    );
   }
+}
+
+class _Form extends StatelessWidget {
+  const _Form(this.c);
+  final LoginController c;
+
+  @override
+  Widget build(BuildContext context) => LWatch(() => _content(context));
+
+  Widget _content(BuildContext context) {
+    final step = c.step;
+    final failure = c.failure;
+    final (title, detail) = _heading(context, step);
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            liveRegion: true,
+            child: Text(title, style: context.type.headlineMedium),
+          ),
+          const SizedBox(height: Gap.sm),
+          Text(detail, style: context.type.bodyMedium!.copyWith(color: context.ed.muted)),
+          const SizedBox(height: Gap.xl),
+          if (!c.ready && failure == null)
+            const SizedBox(height: 120, child: LoadingState())
+          else if (!c.ready)
+            FailedState(message: c.describe(failure!, context.t), retry: c.load)
+          else ...[
+            ..._fields(context, step),
+            if (failure != null) ...[
+              const SizedBox(height: Gap.lg),
+              Notice(
+                c.describe(failure, context.t),
+                tone: Tone.danger,
+                live: true,
+                action: c.canRetry
+                    ? TextButton(
+                        onPressed: c.busy ? null : c.retry,
+                        child: Text(context.t('Send again', 'Réessayer l’envoi')),
+                      )
+                    : null,
+              ),
+            ],
+          ],
+          const SizedBox(height: Gap.xxl),
+          const Divider(height: 1),
+          const SizedBox(height: Gap.md),
+          const _Footer(),
+        ],
+      ),
+    );
+  }
+
+  (String, String) _heading(BuildContext context, LoginStep step) => switch (step) {
+    LoginStep.contact => (
+      context.t('Sign in to EDAYA Admin', 'Connexion à EDAYA Admin'),
+      context.t(
+        'Use the account that has operator access. We send you a code.',
+        'Utilisez le compte associé à votre accès opérateur. Nous vous envoyons un code.',
+      ),
+    ),
+    LoginStep.code => (
+      context.t('Enter your code', 'Saisissez votre code'),
+      context.t('Sent to ${c.contact.text.trim()}.', 'Envoyé à ${c.contact.text.trim()}.'),
+    ),
+    LoginStep.registration =>
+      c.eligible
+          ? (
+              context.t('Create your account', 'Créez votre compte'),
+              context.t(
+                'No account uses this contact yet. Create it to continue.',
+                'Aucun compte n’utilise encore ce contact. Créez-le pour continuer.',
+              ),
+            )
+          : (
+              context.t('No account found', 'Aucun compte trouvé'),
+              context.t(
+                'You need an existing EDAYA account. Ask an operator to set up your access.',
+                'Vous devez avoir un compte EDAYA. Demandez à un opérateur de créer votre accès.',
+              ),
+            ),
+    LoginStep.authenticator =>
+      c.recovery
+          ? (
+              context.t('Use a recovery code', 'Utilisez un code de récupération'),
+              context.t(
+                'Enter one of the codes you saved. Each works once.',
+                'Saisissez l’un des codes conservés. Chacun ne sert qu’une fois.',
+              ),
+            )
+          : (
+              context.t('Open your authenticator', 'Ouvrez votre application d’authentification'),
+              context.t(
+                'Enter the 6-digit code it shows for EDAYA.',
+                'Saisissez le code à 6 chiffres affiché pour EDAYA.',
+              ),
+            ),
+    LoginStep.enrollment => (
+      context.t('Protect your account', 'Protégez votre compte'),
+      context.t(
+        'Operators sign in with an authenticator app. Add this key to yours, then enter the code it shows.',
+        'Les opérateurs utilisent une application d’authentification. Ajoutez-y cette clé, puis saisissez le code affiché.',
+      ),
+    ),
+    LoginStep.recoveryCodes => (
+      context.t('Save your recovery codes', 'Conservez vos codes de récupération'),
+      context.t(
+        'They let you in if you lose your authenticator. Each works once, and they are shown only now.',
+        'Ils vous donnent accès si vous perdez votre application. Chacun sert une fois et ils ne s’affichent que maintenant.',
+      ),
+    ),
+  };
+
+  List<Widget> _fields(BuildContext context, LoginStep step) {
+    Widget submit(String label) =>
+        BusyButton(label: label, busy: c.busy, onPressed: c.canSubmit ? c.submit : null);
+    final again = TextButton(
+      onPressed: c.busy ? null : c.restart,
+      child: Text(context.t('Use another account', 'Utiliser un autre compte')),
+    );
+    switch (step) {
+      case LoginStep.contact:
+        final email = c.channel == 'email';
+        return [
+          if (c.channels.length > 1) ...[
+            Segmented<String>(
+              label: context.t('Sign-in method', 'Méthode de connexion'),
+              value: c.channel,
+              expand: true,
+              options: {
+                'email': context.t('Email', 'Courriel'),
+                'phone': context.t('Phone', 'Téléphone'),
+              },
+              onChanged: (value) => c.channel = value,
+            ),
+            const SizedBox(height: Gap.lg),
+          ],
+          _Labelled(
+            label: email
+                ? context.t('Email address', 'Adresse courriel')
+                : context.t('Phone number', 'Numéro de téléphone'),
+            child: TextField(
+              key: ValueKey('contact-${c.channel}'),
+              controller: c.contact,
+              autofocus: true,
+              enabled: !c.busy,
+              keyboardType: email ? TextInputType.emailAddress : TextInputType.phone,
+              autofillHints: [email ? AutofillHints.email : AutofillHints.telephoneNumber],
+              decoration: InputDecoration(
+                hintText: email
+                    ? context.t('name@example.com', 'nom@exemple.com')
+                    : '+224 620 00 00 00',
+              ),
+              onSubmitted: (_) => c.submit(),
+            ),
+          ),
+          const SizedBox(height: Gap.lg),
+          if (c.terms!.enforced) ...[_Terms(c), const SizedBox(height: Gap.lg)],
+          submit(context.t('Send me a code', 'Recevoir un code')),
+        ];
+      case LoginStep.code:
+        final otp = c.otp;
+        final waiting = otp != null && const ['pending', 'uncertain'].contains(otp.delivery);
+        return [
+          _Code(c),
+          const SizedBox(height: Gap.lg),
+          submit(context.t('Continue', 'Continuer')),
+          if (otp != null) ...[
+            const SizedBox(height: Gap.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${context.word(otp.channel)} · ${context.word(otp.delivery)}',
+                    style: context.type.bodySmall,
+                  ),
+                ),
+                TextButton(
+                  onPressed: c.busy ? null : c.check,
+                  child: Text(context.t('Check delivery', 'Vérifier l’envoi')),
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: Gap.sm,
+              children: [
+                TextButton(
+                  onPressed: c.busy || c.seconds > 0 || waiting || !otp.canResend ? null : c.resend,
+                  child: Text(
+                    c.seconds > 0
+                        ? context.t(
+                            'Send a new code in ${c.seconds} s',
+                            'Nouveau code dans ${c.seconds} s',
+                          )
+                        : context.t('Send a new code', 'Envoyer un nouveau code'),
+                  ),
+                ),
+                again,
+              ],
+            ),
+          ],
+          if (c.testing)
+            TextButton(
+              onPressed: c.busy ? null : c.fillTestCode,
+              child: Text(context.t('Fill in the test code', 'Saisir le code de test')),
+            ),
+        ];
+      case LoginStep.registration:
+        return [
+          if (c.eligible) ...[
+            if (c.terms!.enforced) ...[_Terms(c), const SizedBox(height: Gap.lg)],
+            submit(context.t('Create account', 'Créer le compte')),
+            const SizedBox(height: Gap.sm),
+          ],
+          again,
+        ];
+      case LoginStep.authenticator:
+        return [
+          _Code(c, recovery: c.recovery),
+          const SizedBox(height: Gap.lg),
+          submit(context.t('Continue', 'Continuer')),
+          const SizedBox(height: Gap.sm),
+          Wrap(
+            spacing: Gap.sm,
+            children: [
+              TextButton(
+                onPressed: c.busy ? null : c.toggleRecovery,
+                child: Text(
+                  c.recovery
+                      ? context.t('Use the authenticator', 'Utiliser l’application')
+                      : context.t('Use a recovery code', 'Utiliser un code de récupération'),
+                ),
+              ),
+              again,
+            ],
+          ),
+        ];
+      case LoginStep.enrollment:
+        return [
+          if (c.secret case final secret?) ...[
+            _Secret([secret]),
+            const SizedBox(height: Gap.lg),
+            _Code(c),
+            const SizedBox(height: Gap.lg),
+          ],
+          submit(
+            c.secret == null
+                ? context.t('Show the setup key', 'Afficher la clé')
+                : context.t('Turn on and continue', 'Activer et continuer'),
+          ),
+          const SizedBox(height: Gap.sm),
+          again,
+        ];
+      case LoginStep.recoveryCodes:
+        return [
+          _Secret(c.codes),
+          const SizedBox(height: Gap.lg),
+          FilledButton(
+            onPressed: c.finish,
+            child: Text(context.t('I saved my codes', 'J’ai conservé mes codes')),
+          ),
+        ];
+    }
+  }
+}
+
+class _Labelled extends StatelessWidget {
+  const _Labelled({required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: label,
+    explicitChildNodes: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(child: Text(label, style: context.type.labelMedium)),
+        const SizedBox(height: 6),
+        child,
+      ],
+    ),
+  );
+}
+
+class _Code extends StatelessWidget {
+  const _Code(this.c, {this.recovery = false});
+  final LoginController c;
+  final bool recovery;
+
+  @override
+  Widget build(BuildContext context) => LWatch(() => _content(context));
+
+  Widget _content(BuildContext context) => _Labelled(
+    label: recovery
+        ? context.t('Recovery code', 'Code de récupération')
+        : context.t('Code', 'Code'),
+    child: TextField(
+      key: ValueKey((c.step, recovery)),
+      controller: c.code,
+      autofocus: true,
+      enabled: !c.busy,
+      keyboardType: recovery ? TextInputType.text : TextInputType.number,
+      autofillHints: const [AutofillHints.oneTimeCode],
+      style: context.type.headlineSmall!.copyWith(
+        letterSpacing: recovery ? 0 : 6,
+        fontFeatures: tabular,
+      ),
+      onSubmitted: (_) => c.submit(),
+    ),
+  );
+}
+
+class _Terms extends StatelessWidget {
+  const _Terms(this.c);
+  final LoginController c;
+
+  @override
+  Widget build(BuildContext context) => LWatch(() => _content(context));
+
+  Widget _content(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Checkbox(
+        value: c.accepted,
+        semanticLabel: context.t('I accept the terms', 'J’accepte les conditions'),
+        onChanged: c.busy ? null : (value) => c.accepted = value!,
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: c.busy ? null : () => c.accepted = !c.accepted,
+                child: Text(
+                  context.t(
+                    'I accept the terms of use.',
+                    'J’accepte les conditions d’utilisation.',
+                  ),
+                  style: context.type.bodyMedium,
+                ),
+              ),
+              if (c.terms!.document != null)
+                TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => _read(context, c.terms!),
+                  child: Text(context.t('Read the terms', 'Lire les conditions')),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  void _read(BuildContext context, AuthTerms terms) => showLevitDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(terms.document!.title),
+      scrollable: true,
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final section in terms.document!.sections) ...[
+              Text(section.heading, style: context.type.titleSmall),
+              const SizedBox(height: 4),
+              for (final paragraph in section.paragraphs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Gap.md),
+                  child: Text(paragraph, style: context.type.bodyMedium),
+                ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.t('Close', 'Fermer')),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Secret extends StatelessWidget {
+  const _Secret(this.values);
+  final List<String> values;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+    decoration: BoxDecoration(
+      color: context.ed.surface,
+      borderRadius: BorderRadius.circular(Corner.control),
+      border: Border.all(color: context.ed.line),
+    ),
+    child: Row(
+      crossAxisAlignment: values.length == 1 ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          // Recovery codes are long enough to wrap, so space keeps them apart.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              for (final value in values)
+                SelectableText(
+                  value,
+                  style: (values.length == 1 ? context.type.bodyLarge : context.type.bodySmall)!
+                      .copyWith(fontFeatures: tabular, height: 1.3, color: context.ed.ink),
+                ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: context.t('Copy', 'Copier'),
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            final done = context.t('Copied', 'Copié');
+            await Clipboard.setData(ClipboardData(text: values.join('\n')));
+            showToast(messenger, done);
+          },
+          icon: const Icon(Icons.copy, size: 18),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: ApiTarget.choices.length < 2
+            ? const SizedBox.shrink()
+            : Align(
+                alignment: Alignment.centerLeft,
+                child: Popover(
+                  width: 300,
+                  anchor: (context, toggle, open) => TextButton.icon(
+                    onPressed: toggle,
+                    icon: const Icon(Icons.dns_outlined, size: 17),
+                    label: Text(
+                      Uri.parse(ApiTarget.origin).authority,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  content: (context, close) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 6),
+                      for (final entry in ApiTarget.choices.entries)
+                        PopoverOption(
+                          label: Uri.parse(entry.value).authority,
+                          selected: entry.key == ApiTarget.selected,
+                          onTap: () {
+                            close();
+                            ApiTarget.choose(entry.key);
+                          },
+                        ),
+                      const SizedBox(height: 6),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+      Popover(
+        width: 256,
+        anchor: (context, toggle, open) => TextButton.icon(
+          onPressed: toggle,
+          icon: const Icon(Icons.tune, size: 17),
+          label: Text(context.t('Language and appearance', 'Langue et apparence')),
+        ),
+        content: (_, _) =>
+            const Padding(padding: EdgeInsets.all(Gap.md), child: PreferenceControls()),
+      ),
+    ],
+  );
 }

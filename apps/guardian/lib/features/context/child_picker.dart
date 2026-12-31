@@ -5,8 +5,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import '../../app/guardian_words.dart';
-import '../../design/components/surface_card.dart';
+import '../../design/components/components.dart' hide PersonAvatar;
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../my_students/linked_student.dart';
@@ -111,28 +110,27 @@ class ChildPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!prototypeIsLive(context)) {
       final store = context.levit.find<MockStore>();
-      return ListView(
+      return SheetBody(
         children: [
           for (final group in store.studentsBySchool) ...[
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                group.school.name,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
+            SectionHeader(title: group.school.name),
             for (final child in group.students)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: SurfaceCard(
-                  child: ListTile(
-                    title: Text(child.fullName),
-                    subtitle: Text(
-                      store.selectedYearForSchool(group.school.id),
+                  padding: EdgeInsets.zero,
+                  child: MobileRow(
+                    leading: PersonAvatar(
+                      name: child.fullName,
+                      initials: child.initials,
                     ),
+                    title: child.fullName,
+                    subtitle: store.selectedYearForSchool(group.school.id),
+                    selected: child.id == store.activeStudentId,
+                    chevron: false,
+                    trailing: child.id == store.activeStudentId
+                        ? const _Selected()
+                        : null,
                     onTap: () {
                       store.selectStudent(child.id);
                       context.go(_returnPath(context));
@@ -140,6 +138,7 @@ class ChildPicker extends StatelessWidget {
                   ),
                 ),
               ),
+            const SizedBox(height: 16),
           ],
         ],
       );
@@ -274,8 +273,7 @@ class _LiveChildPicker extends LScopedView<_ChildPickerController> {
 
     final account = session.user.value?.id;
     final profiles = _guardianProfiles(session);
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SheetBody(
       children: [
         if (controller.busy) const LinearProgressIndicator(),
         if (controller.failed)
@@ -302,11 +300,7 @@ class _LiveChildPicker extends LScopedView<_ChildPickerController> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    profile.schoolName,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
+                  SectionHeader(title: profile.schoolName),
                   if (snapshot.isWaiting)
                     const LinearProgressIndicator()
                   else if (group?.data == null)
@@ -387,22 +381,31 @@ class _LiveChildPicker extends LScopedView<_ChildPickerController> {
                                           yearId: selected,
                                         ),
                                   trailing: years.length <= 1
-                                      ? null
-                                      : IconButton(
-                                          key: ValueKey('pupil-years-$key'),
-                                          tooltip: words(
-                                            context,
-                                            'Choisir une année scolaire',
-                                            'Choose a school year',
-                                          ),
-                                          onPressed: controller.busy
-                                              ? null
-                                              : () => controller.toggle(key),
-                                          icon: Icon(
-                                            open
-                                                ? Icons.expand_less
-                                                : Icons.expand_more,
-                                          ),
+                                      ? active
+                                            ? const _Selected()
+                                            : null
+                                      : Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (active) const _Selected(),
+                                            IconButton(
+                                              key: ValueKey('pupil-years-$key'),
+                                              tooltip: words(
+                                                context,
+                                                'Choisir une année scolaire',
+                                                'Choose a school year',
+                                              ),
+                                              onPressed: controller.busy
+                                                  ? null
+                                                  : () =>
+                                                        controller.toggle(key),
+                                              icon: Icon(
+                                                open
+                                                    ? Icons.expand_less
+                                                    : Icons.expand_more,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                 ),
                                 if (open)
@@ -500,4 +503,14 @@ String _returnPath(BuildContext context) {
       ].contains(path)
       ? path!
       : '/home';
+}
+
+class _Selected extends StatelessWidget {
+  const _Selected();
+  @override
+  Widget build(BuildContext context) => Icon(
+    Icons.check_circle,
+    color: Theme.of(context).colorScheme.primary,
+    semanticLabel: words(context, 'Sélectionné', 'Selected'),
+  );
 }

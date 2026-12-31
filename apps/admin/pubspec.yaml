@@ -1,56 +1,60 @@
 name: edaya_admin
-description: EDaya platform administration for the web.
+description: EDAYA platform administration for the web.
 publish_to: none
 resolution: workspace
 version: 1.0.0+1
+
 environment:
   sdk: ^3.11.1
+
 dependencies:
-  flutter:
-    sdk: flutter
-  flutter_web_plugins:
-    sdk: flutter
-  flutter_localizations:
-    sdk: flutter
-  edaya_web_design:
-    path: ../../packages/edaya_web_design
   edaya_api_client:
     path: ../../packages/edaya_api_client
   edaya_auth:
     path: ../../packages/edaya_auth
-  edaya_shared:
-    path: ../../packages/edaya_shared
+  edaya_workbench:
+    path: ../../packages/edaya_workbench
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   go_router: ^17.3.0
   http: ^1.6.0
   intl: any
-  syncfusion_flutter_core:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_core
-  syncfusion_flutter_calendar:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_calendar
-  syncfusion_flutter_charts:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_charts
-  syncfusion_flutter_datagrid:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datagrid
-  syncfusion_flutter_datepicker:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datepicker
-  syncfusion_localizations:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_localizations
-  levit_flutter: ^0.5.0
-  url_launcher: ^6.3.2
-  web: ^1.1.1
+  # Only lib/main_inspect.dart uses these two; a release leaves them out.
   levit_devtools: ^0.5.0
+  levit_flutter: ^0.5.0
   levit_monitor: ^0.5.0
-# The workspace resolves overrides together. Both web apps use the EDAYA Design Pack.
-dependency_overrides:
-  material_ui:
-    path: compat/material_ui
+  web: ^1.1.1
+
 dev_dependencies:
-  edaya_integration_tests:
-    path: ../../tooling/integration_tests
-  crypto: ^3.0.6
-  standard_message_codec: 0.0.1+5
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/Poppins-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+    # Flutter fetches Roboto from Google at start-up unless the app has one.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf

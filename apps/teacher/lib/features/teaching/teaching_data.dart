@@ -42,13 +42,9 @@ TeachingProgressOverview buildTeachingProgressOverview({
       matterLinks.map((link) {
         final subjectMatterId = link['subjectMatterId'] as String;
         return TeachingMatterProgress(
-          id: link['id'] as String,
           name: matterNameById[subjectMatterId] ?? matterFallback,
           sequenceOrder: sequenceById[subjectMatterId] ?? 0,
           status: TeachingMatterStatus.fromApi(link['status'] as String?),
-          completedPercentage:
-              (link['completedPercentage'] as num?)?.toInt() ?? 0,
-          notes: link['notes'] as String?,
         );
       }).toList()..sort((left, right) {
         final order = left.sequenceOrder.compareTo(right.sequenceOrder);
@@ -69,40 +65,6 @@ TeachingProgressOverview buildTeachingProgressOverview({
         (classSubject['completedPercentage'] as num?)?.toInt() ?? 0,
     matters: matters,
   );
-}
-
-Future<List<TeachingClassSubjectOption>> fetchAllTeachingClassSubjectOptions({
-  required api.SchoolClient client,
-  required Map<String, String> classLabelById,
-  required Set<String> taughtClassSubjectIds,
-  required Set<String> homeroomClassGroupIds,
-  required String subjectFallback,
-}) async {
-  if (classLabelById.isEmpty) {
-    return const [];
-  }
-
-  final allOptions = <TeachingClassSubjectOption>[];
-  final seenIds = <String>{};
-
-  for (final classGroupId in classLabelById.keys) {
-    final options = await fetchTeachingSubjectsForClass(
-      client: client,
-      classGroupId: classGroupId,
-      taughtClassSubjectIds: taughtClassSubjectIds,
-      isHomeroomClass: homeroomClassGroupIds.contains(classGroupId),
-      classLabelById: classLabelById,
-      subjectFallback: subjectFallback,
-    );
-    for (final option in options) {
-      if (seenIds.add(option.id)) {
-        allOptions.add(option);
-      }
-    }
-  }
-
-  allOptions.sort((left, right) => left.label.compareTo(right.label));
-  return allOptions;
 }
 
 Future<List<TeachingClassSubjectOption>> fetchTeachingSubjectsForClass({
@@ -195,14 +157,13 @@ Future<({List<TeachingLogEntry> items, String? nextCursor})>
 fetchTeachingLogPage({
   required api.SchoolClient client,
   required TeachingClassSubjectOption option,
-  required bool recordedOnly,
   required Future<void> abort,
   String? cursor,
 }) async {
   final page = await client.getTeacherLogbook({
     'classGroupId': option.classGroupId,
     'classSubjectId': option.id,
-    'view': recordedOnly ? 'recorded' : 'all',
+    'view': 'recorded',
     if (cursor != null) 'cursor': cursor,
   }, abortTrigger: abort);
   return (
@@ -212,7 +173,6 @@ fetchTeachingLogPage({
           lessonSessionId: row['id'] as String,
           displayLabel: row['displayLabel'] as String,
           startsAt: DateTime.parse(row['startsAt'] as String),
-          hasContent: row['recorded'] as bool,
         ),
     ],
     nextCursor: page['nextCursor'] as String?,

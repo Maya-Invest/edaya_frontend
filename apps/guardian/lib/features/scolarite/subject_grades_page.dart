@@ -1,9 +1,10 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import '../../app/guardian_words.dart';
-import '../../design/components/surface_card.dart';
+import '../../app/grades.dart';
+import '../../design/components/components.dart';
 import 'period_results_controller.dart';
 import 'period_results_scope.dart';
 import 'results_page.dart';
@@ -32,15 +33,22 @@ class SubjectGradesPage extends LScopedView<PeriodResultsController> {
   @override
   Widget buildView(BuildContext context, PeriodResultsController controller) {
     if (controller.loading.value) {
-      return const Center(child: CircularProgressIndicator());
+      return const MobilePage(children: [LinearProgressIndicator()]);
     }
     if (controller.failed.value) {
-      return Center(
-        child: TextButton.icon(
-          onPressed: () => controller.select(periodId),
-          icon: const Icon(Icons.refresh),
-          label: Text(words(context, 'Réessayer', 'Retry')),
-        ),
+      return MobilePage(
+        children: [
+          MobileNote(
+            icon: Icons.cloud_off_outlined,
+            text: words(
+              context,
+              'Impossible de charger les résultats.',
+              'Unable to load results.',
+            ),
+            action: words(context, 'Réessayer', 'Retry'),
+            onAction: () => controller.select(periodId),
+          ),
+        ],
       );
     }
     final subjects = [
@@ -53,10 +61,16 @@ class SubjectGradesPage extends LScopedView<PeriodResultsController> {
         )
         .firstOrNull;
     if (section == null) {
-      return Center(
-        child: Text(
-          words(context, 'Matière indisponible.', 'Subject unavailable.'),
-        ),
+      return MobilePage(
+        children: [
+          MobileNote(
+            text: words(
+              context,
+              'Matière indisponible.',
+              'Subject unavailable.',
+            ),
+          ),
+        ],
       );
     }
     final marks = controller.marks
@@ -66,105 +80,73 @@ class SubjectGradesPage extends LScopedView<PeriodResultsController> {
               m['classSubjectId'] == section['classSubjectId'],
         )
         .toList();
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final published = controller.result.value?['state'] == 'published';
+    final rank = section['rank'];
+    final count = section['participantCount'] ?? section['classSize'];
+    final comment = section['comment'];
+    return MobilePage(
+      onRefresh: () => controller.select(periodId),
+      top: ResultHeadline(
+        over:
+            '${controller.result.value?['periodName'] ?? controller.periods.value.where((p) => p['id'] == periodId).firstOrNull?['name'] ?? ''}',
+        title: '${section['name']}',
+        result: section,
+        published: published,
+        missing: words(context, 'Pas encore de moyenne', 'No average yet'),
+        facts: [
+          if (section['coefficient'] is num)
+            context.tr.coefficient(
+              gradeNumber(context, section['coefficient'] as num),
+            ),
+          if (rank is int && count is int && rank > 0 && rank <= count)
+            context.tr.rankLabel(rank, count),
+        ],
+      ),
       children: [
-        SurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        if (comment is String && comment.trim().isNotEmpty) ...[
+          MobileCard(
+            padding: EdgeInsets.zero,
+            child: MobileRow(
+              icon: Icons.format_quote,
+              title: words(
+                context,
+                'Appréciation de l’enseignant',
+                'Teacher’s comment',
+              ),
+              subtitle: comment,
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        MobileSectionTitle(
+          title: words(
+            context,
+            marks.length == 1 ? '1 note' : '${marks.length} notes',
+            marks.length == 1 ? '1 mark' : '${marks.length} marks',
+          ),
+        ),
+        if (marks.isEmpty)
+          MobileNote(
+            text: words(
+              context,
+              'Aucune note disponible.',
+              'No marks available.',
+            ),
+          )
+        else
+          MobileRows(
             children: [
-              Text(
-                '${section['name']}',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${controller.result.value?['periodName'] ?? controller.periods.value.where((p) => p['id'] == periodId).firstOrNull?['name'] ?? ''}',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              GradeValue(
-                resultLabel(section),
-                section,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                controller.result.value?['state'] == 'published'
-                    ? words(
-                        context,
-                        'Résultat du bulletin publié',
-                        'Published report result',
-                      )
-                    : words(
-                        context,
-                        'Moyenne provisoire',
-                        'Provisional average',
-                      ),
-              ),
-              if (section['coefficient'] is num)
-                Text(
-                  context.tr.coefficient(
-                    formatGradeNumber(section['coefficient'] as num),
-                  ),
-                ),
-              if (section['comment'] is String)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(section['comment'] as String),
+              for (final mark in marks)
+                _MarkRow(
+                  key: ValueKey(mark['id']),
+                  mark: mark,
+                  focused: mark['id'] == expandedMark,
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          words(context, 'Toutes les notes', 'All marks'),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 12),
-        if (marks.isEmpty)
-          Text(
-            words(context, 'Aucune note disponible.', 'No marks available.'),
-          ),
-        for (final mark in marks) ...[
-          SurfaceCard(
-            padding: EdgeInsets.zero,
-            child: GradeRecordRow(
-              key: PageStorageKey(mark['id']),
-              initiallyExpanded: mark['id'] == expandedMark,
-              title: '${mark['title']}',
-              result: mark,
-              details: Column(
-                spacing: 12,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (mark['date'] case final String date)
-                    Text(
-                      DateFormat.yMMMd(
-                        Localizations.localeOf(context).languageCode,
-                      ).format(DateTime.parse(date)),
-                    ),
-                  if (mark['coefficient'] is num)
-                    Text(
-                      context.tr.coefficient(
-                        formatGradeNumber(mark['coefficient'] as num),
-                      ),
-                    ),
-                  if (mark['notes'] is String &&
-                      (mark['notes'] as String).trim().isNotEmpty)
-                    Text(mark['notes'] as String),
-                  for (final field in ['description', 'instructions'])
-                    if (mark[field] is String &&
-                        (mark[field] as String).trim().isNotEmpty)
-                      Text(mark[field] as String),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (controller.result.value?['nextCursor'] != null)
-          TextButton(
+        if (controller.result.value?['nextCursor'] != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton(
             onPressed: controller.loadingMore.value
                 ? null
                 : controller.loadMore,
@@ -174,10 +156,56 @@ class SubjectGradesPage extends LScopedView<PeriodResultsController> {
                   : words(context, 'Afficher plus de notes', 'Load more marks'),
             ),
           ),
+        ],
       ],
     );
   }
 }
 
-String markLabel(BuildContext context, Map<String, dynamic> mark) =>
-    officialMarkLabel(context, mark);
+/// A mark with everything said about it, nothing to unfold.
+class _MarkRow extends StatelessWidget {
+  const _MarkRow({super.key, required this.mark, required this.focused});
+
+  final Map<String, dynamic> mark;
+
+  /// The mark a notification or a link pointed to.
+  final bool focused;
+
+  @override
+  Widget build(BuildContext context) {
+    final withheld =
+        mark['designation'] == 'absent' || mark['designation'] == 'exempt';
+    final grade = withheld ? null : gradeParts(context, mark);
+    final date = DateTime.tryParse('${mark['date'] ?? ''}');
+    return MobileRow(
+      selected: focused,
+      title: '${mark['title']}',
+      subtitle: [
+        [
+          if (date != null)
+            DateFormat.yMMMd(
+              Localizations.localeOf(context).languageCode,
+            ).format(date),
+          if (mark['coefficient'] is num)
+            words(
+              context,
+              'Coef. ${gradeNumber(context, mark['coefficient'] as num)}',
+              'Coef. ${gradeNumber(context, mark['coefficient'] as num)}',
+            ),
+          ?grade?.mention,
+        ].join(' · '),
+        for (final field in ['notes', 'description', 'instructions'])
+          if (mark[field] is String &&
+              (mark[field] as String).trim().isNotEmpty)
+            (mark[field] as String).trim(),
+      ].where((line) => line.isNotEmpty).join('\n'),
+      trailing: grade == null
+          ? Text(
+              officialMarkLabel(context, mark),
+              style: Theme.of(context).textTheme.titleMedium,
+            )
+          : GradeText(grade, size: MobileText.section),
+      below: grade == null ? null : MobileBar(value: grade.share),
+    );
+  }
+}

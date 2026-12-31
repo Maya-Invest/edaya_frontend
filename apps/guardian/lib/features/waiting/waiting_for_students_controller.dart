@@ -41,12 +41,25 @@ class WaitingForStudentsController extends LevitController
   final SchoolClientFactory _schoolClient;
   final Future<void> Function() _onCheckAgain;
 
-  final _invitations = LxVar<List<PendingSessionInvitation>>(const []);
-  late final invitations = _invitations.asReadable;
-  final _loadStatus = LxVar(DataStatus.loading);
-  late final loadStatus = _loadStatus.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  final _read = LxVar<LxStatus<List<PendingSessionInvitation>>>(
+    LxWaiting(),
+    isSensitive: true,
+  );
+  late final invitations = lxComputed(
+    () => _read.value.lastValue ?? const <PendingSessionInvitation>[],
+    isSensitive: true,
+  );
+  late final loadStatus = lxComputed(
+    () => _read.value.isWaiting
+        ? DataStatus.loading
+        : _read.value.dataStatus((invitations) => invitations.isEmpty),
+  );
+  final _acceptError = LxVar('');
+  late final errorMessage = lxComputed(
+    () => _acceptError.value.isNotEmpty
+        ? _acceptError.value
+        : _read.value.failure(systemL10n().invitationLoadError),
+  );
   final _acceptingId = LxVar<String?>(null);
   late final acceptingId = _acceptingId.asReadable;
 
@@ -59,18 +72,23 @@ class WaitingForStudentsController extends LevitController
 
   Future<void> checkAgain() {
     return runJoin('check-again', (task) async {
-      await loadInvitations();
+      await loadInvitations(task);
       task.throwIfCancelled();
       await _onCheckAgain();
       task.throwIfCancelled();
-    });
+    }, metadata: personalTask);
   }
 
-  Future<void> loadInvitations() async {
-    _errorMessage.value = '';
-    _loadStatus.value = DataStatus.loading;
+  Future<void> loadInvitations([LevitTaskContext? task]) async {
+    Levit.batch(() {
+      _acceptError.value = '';
+      _read.value = LxWaiting.fromPrevious(_read.value);
+    });
     try {
-      final result = await _schoolClient().listMyInvitations();
+      final client = _schoolClient();
+      final result =
+          await (task == null ? client : client.cancelledBy(task.cancelled))
+              .listMyInvitations();
       final raw = result['invitations'];
       final loaded = <PendingSessionInvitation>[];
       if (raw is List) {
@@ -90,16 +108,10 @@ class WaitingForStudentsController extends LevitController
           }
         }
       }
-      _invitations.value = loaded;
-      _loadStatus.value = loaded.isEmpty ? DataStatus.empty : DataStatus.ready;
-    } on api.ApiError catch (error) {
-      _invitations.value = const [];
-      _errorMessage.value = systemL10n().invitationLoadError('$error');
-      _loadStatus.value = DataStatus.error;
-    } on Object catch (error) {
-      _invitations.value = const [];
-      _errorMessage.value = systemL10n().invitationLoadError('$error');
-      _loadStatus.value = DataStatus.error;
+      _read.value = LxSuccess(loaded);
+    } on Object catch (error, stack) {
+      task?.throwIfCancelled();
+      _read.value = LxError(error, stack);
     }
   }
 
@@ -108,32 +120,34 @@ class WaitingForStudentsController extends LevitController
       return Future.value();
     }
     return runJoin('accept-invitation', (task) async {
-      _errorMessage.value = '';
+      _acceptError.value = '';
       _acceptingId.value = invitation.id;
       try {
         await _schoolClient().acceptMyInvitation(invitationId: invitation.id);
         task.throwIfCancelled();
-        await loadInvitations();
+        await loadInvitations(task);
         task.throwIfCancelled();
         await _onCheckAgain();
         task.throwIfCancelled();
       } on api.ApiError catch (error) {
+        task.throwIfCancelled();
         final code = _errorCode(error);
         if (code == 'SUBJECT_ALREADY_LINKED') {
-          _errorMessage.value = systemL10n().invitationWrongAccount;
+          _acceptError.value = systemL10n().invitationWrongAccount;
           return;
         }
         if (code == 'INVITATION_ALREADY_ACCEPTED') {
-          _errorMessage.value = systemL10n().invitationAlreadyAccepted;
+          _acceptError.value = systemL10n().invitationAlreadyAccepted;
           return;
         }
-        _errorMessage.value = systemL10n().invitationLoadError('$error');
+        _acceptError.value = systemL10n().invitationLoadError('$error');
       } on Object catch (error) {
-        _errorMessage.value = systemL10n().invitationLoadError('$error');
+        task.throwIfCancelled();
+        _acceptError.value = systemL10n().invitationLoadError('$error');
       } finally {
         _acceptingId.value = null;
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> signOut() => _session.signOut();

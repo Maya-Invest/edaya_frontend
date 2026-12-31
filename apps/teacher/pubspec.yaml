@@ -1,5 +1,5 @@
 name: edaya_teacher_v2
-description: EDaya mobile app for teachers and classroom workflows.
+description: EDAYA mobile app for teachers and classroom workflows.
 publish_to: none
 resolution: workspace
 
@@ -47,6 +47,7 @@ dev_dependencies:
   edaya_integration_tests:
     path: ../../tooling/integration_tests
   flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.3.6
   flutter_launcher_icons: ^0.14.4
 
 flutter_launcher_icons:

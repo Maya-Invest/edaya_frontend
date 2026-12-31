@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
+import 'package:levit_flutter/levit_flutter.dart';
 import 'package:signature/signature.dart';
 
 import 'signature_encode.dart';
@@ -50,7 +51,7 @@ class _SignatureEditorPageState
     strokeCap: StrokeCap.round,
     strokeJoin: StrokeJoin.round,
   );
-  final _subscriptions = <StreamSubscription<dynamic>>[];
+  late final List<LxWorker<Object?>> _workers;
 
   Rect? _crop;
   Offset? _cropStart;
@@ -85,14 +86,16 @@ class _SignatureEditorPageState
       }
     }
 
-    _subscriptions.add(widget.session.grants.stream.listen((_) => changed()));
-    _subscriptions.add(widget.session.user.stream.listen((_) => changed()));
+    _workers = [
+      LxWorker(widget.session.user, (_) => changed()),
+      LxWorker(widget.session.grants, (_) => changed()),
+    ];
   }
 
   @override
   void dispose() {
-    for (final subscription in _subscriptions) {
-      unawaited(subscription.cancel());
+    for (final worker in _workers) {
+      unawaited(Future.sync(worker.dispose));
     }
     _signature.removeListener(_inkChanged);
     _signature.dispose();

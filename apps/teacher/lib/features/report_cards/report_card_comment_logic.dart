@@ -14,8 +14,6 @@ class ReportCardCommentField {
   final String initialComment;
 
   bool get isHomeroom => kind == 'homeroom';
-  bool get isGroup => kind == 'module';
-  bool get isSubject => kind == 'subject';
 }
 
 List<ReportCardCommentField> extractWritableReportCardCommentFields({
@@ -106,57 +104,4 @@ List<ReportCardCommentField> _sectionCommentFields({
   }
 
   return fields;
-}
-
-Map<String, dynamic> applyReportCardCommentUpdates(
-  Map<String, dynamic> result, {
-  required Map<String, String> commentsBySectionId,
-}) {
-  final updated = Map<String, dynamic>.from(result);
-
-  final homeroomComment = commentsBySectionId['__homeroom__'];
-  if (homeroomComment != null) {
-    updated['teacherComment'] = homeroomComment;
-  }
-
-  final sectionResults = updated['sectionResults'];
-  if (sectionResults is List) {
-    updated['sectionResults'] = _applySectionCommentUpdates(
-      sectionResults,
-      commentsBySectionId,
-    );
-  }
-
-  return updated;
-}
-
-List<dynamic> _applySectionCommentUpdates(
-  List<dynamic> sections,
-  Map<String, String> commentsBySectionId,
-) {
-  return sections.map((section) {
-    if (section is! Map) {
-      return section;
-    }
-
-    final updated = Map<String, dynamic>.from(section);
-    final sectionId = updated['sectionId'] as String?;
-    if (sectionId != null && commentsBySectionId.containsKey(sectionId)) {
-      updated['comment'] = commentsBySectionId[sectionId];
-    }
-
-    final subResults = updated['subResults'];
-    if (subResults is List) {
-      updated['subResults'] = _applySectionCommentUpdates(
-        subResults,
-        commentsBySectionId,
-      );
-    }
-
-    return updated;
-  }).toList();
-}
-
-bool reportCardCommentsEditable(Map<String, dynamic> result) {
-  return result['status'] != 'published';
 }

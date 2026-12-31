@@ -1,6 +1,6 @@
 import '../../../../../tooling/flutter_integration/levit_fixtures.dart';
-import 'package:edaya_guardian_v2/app/workspace_shell.dart';
-import 'package:edaya_guardian_v2/design/components/list_row.dart';
+import 'package:edaya_guardian_v2/app/child_context.dart';
+import 'package:edaya_guardian_v2/design/components/lesson_timeline.dart';
 import 'package:edaya_guardian_v2/features/context/child_picker.dart';
 import 'package:edaya_guardian_v2/features/calendar/session_history_page.dart';
 import 'package:edaya_guardian_v2/features/calendar/calendar_controller.dart';
@@ -12,6 +12,7 @@ import 'package:edaya_guardian_v2/features/scolarite/results_page.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_guardian_v2/features/login/login_page.dart';
 import 'package:edaya_shared/edaya_shared.dart' hide LoginPage;
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -35,7 +36,7 @@ Future<void> pumpGuardianPage<T extends Widget>(
   await resetIntegrationTestSurface(tester);
   await configureDesignReviewViewport(tester, formFactor);
   harness.viewportSize = designReviewLogicalSize(formFactor);
-  await tester.pumpWidget(harness.buildApp(Scaffold(body: page)));
+  await tester.pumpWidget(harness.buildApp(tester, Scaffold(body: page)));
   await pumpUntilFound(tester, find.byType(T));
 }
 
@@ -53,7 +54,9 @@ Future<void> pumpGuardianShellUntil<T extends Widget>(
   await resetIntegrationTestSurface(tester);
   await configureDesignReviewViewport(tester, formFactor);
   harness.viewportSize = designReviewLogicalSize(formFactor);
-  await tester.pumpWidget(harness.buildRouterApp(initialRoute: initialRoute));
+  await tester.pumpWidget(
+    harness.buildRouterApp(tester, initialRoute: initialRoute),
+  );
   await pumpUntilFound(tester, find.byType(T));
 }
 
@@ -71,7 +74,9 @@ Future<void> pumpGuardianRoute(
   await resetIntegrationTestSurface(tester);
   await configureDesignReviewViewport(tester, formFactor);
   harness.viewportSize = designReviewLogicalSize(formFactor);
-  await tester.pumpWidget(harness.buildRouterApp(initialRoute: location));
+  await tester.pumpWidget(
+    harness.buildRouterApp(tester, initialRoute: location),
+  );
   await tester.pump();
 }
 
@@ -134,7 +139,7 @@ Future<void> openCalendarTab(
     initialRoute: '/calendar',
     formFactor: formFactor,
   );
-  await pumpUntilFound(tester, find.text('Historique'));
+  await pumpUntilFound(tester, find.text('Présences'));
 }
 
 Future<void> openScolariteTab(
@@ -161,7 +166,7 @@ Future<void> openFeesTab(
     initialRoute: '/fees',
     formFactor: formFactor,
   );
-  await pumpUntilFound(tester, find.text('Résumé'));
+  await pumpUntilFound(tester, find.text('Reste à payer'));
 }
 
 Future<void> openInboxTab(
@@ -207,7 +212,7 @@ Future<void> openChildPicker(
 CalendarController _calendarController(WidgetTester tester) {
   // Resolve from a descendant inside LScopedView's buildView (page element
   // itself sits above the controller scope).
-  final element = tester.element(find.byType(CalendarWeekStrip));
+  final element = tester.element(find.byType(MobileWeekStrip));
   return element.levit.find<CalendarController>();
 }
 
@@ -241,8 +246,7 @@ Future<void> pumpUntilCalendarHasSessions(
   Duration timeout = const Duration(seconds: 45),
 }) async {
   final targetDay = preferDay ?? integrationCalendarReferenceDay();
-  // The agenda only displays upcoming lessons. Exercise the seeded school day
-  // even when this journey is run after the last lesson in that fixture.
+  // Exercise the seeded school day whenever this journey is run.
   final previousClock = SchoolClock.sample;
   addTearDown(() => SchoolClock.sample = previousClock);
   SchoolClock.sample = DateTime(targetDay.year, targetDay.month, targetDay.day);
@@ -275,19 +279,15 @@ Future<void> pumpUntilCalendarHasSessions(
 }
 
 Finder _sessionRows(WidgetTester tester, String? titleNeedle) {
-  if (titleNeedle == null || titleNeedle.isEmpty) {
-    return find.byWidgetPredicate((widget) {
-      return widget is ListRow && widget.onTap != null;
-    });
-  }
-  final needle = titleNeedle.split(' ').first;
-  return find.byWidgetPredicate((widget) {
-    if (widget is! ListRow) {
-      return false;
-    }
-    return widget.title.contains(needle) ||
-        (widget.subtitle?.contains(needle) ?? false);
-  });
+  final rows = find.descendant(
+    of: find.byType(LessonTimeline),
+    matching: find.byType(InkWell),
+  );
+  if (titleNeedle == null || titleNeedle.isEmpty) return rows;
+  return find.ancestor(
+    of: find.textContaining(titleNeedle.split(' ').first),
+    matching: rows,
+  );
 }
 
 Future<void> tapSessionRow(WidgetTester tester, {String? titleNeedle}) async {
@@ -304,4 +304,14 @@ Future<void> tapAlternateStudent(
   await pumpUntilFound(tester, fullName);
   await tester.ensureVisible(fullName.first);
   await tester.tap(fullName.first);
+}
+
+/// Settled and cancelled lines are folded away under the ones to pay.
+Future<void> showSettledFees(WidgetTester tester) async {
+  final toggle = find.textContaining(RegExp(r'^\d+ lignes? réglées?$'));
+  if (toggle.evaluate().isEmpty) return;
+  await tester.ensureVisible(toggle);
+  await tester.pump();
+  await tester.tap(toggle);
+  await tester.pump();
 }

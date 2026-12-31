@@ -1,4 +1,4 @@
-import 'package:edaya_staff/common/models/record.dart';
+import '../../../core/json.dart';
 
 import 'dataset_catalog.dart';
 
@@ -56,11 +56,7 @@ class SchoolInput {
 }
 
 class PeriodInput {
-  const PeriodInput({
-    required this.label,
-    required this.start,
-    required this.end,
-  });
+  const PeriodInput({required this.label, required this.start, required this.end});
   factory PeriodInput.fromJson(Json json) =>
       PeriodInput(label: json['label'], start: json['start'], end: json['end']);
 
@@ -94,11 +90,8 @@ class LevelInput {
 
 class StaffInput {
   const StaffInput({required this.email, required this.role, this.identifier});
-  factory StaffInput.fromJson(Json json) => StaffInput(
-    email: json['email'],
-    role: json['role'],
-    identifier: json['identifier'],
-  );
+  factory StaffInput.fromJson(Json json) =>
+      StaffInput(email: json['email'], role: json['role'], identifier: json['identifier']);
 
   final String email, role;
   final String? identifier;
@@ -108,8 +101,7 @@ class StaffInput {
   Json toJson() => {'email': email, 'role': role, 'identifier': ?identifier};
 }
 
-String? _trim(String? value) =>
-    value == null || value.trim().isEmpty ? null : value.trim();
+String? _trim(String? value) => value == null || value.trim().isEmpty ? null : value.trim();
 
 /// Draft serialization preserves edits. Only the Rust command is normalized.
 Json buildProvisionPayload({
@@ -145,8 +137,7 @@ Json buildProvisionPayload({
       'academicYearEnd': school.academicYearEnd,
       'periodType': school.periodType,
       'periods': [
-        for (final period in school.periods)
-          {...period.toJson(), 'label': period.label.trim()},
+        for (final period in school.periods) {...period.toJson(), 'label': period.label.trim()},
       ],
     },
     'structure': {
@@ -154,8 +145,7 @@ Json buildProvisionPayload({
       'templates': [...templates],
       'levels': [
         for (final level in levels)
-          if (level.classCount >= 1 && level.gradeLevelId.trim().isNotEmpty)
-            level.toJson(),
+          if (level.classCount >= 1 && level.gradeLevelId.trim().isNotEmpty) level.toJson(),
       ],
     },
     if (staff.isNotEmpty) 'invites': staff,

@@ -1,14 +1,13 @@
 class CurriculumClassSubjectOption {
   const CurriculumClassSubjectOption({
     required this.id,
-    required this.classGroupId,
     required this.subjectName,
     required this.classLabel,
     required this.offering,
   });
 
   final String id;
-  final String classGroupId;
+
   final String subjectName;
   final Map<String, dynamic> offering;
   final String classLabel;
@@ -32,20 +31,16 @@ enum CurriculumMatterStatus {
 
 class CurriculumMatterProgress {
   const CurriculumMatterProgress({
-    required this.id,
     required this.name,
     required this.sequenceOrder,
     required this.status,
     required this.completedPercentage,
-    this.notes,
   });
 
-  final String id;
   final String name;
   final int sequenceOrder;
   final CurriculumMatterStatus status;
   final int completedPercentage;
-  final String? notes;
 }
 
 class CurriculumProgressOverview {
@@ -88,26 +83,17 @@ class CurriculumLogMatterSnapshot {
 
 class CurriculumLogEntry {
   const CurriculumLogEntry({
-    required this.lessonSessionId,
-    required this.classGroupId,
-    required this.classSubjectId,
     required this.displayLabel,
-    required this.subjectLabel,
-    required this.classLabel,
     required this.startsAt,
-    required this.endsAt,
+
     this.sessionNote,
     this.matterSnapshots = const [],
   });
 
-  final String lessonSessionId;
-  final String classGroupId;
-  final String classSubjectId;
   final String displayLabel;
-  final String subjectLabel;
-  final String classLabel;
+
   final DateTime startsAt;
-  final DateTime endsAt;
+
   final String? sessionNote;
   final List<CurriculumLogMatterSnapshot> matterSnapshots;
 

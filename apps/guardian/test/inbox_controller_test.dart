@@ -92,11 +92,7 @@ StudentContextController _studentsFor(_Session session, _Transport transport) {
   return StudentContextController(
     sessionStorage: storage,
     session: session,
-    academicYear: AcademicYearController(
-      sessionStorage: storage,
-      session: session,
-      schoolClient: () => api.createSchoolClient(transport),
-    ),
+    academicYear: AcademicYearController(session: session),
     schoolClient: () => api.createSchoolClient(transport),
   );
 }

@@ -1,106 +1,16 @@
 import 'package:edaya_auth/edaya_auth.dart';
-import 'package:edaya_shared/edaya_shared.dart' hide LoginPage, PersonAvatar;
+import 'package:edaya_shared/edaya_shared.dart' hide LoginPage;
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../config/api_config.dart';
-import '../../design/components/components.dart';
 import '../../design/spacing.dart';
 import '../../di/prototype_module.dart';
-import '../../live/runtime.dart';
-import '../../mock/mock_store.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends LScopedView<LoginController> {
   const LoginPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    if (prototypeIsLive(context)) {
-      return const _LiveLoginPage();
-    }
-    return const _MockLoginPage();
-  }
-}
-
-class _MockLoginPage extends StatefulWidget {
-  const _MockLoginPage();
-
-  @override
-  State<_MockLoginPage> createState() => _MockLoginPageState();
-}
-
-class _MockLoginPageDraft {
-  var codeSent = false;
-}
-
-class _MockLoginPageState
-    extends ScopedEditorState<_MockLoginPage, _MockLoginPageDraft> {
-  @override
-  bool get boundToSelection => false;
-  @override
-  _MockLoginPageDraft createDraft() => _MockLoginPageDraft();
-
-  @override
-  Widget buildEditor(BuildContext context) {
-    final store = context.levit.find<MockStore>();
-
-    return _LoginChrome(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            draft.codeSent
-                ? context.tr.verifyContactTitle
-                : context.tr.signInTitle,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: PrototypeSpacing.sm),
-          Text(
-            draft.codeSent
-                ? context.tr.teacherMockVerifyHint
-                : context.tr.teacherMockSignInHint,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: PrototypeSpacing.md),
-          if (!draft.codeSent) ...[
-            TextField(
-              decoration: InputDecoration(
-                labelText: context.tr.emailLabel,
-                border: const OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: PrototypeSpacing.lg),
-            FilledButton(
-              onPressed: () => editor.edit((draft) => draft.codeSent = true),
-              child: Text(context.tr.sendCodeButton),
-            ),
-          ] else ...[
-            TextField(
-              decoration: InputDecoration(
-                labelText: context.tr.otpLabel,
-                border: const OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: PrototypeSpacing.lg),
-            FilledButton(
-              onPressed: () {
-                store.signIn();
-                context.go('/home');
-              },
-              child: Text(context.tr.verifyCodeButton),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _LiveLoginPage extends LScopedView<LoginController> {
-  const _LiveLoginPage();
 
   @override
   void onConfigureScope(LevitScope scope) {
@@ -147,36 +57,61 @@ class _LoginChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = MobileColors.of(context);
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: colors.frame,
       appBar: buildLoginLanguageAppBar(context),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(PrototypeSpacing.screenPadding),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const EdayaBrandLogo(
-                    variant: EdayaLogoVariant.vertical,
-                    width: 160,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!typing) ...[
+            const Center(
+              child: EdayaBrandLogo(
+                variant: EdayaLogoVariant.vertical,
+                width: 104,
+                white: true,
+              ),
+            ),
+            Text(
+              context.tr.teacherSpace,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onFrameMuted),
+            ),
+          ],
+          const SizedBox(height: PrototypeSpacing.md),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(MobileCorner.sheet),
+              ),
+              child: Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            child,
+                            const SizedBox(height: PrototypeSpacing.xs),
+                            const DemoButton(),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: PrototypeSpacing.sm),
-                  Text(
-                    context.tr.teacherSpace,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: PrototypeSpacing.xl),
-                  SurfaceCard(child: child),
-                  const DemoButton(),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

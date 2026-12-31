@@ -2,9 +2,10 @@
 library;
 
 import 'package:edaya_api_client/edaya_api_client.dart';
+import 'package:edaya_shared/mobile_design.dart' show MobileRow;
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_teacher_v2/features/account/account_page.dart';
-import 'package:edaya_teacher_v2/features/classes/classes_page.dart';
+import 'package:edaya_teacher_v2/features/classes/pupil_page.dart';
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_v2/features/home/home_page.dart';
 import 'package:edaya_teacher_v2/features/login/login_page.dart';
@@ -24,7 +25,11 @@ Future<void> until(WidgetTester tester, Finder finder) async {
     await tester.pump(const Duration(milliseconds: 100));
     if (tester.any(finder)) return;
   }
-  fail('Expected loaded teacher widget: $finder');
+  final shown = tester
+      .widgetList<Text>(find.byType(Text))
+      .map((text) => text.data ?? text.textSpan?.toPlainText())
+      .join(' | ');
+  fail('Expected loaded teacher widget: $finder\nOn screen: $shown');
 }
 
 Future<void> main() async {
@@ -62,7 +67,9 @@ Future<void> main() async {
           await resetIntegrationTestSurface(tester);
           await resetIntegrationTestViewport(tester);
         });
-        await tester.pumpWidget(harness.buildRouterApp(initialRoute: route));
+        await tester.pumpWidget(
+          harness.buildRouterApp(tester, initialRoute: route),
+        );
       }
 
       testWidgets(
@@ -107,7 +114,7 @@ Future<void> main() async {
             await until(tester, tab);
             await tester.tap(tab);
             final tile = find.widgetWithText(
-              ListTile,
+              MobileRow,
               first['displayLabel'] as String,
             );
             await until(tester, tile);
@@ -122,8 +129,8 @@ Future<void> main() async {
               router.routeInformationProvider.value.uri.queryParameters['tab'],
               'logbook',
             );
-            await until(tester, find.text('Appel'));
-            final back = find.byTooltip('Retour');
+            await until(tester, find.text('Appel').hitTestable());
+            final back = find.byTooltip('Retour').hitTestable();
             await until(tester, back);
             await tester.tap(back);
             // The list stays mounted under the session route, so wait for the
@@ -159,7 +166,7 @@ Future<void> main() async {
             tester,
             '/class-roll/${profile.primaryClassGroupId}/${student['id']}',
           );
-          await until(tester, find.byType(StudentProfilePage));
+          await until(tester, find.byType(PupilPage));
           await until(tester, find.text(name));
           expect(
             harness.scope
@@ -168,7 +175,7 @@ Future<void> main() async {
                 .value
                 .uri
                 .path,
-            '/home/student/${profile.primaryClassGroupId}/${student['id']}',
+            '/classes/${profile.primaryClassGroupId}/student/${student['id']}',
           );
         },
       );
@@ -227,7 +234,7 @@ Future<void> main() async {
           harness.scope.find<GoRouter>().go('/classes');
           await tester.pump();
           await until(tester, find.byType(LoginPage));
-          expect(find.byType(ClassesPage), findsNothing);
+          expect(find.byType(HomePage), findsNothing);
         },
       );
     });

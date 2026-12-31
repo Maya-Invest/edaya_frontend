@@ -3,14 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/formatters.dart';
-import '../../design/colors.dart';
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../context/store_bound_controller.dart';
 import 'inbox_controller.dart';
-import 'message_detail_controller.dart';
 import 'models/inbox_delivery.dart';
 
 class MessageDetailPage extends StatelessWidget {
@@ -55,35 +52,28 @@ class _MockMessageDetailPage extends LScopedView<StoreBoundController> {
       return PrototypeDetailScaffold(
         fallbackRoute: '/inbox',
         title: context.tr.messageDefaultTitle,
-        body: EmptyState(title: context.tr.messageNotFound),
+        body: SheetBody(
+          children: [MobileNote(text: context.tr.messageNotFound)],
+        ),
       );
     }
     return PrototypeDetailScaffold(
       fallbackRoute: '/inbox',
       title: context.tr.messageDefaultTitle,
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
+      body: SheetBody(
         children: [
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  message.title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                StatusChip(
-                  label: formatDate(message.sentAt),
-                  tone: SemanticTone.neutral,
-                ),
-                const SizedBox(height: PrototypeSpacing.md),
-                Text(
-                  message.body,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ],
+          Text(message.title, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            formatDate(message.sentAt),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 16),
+          SelectableText(
+            message.body,
+            style: Theme.of(context).textTheme.bodyLarge,
           ),
         ],
       ),
@@ -117,11 +107,11 @@ class _LiveMessageDetailPage extends LScopedView<MessageDetailController> {
 
   @override
   Widget buildView(BuildContext context, MessageDetailController controller) {
-    if (controller.isBusy.value && controller.delivery.value == null) {
+    if (controller.loading.value && controller.delivery.value == null) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/inbox',
         title: context.tr.messageDefaultTitle,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const SheetBody(children: [LinearProgressIndicator()]),
       );
     }
 
@@ -130,10 +120,14 @@ class _LiveMessageDetailPage extends LScopedView<MessageDetailController> {
       return PrototypeDetailScaffold(
         fallbackRoute: '/inbox',
         title: context.tr.messageDefaultTitle,
-        body: EmptyState(
-          title: controller.errorMessage.value.isEmpty
-              ? context.tr.messageNotFound
-              : controller.errorMessage.value,
+        body: SheetBody(
+          children: [
+            MobileNote(
+              text: controller.errorMessage.value.isEmpty
+                  ? context.tr.messageNotFound
+                  : controller.errorMessage.value,
+            ),
+          ],
         ),
       );
     }
@@ -143,31 +137,23 @@ class _LiveMessageDetailPage extends LScopedView<MessageDetailController> {
     return PrototypeDetailScaffold(
       fallbackRoute: '/inbox',
       title: context.tr.messageDefaultTitle,
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
+      body: SheetBody(
         children: [
-          if (controller.isMarkingRead.value) const LinearProgressIndicator(),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  message.title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                if (sentAt != null)
-                  StatusChip(
-                    label: formatDate(sentAt),
-                    tone: SemanticTone.neutral,
-                  ),
-                const SizedBox(height: PrototypeSpacing.md),
-                Text(
-                  message.body,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ],
+          Text(message.title, style: Theme.of(context).textTheme.titleLarge),
+          if (sentAt != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              formatDate(sentAt),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
+          ],
+          if (controller.isMarkingRead.value) const LinearProgressIndicator(),
+          const SizedBox(height: 16),
+          SelectableText(
+            message.body,
+            style: Theme.of(context).textTheme.bodyLarge,
           ),
         ],
       ),

@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/shell_tabs.dart';
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../context/store_bound_controller.dart';
@@ -38,83 +36,18 @@ class _MockAccountPage extends LScopedView<StoreBoundController> {
   Widget buildView(BuildContext context, StoreBoundController controller) {
     controller.storeTick.value;
     final store = controller.store;
-    final selected = GoRouterState.of(context).uri.path;
-    final hubPath = GuardianShellScope.maybeOf(context)?.hubPath ?? '/home';
 
-    return PrototypeDetailScaffold(
-      title: context.tr.accountTitle,
-      fallbackRoute: hubPath,
-      body: AdaptiveContent(
-        child: ListView(
-          padding: const EdgeInsets.all(PrototypeSpacing.md),
-          children: [
-            SurfaceCard(
-              child: Row(
-                children: [
-                  PersonAvatar(initials: store.guardianInitials, radius: 28),
-                  const SizedBox(width: PrototypeSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          store.guardianFullName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          MockStore.guardianEmail,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: PrototypeSpacing.listGap),
-            SurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(context.tr.accountProfileTitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    selected: selected == '/account/profile',
-                    onTap: () => context.push('/account/profile'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.settings_outlined),
-                    title: Text(context.tr.settingsTitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    selected: selected == '/settings',
-                    onTap: () => context.push('/settings'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.help_outline),
-                    title: Text(context.tr.help),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(context.tr.helpCenter)),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: PrototypeSpacing.xl),
-            OutlinedButton(
-              onPressed: () {
-                store.signOut();
-                context.go('/login');
-              },
-              child: Text(context.tr.signOut),
-            ),
-          ],
-        ),
+    return _AccountView(
+      initials: store.guardianInitials,
+      name: store.guardianFullName,
+      contact: MockStore.guardianEmail,
+      signOut: OutlinedButton.icon(
+        onPressed: () {
+          store.signOut();
+          context.go('/login');
+        },
+        icon: const Icon(Icons.logout),
+        label: Text(context.tr.signOut),
       ),
     );
   }
@@ -134,91 +67,103 @@ class _LiveAccountPage extends LScopedView<AccountController> {
   }
 
   @override
-  Widget buildView(BuildContext context, AccountController controller) {
-    final selected = GoRouterState.of(context).uri.path;
-    final user = controller.session.user.value;
-    final hubPath = GuardianShellScope.maybeOf(context)?.hubPath ?? '/home';
+  Widget buildView(BuildContext context, AccountController controller) =>
+      _AccountView(
+        initials: controller.initials,
+        name: controller.displayName,
+        contact: controller.email,
+        signOut: DemoAccess.of(context)?.store != null
+            ? const DemoButton()
+            : OutlinedButton.icon(
+                onPressed: () async {
+                  await controller.signOut();
+                  if (context.mounted) context.go('/login');
+                },
+                icon: const Icon(Icons.logout),
+                label: Text(context.tr.signOut),
+              ),
+      );
+}
 
-    return PrototypeDetailScaffold(
-      title: context.tr.accountTitle,
-      fallbackRoute: hubPath,
-      body: AdaptiveContent(
-        child: ListView(
-          padding: const EdgeInsets.all(PrototypeSpacing.md),
+class _AccountView extends StatelessWidget {
+  const _AccountView({
+    required this.initials,
+    required this.name,
+    required this.contact,
+    required this.signOut,
+  });
+
+  final String initials, name, contact;
+  final Widget signOut;
+
+  @override
+  Widget build(BuildContext context) => PrototypeDetailScaffold(
+    title: context.tr.accountTitle,
+    body: MobilePage(
+      top: MobileOnFrame(
+        child: Row(
           children: [
-            SurfaceCard(
-              child: Row(
+            PersonAvatar(initials: initials, radius: 28),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PersonAvatar(initials: controller.initials, radius: 28),
-                  const SizedBox(width: PrototypeSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          controller.displayName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          controller.email,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
+                  Text(
+                    name,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: MobileColors.of(context).onFrame,
+                    ),
+                  ),
+                  Text(
+                    contact,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: MobileColors.of(context).onFrameMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: PrototypeSpacing.listGap),
-            SurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(context.tr.accountProfileTitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    selected: selected == '/account/profile',
-                    onTap: () => context.push('/account/profile'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.settings_outlined),
-                    title: Text(context.tr.settingsTitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    selected: selected == '/settings',
-                    onTap: () => context.push('/settings'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.help_outline),
-                    title: Text(context.tr.help),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(context.tr.helpCenter)),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: PrototypeSpacing.xl),
-            if (DemoAccess.of(context)?.store != null)
-              const DemoButton()
-            else
-              OutlinedButton(
-                onPressed: () async {
-                  await controller.signOut();
-                  if (context.mounted) context.go('/login');
-                },
-                child: Text(
-                  user == null ? context.tr.signOut : context.tr.signOut,
-                ),
-              ),
           ],
         ),
       ),
-    );
-  }
+      children: [
+        MobileRows(
+          children: [
+            MobileRow(
+              icon: Icons.person_outline,
+              title: context.tr.accountProfileTitle,
+              subtitle: words(
+                context,
+                'Coordonnées, notifications et sécurité',
+                'Contact details, notifications and security',
+              ),
+              onTap: () => context.push('/account/profile'),
+            ),
+            MobileRow(
+              icon: Icons.help_outline,
+              title: words(context, 'Besoin d’aide ?', 'Need help?'),
+              subtitle: words(
+                context,
+                'Écrire à l’école ou à un enseignant',
+                'Write to the school or a teacher',
+              ),
+              onTap: () => context.push('/inbox'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        MobileSectionTitle(title: context.tr.preferences),
+        const PreferenceRows(),
+        if (DemoAccess.of(context)?.store == null &&
+            DeveloperSettingsConfig.enabled) ...[
+          const SizedBox(height: 24),
+          MobileSectionTitle(title: context.tr.developerSettings),
+          const MobileCard(child: DevApiUrlSettings(compact: true)),
+        ],
+        const SizedBox(height: 24),
+        signOut,
+      ],
+    ),
+  );
 }

@@ -55,16 +55,6 @@ TeachingScope teachingScopeFromTeacherAssignments(
   );
 }
 
-TeachingScope mergeTeachingScopes(
-  TeachingScope primary,
-  TeachingScope fallback,
-) {
-  if (primary.classGroupIds.isNotEmpty || primary.classSubjectIds.isNotEmpty) {
-    return primary;
-  }
-  return fallback;
-}
-
 EntityQuery academicPeriodsForYear(String academicYearId) {
   return academicYearScope(academicYearId);
 }
@@ -78,34 +68,6 @@ EntityQuery assessmentsForClassSubjectPeriod(
 
 EntityQuery resultsForAssessments(List<String> assessmentIds) {
   return recordsForField('assessmentId', assessmentIds);
-}
-
-EntityQuery publishedReportCardsForClassPeriod(
-  String classGroupId,
-  String periodId,
-) {
-  return {
-    'classGroupId': classGroupId,
-    'periodId': periodId,
-    'status': 'published',
-  };
-}
-
-EntityQuery deliveriesForSubject(String subjectId) {
-  return {'subjectId': subjectId};
-}
-
-EntityQuery deliveriesForTeacher({
-  required String subjectId,
-  required String teacherId,
-  required String schoolId,
-}) {
-  return {
-    'subjectId': subjectId,
-    'recipientKind': 'teacher',
-    'recipientId': teacherId,
-    'schoolId': schoolId,
-  };
 }
 
 String academicPeriodLabel(Map<String, dynamic> period) {

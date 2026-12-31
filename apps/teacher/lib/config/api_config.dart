@@ -16,8 +16,6 @@ abstract final class ApiConfig {
     return ApiBaseUrlConfig.stagingUrl;
   }
 
-  static String get baseUrl => ApiBaseUrlConfig.baseUrl;
-
   static String get devTeacherEmail => kDebugMode
       ? const String.fromEnvironment(
           'DEV_TEACHER_EMAIL',

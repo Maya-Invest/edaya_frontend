@@ -193,7 +193,6 @@ void main() {
   test(
     'test changes and unrelated platform files do not affect native outputs',
     () {
-      expect(runtimeFile('apps/admin/tool/build_web.dart', 'web'), true);
       expect(runtimeFile('apps/staff/tool/release_browser.mjs', 'web'), false);
       expect(runtimeFile('apps/teacher/tool/main_web.dart', 'android'), false);
       expect(runtimeFile('apps/teacher/tool/main_web.dart', 'web'), true);

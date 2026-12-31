@@ -1,7 +1,7 @@
 @Tags(['integration'])
 library;
 
-import 'package:edaya_guardian_v2/features/home/home_page.dart';
+import 'package:edaya_guardian_v2/app/child_context.dart' show ChildContextCard;
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_guardian_v2/features/family_feedback/family_feedback_page.dart';
 import 'package:edaya_guardian_v2/features/calendar/calendar_page.dart';
@@ -15,9 +15,7 @@ import 'package:edaya_guardian_v2/features/scolarite/subject_logbook_page.dart';
 import 'package:edaya_guardian_v2/features/scolarite/progress_page.dart';
 import 'package:edaya_guardian_v2/features/fees/fee_detail_page.dart';
 import 'package:edaya_guardian_v2/features/fees/fees_controller.dart';
-import 'package:edaya_guardian_v2/design/components/summary_metric.dart';
-import 'package:edaya_guardian_v2/design/components/surface_card.dart';
-import 'package:edaya_guardian_v2/features/fees/models/fee_formatting.dart';
+import 'package:edaya_guardian_v2/app/grades.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -143,7 +141,7 @@ Future<void> main() async {
           of: find.byType(ConversationPage),
           matching: find.byType(ListView),
         ),
-        const Offset(0, 400),
+        const Offset(0, -400),
       );
       await tester.pump(const Duration(seconds: 1));
       await pumpUntilFound(tester, find.text('The office opens at eight.'));
@@ -174,27 +172,18 @@ Future<void> main() async {
         periodId,
       );
       expect(find.byKey(ValueKey(card['id'])), findsOneWidget);
-      final publishedCard = find.ancestor(
-        of: find.text('Bulletin publié'),
-        matching: find.byType(SurfaceCard),
-      );
+      final headline = find.byType(ResultHeadline);
+      final average = gradeParts(tester.element(headline), data);
       expect(
         find.descendant(
-          of: publishedCard,
+          of: headline,
           matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is GradeValue && widget.value == resultLabel(data),
+            (widget) => widget is GradeText && widget.parts == average,
           ),
         ),
         findsOneWidget,
       );
-      final actions = find.byTooltip('Actions du bulletin');
-      await tester.ensureVisible(actions);
-      await tester.tap(actions);
-      await tester.pumpAndSettle();
       expect(find.text('Télécharger le bulletin'), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
     },
   );
 
@@ -308,7 +297,10 @@ Future<void> main() async {
     await tester.ensureVisible(find.text(subject['name'] as String));
     await tester.tap(find.text(subject['name'] as String));
     await pumpUntilFound(tester, find.text(matter['name'] as String));
-    final logbook = find.widgetWithIcon(TextButton, Icons.menu_book_outlined);
+    final logbook = find.ancestor(
+      of: find.text('Cahier de texte'),
+      matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+    );
     await tester.ensureVisible(logbook);
     await tester.tap(logbook);
     await pumpUntilFound(tester, find.byType(SubjectLogbookPage));
@@ -331,7 +323,7 @@ Future<void> main() async {
             '/scolarite/subject/${Uri.encodeComponent(logbookSubject)}/cahier',
       );
       await pumpUntilFound(tester, find.byType(SubjectLogbookPage));
-      await pumpUntilFound(tester, find.text(logbookTitle));
+      await pumpUntilFound(tester, find.textContaining(logbookTitle));
       expect(
         find.text('Aucune entrée pour cette matière'),
         findsNothing,
@@ -685,6 +677,8 @@ Future<void> main() async {
           .toSet();
       expect(primaryIds.intersection(alternateIds), isEmpty);
       await pumpGuardianRoute(tester, harness, location: '/fees');
+      await pumpUntilFound(tester, find.text('Reste à payer'));
+      await showSettledFees(tester);
       await pumpUntilFound(
         tester,
         find.text(primaryRows.first['label'] as String),
@@ -702,7 +696,7 @@ Future<void> main() async {
       await pumpUntilFound(
         tester,
         find.descendant(
-          of: find.byType(HomePage),
+          of: find.byType(ChildContextCard),
           matching: find.text(alternate.alternateStudentName),
         ),
       );
@@ -711,23 +705,13 @@ Future<void> main() async {
         alternate.alternateStudentId,
       );
       harness.router.push('/fees');
-      final labels = lookupAppLocalizations(harness.appLocale);
-      final expectedZero = formatMoney(0, 'XOF', labels.localeName);
-      final zeroTotal = find.byWidgetPredicate(
-        (widget) =>
-            widget is SummaryMetric &&
-            widget.label == labels.expected &&
-            widget.value == expectedZero,
-      );
+      final zeroTotal = find.text('0\u00a0FCFA');
       await pumpUntilFound(tester, zeroTotal);
       expect(
         feesAt(zeroTotal).charges.value.map((row) => row.id).toSet(),
         alternateIds,
       );
-      expect(
-        find.descendant(of: zeroTotal, matching: find.text(expectedZero)),
-        findsOneWidget,
-      );
+      expect(find.text('À jour'), findsOneWidget);
       expect(find.text(primaryRows.first['label'] as String), findsNothing);
       final outsiders = await owner.schoolClient.students.list({});
       final linked = harness.context!.linkedStudents

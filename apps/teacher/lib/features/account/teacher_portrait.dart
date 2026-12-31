@@ -127,7 +127,11 @@ class _PortraitView extends StatelessWidget {
           );
         }
         if (portrait == null) {
-          return Icon(Icons.account_circle_outlined, size: radius * 2);
+          return PersonAvatar(
+            name: name,
+            initials: personInitials(name),
+            radius: radius,
+          );
         }
         return PersonAvatar(
           key: ObjectKey(portrait.client),

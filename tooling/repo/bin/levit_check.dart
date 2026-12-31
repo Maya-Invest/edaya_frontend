@@ -17,17 +17,12 @@ Future<void> main(List<String> paths) async {
           ? paths
           : [
               'apps/admin',
-              'apps/admin_next',
               'apps/staff',
-              'apps/staff_next',
               'apps/guardian',
-              'apps/guardian_next',
-              'apps/teacher_next',
               'apps/teacher',
               'packages/edaya_shared',
               'packages/edaya_workbench',
             ]) {
-    await _prepare(path, diagnostics);
     final temp = Directory(path).createTempSync('levit_check_');
     try {
       final probe = File('${temp.path}/probe.dart')
@@ -69,28 +64,5 @@ class Probe extends LevitController {
     } finally {
       temp.deleteSync(recursive: true);
     }
-  }
-}
-
-/// An app outside the workspace resolves its own packages and repeats the
-/// rules, which must stay the same.
-Future<void> _prepare(String path, YamlMap diagnostics) async {
-  final pubspec = loadYaml(File('$path/pubspec.yaml').readAsStringSync());
-  if (pubspec['resolution'] == 'workspace') return;
-  final own = loadYaml(File('$path/analysis_options.yaml').readAsStringSync());
-  final repeated = own['plugins']?['levit_lints']?['diagnostics'];
-  if (repeated is! YamlMap ||
-      repeated.length != diagnostics.length ||
-      diagnostics.keys.any((rule) => repeated[rule] != true)) {
-    throw StateError('Repeat the workspace Levit rules in $path.');
-  }
-  if (File('$path/.dart_tool/package_config.json').existsSync()) return;
-  final result = await Process.run('flutter', [
-    'pub',
-    'get',
-  ], workingDirectory: path);
-  if (result.exitCode != 0) {
-    stderr.write(result.stderr);
-    throw StateError('Could not resolve packages for $path.');
   }
 }

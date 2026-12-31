@@ -52,7 +52,7 @@ class _Year implements AcademicYearController {
 }
 
 LinkedStudent child(String id) =>
-    LinkedStudent(id: id, firstName: id, lastName: 'Child', status: 'active');
+    LinkedStudent(id: id, firstName: id, lastName: 'Child');
 
 class _Transport implements api.Transport {
   final pending = <Completer<Map<String, dynamic>>>[];
@@ -203,6 +203,22 @@ void main() {
     },
   );
 
+  test('a logbook that cannot be read is not an empty logbook', () async {
+    final scope = LevitTestScope();
+    addTearDown(scope.dispose);
+    final controller = scope.put(
+      () => SubjectLogbookController(
+        subject: 'two',
+        byId: true,
+        studentContext: _Students(),
+        schoolClient: () => throw StateError('Offline'),
+      ),
+    );
+    await until(() => !controller.loading.value);
+    expect(controller.entries.value, isEmpty);
+    expect(controller.errorMessage.value, contains('Offline'));
+  });
+
   test(
     'lesson detail reloads on a child switch without reusing an active task id',
     () async {
@@ -212,7 +228,6 @@ void main() {
       final controller = controllerScope.put(
         () => SessionDetailController(
           sessionId: 'session',
-          academicYear: _Year(),
           studentContext: students,
           schoolClient: () => api.createSchoolClient(transport),
         ),
@@ -224,10 +239,10 @@ void main() {
       await until(() => transport.pending.length == 2);
       await until(() => transport.abortedStudents.contains('first'));
       transport.pending[1].complete(transport.lesson('second'));
-      await until(() => controller.session.value != null);
+      await until(() => controller.detail.value?.session != null);
       transport.pending[0].complete(transport.lesson('first'));
       await until(() => !controller.isBusy.value);
-      expect(controller.session.value?.title, 'second');
+      expect(controller.detail.value?.session.title, 'second');
       expect(controller.errorMessage.value, isEmpty);
     },
   );

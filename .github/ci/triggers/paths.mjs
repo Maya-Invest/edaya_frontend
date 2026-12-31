@@ -20,15 +20,15 @@ export function paths(app, workflows) {
   const inputs = [
     'apps/' + app + '/**', ...shared, 'tooling/web/**',
     '!packages/*/test/**', 'tooling/repo/**', '!tooling/repo/test/**',
-    ...(native ? ['!packages/edaya_web_design/**'] : [
-      'external_packages/Syncfusion/**', '!tooling/repo/lib/src/android.dart',
+    ...(native ? [] : [
+      '!tooling/repo/lib/src/android.dart',
       '!tooling/repo/lib/src/play.dart',
     ]),
   ]
   if (app === 'staff') return [
     ...inputs, '.github/actions/flutter/**', '.github/actions/setup/**',
     '.github/scripts/gate.mjs', '.github/scripts/release*', '.github/scripts/publication.mjs', '.github/scripts/report.mjs',
-    '.github/actions/restore-publication/**', '.github/actions/stage/**', '.github/actions/checks/staff/**', '.github/actions/checks/chromium/**', '!apps/staff/tracker/**',
+    '.github/actions/restore-publication/**', '.github/actions/stage/**', '.github/actions/checks/staff/**', '.github/actions/checks/chromium/**',
     '!tooling/repo/lib/src/rust_worker.dart',
     '!**/*.md', '!**/docs/**',
   ]

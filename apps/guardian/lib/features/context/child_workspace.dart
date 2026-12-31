@@ -1,9 +1,8 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import '../../app/guardian_words.dart';
-import '../../app/workspace_shell.dart';
 import '../../live/runtime.dart';
 import 'academic_year_controller.dart';
 import 'student_context_controller.dart';
@@ -32,8 +31,6 @@ class ChildWorkspace extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (path == '/home') const ChildContextCard(),
-          const SizedBox(height: 24),
           if (student.isLoading.value)
             const LinearProgressIndicator()
           else

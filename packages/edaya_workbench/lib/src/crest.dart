@@ -86,6 +86,7 @@ class Crest extends StatelessWidget {
                     textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       fontFamily: 'Poppins',
+                      fontFamilyFallback: const ['Inter'],
                       fontWeight: FontWeight.w600,
                       fontSize: size * .31,
                       height: 1,

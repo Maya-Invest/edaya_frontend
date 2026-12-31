@@ -1,16 +1,16 @@
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
+import '../../app/money.dart';
 import '../../app/school_time.dart';
-import '../../app/formatters.dart' as proto;
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
-import '../context/academic_year_controller.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
+import 'fee_widgets.dart';
 import 'models/fee_formatting.dart';
 import 'payment_detail_controller.dart';
 
@@ -48,56 +48,24 @@ class _MockPaymentDetailPage extends LScopedView<StoreBoundController> {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.paymentDetails,
-        body: EmptyState(title: context.tr.paymentNotFound),
+        body: SheetBody(
+          children: [MobileNote(text: context.tr.paymentNotFound)],
+        ),
       );
     }
     return PrototypeDetailScaffold(
       fallbackRoute: '/fees',
       title: context.tr.paymentReceipt,
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.tr.amount,
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ),
-                    Text(
-                      proto.formatDate(payment.date),
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PrototypeSpacing.xs),
-                Text(
-                  proto.formatMoney(payment.amount, payment.currency),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Divider(height: PrototypeSpacing.xl),
-                SummaryMetric(
-                  label: context.tr.navFees,
-                  value: payment.feeLabel,
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                SummaryMetric(
-                  label: context.tr.paymentMethod,
-                  value: formatPaymentMethod(context.tr, payment.method),
-                ),
-              ],
-            ),
-          ),
-        ],
+      body: _ReceiptSheet(
+        receipt: (
+          id: payment.id,
+          fee: payment.feeLabel,
+          date: payment.date,
+          amount: minorUnits(payment.amount, payment.currency),
+          currency: payment.currency,
+          method: payment.method,
+          kind: 'receipt',
+        ),
       ),
     );
   }
@@ -115,18 +83,17 @@ class _LivePaymentDetailPage extends LScopedView<PaymentDetailController> {
         paymentId: paymentId,
         schoolClient: scope.find<SchoolClientFactory>(),
         students: scope.find<StudentContextController>(),
-        year: scope.find<AcademicYearController>(),
       ),
     );
   }
 
   @override
   Widget buildView(BuildContext context, PaymentDetailController controller) {
-    if (controller.isBusy.value && controller.payment.value == null) {
+    if (controller.loading.value) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.paymentDetails,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const SheetBody(children: [LinearProgressIndicator()]),
       );
     }
 
@@ -135,10 +102,14 @@ class _LivePaymentDetailPage extends LScopedView<PaymentDetailController> {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.paymentDetails,
-        body: EmptyState(
-          title: controller.errorMessage.value.isEmpty
-              ? context.tr.paymentNotFound
-              : controller.errorMessage.value,
+        body: SheetBody(
+          children: [
+            MobileNote(
+              text: controller.errorMessage.value.isEmpty
+                  ? context.tr.paymentNotFound
+                  : controller.errorMessage.value,
+            ),
+          ],
         ),
       );
     }
@@ -148,60 +119,59 @@ class _LivePaymentDetailPage extends LScopedView<PaymentDetailController> {
       title: payment.kind == 'disbursement'
           ? context.tr.paymentKindDisbursement
           : context.tr.paymentReceipt,
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        formatPaymentKind(context.tr, payment.kind),
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ),
-                    Text(
-                      context.formatShortDate(calendarDay(payment.paymentDate)),
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PrototypeSpacing.xs),
-                Text(
-                  formatMoney(
-                    payment.amount,
-                    payment.currency,
-                    context.tr.localeName,
-                  ),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Divider(height: PrototypeSpacing.xl),
-                SummaryMetric(
-                  label: context.tr.navFees,
-                  value: payment.feeLabel,
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                SummaryMetric(
-                  label: context.tr.paymentMethod,
-                  value: formatPaymentMethod(context.tr, payment.method),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: PrototypeSpacing.md),
-          DocumentActionButton(
-            label: context.tr.downloadReceipt,
-            run: controller.downloadReceipt,
-          ),
-        ],
+      body: _ReceiptSheet(
+        receipt: (
+          id: payment.id,
+          fee: payment.feeLabel,
+          date: calendarDay(payment.paymentDate),
+          amount: payment.amount,
+          currency: payment.currency,
+          method: payment.method,
+          kind: payment.kind,
+        ),
+        reference: payment.reference,
+        document: DocumentActionButton(
+          label: context.tr.downloadReceipt,
+          run: controller.downloadReceipt,
+        ),
       ),
     );
   }
+}
+
+class _ReceiptSheet extends StatelessWidget {
+  const _ReceiptSheet({required this.receipt, this.reference, this.document});
+
+  final Receipt receipt;
+  final String? reference;
+  final Widget? document;
+
+  @override
+  Widget build(BuildContext context) => SheetBody(
+    children: [
+      FeeHeadline(
+        over: formatPaymentKind(context.tr, receipt.kind),
+        amount: moneyText(context, receipt.amount, receipt.currency),
+        under: toBeginningOfSentenceCase(
+          DateFormat.yMMMMEEEEd(context.tr.localeName).format(receipt.date),
+        ),
+      ),
+      MobileCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (receipt.fee.isNotEmpty)
+              FeeFact(words(context, 'Pour', 'For'), receipt.fee),
+            FeeFact(
+              context.tr.paymentMethod,
+              formatPaymentMethod(context.tr, receipt.method),
+            ),
+            if (reference?.trim().isNotEmpty ?? false)
+              FeeFact(words(context, 'Référence', 'Reference'), reference!),
+          ],
+        ),
+      ),
+      if (document != null) ...[const SizedBox(height: 16), document!],
+    ],
+  );
 }

@@ -1,7 +1,6 @@
 import '../features/calendar/models/calendar_session.dart';
 import '../features/calendar/models/logbook_entry.dart';
 import '../features/calendar/models/school_event.dart';
-import '../features/scolarite/models/grade_entry.dart';
 import 'mock_store.dart';
 
 String mockSessionKind(HomeDayCategory category) {
@@ -31,12 +30,12 @@ CalendarSession calendarSessionFromMock(MockSession session) {
     startsAt: startsAt,
     endsAt: endsAt,
     subjectLabel: session.subject,
+    teacherName: session.teacher,
   );
 }
 
 SchoolEvent schoolEventFromMock(MockEvent event) {
   return SchoolEvent(
-    id: event.id,
     title: event.title,
     startDate: event.date,
     endDate: event.endDate ?? event.date,
@@ -48,27 +47,10 @@ SchoolEvent schoolEventFromMock(MockEvent event) {
 
 LogbookEntry logbookEntryFromMock(MockLogbookEntry entry) {
   return LogbookEntry(
-    id: entry.id,
     chapter: entry.chapter,
     content: entry.content,
-    progress: entry.progress,
-    date: entry.date,
+
     homework: entry.homework,
     objectives: entry.objectives,
-  );
-}
-
-GradeEntry gradeEntryFromMock(MockGrade grade) {
-  return GradeEntry(
-    id: grade.id,
-    assessmentId: grade.id,
-    title: grade.title,
-    subjectName: grade.subject,
-    periodId: grade.period,
-    periodName: grade.period,
-    maxScore: grade.maxScore,
-    coefficient: grade.coefficient,
-    date: grade.date,
-    score: grade.score,
   );
 }

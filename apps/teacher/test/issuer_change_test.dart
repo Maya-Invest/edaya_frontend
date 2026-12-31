@@ -16,17 +16,20 @@ void main() {
         'edaya_auth_renewal_v1': 'old',
       });
       final storage = SessionStorage();
-      final demo = SessionStorage(prefix: 'demo_');
-      await demo.writeAcademicYearId('demo');
-      await storage.writeAcademicYearId('old');
-      await storage.writeAssignmentId('old');
+      final prefs = await SharedPreferences.getInstance();
+      // Written by earlier versions of the app.
+      const year = 'teacher_academic_year_id';
+      const assignment = 'teacher_assignment_id';
+      await prefs.setString('demo_$year', 'demo');
+      await prefs.setString(year, 'old');
+      await prefs.setString(assignment, 'old');
       const key = 'teacher_v2.assignment.teacher_v2.class.school.user.year';
       await storage.writeClassSelection(key, 'old');
       await storage.restoreInto(AuthClient(baseUrl: url));
-      expect(await storage.readAssignmentId(), isNull);
+      expect(prefs.getString(assignment), isNull);
       expect(await storage.readClassSelection(key), isNull);
-      expect(await storage.readAcademicYearId(), isNull);
-      expect(await demo.readAcademicYearId(), 'demo');
+      expect(prefs.getString(year), isNull);
+      expect(prefs.getString('demo_$year'), 'demo');
     },
   );
 }

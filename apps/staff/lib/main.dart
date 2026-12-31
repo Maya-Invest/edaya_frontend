@@ -1,23 +1,30 @@
-import 'package:flutter/widgets.dart';
-import 'services/stub.dart'
-    if (dart.library.js_interop) 'services/browser.dart';
+import 'dart:async';
+
+import 'package:edaya_auth/edaya_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import 'package:edaya_staff/app_shell/staff_app.dart';
 
-import 'package:edaya_staff/router/staff_router.dart';
+import 'app/app.dart';
+import 'core/rust_api.dart';
+import 'core/scope.dart';
+import 'core/session.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized().ensureSemantics();
+Future<void> main() async {
   LevitFlutter.ensureInitialized();
-  StaffRouter? router;
-  useStaffUrls(() => router?.address, () => router?.session.work);
+  // Invitation links carry their token after the #.
+  setUrlStrategy(PathUrlStrategy(BrowserPlatformLocation(), true));
+  WidgetsFlutterBinding.ensureInitialized().ensureSemantics();
+  await Future.wait([initializeDateFormatting('fr'), initializeDateFormatting('en')]);
   runApp(
     LScope(
       name: 'staff',
-      configure: (scope) {
-        configureStaff(scope);
-        router = scope.find<StaffRouter>();
-      },
+      configure: (scope) => configureServices(scope, () {
+        final session = Session(AuthClient(baseUrl: apiUrl, client: createEdayaHttpClient()));
+        unawaited(session.restore());
+        return session;
+      }),
       child: const StaffApp(),
     ),
   );

@@ -30,6 +30,8 @@ class _Year extends Fake implements AcademicYearController {}
 
 /// Only the register answers. Class and portrait details are optional.
 class _Client extends Fake implements api.SchoolClient {
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
   int version = 1;
   bool submitted = false;
   int submissions = 0;

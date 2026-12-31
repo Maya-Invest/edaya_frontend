@@ -3,6 +3,39 @@ import 'package:edaya_shared/edaya_shared.dart'
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
+int byStartDate(Map<String, dynamic> a, Map<String, dynamic> b) =>
+    '${a['startDate']}'.compareTo('${b['startDate']}');
+
+/// The period [now] falls in, or the latest one. [rows] are in date order.
+Map<String, dynamic>? currentPeriod(
+  List<Map<String, dynamic>> rows,
+  DateTime now,
+) =>
+    rows.where((p) {
+      final start = DateTime.tryParse('${p['startDate']}');
+      final end = DateTime.tryParse('${p['endDate']}');
+      return start != null &&
+          end != null &&
+          !now.isBefore(start) &&
+          now.isBefore(end.add(const Duration(days: 1)));
+    }).firstOrNull ??
+    rows.lastOrNull;
+
+/// The period's averages. Older servers answer the same through a query.
+Future<Map<String, dynamic>> readPeriodOverview(
+  SchoolClient client,
+  String studentId,
+  String periodId,
+) async {
+  final key = {'studentId': studentId, 'periodId': periodId};
+  try {
+    return await client.getGuardianPeriodOverview(key);
+  } on ApiError catch (error) {
+    if (error.status != 404 && error.status != 405) rethrow;
+    return client.runQuery('get-guardian-period-results', key);
+  }
+}
+
 class PeriodResultsController extends LevitController with WorkspaceBound {
   PeriodResultsController({
     this.client,
@@ -61,7 +94,7 @@ class PeriodResultsController extends LevitController with WorkspaceBound {
       final rows =
           await (periodLoader?.call() ??
               client!.academicPeriods.listAll({'academicYearId': yearId}));
-      rows.sort((a, b) => '${a['startDate']}'.compareTo('${b['startDate']}'));
+      rows.sort(byStartDate);
       if (workspaceExpired || generation != _generation) return;
       _periods.value = rows;
       if (initialPeriod != null &&
@@ -69,18 +102,9 @@ class PeriodResultsController extends LevitController with WorkspaceBound {
         _readStatus.value = LxError(StateError('Unknown period'));
         return;
       }
-      final now = SchoolClock.of(scope).read();
       final selected =
           rows.where((p) => p['id'] == initialPeriod).firstOrNull ??
-          rows.where((p) {
-            final start = DateTime.tryParse('${p['startDate']}');
-            final end = DateTime.tryParse('${p['endDate']}');
-            return start != null &&
-                end != null &&
-                !now.isBefore(start) &&
-                now.isBefore(end.add(const Duration(days: 1)));
-          }).firstOrNull ??
-          rows.lastOrNull;
+          currentPeriod(rows, SchoolClock.of(scope).read());
       if (selected == null) {
         _readStatus.value = const LxSuccess(null);
         return;

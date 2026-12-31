@@ -1,6 +1,7 @@
 @Tags(['integration'])
 library;
 
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_guardian_v2/features/context/child_picker.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
@@ -12,7 +13,6 @@ import 'package:edaya_guardian_v2/di/prototype_module.dart';
 import 'package:edaya_guardian_v2/design/theme.dart';
 import 'package:edaya_guardian_v2/features/home/home_page.dart';
 import 'package:edaya_guardian_v2/features/login/login_page.dart' as guardian;
-import 'package:edaya_guardian_v2/features/push/noop_push_notification_service.dart';
 import 'package:edaya_guardian_v2/mock/mock_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -28,6 +28,7 @@ import 'support/integration_test_lifecycle.dart';
 import 'support/live_api_test_binding.dart';
 import '../../../../packages/edaya_shared/test/support/submit_auth.dart';
 import '../../../../packages/edaya_shared/test/support/enter_focused_text.dart';
+import '../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 Future<void> until(WidgetTester tester, Finder finder) async {
   final deadline = DateTime.now().add(const Duration(seconds: 30));
@@ -53,9 +54,10 @@ Future<void> main() async {
   }
   final config = IntegrationConfig.fromEnvironment();
   late LevitScope scope;
-  Widget app() {
+  Widget app(WidgetTester tester) {
     final auth = AuthClient(baseUrl: config.authUrl);
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'guardian-auth-${DateTime.now().microsecondsSinceEpoch}',
       configure: (current) {
         scope = current;
@@ -126,7 +128,7 @@ Future<void> main() async {
       await resetIntegrationTestSurface(tester);
       await resetIntegrationTestViewport(tester);
     });
-    await tester.pumpWidget(app());
+    await tester.pumpWidget(app(tester));
   }
 
   testWidgets(
@@ -136,14 +138,14 @@ Future<void> main() async {
       await signIn(tester);
       final credential = scope.find<AuthClient>().renewalCredential!;
       await resetIntegrationTestSurface(tester);
-      await tester.pumpWidget(app());
+      await tester.pumpWidget(app(tester));
       await until(tester, find.byType(HomePage));
       final revoked = AuthClient(baseUrl: config.authUrl)
         ..restoreRenewalCredential(credential);
       final result = await revoked.signOut();
       expect(result.isSuccess, isTrue);
       await resetIntegrationTestSurface(tester);
-      await tester.pumpWidget(app());
+      await tester.pumpWidget(app(tester));
       await until(tester, find.byType(guardian.LoginPage));
       await until(tester, find.byKey(const Key('auth-identifier')));
       expect(scope.find<AppSessionController>().hasSchoolSession, isFalse);
@@ -304,6 +306,7 @@ Future<void> main() async {
         scope.find<GoRouter>().go('/account');
         await until(tester, find.text('Se déconnecter'));
         await tester.ensureVisible(find.text('Se déconnecter'));
+        await tester.pump(const Duration(milliseconds: 400));
         await tester.tap(find.text('Se déconnecter'));
         await until(tester, find.byKey(const Key('auth-identifier')));
       }

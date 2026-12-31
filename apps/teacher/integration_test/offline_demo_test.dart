@@ -2,6 +2,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_teacher_v2/main.dart' as app;
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -46,7 +47,9 @@ void main() {
       tester,
       () =>
           workspace.taughtClassSubjectIds.value.contains('demo-math-a') &&
-          workspace.assignedClassGroupIds.value.contains('demo-class-b'),
+          workspace.assignedClasses.value.any(
+            (assigned) => assigned.id == 'demo-class-b',
+          ),
     );
     final client = tester
         .element(find.byType(MaterialApp).first)
@@ -60,15 +63,21 @@ void main() {
         .levit
         .find<GoRouter>()
         .go('/progress');
-    final chapter = find.text('Fractions et proportions');
+    final chapter = find.textContaining('Fractions et proportions');
     await waitFor(tester, () => tester.any(chapter));
-    final tr = tester.element(chapter).tr;
-    expect(find.textContaining('50%'), findsOneWidget);
-    await tester.tap(find.widgetWithText(Tab, tr.logbook));
-    final recordedLesson = find.textContaining(tr.logbookCompleted);
+    final tr = tester.element(chapter.first).tr;
+    expect(find.textContaining('40 %'), findsOneWidget);
+    await tester.tap(find.text(tr.logbook).hitTestable());
+    await tester.pumpAndSettle();
+    final recordedLesson = find
+        .descendant(
+          of: find.byType(MobileRows),
+          matching: find.byIcon(Icons.menu_book_outlined),
+        )
+        .hitTestable();
     await waitFor(tester, () => tester.any(recordedLesson));
     expect(find.text(tr.retry), findsNothing);
-    await tester.tap(recordedLesson);
+    await tester.tap(recordedLesson.first);
     await tester.pumpAndSettle();
     expect(
       tester
@@ -101,8 +110,7 @@ void main() {
     await tester.enterText(comment, '');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    final saveComment = find.widgetWithText(FilledButton, tr.save);
-    await tester.ensureVisible(saveComment);
+    final saveComment = find.byKey(const ValueKey('comment-save'));
     await tester.tap(saveComment);
     await waitFor(tester, () => tester.any(find.text(tr.commentSaved)));
     reportRouter.pop();
@@ -110,8 +118,11 @@ void main() {
       tester,
       () =>
           tester.any(pupil) &&
-          (tester.any(find.text(tr.comment)) ||
-              tester.any(find.text(tr.gradebookMissing))),
+          tester.any(
+            find.textContaining(
+              RegExp('Appréciation à écrire|Comment to write'),
+            ),
+          ),
     );
     final current = tester
         .element(find.byType(MaterialApp).first)
@@ -170,11 +181,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'Typing a reply');
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        final send = find.widgetWithText(
-          FilledButton,
-          tester.element(reply).tr.messagingSend,
-        );
-        await tester.ensureVisible(send);
+        final send = find.byTooltip(tester.element(reply).tr.messagingSend);
         await tester.tap(send);
         await waitFor(
           tester,
@@ -191,6 +198,7 @@ void main() {
       }
     }
     await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();
     await tester.tap(

@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import 'app/prototype_app_root.dart';
+import 'demo/demo_school_week.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'firebase_options.dart';
@@ -29,6 +30,7 @@ Future<void> launch({
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   tzdata.initializeTimeZones();
+  DemoStore.extendSeed = withSchoolWeek;
   final demo = inspectedDemo ?? await DemoStore.resume(DemoRole.guardian);
   Future<void> prepareLive() async {
     configureEdayaFcm(

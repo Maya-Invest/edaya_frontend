@@ -2,7 +2,6 @@ import 'package:edaya_shared/edaya_shared.dart' as shared;
 import 'package:flutter/material.dart';
 
 import '../colors.dart';
-import '../typography.dart';
 
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar({
@@ -25,7 +24,7 @@ class PersonAvatar extends StatelessWidget {
       radius: radius,
       backgroundColor: PrototypeColors.primary,
       initialsStyle: TextStyle(
-        fontFamily: PrototypeTypography.uiFamily,
+        fontFamily: shared.EdayaTokens.bodyFont,
         package: 'edaya_shared',
         fontWeight: FontWeight.w600,
         color: Colors.white,
