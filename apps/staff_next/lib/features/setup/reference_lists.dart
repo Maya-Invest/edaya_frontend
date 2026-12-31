@@ -148,9 +148,15 @@ class ReferencePage extends StatelessWidget {
           return row == null
               ? null
               : Inspector(
+                  cards: true,
                   title: kind.name(row, t),
                   onClose: bench.close,
-                  child: Facts([(t('Short name', 'Nom court'), row.opt('shortName') ?? '—')]),
+                  child: SectionCard(
+                    t('Details', 'Détails'),
+                    children: [
+                      Facts([(t('Short name', 'Nom court'), row.opt('shortName') ?? '—')]),
+                    ],
+                  ),
                 );
         }
         if (id == null) return bench.action == 'new' ? _form(context, bench, null) : null;

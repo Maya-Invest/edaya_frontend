@@ -25,10 +25,9 @@ class AccountAccess extends StatelessWidget {
     final t = context.t;
     final work = context.work;
     final linked = row.opt('subjectId') != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      t('App access', 'Accès à l’application'),
       children: [
-        SectionTitle(t('App access', 'Accès à l’application')),
         if (linked)
           Text(t('Uses their own account.', 'Utilise son propre compte.'))
         else if (!invites(work))

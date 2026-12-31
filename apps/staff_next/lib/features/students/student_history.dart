@@ -41,29 +41,22 @@ class StudentAttendance extends StatelessWidget {
     final records = file.classId != null && writer.allowed('ATTENDANCE_RECORD', file.classId!);
     Future<Json> read([String? cursor]) =>
         file.work.client.getStudentAttendanceHistory({'studentId': file.id, 'cursor': ?cursor});
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (records)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Gap.lg),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: daily
-                  ? FilledButton.tonal(
-                      onPressed: () => bench.act('absence'),
-                      child: Text(t('Record an absence', 'Saisir une absence')),
-                    )
-                  : OutlinedButton(
-                      onPressed: () => context.nav.open(
-                        '/classes/${Uri.encodeComponent(file.classId!)}/timetable',
-                      ),
-                      child: Text(
-                        t('Open the lessons of the class', 'Ouvrir les cours de la classe'),
-                      ),
-                    ),
+    return SectionCard(
+      t('Attendance', 'Présences'),
+      trailing: !records
+          ? null
+          : daily
+          ? TextButton.icon(
+              onPressed: () => bench.act('absence'),
+              icon: const Icon(Icons.add, size: 17),
+              label: Text(t('Record an absence', 'Saisir une absence')),
+            )
+          : TextButton(
+              onPressed: () =>
+                  context.nav.open('/classes/${Uri.encodeComponent(file.classId!)}/timetable'),
+              child: Text(t('Open the lessons of the class', 'Ouvrir les cours de la classe')),
             ),
-          ),
+      children: [
         Reads<Json>(
           topics: const ['attendance'],
           load: read,
@@ -90,34 +83,31 @@ class StudentAttendance extends StatelessWidget {
                 MoreList(
                   first: data,
                   next: read,
-                  builder: (context, items) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final row in items)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: TwoLine(
-                                  lang.longDay(row.day('date')),
-                                  row['eventKind'] == 'daily'
-                                      ? t('Whole day', 'Journée entière')
-                                      : [
-                                          ?row.opt('time'),
-                                          catalogLabel(row.s('label'), lang.code),
-                                        ].join(' · '),
-                                ),
+                  builder: (context, items) => Ruled(gap: 0, [
+                    for (final row in items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TwoLine(
+                                lang.longDay(row.day('date')),
+                                row['eventKind'] == 'daily'
+                                    ? t('Whole day', 'Journée entière')
+                                    : [
+                                        ?row.opt('time'),
+                                        catalogLabel(row.s('label'), lang.code),
+                                      ].join(' · '),
                               ),
-                              StatusPill(
-                                markName(row.opt('status'), t),
-                                tone: markTone(row.opt('status')),
-                              ),
-                            ],
-                          ),
+                            ),
+                            StatusPill(
+                              markName(row.opt('status'), t),
+                              tone: markTone(row.opt('status')),
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                  ]),
                 ),
             ],
           ),
@@ -240,67 +230,74 @@ class _StudentMarksState extends State<StudentMarks> with LevitStateMixin {
                 ),
               ],
             ),
-            if (subject == null && subjects.length > 1) ...[
-              SectionTitle(t('By subject', 'Par matière')),
-              for (final s in subjects)
-                InkWell(
-                  onTap: () => _subject.value = s.s('subject'),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(catalogLabel(s.s('subject'), lang.code))),
-                        Text(
-                          s.n('average') == null ? '—' : lang.number(s.n('average')!),
-                          style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-            SectionTitle(t('Marks', 'Notes')),
-            MoreList(
-              first: data,
-              next: read,
-              builder: (context, items) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            const SizedBox(height: Gap.md),
+            if (subject == null && subjects.length > 1)
+              SectionCard(
+                t('By subject', 'Par matière'),
                 children: [
-                  for (final row in items)
-                    InkWell(
-                      onTap: row.opt('classGroupId') == null || !file.work.can('ASSESSMENT_READ')
-                          ? null
-                          : () => context.nav.open(
-                              '/classes/${Uri.encodeComponent(row.s('classGroupId'))}'
-                              '/evaluations/${Uri.encodeComponent(row.s('assessmentId'))}',
-                            ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TwoLine(
-                                row.s('title'),
-                                [
-                                  catalogLabel(row.s('subject'), lang.code),
-                                  lang.date(row.day('date')),
-                                  if (row.n('coefficient') case final c?)
-                                    t('coef. ${lang.number(c)}', 'coef. ${lang.number(c)}'),
-                                ].join(' · '),
+                  Ruled(gap: 0, [
+                    for (final s in subjects)
+                      RowTap(
+                        onTap: () => _subject.value = s.s('subject'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(catalogLabel(s.s('subject'), lang.code))),
+                              Text(
+                                s.n('average') == null ? '—' : lang.number(s.n('average')!),
+                                style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
                               ),
-                            ),
-                            Text(
-                              row.n('score') == null
-                                  ? t('Not marked', 'Non noté')
-                                  : '${lang.number(row.n('score')!)} / ${lang.number(row.n('outOf') ?? 20)}',
-                              style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                  ]),
                 ],
               ),
+            SectionCard(
+              t('Marks', 'Notes'),
+              children: [
+                MoreList(
+                  first: data,
+                  next: read,
+                  builder: (context, items) => Ruled(gap: 0, [
+                    for (final row in items)
+                      RowTap(
+                        onTap: row.opt('classGroupId') == null || !file.work.can('ASSESSMENT_READ')
+                            ? null
+                            : () => context.nav.open(
+                                '/classes/${Uri.encodeComponent(row.s('classGroupId'))}'
+                                '/evaluations/${Uri.encodeComponent(row.s('assessmentId'))}',
+                              ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TwoLine(
+                                  row.s('title'),
+                                  [
+                                    catalogLabel(row.s('subject'), lang.code),
+                                    lang.date(row.day('date')),
+                                    if (row.n('coefficient') case final c?)
+                                      t('coef. ${lang.number(c)}', 'coef. ${lang.number(c)}'),
+                                  ].join(' · '),
+                                ),
+                              ),
+                              Text(
+                                row.n('score') == null
+                                    ? t('Not marked', 'Non noté')
+                                    : '${lang.number(row.n('score')!)} / ${lang.number(row.n('outOf') ?? 20)}',
+                                style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+              ],
             ),
           ],
         );

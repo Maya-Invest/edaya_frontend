@@ -102,6 +102,7 @@ class TeacherRecord extends StatelessWidget {
     final active = person['isActive'] != false;
     final next = bench.neighbour(1), previous = bench.neighbour(-1);
     return Inspector(
+      cards: true,
       title: personName(person),
       leading: Portrait(person, size: 48),
       subtitle: person.opt('identifier') == null ? null : Text(person.s('identifier')),
@@ -284,9 +285,15 @@ class _Profile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Contacts(person),
-        if (person.opt('sourceFullName') case final given?)
-          Facts([(t('Name as supplied', 'Nom complet fourni'), given)]),
+        SectionCard(
+          t('Contact', 'Coordonnées'),
+          children: [
+            Contacts(person),
+            if (person.opt('sourceFullName') case final given?)
+              Facts([(t('Name as supplied', 'Nom complet fourni'), given)]),
+          ],
+        ),
+
         if (work.yearId != null)
           Reads<_Annual>(
             key: ValueKey(person.id),
@@ -296,20 +303,17 @@ class _Profile extends StatelessWidget {
             builder: (context, data) {
               final record = data.record;
               final names = namesOf(data.disciplines);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              return SectionCard(
+                t('For ${work.year?.s('name')}', 'Pour ${work.year?.s('name')}'),
+                trailing: !admin
+                    ? null
+                    : TextButton(
+                        onPressed: () => bench.act('annual'),
+                        child: Text(
+                          record == null ? t('Fill in', 'Renseigner') : t('Change', 'Changer'),
+                        ),
+                      ),
                 children: [
-                  SectionTitle(
-                    t('For ${work.year?.s('name')}', 'Pour ${work.year?.s('name')}'),
-                    trailing: !admin
-                        ? null
-                        : TextButton(
-                            onPressed: () => bench.act('annual'),
-                            child: Text(
-                              record == null ? t('Fill in', 'Renseigner') : t('Edit', 'Modifier'),
-                            ),
-                          ),
-                  ),
                   if (record == null)
                     Text(
                       t(
@@ -492,8 +496,8 @@ class _Week extends StatelessWidget {
         final minutes = slices
             .where((s) => s.event.isLesson && !s.event.cancelled)
             .fold(0, (sum, s) => sum + ((s.end ?? s.start) - s.start));
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return SectionCard(
+          null,
           children: [
             Wrap(
               spacing: Gap.md,
@@ -576,6 +580,7 @@ class _Marks extends StatelessWidget {
             },
           ),
         ),
+        const SizedBox(height: Gap.md),
         Reads<Map<Offer, List<Json>>>(
           key: ValueKey((person.id, term.id)),
           topics: const ['assessments', 'assignments'],
@@ -584,33 +589,40 @@ class _Marks extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (found.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: Gap.md),
-                  child: Text(
-                    t(
-                      'No assessment in their classes this term.',
-                      'Aucune évaluation dans ses classes sur cette période.',
+                SectionCard(
+                  null,
+                  children: [
+                    Text(
+                      t(
+                        'No assessment in their classes this term.',
+                        'Aucune évaluation dans ses classes sur cette période.',
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              for (final e in found.entries) ...[
-                SectionTitle('${e.key.className} · ${catalogLabel(e.key.subject, lang.code)}'),
-                for (final row in e.value)
-                  PanelLink(
-                    icon: Icons.assignment_outlined,
-                    label: row.s('title'),
-                    detail: [
-                      kindName(row.opt('kind'), t),
-                      lang.date(Assessment(row, '', null, 0).date, utc: true),
-                      if (row['marksStatus'] == 'submitted')
-                        t('marks submitted', 'notes transmises'),
-                    ].join(' · '),
-                    onTap: () => context.nav.open(
-                      '/classes/${Uri.encodeComponent(e.key.classId)}/evaluations/${Uri.encodeComponent(row.id)}',
-                      {'periodId': term.id},
-                    ),
-                  ),
-              ],
+              for (final e in found.entries)
+                SectionCard(
+                  '${e.key.className} · ${catalogLabel(e.key.subject, lang.code)}',
+                  children: [
+                    Ruled(gap: 0, [
+                      for (final row in e.value)
+                        PanelLink(
+                          icon: Icons.assignment_outlined,
+                          label: row.s('title'),
+                          detail: [
+                            kindName(row.opt('kind'), t),
+                            lang.date(Assessment(row, '', null, 0).date, utc: true),
+                            if (row['marksStatus'] == 'submitted')
+                              t('marks submitted', 'notes transmises'),
+                          ].join(' · '),
+                          onTap: () => context.nav.open(
+                            '/classes/${Uri.encodeComponent(e.key.classId)}/evaluations/${Uri.encodeComponent(row.id)}',
+                            {'periodId': term.id},
+                          ),
+                        ),
+                    ]),
+                  ],
+                ),
             ],
           ),
         ),
@@ -675,47 +687,58 @@ class _Feedback extends StatelessWidget {
       final lang = context.lang;
       final work = context.work;
       if (found.isEmpty) {
-        return Text(
-          t(
-            'No feedback campaign concerned this teacher this year.',
-            'Aucune campagne d’avis n’a concerné cet enseignant cette année.',
-          ),
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final row in found) ...[
-            PanelLink(
-              icon: Icons.rate_review_outlined,
-              label: row.s('campaignTitle'),
-              detail: [
-                row.s('className'),
-                catalogLabel(row.s('subjectName'), lang.code),
-                if (row.opt('publishedAt') ?? row.opt('closesAt') case final at?)
-                  lang.date(schoolTime(work, at)),
-              ].join(' · '),
-              onTap: () => context.nav.open(
-                '/school/family-feedback/${Uri.encodeComponent(row.s('campaignId'))}',
+        return SectionCard(
+          null,
+          children: [
+            Text(
+              t(
+                'No feedback campaign concerned this teacher this year.',
+                'Aucune campagne d’avis n’a concerné cet enseignant cette année.',
               ),
             ),
-            if (const {'published', 'archived'}.contains(row['campaignStatus']) &&
-                row['publishedAt'] != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 38, bottom: Gap.sm),
-                child: row['overallSuppressed'] == true
-                    ? Text(
-                        t(
-                          'Too few answers to show without revealing who wrote them.',
-                          'Trop peu de réponses pour les montrer sans révéler leurs auteurs.',
-                        ),
-                        style: context.type.bodySmall,
-                      )
-                    : row['overallSuppressed'] == false && row.opt('themes') != null
-                    ? Text(row.s('themes'))
-                    : null,
-              ),
           ],
+        );
+      }
+      return SectionCard(
+        t('Family feedback', 'Avis des familles'),
+        children: [
+          Ruled(gap: 0, [
+            for (final row in found)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PanelLink(
+                    icon: Icons.rate_review_outlined,
+                    label: row.s('campaignTitle'),
+                    detail: [
+                      row.s('className'),
+                      catalogLabel(row.s('subjectName'), lang.code),
+                      if (row.opt('publishedAt') ?? row.opt('closesAt') case final at?)
+                        lang.date(schoolTime(work, at)),
+                    ].join(' · '),
+                    onTap: () => context.nav.open(
+                      '/school/family-feedback/${Uri.encodeComponent(row.s('campaignId'))}',
+                    ),
+                  ),
+                  if (const {'published', 'archived'}.contains(row['campaignStatus']) &&
+                      row['publishedAt'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 38, bottom: Gap.sm),
+                      child: row['overallSuppressed'] == true
+                          ? Text(
+                              t(
+                                'Too few answers to show without revealing who wrote them.',
+                                'Trop peu de réponses pour les montrer sans révéler leurs auteurs.',
+                              ),
+                              style: context.type.bodySmall,
+                            )
+                          : row['overallSuppressed'] == false && row.opt('themes') != null
+                          ? Text(row.s('themes'))
+                          : null,
+                    ),
+                ],
+              ),
+          ]),
         ],
       );
     },
@@ -731,8 +754,8 @@ class _Documents extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final work = context.work;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      t('Timetable as a PDF', 'Emploi du temps en PDF'),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -747,7 +770,7 @@ class _Documents extends StatelessWidget {
             ),
           ),
         ),
-        SectionTitle(t('Already prepared', 'Déjà préparés')),
+        const SizedBox(height: Gap.sm),
         IssuedDocuments(
           where: {'sourceId': person.id, 'academicYearId': work.yearId},
           only: (row) => row['templateKey'] == 'teacher-timetable.v1',

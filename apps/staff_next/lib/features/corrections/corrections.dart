@@ -301,7 +301,31 @@ class _Review extends StatelessWidget {
       );
     }
 
+    final related = <Widget>[
+      if (workflow == 'grades' && row.opt('assessmentId') != null)
+        ?_link(
+          context,
+          t('Open the assessment', 'Ouvrir l’évaluation'),
+          '/classes/${row['classGroupId']}/evaluations/${row['assessmentId']}',
+          context.canAny(const ['ASSESSMENT_READ', 'ASSESSMENT_MANAGE']),
+        ),
+      if (workflow == 'discipline')
+        ?_link(
+          context,
+          t('Open the incident', 'Ouvrir l’incident'),
+          '/school/events/${row['targetId']}',
+          context.can('DISCIPLINE_READ'),
+        ),
+      for (final s in students.take(6))
+        if (context.can('STUDENT_READ'))
+          PanelLink(
+            icon: Icons.person_outline,
+            label: s.s('name'),
+            onTap: () => context.nav.peek('student', s.id),
+          ),
+    ];
     return Inspector(
+      cards: true,
       title: bench.selected?.opt('title') ?? words.workflow(workflow),
       subtitle: Text(
         [
@@ -343,145 +367,134 @@ class _Review extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionTitle(t('Why', 'Pourquoi')),
-          SelectableText(row.s('reason')),
-          const SizedBox(height: Gap.lg),
-          SectionTitle(t('What changes', 'Ce qui change')),
-          if (changes.isEmpty)
-            Text(
-              t('The record already holds these values.', 'Le dossier contient déjà ces valeurs.'),
-            )
-          else
-            DiffTable(changes),
-          if (row.on('legacyNeedsReview')) ...[
-            const SizedBox(height: Gap.md),
-            Notice(
-              t(
-                'This request was made in the previous app. Check how its progress was converted.',
-                'Cette demande vient de l’ancienne application. Vérifiez la conversion de la progression.',
-              ),
-              tone: Tone.warn,
+          SectionCard(t('Why', 'Pourquoi'), children: [SelectableText(row.s('reason'))]),
+          SectionCard(
+            t('What changes', 'Ce qui change'),
+            children: [
+              if (changes.isEmpty)
+                Text(
+                  t(
+                    'The record already holds these values.',
+                    'Le dossier contient déjà ces valeurs.',
+                  ),
+                )
+              else
+                DiffTable(changes),
+              if (row.on('legacyNeedsReview')) ...[
+                const SizedBox(height: Gap.md),
+                Notice(
+                  t(
+                    'This request was made in the previous app. Check how its progress was converted.',
+                    'Cette demande vient de l’ancienne application. Vérifiez la conversion de la progression.',
+                  ),
+                  tone: Tone.warn,
+                ),
+              ],
+            ],
+          ),
+          if (legacy.isNotEmpty) ...[
+            SectionCard(
+              t('Original percentages', 'Pourcentages d’origine'),
+              children: [DiffTable(legacy)],
             ),
           ],
-          if (legacy.isNotEmpty) ...[
-            const SizedBox(height: Gap.md),
-            SectionTitle(t('Original percentages', 'Pourcentages d’origine')),
-            DiffTable(legacy),
-          ],
           if (consequences.isNotEmpty) ...[
-            const SizedBox(height: Gap.lg),
-            SectionTitle(t('What follows', 'Ce que cela entraîne')),
-            for (final key in consequences)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Gap.sm),
-                child: Notice(words.consequence(key), tone: Tone.warn),
-              ),
+            SectionCard(
+              t('What follows', 'Ce que cela entraîne'),
+              children: [
+                for (final key in consequences)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Gap.sm),
+                    child: Notice(words.consequence(key), tone: Tone.warn),
+                  ),
+              ],
+            ),
           ],
           if (document != null) ...[
-            const SizedBox(height: Gap.md),
-            Notice(
-              words.document(document.s('status')),
-              live: true,
-              tone: switch (document['status']) {
-                'ready' => Tone.ok,
-                'requested' || 'rendering' => Tone.info,
-                _ => Tone.danger,
-              },
-              action: switch (document['status']) {
-                'requested' || 'rendering' => TextButton(
-                  onPressed: () => context.session.touch(_topics),
-                  child: Text(t('Check again', 'Vérifier')),
-                ),
-                'failed' when document.opt('issuanceId') != null => TextButton(
-                  onPressed: () => runNow(
-                    context,
-                    () => context.session.run('retry-document-issuance', {
-                      'issuanceId': document['issuanceId'],
-                    }, touches: _topics),
-                    done: t(
-                      'The report is being prepared again.',
-                      'Le bulletin est de nouveau en préparation.',
-                    ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                words.document(document.s('status')),
+                live: true,
+                tone: switch (document['status']) {
+                  'ready' => Tone.ok,
+                  'requested' || 'rendering' => Tone.info,
+                  _ => Tone.danger,
+                },
+                action: switch (document['status']) {
+                  'requested' || 'rendering' => TextButton(
+                    onPressed: () => context.session.touch(_topics),
+                    child: Text(t('Check again', 'Vérifier')),
                   ),
-                  child: Text(t('Try again', 'Relancer')),
-                ),
-                _ => null,
-              },
+                  'failed' when document.opt('issuanceId') != null => TextButton(
+                    onPressed: () => runNow(
+                      context,
+                      () => context.session.run('retry-document-issuance', {
+                        'issuanceId': document['issuanceId'],
+                      }, touches: _topics),
+                      done: t(
+                        'The report is being prepared again.',
+                        'Le bulletin est de nouveau en préparation.',
+                      ),
+                    ),
+                    child: Text(t('Try again', 'Relancer')),
+                  ),
+                  _ => null,
+                },
+              ),
             ),
           ],
           if (row.opt('rejectionReason') case final why?) ...[
-            const SizedBox(height: Gap.lg),
-            SectionTitle(t('Reason for refusing', 'Motif du refus')),
-            Text(why),
+            SectionCard(t('Reason for refusing', 'Motif du refus'), children: [Text(why)]),
           ],
-          const SizedBox(height: Gap.lg),
-          Wrap(
-            spacing: Gap.sm,
-            runSpacing: Gap.xs,
-            children: [
-              if (workflow == 'grades' && row.opt('assessmentId') != null)
-                _link(
-                  context,
-                  t('Open the assessment', 'Ouvrir l’évaluation'),
-                  '/classes/${row['classGroupId']}/evaluations/${row['assessmentId']}',
-                  context.canAny(const ['ASSESSMENT_READ', 'ASSESSMENT_MANAGE']),
-                ),
-              if (workflow == 'discipline')
-                _link(
-                  context,
-                  t('Open the incident', 'Ouvrir l’incident'),
-                  '/school/events/${row['targetId']}',
-                  context.can('DISCIPLINE_READ'),
-                ),
-              for (final s in students.take(6))
-                if (context.can('STUDENT_READ'))
-                  TextButton(
-                    onPressed: () => context.nav.peek('student', s.id),
-                    child: Text(s.s('name')),
-                  ),
-            ],
-          ),
+
+          if (related.isNotEmpty)
+            SectionCard(t('Go to', 'Aller à'), children: [Ruled(gap: 0, related)]),
           if (revisions.isNotEmpty || history.isNotEmpty) ...[
-            const SizedBox(height: Gap.lg),
-            SectionTitle(t('History', 'Historique')),
-            for (final revision in revisions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Gap.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TwoLine(
-                      t('Request changed', 'Demande modifiée'),
-                      '${lang.dateTime(revision.opt('at'))} · ${revision['reason']}',
-                    ),
-                    for (final d in correctionDiff(detail, t, revision: revision))
-                      Text(
-                        '${d.label} : ${d.before} → ${d.proposed}',
-                        style: context.type.bodySmall,
+            SectionCard(
+              t('History', 'Historique'),
+              children: [
+                Ruled(gap: 2, [
+                  for (final revision in revisions)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TwoLine(
+                            t('Request changed', 'Demande modifiée'),
+                            '${lang.dateTime(revision.opt('at'))} · ${revision['reason']}',
+                          ),
+                          for (final d in correctionDiff(detail, t, revision: revision))
+                            Text(
+                              '${d.label} : ${d.before} → ${d.proposed}',
+                              style: context.type.bodySmall,
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
-            for (final event in history)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Gap.sm),
-                child: TwoLine(words.history(event.s('action')), lang.dateTime(event.opt('at'))),
-              ),
-            if (row.opt('decidedAt') case final decided?)
-              TwoLine(t('Decision', 'Décision'), lang.dateTime(decided)),
+                    ),
+                  for (final event in history)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: TwoLine(
+                        words.history(event.s('action')),
+                        lang.dateTime(event.opt('at')),
+                      ),
+                    ),
+                  if (row.opt('decidedAt') case final decided?)
+                    TwoLine(t('Decision', 'Décision'), lang.dateTime(decided)),
+                ]),
+              ],
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _link(BuildContext context, String label, String path, bool show) => show
-      ? TextButton.icon(
-          onPressed: () => context.nav.open(path),
-          icon: const Icon(Icons.arrow_outward, size: 16),
-          label: Text(label),
-        )
-      : const SizedBox.shrink();
+  Widget? _link(BuildContext context, String label, String path, bool show) => show
+      ? PanelLink(icon: Icons.arrow_outward, label: label, onTap: () => context.nav.open(path))
+      : null;
 
   /// The request after this one that still waits, or the one before.
   void _next() {

@@ -116,6 +116,7 @@ class QuestionnairesPage extends StatelessWidget {
     final t = context.t;
     final session = context.session;
     return Inspector(
+      cards: true,
       title: row.s('title'),
       subtitle: row.opt('description') == null ? null : Text(row.s('description')),
       onClose: bench.close,
@@ -149,23 +150,25 @@ class QuestionnairesPage extends StatelessWidget {
           ),
         ],
       ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SectionCard(
+        t('Questions', 'Questions'),
         children: [
-          for (final (i, q) in row.list('questions').indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Gap.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 28,
-                    child: Text('${i + 1}.', style: TextStyle(color: context.ed.muted)),
-                  ),
-                  Expanded(child: TwoLine(q.s('label'), q.opt('description'))),
-                ],
+          Ruled(gap: 0, [
+            for (final (i, q) in row.list('questions').indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      child: Text('${i + 1}.', style: TextStyle(color: context.ed.muted)),
+                    ),
+                    Expanded(child: TwoLine(q.s('label'), q.opt('description'))),
+                  ],
+                ),
               ),
-            ),
+          ]),
           Text(
             row.on('allowComment')
                 ? t(

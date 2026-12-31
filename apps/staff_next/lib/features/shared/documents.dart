@@ -192,18 +192,15 @@ class _IssuedDocumentsState extends State<IssuedDocuments> with LevitStateMixin 
             widget.empty ?? context.t('No documents yet.', 'Aucun document pour le moment.'),
             style: context.type.bodySmall,
           )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final row in found)
-                IssuedDocument(
-                  row,
-                  name: widget.nameOf?.call(row) ?? widget.name,
-                  title: widget.nameOf?.call(row),
-                  onVoid: widget.canVoid?.call(row) ?? false ? () => widget.onVoid!(row) : null,
-                ),
-            ],
-          ),
+        : Ruled(gap: 2, [
+            for (final row in found)
+              IssuedDocument(
+                row,
+                name: widget.nameOf?.call(row) ?? widget.name,
+                title: widget.nameOf?.call(row),
+                onVoid: widget.canVoid?.call(row) ?? false ? () => widget.onVoid!(row) : null,
+              ),
+          ]),
   );
 }
 

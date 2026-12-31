@@ -159,34 +159,47 @@ class _Result extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     return Inspector(
+      cards: true,
       title: t('Payment reminders', 'Rappels de paiement'),
       onClose: bench.endAction,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Notice(
-            t(
-              '$asked ${asked == 1 ? 'reminder is' : 'reminders are'} being prepared.',
-              asked == 1 ? '1 rappel est en préparation.' : '$asked rappels sont en préparation.',
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Notice(
+              t(
+                '$asked ${asked == 1 ? 'reminder is' : 'reminders are'} being prepared.',
+                asked == 1 ? '1 rappel est en préparation.' : '$asked rappels sont en préparation.',
+              ),
+              tone: Tone.ok,
+              live: true,
             ),
-            tone: Tone.ok,
-            live: true,
           ),
           if (denied.isNotEmpty) ...[
-            const SizedBox(height: Gap.md),
-            Notice(
-              t(
-                'Not prepared for: ${denied.join(', ')}. Open the bill to try one by one.',
-                'Non préparés pour : ${denied.join(', ')}. Ouvrez la facture pour réessayer un par un.',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  'Not prepared for: ${denied.join(', ')}. Open the bill to try one by one.',
+                  'Non préparés pour : ${denied.join(', ')}. Ouvrez la facture pour réessayer un par un.',
+                ),
+                tone: Tone.warn,
               ),
-              tone: Tone.warn,
             ),
           ],
-          SectionTitle(t('Their reminders', 'Leurs rappels')),
-          IssuedDocuments(
-            where: {'academicYearId': context.work.yearId, 'templateKey': 'payment-reminder.v1'},
-            only: (row) => names.containsKey(row['studentId']),
-            nameOf: (row) => names[row['studentId']],
+          SectionCard(
+            t('Their reminders', 'Leurs rappels'),
+            children: [
+              IssuedDocuments(
+                where: {
+                  'academicYearId': context.work.yearId,
+                  'templateKey': 'payment-reminder.v1',
+                },
+                only: (row) => names.containsKey(row['studentId']),
+                nameOf: (row) => names[row['studentId']],
+              ),
+            ],
           ),
         ],
       ),

@@ -89,6 +89,12 @@ flutter run -d chrome --web-port 14177 --web-hostname 127.0.0.1 -t lib/main_insp
 
 **Peek.** A name inside another record opens a short card over the page, so nothing typed is lost.
 
+**A record is read in cards.** Each part of a record is a titled card (`SectionCard` in an `Inspector(cards: true)`), and thin lines (`Ruled`) separate the rows inside it. A card never holds another card. What acts on one part sits in that card; what acts on the whole record sits in the panel's header, by its name: beside it when there is room, under it otherwise. Only a form keeps its buttons at the foot, where it is finished. Previews and forms stay flat.
+
+**Small blue words name a group.** `GroupName` and grouped rows use them, and they never open anything. A small label that opens something carries an arrow instead. The open section and the open row share one mark: a tint and a bar on the left.
+
+**A page of fixed width stands in the middle,** with its heading and its buttons (`Workbench.maxWidth`): the agenda, imports and timetables.
+
 **Names, not ids.** The API returns ids beside most records. The app looks names up once and shares them.
 
 **It protects what people type.** Leaving an unsaved form asks first, and a draft survives a reload. Sending again after a lost connection repeats the same request, so nothing is applied twice. If someone else changed a record, the form says so.

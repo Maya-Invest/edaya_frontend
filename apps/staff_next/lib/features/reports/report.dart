@@ -120,46 +120,59 @@ class ReportCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Surface(
-          child: Wrap(
-            spacing: Gap.xxl,
-            runSpacing: Gap.md,
-            children: [
-              _Total(t('Average', 'Moyenne'), reportedGrade(card, lang), detail: mention),
-              _Total(t('Rank', 'Rang'), reportRank(card)),
-              _Total(
-                t('Attendance', 'Présence'),
-                // A share between 0 and 1, which is also 0 when nothing was marked.
-                attendance.n('attendanceRate') == null || attendance.i('total') == 0
-                    ? '—'
-                    : '${lang.number((attendance.n('attendanceRate')! * 1000).round() / 10)} %',
-                detail: t(
-                  '${attendance.i('absenceCount')} absent, ${attendance.i('lateCount')} late',
-                  '${attendance.i('absenceCount')} absences, ${attendance.i('lateCount')} retards',
-                ),
-              ),
-              if (card.n('passThreshold') case final pass?)
-                _Total(t('Pass mark', 'Seuil de réussite'), lang.number(pass)),
-            ],
-          ),
-        ),
-        const SizedBox(height: Gap.lg),
-        LayoutBuilder(
-          builder: (context, box) {
-            final wide = box.maxWidth > 560;
-            return Column(
+        SectionCard(
+          t('Result', 'Résultat'),
+          children: [
+            Wrap(
+              spacing: Gap.xxl,
+              runSpacing: Gap.md,
               children: [
-                for (final (line, depth) in reportLines(card))
-                  _Line(line, depth: depth, wide: wide, teacher: teachers[line['classSubjectId']]),
+                _Total(t('Average', 'Moyenne'), reportedGrade(card, lang), detail: mention),
+                _Total(t('Rank', 'Rang'), reportRank(card)),
+                _Total(
+                  t('Attendance', 'Présence'),
+                  // A share between 0 and 1, which is also 0 when nothing was marked.
+                  attendance.n('attendanceRate') == null || attendance.i('total') == 0
+                      ? '—'
+                      : '${lang.number((attendance.n('attendanceRate')! * 1000).round() / 10)} %',
+                  detail: t(
+                    '${attendance.i('absenceCount')} absent, ${attendance.i('lateCount')} late',
+                    '${attendance.i('absenceCount')} absences, ${attendance.i('lateCount')} retards',
+                  ),
+                ),
+                if (card.n('passThreshold') case final pass?)
+                  _Total(t('Pass mark', 'Seuil de réussite'), lang.number(pass)),
               ],
-            );
-          },
+            ),
+          ],
+        ),
+        SectionCard(
+          t('By subject', 'Par matière'),
+          children: [
+            LayoutBuilder(
+              builder: (context, box) {
+                final wide = box.maxWidth > 560;
+                return Column(
+                  children: [
+                    for (final (i, (line, depth)) in reportLines(card).indexed)
+                      _Line(
+                        line,
+                        first: i == 0,
+                        depth: depth,
+                        wide: wide,
+                        teacher: teachers[line['classSubjectId']],
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
         ),
         for (final (label, key) in [
           (t('Class teacher', 'Professeur principal'), 'teacherComment'),
           (t('Principal', 'Direction'), 'principalComment'),
         ])
-          if (card.opt(key) case final text?) ...[SectionTitle(label), SelectableText(text)],
+          if (card.opt(key) case final text?) SectionCard(label, children: [SelectableText(text)]),
       ],
     );
   }
@@ -182,10 +195,16 @@ class _Total extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.row, {required this.depth, required this.wide, this.teacher});
+  const _Line(
+    this.row, {
+    required this.first,
+    required this.depth,
+    required this.wide,
+    this.teacher,
+  });
   final Json row;
   final int depth;
-  final bool wide;
+  final bool wide, first;
   final String? teacher;
 
   @override
@@ -198,7 +217,7 @@ class _Line extends StatelessWidget {
     return Container(
       padding: EdgeInsets.only(left: depth * 18.0, top: 9, bottom: 9),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.ed.line)),
+        border: first ? null : Border(top: BorderSide(color: context.ed.line)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +228,9 @@ class _Line extends StatelessWidget {
               children: [
                 Text(
                   catalogLabel(row.s('name'), lang.code),
-                  style: module ? context.type.titleSmall : context.type.bodyMedium,
+                  style: module
+                      ? context.type.titleSmall!.copyWith(color: context.ed.primary)
+                      : context.type.bodyMedium,
                 ),
                 if (teacher != null) Text(teacher!, style: context.type.labelSmall),
                 if (row.opt('comment') case final text?)

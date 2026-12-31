@@ -95,28 +95,35 @@ class _Sections extends StatelessWidget {
           for (final (group, pages) in _open(context)) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.sm, Gap.lg, Gap.sm, Gap.xs),
-              child: Text(
-                lang.t(group.label.$1, group.label.$2),
-                style: context.type.labelSmall!.copyWith(color: c.muted),
-              ),
+              child: GroupName(lang.t(group.label.$1, group.label.$2)),
             ),
             for (final page in pages)
               Semantics(
                 link: true,
                 selected: page == here,
-                child: Material(
-                  color: page == here ? c.fill : Colors.transparent,
+                child: ClipRRect(
                   borderRadius: BorderRadius.circular(Corner.control),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => context.nav.visit(page.path),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 7),
-                      child: Text(
-                        lang.t(page.label.$1, page.label.$2),
-                        style: context.type.bodyMedium!.copyWith(
-                          color: page == here ? c.primary : c.ink,
-                          fontWeight: page == here ? FontWeight.w700 : FontWeight.w500,
+                  child: Material(
+                    // The same mark as the open row of a table.
+                    color: page == here ? c.tint.withValues(alpha: .6) : Colors.transparent,
+                    child: InkWell(
+                      onTap: () => context.nav.visit(page.path),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: BorderDirectional(
+                            start: BorderSide(
+                              width: 3,
+                              color: page == here ? c.primary : Colors.transparent,
+                            ),
+                          ),
+                        ),
+                        padding: const EdgeInsetsDirectional.fromSTEB(Gap.sm - 3, 7, Gap.sm, 7),
+                        child: Text(
+                          lang.t(page.label.$1, page.label.$2),
+                          style: context.type.bodyMedium!.copyWith(
+                            color: c.ink,
+                            fontWeight: page == here ? FontWeight.w700 : FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),

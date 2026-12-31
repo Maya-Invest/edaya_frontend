@@ -90,9 +90,14 @@ class StartFiles extends StatelessWidget {
       ],
       why: t('Add a file to go on.', 'Ajoutez un fichier pour continuer.'),
       child: WithAside(
-        aside: [
-          _Template(start.service, kind),
-          _Existing(
+        aside: [_Template(start.service, kind)],
+        child: _Main(
+          files: _DropBox(
+            sending: start.sending,
+            enabled: start.sending == null,
+            onFiles: (files) => _send(context, files),
+          ),
+          existing: _Existing(
             mode: start.mode,
             date: start.date,
             dated: kind == ImportKind.students,
@@ -100,11 +105,6 @@ class StartFiles extends StatelessWidget {
                 ? null
                 : ({mode, date}) => start.set(mode: mode, date: date),
           ),
-        ],
-        child: _DropBox(
-          sending: start.sending,
-          enabled: start.sending == null,
-          onFiles: (files) => _send(context, files),
         ),
       ),
     );
@@ -312,9 +312,64 @@ class _Files extends StatelessWidget {
         ),
       ],
       child: WithAside(
-        aside: [
-          if (kind != null) _Template(desk.service, kind),
-          _Existing(
+        aside: [if (kind != null) _Template(desk.service, kind)],
+        child: _Main(
+          files: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (files.isNotEmpty) ...[_FileRows(desk), const SizedBox(height: Gap.lg)],
+              if (sends)
+                _DropBox(
+                  label: files.isEmpty
+                      ? null
+                      : t(
+                          'Another file: ${kindName(kind, t).toLowerCase()}',
+                          'Un autre fichier : ${kindName(kind, t).toLowerCase()}',
+                        ),
+                  sending: desk.sending,
+                  enabled: idle,
+                  onFiles: (picked) => _send(context, kind, picked),
+                ),
+              if (open.length > 1)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: Gap.sm),
+                    child: Popover(
+                      width: 300,
+                      anchor: (context, toggle, _) => TextButton.icon(
+                        onPressed: idle ? toggle : null,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(
+                          kind == null
+                              ? t('Choose what it is about', 'Choisir son contenu')
+                              : t(
+                                  'Add a file about something else',
+                                  'Ajouter un autre type de fichier',
+                                ),
+                        ),
+                      ),
+                      content: (_, close) => Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final other in open)
+                            PopoverOption(
+                              label: kindName(other, t),
+                              selected: other == kind,
+                              onTap: () {
+                                close();
+                                context.nav.set({'kind': other.key});
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          existing: _Existing(
             mode: batch.s('defaultOnExisting'),
             date: batch.day('enrollmentEffectiveDate'),
             dated: kind == ImportKind.students || files.any((f) => f['type'] == 'students'),
@@ -334,61 +389,6 @@ class _Files extends StatelessWidget {
                     );
                   },
           ),
-        ],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (files.isNotEmpty) ...[_FileCard(desk), const SizedBox(height: Gap.lg)],
-            if (sends)
-              _DropBox(
-                label: files.isEmpty
-                    ? null
-                    : t(
-                        'Another file: ${kindName(kind, t).toLowerCase()}',
-                        'Un autre fichier : ${kindName(kind, t).toLowerCase()}',
-                      ),
-                sending: desk.sending,
-                enabled: idle,
-                onFiles: (picked) => _send(context, kind, picked),
-              ),
-            if (open.length > 1)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: Gap.sm),
-                  child: Popover(
-                    width: 300,
-                    anchor: (context, toggle, _) => TextButton.icon(
-                      onPressed: idle ? toggle : null,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(
-                        kind == null
-                            ? t('Choose what it is about', 'Choisir son contenu')
-                            : t(
-                                'Add a file about something else',
-                                'Ajouter un autre type de fichier',
-                              ),
-                      ),
-                    ),
-                    content: (_, close) => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final other in open)
-                          PopoverOption(
-                            label: kindName(other, t),
-                            selected: other == kind,
-                            onTap: () {
-                              close();
-                              context.nav.set({'kind': other.key});
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
         ),
       ),
     );
@@ -526,30 +526,27 @@ class _Confirm extends StatelessWidget {
               : null,
         ),
       ],
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: Surface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Facts([
+      child: Surface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Facts([
+              (
+                t('Files', 'Fichiers'),
+                [for (final file in detail.files.values) file.s('fileName')].join(', '),
+              ),
+              (t('Rows to import', 'Lignes à importer'), lang.number(n)),
+              if (left > 0) (t('Left out', 'Laissées de côté'), lang.number(left)),
+              (t('Records already here', 'Fiches déjà présentes'), modeName(mode, t)),
+              if (detail.batch.opt('enrollmentEffectiveDate') != null)
                 (
-                  t('Files', 'Fichiers'),
-                  [for (final file in detail.files.values) file.s('fileName')].join(', '),
+                  t('Enrolment date', 'Date d’inscription'),
+                  lang.day(detail.batch.opt('enrollmentEffectiveDate')),
                 ),
-                (t('Rows to import', 'Lignes à importer'), lang.number(n)),
-                if (left > 0) (t('Left out', 'Laissées de côté'), lang.number(left)),
-                (t('Records already here', 'Fiches déjà présentes'), modeName(mode, t)),
-                if (detail.batch.opt('enrollmentEffectiveDate') != null)
-                  (
-                    t('Enrolment date', 'Date d’inscription'),
-                    lang.day(detail.batch.opt('enrollmentEffectiveDate')),
-                  ),
-              ]),
-              const SizedBox(height: Gap.md),
-              Notice(modeHelp(mode, t), tone: mode == 'O' ? Tone.warn : Tone.neutral),
-            ],
-          ),
+            ]),
+            const SizedBox(height: Gap.md),
+            Notice(modeHelp(mode, t), tone: mode == 'O' ? Tone.warn : Tone.neutral),
+          ],
         ),
       ),
     );
@@ -600,26 +597,23 @@ class _Running extends StatelessWidget {
       ],
       child: total == 0
           ? const LinearProgressIndicator()
-          : ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LinearProgressIndicator(
-                    value: done / total,
-                    backgroundColor: context.ed.fill,
-                    semanticsLabel: t('Rows done', 'Lignes traitées'),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinearProgressIndicator(
+                  value: done / total,
+                  backgroundColor: context.ed.fill,
+                  semanticsLabel: t('Rows done', 'Lignes traitées'),
+                ),
+                const SizedBox(height: Gap.sm),
+                Text(
+                  t(
+                    '${lang.number(done)} of ${lang.number(total)} rows done',
+                    '${lang.number(done)} lignes traitées sur ${lang.number(total)}',
                   ),
-                  const SizedBox(height: Gap.sm),
-                  Text(
-                    t(
-                      '${lang.number(done)} of ${lang.number(total)} rows done',
-                      '${lang.number(done)} lignes traitées sur ${lang.number(total)}',
-                    ),
-                    style: context.type.bodySmall,
-                  ),
-                ],
-              ),
+                  style: context.type.bodySmall,
+                ),
+              ],
             ),
     );
   });
@@ -859,41 +853,46 @@ class _Existing extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final change = onChanged;
-    return TitledCard(
-      title: t('Records already here', 'Fiches déjà présentes'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ChoiceRows<String>(
-            value: mode,
-            options: {
-              for (final key in const ['M', 'S', 'O']) key: (modeName(key, t), modeHelp(key, t)),
-            },
-            onChanged: change == null ? null : (value) => change(mode: value),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            t('Records already here', 'Fiches déjà présentes'),
+            style: context.type.titleSmall,
           ),
-          if (dated) ...[
-            const SizedBox(height: Gap.md),
-            Text(
-              t('Enrolment date (optional)', 'Date d’inscription (facultatif)'),
-              style: context.type.labelLarge,
+        ),
+        const SizedBox(height: Gap.xs),
+        ChoiceRows<String>(
+          value: mode,
+          options: {
+            for (final key in const ['M', 'S', 'O']) key: (modeName(key, t), modeHelp(key, t)),
+          },
+          onChanged: change == null ? null : (value) => change(mode: value),
+        ),
+        if (dated) ...[
+          const SizedBox(height: Gap.md),
+          Text(
+            t('Enrolment date (optional)', 'Date d’inscription (facultatif)'),
+            style: context.type.labelLarge,
+          ),
+          const SizedBox(height: 6),
+          DateField(
+            value: date,
+            enabled: change != null,
+            onChanged: (value) => change?.call(date: value),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            t(
+              'For new students whose row gives no date.',
+              'Pour les nouveaux élèves dont la ligne n’indique pas de date.',
             ),
-            const SizedBox(height: 6),
-            DateField(
-              value: date,
-              enabled: change != null,
-              onChanged: (value) => change?.call(date: value),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              t(
-                'For new students whose row gives no date.',
-                'Pour les nouveaux élèves dont la ligne n’indique pas de date.',
-              ),
-              style: context.type.bodySmall,
-            ),
-          ],
+            style: context.type.bodySmall,
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -919,14 +918,44 @@ class _FileCard extends StatelessWidget {
               'Le fichier de corrections contient les lignes à revoir, avec leur problème.',
             )
           : null,
-      child: Column(
-        children: [
-          for (final file in desk.detail!.files.values)
-            _File(desk, file, corrects: corrects, key: ValueKey(file['fileId'])),
-        ],
-      ),
+      child: _FileRows(desk, corrects: corrects),
     );
   });
+}
+
+class _FileRows extends StatelessWidget {
+  const _FileRows(this.desk, {this.corrects = false});
+  final ImportDesk desk;
+  final bool corrects;
+
+  @override
+  Widget build(BuildContext context) => LWatch(
+    () => Ruled(gap: 2, [
+      for (final file in desk.detail!.files.values)
+        _File(desk, file, corrects: corrects, key: ValueKey(file['fileId'])),
+    ]),
+  );
+}
+
+/// The one card of this step: the files, then what they do to the records the
+/// school already has.
+class _Main extends StatelessWidget {
+  const _Main({required this.files, required this.existing});
+  final Widget files, existing;
+
+  @override
+  Widget build(BuildContext context) => Surface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        files,
+        const SizedBox(height: Gap.lg),
+        Divider(height: 1, color: context.ed.line),
+        const SizedBox(height: Gap.lg),
+        existing,
+      ],
+    ),
+  );
 }
 
 class _File extends StatelessWidget {

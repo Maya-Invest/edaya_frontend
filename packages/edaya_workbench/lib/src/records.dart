@@ -43,6 +43,7 @@ class RecordList<T> extends StatefulWidget {
     this.dimmed = false,
     this.leading,
     this.groupOf,
+    this.groupColor,
     this.checked,
     this.onCheck,
     this.sort,
@@ -61,6 +62,9 @@ class RecordList<T> extends StatefulWidget {
 
   /// Consecutive rows with the same group share one heading.
   final String Function(T item)? groupOf;
+
+  /// The color of those headings, when they stand out from the rows.
+  final Color? groupColor;
 
   /// Chosen rows, when an action can apply to several at once.
   final Set<String>? checked;
@@ -331,6 +335,7 @@ class _RecordListState<T> extends State<RecordList<T>> {
                                   heading,
                                   style: context.type.labelSmall!.copyWith(
                                     fontWeight: FontWeight.w600,
+                                    color: widget.groupColor,
                                   ),
                                 ),
                               ),

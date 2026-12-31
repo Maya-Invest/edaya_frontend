@@ -217,7 +217,10 @@ class _ImpactDialog extends StatelessWidget {
               if (byPerson.isEmpty)
                 Text(t('Nobody gains or loses a right.', 'Personne ne gagne ni ne perd de droit.')),
               for (final e in byPerson.entries.take(12)) ...[
-                SectionTitle(e.key),
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.lg, bottom: Gap.xs),
+                  child: GroupName(e.key),
+                ),
                 for (final row in e.value) line(row),
               ],
               if (byPerson.length > 12)

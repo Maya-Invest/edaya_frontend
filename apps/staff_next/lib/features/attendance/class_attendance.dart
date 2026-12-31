@@ -159,6 +159,7 @@ class ClassAttendancePage extends StatelessWidget {
             }
             if (bench.action == 'justify') return JustificationForm(bench, occurrence, writer);
             return Inspector(
+              cards: true,
               title: title.isEmpty ? date : title,
               subtitle: Text(group?.s('name') ?? ''),
               onClose: bench.close,

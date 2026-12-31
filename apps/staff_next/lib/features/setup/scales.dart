@@ -292,6 +292,7 @@ class _ScaleState extends State<_Scale> with LevitStateMixin {
     final scale = widget.scale;
     final manages = widget.manages;
     return Inspector(
+      cards: true,
       title: scale.name,
       subtitle: scale.description.isEmpty ? null : Text(scale.description),
       status: [if (scale.isDefault) StatusPill(t('Default', 'Par défaut'), tone: Tone.info)],
@@ -327,132 +328,148 @@ class _ScaleState extends State<_Scale> with LevitStateMixin {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Facts([
-            (
-              t('Marks', 'Notes'),
-              t(
-                'from ${lang.number(scale.minimum)} to ${lang.number(scale.maximum)}',
-                'de ${lang.number(scale.minimum)} à ${lang.number(scale.maximum)}',
-              ),
-            ),
-            (
-              t('Decimals', 'Décimales'),
-              '${scale.precision}, ${scale.truncate ? t('extra ones cut off', 'le reste est coupé') : t('extra ones rounded', 'le reste est arrondi')}',
-            ),
-          ]),
+          SectionCard(
+            t('Marks', 'Notes'),
+            children: [
+              Facts([
+                (
+                  t('Marks', 'Notes'),
+                  t(
+                    'from ${lang.number(scale.minimum)} to ${lang.number(scale.maximum)}',
+                    'de ${lang.number(scale.minimum)} à ${lang.number(scale.maximum)}',
+                  ),
+                ),
+                (
+                  t('Decimals', 'Décimales'),
+                  '${scale.precision}, ${scale.truncate ? t('extra ones cut off', 'le reste est coupé') : t('extra ones rounded', 'le reste est arrondi')}',
+                ),
+              ]),
+            ],
+          ),
           if (!scale.continuous) ...[
-            const SizedBox(height: Gap.md),
-            Notice(
-              t(
-                'This scale comes from an earlier version, where ranges could leave gaps.',
-                'Ce barème vient d’une ancienne version, où les intervalles pouvaient laisser des trous.',
-              ),
-              tone: Tone.warn,
-              action: !manages
-                  ? null
-                  : TextButton(
-                      onPressed: () => _command(
-                        context,
-                        title: t('Convert this scale?', 'Convertir ce barème ?'),
-                        detail: t(
-                          'Each range will end where the next one starts. Marks between two ranges take the lower one.',
-                          'Chaque intervalle s’arrêtera où commence le suivant. Une note entre deux intervalles prendra le plus bas.',
-                        ),
-                        word: t('Convert', 'Convertir'),
-                        body: const {'action': 'convert'},
-                      ),
-                      child: Text(t('Convert', 'Convertir')),
-                    ),
-            ),
-          ],
-          SectionTitle(t('What marks mean', 'Ce que valent les notes')),
-          if (scale.intervals.isEmpty)
-            Text(
-              t(
-                'No range yet, so marks are shown without a word.',
-                'Aucun intervalle : les notes sont affichées sans mention.',
-              ),
-              style: context.type.bodySmall,
-            ),
-          for (final range in scale.intervals.reversed)
-            Row(
-              children: [
-                SizedBox(
-                  width: 120,
-                  child: Text(
-                    range == scale.intervals.last || !scale.continuous
-                        ? t(
-                            '${lang.number(range.minimum)} to ${lang.number(range.maximum)}',
-                            '${lang.number(range.minimum)} à ${lang.number(range.maximum)}',
-                          )
-                        : t(
-                            '${lang.number(range.minimum)} to under ${lang.number(range.maximum)}',
-                            '${lang.number(range.minimum)} à moins de ${lang.number(range.maximum)}',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  'This scale comes from an earlier version, where ranges could leave gaps.',
+                  'Ce barème vient d’une ancienne version, où les intervalles pouvaient laisser des trous.',
+                ),
+                tone: Tone.warn,
+                action: !manages
+                    ? null
+                    : TextButton(
+                        onPressed: () => _command(
+                          context,
+                          title: t('Convert this scale?', 'Convertir ce barème ?'),
+                          detail: t(
+                            'Each range will end where the next one starts. Marks between two ranges take the lower one.',
+                            'Chaque intervalle s’arrêtera où commence le suivant. Une note entre deux intervalles prendra le plus bas.',
                           ),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    child: Text(range.title, style: context.type.titleSmall),
-                  ),
-                ),
-                if (manages && scale.continuous && range.id != null)
-                  IconButton(
-                    tooltip: t('Edit', 'Modifier'),
-                    iconSize: 18,
-                    onPressed: () => bench.act('range', on: range.id),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                if (manages && scale.removable(range))
-                  IconButton(
-                    tooltip: t('Remove', 'Retirer'),
-                    iconSize: 18,
-                    onPressed: () => _command(
-                      context,
-                      title: t('Remove “${range.title}”?', 'Retirer « ${range.title} » ?'),
-                      detail: t(
-                        'The range below will cover its marks.',
-                        'L’intervalle du dessous couvrira ses notes.',
+                          word: t('Convert', 'Convertir'),
+                          body: const {'action': 'convert'},
+                        ),
+                        child: Text(t('Convert', 'Convertir')),
                       ),
-                      word: t('Remove', 'Retirer'),
-                      body: {'action': 'remove-interval', 'intervalId': range.id},
-                    ),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-              ],
-            ),
-          if (scale.intervals.isNotEmpty) ...[
-            SectionTitle(t('Try a mark', 'Essayer une note')),
-            Row(
-              children: [
-                SizedBox(
-                  width: 110,
-                  child: TextField(
-                    onChanged: (value) => _try.value = value,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(hintText: lang.number(scale.maximum / 2)),
-                  ),
-                ),
-                const SizedBox(width: Gap.md),
-                Expanded(
-                  child: LWatch(() {
-                    final text = _try();
-                    return Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        text.trim().isEmpty
-                            ? ''
-                            : scale.lookup(text)?.title ??
-                                  t('Not on this scale', 'Hors de ce barème'),
-                        style: context.type.titleSmall,
-                      ),
-                    );
-                  }),
-                ),
-              ],
+              ),
             ),
           ],
+          SectionCard(
+            t('What marks mean', 'Ce que valent les notes'),
+            children: [
+              if (scale.intervals.isEmpty)
+                Text(
+                  t(
+                    'No range yet, so marks are shown without a word.',
+                    'Aucun intervalle : les notes sont affichées sans mention.',
+                  ),
+                  style: context.type.bodySmall,
+                ),
+              Ruled(gap: 0, [
+                for (final range in scale.intervals.reversed)
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 120,
+                        child: Text(
+                          range == scale.intervals.last || !scale.continuous
+                              ? t(
+                                  '${lang.number(range.minimum)} to ${lang.number(range.maximum)}',
+                                  '${lang.number(range.minimum)} à ${lang.number(range.maximum)}',
+                                )
+                              : t(
+                                  '${lang.number(range.minimum)} to under ${lang.number(range.maximum)}',
+                                  '${lang.number(range.minimum)} à moins de ${lang.number(range.maximum)}',
+                                ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Text(range.title, style: context.type.titleSmall),
+                        ),
+                      ),
+                      if (manages && scale.continuous && range.id != null)
+                        IconButton(
+                          tooltip: t('Edit', 'Modifier'),
+                          iconSize: 18,
+                          onPressed: () => bench.act('range', on: range.id),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                      if (manages && scale.removable(range))
+                        IconButton(
+                          tooltip: t('Remove', 'Retirer'),
+                          iconSize: 18,
+                          onPressed: () => _command(
+                            context,
+                            title: t('Remove “${range.title}”?', 'Retirer « ${range.title} » ?'),
+                            detail: t(
+                              'The range below will cover its marks.',
+                              'L’intervalle du dessous couvrira ses notes.',
+                            ),
+                            word: t('Remove', 'Retirer'),
+                            body: {'action': 'remove-interval', 'intervalId': range.id},
+                          ),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                    ],
+                  ),
+              ]),
+            ],
+          ),
+          if (scale.intervals.isNotEmpty)
+            SectionCard(
+              t('Try a mark', 'Essayer une note'),
+              children: [
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 110,
+                      child: TextField(
+                        onChanged: (value) => _try.value = value,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(hintText: lang.number(scale.maximum / 2)),
+                      ),
+                    ),
+                    const SizedBox(width: Gap.md),
+                    Expanded(
+                      child: LWatch(() {
+                        final text = _try();
+                        return Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            text.trim().isEmpty
+                                ? ''
+                                : scale.lookup(text)?.title ??
+                                      t('Not on this scale', 'Hors de ce barème'),
+                            style: context.type.titleSmall,
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+              ],
+            ),
         ],
       ),
     );

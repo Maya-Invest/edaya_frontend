@@ -156,97 +156,109 @@ class _RegisterState extends State<Register> with LevitStateMixin {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (call.submitted)
-          Notice(
-            record
-                ? t(
-                    'Submitted. Anything you change is kept as a correction with your name.',
-                    'Appel transmis. Chaque modification est conservée comme correction à votre nom.',
-                  )
-                : t('Submitted.', 'Appel transmis.'),
-            tone: Tone.ok,
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Notice(
+              record
+                  ? t(
+                      'Submitted. Anything you change is kept as a correction with your name.',
+                      'Appel transmis. Chaque modification est conservée comme correction à votre nom.',
+                    )
+                  : t('Submitted.', 'Appel transmis.'),
+              tone: Tone.ok,
+            ),
           )
         else if (call.draft.isNotEmpty)
-          Notice(t('A draft, not submitted yet.', 'Brouillon, pas encore transmis.')),
-        const SizedBox(height: Gap.md),
-        Wrap(
-          spacing: Gap.md,
-          runSpacing: Gap.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                [
-                  t('${count('present')} present', '${count('present')} présents'),
-                  t('${count('late')} late', '${count('late')} en retard'),
-                  t('${count('absent')} absent', '${count('absent')} absents'),
-                  if (missing > 0) t('$missing to mark', '$missing à pointer'),
-                ].join(' · '),
-                style: context.type.titleSmall,
-              ),
-            ),
-            if (record && missing > 0)
-              OutlinedButton.icon(
-                onPressed: busy
-                    ? null
-                    : () => _set({
-                        ..._changes.value,
-                        for (final id in call.ids)
-                          if (!marked.containsKey(id)) id: 'present',
-                      }),
-                icon: const Icon(Icons.done_all, size: 18),
-                label: Text(t('Everyone else is present', 'Tous les autres sont présents')),
-              ),
-          ],
-        ),
-        const SizedBox(height: Gap.sm),
-        for (final (i, student) in call.students.indexed)
-          _row(
-            context,
-            call,
-            student,
-            i + 1 < call.students.length ? call.students[i + 1].id : null,
-            marked[student.id],
-            record && !busy,
-            validate,
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Notice(t('A draft, not submitted yet.', 'Brouillon, pas encore transmis.')),
           ),
-        if (_error() case final error?) ...[
-          const SizedBox(height: Gap.md),
-          Notice(error, tone: Tone.danger, live: true),
-        ],
-        if (record) ...[
-          const SizedBox(height: Gap.lg),
-          Wrap(
-            spacing: Gap.sm,
-            children: [
-              BusyButton(
-                label: call.submitted
-                    ? t('Save corrections', 'Enregistrer les corrections')
-                    : missing == 0
-                    ? t('Submit attendance', 'Transmettre l’appel')
-                    : t('Save as a draft', 'Enregistrer en brouillon'),
-                busy: busy,
-                onPressed: _changes().isEmpty ? null : () => _save(call),
+        SectionCard(
+          null,
+          children: [
+            Wrap(
+              spacing: Gap.md,
+              runSpacing: Gap.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    [
+                      t('${count('present')} present', '${count('present')} présents'),
+                      t('${count('late')} late', '${count('late')} en retard'),
+                      t('${count('absent')} absent', '${count('absent')} absents'),
+                      if (missing > 0) t('$missing to mark', '$missing à pointer'),
+                    ].join(' · '),
+                    style: context.type.titleSmall,
+                  ),
+                ),
+                if (record && missing > 0)
+                  OutlinedButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => _set({
+                            ..._changes.value,
+                            for (final id in call.ids)
+                              if (!marked.containsKey(id)) id: 'present',
+                          }),
+                    icon: const Icon(Icons.done_all, size: 18),
+                    label: Text(t('Everyone else is present', 'Tous les autres sont présents')),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Gap.sm),
+            Ruled(gap: 0, [
+              for (final (i, student) in call.students.indexed)
+                _row(
+                  context,
+                  call,
+                  student,
+                  i + 1 < call.students.length ? call.students[i + 1].id : null,
+                  marked[student.id],
+                  record && !busy,
+                  validate,
+                ),
+            ]),
+            if (_error() case final error?) ...[
+              const SizedBox(height: Gap.md),
+              Notice(error, tone: Tone.danger, live: true),
+            ],
+            if (record) ...[
+              const SizedBox(height: Gap.lg),
+              Wrap(
+                spacing: Gap.sm,
+                children: [
+                  BusyButton(
+                    label: call.submitted
+                        ? t('Save corrections', 'Enregistrer les corrections')
+                        : missing == 0
+                        ? t('Submit attendance', 'Transmettre l’appel')
+                        : t('Save as a draft', 'Enregistrer en brouillon'),
+                    busy: busy,
+                    onPressed: _changes().isEmpty ? null : () => _save(call),
+                  ),
+                  if (_changes().isNotEmpty)
+                    TextButton(
+                      onPressed: busy ? null : () => _set(const {}),
+                      child: Text(t('Undo my marks', 'Annuler mes pointages')),
+                    ),
+                ],
               ),
-              if (_changes().isNotEmpty)
-                TextButton(
-                  onPressed: busy ? null : () => _set(const {}),
-                  child: Text(t('Undo my marks', 'Annuler mes pointages')),
+              if (!call.submitted && missing > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.sm),
+                  child: Text(
+                    t(
+                      'Attendance is submitted once every student is marked.',
+                      'L’appel est transmis une fois tous les élèves pointés.',
+                    ),
+                    style: context.type.bodySmall,
+                  ),
                 ),
             ],
-          ),
-          if (!call.submitted && missing > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: Gap.sm),
-              child: Text(
-                t(
-                  'Attendance is submitted once every student is marked.',
-                  'L’appel est transmis une fois tous les élèves pointés.',
-                ),
-                style: context.type.bodySmall,
-              ),
-            ),
-        ],
+          ],
+        ),
       ],
     );
   }
@@ -286,10 +298,7 @@ class _RegisterState extends State<Register> with LevitStateMixin {
               mark(value);
               return KeyEventResult.handled;
             },
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: context.ed.line)),
-        ),
+      child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: LayoutBuilder(
           builder: (context, box) {
@@ -392,24 +401,36 @@ class JustificationForm extends StatelessWidget {
           writer.allowed('ATTENDANCE_VALIDATE', occurrence.group);
       if (!may) {
         return Inspector(
+          cards: true,
           title: t('Reason for the absence', 'Motif de l’absence'),
           subtitle: subtitle,
           onClose: onClose ?? bench.endAction,
-          child: Facts([
-            (t('Mark', 'Pointage'), attendanceName(row.opt('status'), t)),
-            (
-              t('Reason', 'Motif'),
-              row.opt('justificationStatus') == null
-                  ? t('Not reviewed', 'Non examiné')
-                  : attendanceName(row.opt('justificationStatus'), t),
-            ),
-            (t('Explanation', 'Explication'), row.opt('reason') ?? '—'),
-            if (row.opt('notes') != null) (t('Notes', 'Remarques'), row.s('notes')),
-            if (row.opt('justifiedAt') != null)
-              (t('Reviewed', 'Examiné'), lang.dateTime(schoolTime(work, row.opt('justifiedAt')))),
-            if (row.opt('correctedAt') != null)
-              (t('Corrected', 'Corrigé'), lang.dateTime(schoolTime(work, row.opt('correctedAt')))),
-          ]),
+          child: SectionCard(
+            t('Details', 'Détails'),
+            children: [
+              Facts([
+                (t('Mark', 'Pointage'), attendanceName(row.opt('status'), t)),
+                (
+                  t('Reason', 'Motif'),
+                  row.opt('justificationStatus') == null
+                      ? t('Not reviewed', 'Non examiné')
+                      : attendanceName(row.opt('justificationStatus'), t),
+                ),
+                (t('Explanation', 'Explication'), row.opt('reason') ?? '—'),
+                if (row.opt('notes') != null) (t('Notes', 'Remarques'), row.s('notes')),
+                if (row.opt('justifiedAt') != null)
+                  (
+                    t('Reviewed', 'Examiné'),
+                    lang.dateTime(schoolTime(work, row.opt('justifiedAt'))),
+                  ),
+                if (row.opt('correctedAt') != null)
+                  (
+                    t('Corrected', 'Corrigé'),
+                    lang.dateTime(schoolTime(work, row.opt('correctedAt'))),
+                  ),
+              ]),
+            ],
+          ),
         );
       }
       return FormPanel(

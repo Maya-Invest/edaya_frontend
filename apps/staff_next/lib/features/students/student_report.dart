@@ -108,111 +108,134 @@ class StudentReport extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Gap.md),
-            Wrap(
-              spacing: Gap.sm,
-              runSpacing: Gap.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            SectionCard(
+              t('Report card', 'Bulletin'),
               children: [
-                if (card != null) ReportStatus(card),
-                if (canCompute && at.period != null)
-                  AsyncButton(
-                    label: stored == null
-                        ? t('Compute', 'Calculer')
-                        : t('Compute again', 'Recalculer'),
-                    icon: Icons.calculate_outlined,
-                    onPressed: () => runNow(
-                      context,
-                      () => computeReport(
-                        context,
-                        studentId: file.id,
-                        periodId: at.period!,
-                        stored: stored,
+                Wrap(
+                  spacing: Gap.sm,
+                  runSpacing: Gap.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (card != null) ReportStatus(card),
+                    if (canCompute && at.period != null)
+                      AsyncButton(
+                        label: stored == null
+                            ? t('Compute', 'Calculer')
+                            : t('Compute again', 'Recalculer'),
+                        icon: Icons.calculate_outlined,
+                        onPressed: () => runNow(
+                          context,
+                          () => computeReport(
+                            context,
+                            studentId: file.id,
+                            periodId: at.period!,
+                            stored: stored,
+                          ),
+                          done: t('Computed.', 'Calculé.'),
+                        ),
                       ),
-                      done: t('Computed.', 'Calculé.'),
-                    ),
-                  ),
-                if (canComment)
-                  OutlinedButton(
-                    onPressed: () => bench.act('comments', on: stored!.id),
-                    child: Text(t('Comments', 'Appréciations')),
-                  ),
-                if (card != null && file.can('REPORT_CARD_PUBLISH') && publishable(card))
-                  AsyncButton(
-                    label: t('Publish', 'Publier'),
-                    icon: Icons.send_outlined,
-                    onPressed: () => _publish(context, card),
-                  ),
-                if (card?['status'] == 'published' && file.can('REPORT_CARD_EXPORT'))
-                  AsyncButton(
-                    label: t('Prepare the PDF', 'Préparer le PDF'),
-                    icon: Icons.picture_as_pdf_outlined,
-                    onPressed: () => requestDocument(
-                      context,
-                      template: at.annual ? 'annual-report-card.v1' : 'report-card.v1',
-                      source: card!.id,
-                      studentId: file.id,
-                      classId: card.opt('classGroupId'),
-                      periodId: at.period,
-                    ),
-                  ),
-                if (file.can('REPORT_CARD_GENERATE') || file.can('REPORT_CARD_PUBLISH'))
-                  OutlinedButton(
-                    onPressed: () => bench.act('annual', on: at.period),
-                    child: Text(t('Annual report card', 'Bulletin annuel')),
-                  ),
-                if (file.can('GRADE_VALIDATE') &&
-                    card != null &&
-                    card.strings('pendingCorrectionIds').isNotEmpty)
-                  TextButton(
-                    onPressed: () =>
-                        context.nav.open('/school/corrections', {'workflow': 'grades'}),
-                    child: Text(t('Corrections to review', 'Corrections à valider')),
-                  ),
+                    if (canComment)
+                      OutlinedButton(
+                        onPressed: () => bench.act('comments', on: stored!.id),
+                        child: Text(t('Comments', 'Appréciations')),
+                      ),
+                    if (card != null && file.can('REPORT_CARD_PUBLISH') && publishable(card))
+                      AsyncButton(
+                        label: t('Publish', 'Publier'),
+                        icon: Icons.send_outlined,
+                        onPressed: () => _publish(context, card),
+                      ),
+                    if (card?['status'] == 'published' && file.can('REPORT_CARD_EXPORT'))
+                      AsyncButton(
+                        label: t('Prepare the PDF', 'Préparer le PDF'),
+                        icon: Icons.picture_as_pdf_outlined,
+                        onPressed: () => requestDocument(
+                          context,
+                          template: at.annual ? 'annual-report-card.v1' : 'report-card.v1',
+                          source: card!.id,
+                          studentId: file.id,
+                          classId: card.opt('classGroupId'),
+                          periodId: at.period,
+                        ),
+                      ),
+                    if (file.can('REPORT_CARD_GENERATE') || file.can('REPORT_CARD_PUBLISH'))
+                      OutlinedButton(
+                        onPressed: () => bench.act('annual', on: at.period),
+                        child: Text(t('Annual report card', 'Bulletin annuel')),
+                      ),
+                    if (file.can('GRADE_VALIDATE') &&
+                        card != null &&
+                        card.strings('pendingCorrectionIds').isNotEmpty)
+                      TextButton(
+                        onPressed: () =>
+                            context.nav.open('/school/corrections', {'workflow': 'grades'}),
+                        child: Text(t('Corrections to review', 'Corrections à valider')),
+                      ),
+                  ],
+                ),
               ],
             ),
-            const SizedBox(height: Gap.lg),
+
             if (found.length > 1)
-              Notice(
-                t(
-                  'Two results exist for this term. Tell support which student and term this is.',
-                  'Deux résultats existent pour cette période. Signalez l’élève et la période au support.',
+              Padding(
+                padding: const EdgeInsets.only(bottom: Gap.md),
+                child: Notice(
+                  t(
+                    'Two results exist for this term. Tell support which student and term this is.',
+                    'Deux résultats existent pour cette période. Signalez l’élève et la période au support.',
+                  ),
+                  tone: Tone.danger,
                 ),
-                tone: Tone.danger,
               )
             else if (card == null)
-              EmptyState(
-                icon: Icons.description_outlined,
-                title: t('No report card for this term', 'Pas de bulletin pour cette période'),
-                detail: canCompute
-                    ? t(
-                        'Compute it once the marks are in. Families see nothing until you publish.',
-                        'Calculez-le une fois les notes saisies. Les familles ne voient rien avant la publication.',
-                      )
-                    : null,
+              SectionCard(
+                null,
+                children: [
+                  EmptyState(
+                    icon: Icons.description_outlined,
+                    title: t('No report card for this term', 'Pas de bulletin pour cette période'),
+                    detail: canCompute
+                        ? t(
+                            'Compute it once the marks are in. Families see nothing until you publish.',
+                            'Calculez-le une fois les notes saisies. Les familles ne voient rien avant la publication.',
+                          )
+                        : null,
+                  ),
+                ],
               )
             else
               ReportCard(card, teachers: teachers),
-            if (stored != null && stored.list('publicationHistory').isNotEmpty) ...[
-              SectionTitle(t('Earlier versions', 'Versions précédentes')),
-              for (final old in stored.list('publicationHistory').reversed)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: TwoLine(
-                    t('Version ${old['version']}', 'Version ${old['version']}'),
-                    [
-                      reportedGrade(old, context.lang),
-                      if (old['publishedAt'] != null) context.lang.date(old.day('publishedAt')),
-                    ].join(' · '),
-                  ),
+            if (stored != null && stored.list('publicationHistory').isNotEmpty)
+              SectionCard(
+                t('Earlier versions', 'Versions précédentes'),
+                children: [
+                  Ruled(gap: 4, [
+                    for (final old in stored.list('publicationHistory').reversed)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: TwoLine(
+                          t('Version ${old['version']}', 'Version ${old['version']}'),
+                          [
+                            reportedGrade(old, context.lang),
+                            if (old['publishedAt'] != null)
+                              context.lang.date(old.day('publishedAt')),
+                          ].join(' · '),
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+            SectionCard(
+              t('PDFs', 'PDF'),
+              children: [
+                IssuedDocuments(
+                  where: {'studentId': file.id, 'academicYearId': work.yearId},
+                  only: (row) =>
+                      row['templateKey'] == 'report-card.v1' ||
+                      row['templateKey'] == 'annual-report-card.v1',
+                  name: file.name,
                 ),
-            ],
-            SectionTitle(t('PDFs', 'PDF')),
-            IssuedDocuments(
-              where: {'studentId': file.id, 'academicYearId': work.yearId},
-              only: (row) =>
-                  row['templateKey'] == 'report-card.v1' ||
-                  row['templateKey'] == 'annual-report-card.v1',
-              name: file.name,
+              ],
             ),
           ],
         );

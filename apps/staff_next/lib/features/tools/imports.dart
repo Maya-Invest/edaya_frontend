@@ -111,7 +111,7 @@ class _What extends StatelessWidget {
                 case final open when open.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: Gap.sm),
-                child: Text(t(label.$1, label.$2), style: context.type.titleSmall),
+                child: GroupName(t(label.$1, label.$2)),
               ),
               _Kinds(open),
               const SizedBox(height: Gap.lg),

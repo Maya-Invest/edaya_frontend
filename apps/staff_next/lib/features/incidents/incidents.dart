@@ -193,6 +193,7 @@ class _Incident extends StatelessWidget {
     final open = row['status'] == 'open';
     final students = {for (final s in row.list('students')) s.id: s};
     return Inspector(
+      cards: true,
       title: incidentTitle(row),
       subtitle: Text(lang.longDay(row.day('date'))),
       status: [
@@ -214,20 +215,45 @@ class _Incident extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SelectableText(row.s('description')),
-          SectionTitle(t('Students', 'Élèves')),
-          if (row.list('people').isEmpty)
-            Text(t('Nobody is linked.', 'Personne n’est lié.'))
-          else
-            for (final p in row.list('people'))
-              if (students[p['studentId']] case final student?)
-                PersonLink(
-                  student,
-                  kind: 'student',
-                  detail: [incidentRole(p.opt('role'), t), ?p.opt('notes')].join(' · '),
-                )
+          SectionCard(
+            t('What happened', 'Les faits'),
+            children: [
+              SelectableText(row.s('description')),
+              if (row.opt('reporterId') case final reporter? when work.can('STAFF_READ'))
+                Reads<Json>(
+                  key: ValueKey(('reporter', reporter)),
+                  load: () => work.client.staffMembers.get(reporter),
+                  waiting: const SizedBox.shrink(),
+                  failed: (_, _, _) => const SizedBox.shrink(),
+                  builder: (context, person) => Padding(
+                    padding: const EdgeInsets.only(top: Gap.md),
+                    child: Text(
+                      t('Reported by ${personName(person)}', 'Signalé par ${personName(person)}'),
+                      style: context.type.bodySmall,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          SectionCard(
+            t('Students', 'Élèves'),
+            children: [
+              if (row.list('people').isEmpty)
+                Text(t('Nobody is linked.', 'Personne n’est lié.'))
               else
-                Text(t('A student you cannot open', 'Un élève hors de votre accès')),
+                Ruled(gap: 0, [
+                  for (final p in row.list('people'))
+                    if (students[p['studentId']] case final student?)
+                      PersonLink(
+                        student,
+                        kind: 'student',
+                        detail: [incidentRole(p.opt('role'), t), ?p.opt('notes')].join(' · '),
+                      )
+                    else
+                      Text(t('A student you cannot open', 'Un élève hors de votre accès')),
+                ]),
+            ],
+          ),
           Reads<Json>(
             key: ValueKey(row.id),
             topics: const ['incidents'],
@@ -237,109 +263,99 @@ class _Incident extends StatelessWidget {
               final names = namesOf(data.list('actions'));
               final given = data.list('sanctions');
               if (given.isEmpty) return const SizedBox.shrink();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              return SectionCard(
+                t('Measures', 'Mesures'),
                 children: [
-                  SectionTitle(t('Measures', 'Mesures')),
-                  for (final s in given)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TwoLine(
-                            names[s['disciplinaryActionId']] ?? t('Measure', 'Mesure'),
-                            [
-                              if (students[s['studentId']] case final p?) personName(p),
-                              if (s['startsAt'] != null) lang.date(s.day('startsAt')),
-                              if (s['endsAt'] != null) '→ ${lang.date(s.day('endsAt'))}',
-                              ?s.opt('notes'),
-                            ].join(' · '),
+                  Ruled(gap: 4, [
+                    for (final s in given)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TwoLine(
+                              names[s['disciplinaryActionId']] ?? t('Measure', 'Mesure'),
+                              [
+                                if (students[s['studentId']] case final p?) personName(p),
+                                if (s['startsAt'] != null) lang.date(s.day('startsAt')),
+                                if (s['endsAt'] != null) '→ ${lang.date(s.day('endsAt'))}',
+                                ?s.opt('notes'),
+                              ].join(' · '),
+                            ),
                           ),
-                        ),
-                        if (can('DISCIPLINE_VALIDATE') && (s.opt('status') ?? 'active') == 'active')
-                          Popover(
-                            width: 240,
-                            anchor: (context, toggle, _) => TextButton(
-                              onPressed: toggle,
-                              child: Text(t('Under way', 'En cours')),
-                            ),
-                            content: (context, close) => Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final (status, label) in [
-                                  ('completed', t('Mark as done', 'Marquer comme effectuée')),
-                                  ('cancelled', t('Cancel it', 'L’annuler')),
-                                ])
-                                  PopoverOption(
-                                    label: label,
-                                    onTap: () {
-                                      close();
-                                      _measure(context, s.id, status);
-                                    },
-                                  ),
-                              ],
-                            ),
-                          )
-                        else
-                          StatusPill(switch (s['status']) {
-                            'completed' => t('Done', 'Effectuée'),
-                            'cancelled' => t('Cancelled', 'Annulée'),
-                            _ => t('Under way', 'En cours'),
-                          }),
-                      ],
-                    ),
+                          if (can('DISCIPLINE_VALIDATE') &&
+                              (s.opt('status') ?? 'active') == 'active')
+                            Popover(
+                              width: 240,
+                              anchor: (context, toggle, _) => TextButton(
+                                onPressed: toggle,
+                                child: Text(t('Under way', 'En cours')),
+                              ),
+                              content: (context, close) => Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final (status, label) in [
+                                    ('completed', t('Mark as done', 'Marquer comme effectuée')),
+                                    ('cancelled', t('Cancel it', 'L’annuler')),
+                                  ])
+                                    PopoverOption(
+                                      label: label,
+                                      onTap: () {
+                                        close();
+                                        _measure(context, s.id, status);
+                                      },
+                                    ),
+                                ],
+                              ),
+                            )
+                          else
+                            StatusPill(switch (s['status']) {
+                              'completed' => t('Done', 'Effectuée'),
+                              'cancelled' => t('Cancelled', 'Annulée'),
+                              _ => t('Under way', 'En cours'),
+                            }),
+                        ],
+                      ),
+                  ]),
                 ],
               );
             },
           ),
-          if (row.opt('reporterId') case final reporter? when work.can('STAFF_READ'))
-            Reads<Json>(
-              key: ValueKey(('reporter', reporter)),
-              load: () => work.client.staffMembers.get(reporter),
-              waiting: const SizedBox.shrink(),
-              failed: (_, _, _) => const SizedBox.shrink(),
-              builder: (context, person) => Padding(
-                padding: const EdgeInsets.only(top: Gap.md),
-                child: Text(
-                  t('Reported by ${personName(person)}', 'Signalé par ${personName(person)}'),
+
+          if (row.opt('resolutionNotes') case final note?)
+            SectionCard(t('Decision', 'Décision'), children: [SelectableText(note)]),
+          if (open && can('DISCIPLINE_VALIDATE'))
+            SectionCard(
+              t('Reported by a teacher?', 'Signalé par un enseignant ?'),
+              children: [
+                Text(
+                  t(
+                    'Taking it over stops the teacher from changing it while you handle it.',
+                    'La prise en charge empêche l’enseignant de le modifier pendant que vous le traitez.',
+                  ),
                   style: context.type.bodySmall,
                 ),
-              ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AsyncButton(
+                    label: t('Take over', 'Prendre en charge'),
+                    onPressed: () => runNow(context, () async {
+                      try {
+                        await context.session.run('take-over-teacher-incident', {
+                          'incidentId': row.id,
+                        }, touches: incidentTouches);
+                      } catch (error) {
+                        if (!missing(error)) rethrow;
+                        throw Refusal(
+                          t(
+                            'This incident was not reported by a teacher.',
+                            'Cet incident n’a pas été signalé par un enseignant.',
+                          ),
+                        );
+                      }
+                    }, done: t('You are handling it.', 'Vous le prenez en charge.')),
+                  ),
+                ),
+              ],
             ),
-          if (row.opt('resolutionNotes') case final note?) ...[
-            SectionTitle(t('Decision', 'Décision')),
-            SelectableText(note),
-          ],
-          if (open && can('DISCIPLINE_VALIDATE')) ...[
-            SectionTitle(t('Reported by a teacher?', 'Signalé par un enseignant ?')),
-            Text(
-              t(
-                'Taking it over stops the teacher from changing it while you handle it.',
-                'La prise en charge empêche l’enseignant de le modifier pendant que vous le traitez.',
-              ),
-              style: context.type.bodySmall,
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: AsyncButton(
-                label: t('Take over', 'Prendre en charge'),
-                onPressed: () => runNow(context, () async {
-                  try {
-                    await context.session.run('take-over-teacher-incident', {
-                      'incidentId': row.id,
-                    }, touches: incidentTouches);
-                  } catch (error) {
-                    if (!missing(error)) rethrow;
-                    throw Refusal(
-                      t(
-                        'This incident was not reported by a teacher.',
-                        'Cet incident n’a pas été signalé par un enseignant.',
-                      ),
-                    );
-                  }
-                }, done: t('You are handling it.', 'Vous le prenez en charge.')),
-              ),
-            ),
-          ],
         ],
       ),
     );

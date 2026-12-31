@@ -377,6 +377,7 @@ class _ThreadPanel extends StatelessWidget {
       ],
       onClose: bench.close,
       scroll: false,
+      actionsOnTop: true,
       trailing: [
         IconButton(
           tooltip: t('Look for new messages', 'Chercher les nouveaux messages'),

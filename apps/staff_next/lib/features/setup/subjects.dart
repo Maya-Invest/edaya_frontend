@@ -325,17 +325,28 @@ class _ReportCard extends StatelessWidget {
               label: Text(t('Section', 'Rubrique')),
             ),
           const SizedBox(width: Gap.md),
-          Text(
-            pass == null
-                ? t('No pass mark', 'Pas de seuil de réussite')
-                : t('Pass mark: ${lang.number(pass)}', 'Seuil de réussite : ${lang.number(pass)}'),
-            style: context.type.labelLarge,
+          // The mark and its button move to the next line together.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  pass == null
+                      ? t('No pass mark', 'Pas de seuil de réussite')
+                      : t(
+                          'Pass mark: ${lang.number(pass)}',
+                          'Seuil de réussite : ${lang.number(pass)}',
+                        ),
+                  style: context.type.labelLarge,
+                ),
+              ),
+              if (edits)
+                TextButton(
+                  onPressed: () => bench.act('pass'),
+                  child: Text(pass == null ? t('Set one', 'Le définir') : t('Change', 'Changer')),
+                ),
+            ],
           ),
-          if (edits)
-            TextButton(
-              onPressed: () => bench.act('pass'),
-              child: Text(pass == null ? t('Set one', 'Le définir') : t('Change', 'Changer')),
-            ),
         ],
       ),
     );
@@ -363,6 +374,7 @@ class _Subject extends StatelessWidget {
     final entries = row.list('chapters');
     final low = row.n('minPeriodSpan'), high = row.n('maxPeriodSpan');
     return Inspector(
+      cards: true,
       title: row.s('label'),
       subtitle: Text(row.s('category')),
       status: [if (row.on('isOptional')) StatusPill(t('Optional', 'Facultative'), tone: Tone.info)],
@@ -373,11 +385,7 @@ class _Subject extends StatelessWidget {
             onPressed: () => bench.act('edit'),
             child: Text(t('Edit', 'Modifier')),
           ),
-        if (chapters)
-          OutlinedButton(
-            onPressed: () => bench.act('add-chapter'),
-            child: Text(t('Add a chapter', 'Ajouter un chapitre')),
-          ),
+
         if (manages)
           TextButton(
             onPressed: () async {
@@ -405,77 +413,96 @@ class _Subject extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Facts([
-            (
-              t('Coefficient', 'Coefficient'),
-              row.n('coefficient') == null
-                  ? t('Not set', 'Non défini')
-                  : lang.number(row.n('coefficient')!),
-            ),
-            (
-              t('Report section', 'Rubrique du bulletin'),
-              section?.s('name') ?? t('None', 'Aucune'),
-            ),
-            (
-              t('Lessons a week', 'Cours par semaine'),
-              row.opt('periodsPerWeek') ?? t('Not set', 'Non défini'),
-            ),
-            if (low != null || high != null)
-              (
-                t('Periods in a row', 'Créneaux consécutifs'),
-                switch ((low, high)) {
-                  (final a?, final b?) => t('$a to $b', '$a à $b'),
-                  (final a?, _) => t('at least $a', 'au moins $a'),
-                  (_, final b) => t('at most $b', 'au plus $b'),
-                },
-              ),
-          ]),
-          SectionTitle('${t('Chapters', 'Chapitres')} (${entries.length})'),
-          if (entries.isEmpty)
-            Text(
-              t(
-                'No chapter yet. Teachers follow their progress chapter by chapter.',
-                'Aucun chapitre. Les enseignants suivent leur progression chapitre par chapitre.',
-              ),
-              style: context.type.bodySmall,
-            ),
-          for (final entry in entries)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 30,
-                    child: Text(
-                      lang.number(entry.n('sequenceOrder') ?? 0),
-                      style: context.type.titleSmall!.copyWith(color: context.ed.muted),
-                    ),
+          SectionCard(
+            t('Details', 'Détails'),
+            children: [
+              Facts([
+                (
+                  t('Coefficient', 'Coefficient'),
+                  row.n('coefficient') == null
+                      ? t('Not set', 'Non défini')
+                      : lang.number(row.n('coefficient')!),
+                ),
+                (
+                  t('Report section', 'Rubrique du bulletin'),
+                  section?.s('name') ?? t('None', 'Aucune'),
+                ),
+                (
+                  t('Lessons a week', 'Cours par semaine'),
+                  row.opt('periodsPerWeek') ?? t('Not set', 'Non défini'),
+                ),
+                if (low != null || high != null)
+                  (
+                    t('Periods in a row', 'Créneaux consécutifs'),
+                    switch ((low, high)) {
+                      (final a?, final b?) => t('$a to $b', '$a à $b'),
+                      (final a?, _) => t('at least $a', 'au moins $a'),
+                      (_, final b) => t('at most $b', 'au plus $b'),
+                    },
                   ),
-                  Expanded(
-                    child: TwoLine(
-                      entry.s('name'),
-                      [
-                        if (entry.n('estimatedHours') case final hours?) '${lang.number(hours)} h',
-                        if ((entry.n('progressWeight') ?? 1) != 1)
-                          t(
-                            'weight ${lang.number(entry.n('progressWeight')!)}',
-                            'poids ${lang.number(entry.n('progressWeight')!)}',
+              ]),
+            ],
+          ),
+          SectionCard(
+            '${t('Chapters', 'Chapitres')} (${entries.length})',
+            trailing: !chapters
+                ? null
+                : TextButton.icon(
+                    onPressed: () => bench.act('add-chapter'),
+                    icon: const Icon(Icons.add, size: 17),
+                    label: Text(t('Add a chapter', 'Ajouter un chapitre')),
+                  ),
+            children: [
+              if (entries.isEmpty)
+                Text(
+                  t(
+                    'No chapter yet. Teachers follow their progress chapter by chapter.',
+                    'Aucun chapitre. Les enseignants suivent leur progression chapitre par chapitre.',
+                  ),
+                  style: context.type.bodySmall,
+                ),
+              Ruled(gap: 2, [
+                for (final entry in entries)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 30,
+                          child: Text(
+                            lang.number(entry.n('sequenceOrder') ?? 0),
+                            style: context.type.titleSmall!.copyWith(color: context.ed.muted),
                           ),
-                        ?entry.opt('description'),
-                      ].join(' · '),
+                        ),
+                        Expanded(
+                          child: TwoLine(
+                            entry.s('name'),
+                            [
+                              if (entry.n('estimatedHours') case final hours?)
+                                '${lang.number(hours)} h',
+                              if ((entry.n('progressWeight') ?? 1) != 1)
+                                t(
+                                  'weight ${lang.number(entry.n('progressWeight')!)}',
+                                  'poids ${lang.number(entry.n('progressWeight')!)}',
+                                ),
+                              ?entry.opt('description'),
+                            ].join(' · '),
+                          ),
+                        ),
+                        if (chapters)
+                          IconButton(
+                            tooltip: t('Edit ${entry.s('name')}', 'Modifier ${entry.s('name')}'),
+                            iconSize: 18,
+                            onPressed: () => bench.act('edit-chapter', on: entry.id),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                      ],
                     ),
                   ),
-                  if (chapters)
-                    IconButton(
-                      tooltip: t('Edit ${entry.s('name')}', 'Modifier ${entry.s('name')}'),
-                      iconSize: 18,
-                      onPressed: () => bench.act('edit-chapter', on: entry.id),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                ],
-              ),
-            ),
+              ]),
+            ],
+          ),
         ],
       ),
     );

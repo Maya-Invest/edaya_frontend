@@ -255,6 +255,7 @@ class _StaffRecord extends StatelessWidget {
     };
     final tab = tabs.containsKey(bench.tab) ? bench.tab : '';
     return Inspector(
+      cards: true,
       title: personName(person),
       leading: Portrait(person, size: 48),
       subtitle: Text(roleName(person.opt('role'), t)),
@@ -326,13 +327,18 @@ class _StaffRecord extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Contacts(person),
-                Facts([
-                  (t('Identifier', 'Matricule'), person.opt('identifier') ?? '—'),
-                  (t('Classes', 'Classes'), person.opt('classes') ?? '—'),
-                  if (person.opt('responsibilities') != null)
-                    (t('Responsibilities', 'Responsabilités'), person.s('responsibilities')),
-                ]),
+                SectionCard(t('Contact', 'Coordonnées'), children: [Contacts(person)]),
+                SectionCard(
+                  t('Details', 'Détails'),
+                  children: [
+                    Facts([
+                      (t('Identifier', 'Matricule'), person.opt('identifier') ?? '—'),
+                      (t('Classes', 'Classes'), person.opt('classes') ?? '—'),
+                      if (person.opt('responsibilities') != null)
+                        (t('Responsibilities', 'Responsabilités'), person.s('responsibilities')),
+                    ]),
+                  ],
+                ),
                 AccountAccess(bench: bench, kind: 'staff', row: person),
               ],
             ),

@@ -243,6 +243,7 @@ class _LevelState extends State<_Level> {
     final classes = row.i('classes');
     final at = {'level': row.id};
     return Inspector(
+      cards: true,
       title: row.s('name'),
       subtitle: row.opt('cycle') == null ? null : Text(row.s('cycle')),
       onClose: bench.close,
@@ -279,11 +280,16 @@ class _LevelState extends State<_Level> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Facts([
-            (t('Short name', 'Nom court'), row.opt('shortName') ?? '—'),
-            (t('Position in lists', 'Position dans les listes'), '${row.i('order')}'),
-          ]),
-          SectionTitle(
+          SectionCard(
+            t('Details', 'Détails'),
+            children: [
+              Facts([
+                (t('Short name', 'Nom court'), row.opt('shortName') ?? '—'),
+                (t('Position in lists', 'Position dans les listes'), '${row.i('order')}'),
+              ]),
+            ],
+          ),
+          SectionCard(
             t('How this level is graded', 'Comment ce niveau est noté'),
             trailing: grades && _open(work)
                 ? TextButton(
@@ -295,62 +301,73 @@ class _LevelState extends State<_Level> {
                     ),
                   )
                 : null,
-          ),
-          if (policy == null)
-            Text(
-              t('No grading scale for this year.', 'Aucun barème pour cette année.'),
-              style: context.type.bodySmall,
-            )
-          else ...[
-            TwoLine(policy.obj('scale').s('name'), scaleSpan(policy.obj('scale'), lang, lang.t)),
-            const SizedBox(height: Gap.sm),
-            switch (policy['status']) {
-              'updating' => Notice(
-                t(
-                  'Averages are being worked out again with this scale.',
-                  'Les moyennes sont en cours de recalcul avec ce barème.',
+            children: [
+              if (policy == null)
+                Text(
+                  t('No grading scale for this year.', 'Aucun barème pour cette année.'),
+                  style: context.type.bodySmall,
+                )
+              else ...[
+                TwoLine(
+                  policy.obj('scale').s('name'),
+                  scaleSpan(policy.obj('scale'), lang, lang.t),
                 ),
-                tone: Tone.info,
-              ),
-              'failed' => Notice(
-                t(
-                  'Averages could not be worked out again. Results still use the earlier scale.',
-                  'Le recalcul des moyennes a échoué. Les résultats utilisent encore l’ancien barème.',
-                ),
-                tone: Tone.danger,
-                action: !grades
-                    ? null
-                    : TextButton(
-                        onPressed: () => runNow(
-                          context,
-                          () => session.run(
-                            'retry-grading',
-                            {
-                              'gradeLevelId': row.id,
-                              'academicYearId': work.yearId,
-                              'expectedRevision': policy['revision'],
-                            },
-                            touches: const ['grading'],
+                const SizedBox(height: Gap.sm),
+                switch (policy['status']) {
+                  'updating' => Notice(
+                    t(
+                      'Averages are being worked out again with this scale.',
+                      'Les moyennes sont en cours de recalcul avec ce barème.',
+                    ),
+                    tone: Tone.info,
+                  ),
+                  'failed' => Notice(
+                    t(
+                      'Averages could not be worked out again. Results still use the earlier scale.',
+                      'Le recalcul des moyennes a échoué. Les résultats utilisent encore l’ancien barème.',
+                    ),
+                    tone: Tone.danger,
+                    action: !grades
+                        ? null
+                        : TextButton(
+                            onPressed: () => runNow(
+                              context,
+                              () => session.run(
+                                'retry-grading',
+                                {
+                                  'gradeLevelId': row.id,
+                                  'academicYearId': work.yearId,
+                                  'expectedRevision': policy['revision'],
+                                },
+                                touches: const ['grading'],
+                              ),
+                              done: t('Started again.', 'Relancé.'),
+                            ),
+                            child: Text(t('Try again', 'Réessayer')),
                           ),
-                          done: t('Started again.', 'Relancé.'),
-                        ),
-                        child: Text(t('Try again', 'Réessayer')),
-                      ),
-              ),
-              _ => const SizedBox.shrink(),
-            },
-          ],
-          SectionTitle(t('Also for this level', 'Aussi pour ce niveau')),
-          PanelLink(
-            icon: Icons.meeting_room_outlined,
-            label: t('Classes', 'Classes'),
-            detail: classes == 0 ? t('None this year', 'Aucune cette année') : '$classes',
-            onTap: () => context.nav.open('/configuration/structure/classes', at),
+                  ),
+                  _ => const SizedBox.shrink(),
+                },
+              ],
+            ],
           ),
-          PanelLink(
-            icon: Icons.menu_book_outlined,
-            label: t('Subjects and report cards', 'Matières et bulletins'),
-            onTap: () => context.nav.open('/configuration/structure/subjects', at),
+          SectionCard(
+            t('Also for this level', 'Aussi pour ce niveau'),
+            children: [
+              Ruled(gap: 0, [
+                PanelLink(
+                  icon: Icons.meeting_room_outlined,
+                  label: t('Classes', 'Classes'),
+                  detail: classes == 0 ? t('None this year', 'Aucune cette année') : '$classes',
+                  onTap: () => context.nav.open('/configuration/structure/classes', at),
+                ),
+                PanelLink(
+                  icon: Icons.menu_book_outlined,
+                  label: t('Subjects and report cards', 'Matières et bulletins'),
+                  onTap: () => context.nav.open('/configuration/structure/subjects', at),
+                ),
+              ]),
+            ],
           ),
         ],
       ),

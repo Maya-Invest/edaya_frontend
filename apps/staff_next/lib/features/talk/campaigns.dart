@@ -266,6 +266,7 @@ class _Campaign extends StatelessWidget {
     final primary = steps.where((s) => s.leads && file.blocker(s) == null).firstOrNull;
     final problem = steps.map(file.blocker).nonNulls.firstOrNull;
     return Inspector(
+      cards: true,
       title: row.s('title'),
       subtitle: Text(row.s('templateTitle')),
       status: [CampaignStatus(file.status)],
@@ -311,64 +312,80 @@ class _Overview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StepTrail(file.status),
-        const SizedBox(height: Gap.md),
         if (problem != null) ...[
           Notice(blockerText(problem!, t), tone: Tone.warn),
           const SizedBox(height: Gap.md),
         ],
-        if (row.i('eligibleSlotCount') > 0) ...[
-          SizedBox(width: 280, child: AnswerRate(row)),
-          const SizedBox(height: Gap.md),
-        ],
-        Facts([
-          (t('Covers', 'Porte sur'), term?.s('name') ?? t('The whole year', 'Toute l’année')),
-          (
-            t('Classes', 'Classes'),
-            file.classes.isEmpty ? '${row.i('classCount')}' : file.classes.join(', '),
-          ),
-          (
-            t('Comments', 'Commentaires'),
-            row.on('allowComment')
-                ? t('Families may leave one', 'Les familles peuvent en laisser un')
-                : t('Not asked', 'Non demandés'),
-          ),
-          for (final (key, real, label) in [
-            ('opensAt', 'openedAt', t('Opens', 'Ouverture prévue')),
-            ('closesAt', 'closedAt', t('Closes', 'Clôture prévue')),
-          ])
-            if (row.opt(key) != null && !kept(key, real)) (label, moment(key)),
-          for (final (key, label) in [
-            ('openedAt', t('Opened', 'Ouverte le')),
-            ('closedAt', t('Closed', 'Clôturée le')),
-            ('publishedAt', t('Published', 'Publiée le')),
-            ('cancelledAt', t('Cancelled', 'Annulée le')),
-            ('archivedAt', t('Archived', 'Archivée le')),
-            ('answersPurgedAt', t('Answers deleted', 'Réponses supprimées le')),
-          ])
-            if (row.opt(key) != null) (label, moment(key)),
-        ]),
-        SectionTitle(t('Questions', 'Questions')),
-        for (final (i, question) in file.questions.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Gap.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: Text('${i + 1}.', style: TextStyle(color: context.ed.muted)),
+        SectionCard(
+          t('Progress', 'Avancement'),
+          children: [
+            StepTrail(file.status),
+            if (row.i('eligibleSlotCount') > 0) ...[
+              const SizedBox(height: Gap.md),
+              SizedBox(width: 280, child: AnswerRate(row)),
+            ],
+          ],
+        ),
+
+        SectionCard(
+          t('Details', 'Détails'),
+          children: [
+            Facts([
+              (t('Covers', 'Porte sur'), term?.s('name') ?? t('The whole year', 'Toute l’année')),
+              (
+                t('Classes', 'Classes'),
+                file.classes.isEmpty ? '${row.i('classCount')}' : file.classes.join(', '),
+              ),
+              (
+                t('Comments', 'Commentaires'),
+                row.on('allowComment')
+                    ? t('Families may leave one', 'Les familles peuvent en laisser un')
+                    : t('Not asked', 'Non demandés'),
+              ),
+              for (final (key, real, label) in [
+                ('opensAt', 'openedAt', t('Opens', 'Ouverture prévue')),
+                ('closesAt', 'closedAt', t('Closes', 'Clôture prévue')),
+              ])
+                if (row.opt(key) != null && !kept(key, real)) (label, moment(key)),
+              for (final (key, label) in [
+                ('openedAt', t('Opened', 'Ouverte le')),
+                ('closedAt', t('Closed', 'Clôturée le')),
+                ('publishedAt', t('Published', 'Publiée le')),
+                ('cancelledAt', t('Cancelled', 'Annulée le')),
+                ('archivedAt', t('Archived', 'Archivée le')),
+                ('answersPurgedAt', t('Answers deleted', 'Réponses supprimées le')),
+              ])
+                if (row.opt(key) != null) (label, moment(key)),
+            ]),
+          ],
+        ),
+        SectionCard(
+          t('Questions', 'Questions'),
+          children: [
+            Ruled(gap: 0, [
+              for (final (i, question) in file.questions.indexed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 28,
+                        child: Text('${i + 1}.', style: TextStyle(color: context.ed.muted)),
+                      ),
+                      Expanded(child: TwoLine(question.s('label'), question.opt('description'))),
+                    ],
+                  ),
                 ),
-                Expanded(child: TwoLine(question.s('label'), question.opt('description'))),
-              ],
+            ]),
+            const SizedBox(height: Gap.md),
+            Notice(
+              t(
+                'Answers are confidential and shown in groups. Only moderators read individual comments, never the teacher concerned. These results are not grades.',
+                'Les réponses sont confidentielles et regroupées. Seuls les modérateurs lisent les commentaires, jamais l’enseignant concerné. Ces résultats ne sont pas des notes.',
+              ),
             ),
-          ),
-        const SizedBox(height: Gap.md),
-        Notice(
-          t(
-            'Answers are confidential and shown in groups. Only moderators read individual comments, never the teacher concerned. These results are not grades.',
-            'Les réponses sont confidentielles et regroupées. Seuls les modérateurs lisent les commentaires, jamais l’enseignant concerné. Ces résultats ne sont pas des notes.',
-          ),
+          ],
         ),
       ],
     );

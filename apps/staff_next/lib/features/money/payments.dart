@@ -300,6 +300,7 @@ class _Payment extends StatelessWidget {
       ],
     ];
     return Inspector(
+      cards: true,
       title: context.money(payment.i('amount'), payment.opt('currency')),
       subtitle: Text(
         [
@@ -331,69 +332,90 @@ class _Payment extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PersonLink(
-            {'id': payment.s('studentId'), 'name': payment.s('studentName')},
-            kind: 'student',
-            detail: payment.opt('className'),
+          SectionCard(
+            t('Student', 'Élève'),
+            children: [
+              PersonLink(
+                {'id': payment.s('studentId'), 'name': payment.s('studentName')},
+                kind: 'student',
+                detail: payment.opt('className'),
+              ),
+            ],
           ),
           if (!file.valid) ...[
-            const SizedBox(height: Gap.sm),
-            Notice(
-              [
-                t('Reversed', 'Annulé'),
-                lang.dateTime(schoolTime(work, payment.opt('reversedAt'))),
-                ?file.names[payment['reversedById']],
-              ].join(' · '),
-              tone: Tone.warn,
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                [
+                  t('Reversed', 'Annulé'),
+                  lang.dateTime(schoolTime(work, payment.opt('reversedAt'))),
+                  ?file.names[payment['reversedById']],
+                ].join(' · '),
+                tone: Tone.warn,
+              ),
             ),
           ],
-          const SizedBox(height: Gap.sm),
-          Facts([
-            (t('How', 'Mode'), methodName(payment.opt('method'), t)),
-            if (payment.opt('reference') case final value?) (t('Reference', 'Référence'), value),
-            if (payment.opt('notes') case final value?) (t('Note', 'Note'), value),
-            (
-              t('Recorded', 'Enregistré'),
-              [
-                lang.dateTime(schoolTime(work, payment.opt('createdAt'))),
-                ?file.names[payment['recordedById']],
-              ].join(' · '),
-            ),
-          ]),
-          if (file.received && file.valid) ...[
-            SectionTitle(t('What it paid', 'Ce qu’il règle')),
-            for (final use in file.uses)
-              InkWell(
-                onTap: file.bills.containsKey(use['chargeId'])
-                    ? () => context.nav.open(
-                        '/finance/billing/${Uri.encodeComponent(use.s('chargeId'))}',
-                      )
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: SumLine(
-                    file.bills[use['chargeId']]?.opt('label') ?? t('A bill', 'Une facture'),
-                    context.money(use.i('amount')),
-                  ),
+          SectionCard(
+            t('Details', 'Détails'),
+            children: [
+              Facts([
+                (t('How', 'Mode'), methodName(payment.opt('method'), t)),
+                if (payment.opt('reference') case final value?)
+                  (t('Reference', 'Référence'), value),
+                if (payment.opt('notes') case final value?) (t('Note', 'Note'), value),
+                (
+                  t('Recorded', 'Enregistré'),
+                  [
+                    lang.dateTime(schoolTime(work, payment.opt('createdAt'))),
+                    ?file.names[payment['recordedById']],
+                  ].join(' · '),
                 ),
-              ),
-            if (free > 0)
-              SumLine(
-                t('Kept as credit, or used since', 'Gardé en crédit, ou utilisé depuis'),
-                context.money(free),
-              ),
-            const Divider(height: Gap.lg),
-            SumLine(
-              t('Credit on the account today', 'Crédit du compte aujourd’hui'),
-              context.money(file.available),
-              strong: true,
+              ]),
+            ],
+          ),
+          if (file.received && file.valid)
+            SectionCard(
+              t('What it paid', 'Ce qu’il règle'),
+              children: [
+                Ruled(gap: 2, [
+                  for (final use in file.uses)
+                    RowTap(
+                      onTap: file.bills.containsKey(use['chargeId'])
+                          ? () => context.nav.open(
+                              '/finance/billing/${Uri.encodeComponent(use.s('chargeId'))}',
+                            )
+                          : null,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: SumLine(
+                          file.bills[use['chargeId']]?.opt('label') ?? t('A bill', 'Une facture'),
+                          context.money(use.i('amount')),
+                        ),
+                      ),
+                    ),
+                  if (free > 0)
+                    SumLine(
+                      t('Kept as credit, or used since', 'Gardé en crédit, ou utilisé depuis'),
+                      context.money(free),
+                    ),
+                ]),
+                const Divider(height: Gap.lg),
+                SumLine(
+                  t('Credit on the account today', 'Crédit du compte aujourd’hui'),
+                  context.money(file.available),
+                  strong: true,
+                ),
+              ],
             ),
-          ],
-          SectionTitle(t('PDFs', 'PDF')),
-          IssuedDocuments(
-            where: {'studentId': payment.s('studentId'), 'academicYearId': work.yearId},
-            only: (row) => row['sourceId'] == payment.id,
-            name: payment.s('studentName'),
+          SectionCard(
+            t('PDFs', 'PDF'),
+            children: [
+              IssuedDocuments(
+                where: {'studentId': payment.s('studentId'), 'academicYearId': work.yearId},
+                only: (row) => row['sourceId'] == payment.id,
+                name: payment.s('studentName'),
+              ),
+            ],
           ),
         ],
       ),

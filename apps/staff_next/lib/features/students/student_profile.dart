@@ -9,6 +9,58 @@ import '../shared/people.dart';
 import 'columns.dart';
 import 'student_file.dart';
 
+/// What can be done to the whole record, at the foot of every tab.
+List<Widget> studentActions(BuildContext context, Bench bench, StudentFile file) {
+  final t = context.t;
+  final student = file.student;
+  return [
+    FilledButton.tonal(onPressed: () => bench.act('edit'), child: Text(t('Edit', 'Modifier'))),
+    Popover(
+      width: 240,
+      anchor: (context, toggle, _) =>
+          OutlinedButton(onPressed: toggle, child: Text(t('More', 'Plus'))),
+      content: (_, close) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PopoverOption(
+            label: student.opt('photoUrl') == null
+                ? t('Add a photo', 'Ajouter une photo')
+                : t('Change photo', 'Changer la photo'),
+            onTap: () {
+              close();
+              changePhoto(
+                context,
+                kind: 'student',
+                actor: file.id,
+                save: (path) => context.session.run(
+                  'publish-student-photo',
+                  {'studentId': file.id, 'attachmentId': Uri.parse(path).pathSegments[2]},
+                  touches: const ['students'],
+                ),
+              );
+            },
+          ),
+          PopoverOption(
+            label: t('Change status', 'Changer le statut'),
+            onTap: () {
+              close();
+              bench.act('status');
+            },
+          ),
+          if (student.opt('identifier') != null)
+            PopoverOption(
+              label: t('Correct the identifier', 'Corriger le matricule'),
+              onTap: () {
+                close();
+                bench.act('identifier');
+              },
+            ),
+        ],
+      ),
+    ),
+  ];
+}
+
 class StudentProfile extends StatelessWidget {
   const StudentProfile(this.bench, this.file, {super.key});
   final Bench bench;
@@ -24,63 +76,39 @@ class StudentProfile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (manages) ...[
-          _PendingPhoto(bench, file),
-          Wrap(
-            spacing: Gap.sm,
-            runSpacing: Gap.sm,
-            children: [
-              FilledButton.tonal(
-                onPressed: () => bench.act('edit'),
-                child: Text(t('Edit', 'Modifier')),
+        if (manages) _PendingPhoto(bench, file),
+        SectionCard(
+          t('Identity', 'Identité'),
+          children: [
+            Facts([
+              (t('Last name', 'Nom'), student.opt('lastName') ?? '—'),
+              (t('First name', 'Prénom'), student.opt('firstName') ?? '—'),
+              if (student.opt('sourceFullName') case final name?)
+                (t('Name as supplied', 'Nom complet fourni'), name),
+              (t('Gender', 'Sexe'), genderName(student.opt('gender'), t)),
+              (t('Birth date', 'Date de naissance'), day('birthDate')),
+              (t('Place of birth', 'Lieu de naissance'), student.opt('placeOfBirth') ?? '—'),
+              (t('Nationality', 'Nationalité'), student.opt('nationality') ?? '—'),
+            ]),
+          ],
+        ),
+        SectionCard(
+          t('At the school', 'À l’école'),
+          children: [
+            Facts([
+              (t('Identifier', 'Matricule'), student.opt('identifier') ?? '—'),
+              (
+                t('National identifier', 'Matricule national'),
+                student.opt('globalIdentifier') ?? '—',
               ),
-              OutlinedButton(
-                onPressed: () => changePhoto(
-                  context,
-                  kind: 'student',
-                  actor: file.id,
-                  save: (path) => context.session.run(
-                    'publish-student-photo',
-                    {'studentId': file.id, 'attachmentId': Uri.parse(path).pathSegments[2]},
-                    touches: const ['students'],
-                  ),
-                ),
-                child: Text(
-                  student.opt('photoUrl') == null
-                      ? t('Add a photo', 'Ajouter une photo')
-                      : t('Change photo', 'Changer la photo'),
-                ),
+              (t('Joined the school', 'Entrée dans l’école'), day('enrollmentDate')),
+              (
+                t('App account', 'Compte'),
+                student.opt('subjectId') == null ? t('Not linked', 'Non lié') : t('Linked', 'Lié'),
               ),
-              OutlinedButton(
-                onPressed: () => bench.act('status'),
-                child: Text(t('Change status', 'Changer le statut')),
-              ),
-              if (student.opt('identifier') != null)
-                OutlinedButton(
-                  onPressed: () => bench.act('identifier'),
-                  child: Text(t('Correct the identifier', 'Corriger le matricule')),
-                ),
-            ],
-          ),
-          const SizedBox(height: Gap.lg),
-        ],
-        Facts([
-          (t('Last name', 'Nom'), student.opt('lastName') ?? '—'),
-          (t('First name', 'Prénom'), student.opt('firstName') ?? '—'),
-          (t('Identifier', 'Matricule'), student.opt('identifier') ?? '—'),
-          (t('National identifier', 'Matricule national'), student.opt('globalIdentifier') ?? '—'),
-          (t('Gender', 'Sexe'), genderName(student.opt('gender'), t)),
-          (t('Birth date', 'Date de naissance'), day('birthDate')),
-          (t('Place of birth', 'Lieu de naissance'), student.opt('placeOfBirth') ?? '—'),
-          (t('Nationality', 'Nationalité'), student.opt('nationality') ?? '—'),
-          (t('Joined the school', 'Entrée dans l’école'), day('enrollmentDate')),
-          if (student.opt('sourceFullName') case final name?)
-            (t('Name as supplied', 'Nom complet fourni'), name),
-          (
-            t('App account', 'Compte'),
-            student.opt('subjectId') == null ? t('Not linked', 'Non lié') : t('Linked', 'Lié'),
-          ),
-        ]),
+            ]),
+          ],
+        ),
         if (file.can('PARENT_READ')) _Guardians(bench, file),
         if (file.work.yearId != null) _Year(bench, file),
         if (file.can('STUDENT_HEALTH_READ')) _Health(bench, file),
@@ -132,19 +160,16 @@ class _Guardians extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final manages = file.can('PARENT_MANAGE');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      t('Guardians', 'Responsables'),
+      trailing: !manages
+          ? null
+          : TextButton.icon(
+              onPressed: () => bench.act('guardian'),
+              icon: const Icon(Icons.add, size: 17),
+              label: Text(t('Link a guardian', 'Lier un responsable')),
+            ),
       children: [
-        SectionTitle(
-          t('Guardians', 'Responsables'),
-          trailing: !manages
-              ? null
-              : TextButton.icon(
-                  onPressed: () => bench.act('guardian'),
-                  icon: const Icon(Icons.add, size: 17),
-                  label: Text(t('Link a guardian', 'Lier un responsable')),
-                ),
-        ),
         Reads<Json>(
           topics: const ['guardians'],
           load: () => file.work.client.runQuery('get-student-contacts', {'studentId': file.id}),
@@ -161,32 +186,33 @@ class _Guardians extends StatelessWidget {
                 tone: Tone.warn,
               );
             }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final link in links)
-                  if (people[link['guardianId']] case final person?) ...[
-                    PersonLink(
-                      person,
-                      kind: 'guardian',
-                      detail: [
-                        relationshipName(link.opt('relationship'), t),
-                        ?person.opt('phone') ?? person.opt('email'),
-                      ].join(' · '),
-                      trailing: !manages
-                          ? null
-                          : TextButton(
-                              onPressed: () => bench.act('guardian', on: link.id),
-                              child: Text(t('Edit link', 'Modifier le lien')),
-                            ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 54, bottom: Gap.sm),
-                      child: LinkRights(link),
-                    ),
-                  ],
-              ],
-            );
+            return Ruled(gap: 4, [
+              for (final link in links)
+                if (people[link['guardianId']] case final person?)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PersonLink(
+                        person,
+                        kind: 'guardian',
+                        detail: [
+                          relationshipName(link.opt('relationship'), t),
+                          ?person.opt('phone') ?? person.opt('email'),
+                        ].join(' · '),
+                        trailing: !manages
+                            ? null
+                            : TextButton(
+                                onPressed: () => bench.act('guardian', on: link.id),
+                                child: Text(t('Edit link', 'Modifier le lien')),
+                              ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 46, bottom: Gap.sm),
+                        child: LinkRights(link),
+                      ),
+                    ],
+                  ),
+            ]);
           },
         ),
       ],
@@ -236,15 +262,12 @@ class _Year extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final messenger = context;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      t('This school year', 'Cette année scolaire'),
+      trailing: !file.can('STUDENT_MANAGE')
+          ? null
+          : TextButton(onPressed: () => bench.act('year'), child: Text(t('Change', 'Changer'))),
       children: [
-        SectionTitle(
-          t('This school year', 'Cette année scolaire'),
-          trailing: !file.can('STUDENT_MANAGE')
-              ? null
-              : TextButton(onPressed: () => bench.act('year'), child: Text(t('Edit', 'Modifier'))),
-        ),
         Reads<(Json?, Map<String, String>)>(
           topics: const ['student-year', 'placement-statuses'],
           load: () async {
@@ -332,18 +355,12 @@ class _Health extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      t('Health', 'Santé'),
+      trailing: !file.can('STUDENT_HEALTH_UPDATE')
+          ? null
+          : TextButton(onPressed: () => bench.act('health'), child: Text(t('Change', 'Changer'))),
       children: [
-        SectionTitle(
-          t('Health', 'Santé'),
-          trailing: !file.can('STUDENT_HEALTH_UPDATE')
-              ? null
-              : TextButton(
-                  onPressed: () => bench.act('health'),
-                  child: Text(t('Edit', 'Modifier')),
-                ),
-        ),
         Reads<Json?>(
           topics: const ['student-health'],
           load: () => healthProfile(file),
@@ -383,19 +400,16 @@ class _Notes extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final manages = file.can('STUDENT_NOTE_MANAGE');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      t('Notes', 'Observations'),
+      trailing: !manages
+          ? null
+          : TextButton.icon(
+              onPressed: () => bench.act('note'),
+              icon: const Icon(Icons.add, size: 17),
+              label: Text(t('Write a note', 'Écrire une observation')),
+            ),
       children: [
-        SectionTitle(
-          t('Notes', 'Observations'),
-          trailing: !manages
-              ? null
-              : TextButton.icon(
-                  onPressed: () => bench.act('note'),
-                  icon: const Icon(Icons.add, size: 17),
-                  label: Text(t('Write a note', 'Écrire une observation')),
-                ),
-        ),
         Reads<Json>(
           topics: const ['student-notes'],
           load: () => file.work.client.runQuery('get-student-notes-with-authors', {
@@ -409,49 +423,40 @@ class _Notes extends StatelessWidget {
             if (notes.isEmpty) {
               return Text(t('No notes yet.', 'Aucune observation.'), style: context.type.bodySmall);
             }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final note in notes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Gap.md),
-                    child: Surface(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  note.opt('title') ?? noteCategory(note.opt('category'), t),
-                                  style: context.type.titleSmall,
-                                ),
-                              ),
-                              if (manages)
-                                TextButton(
-                                  onPressed: () => bench.act('note', on: note.id),
-                                  child: Text(t('Edit', 'Modifier')),
-                                ),
-                            ],
+            return Ruled([
+              for (final note in notes)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            note.opt('title') ?? noteCategory(note.opt('category'), t),
+                            style: context.type.titleSmall,
                           ),
-                          SelectableText(note.s('body')),
-                          const SizedBox(height: 6),
-                          Text(
-                            [
-                              if (note.opt('title') != null) noteCategory(note.opt('category'), t),
-                              ?authors[note['authorStaffId']],
-                              if (note.opt('createdAt') != null)
-                                context.lang.date(note.day('createdAt')),
-                              noteVisibility(note.opt('visibility'), t),
-                            ].join(' · '),
-                            style: context.type.labelSmall,
+                        ),
+                        if (manages)
+                          TextButton(
+                            onPressed: () => bench.act('note', on: note.id),
+                            child: Text(t('Edit', 'Modifier')),
                           ),
-                        ],
-                      ),
+                      ],
                     ),
-                  ),
-              ],
-            );
+                    SelectableText(note.s('body')),
+                    const SizedBox(height: 6),
+                    Text(
+                      [
+                        if (note.opt('title') != null) noteCategory(note.opt('category'), t),
+                        ?authors[note['authorStaffId']],
+                        if (note.opt('createdAt') != null) context.lang.date(note.day('createdAt')),
+                        noteVisibility(note.opt('visibility'), t),
+                      ].join(' · '),
+                      style: context.type.labelSmall,
+                    ),
+                  ],
+                ),
+            ]);
           },
         ),
       ],

@@ -78,6 +78,7 @@ class PeekCard extends StatelessWidget {
     subtitle: subtitle,
     status: status,
     onClose: context.nav.endPeek,
+    actionsOnTop: true,
     actions: [
       if (open)
         OutlinedButton.icon(
@@ -138,7 +139,7 @@ class PeekCard extends StatelessWidget {
               (t('Attendance', 'Présence'), '${lang.number(value)} %'),
           ]),
           if (contacts != null) ...[
-            SectionTitle(t('Guardians', 'Responsables')),
+            _Part(t('Guardians', 'Responsables')),
             for (final link in contacts.list('links'))
               if (contacts.list('guardians').where((g) => g.id == link['guardianId']).firstOrNull
                   case final person?)
@@ -178,7 +179,7 @@ class PeekCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Contacts(person),
-          SectionTitle(t('Children at the school', 'Enfants à l’école')),
+          _Part(t('Children at the school', 'Enfants à l’école')),
           for (final link in links)
             if (students?[link['studentId']] case final student?)
               _Person(
@@ -224,7 +225,7 @@ class PeekCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Contacts(person),
-          if (held.isNotEmpty) ...[SectionTitle(t('Classes', 'Classes')), Text(held.join(', '))],
+          if (held.isNotEmpty) ...[_Part(t('Classes', 'Classes')), Text(held.join(', '))],
         ],
       ),
     );
@@ -254,7 +255,7 @@ class PeekCard extends StatelessWidget {
         children: [
           Contacts(person),
           if (held != null) ...[
-            SectionTitle(t('Classes this year', 'Classes cette année')),
+            _Part(t('Classes this year', 'Classes cette année')),
             Text(
               {
                 for (final row in held) classes[row['classGroupId']],
@@ -416,11 +417,10 @@ class PersonLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(Corner.control),
+    child: RowTap(
       onTap: () => context.nav.peek(kind, row.id),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
             Portrait(row, size: 34, student: kind == 'student'),
@@ -432,5 +432,24 @@ class PersonLink extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// A preview stays flat, so a line marks where its next part starts.
+class _Part extends StatelessWidget {
+  const _Part(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: Gap.lg),
+      Divider(height: 1, color: context.ed.line),
+      Padding(
+        padding: const EdgeInsets.only(top: Gap.lg, bottom: Gap.sm),
+        child: Semantics(header: true, child: Text(title, style: context.type.titleSmall)),
+      ),
+    ],
   );
 }

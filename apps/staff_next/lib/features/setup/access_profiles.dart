@@ -95,6 +95,7 @@ class AccessProfilesPage extends StatelessWidget {
           (groups[permissionGroup(code)] ??= []).add(code);
         }
         return Inspector(
+          cards: true,
           title: row.s('name'),
           subtitle: row.opt('description') == null ? null : Text(row.s('description')),
           onClose: bench.close,
@@ -113,29 +114,44 @@ class AccessProfilesPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(switch (row.i('people')) {
-                0 => t('Nobody has this profile.', 'Personne n’a ce profil.'),
-                1 => t('One person has this profile.', 'Une personne a ce profil.'),
-                final n => t('$n people have this profile.', '$n personnes ont ce profil.'),
-              }),
+              SectionCard(
+                t('Who has it', 'Qui l’a'),
+                children: [
+                  Text(switch (row.i('people')) {
+                    0 => t('Nobody has this profile.', 'Personne n’a ce profil.'),
+                    1 => t('One person has this profile.', 'Une personne a ce profil.'),
+                    final n => t('$n people have this profile.', '$n personnes ont ce profil.'),
+                  }),
+                ],
+              ),
               if (groups.isEmpty)
-                Notice(t('This profile gives no right.', 'Ce profil ne donne aucun droit.')),
-              for (final e in groups.entries) ...[
-                SectionTitle(permissionGroupName(e.key, t)),
-                for (final code in e.value)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: TwoLine(
-                      permissionName(code, t),
-                      catalog.kinds(code).isEmpty
-                          ? null
-                          : t(
-                              'can be limited by ${catalog.kinds(code).map((k) => scopeKindName(k, t).toLowerCase()).join(', ')}',
-                              'peut être limité par ${catalog.kinds(code).map((k) => scopeKindName(k, t).toLowerCase()).join(', ')}',
-                            ),
-                    ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Gap.md),
+                  child: Notice(
+                    t('This profile gives no right.', 'Ce profil ne donne aucun droit.'),
                   ),
-              ],
+                ),
+              for (final e in groups.entries)
+                SectionCard(
+                  permissionGroupName(e.key, t),
+                  children: [
+                    Ruled(gap: 0, [
+                      for (final code in e.value)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: TwoLine(
+                            permissionName(code, t),
+                            catalog.kinds(code).isEmpty
+                                ? null
+                                : t(
+                                    'can be limited by ${catalog.kinds(code).map((k) => scopeKindName(k, t).toLowerCase()).join(', ')}',
+                                    'peut être limité par ${catalog.kinds(code).map((k) => scopeKindName(k, t).toLowerCase()).join(', ')}',
+                                  ),
+                          ),
+                        ),
+                    ]),
+                  ],
+                ),
             ],
           ),
         );

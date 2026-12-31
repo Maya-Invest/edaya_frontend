@@ -132,22 +132,28 @@ class StaffRights extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (person['owner'] == true)
-            Notice(
-              t(
-                'The owner of the school has every right, whatever is set here.',
-                'Le propriétaire de l’école a tous les droits, quoi qu’il soit réglé ici.',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  'The owner of the school has every right, whatever is set here.',
+                  'Le propriétaire de l’école a tous les droits, quoi qu’il soit réglé ici.',
+                ),
+                tone: Tone.info,
               ),
-              tone: Tone.info,
             )
           else if (elevated)
-            Notice(
-              t(
-                'No rights this year. This person can sign in but sees nothing of the school.',
-                'Aucun droit cette année. Cette personne peut se connecter mais ne voit rien de l’école.',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  'No rights this year. This person can sign in but sees nothing of the school.',
+                  'Aucun droit cette année. Cette personne peut se connecter mais ne voit rien de l’école.',
+                ),
+                tone: Tone.warn,
               ),
-              tone: Tone.warn,
             ),
-          SectionTitle(
+          SectionCard(
             t('Where they work', 'Où cette personne travaille'),
             trailing: !assign
                 ? null
@@ -155,16 +161,18 @@ class StaffRights extends StatelessWidget {
                     onPressed: () => bench.act('defaults'),
                     child: Text(t('Change', 'Modifier')),
                   ),
+            children: [
+              Text(
+                rights.defaults.isEmpty
+                    ? t(
+                        'Not set. Rights limited to classes or levels need it, or their own choice.',
+                        'Non défini. Les droits limités à des classes ou niveaux en ont besoin, ou d’un choix propre.',
+                      )
+                    : rights.words(rights.defaults),
+              ),
+            ],
           ),
-          Text(
-            rights.defaults.isEmpty
-                ? t(
-                    'Not set. Rights limited to classes or levels need it, or their own choice.',
-                    'Non défini. Les droits limités à des classes ou niveaux en ont besoin, ou d’un choix propre.',
-                  )
-                : rights.words(rights.defaults),
-          ),
-          SectionTitle(
+          SectionCard(
             t('Access profiles', 'Profils d’accès'),
             trailing: !assign
                 ? null
@@ -173,75 +181,79 @@ class StaffRights extends StatelessWidget {
                     icon: const Icon(Icons.add, size: 17),
                     label: Text(t('Give a profile', 'Donner un profil')),
                   ),
+            children: [
+              if (rights.bindings.length > 1)
+                Text(
+                  t(
+                    'When two profiles give the same right, the first one decides where it applies.',
+                    'Quand deux profils donnent le même droit, le premier décide où il s’applique.',
+                  ),
+                  style: context.type.bodySmall,
+                ),
+              if (rights.bindings.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
+              Ruled(gap: 2, [
+                for (final (i, row) in rights.bindings.indexed)
+                  _Bound(
+                    title:
+                        rights.catalog.profile(row.opt('profileId'))?.s('name') ??
+                        t('A profile that no longer exists', 'Un profil qui n’existe plus'),
+                    detail: rights.words(rights.given(binding: row.id)),
+                    warn: row.list('warnings').any((w) => w['reason'] != 'shadowed'),
+                    actions: [
+                      if (assign) ...[
+                        if (i > 0)
+                          IconButton(
+                            tooltip: t('Move up', 'Monter'),
+                            iconSize: 18,
+                            onPressed: () => _move(context, rights, i, -1),
+                            icon: const Icon(Icons.arrow_upward),
+                          ),
+                        if (i + 1 < rights.bindings.length)
+                          IconButton(
+                            tooltip: t('Move down', 'Descendre'),
+                            iconSize: 18,
+                            onPressed: () => _move(context, rights, i, 1),
+                            icon: const Icon(Icons.arrow_downward),
+                          ),
+                        IconButton(
+                          tooltip: t('Change where it applies', 'Modifier où il s’applique'),
+                          iconSize: 18,
+                          onPressed: () => bench.act('profile', on: row.s('profileId')),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: t('Take the profile away', 'Retirer le profil'),
+                          iconSize: 18,
+                          onPressed: () => _take(
+                            context,
+                            'remove-staff-permission-profile',
+                            {
+                              'staffId': person.id,
+                              'academicYearId': work.yearId,
+                              'profileId': row['profileId'],
+                            },
+                            rights.catalog.profile(row.opt('profileId'))?.s('name') ?? '…',
+                          ),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ],
+                    children: [
+                      for (final code
+                          in rights.catalog.profile(row.opt('profileId'))?.strings('permissions') ??
+                              const <String>[])
+                        right(
+                          code,
+                          rights.given(binding: row.id, permission: code),
+                          shadow: rights.shadow(row, code),
+                          problems: problems(row, code),
+                        ),
+                    ],
+                  ),
+              ]),
+            ],
           ),
-          if (rights.bindings.length > 1)
-            Text(
-              t(
-                'When two profiles give the same right, the first one decides where it applies.',
-                'Quand deux profils donnent le même droit, le premier décide où il s’applique.',
-              ),
-              style: context.type.bodySmall,
-            ),
-          if (rights.bindings.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
-          for (final (i, row) in rights.bindings.indexed)
-            _Bound(
-              title:
-                  rights.catalog.profile(row.opt('profileId'))?.s('name') ??
-                  t('A profile that no longer exists', 'Un profil qui n’existe plus'),
-              detail: rights.words(rights.given(binding: row.id)),
-              warn: row.list('warnings').any((w) => w['reason'] != 'shadowed'),
-              actions: [
-                if (assign) ...[
-                  if (i > 0)
-                    IconButton(
-                      tooltip: t('Move up', 'Monter'),
-                      iconSize: 18,
-                      onPressed: () => _move(context, rights, i, -1),
-                      icon: const Icon(Icons.arrow_upward),
-                    ),
-                  if (i + 1 < rights.bindings.length)
-                    IconButton(
-                      tooltip: t('Move down', 'Descendre'),
-                      iconSize: 18,
-                      onPressed: () => _move(context, rights, i, 1),
-                      icon: const Icon(Icons.arrow_downward),
-                    ),
-                  IconButton(
-                    tooltip: t('Change where it applies', 'Modifier où il s’applique'),
-                    iconSize: 18,
-                    onPressed: () => bench.act('profile', on: row.s('profileId')),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                  IconButton(
-                    tooltip: t('Take the profile away', 'Retirer le profil'),
-                    iconSize: 18,
-                    onPressed: () => _take(
-                      context,
-                      'remove-staff-permission-profile',
-                      {
-                        'staffId': person.id,
-                        'academicYearId': work.yearId,
-                        'profileId': row['profileId'],
-                      },
-                      rights.catalog.profile(row.opt('profileId'))?.s('name') ?? '…',
-                    ),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                ],
-              ],
-              children: [
-                for (final code
-                    in rights.catalog.profile(row.opt('profileId'))?.strings('permissions') ??
-                        const <String>[])
-                  right(
-                    code,
-                    rights.given(binding: row.id, permission: code),
-                    shadow: rights.shadow(row, code),
-                    problems: problems(row, code),
-                  ),
-              ],
-            ),
-          SectionTitle(
+          SectionCard(
             t('Single rights', 'Droits individuels'),
             trailing: !assign
                 ? null
@@ -250,65 +262,69 @@ class StaffRights extends StatelessWidget {
                     icon: const Icon(Icons.add, size: 17),
                     label: Text(t('Give a right', 'Donner un droit')),
                   ),
-          ),
-          if (rights.manual.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
-          for (final row in rights.manual)
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (rights.manual.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
+              Ruled(gap: 2, [
+                for (final row in rights.manual)
+                  Row(
                     children: [
-                      right(
-                        row.s('permission'),
-                        rights.given(assignment: row.id),
-                        problems: problems(row, row.s('permission')),
-                      ),
-                      if (row['status'] != 'active' ||
-                          row.opt('startsAt') != null ||
-                          row.opt('endsAt') != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 25),
-                          child: Text(
-                            [
-                              if (row['status'] == 'inactive') t('Paused', 'Suspendu'),
-                              if (row['status'] == 'expired') t('Expired', 'Expiré'),
-                              if (row.opt('startsAt') case final at?)
-                                t(
-                                  'from ${lang.dateTime(schoolTime(work, at))}',
-                                  'dès le ${lang.dateTime(schoolTime(work, at))}',
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            right(
+                              row.s('permission'),
+                              rights.given(assignment: row.id),
+                              problems: problems(row, row.s('permission')),
+                            ),
+                            if (row['status'] != 'active' ||
+                                row.opt('startsAt') != null ||
+                                row.opt('endsAt') != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 25),
+                                child: Text(
+                                  [
+                                    if (row['status'] == 'inactive') t('Paused', 'Suspendu'),
+                                    if (row['status'] == 'expired') t('Expired', 'Expiré'),
+                                    if (row.opt('startsAt') case final at?)
+                                      t(
+                                        'from ${lang.dateTime(schoolTime(work, at))}',
+                                        'dès le ${lang.dateTime(schoolTime(work, at))}',
+                                      ),
+                                    if (row.opt('endsAt') case final at?)
+                                      t(
+                                        'until ${lang.dateTime(schoolTime(work, at))}',
+                                        'jusqu’au ${lang.dateTime(schoolTime(work, at))}',
+                                      ),
+                                  ].join(' · '),
+                                  style: context.type.labelSmall,
                                 ),
-                              if (row.opt('endsAt') case final at?)
-                                t(
-                                  'until ${lang.dateTime(schoolTime(work, at))}',
-                                  'jusqu’au ${lang.dateTime(schoolTime(work, at))}',
-                                ),
-                            ].join(' · '),
-                            style: context.type.labelSmall,
-                          ),
+                              ),
+                          ],
                         ),
+                      ),
+                      if (assign) ...[
+                        if (rights.catalog.assignable.contains(row['permission']))
+                          IconButton(
+                            tooltip: t('Edit', 'Modifier'),
+                            iconSize: 18,
+                            onPressed: () => bench.act('right', on: row.id),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                        IconButton(
+                          tooltip: t('Take this right away', 'Retirer ce droit'),
+                          iconSize: 18,
+                          onPressed: () => _take(context, 'remove-staff-permission', {
+                            'assignmentId': row.id,
+                          }, permissionName(row.s('permission'), t)),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
                     ],
                   ),
-                ),
-                if (assign) ...[
-                  if (rights.catalog.assignable.contains(row['permission']))
-                    IconButton(
-                      tooltip: t('Edit', 'Modifier'),
-                      iconSize: 18,
-                      onPressed: () => bench.act('right', on: row.id),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                  IconButton(
-                    tooltip: t('Take this right away', 'Retirer ce droit'),
-                    iconSize: 18,
-                    onPressed: () => _take(context, 'remove-staff-permission', {
-                      'assignmentId': row.id,
-                    }, permissionName(row.s('permission'), t)),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                ],
-              ],
-            ),
+              ]),
+            ],
+          ),
         ],
       );
     },
@@ -372,28 +388,21 @@ class _Bound extends StatelessWidget {
   final List<Widget> actions, children;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(vertical: 4),
-    decoration: BoxDecoration(
-      border: Border.all(color: context.ed.line),
-      borderRadius: BorderRadius.circular(Corner.control),
-    ),
-    child: Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: Gap.md),
-        childrenPadding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.md),
-        title: TwoLine(title, detail),
-        subtitle: !warn
-            ? null
-            : Text(
-                context.t('Some rights are not in effect', 'Certains droits sont sans effet'),
-                style: context.type.labelSmall!.copyWith(color: context.ed.warn),
-              ),
-        controlAffinity: ListTileControlAffinity.leading,
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
-        children: children,
-      ),
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+    child: ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.fromLTRB(40, 0, 0, Gap.sm),
+      title: TwoLine(title, detail),
+      subtitle: !warn
+          ? null
+          : Text(
+              context.t('Some rights are not in effect', 'Certains droits sont sans effet'),
+              style: context.type.labelSmall!.copyWith(color: context.ed.warn),
+            ),
+      controlAffinity: ListTileControlAffinity.leading,
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
+      children: children,
     ),
   );
 }

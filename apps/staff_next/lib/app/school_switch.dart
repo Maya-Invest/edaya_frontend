@@ -168,8 +168,6 @@ class _Label extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Gap.md, 6, Gap.md, 4),
-    child: Text(text, style: context.type.labelSmall),
-  );
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.fromLTRB(Gap.md, 6, Gap.md, 4), child: GroupName(text));
 }

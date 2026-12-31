@@ -434,6 +434,7 @@ class _Year extends StatelessWidget {
     final open = all.where((y) => y['status'] == 'published').firstOrNull;
     final terms = year.list('terms');
     return Inspector(
+      cards: true,
       title: year.s('name'),
       subtitle: Text(_span(year, lang)),
       status: [yearPill(status, t)],
@@ -485,15 +486,21 @@ class _Year extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (status == 'draft' && open != null)
-            Notice(
-              t(
-                '${open.s('name')} is open. Archive it before opening this one.',
-                '${open.s('name')} est ouverte. Archivez-la avant d’ouvrir celle-ci.',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  '${open.s('name')} is open. Archive it before opening this one.',
+                  '${open.s('name')} est ouverte. Archivez-la avant d’ouvrir celle-ci.',
+                ),
               ),
             ),
           if (status == 'archived')
-            Notice(t('This year is read-only.', 'Cette année est en lecture seule.')),
-          SectionTitle(
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(t('This year is read-only.', 'Cette année est en lecture seule.')),
+            ),
+          SectionCard(
             t('Terms', 'Périodes'),
             trailing: !live
                 ? null
@@ -502,52 +509,56 @@ class _Year extends StatelessWidget {
                     icon: const Icon(Icons.add, size: 17),
                     label: Text(t('Add a term', 'Ajouter une période')),
                   ),
+            children: [
+              if (terms.isEmpty)
+                Text(
+                  t(
+                    'No term yet. Marks and report cards need at least one.',
+                    'Aucune période. Les notes et bulletins en demandent au moins une.',
+                  ),
+                  style: context.type.bodySmall,
+                ),
+              Ruled(gap: 2, [
+                for (final term in terms)
+                  Row(
+                    children: [
+                      Expanded(child: TwoLine(term.s('name'), _span(term, lang))),
+                      yearPill(term.on('isPublished') ? 'published' : 'draft', t),
+                      if (live && runs && !term.on('isPublished'))
+                        TextButton(
+                          onPressed: () => _change(
+                            context,
+                            'publish-academic-period',
+                            {'academicPeriodId': term.id},
+                            title: t('Open ${term.s('name')}?', 'Ouvrir ${term.s('name')} ?'),
+                            detail: t(
+                              'Teachers can then enter marks for it. An open term cannot go back to draft.',
+                              'Les enseignants peuvent alors y saisir des notes. Une période ouverte ne redevient pas un brouillon.',
+                            ),
+                            word: t('Open the term', 'Ouvrir la période'),
+                          ),
+                          child: Text(t('Open', 'Ouvrir')),
+                        ),
+                      if (live) ...[
+                        IconButton(
+                          tooltip: t('Edit', 'Modifier'),
+                          iconSize: 18,
+                          onPressed: () => bench.act('term', on: term.id),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        if (!term.on('isPublished'))
+                          IconButton(
+                            tooltip: t('Delete', 'Supprimer'),
+                            iconSize: 18,
+                            onPressed: () => _delete(context, term, term: true),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                      ],
+                    ],
+                  ),
+              ]),
+            ],
           ),
-          if (terms.isEmpty)
-            Text(
-              t(
-                'No term yet. Marks and report cards need at least one.',
-                'Aucune période. Les notes et bulletins en demandent au moins une.',
-              ),
-              style: context.type.bodySmall,
-            ),
-          for (final term in terms)
-            Row(
-              children: [
-                Expanded(child: TwoLine(term.s('name'), _span(term, lang))),
-                yearPill(term.on('isPublished') ? 'published' : 'draft', t),
-                if (live && runs && !term.on('isPublished'))
-                  TextButton(
-                    onPressed: () => _change(
-                      context,
-                      'publish-academic-period',
-                      {'academicPeriodId': term.id},
-                      title: t('Open ${term.s('name')}?', 'Ouvrir ${term.s('name')} ?'),
-                      detail: t(
-                        'Teachers can then enter marks for it. An open term cannot go back to draft.',
-                        'Les enseignants peuvent alors y saisir des notes. Une période ouverte ne redevient pas un brouillon.',
-                      ),
-                      word: t('Open the term', 'Ouvrir la période'),
-                    ),
-                    child: Text(t('Open', 'Ouvrir')),
-                  ),
-                if (live) ...[
-                  IconButton(
-                    tooltip: t('Edit', 'Modifier'),
-                    iconSize: 18,
-                    onPressed: () => bench.act('term', on: term.id),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                  if (!term.on('isPublished'))
-                    IconButton(
-                      tooltip: t('Delete', 'Supprimer'),
-                      iconSize: 18,
-                      onPressed: () => _delete(context, term, term: true),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                ],
-              ],
-            ),
         ],
       ),
     );

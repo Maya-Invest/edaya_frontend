@@ -59,137 +59,158 @@ class StudentMoney extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Surface(
-              child: Wrap(
-                spacing: Gap.xxl,
-                runSpacing: Gap.md,
-                children: [
-                  _Sum(t('Left to pay', 'Reste à payer'), money(due)),
-                  _Sum(t('Of which late', 'Dont en retard'), money(late), alert: late > 0),
-                  _Sum(t('Credit on the account', 'Crédit du compte'), money(credit)),
-                ],
-              ),
-            ),
-            const SizedBox(height: Gap.md),
-            Wrap(
-              spacing: Gap.sm,
-              runSpacing: Gap.sm,
+            SectionCard(
+              t('Account', 'Compte'),
               children: [
-                if (file.can('PAYMENT_RECORD'))
-                  FilledButton.tonal(
-                    onPressed: () =>
-                        context.nav.open('/finance/payment', {'do': 'new', 'on': file.id}),
-                    child: Text(t('Record a payment', 'Encaisser un paiement')),
-                  ),
-                for (final template in documents)
-                  AsyncButton(
-                    label: t(
-                      '${documentName(template, t)} (PDF)',
-                      '${documentName(template, t)} (PDF)',
-                    ),
-                    icon: Icons.picture_as_pdf_outlined,
-                    onPressed: () => requestDocument(
-                      context,
-                      template: template,
-                      source: '${file.account}:$currency',
-                      studentId: file.id,
-                    ),
-                  ),
+                Wrap(
+                  spacing: Gap.xxl,
+                  runSpacing: Gap.md,
+                  children: [
+                    _Sum(t('Left to pay', 'Reste à payer'), money(due)),
+                    _Sum(t('Of which late', 'Dont en retard'), money(late), alert: late > 0),
+                    _Sum(t('Credit on the account', 'Crédit du compte'), money(credit)),
+                  ],
+                ),
+                const SizedBox(height: Gap.md),
+                Wrap(
+                  spacing: Gap.sm,
+                  runSpacing: Gap.sm,
+                  children: [
+                    if (file.can('PAYMENT_RECORD'))
+                      FilledButton.tonal(
+                        onPressed: () =>
+                            context.nav.open('/finance/payment', {'do': 'new', 'on': file.id}),
+                        child: Text(t('Record a payment', 'Encaisser un paiement')),
+                      ),
+                    for (final template in documents)
+                      AsyncButton(
+                        label: t(
+                          '${documentName(template, t)} (PDF)',
+                          '${documentName(template, t)} (PDF)',
+                        ),
+                        icon: Icons.picture_as_pdf_outlined,
+                        onPressed: () => requestDocument(
+                          context,
+                          template: template,
+                          source: '${file.account}:$currency',
+                          studentId: file.id,
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
-            SectionTitle(t('Bills', 'Factures')),
-            if (charges.isEmpty)
-              Text(t('Nothing billed this year.', 'Rien n’est facturé cette année.'))
-            else
-              for (final row in charges)
-                InkWell(
-                  onTap: () => context.nav.open('/finance/billing/${Uri.encodeComponent(row.id)}'),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TwoLine(
-                            row.s('label'),
-                            row['dueDate'] == null
-                                ? null
-                                : t(
-                                    'Due ${lang.date(row.day('dueDate'))}',
-                                    'Échéance ${lang.date(row.day('dueDate'))}',
+            SectionCard(
+              t('Bills', 'Factures'),
+              children: [
+                if (charges.isEmpty)
+                  Text(t('Nothing billed this year.', 'Rien n’est facturé cette année.'))
+                else
+                  Ruled(gap: 0, [
+                    for (final row in charges)
+                      RowTap(
+                        onTap: () =>
+                            context.nav.open('/finance/billing/${Uri.encodeComponent(row.id)}'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TwoLine(
+                                  row.s('label'),
+                                  row['dueDate'] == null
+                                      ? null
+                                      : t(
+                                          'Due ${lang.date(row.day('dueDate'))}',
+                                          'Échéance ${lang.date(row.day('dueDate'))}',
+                                        ),
+                                ),
+                              ),
+                              if (largeText(context))
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(money(row['remaining']), textAlign: TextAlign.end),
+                                      ChargeStatus.of(row),
+                                    ],
                                   ),
-                          ),
-                        ),
-                        if (largeText(context))
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(money(row['remaining']), textAlign: TextAlign.end),
+                                ),
+                              if (!largeText(context)) ...[
+                                Text(
+                                  money(row['remaining']),
+                                  style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
+                                ),
+                                const SizedBox(width: Gap.md),
                                 ChargeStatus.of(row),
                               ],
-                            ),
-                          ),
-                        if (!largeText(context)) ...[
-                          Text(
-                            money(row['remaining']),
-                            style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
-                          ),
-                          const SizedBox(width: Gap.md),
-                          ChargeStatus.of(row),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-            if (statement != null) ...[
-              SectionTitle(t('Account movements', 'Mouvements du compte')),
-              if (statement.list('entries').isEmpty)
-                Text(t('No movement yet.', 'Aucun mouvement.'))
-              else
-                for (final row in statement.list('entries').reversed)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TwoLine(
-                            movementName(row, t),
-                            lang.date(
-                              (row.opt('effectiveAt') ?? row.s('recordedAt')).split('T').first,
-                            ),
+                            ],
                           ),
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              '${row['direction'] == 'credit' ? '+' : '−'} ${money(row['amount'])}',
-                              style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
-                            ),
-                            Text(
-                              t(
-                                'Credit after: ${money(row['resultingAvailableBalance'])}',
-                                'Crédit après : ${money(row['resultingAvailableBalance'])}',
+                      ),
+                  ]),
+              ],
+            ),
+            if (statement != null)
+              SectionCard(
+                t('Account movements', 'Mouvements du compte'),
+                children: [
+                  if (statement.list('entries').isEmpty)
+                    Text(t('No movement yet.', 'Aucun mouvement.'))
+                  else
+                    Ruled(gap: 0, [
+                      for (final row in statement.list('entries').reversed)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TwoLine(
+                                  movementName(row, t),
+                                  lang.date(
+                                    (row.opt('effectiveAt') ?? row.s('recordedAt'))
+                                        .split('T')
+                                        .first,
+                                  ),
+                                ),
                               ),
-                              style: context.type.labelSmall,
-                            ),
-                          ],
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '${row['direction'] == 'credit' ? '+' : '−'} ${money(row['amount'])}',
+                                    style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
+                                  ),
+                                  Text(
+                                    t(
+                                      'Credit after: ${money(row['resultingAvailableBalance'])}',
+                                      'Crédit après : ${money(row['resultingAvailableBalance'])}',
+                                    ),
+                                    style: context.type.labelSmall,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
-                  ),
-            ],
-            SectionTitle(t('PDFs', 'PDF')),
-            IssuedDocuments(
-              where: {'studentId': file.id, 'academicYearId': file.work.yearId},
-              only: (row) => const {
-                'invoice.v1',
-                'account-statement.v1',
-                'payment-reminder.v1',
-                'receipt.v1',
-                'settlement-quittance.v1',
-              }.contains(row['templateKey']),
-              name: file.name,
+                    ]),
+                ],
+              ),
+            SectionCard(
+              t('PDFs', 'PDF'),
+              children: [
+                IssuedDocuments(
+                  where: {'studentId': file.id, 'academicYearId': file.work.yearId},
+                  only: (row) => const {
+                    'invoice.v1',
+                    'account-statement.v1',
+                    'payment-reminder.v1',
+                    'receipt.v1',
+                    'settlement-quittance.v1',
+                  }.contains(row['templateKey']),
+                  name: file.name,
+                ),
+              ],
             ),
           ],
         );

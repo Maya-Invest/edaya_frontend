@@ -200,6 +200,7 @@ class ListBench extends StatelessWidget {
         labelOf: labelOf,
         leading: leading,
         groupOf: groupOf,
+        groupColor: context.ed.primary,
         selectedId: id,
         dimmed: loading,
         onOpen: bench.open,
@@ -494,11 +495,10 @@ class PanelLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     link: true,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(Corner.control),
+    child: RowTap(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
             Icon(icon, size: 19, color: context.ed.primary),

@@ -55,6 +55,7 @@ class MarkSheet extends StatelessWidget {
       );
     }
     return Inspector(
+      cards: true,
       title: item.row.s('title'),
       subtitle: Text(
         [
@@ -166,30 +167,40 @@ class _Details extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (row.opt('description') case final text?) ...[
-          SelectableText(text),
-          const SizedBox(height: Gap.lg),
-        ],
-        Facts([
-          if (item.homework) ...[
-            if (row.opt('createdAt') != null)
-              (t('Given', 'Donné le'), lang.date(schoolTime(work, row.opt('createdAt')))),
-            (t('Due', 'À rendre le'), lang.date(item.date, utc: true)),
-          ] else ...[
-            if (row.opt('startsAt') != null)
-              (t('Starts', 'Début'), lang.dateTime(schoolTime(work, row.opt('startsAt')))),
-            if (row.opt('endsAt') != null)
-              (t('Ends', 'Fin'), lang.dateTime(schoolTime(work, row.opt('endsAt')))),
-            (t('Average', 'Moyenne'), averageOf(summary, lang)),
+        if (row.opt('description') case final text?)
+          SectionCard(t('Instructions', 'Consignes'), children: [SelectableText(text)]),
+        SectionCard(
+          t('Details', 'Détails'),
+          children: [
+            Facts([
+              if (item.homework) ...[
+                if (row.opt('createdAt') != null)
+                  (t('Given', 'Donné le'), lang.date(schoolTime(work, row.opt('createdAt')))),
+                (t('Due', 'À rendre le'), lang.date(item.date, utc: true)),
+              ] else ...[
+                if (row.opt('startsAt') != null)
+                  (t('Starts', 'Début'), lang.dateTime(schoolTime(work, row.opt('startsAt')))),
+                if (row.opt('endsAt') != null)
+                  (t('Ends', 'Fin'), lang.dateTime(schoolTime(work, row.opt('endsAt')))),
+                (t('Average', 'Moyenne'), averageOf(summary, lang)),
+              ],
+              (t('Marked out of', 'Notée sur'), lang.number(row['maxScore'] as num)),
+              (t('Coefficient', 'Coefficient'), lang.number((row['coefficient'] ?? 1) as num)),
+              if (row.opt('completedAt') != null)
+                (t('Held', 'Passée le'), lang.dateTime(schoolTime(work, row.opt('completedAt')))),
+            ]),
           ],
-          (t('Marked out of', 'Notée sur'), lang.number(row['maxScore'] as num)),
-          (t('Coefficient', 'Coefficient'), lang.number((row['coefficient'] ?? 1) as num)),
-          if (row.opt('completedAt') != null)
-            (t('Held', 'Passée le'), lang.dateTime(schoolTime(work, row.opt('completedAt')))),
-        ]),
-        if (item.attachments.isNotEmpty) SectionTitle(t('Files handed out', 'Fichiers distribués')),
-        for (final file in item.attachments)
-          Text('${file.s('name')} · ${file.s('size')}', style: context.type.bodyMedium),
+        ),
+        if (item.attachments.isNotEmpty)
+          SectionCard(
+            t('Files handed out', 'Fichiers distribués'),
+            children: [
+              Ruled(gap: 6, [
+                for (final file in item.attachments)
+                  Text('${file.s('name')} · ${file.s('size')}', style: context.type.bodyMedium),
+              ]),
+            ],
+          ),
       ],
     );
   }
@@ -485,127 +496,144 @@ class _SheetState extends State<_Sheet> with LevitStateMixin {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!review.completed && !_homework)
-          Notice(
-            t(
-              'The grading scale is being applied. Marks open again when it is done.',
-              'Le barème est en cours d’application. La saisie rouvrira ensuite.',
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Notice(
+              t(
+                'The grading scale is being applied. Marks open again when it is done.',
+                'Le barème est en cours d’application. La saisie rouvrira ensuite.',
+              ),
+              tone: Tone.warn,
             ),
-            tone: Tone.warn,
           )
         else if (widget.correcting)
-          Notice(
-            t(
-              'Change only the marks that are wrong. They apply once someone approves them.',
-              'Modifiez seulement les notes erronées. Elles s’appliquent après approbation.',
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Notice(
+              t(
+                'Change only the marks that are wrong. They apply once someone approves them.',
+                'Modifiez seulement les notes erronées. Elles s’appliquent après approbation.',
+              ),
             ),
           )
         else if (review.status == 'submitted')
-          Notice(
-            pending == null
-                ? t('Submitted and locked.', 'Transmises et verrouillées.')
-                : t(
-                    'A correction is waiting for a decision.',
-                    'Une correction attend une décision.',
-                  ),
-            tone: pending == null ? Tone.ok : Tone.warn,
-            action: pending != null
-                ? TextButton(
-                    onPressed: () => widget.bench.show('history'),
-                    child: Text(t('See it', 'La voir')),
-                  )
-                : enters && review.allowed('requestCorrection')
-                ? TextButton(
-                    onPressed: () => widget.bench.act('correct'),
-                    child: Text(t('Ask for a correction', 'Demander une correction')),
-                  )
-                : null,
-          ),
-        const SizedBox(height: Gap.md),
-        Wrap(
-          spacing: Gap.md,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              missing == 0
-                  ? t(
-                      'All ${roster.length} students done',
-                      'Les ${roster.length} élèves sont renseignés',
-                    )
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Notice(
+              pending == null
+                  ? t('Submitted and locked.', 'Transmises et verrouillées.')
                   : t(
-                      '$missing of ${roster.length} left',
-                      '$missing sur ${roster.length} à renseigner',
+                      'A correction is waiting for a decision.',
+                      'Une correction attend une décision.',
                     ),
-              style: context.type.titleSmall,
-            ),
-            if (open)
-              Text(
-                t(
-                  'Enter for the next student · A absent · E exempt',
-                  'Entrée : élève suivant · A absent · D dispensé',
-                ),
-                style: context.type.labelSmall,
-              ),
-          ],
-        ),
-        const SizedBox(height: Gap.sm),
-        for (final (i, student) in roster.indexed) _row(roster, i, student, enters, busy),
-        if (widget.correcting) ...[
-          const SizedBox(height: Gap.md),
-          TextField(
-            controller: _reason,
-            enabled: !busy,
-            minLines: 2,
-            maxLines: 5,
-            decoration: InputDecoration(
-              labelText: t('Why do these marks change?', 'Pourquoi ces notes changent-elles ?'),
+              tone: pending == null ? Tone.ok : Tone.warn,
+              action: pending != null
+                  ? TextButton(
+                      onPressed: () => widget.bench.show('history'),
+                      child: Text(t('See it', 'La voir')),
+                    )
+                  : enters && review.allowed('requestCorrection')
+                  ? TextButton(
+                      onPressed: () => widget.bench.act('correct'),
+                      child: Text(t('Ask for a correction', 'Demander une correction')),
+                    )
+                  : null,
             ),
           ),
-        ],
-        if (_error() case final error?) ...[
-          const SizedBox(height: Gap.md),
-          Notice(error, tone: Tone.danger, live: true),
-        ],
-        if (open) ...[
-          const SizedBox(height: Gap.lg),
-          Wrap(
-            spacing: Gap.sm,
-            runSpacing: Gap.sm,
-            children: [
-              BusyButton(
-                label: widget.correcting
-                    ? t('Send for approval', 'Envoyer pour validation')
-                    : drafts.isEmpty
-                    ? t('Everything is saved', 'Tout est enregistré')
-                    : t('Save ${drafts.length} marks', 'Enregistrer ${drafts.length} notes'),
-                busy: busy,
-                onPressed: drafts.isEmpty ? null : _save,
-              ),
-              if (!widget.correcting && !_homework && review.draft)
-                AsyncButton(
-                  label: t('Submit the marks', 'Transmettre les notes'),
-                  icon: Icons.lock_outline,
-                  onPressed: drafts.isEmpty && review.allowed('submit') && !busy ? _submit : null,
+        SectionCard(
+          null,
+          children: [
+            Wrap(
+              spacing: Gap.md,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  missing == 0
+                      ? t(
+                          'All ${roster.length} students done',
+                          'Les ${roster.length} élèves sont renseignés',
+                        )
+                      : t(
+                          '$missing of ${roster.length} left',
+                          '$missing sur ${roster.length} à renseigner',
+                        ),
+                  style: context.type.titleSmall,
                 ),
-              if (widget.correcting)
-                TextButton(
-                  onPressed: busy ? null : widget.bench.endAction,
-                  child: Text(t('Cancel', 'Annuler')),
+                if (open)
+                  Text(
+                    t(
+                      'Enter for the next student · A absent · E exempt',
+                      'Entrée : élève suivant · A absent · D dispensé',
+                    ),
+                    style: context.type.labelSmall,
+                  ),
+              ],
+            ),
+            const SizedBox(height: Gap.sm),
+            Ruled(gap: 0, [
+              for (final (i, student) in roster.indexed) _row(roster, i, student, enters, busy),
+            ]),
+            if (widget.correcting) ...[
+              const SizedBox(height: Gap.md),
+              TextField(
+                controller: _reason,
+                enabled: !busy,
+                minLines: 2,
+                maxLines: 5,
+                decoration: InputDecoration(
+                  labelText: t('Why do these marks change?', 'Pourquoi ces notes changent-elles ?'),
+                ),
+              ),
+            ],
+            if (_error() case final error?) ...[
+              const SizedBox(height: Gap.md),
+              Notice(error, tone: Tone.danger, live: true),
+            ],
+            if (open) ...[
+              const SizedBox(height: Gap.lg),
+              Wrap(
+                spacing: Gap.sm,
+                runSpacing: Gap.sm,
+                children: [
+                  BusyButton(
+                    label: widget.correcting
+                        ? t('Send for approval', 'Envoyer pour validation')
+                        : drafts.isEmpty
+                        ? t('Everything is saved', 'Tout est enregistré')
+                        : t('Save ${drafts.length} marks', 'Enregistrer ${drafts.length} notes'),
+                    busy: busy,
+                    onPressed: drafts.isEmpty ? null : _save,
+                  ),
+                  if (!widget.correcting && !_homework && review.draft)
+                    AsyncButton(
+                      label: t('Submit the marks', 'Transmettre les notes'),
+                      icon: Icons.lock_outline,
+                      onPressed: drafts.isEmpty && review.allowed('submit') && !busy
+                          ? _submit
+                          : null,
+                    ),
+                  if (widget.correcting)
+                    TextButton(
+                      onPressed: busy ? null : widget.bench.endAction,
+                      child: Text(t('Cancel', 'Annuler')),
+                    ),
+                ],
+              ),
+              if (!widget.correcting && !_homework && missing > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.sm),
+                  child: Text(
+                    t(
+                      'Marks can be submitted once every student has one, or is absent or exempt.',
+                      'Les notes se transmettent une fois chaque élève noté, absent ou dispensé.',
+                    ),
+                    style: context.type.bodySmall,
+                  ),
                 ),
             ],
-          ),
-          if (!widget.correcting && !_homework && missing > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: Gap.sm),
-              child: Text(
-                t(
-                  'Marks can be submitted once every student has one, or is absent or exempt.',
-                  'Les notes se transmettent une fois chaque élève noté, absent ou dispensé.',
-                ),
-                style: context.type.bodySmall,
-              ),
-            ),
-        ],
+          ],
+        ),
       ],
     );
   });
@@ -719,11 +747,8 @@ class _SheetState extends State<_Sheet> with LevitStateMixin {
       ],
     );
     return Container(
-      decoration: BoxDecoration(
-        color: draft == null ? null : context.ed.wash,
-        border: Border(bottom: BorderSide(color: context.ed.line)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+      color: draft == null ? null : context.ed.wash,
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -815,88 +840,100 @@ class _History extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(t('Corrections', 'Corrections')),
-        if (review.corrections.isEmpty)
-          Text(t('None asked for.', 'Aucune demande.'), style: context.type.bodySmall),
-        for (final row in review.corrections)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: Gap.md),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: context.ed.line)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: Gap.sm,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    correctionPill(context, row.s('status')),
-                    Text(
-                      [
-                        lang.dateTime(schoolTime(work, row.opt('createdAt'))),
-                        if (row['authorSubjectId'] == me) t('by you', 'par vous'),
-                      ].join(' · '),
-                      style: context.type.labelSmall,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(row.s('reason')),
-                MarkChanges(review, row.list('changes')),
-                if (row.opt('rejectionReason') case final reason?)
-                  Notice(t('Refused: $reason', 'Refusée : $reason'), tone: Tone.warn),
-                if (row.opt('decidedAt') != null)
-                  Text(
-                    t(
-                      'Decided ${lang.dateTime(schoolTime(work, row.opt('decidedAt')))}',
-                      'Décision du ${lang.dateTime(schoolTime(work, row.opt('decidedAt')))}',
-                    ),
-                    style: context.type.labelSmall,
+        SectionCard(
+          t('Corrections', 'Corrections'),
+          children: [
+            if (review.corrections.isEmpty)
+              Text(t('None asked for.', 'Aucune demande.'), style: context.type.bodySmall),
+            Ruled(gap: 0, [
+              for (final row in review.corrections)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: Gap.sm,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          correctionPill(context, row.s('status')),
+                          Text(
+                            [
+                              lang.dateTime(schoolTime(work, row.opt('createdAt'))),
+                              if (row['authorSubjectId'] == me) t('by you', 'par vous'),
+                            ].join(' · '),
+                            style: context.type.labelSmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(row.s('reason')),
+                      MarkChanges(review, row.list('changes')),
+                      if (row.opt('rejectionReason') case final reason?)
+                        Notice(t('Refused: $reason', 'Refusée : $reason'), tone: Tone.warn),
+                      if (row.opt('decidedAt') != null)
+                        Text(
+                          t(
+                            'Decided ${lang.dateTime(schoolTime(work, row.opt('decidedAt')))}',
+                            'Décision du ${lang.dateTime(schoolTime(work, row.opt('decidedAt')))}',
+                          ),
+                          style: context.type.labelSmall,
+                        ),
+                      if (row.list('revisions').length > 1)
+                        for (final version in row.list('revisions'))
+                          Text(
+                            t(
+                              'Version ${version['version']} · ${lang.dateTime(schoolTime(work, version.opt('at')))} · ${version.s('reason')}',
+                              'Version ${version['version']} · ${lang.dateTime(schoolTime(work, version.opt('at')))} · ${version.s('reason')}',
+                            ),
+                            style: context.type.labelSmall,
+                          ),
+                      Wrap(
+                        spacing: Gap.sm,
+                        children: [
+                          if (may(row, 'approve'))
+                            FilledButton.tonal(
+                              onPressed: () => bench.act('approve', on: row.id),
+                              child: Text(t('Approve', 'Approuver')),
+                            ),
+                          if (may(row, 'reject'))
+                            OutlinedButton(
+                              onPressed: () => bench.act('reject', on: row.id),
+                              child: Text(t('Refuse', 'Refuser')),
+                            ),
+                          if (may(row, 'withdraw'))
+                            TextButton(
+                              onPressed: () => bench.act('withdraw', on: row.id),
+                              child: Text(t('Withdraw', 'Retirer la demande')),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
-                if (row.list('revisions').length > 1)
-                  for (final version in row.list('revisions'))
-                    Text(
-                      t(
-                        'Version ${version['version']} · ${lang.dateTime(schoolTime(work, version.opt('at')))} · ${version.s('reason')}',
-                        'Version ${version['version']} · ${lang.dateTime(schoolTime(work, version.opt('at')))} · ${version.s('reason')}',
-                      ),
-                      style: context.type.labelSmall,
-                    ),
-                Wrap(
-                  spacing: Gap.sm,
-                  children: [
-                    if (may(row, 'approve'))
-                      FilledButton.tonal(
-                        onPressed: () => bench.act('approve', on: row.id),
-                        child: Text(t('Approve', 'Approuver')),
-                      ),
-                    if (may(row, 'reject'))
-                      OutlinedButton(
-                        onPressed: () => bench.act('reject', on: row.id),
-                        child: Text(t('Refuse', 'Refuser')),
-                      ),
-                    if (may(row, 'withdraw'))
-                      TextButton(
-                        onPressed: () => bench.act('withdraw', on: row.id),
-                        child: Text(t('Withdraw', 'Retirer la demande')),
-                      ),
-                  ],
                 ),
-              ],
-            ),
-          ),
-        SectionTitle(t('Submissions', 'Transmissions')),
-        if (history.isEmpty)
-          Text(t('Not submitted yet.', 'Pas encore transmises.'), style: context.type.bodySmall),
-        for (final event in history)
-          Text(
-            [
-              lang.dateTime(schoolTime(work, event.opt('at'))),
-              if (event['subjectId'] == me) t('by you', 'par vous'),
-              ?event.opt('reason'),
-            ].join(' · '),
-          ),
+            ]),
+          ],
+        ),
+        SectionCard(
+          t('Submissions', 'Transmissions'),
+          children: [
+            if (history.isEmpty)
+              Text(
+                t('Not submitted yet.', 'Pas encore transmises.'),
+                style: context.type.bodySmall,
+              ),
+            Ruled(gap: 6, [
+              for (final event in history)
+                Text(
+                  [
+                    lang.dateTime(schoolTime(work, event.opt('at'))),
+                    if (event['subjectId'] == me) t('by you', 'par vous'),
+                    ?event.opt('reason'),
+                  ].join(' · '),
+                ),
+            ]),
+          ],
+        ),
       ],
     );
   }

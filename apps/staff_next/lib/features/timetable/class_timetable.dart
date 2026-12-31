@@ -301,6 +301,7 @@ class LessonFile extends StatelessWidget {
         ? const <Happening>[]
         : table.clashes(e.start, e.end, e.id);
     return Inspector(
+      cards: true,
       title: subject.isEmpty ? catalogLabel(e.title, lang.code) : subject,
       subtitle: Text(
         [
@@ -365,7 +366,7 @@ class LessonFile extends StatelessWidget {
           children: [
             for (final other in clashes)
               Padding(
-                padding: const EdgeInsets.only(bottom: Gap.sm),
+                padding: const EdgeInsets.only(bottom: Gap.md),
                 child: Notice(
                   t(
                     'At the same time as ${other.subject.isEmpty ? other.title : other.subject}.',
@@ -374,39 +375,45 @@ class LessonFile extends StatelessWidget {
                   tone: Tone.warn,
                 ),
               ),
-            Facts([
-              (
-                t('Type', 'Type'),
-                e.isLesson
-                    ? t('Lesson', 'Cours')
-                    : e.homework
-                    ? t('Homework due', 'Devoir à rendre')
-                    : t('Assessment', 'Évaluation'),
-              ),
-              if (e.title.isNotEmpty) (t('Title', 'Intitulé'), catalogLabel(e.title, lang.code)),
-              if (!e.homework)
-                (
-                  t('Teacher', 'Enseignant'),
-                  e.teacher.isEmpty ? t('Nobody assigned', 'Personne') : e.teacher,
-                ),
-              if (!e.homework)
-                (t('Room', 'Salle'), e.room.isEmpty ? t('No room', 'Aucune salle') : e.room),
-              if (e.lesson?.opt('scheduleId') != null && e.lesson?['isException'] == true)
-                (
-                  t('Weekly lesson', 'Cours régulier'),
-                  t('Moved this week', 'Déplacé cette semaine'),
-                ),
-            ]),
-            if (!e.isLesson) ...[
-              const SizedBox(height: Gap.md),
-              PanelLink(
-                icon: Icons.assignment_outlined,
-                label: t('Open the assessment', 'Ouvrir l’évaluation'),
-                onTap: () => context.nav.open(
-                  '/classes/${Uri.encodeComponent(e.classId)}/evaluations/${Uri.encodeComponent(e.id)}',
-                ),
-              ),
-            ],
+            SectionCard(
+              t('Details', 'Détails'),
+              children: [
+                Facts([
+                  (
+                    t('Type', 'Type'),
+                    e.isLesson
+                        ? t('Lesson', 'Cours')
+                        : e.homework
+                        ? t('Homework due', 'Devoir à rendre')
+                        : t('Assessment', 'Évaluation'),
+                  ),
+                  if (e.title.isNotEmpty)
+                    (t('Title', 'Intitulé'), catalogLabel(e.title, lang.code)),
+                  if (!e.homework)
+                    (
+                      t('Teacher', 'Enseignant'),
+                      e.teacher.isEmpty ? t('Nobody assigned', 'Personne') : e.teacher,
+                    ),
+                  if (!e.homework)
+                    (t('Room', 'Salle'), e.room.isEmpty ? t('No room', 'Aucune salle') : e.room),
+                  if (e.lesson?.opt('scheduleId') != null && e.lesson?['isException'] == true)
+                    (
+                      t('Weekly lesson', 'Cours régulier'),
+                      t('Moved this week', 'Déplacé cette semaine'),
+                    ),
+                ]),
+                if (!e.isLesson) ...[
+                  const SizedBox(height: Gap.md),
+                  PanelLink(
+                    icon: Icons.assignment_outlined,
+                    label: t('Open the assessment', 'Ouvrir l’évaluation'),
+                    onTap: () => context.nav.open(
+                      '/classes/${Uri.encodeComponent(e.classId)}/evaluations/${Uri.encodeComponent(e.id)}',
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ],
         ),
       },

@@ -406,52 +406,73 @@ class TeacherAssignments extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (manages)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.tonal(
-                  onPressed: () => bench.act('assign'),
-                  child: Text(t('Assign subjects', 'Affecter des matières')),
-                ),
-              ),
-            if (byClass.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: Gap.md),
-                child: Notice(
-                  t(
-                    'Teaches no class this year, so they see no class in the app.',
-                    'N’enseigne dans aucune classe cette année et n’en voit donc aucune dans l’application.',
+            SectionCard(
+              t('Classes and subjects', 'Classes et matières'),
+              trailing: !manages
+                  ? null
+                  : TextButton.icon(
+                      onPressed: () => bench.act('assign'),
+                      icon: const Icon(Icons.add, size: 17),
+                      label: Text(t('Assign subjects', 'Affecter des matières')),
+                    ),
+              children: [
+                if (byClass.isEmpty)
+                  Text(
+                    t(
+                      'Teaches no class this year, so they see no class in the app.',
+                      'N’enseigne dans aucune classe cette année et n’en voit donc aucune dans l’application.',
+                    ),
                   ),
-                ),
-              ),
-            for (final e in byClass.entries) ...[
-              SectionTitle(
-                book.className(e.key).isEmpty
-                    ? t('A class you cannot open', 'Une classe hors de votre accès')
-                    : book.className(e.key),
-                trailing: !work.can('TIMETABLE_READ') || book.className(e.key).isEmpty
-                    ? null
-                    : TextButton(
-                        onPressed: () =>
-                            context.nav.open('/classes/${Uri.encodeComponent(e.key)}/timetable'),
-                        child: Text(t('Timetable', 'Emploi du temps')),
+                Ruled([
+                  for (final e in byClass.entries)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GroupName(
+                                book.className(e.key).isEmpty
+                                    ? t('A class you cannot open', 'Une classe hors de votre accès')
+                                    : book.className(e.key),
+                              ),
+                            ),
+                            if (work.can('TIMETABLE_READ') && book.className(e.key).isNotEmpty)
+                              TextButton(
+                                style: const ButtonStyle(
+                                  padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                                ),
+                                onPressed: () => context.nav.open(
+                                  '/classes/${Uri.encodeComponent(e.key)}/timetable',
+                                ),
+                                child: Text(t('Timetable', 'Emploi du temps')),
+                              ),
+                          ],
+                        ),
+                        for (final row in e.value) line(row),
+                      ],
+                    ),
+                ]),
+              ],
+            ),
+            if (past.isNotEmpty)
+              SectionCard(
+                t('Ended', 'Terminées'),
+                children: [
+                  Ruled(gap: 2, [
+                    for (final row in past)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            SizedBox(width: 90, child: Text(book.className(book.classOf(row)))),
+                            Expanded(child: line(row)),
+                          ],
+                        ),
                       ),
+                  ]),
+                ],
               ),
-              for (final row in e.value) line(row),
-            ],
-            if (past.isNotEmpty) ...[
-              SectionTitle(t('Ended', 'Terminées')),
-              for (final row in past)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    children: [
-                      SizedBox(width: 90, child: Text(book.className(book.classOf(row)))),
-                      Expanded(child: line(row)),
-                    ],
-                  ),
-                ),
-            ],
           ],
         );
       },

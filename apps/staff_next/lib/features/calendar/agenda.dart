@@ -66,47 +66,41 @@ class _AgendaState extends State<Agenda> {
     final here = keys.where((m) => m.compareTo(now) >= 0).firstOrNull;
     final names = DateFormat.yMMMM(context.lang.code);
     return SingleChildScrollView(
-      child: Align(
-        alignment: AlignmentDirectional.topStart,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final month in keys) ...[
-                Padding(
-                  key: month == here ? _here : null,
-                  padding: EdgeInsets.only(top: month == keys.first ? 0 : Gap.xl, bottom: Gap.md),
-                  child: _MonthRule(
-                    toBeginningOfSentenceCase(names.format(dayOf('$month-01')!)),
-                    note: month == now ? t('This month', 'Ce mois-ci') : null,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final month in keys) ...[
+            Padding(
+              key: month == here ? _here : null,
+              padding: EdgeInsets.only(top: month == keys.first ? 0 : Gap.xl, bottom: Gap.md),
+              child: _MonthRule(
+                toBeginningOfSentenceCase(names.format(dayOf('$month-01')!)),
+                note: month == now ? t('This month', 'Ce mois-ci') : null,
+              ),
+            ),
+            if (months[month]!.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+                child: Text(
+                  t('Nothing planned this month.', 'Rien de prévu ce mois-ci.'),
+                  textAlign: TextAlign.center,
+                  style: context.type.bodySmall,
                 ),
-                if (months[month]!.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Gap.sm),
-                    child: Text(
-                      t('Nothing planned this month.', 'Rien de prévu ce mois-ci.'),
-                      textAlign: TextAlign.center,
-                      style: context.type.bodySmall,
-                    ),
-                  ),
-                for (final e in months[month]!)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _EventCard(
-                      e,
-                      audience: widget.audienceOf(e),
-                      selected: e.records.any((r) => r.id == widget.selectedId),
-                      past: e.to.compareTo(widget.today) < 0,
-                      now: e.covers(widget.today),
-                      onTap: () => widget.onOpen(e),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
+              ),
+            for (final e in months[month]!)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _EventCard(
+                  e,
+                  audience: widget.audienceOf(e),
+                  selected: e.records.any((r) => r.id == widget.selectedId),
+                  past: e.to.compareTo(widget.today) < 0,
+                  now: e.covers(widget.today),
+                  onTap: () => widget.onOpen(e),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }

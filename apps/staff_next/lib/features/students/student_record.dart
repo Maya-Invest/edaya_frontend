@@ -110,6 +110,7 @@ class StudentRecord extends StatelessWidget {
     final tab = all.containsKey(bench.tab) ? bench.tab : '';
     final before = bench.neighbour(-1), after = bench.neighbour(1);
     return Inspector(
+      cards: true,
       title: file.name,
       leading: Portrait(
         file.student,
@@ -158,6 +159,7 @@ class StudentRecord extends StatelessWidget {
         ),
       ],
       tabs: TabStrip(value: tab, tabs: all, onChanged: bench.show),
+      actions: file.can('STUDENT_MANAGE') ? studentActions(context, bench, file) : const [],
       child: KeyedSubtree(
         key: ValueKey(tab),
         child: switch (tab) {

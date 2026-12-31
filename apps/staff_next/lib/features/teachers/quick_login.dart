@@ -34,10 +34,9 @@ class QuickLogin extends StatelessWidget {
       final t = context.t;
       final active = data['active'] == null ? null : data.obj('active');
       final contacts = data.list('contacts');
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      return SectionCard(
+        t('Quick sign-in code', 'Code de connexion rapide'),
         children: [
-          SectionTitle(t('Quick sign-in code', 'Code de connexion rapide')),
           Text(
             active == null
                 ? t(

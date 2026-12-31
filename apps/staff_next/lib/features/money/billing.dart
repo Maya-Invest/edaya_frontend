@@ -298,6 +298,7 @@ class _Totals extends StatelessWidget {
 /// Billed, paid and left on one line, with the share already paid.
 class MoneyStrip extends StatelessWidget {
   const MoneyStrip({
+    this.flat = false,
     super.key,
     required this.billed,
     required this.paid,
@@ -310,6 +311,9 @@ class MoneyStrip extends StatelessWidget {
 
   final int billed, paid, left, late;
   final int? lateStudents;
+
+  /// Inside a card, which already gives it a frame.
+  final bool flat;
   final String? note;
   final VoidCallback? onLate;
 
@@ -337,37 +341,37 @@ class MoneyStrip extends StatelessWidget {
       context.money(late),
       color: late > 0 ? c.danger : null,
     );
-    return Surface(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 32,
-            runSpacing: Gap.sm,
-            children: [
-              figure(t('Billed', 'Facturé'), context.money(billed)),
-              figure(t('Paid', 'Payé'), context.money(paid)),
-              figure(t('Left to pay', 'Reste à payer'), context.money(left)),
-              if (onLate == null || late == 0)
-                lateFigure
-              else
-                Tooltip(
-                  message: t('Show the late bills', 'Voir les factures en retard'),
-                  child: InkWell(onTap: onLate, child: lateFigure),
-                ),
-            ],
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 32,
+          runSpacing: Gap.sm,
+          children: [
+            figure(t('Billed', 'Facturé'), context.money(billed)),
+            figure(t('Paid', 'Payé'), context.money(paid)),
+            figure(t('Left to pay', 'Reste à payer'), context.money(left)),
+            if (onLate == null || late == 0)
+              lateFigure
+            else
+              Tooltip(
+                message: t('Show the late bills', 'Voir les factures en retard'),
+                child: InkWell(onTap: onLate, child: lateFigure),
+              ),
+          ],
+        ),
+        const SizedBox(height: Gap.sm),
+        PaidBar(paid: paid, billed: billed),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(note!, style: context.type.labelSmall),
           ),
-          const SizedBox(height: Gap.sm),
-          PaidBar(paid: paid, billed: billed),
-          if (note != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(note!, style: context.type.labelSmall),
-            ),
-        ],
-      ),
+      ],
     );
+    return flat
+        ? body
+        : Surface(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), child: body);
   }
 }
 
@@ -478,6 +482,7 @@ class _Charge extends StatelessWidget {
         'sya:${work.schoolId}:${charge.s('studentId')}:${work.yearId}:${charge.s('currency')}';
 
     return Inspector(
+      cards: true,
       title: charge.s('label'),
       subtitle: Text(
         charge.opt('dueDate') == null
@@ -518,125 +523,158 @@ class _Charge extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PersonLink(
-            {'id': charge.s('studentId'), 'name': charge.s('studentName')},
-            kind: 'student',
-            detail: charge.opt('className'),
-            trailing: TextButton(
-              onPressed: () => bench.setFilter({'student': charge.s('studentId'), 'due': 'all'}),
-              child: Text(t('All their bills', 'Toutes ses factures')),
-            ),
+          SectionCard(
+            t('Student', 'Élève'),
+            children: [
+              PersonLink(
+                {'id': charge.s('studentId'), 'name': charge.s('studentName')},
+                kind: 'student',
+                detail: charge.opt('className'),
+                trailing: TextButton(
+                  onPressed: () =>
+                      bench.setFilter({'student': charge.s('studentId'), 'due': 'all'}),
+                  child: Text(t('All their bills', 'Toutes ses factures')),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: Gap.sm),
-          MoneyStrip(
-            billed: charge.i('netAmount'),
-            paid: charge.i('allocatedAmount'),
-            left: left,
-            late: charge.i('overdue'),
+          SectionCard(
+            t('Amounts', 'Montants'),
+            children: [
+              MoneyStrip(
+                flat: true,
+                billed: charge.i('netAmount'),
+                paid: charge.i('allocatedAmount'),
+                left: left,
+                late: charge.i('overdue'),
+              ),
+            ],
           ),
           if (credit > 0 && left > 0) ...[
-            const SizedBox(height: Gap.md),
-            Notice(
-              t(
-                'The account holds ${context.money(credit)} of credit.',
-                'Le compte dispose de ${context.money(credit)} de crédit.',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  'The account holds ${context.money(credit)} of credit.',
+                  'Le compte dispose de ${context.money(credit)} de crédit.',
+                ),
+                action: allows(ChargeAction.credit)
+                    ? TextButton(
+                        onPressed: () => bench.act('credit'),
+                        child: Text(t('Use it', 'L’utiliser')),
+                      )
+                    : null,
               ),
-              action: allows(ChargeAction.credit)
-                  ? TextButton(
-                      onPressed: () => bench.act('credit'),
-                      child: Text(t('Use it', 'L’utiliser')),
-                    )
-                  : null,
             ),
           ],
-          if (parts.length > 1) ...[
-            SectionTitle(t('Instalments', 'Échéancier')),
-            for (final part in parts)
-              _Line(
-                part.s('label'),
-                [
-                  if (part.opt('dueDate') != null) lang.date(part.day('dueDate')),
-                  if (part['status'] == 'partial')
-                    t(
-                      '${context.money(part.i('paid'))} paid',
-                      '${context.money(part.i('paid'))} payés',
-                    ),
-                ].join(' · '),
-                context.money(part.i('expectedAmount')),
-                trailing: ChargeStatus(part.opt('status')),
-              ),
-            if (reductions.isNotEmpty)
-              Text(
-                t(
-                  'Instalments show amounts before any reduction.',
-                  'L’échéancier indique les montants avant réduction.',
-                ),
-                style: context.type.bodySmall,
-              ),
-          ],
-          SectionTitle(t('What paid it', 'Règlements')),
-          if (active.isEmpty)
-            Text(t('Nothing yet.', 'Aucun règlement.'), style: context.type.bodySmall)
-          else
-            for (final row in active)
-              _Settlement(
-                row,
-                payments[row['causedByPaymentId']],
-                onTakeBack: allows(ChargeAction.release)
-                    ? () => bench.act('release', on: row.id)
-                    : null,
-                charge: charge,
-              ),
-          if (reductions.isNotEmpty) ...[
-            SectionTitle(t('Changes to the bill', 'Modifications de la facture')),
-            for (final (key, label, amount, reason) in reductions)
-              _Line(
-                label,
-                [
-                  lang.dateTime(schoolTime(work, charge.opt('${key}At'))),
-                  ?file.names[charge['${key}ById']],
-                  ?reason,
-                ].join(' · '),
-                amount == null || amount == 0 ? '' : '− ${context.money(amount)}',
-              ),
-          ],
-          _Trail(charge, file.history),
-          if (file.agreement case final agreement?) _Agreement(agreement, charge),
-          SectionTitle(t('PDFs of the account', 'PDF du compte')),
-          if (left > 0)
-            Wrap(
-              spacing: Gap.sm,
-              runSpacing: Gap.sm,
+          if (parts.length > 1)
+            SectionCard(
+              t('Instalments', 'Échéancier'),
               children: [
-                for (final template in [
-                  'invoice.v1',
-                  if (charge.i('overdue') > 0) 'payment-reminder.v1',
-                ])
-                  AsyncButton(
-                    label: documentName(template, t),
-                    icon: Icons.picture_as_pdf_outlined,
-                    onPressed: () => requestDocument(
-                      context,
-                      template: template,
-                      source: account,
-                      studentId: charge.s('studentId'),
+                Ruled(gap: 0, [
+                  for (final part in parts)
+                    _Line(
+                      part.s('label'),
+                      [
+                        if (part.opt('dueDate') != null) lang.date(part.day('dueDate')),
+                        if (part['status'] == 'partial')
+                          t(
+                            '${context.money(part.i('paid'))} paid',
+                            '${context.money(part.i('paid'))} payés',
+                          ),
+                      ].join(' · '),
+                      context.money(part.i('expectedAmount')),
+                      trailing: ChargeStatus(part.opt('status')),
                     ),
+                ]),
+                if (reductions.isNotEmpty)
+                  Text(
+                    t(
+                      'Instalments show amounts before any reduction.',
+                      'L’échéancier indique les montants avant réduction.',
+                    ),
+                    style: context.type.bodySmall,
                   ),
               ],
             ),
-          const SizedBox(height: Gap.sm),
-          Text(
-            t(
-              'An invoice lists everything the student still owes, not only this bill.',
-              'La facture reprend tout ce que l’élève doit encore, pas seulement cette ligne.',
-            ),
-            style: context.type.bodySmall,
+          SectionCard(
+            t('What paid it', 'Règlements'),
+            children: [
+              if (active.isEmpty)
+                Text(t('Nothing yet.', 'Aucun règlement.'), style: context.type.bodySmall)
+              else
+                Ruled(gap: 2, [
+                  for (final row in active)
+                    _Settlement(
+                      row,
+                      payments[row['causedByPaymentId']],
+                      onTakeBack: allows(ChargeAction.release)
+                          ? () => bench.act('release', on: row.id)
+                          : null,
+                      charge: charge,
+                    ),
+                ]),
+            ],
           ),
-          IssuedDocuments(
-            where: {'studentId': charge.s('studentId'), 'academicYearId': work.yearId},
-            only: (row) => row['sourceId'] == account,
-            name: charge.s('studentName'),
-            empty: '',
+          if (reductions.isNotEmpty)
+            SectionCard(
+              t('Changes to the bill', 'Modifications de la facture'),
+              children: [
+                Ruled(gap: 0, [
+                  for (final (key, label, amount, reason) in reductions)
+                    _Line(
+                      label,
+                      [
+                        lang.dateTime(schoolTime(work, charge.opt('${key}At'))),
+                        ?file.names[charge['${key}ById']],
+                        ?reason,
+                      ].join(' · '),
+                      amount == null || amount == 0 ? '' : '− ${context.money(amount)}',
+                    ),
+                ]),
+              ],
+            ),
+          _Trail(charge, file.history),
+          if (file.agreement case final agreement?) _Agreement(agreement, charge),
+          SectionCard(
+            t('PDFs of the account', 'PDF du compte'),
+            children: [
+              if (left > 0)
+                Wrap(
+                  spacing: Gap.sm,
+                  runSpacing: Gap.sm,
+                  children: [
+                    for (final template in [
+                      'invoice.v1',
+                      if (charge.i('overdue') > 0) 'payment-reminder.v1',
+                    ])
+                      AsyncButton(
+                        label: documentName(template, t),
+                        icon: Icons.picture_as_pdf_outlined,
+                        onPressed: () => requestDocument(
+                          context,
+                          template: template,
+                          source: account,
+                          studentId: charge.s('studentId'),
+                        ),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: Gap.sm),
+              Text(
+                t(
+                  'An invoice lists everything the student still owes, not only this bill.',
+                  'La facture reprend tout ce que l’élève doit encore, pas seulement cette ligne.',
+                ),
+                style: context.type.bodySmall,
+              ),
+              IssuedDocuments(
+                where: {'studentId': charge.s('studentId'), 'academicYearId': work.yearId},
+                only: (row) => row['sourceId'] == account,
+                name: charge.s('studentName'),
+                empty: '',
+              ),
+            ],
           ),
         ],
       ),
@@ -740,12 +778,14 @@ class _Trail extends StatelessWidget {
       title: t('Full history', 'Historique complet'),
       child: Column(
         children: [
-          for (final (at, label, amount) in events)
-            _Line(
-              label,
-              lang.dateTime(schoolTime(work, at)),
-              amount == null ? '' : context.money(amount),
-            ),
+          Ruled(gap: 0, [
+            for (final (at, label, amount) in events)
+              _Line(
+                label,
+                lang.dateTime(schoolTime(work, at)),
+                amount == null ? '' : context.money(amount),
+              ),
+          ]),
         ],
       ),
     );
@@ -800,13 +840,16 @@ class _Fold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Gap.md),
-    child: ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: Gap.md),
-      shape: const Border(),
-      title: Text(title, style: context.type.titleSmall),
-      children: [child],
+    padding: const EdgeInsets.only(bottom: Gap.md),
+    child: Surface(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: Gap.md),
+        shape: const Border(),
+        title: Text(title, style: context.type.titleSmall),
+        children: [child],
+      ),
     ),
   );
 }

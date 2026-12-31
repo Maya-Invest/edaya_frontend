@@ -295,6 +295,7 @@ class _Announcement extends StatelessWidget {
     final sends = maySend(work, audience.keys);
     final until = schoolTime(work, row.opt('expiresAt'));
     return Inspector(
+      cards: true,
       title: row.s('title'),
       onClose: bench.close,
       status: [
@@ -323,46 +324,70 @@ class _Announcement extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (draft && audience.isEmpty)
-            Notice(
-              t(
-                'Choose who receives it before publishing.',
-                'Choisissez ses destinataires avant de la publier.',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  'Choose who receives it before publishing.',
+                  'Choisissez ses destinataires avant de la publier.',
+                ),
+                tone: Tone.warn,
               ),
-              tone: Tone.warn,
             )
           else if (draft && !sends)
-            Notice(
-              t(
-                'You can prepare this announcement. Someone allowed to send to these recipients has to publish it.',
-                'Vous pouvez préparer cette annonce. Une personne autorisée à écrire à ces destinataires doit la publier.',
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                t(
+                  'You can prepare this announcement. Someone allowed to send to these recipients has to publish it.',
+                  'Vous pouvez préparer cette annonce. Une personne autorisée à écrire à ces destinataires doit la publier.',
+                ),
               ),
             ),
-          SelectableText(row.s('content'), style: context.type.bodyLarge!.copyWith(height: 1.55)),
-          if (audience.isNotEmpty) ...[
-            SectionTitle(t('For', 'Pour')),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [for (final name in audience.values) StatusPill(name)],
+          SectionCard(
+            t('Message', 'Message'),
+            children: [
+              SelectableText(
+                row.s('content'),
+                style: context.type.bodyLarge!.copyWith(height: 1.55),
+              ),
+            ],
+          ),
+          if (audience.isNotEmpty)
+            SectionCard(
+              t('For', 'Pour'),
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [for (final name in audience.values) StatusPill(name)],
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: Gap.md),
-          Facts([
-            if (row.opt('publishedAt') case final at?)
-              (t('Published', 'Publiée'), lang.dateTime(schoolTime(work, at)))
-            else
-              (t('Begun', 'Commencée'), lang.dateTime(schoolTime(work, row.opt('createdAt')))),
-            if (until != null) (t('Shown until', 'Affichée jusqu’au'), lang.date(until)),
-          ]),
-          if (!draft && _school(work, 'COMMUNICATION_READ')) ...[
-            SectionTitle(t('Who received it', 'Qui l’a reçue')),
-            Reads<List<Json>>(
-              key: ValueKey(row.id),
-              topics: const ['announcements'],
-              load: () => work.client.messageDeliveries.listAll({'announcementId': row.id}),
-              builder: (context, sent) => _Receipts(sent),
+          SectionCard(
+            t('Dates', 'Dates'),
+            children: [
+              Facts([
+                if (row.opt('publishedAt') case final at?)
+                  (t('Published', 'Publiée'), lang.dateTime(schoolTime(work, at)))
+                else
+                  (t('Begun', 'Commencée'), lang.dateTime(schoolTime(work, row.opt('createdAt')))),
+                if (until != null) (t('Shown until', 'Affichée jusqu’au'), lang.date(until)),
+              ]),
+            ],
+          ),
+          if (!draft && _school(work, 'COMMUNICATION_READ'))
+            SectionCard(
+              t('Who received it', 'Qui l’a reçue'),
+              children: [
+                Reads<List<Json>>(
+                  key: ValueKey(row.id),
+                  topics: const ['announcements'],
+                  load: () => work.client.messageDeliveries.listAll({'announcementId': row.id}),
+                  builder: (context, sent) => _Receipts(sent),
+                ),
+              ],
             ),
-          ],
         ],
       ),
     );
@@ -452,28 +477,30 @@ class _ReceiptsState extends State<_Receipts> with LevitStateMixin {
           },
           builder: (context, names) => Column(
             children: [
-              for (final row in page)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          names[row['recipientId']] ??
-                              switch (row['recipientKind']) {
-                                'guardian' => t('A guardian', 'Un responsable'),
-                                'student' => t('A student', 'Un élève'),
-                                _ => t('A staff member', 'Un membre du personnel'),
-                              },
+              Ruled(gap: 0, [
+                for (final row in page)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            names[row['recipientId']] ??
+                                switch (row['recipientKind']) {
+                                  'guardian' => t('A guardian', 'Un responsable'),
+                                  'student' => t('A student', 'Un élève'),
+                                  _ => t('A staff member', 'Un membre du personnel'),
+                                },
+                          ),
                         ),
-                      ),
-                      Text(switch (_of(row)) {
-                        'read' => lang.dateTime(schoolTime(work, row.opt('readAt'))),
-                        final other => labels[other]!,
-                      }, style: context.type.bodySmall),
-                    ],
+                        Text(switch (_of(row)) {
+                          'read' => lang.dateTime(schoolTime(work, row.opt('readAt'))),
+                          final other => labels[other]!,
+                        }, style: context.type.bodySmall),
+                      ],
+                    ),
                   ),
-                ),
+              ]),
             ],
           ),
         ),

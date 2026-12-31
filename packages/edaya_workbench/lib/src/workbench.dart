@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -25,6 +27,7 @@ class Workbench extends StatelessWidget {
     this.panelWidth = 456,
     this.wide = false,
     this.scroll = false,
+    this.maxWidth,
     this.above,
   });
 
@@ -48,6 +51,10 @@ class Workbench extends StatelessWidget {
   /// The body is a document rather than a list.
   final bool scroll;
 
+  /// The page reads better at this width. Its heading, content and buttons
+  /// then stand together in the middle of the room.
+  final double? maxWidth;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -57,7 +64,14 @@ class Workbench extends StatelessWidget {
       final beside = wide ? box.maxWidth >= masterWidth + 620 : box.maxWidth - panelWidth >= 480;
       final index = open && wide && beside;
       final narrow = index || box.maxWidth < 640;
-      final pad = narrow ? Gap.lg : 28.0;
+      final width = wide
+          ? (beside ? box.maxWidth - masterWidth : box.maxWidth)
+          : beside
+          ? panelWidth
+          : (box.maxWidth < 640 ? box.maxWidth : panelWidth);
+      final room = box.maxWidth - (open && beside ? width : 0);
+      final edge = narrow ? Gap.lg : 28.0;
+      final pad = maxWidth == null ? edge : math.max(edge, (room - maxWidth!) / 2);
       final heading = Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -175,7 +189,7 @@ class Workbench extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   head,
-                  Padding(padding: EdgeInsets.fromLTRB(pad, 0, pad, pad), child: body),
+                  Padding(padding: EdgeInsets.fromLTRB(pad, 0, pad, edge), child: body),
                 ],
               ),
             )
@@ -194,7 +208,10 @@ class Workbench extends StatelessWidget {
                       child: Align(alignment: Alignment.topCenter, child: body),
                     ),
                   ),
-                  Padding(padding: EdgeInsets.all(pad), child: footer),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: pad, vertical: edge),
+                    child: footer,
+                  ),
                 ],
               ),
             )
@@ -204,7 +221,7 @@ class Workbench extends StatelessWidget {
                 head,
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(pad, 0, pad, footer == null ? pad : 0),
+                    padding: EdgeInsets.fromLTRB(pad, 0, pad, footer == null ? edge : 0),
                     child: Align(alignment: Alignment.topCenter, child: body),
                   ),
                 ),
@@ -215,11 +232,6 @@ class Workbench extends StatelessWidget {
                   ),
               ],
             );
-      final width = wide
-          ? (beside ? box.maxWidth - masterWidth : box.maxWidth)
-          : beside
-          ? panelWidth
-          : (box.maxWidth < 640 ? box.maxWidth : panelWidth);
       return CallbackShortcuts(
         bindings: {
           if (open && onClosePanel != null)
@@ -323,10 +335,19 @@ class Inspector extends StatelessWidget {
     this.actions = const [],
     this.tabs,
     this.scroll = true,
+    this.cards = false,
+    bool? actionsOnTop,
     this.trailing = const [],
-  });
+  }) : actionsOnTop = actionsOnTop ?? cards;
 
   final String title;
+
+  /// The body is made of [SectionCard]s, which stand out on the page's own color.
+  final bool cards;
+
+  /// What can be done to the record sits by its name, where it is read first
+  /// and never scrolls away. Otherwise it closes the panel, like a form.
+  final bool actionsOnTop;
   final Widget? subtitle, leading, tabs;
   final List<Widget> status, actions, trailing;
   final Widget child;
@@ -336,71 +357,102 @@ class Inspector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ed;
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: title,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // The words need the width when they are enlarged.
-                if (leading != null && !largeText(context)) ...[
-                  leading!,
-                  const SizedBox(width: Gap.md),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(title, style: context.type.headlineSmall),
-                      ),
-                      if (subtitle != null)
-                        Padding(padding: const EdgeInsets.only(top: 2), child: subtitle),
-                      if (status.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: Gap.sm),
-                          child: Wrap(spacing: 6, runSpacing: 6, children: status),
-                        ),
+    final top = actionsOnTop && actions.isNotEmpty;
+    Widget row(WrapAlignment side) =>
+        Wrap(spacing: Gap.sm, runSpacing: Gap.sm, alignment: side, children: actions);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Beside the name when there is room for both, under it otherwise.
+        final beside = top && box.maxWidth >= 680 && !largeText(context);
+        return Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: title,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // The words need the width when they are enlarged.
+                    if (leading != null && !largeText(context)) ...[
+                      leading!,
+                      const SizedBox(width: Gap.md),
                     ],
-                  ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(title, style: context.type.headlineSmall),
+                          ),
+                          if (subtitle != null)
+                            Padding(padding: const EdgeInsets.only(top: 2), child: subtitle),
+                          if (status.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: Gap.sm),
+                              child: Wrap(spacing: 6, runSpacing: 6, children: status),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (beside)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: Gap.lg,
+                          end: Gap.sm,
+                          top: 4,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: box.maxWidth * .5),
+                          child: row(WrapAlignment.end),
+                        ),
+                      ),
+                    ...trailing,
+                    IconButton(
+                      tooltip: context.t('Close', 'Fermer'),
+                      onPressed: onClose,
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
                 ),
-                ...trailing,
-                IconButton(
-                  tooltip: context.t('Close', 'Fermer'),
-                  onPressed: onClose,
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-          ),
-          if (tabs != null)
-            Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, Gap.md), child: tabs),
-          Divider(height: 1, color: c.line),
-          Expanded(
-            child: scroll
-                ? SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                    child: child,
-                  )
-                : child,
-          ),
-          if (actions.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: c.line)),
               ),
-              child: Wrap(spacing: Gap.sm, runSpacing: Gap.sm, children: actions),
-            ),
-        ],
-      ),
+              if (top && !beside)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                  child: row(WrapAlignment.start),
+                ),
+              if (tabs != null)
+                Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, Gap.md), child: tabs),
+              Divider(height: 1, color: c.line),
+              Expanded(
+                child: ColoredBox(
+                  color: cards ? c.canvas : c.surface,
+                  child: scroll
+                      ? SingleChildScrollView(
+                          padding: cards
+                              ? const EdgeInsets.all(Gap.lg)
+                              : const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                          child: child,
+                        )
+                      : child,
+                ),
+              ),
+              if (actions.isNotEmpty && !top)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: c.line)),
+                  ),
+                  child: row(WrapAlignment.start),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -419,7 +471,8 @@ class Surface extends StatelessWidget {
       borderRadius: BorderRadius.circular(Corner.surface),
       border: Border.all(color: context.ed.line),
     ),
-    child: child,
+    // Without it the hover of a row is painted under the surface.
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
@@ -495,6 +548,133 @@ class TitledCard extends StatelessWidget {
           ),
       ],
     ),
+  );
+}
+
+/// One group of a record: a card with a title, what can be done to that group
+/// beside it, and nothing else. It keeps its own distance from the next one, so
+/// a group that turns out empty leaves no gap.
+class SectionCard extends StatelessWidget {
+  const SectionCard(
+    this.title, {
+    super.key,
+    this.trailing,
+    required this.children,
+    this.last = false,
+  });
+
+  /// Null for the one group that needs no name, such as a figure or a message.
+  final String? title;
+  final Widget? trailing;
+  final List<Widget> children;
+
+  /// Nothing follows it.
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = largeText(context);
+    final name = title == null
+        ? null
+        : Semantics(header: true, child: Text(title!, style: context.type.titleSmall));
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : Gap.md),
+      child: Surface(
+        padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (name != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: large
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [name, ?trailing],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: name),
+                          if (trailing != null)
+                            // The words end where the content does.
+                            TextButtonTheme(
+                              data: const TextButtonThemeData(
+                                style: ButtonStyle(
+                                  padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                                  minimumSize: WidgetStatePropertyAll(Size(32, 32)),
+                                ),
+                              ),
+                              child: trailing!,
+                            ),
+                        ],
+                      ),
+              ),
+            if (name != null) const SizedBox(height: Gap.xs),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The name of a small group inside a list, a menu or a card. The brand color
+/// is kept for names that only group: what opens something looks like a link.
+class GroupName extends StatelessWidget {
+  const GroupName(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: context.type.labelSmall!.copyWith(
+        color: context.ed.primary,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+/// A row that opens something. Its words stay in line with the rest of the
+/// card, and its hover reaches a little past them.
+class RowTap extends InkResponse {
+  const RowTap({super.key, super.onTap, super.child})
+    : super(
+        containedInkWell: true,
+        highlightShape: BoxShape.rectangle,
+        borderRadius: const BorderRadius.all(Radius.circular(Corner.control)),
+      );
+
+  @override
+  RectCallback getRectCallback(RenderBox referenceBox) =>
+      () => const EdgeInsets.symmetric(
+        horizontal: Gap.sm,
+      ).inflateRect(Offset.zero & referenceBox.size);
+}
+
+/// Rows of one group, told apart by a thin line.
+class Ruled extends StatelessWidget {
+  const Ruled(this.children, {super.key, this.gap = Gap.sm});
+  final List<Widget> children;
+
+  /// The room above and below each line.
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, child) in children.indexed) ...[
+        if (i > 0)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: gap),
+            child: Divider(height: 1, color: context.ed.line),
+          ),
+        child,
+      ],
+    ],
   );
 }
 

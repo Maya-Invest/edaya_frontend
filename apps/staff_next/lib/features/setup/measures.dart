@@ -96,10 +96,14 @@ class MeasuresPage extends StatelessWidget {
         if (row == null) return MissingRecord(bench);
         if (manages) return _form(context, bench, row, kinds);
         return Inspector(
+          cards: true,
           title: row.s('name'),
           onClose: bench.close,
           status: [StatusPill(kinds[row['kind']] ?? '')],
-          child: Text(row.opt('description') ?? t('No description.', 'Aucune description.')),
+          child: SectionCard(
+            t('Description', 'Description'),
+            children: [Text(row.opt('description') ?? t('No description.', 'Aucune description.'))],
+          ),
         );
       },
     );

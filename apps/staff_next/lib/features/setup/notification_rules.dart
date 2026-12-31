@@ -167,48 +167,55 @@ class _EventPanel extends StatelessWidget {
     final t = context.t;
     final on = event.enabled(settings);
     return Inspector(
+      cards: true,
       title: event.label(t),
       subtitle: Text(event.group.label(t)),
       onClose: bench.close,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionTitle(t('How it is sent', 'Comment elle est envoyée')),
-          if (event.invitation) ...[
-            Text(
-              on.contains('sms')
-                  ? t(
-                      'By email, and by phone when there is no email.',
-                      'Par e-mail, et par téléphone en l’absence d’e-mail.',
-                    )
-                  : t('By email only.', 'Par e-mail uniquement.'),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                onPressed: () =>
-                    context.nav.open('/configuration/notifications', {'do': 'delivery'}),
-                child: Text(t('Phone settings', 'Réglages du téléphone')),
-              ),
-            ),
-          ] else ...[
-            Text(
-              t(
-                'Always kept in the app’s inbox. Choose what else to send.',
-                'Toujours conservée dans la boîte de réception. Choisissez les autres envois.',
-              ),
-              style: context.type.bodySmall,
-            ),
-            const SizedBox(height: Gap.xs),
-            for (final key in _switches) _Switch(event, settings, key, on: on.contains(key)),
-          ],
-          const SizedBox(height: Gap.lg),
+          SectionCard(
+            t('How it is sent', 'Comment elle est envoyée'),
+            children: [
+              if (event.invitation) ...[
+                Text(
+                  on.contains('sms')
+                      ? t(
+                          'By email, and by phone when there is no email.',
+                          'Par e-mail, et par téléphone en l’absence d’e-mail.',
+                        )
+                      : t('By email only.', 'Par e-mail uniquement.'),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () =>
+                        context.nav.open('/configuration/notifications', {'do': 'delivery'}),
+                    child: Text(t('Phone settings', 'Réglages du téléphone')),
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  t(
+                    'Always kept in the app’s inbox. Choose what else to send.',
+                    'Toujours conservée dans la boîte de réception. Choisissez les autres envois.',
+                  ),
+                  style: context.type.bodySmall,
+                ),
+                const SizedBox(height: Gap.xs),
+                for (final key in _switches) _Switch(event, settings, key, on: on.contains(key)),
+              ],
+            ],
+          ),
           _Preview(event, settings.opt('defaultLocale') ?? 'fr'),
-          const SizedBox(height: Gap.lg),
-          SectionTitle(t('What the message can contain', 'Ce que le message peut contenir')),
-          Text(
-            event.variables.map((v) => templateLabel('variable.$v', t)).join(', '),
-            style: context.type.bodySmall,
+          SectionCard(
+            t('What the message can contain', 'Ce que le message peut contenir'),
+            children: [
+              Text(
+                event.variables.map((v) => templateLabel('variable.$v', t)).join(', '),
+                style: context.type.bodySmall,
+              ),
+            ],
           ),
         ],
       ),
@@ -286,19 +293,15 @@ class _PreviewState extends State<_Preview> with LevitStateMixin {
     final t = context.t;
     final work = context.work;
     final channel = _channel(), locale = _locale();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Gap.sm,
+    return SectionCard(
+      t('Example', 'Exemple'),
+      trailing: Segmented<String>(
+        label: t('Language', 'Langue'),
+        value: locale,
+        options: const {'fr': 'FR', 'en': 'EN'},
+        onChanged: (value) => _locale.value = value,
+      ),
       children: [
-        SectionTitle(
-          t('Example', 'Exemple'),
-          trailing: Segmented<String>(
-            label: t('Language', 'Langue'),
-            value: locale,
-            options: const {'fr': 'FR', 'en': 'EN'},
-            onChanged: (value) => _locale.value = value,
-          ),
-        ),
         Wrap(
           spacing: Gap.xs,
           runSpacing: Gap.xs,
@@ -312,6 +315,7 @@ class _PreviewState extends State<_Preview> with LevitStateMixin {
               ),
           ],
         ),
+        const SizedBox(height: Gap.sm),
         Container(
           padding: const EdgeInsets.all(Gap.lg),
           decoration: BoxDecoration(
@@ -328,6 +332,7 @@ class _PreviewState extends State<_Preview> with LevitStateMixin {
             builder: _sample,
           ),
         ),
+        const SizedBox(height: Gap.sm),
         Text(
           t('Made-up names. Nothing is sent.', 'Noms fictifs. Rien n’est envoyé.'),
           style: context.type.bodySmall,
@@ -407,76 +412,90 @@ class _Status extends StatelessWidget {
     final adapters = availability.list('adapters');
     final templates = availability.list('whatsappVariants');
     return Inspector(
+      cards: true,
       title: t('Channel status', 'État des canaux'),
       onClose: bench.endAction,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (adapters.isEmpty)
-            Text(t('The status is not known.', 'L’état n’est pas connu.'))
+            SectionCard(
+              null,
+              children: [Text(t('The status is not known.', 'L’état n’est pas connu.'))],
+            )
           else
-            for (final purpose in _purposes) ...[
-              SectionTitle(_purpose(purpose, t)),
-              for (final a in adapters)
-                if (a['purpose'] == purpose)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TwoLine(
-                            methodName(a.s('channel'), t),
-                            [
-                              if (a.on('configured'))
-                                if (a.opt('reason') case final why?)
-                                  templateLabel('availabilityReason.$why', t),
-                              if (a.i('recentRejections') > 0)
-                                t(
-                                  '${a.i('recentRejections')} refused recently',
-                                  '${a.i('recentRejections')} refus récents',
+            for (final purpose in _purposes)
+              SectionCard(
+                _purpose(purpose, t),
+                children: [
+                  Ruled(gap: 0, [
+                    for (final a in adapters)
+                      if (a['purpose'] == purpose)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TwoLine(
+                                  methodName(a.s('channel'), t),
+                                  [
+                                    if (a.on('configured'))
+                                      if (a.opt('reason') case final why?)
+                                        templateLabel('availabilityReason.$why', t),
+                                    if (a.i('recentRejections') > 0)
+                                      t(
+                                        '${a.i('recentRejections')} refused recently',
+                                        '${a.i('recentRejections')} refus récents',
+                                      ),
+                                  ].join(' · '),
                                 ),
-                            ].join(' · '),
+                              ),
+                              a.on('healthy')
+                                  ? StatusPill(t('Working', 'Fonctionne'), tone: Tone.ok)
+                                  : a.on('configured')
+                                  ? StatusPill(t('Down', 'En panne'), tone: Tone.danger)
+                                  : StatusPill(t('Not set up', 'Non configuré')),
+                            ],
                           ),
                         ),
-                        a.on('healthy')
-                            ? StatusPill(t('Working', 'Fonctionne'), tone: Tone.ok)
-                            : a.on('configured')
-                            ? StatusPill(t('Down', 'En panne'), tone: Tone.danger)
-                            : StatusPill(t('Not set up', 'Non configuré')),
-                      ],
-                    ),
-                  ),
-              const SizedBox(height: Gap.md),
-            ],
-          if (templates.isNotEmpty) ...[
-            SectionTitle(t('WhatsApp messages', 'Messages WhatsApp')),
-            for (final v in templates)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TwoLine(
-                        SchoolEvent.fromKey(v.opt('key'))?.label(t) ?? v.s('key'),
-                        [
-                          if (v.opt('audience') case final who?) templateLabel('audience.$who', t),
-                          v.s('locale').toUpperCase(),
-                          v.s('name'),
-                        ].join(' · '),
+                  ]),
+                ],
+              ),
+          if (templates.isNotEmpty)
+            SectionCard(
+              t('WhatsApp messages', 'Messages WhatsApp'),
+              children: [
+                Ruled(gap: 0, [
+                  for (final v in templates)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TwoLine(
+                              SchoolEvent.fromKey(v.opt('key'))?.label(t) ?? v.s('key'),
+                              [
+                                if (v.opt('audience') case final who?)
+                                  templateLabel('audience.$who', t),
+                                v.s('locale').toUpperCase(),
+                                v.s('name'),
+                              ].join(' · '),
+                            ),
+                          ),
+                          StatusPill(
+                            templateLabel('whatsappStatus.${v['status']}', t),
+                            tone: switch (v['status']) {
+                              'approved' => Tone.ok,
+                              'pending' || 'unknown' => Tone.warn,
+                              _ => Tone.danger,
+                            },
+                          ),
+                        ],
                       ),
                     ),
-                    StatusPill(
-                      templateLabel('whatsappStatus.${v['status']}', t),
-                      tone: switch (v['status']) {
-                        'approved' => Tone.ok,
-                        'pending' || 'unknown' => Tone.warn,
-                        _ => Tone.danger,
-                      },
-                    ),
-                  ],
-                ),
-              ),
-          ],
+                ]),
+              ],
+            ),
         ],
       ),
     );

@@ -209,6 +209,7 @@ class _Guardian extends StatelessWidget {
     final manages = _manages(work);
     String yes(String key) => person[key] == false ? t('Off', 'Non') : t('On', 'Oui');
     return Inspector(
+      cards: true,
       title: personName(person),
       leading: Portrait(person, size: 48),
       subtitle: person.opt('occupation') == null ? null : Text(person.s('occupation')),
@@ -268,8 +269,8 @@ class _Guardian extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Contacts(person),
-          SectionTitle(
+          SectionCard(t('Contact', 'Coordonnées'), children: [Contacts(person)]),
+          SectionCard(
             t('Children at the school', 'Enfants à l’école'),
             trailing: !work.can('PARENT_MANAGE')
                 ? null
@@ -278,76 +279,94 @@ class _Guardian extends StatelessWidget {
                     icon: const Icon(Icons.add, size: 17),
                     label: Text(t('Link a student', 'Lier un élève')),
                   ),
-          ),
-          Reads<(Map<String, Json>, Map<String, String>)>(
-            key: ValueKey(links.map((l) => l.id).join()),
-            topics: const ['students', 'enrollments'],
-            load: () async {
-              final book = context.book;
-              final found = await studentsOf(work, [for (final l in links) l.s('studentId')]);
-              var classes = const <String, String>{};
-              try {
-                classes = namesOf(await book.classes());
-              } catch (_) {
-                // Shown without the class.
-              }
-              return (found, classes);
-            },
-            builder: (context, data) {
-              final (students, classes) = data;
-              if (links.isEmpty) {
-                return Notice(
-                  t(
-                    'Linked to no student, so this person sees nothing in the app.',
-                    'Lié à aucun élève : cette personne ne voit rien dans l’application.',
-                  ),
-                  tone: Tone.warn,
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final link in links) ...[
-                    if (students[link['studentId']] case final student?)
-                      PersonLink(
-                        student,
-                        kind: 'student',
-                        detail: [
-                          relationshipName(link.opt('relationship'), t),
-                          classes[student['classId']] ?? t('no class', 'sans classe'),
-                        ].join(' · '),
-                        trailing:
-                            !work.forStudent('PARENT_MANAGE', student.id, student.opt('classId'))
-                            ? null
-                            : TextButton(
-                                onPressed: () => bench.act('link', on: link.id),
-                                child: Text(t('Edit link', 'Modifier le lien')),
+            children: [
+              Reads<(Map<String, Json>, Map<String, String>)>(
+                key: ValueKey(links.map((l) => l.id).join()),
+                topics: const ['students', 'enrollments'],
+                load: () async {
+                  final book = context.book;
+                  final found = await studentsOf(work, [for (final l in links) l.s('studentId')]);
+                  var classes = const <String, String>{};
+                  try {
+                    classes = namesOf(await book.classes());
+                  } catch (_) {
+                    // Shown without the class.
+                  }
+                  return (found, classes);
+                },
+                builder: (context, data) {
+                  final (students, classes) = data;
+                  if (links.isEmpty) {
+                    return Notice(
+                      t(
+                        'Linked to no student, so this person sees nothing in the app.',
+                        'Lié à aucun élève : cette personne ne voit rien dans l’application.',
+                      ),
+                      tone: Tone.warn,
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Ruled(gap: 4, [
+                        for (final link in links)
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (students[link['studentId']] case final student?)
+                                PersonLink(
+                                  student,
+                                  kind: 'student',
+                                  detail: [
+                                    relationshipName(link.opt('relationship'), t),
+                                    classes[student['classId']] ?? t('no class', 'sans classe'),
+                                  ].join(' · '),
+                                  trailing:
+                                      !work.forStudent(
+                                        'PARENT_MANAGE',
+                                        student.id,
+                                        student.opt('classId'),
+                                      )
+                                      ? null
+                                      : TextButton(
+                                          onPressed: () => bench.act('link', on: link.id),
+                                          child: Text(t('Edit link', 'Modifier le lien')),
+                                        ),
+                                )
+                              else
+                                Text(
+                                  t('A student you cannot open', 'Un élève hors de votre accès'),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 46, bottom: Gap.sm),
+                                child: LinkRights(link),
                               ),
-                      )
-                    else
-                      Text(t('A student you cannot open', 'Un élève hors de votre accès')),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 54, bottom: Gap.sm),
-                      child: LinkRights(link),
-                    ),
-                  ],
-                ],
-              );
-            },
+                            ],
+                          ),
+                      ]),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
-          SectionTitle(t('Details', 'Détails')),
-          Facts([
-            (t('Identifier', 'Matricule'), person.opt('identifier') ?? '—'),
-            (t('Name as supplied', 'Nom complet fourni'), person.opt('sourceFullName') ?? '—'),
-            (
-              t('Email notifications', 'Notifications par courriel'),
-              yes('emailNotificationsEnabled'),
-            ),
-            (
-              t('App notifications', 'Notifications de l’application'),
-              yes('pushNotificationsEnabled'),
-            ),
-          ]),
+          SectionCard(
+            t('Details', 'Détails'),
+            children: [
+              Facts([
+                (t('Identifier', 'Matricule'), person.opt('identifier') ?? '—'),
+                (t('Name as supplied', 'Nom complet fourni'), person.opt('sourceFullName') ?? '—'),
+                (
+                  t('Email notifications', 'Notifications par courriel'),
+                  yes('emailNotificationsEnabled'),
+                ),
+                (
+                  t('App notifications', 'Notifications de l’application'),
+                  yes('pushNotificationsEnabled'),
+                ),
+              ]),
+            ],
+          ),
           AccountAccess(bench: bench, kind: 'guardian', row: person),
         ],
       ),

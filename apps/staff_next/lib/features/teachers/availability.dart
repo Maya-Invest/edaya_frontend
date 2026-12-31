@@ -117,30 +117,39 @@ class TeacherAvailability extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              t(
-                'The timetable warns when a lesson falls in one of these times.',
-                'L’emploi du temps prévient lorsqu’un cours tombe sur l’un de ces créneaux.',
-              ),
-              style: context.type.bodySmall,
-            ),
-            if (manages)
-              Padding(
-                padding: const EdgeInsets.only(top: Gap.md),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.tonal(
-                    onPressed: () => bench.act('away'),
-                    child: Text(t('Add a time', 'Ajouter un créneau')),
+            SectionCard(
+              t('Unavailable times', 'Créneaux d’indisponibilité'),
+              trailing: !manages
+                  ? null
+                  : TextButton.icon(
+                      onPressed: () => bench.act('away'),
+                      icon: const Icon(Icons.add, size: 17),
+                      label: Text(t('Add a time', 'Ajouter un créneau')),
+                    ),
+              children: [
+                Text(
+                  t(
+                    'The timetable warns when a lesson falls in one of these times.',
+                    'L’emploi du temps prévient lorsqu’un cours tombe sur l’un de ces créneaux.',
                   ),
+                  style: context.type.bodySmall,
                 ),
-              ),
-            SectionTitle(t('Every week', 'Chaque semaine')),
-            if (weekly.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
-            for (final rule in weekly) line(rule),
-            SectionTitle(t('On given days', 'À des dates précises')),
-            if (once.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
-            for (final rule in once) line(rule),
+              ],
+            ),
+            SectionCard(
+              t('Every week', 'Chaque semaine'),
+              children: [
+                if (weekly.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
+                Ruled(gap: 2, [for (final rule in weekly) line(rule)]),
+              ],
+            ),
+            SectionCard(
+              t('On given days', 'À des dates précises'),
+              children: [
+                if (once.isEmpty) Text(t('None', 'Aucun'), style: context.type.bodySmall),
+                Ruled(gap: 2, [for (final rule in once) line(rule)]),
+              ],
+            ),
           ],
         );
       },

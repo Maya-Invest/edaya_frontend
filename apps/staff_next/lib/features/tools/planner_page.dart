@@ -213,64 +213,62 @@ class _DatesStepState extends State<_DatesStep> with LevitStateMixin {
           child: Text(t('Continue', 'Continuer')),
         ),
       ],
-      child: _Narrow(
-        Surface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ChoiceRows<String>(
-                value: other ? '' : current,
-                options: {...spans, '': (t('Other dates', 'Autres dates'), null)},
-                onChanged: (value) {
-                  _other.value = value.isEmpty;
-                  if (value.isEmpty) return;
-                  final [from, to] = value.split('/');
-                  planner.set(planner.settings.copy(from: from, to: to));
-                },
-              ),
-              if (other)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 32, top: Gap.sm),
-                  child: Wrap(
-                    spacing: Gap.lg,
-                    runSpacing: Gap.md,
-                    children: [
-                      for (final (label, value, change) in [
-                        (
-                          t('From', 'Du'),
-                          now.from,
-                          (String day) => planner.set(planner.settings.copy(from: day)),
-                        ),
-                        (
-                          t('To', 'Au'),
-                          now.to,
-                          (String day) => planner.set(planner.settings.copy(to: day)),
-                        ),
-                      ])
-                        SizedBox(
-                          width: 200,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(label, style: context.type.labelLarge),
-                              const SizedBox(height: 6),
-                              Semantics(
-                                label: label,
-                                child: DateField(
-                                  value: value,
-                                  first: planner.yearStart,
-                                  last: planner.yearEnd,
-                                  onChanged: change,
-                                ),
+      child: Surface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ChoiceRows<String>(
+              value: other ? '' : current,
+              options: {...spans, '': (t('Other dates', 'Autres dates'), null)},
+              onChanged: (value) {
+                _other.value = value.isEmpty;
+                if (value.isEmpty) return;
+                final [from, to] = value.split('/');
+                planner.set(planner.settings.copy(from: from, to: to));
+              },
+            ),
+            if (other)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 32, top: Gap.sm),
+                child: Wrap(
+                  spacing: Gap.lg,
+                  runSpacing: Gap.md,
+                  children: [
+                    for (final (label, value, change) in [
+                      (
+                        t('From', 'Du'),
+                        now.from,
+                        (String day) => planner.set(planner.settings.copy(from: day)),
+                      ),
+                      (
+                        t('To', 'Au'),
+                        now.to,
+                        (String day) => planner.set(planner.settings.copy(to: day)),
+                      ),
+                    ])
+                      SizedBox(
+                        width: 200,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(label, style: context.type.labelLarge),
+                            const SizedBox(height: 6),
+                            Semantics(
+                              label: label,
+                              child: DateField(
+                                value: value,
+                                first: planner.yearStart,
+                                last: planner.yearEnd,
+                                onChanged: change,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -308,89 +306,84 @@ class _RulesStep extends StatelessWidget {
           child: Text(t('Continue', 'Continuer')),
         ),
       ],
-      child: _Narrow(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Gap.lg,
-          children: [
-            TitledCard(
-              title: t('From one week to the next', 'D’une semaine à l’autre'),
-              child: ChoiceRows<String>(
-                value: now.mode,
-                options: {
-                  'weekly': (
-                    t('The same every week', 'Identique chaque semaine'),
-                    t('Easiest to remember.', 'Le plus facile à retenir.'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Gap.lg,
+        children: [
+          TitledCard(
+            title: t('From one week to the next', 'D’une semaine à l’autre'),
+            child: ChoiceRows<String>(
+              value: now.mode,
+              options: {
+                'weekly': (
+                  t('The same every week', 'Identique chaque semaine'),
+                  t('Easiest to remember.', 'Le plus facile à retenir.'),
+                ),
+                'free': (
+                  t('Free to change week by week', 'Libre d’une semaine à l’autre'),
+                  t(
+                    'Fits more lessons around holidays and absences.',
+                    'Place plus de cours autour des congés et des absences.',
                   ),
-                  'free': (
-                    t('Free to change week by week', 'Libre d’une semaine à l’autre'),
-                    t(
-                      'Fits more lessons around holidays and absences.',
-                      'Place plus de cours autour des congés et des absences.',
-                    ),
-                  ),
-                },
-                onChanged: (mode) => planner.set(planner.settings.copy(mode: mode)),
-              ),
+                ),
+              },
+              onChanged: (mode) => planner.set(planner.settings.copy(mode: mode)),
             ),
-            TitledCard(
-              title: t('Rules', 'Règles'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final rule in Planner.rules)
-                    MergeSemantics(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(Corner.control),
-                        onTap: () => _flip(rule),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(child: Text(t(rule.label.$1, rule.label.$2))),
-                              Switch(
-                                value: now.rules.contains(rule),
-                                onChanged: (_) => _flip(rule),
-                              ),
-                            ],
-                          ),
+          ),
+          TitledCard(
+            title: t('Rules', 'Règles'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final rule in Planner.rules)
+                  MergeSemantics(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(Corner.control),
+                      onTap: () => _flip(rule),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(t(rule.label.$1, rule.label.$2))),
+                            Switch(value: now.rules.contains(rule), onChanged: (_) => _flip(rule)),
+                          ],
                         ),
                       ),
                     ),
-                  const SizedBox(height: Gap.sm),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: Gap.lg,
-                    runSpacing: Gap.sm,
-                    children: [
-                      Text(
-                        t(
-                          'Days between two lessons of a subject',
-                          'Jours entre deux cours d’une matière',
-                        ),
-                      ),
-                      Segmented<int>(
-                        label: t('Days between two lessons', 'Jours entre deux cours'),
-                        value: now.gap,
-                        options: {for (var n = 0; n <= 6; n++) n: '$n'},
-                        onChanged: (gap) => planner.set(planner.settings.copy(gap: gap)),
-                      ),
-                    ],
                   ),
-                ],
-              ),
+                const SizedBox(height: Gap.sm),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Gap.lg,
+                  runSpacing: Gap.sm,
+                  children: [
+                    Text(
+                      t(
+                        'Days between two lessons of a subject',
+                        'Jours entre deux cours d’une matière',
+                      ),
+                    ),
+                    Segmented<int>(
+                      label: t('Days between two lessons', 'Jours entre deux cours'),
+                      value: now.gap,
+                      options: {for (var n = 0; n <= 6; n++) n: '$n'},
+                      onChanged: (gap) => planner.set(planner.settings.copy(gap: gap)),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            TitledCard(
-              title: t('Times to fill first', 'Créneaux à remplir en premier'),
-              note: t(
-                'Leave them all empty when none matters more.',
-                'Laissez tout vide si aucun n’est préférable.',
-              ),
-              child: _FirstTimes(planner),
+          ),
+          TitledCard(
+            title: t('Times to fill first', 'Créneaux à remplir en premier'),
+            note: t(
+              'Leave them all empty when none matters more.',
+              'Laissez tout vide si aucun n’est préférable.',
             ),
-          ],
-        ),
+            child: _FirstTimes(planner),
+          ),
+        ],
       ),
     );
   });
@@ -578,101 +571,99 @@ class _ReviewStep extends StatelessWidget {
                 ),
         ),
       ],
-      child: _Narrow(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Gap.lg,
-          children: [
-            if (elapsed != null) LinearProgressIndicator(semanticsLabel: t('Working', 'En cours')),
-            for (final (count, text) in [
-              (
-                over,
-                over == 1
-                    ? t(
-                        '1 class asks for more lessons than the week holds.',
-                        '1 classe demande plus de cours que la semaine n’en contient.',
-                      )
-                    : t(
-                        '$over classes ask for more lessons than the week holds.',
-                        '$over classes demandent plus de cours que la semaine n’en contient.',
-                      ),
-              ),
-              (
-                unset,
-                unset == 1
-                    ? t(
-                        '1 subject has no number of lessons a week.',
-                        '1 matière n’a pas de nombre de cours par semaine.',
-                      )
-                    : t(
-                        '$unset subjects have no number of lessons a week.',
-                        '$unset matières n’ont pas de nombre de cours par semaine.',
-                      ),
-              ),
-              (
-                teacherless,
-                teacherless == 1
-                    ? t('1 subject has no teacher.', '1 matière n’a pas d’enseignant.')
-                    : t(
-                        '$teacherless subjects have no teacher.',
-                        '$teacherless matières n’ont pas d’enseignant.',
-                      ),
-              ),
-            ])
-              if (count > 0) Notice(text, tone: Tone.warn),
-            TitledCard(
-              title: t('Classes', 'Classes'),
-              action: change,
-              actionLabel: t('Change the classes', 'Modifier les classes'),
-              onAction: to(),
-              child: Text(taken.map((row) => row.s('name')).join(', ')),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Gap.lg,
+        children: [
+          if (elapsed != null) LinearProgressIndicator(semanticsLabel: t('Working', 'En cours')),
+          for (final (count, text) in [
+            (
+              over,
+              over == 1
+                  ? t(
+                      '1 class asks for more lessons than the week holds.',
+                      '1 classe demande plus de cours que la semaine n’en contient.',
+                    )
+                  : t(
+                      '$over classes ask for more lessons than the week holds.',
+                      '$over classes demandent plus de cours que la semaine n’en contient.',
+                    ),
             ),
-            TitledCard(
-              title: t('Dates', 'Dates'),
-              action: change,
-              actionLabel: t('Change the dates', 'Modifier les dates'),
-              onAction: to('dates'),
-              child: Text('${lang.date(settings.from)} – ${lang.date(settings.to)}'),
+            (
+              unset,
+              unset == 1
+                  ? t(
+                      '1 subject has no number of lessons a week.',
+                      '1 matière n’a pas de nombre de cours par semaine.',
+                    )
+                  : t(
+                      '$unset subjects have no number of lessons a week.',
+                      '$unset matières n’ont pas de nombre de cours par semaine.',
+                    ),
             ),
-            TitledCard(
-              title: t('Rules', 'Règles'),
-              action: change,
-              actionLabel: t('Change the rules', 'Modifier les règles'),
-              onAction: to('rules'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 4,
-                children: [
-                  for (final line in [
-                    settings.mode == 'weekly'
-                        ? t('The same every week', 'Identique chaque semaine')
-                        : t('Free to change week by week', 'Libre d’une semaine à l’autre'),
-                    for (final rule in Planner.rules)
-                      if (settings.rules.contains(rule)) t(rule.label.$1, rule.label.$2),
-                    if (settings.gap == 1)
-                      t(
-                        '1 day between two lessons of a subject',
-                        '1 jour entre deux cours d’une matière',
-                      )
-                    else if (settings.gap > 1)
-                      t(
-                        '${settings.gap} days between two lessons of a subject',
-                        '${settings.gap} jours entre deux cours d’une matière',
-                      ),
-                    if (settings.first.length == 1)
-                      t('1 time filled first', '1 créneau rempli en premier')
-                    else if (settings.first.isNotEmpty)
-                      t(
-                        '${settings.first.length} times filled first',
-                        '${settings.first.length} créneaux remplis en premier',
-                      ),
-                  ])
-                    Text(line),
-                ],
-              ),
+            (
+              teacherless,
+              teacherless == 1
+                  ? t('1 subject has no teacher.', '1 matière n’a pas d’enseignant.')
+                  : t(
+                      '$teacherless subjects have no teacher.',
+                      '$teacherless matières n’ont pas d’enseignant.',
+                    ),
             ),
-          ],
-        ),
+          ])
+            if (count > 0) Notice(text, tone: Tone.warn),
+          TitledCard(
+            title: t('Classes', 'Classes'),
+            action: change,
+            actionLabel: t('Change the classes', 'Modifier les classes'),
+            onAction: to(),
+            child: Text(taken.map((row) => row.s('name')).join(', ')),
+          ),
+          TitledCard(
+            title: t('Dates', 'Dates'),
+            action: change,
+            actionLabel: t('Change the dates', 'Modifier les dates'),
+            onAction: to('dates'),
+            child: Text('${lang.date(settings.from)} – ${lang.date(settings.to)}'),
+          ),
+          TitledCard(
+            title: t('Rules', 'Règles'),
+            action: change,
+            actionLabel: t('Change the rules', 'Modifier les règles'),
+            onAction: to('rules'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 4,
+              children: [
+                for (final line in [
+                  settings.mode == 'weekly'
+                      ? t('The same every week', 'Identique chaque semaine')
+                      : t('Free to change week by week', 'Libre d’une semaine à l’autre'),
+                  for (final rule in Planner.rules)
+                    if (settings.rules.contains(rule)) t(rule.label.$1, rule.label.$2),
+                  if (settings.gap == 1)
+                    t(
+                      '1 day between two lessons of a subject',
+                      '1 jour entre deux cours d’une matière',
+                    )
+                  else if (settings.gap > 1)
+                    t(
+                      '${settings.gap} days between two lessons of a subject',
+                      '${settings.gap} jours entre deux cours d’une matière',
+                    ),
+                  if (settings.first.length == 1)
+                    t('1 time filled first', '1 créneau rempli en premier')
+                  else if (settings.first.isNotEmpty)
+                    t(
+                      '${settings.first.length} times filled first',
+                      '${settings.first.length} créneaux remplis en premier',
+                    ),
+                ])
+                  Text(line),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   });
@@ -752,17 +743,6 @@ class _ResultStep extends StatelessWidget {
   });
 }
 
-class _Narrow extends StatelessWidget {
-  const _Narrow(this.child);
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.topStart,
-    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: child),
-  );
-}
-
 class _Classes extends StatelessWidget {
   const _Classes(this.bench, this.planner);
   final Bench bench;
@@ -777,6 +757,7 @@ class _Classes extends StatelessWidget {
       idOf: (row) => row.id,
       labelOf: (row) => row.s('name'),
       groupOf: (row) => row.opt('grade') ?? '',
+      groupColor: context.ed.primary,
       selectedId: bench.selectedId,
       checked: done || planner.elapsed != null ? null : planner.taken,
       onCheck: done || planner.elapsed != null ? null : planner.take,
@@ -890,6 +871,7 @@ class _ClassPanel extends StatelessWidget {
     final names = {for (final s in subjects) s.id: catalogLabel(s.s('name'), context.lang.code)};
     final missing = result?.list('unmetWorkloads') ?? const <Json>[];
     return Inspector(
+      cards: true,
       title: row.s('name'),
       subtitle: Text(
         t(
@@ -916,35 +898,55 @@ class _ClassPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (planner.report != null) ...[
-            Align(alignment: AlignmentDirectional.centerStart, child: _Result(planner, row.id)),
+            SectionCard(
+              t('Result', 'Résultat'),
+              children: [
+                Align(alignment: AlignmentDirectional.centerStart, child: _Result(planner, row.id)),
+              ],
+            ),
             if (missing.isNotEmpty) ...[
-              SectionTitle(t('Lessons that did not fit', 'Cours non placés')),
-              Facts([
-                for (final x in missing)
-                  (
-                    names[x['classSubjectId']] ?? '',
-                    t(
-                      'week ${x.s('weekKey')}: ${x.i('placed')} of ${x.i('required')}',
-                      'semaine ${x.s('weekKey')} : ${x.i('placed')} sur ${x.i('required')}',
-                    ),
-                  ),
-              ]),
+              SectionCard(
+                t('Lessons that did not fit', 'Cours non placés'),
+                children: [
+                  Facts([
+                    for (final x in missing)
+                      (
+                        names[x['classSubjectId']] ?? '',
+                        t(
+                          'week ${x.s('weekKey')}: ${x.i('placed')} of ${x.i('required')}',
+                          'semaine ${x.s('weekKey')} : ${x.i('placed')} sur ${x.i('required')}',
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
             ],
           ] else if (subjects.isEmpty)
-            EmptyState(title: t('No subject is taught here', 'Aucune matière enseignée ici'))
-          else ...[
-            Text(
-              t(
-                'Numbers typed here apply to this run only. An empty box keeps the usual number.',
-                'Les nombres saisis ici ne valent que pour ce lancement. Une case vide garde le nombre habituel.',
-              ),
-              style: context.type.bodySmall,
+            SectionCard(
+              null,
+              children: [
+                EmptyState(title: t('No subject is taught here', 'Aucune matière enseignée ici')),
+              ],
+            )
+          else
+            SectionCard(
+              t('Lessons a week', 'Cours par semaine'),
+              children: [
+                Text(
+                  t(
+                    'Numbers typed here apply to this run only. An empty box keeps the usual number.',
+                    'Les nombres saisis ici ne valent que pour ce lancement. Une case vide garde le nombre habituel.',
+                  ),
+                  style: context.type.bodySmall,
+                ),
+                const SizedBox(height: Gap.md),
+                _LoadHeads(),
+                Ruled(gap: 0, [
+                  for (final subject in subjects)
+                    _LoadRow(planner, subject, names[subject.id]!, key: ValueKey(subject.id)),
+                ]),
+              ],
             ),
-            const SizedBox(height: Gap.md),
-            _LoadHeads(),
-            for (final subject in subjects)
-              _LoadRow(planner, subject, names[subject.id]!, key: ValueKey(subject.id)),
-          ],
         ],
       ),
     );

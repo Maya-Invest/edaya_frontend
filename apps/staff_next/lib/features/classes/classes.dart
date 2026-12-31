@@ -81,7 +81,10 @@ class ClassesPage extends StatelessWidget {
               : ListView(
                   children: [
                     for (final level in levels.entries) ...[
-                      SectionTitle(level.key.isEmpty ? t('Other', 'Autres') : level.key),
+                      Padding(
+                        padding: const EdgeInsets.only(top: Gap.xl, bottom: Gap.sm),
+                        child: GroupName(level.key.isEmpty ? t('Other', 'Autres') : level.key),
+                      ),
                       Surface(
                         padding: EdgeInsets.zero,
                         child: Column(

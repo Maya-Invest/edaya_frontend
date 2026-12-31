@@ -154,6 +154,7 @@ class _Letter extends StatelessWidget {
     final lang = context.lang;
     final work = context.work;
     return Inspector(
+      cards: true,
       title: row.s('title'),
       subtitle: Text(
         [_sender(row, t), lang.dateTime(schoolTime(work, _received(row)))].join(' · '),
@@ -171,9 +172,13 @@ class _Letter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SelectableText(row.s('body'), style: context.type.bodyLarge!.copyWith(height: 1.55)),
+          SectionCard(
+            null,
+            children: [
+              SelectableText(row.s('body'), style: context.type.bodyLarge!.copyWith(height: 1.55)),
+            ],
+          ),
           if (!marked && InboxPage._mayMark(work)) ...[
-            const SizedBox(height: Gap.lg),
             Notice(
               t(
                 'This message is still counted as unread.',

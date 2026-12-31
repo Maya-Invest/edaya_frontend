@@ -260,13 +260,19 @@ class WeekGridPage extends StatelessWidget {
     };
     if (!edits) {
       return Inspector(
+        cards: true,
         title: slotName(slot!.s('name'), t),
         onClose: bench.endAction,
-        child: Facts([
-          (t('Day', 'Jour'), weekdayName(day, t)),
-          (t('Hours', 'Horaires'), '${clockText(start)} – ${clockText(end)}'),
-          (t('Used for', 'Utilisé pour'), uses[use]!),
-        ]),
+        child: SectionCard(
+          t('Details', 'Détails'),
+          children: [
+            Facts([
+              (t('Day', 'Jour'), weekdayName(day, t)),
+              (t('Hours', 'Horaires'), '${clockText(start)} – ${clockText(end)}'),
+              (t('Used for', 'Utilisé pour'), uses[use]!),
+            ]),
+          ],
+        ),
       );
     }
     return Column(

@@ -199,6 +199,7 @@ class _Delivery extends StatelessWidget {
     final texts = _texts(snapshot);
     final values = snapshot?.obj('whatsapp').obj('parameters') ?? const {};
     return Inspector(
+      cards: true,
       title: row.s('title'),
       subtitle: Text(
         [?SentLogPage._event(row, t), lang.dateTime(row.opt('createdAt'))].join(' · '),
@@ -217,73 +218,93 @@ class _Delivery extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (short)
-              Notice(
-                t(
-                  'Old message: only the summary is kept.',
-                  'Message ancien : seul le résumé est conservé.',
-                ),
-              ),
-            if (channels.isEmpty)
-              Text(
-                t(
-                  'It stayed in the app. No other channel was used.',
-                  'Elle est restée dans l’application. Aucun autre canal n’a été utilisé.',
-                ),
-              ),
-            for (final channel in channels) _Channel(channel, short: short),
-            if (data.on('contactsMasked') && channels.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: Gap.sm),
-                child: Text(
-                  t(
-                    'Contacts are partly hidden because you cannot open this person’s record.',
-                    'Les coordonnées sont en partie masquées, car vous ne pouvez pas ouvrir la fiche de cette personne.',
-                  ),
-                  style: context.type.bodySmall,
-                ),
-              ),
-            const SizedBox(height: Gap.lg),
-            SectionTitle(t('What was sent', 'Ce qui a été envoyé')),
-            if (texts.isEmpty) Text(t('The text was not kept.', 'Le texte n’a pas été conservé.')),
-            for (final entry in texts.entries)
               Padding(
                 padding: const EdgeInsets.only(bottom: Gap.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.value
-                          .map(
-                            (key) => switch (key) {
-                              'email.subject' => t('Email subject', 'Objet de l’e-mail'),
-                              'push.title' => t('Notification title', 'Titre de la notification'),
-                              'email.body' => t('Email', 'E-mail'),
-                              'push.body' => t(
-                                'Phone notification',
-                                'Notification sur le téléphone',
-                              ),
-                              _ => 'SMS',
-                            },
-                          )
-                          .join(' · '),
-                      style: context.type.bodySmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(entry.key),
-                  ],
+                child: Notice(
+                  t(
+                    'Old message: only the summary is kept.',
+                    'Message ancien : seul le résumé est conservé.',
+                  ),
                 ),
               ),
-            if (values.isNotEmpty)
-              Facts([for (final e in values.entries) ('WhatsApp ${e.key}', '${e.value}')]),
-            const SizedBox(height: Gap.md),
-            SectionTitle(t('For support', 'Pour l’assistance')),
-            Facts([
-              (t('Reference', 'Référence'), id),
-              (t('Source key', 'Clé source'), row.opt('sourceKey') ?? '—'),
-              if (row.opt('eventKey') case final key?) (t('Event', 'Événement'), key),
-              if (data['job'] case final Json job?)
-                (t('Sending job', 'Tâche d’envoi'), word('transport', job.opt('status'))),
-            ]),
+            SectionCard(
+              t('How it was sent', 'Comment elle a été envoyée'),
+              children: [
+                if (channels.isEmpty)
+                  Text(
+                    t(
+                      'It stayed in the app. No other channel was used.',
+                      'Elle est restée dans l’application. Aucun autre canal n’a été utilisé.',
+                    ),
+                  ),
+                Ruled(gap: 2, [for (final channel in channels) _Channel(channel, short: short)]),
+                if (data.on('contactsMasked') && channels.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Gap.sm),
+                    child: Text(
+                      t(
+                        'Contacts are partly hidden because you cannot open this person’s record.',
+                        'Les coordonnées sont en partie masquées, car vous ne pouvez pas ouvrir la fiche de cette personne.',
+                      ),
+                      style: context.type.bodySmall,
+                    ),
+                  ),
+              ],
+            ),
+            SectionCard(
+              t('What was sent', 'Ce qui a été envoyé'),
+              children: [
+                if (texts.isEmpty)
+                  Text(t('The text was not kept.', 'Le texte n’a pas été conservé.')),
+                Ruled(gap: 2, [
+                  for (final entry in texts.entries)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.value
+                                .map(
+                                  (key) => switch (key) {
+                                    'email.subject' => t('Email subject', 'Objet de l’e-mail'),
+                                    'push.title' => t(
+                                      'Notification title',
+                                      'Titre de la notification',
+                                    ),
+                                    'email.body' => t('Email', 'E-mail'),
+                                    'push.body' => t(
+                                      'Phone notification',
+                                      'Notification sur le téléphone',
+                                    ),
+                                    _ => 'SMS',
+                                  },
+                                )
+                                .join(' · '),
+                            style: context.type.bodySmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(entry.key),
+                        ],
+                      ),
+                    ),
+                ]),
+                if (values.isNotEmpty)
+                  Facts([for (final e in values.entries) ('WhatsApp ${e.key}', '${e.value}')]),
+              ],
+            ),
+            SectionCard(
+              t('For support', 'Pour l’assistance'),
+              children: [
+                Facts([
+                  (t('Reference', 'Référence'), id),
+                  (t('Source key', 'Clé source'), row.opt('sourceKey') ?? '—'),
+                  if (row.opt('eventKey') case final key?) (t('Event', 'Événement'), key),
+                  if (data['job'] case final Json job?)
+                    (t('Sending job', 'Tâche d’envoi'), word('transport', job.opt('status'))),
+                ]),
+              ],
+            ),
           ],
         ),
       ),

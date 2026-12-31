@@ -121,60 +121,66 @@ class SubjectTeachers extends StatelessWidget {
             if (row['status'] == 'active' && row['classSubjectId'] == offer) row,
         ];
         if (held.isEmpty) {
-          return Notice(
-            t('Nobody teaches this subject yet.', 'Personne n’enseigne encore cette matière.'),
-            tone: Tone.warn,
-            action: add == null
-                ? null
-                : TextButton(
-                    onPressed: add,
-                    child: Text(t('Assign a teacher', 'Affecter un enseignant')),
-                  ),
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final row in held)
-              PersonLink(
-                book.teachers[row['teacherId']] ?? {'id': row['teacherId']},
-                kind: 'teacher',
-                detail: [
-                  assignmentDates(row, context.lang) ?? t('Whole year', 'Toute l’année'),
-                  ?row.opt('responsibility'),
-                ].join(' · '),
-                trailing: !manages
+          return SectionCard(
+            t('Teachers', 'Enseignants'),
+            children: [
+              Notice(
+                t('Nobody teaches this subject yet.', 'Personne n’enseigne encore cette matière.'),
+                tone: Tone.warn,
+                action: add == null
                     ? null
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: t('Change the assignment', 'Modifier l’affectation'),
-                            iconSize: 18,
-                            onPressed: () => bench.act('assign', on: row.id),
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          IconButton(
-                            tooltip: t('Remove the assignment', 'Supprimer l’affectation'),
-                            iconSize: 18,
-                            onPressed: () => removeAssignment(
-                              context,
-                              row,
-                              '${personName(book.teachers[row['teacherId']] ?? const {})} · ${dutyName(row, book, context.lang)} · ${book.className(classId)}',
-                            ),
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
+                    : TextButton(
+                        onPressed: add,
+                        child: Text(t('Assign a teacher', 'Affecter un enseignant')),
                       ),
               ),
-            if (add != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
+            ],
+          );
+        }
+        return SectionCard(
+          t('Teachers', 'Enseignants'),
+          trailing: add == null
+              ? null
+              : TextButton.icon(
                   onPressed: add,
-                  child: Text(t('Add another teacher', 'Ajouter un autre enseignant')),
+                  icon: const Icon(Icons.add, size: 17),
+                  label: Text(t('Add another teacher', 'Ajouter un autre enseignant')),
                 ),
-              ),
+          children: [
+            Ruled(gap: 0, [
+              for (final row in held)
+                PersonLink(
+                  book.teachers[row['teacherId']] ?? {'id': row['teacherId']},
+                  kind: 'teacher',
+                  detail: [
+                    assignmentDates(row, context.lang) ?? t('Whole year', 'Toute l’année'),
+                    ?row.opt('responsibility'),
+                  ].join(' · '),
+                  trailing: !manages
+                      ? null
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: t('Change the assignment', 'Modifier l’affectation'),
+                              iconSize: 18,
+                              onPressed: () => bench.act('assign', on: row.id),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            IconButton(
+                              tooltip: t('Remove the assignment', 'Supprimer l’affectation'),
+                              iconSize: 18,
+                              onPressed: () => removeAssignment(
+                                context,
+                                row,
+                                '${personName(book.teachers[row['teacherId']] ?? const {})} · ${dutyName(row, book, context.lang)} · ${book.className(classId)}',
+                              ),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                ),
+            ]),
           ],
         );
       },

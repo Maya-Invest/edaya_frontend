@@ -215,6 +215,7 @@ class _Class extends StatelessWidget {
     final t = context.t;
     final work = context.work;
     return Inspector(
+      cards: true,
       title: row.s('name'),
       subtitle: Text(row.s('gradeName')),
       onClose: bench.close,
@@ -231,53 +232,58 @@ class _Class extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Reads<(List<Json>, ({List<Json> held, List<Json> people})?)>(
-            key: ValueKey(row.id),
-            topics: _touches,
-            load: () => (_staff(work), _teachers(work, row.id)).wait,
-            builder: (context, data) {
-              final (staff, teachers) = data;
-              final lead = staff.where((s) => s.id == row['homeroomStaffId']).firstOrNull;
-              final names = [
-                for (final a in teachers?.held ?? const <Json>[])
-                  if (_now(a))
-                    ?(teachers!.people.where((p) => p.id == a['teacherId']).map(personName))
-                        .firstOrNull,
-              ];
-              return Facts([
-                (
-                  t('Students', 'Élèves'),
-                  row.n('capacity') == null
-                      ? '${row.i('students')}'
-                      : t(
-                          '${row.i('students')}, for ${row.i('capacity')} places',
-                          '${row.i('students')}, pour ${row.i('capacity')} places',
-                        ),
-                ),
-                (
-                  t('Attendance is taken', 'L’appel se fait'),
-                  modes[row['attendanceMode']] ?? modes['session']!,
-                ),
-                (
-                  t('Class teacher', 'Professeur principal'),
-                  teachers == null
-                      ? t('You cannot see this', 'Vous ne pouvez pas voir ceci')
-                      : names.isEmpty
-                      ? t('Nobody', 'Personne')
-                      : names.join(', '),
-                ),
-                (
-                  t('Coordinator', 'Responsable'),
-                  lead == null
-                      ? row.opt('homeroomStaffId') == null
-                            ? t('Nobody', 'Personne')
-                            : t('Name not available', 'Nom indisponible')
-                      : personName(lead),
-                ),
-              ]);
-            },
+          SectionCard(
+            t('Details', 'Détails'),
+            children: [
+              Reads<(List<Json>, ({List<Json> held, List<Json> people})?)>(
+                key: ValueKey(row.id),
+                topics: _touches,
+                load: () => (_staff(work), _teachers(work, row.id)).wait,
+                builder: (context, data) {
+                  final (staff, teachers) = data;
+                  final lead = staff.where((s) => s.id == row['homeroomStaffId']).firstOrNull;
+                  final names = [
+                    for (final a in teachers?.held ?? const <Json>[])
+                      if (_now(a))
+                        ?(teachers!.people.where((p) => p.id == a['teacherId']).map(personName))
+                            .firstOrNull,
+                  ];
+                  return Facts([
+                    (
+                      t('Students', 'Élèves'),
+                      row.n('capacity') == null
+                          ? '${row.i('students')}'
+                          : t(
+                              '${row.i('students')}, for ${row.i('capacity')} places',
+                              '${row.i('students')}, pour ${row.i('capacity')} places',
+                            ),
+                    ),
+                    (
+                      t('Attendance is taken', 'L’appel se fait'),
+                      modes[row['attendanceMode']] ?? modes['session']!,
+                    ),
+                    (
+                      t('Class teacher', 'Professeur principal'),
+                      teachers == null
+                          ? t('You cannot see this', 'Vous ne pouvez pas voir ceci')
+                          : names.isEmpty
+                          ? t('Nobody', 'Personne')
+                          : names.join(', '),
+                    ),
+                    (
+                      t('Coordinator', 'Responsable'),
+                      lead == null
+                          ? row.opt('homeroomStaffId') == null
+                                ? t('Nobody', 'Personne')
+                                : t('Name not available', 'Nom indisponible')
+                          : personName(lead),
+                    ),
+                  ]);
+                },
+              ),
+            ],
           ),
-          SectionTitle(
+          SectionCard(
             t('Extra access to this class', 'Accès particuliers à cette classe'),
             trailing: holds(work, 'STAFF_MANAGE') && holds(work, 'ACCESS_CONTROL_MANAGE')
                 ? TextButton(
@@ -285,16 +291,22 @@ class _Class extends StatelessWidget {
                     child: Text(t('Give access', 'Donner un accès')),
                   )
                 : null,
+            children: [_AccessList(bench, row)],
           ),
-          _AccessList(bench, row),
-          SectionTitle(t('This class day to day', 'Cette classe au quotidien')),
-          for (final tab in ClassTab.values)
-            if (tab.opens(context.can))
-              PanelLink(
-                icon: tab.icon,
-                label: t(tab.label.$1, tab.label.$2),
-                onTap: () => context.nav.open('/classes/${row.id}/${tab.path}'),
-              ),
+          SectionCard(
+            t('This class day to day', 'Cette classe au quotidien'),
+            children: [
+              Ruled(gap: 0, [
+                for (final tab in ClassTab.values)
+                  if (tab.opens(context.can))
+                    PanelLink(
+                      icon: tab.icon,
+                      label: t(tab.label.$1, tab.label.$2),
+                      onTap: () => context.nav.open('/classes/${row.id}/${tab.path}'),
+                    ),
+              ]),
+            ],
+          ),
         ],
       ),
     );
@@ -333,38 +345,40 @@ class _AccessList extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final record in records)
-              Row(
-                children: [
-                  Expanded(
-                    child: TwoLine(
-                      switch (staff.where((s) => s.id == record['staffId']).firstOrNull) {
-                        final person? => personName(person),
-                        _ => t('Name not available', 'Nom indisponible'),
-                      },
-                      [
-                        record.s('responsibility'),
-                        for (final p in (record['permissions'] as List? ?? const []))
-                          permissionName('$p', t),
-                      ].join(' · '),
+            Ruled(gap: 2, [
+              for (final record in records)
+                Row(
+                  children: [
+                    Expanded(
+                      child: TwoLine(
+                        switch (staff.where((s) => s.id == record['staffId']).firstOrNull) {
+                          final person? => personName(person),
+                          _ => t('Name not available', 'Nom indisponible'),
+                        },
+                        [
+                          record.s('responsibility'),
+                          for (final p in (record['permissions'] as List? ?? const []))
+                            permissionName('$p', t),
+                        ].join(' · '),
+                      ),
                     ),
-                  ),
-                  if (manages && (all || record['staffId'] == work.member.actor)) ...[
-                    IconButton(
-                      tooltip: t('Edit', 'Modifier'),
-                      iconSize: 18,
-                      onPressed: () => bench.act('access', on: record.id),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                    IconButton(
-                      tooltip: t('Take back', 'Retirer'),
-                      iconSize: 18,
-                      onPressed: () => _remove(context, record),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
+                    if (manages && (all || record['staffId'] == work.member.actor)) ...[
+                      IconButton(
+                        tooltip: t('Edit', 'Modifier'),
+                        iconSize: 18,
+                        onPressed: () => bench.act('access', on: record.id),
+                        icon: const Icon(Icons.edit_outlined),
+                      ),
+                      IconButton(
+                        tooltip: t('Take back', 'Retirer'),
+                        iconSize: 18,
+                        onPressed: () => _remove(context, record),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                ),
+            ]),
           ],
         );
       },

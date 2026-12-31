@@ -217,6 +217,7 @@ class _Fee extends StatelessWidget {
     void bills(String due) =>
         context.nav.go(Nav.link('/finance/billing', {'fee': fee.id, 'due': due}));
     return Inspector(
+      cards: true,
       title: fee.s('name'),
       leading: Icon(feeIcon(fee.opt('category')), color: context.ed.primary),
       subtitle: Text(
@@ -246,10 +247,8 @@ class _Fee extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (fee.opt('description') case final text?) ...[
-            Text(text),
-            const SizedBox(height: Gap.md),
-          ],
+          if (fee.opt('description') case final text?)
+            SectionCard(t('Description', 'Description'), children: [Text(text)]),
           if (work.can('PAYMENT_READ'))
             Reads<Json>(
               key: ValueKey(fee.id),
@@ -258,10 +257,11 @@ class _Fee extends StatelessWidget {
                 ...work.financeScope,
                 'feeId': fee.id,
               }),
-              builder: (context, sums) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              builder: (context, sums) => SectionCard(
+                t('Billed this year', 'Facturé cette année'),
                 children: [
                   MoneyStrip(
+                    flat: true,
                     billed: sums.i('netBilled'),
                     paid: sums.i('applied'),
                     left: sums.i('outstanding'),
@@ -282,41 +282,37 @@ class _Fee extends StatelessWidget {
                 ],
               ),
             ),
-          SectionTitle(t('When it is paid', 'Quand il est payé')),
-          if (parts.isEmpty)
-            Text(feeSchedule(fee, lang))
-          else
-            for (final part in parts)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TwoLine(
-                        part.s('label'),
-                        part.opt('dueDate') == null
-                            ? t('No due date', 'Sans échéance')
-                            : lang.date(part.day('dueDate')),
+          SectionCard(
+            t('When it is paid', 'Quand il est payé'),
+            children: [
+              if (parts.isEmpty)
+                Text(feeSchedule(fee, lang))
+              else
+                Ruled(gap: 0, [
+                  for (final part in parts)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TwoLine(
+                              part.s('label'),
+                              part.opt('dueDate') == null
+                                  ? t('No due date', 'Sans échéance')
+                                  : lang.date(part.day('dueDate')),
+                            ),
+                          ),
+                          Text(
+                            '${lang.number(part.n('percentage') ?? 0)} %',
+                            style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      '${lang.number(part.n('percentage') ?? 0)} %',
-                      style: context.type.titleSmall!.copyWith(fontFeatures: tabular),
-                    ),
-                  ],
-                ),
-              ),
-          SectionTitle(t('Who is billed', 'Qui est facturé')),
-          _Automation(fee),
-          if (manages && !edits) ...[
-            const SizedBox(height: Gap.md),
-            Notice(
-              t(
-                'This fee bills students by itself. Changing it needs the right to bill every student.',
-                'Ces frais sont facturés automatiquement. Les modifier demande le droit de facturer tous les élèves.',
-              ),
-            ),
-          ],
+                ]),
+            ],
+          ),
+          _Automation(fee, locked: manages && !edits),
         ],
       ),
     );
@@ -325,8 +321,11 @@ class _Fee extends StatelessWidget {
 
 /// Who the fee bills by itself, and how its last runs went.
 class _Automation extends StatelessWidget {
-  const _Automation(this.fee);
+  const _Automation(this.fee, {required this.locked});
   final Json fee;
+
+  /// Changing it needs a right this person does not have.
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -363,71 +362,92 @@ class _Automation extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(switch (mode) {
-              'all' => t(
-                'Every student, including those who join later.',
-                'Tous les élèves, y compris ceux qui arrivent plus tard.',
-              ),
-              'matching' => t(
-                'Students who match, including those who join later:',
-                'Les élèves concernés, y compris ceux qui arrivent plus tard :',
-              ),
-              _ => t(
-                'Only the students you bill by hand.',
-                'Seulement les élèves que vous facturez à la main.',
-              ),
-            }),
-            if (mode == 'matching')
-              Facts([
-                (
-                  t('Levels', 'Niveaux'),
-                  list('gradeLevelIds', grades, t('Every level', 'Tous les niveaux')),
-                ),
-                (
-                  t('Placement', 'Placement'),
-                  list('placementStatusIds', placements, t('Every status', 'Tous les statuts')),
-                ),
-              ]),
-            if (runs.isNotEmpty) SectionTitle(t('Automatic billing', 'Facturations automatiques')),
-            for (final run in runs)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TwoLine(
-                        t(
-                          '${run.i('createdCount')} billed, ${run.i('skippedCount')} skipped',
-                          '${run.i('createdCount')} facturés, ${run.i('skippedCount')} ignorés',
-                        ),
-                        lang.dateTime(schoolTime(work, run.opt('createdAt'))),
-                      ),
+            SectionCard(
+              t('Who is billed', 'Qui est facturé'),
+              children: [
+                Text(switch (mode) {
+                  'all' => t(
+                    'Every student, including those who join later.',
+                    'Tous les élèves, y compris ceux qui arrivent plus tard.',
+                  ),
+                  'matching' => t(
+                    'Students who match, including those who join later:',
+                    'Les élèves concernés, y compris ceux qui arrivent plus tard :',
+                  ),
+                  _ => t(
+                    'Only the students you bill by hand.',
+                    'Seulement les élèves que vous facturez à la main.',
+                  ),
+                }),
+                if (mode == 'matching')
+                  Facts([
+                    (
+                      t('Levels', 'Niveaux'),
+                      list('gradeLevelIds', grades, t('Every level', 'Tous les niveaux')),
                     ),
-                    if (run['status'] == 'failed' && retries)
-                      AsyncButton(
-                        label: t('Try again', 'Relancer'),
-                        icon: Icons.refresh,
-                        onPressed: () => runNow(
-                          context,
-                          () => context.session.run(
-                            'retry-auto-billing',
-                            {'runId': run.id},
-                            touches: const ['billing-runs', 'money'],
-                          ),
-                          done: t(
-                            'Started again for the students left out.',
-                            'Relancée pour les élèves restants.',
-                          ),
+                    (
+                      t('Placement', 'Placement'),
+                      list('placementStatusIds', placements, t('Every status', 'Tous les statuts')),
+                    ),
+                  ]),
+                if (locked) ...[
+                  const SizedBox(height: Gap.md),
+                  Notice(
+                    t(
+                      'This fee bills students by itself. Changing it needs the right to bill every student.',
+                      'Ces frais sont facturés automatiquement. Les modifier demande le droit de facturer tous les élèves.',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (runs.isNotEmpty)
+              SectionCard(
+                t('Automatic billing', 'Facturations automatiques'),
+                children: [
+                  Ruled(gap: 0, [
+                    for (final run in runs)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TwoLine(
+                                t(
+                                  '${run.i('createdCount')} billed, ${run.i('skippedCount')} skipped',
+                                  '${run.i('createdCount')} facturés, ${run.i('skippedCount')} ignorés',
+                                ),
+                                lang.dateTime(schoolTime(work, run.opt('createdAt'))),
+                              ),
+                            ),
+                            if (run['status'] == 'failed' && retries)
+                              AsyncButton(
+                                label: t('Try again', 'Relancer'),
+                                icon: Icons.refresh,
+                                onPressed: () => runNow(
+                                  context,
+                                  () => context.session.run(
+                                    'retry-auto-billing',
+                                    {'runId': run.id},
+                                    touches: const ['billing-runs', 'money'],
+                                  ),
+                                  done: t(
+                                    'Started again for the students left out.',
+                                    'Relancée pour les élèves restants.',
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(width: Gap.sm),
+                            switch (run['status']) {
+                              'completed' => StatusPill(t('Done', 'Terminée'), tone: Tone.ok),
+                              'failed' => StatusPill(t('Failed', 'Échec'), tone: Tone.danger),
+                              _ => StatusPill(t('Running', 'En cours'), tone: Tone.info),
+                            },
+                          ],
                         ),
                       ),
-                    const SizedBox(width: Gap.sm),
-                    switch (run['status']) {
-                      'completed' => StatusPill(t('Done', 'Terminée'), tone: Tone.ok),
-                      'failed' => StatusPill(t('Failed', 'Échec'), tone: Tone.danger),
-                      _ => StatusPill(t('Running', 'En cours'), tone: Tone.info),
-                    },
-                  ],
-                ),
+                  ]),
+                ],
               ),
           ],
         );

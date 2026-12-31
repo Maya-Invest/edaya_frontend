@@ -725,7 +725,11 @@ class _Review extends StatelessWidget {
                 ),
                 children: [
                   for (final module in definition.modules.entries) ...[
-                    if (module.key.isNotEmpty) SectionTitle(module.key),
+                    if (module.key.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Gap.lg, bottom: Gap.xs),
+                        child: GroupName(module.key),
+                      ),
                     for (final subject in module.value)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),

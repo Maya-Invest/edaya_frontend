@@ -214,6 +214,7 @@ class _SubjectFile extends StatelessWidget {
     };
     final tab = tabs.containsKey(bench.tab) ? bench.tab : '';
     return Inspector(
+      cards: true,
       title: catalogLabel(item.title, lang.code),
       subtitle: Text(
         [
@@ -251,7 +252,6 @@ class _SubjectFile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (item.offered) SubjectTeachers(bench, group.id, item.id),
-            const SizedBox(height: Gap.md),
             _Chapters(
               item,
               onAdd: configures ? () => context.nav.go(_setup(context, 'add-chapter')) : null,
@@ -348,8 +348,15 @@ class _Chapters extends StatelessWidget {
     builder: (context, chapters) {
       final t = context.t;
       final done = chapters.where((c) => c.status == 'completed').length;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      return SectionCard(
+        t('Chapters', 'Chapitres'),
+        trailing: onAdd == null
+            ? null
+            : TextButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add, size: 17),
+                label: Text(t('Add a chapter', 'Ajouter un chapitre')),
+              ),
         children: [
           Progress(item.percentage),
           const SizedBox(height: Gap.sm),
@@ -361,44 +368,43 @@ class _Chapters extends StatelessWidget {
             style: context.type.bodySmall,
           ),
           const SizedBox(height: Gap.md),
-          for (final chapter in chapters)
-            Semantics(
-              container: true,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: Gap.sm),
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: context.ed.line)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TwoLine(
-                        chapter.title,
-                        [
-                          if (chapter.hasDescription) chapter.description!,
-                          if (chapter.hours != null)
-                            t('${chapter.hours} hours', '${chapter.hours} heures'),
-                        ].join(' · '),
+          Ruled(gap: 0, [
+            for (final chapter in chapters)
+              Semantics(
+                container: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TwoLine(
+                          chapter.title,
+                          [
+                            if (chapter.hasDescription) chapter.description!,
+                            if (chapter.hours != null)
+                              t('${chapter.hours} hours', '${chapter.hours} heures'),
+                          ].join(' · '),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: Gap.sm),
-                    switch (chapter.status) {
-                      'completed' => StatusPill(t('Finished', 'Terminé'), tone: Tone.ok),
-                      'in_progress' => StatusPill(t('In progress', 'En cours'), tone: Tone.info),
-                      _ => StatusPill(t('Not started', 'Pas commencé')),
-                    },
-                    if (onEdit != null)
-                      IconButton(
-                        tooltip: t('Edit ${chapter.title}', 'Modifier ${chapter.title}'),
-                        iconSize: 18,
-                        onPressed: () => onEdit!(chapter.id),
-                        icon: const Icon(Icons.edit_outlined),
-                      ),
-                  ],
+                      const SizedBox(width: Gap.sm),
+                      switch (chapter.status) {
+                        'completed' => StatusPill(t('Finished', 'Terminé'), tone: Tone.ok),
+                        'in_progress' => StatusPill(t('In progress', 'En cours'), tone: Tone.info),
+                        _ => StatusPill(t('Not started', 'Pas commencé')),
+                      },
+                      if (onEdit != null)
+                        IconButton(
+                          tooltip: t('Edit ${chapter.title}', 'Modifier ${chapter.title}'),
+                          iconSize: 18,
+                          onPressed: () => onEdit!(chapter.id),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+          ]),
           if (chapters.isEmpty)
             Text(
               t(
@@ -406,15 +412,6 @@ class _Chapters extends StatelessWidget {
                 'Aucun chapitre défini pour cette matière.',
               ),
               style: context.type.bodySmall,
-            ),
-          if (onAdd != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onAdd,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(t('Add a chapter', 'Ajouter un chapitre')),
-              ),
             ),
         ],
       );
@@ -451,8 +448,8 @@ class _Roster extends StatelessWidget {
           students: data.list('students')..sort((a, b) => personName(a).compareTo(personName(b))),
         );
       },
-      builder: (context, found) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      builder: (context, found) => SectionCard(
+        null,
         children: [
           Wrap(
             spacing: Gap.sm,
@@ -497,7 +494,9 @@ class _Roster extends StatelessWidget {
             )
           else if (found.students.isEmpty)
             Text(t('Nobody takes this subject.', 'Aucun élève ne suit cette matière.')),
-          for (final student in found.students) PersonLink(student, kind: 'student'),
+          Ruled(gap: 0, [
+            for (final student in found.students) PersonLink(student, kind: 'student'),
+          ]),
         ],
       ),
     );
@@ -657,8 +656,8 @@ class _Log extends StatelessWidget {
               (day, entry),
         ];
         final written = entries.where((e) => e.$2.filled).length;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return SectionCard(
+          null,
           children: [
             Wrap(
               spacing: Gap.sm,
@@ -681,34 +680,33 @@ class _Log extends StatelessWidget {
               ),
               style: context.type.bodySmall,
             ),
-            for (final (day, entry) in entries)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: Gap.md),
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: context.ed.line)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(context.lang.longDay(day), style: context.type.titleSmall),
-                        ),
-                        if (visits)
-                          TextButton(
-                            onPressed: () => context.nav.open(
-                              '/classes/${Uri.encodeComponent(group.id)}/timetable/${Uri.encodeComponent(entry.id)}/logbook',
-                              {'week': day},
-                            ),
-                            child: Text(t('Open the lesson', 'Ouvrir la séance')),
+            Ruled(gap: 0, [
+              for (final (day, entry) in entries)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Gap.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(context.lang.longDay(day), style: context.type.titleSmall),
                           ),
-                      ],
-                    ),
-                    LogText(entry),
-                  ],
+                          if (visits)
+                            TextButton(
+                              onPressed: () => context.nav.open(
+                                '/classes/${Uri.encodeComponent(group.id)}/timetable/${Uri.encodeComponent(entry.id)}/logbook',
+                                {'week': day},
+                              ),
+                              child: Text(t('Open the lesson', 'Ouvrir la séance')),
+                            ),
+                        ],
+                      ),
+                      LogText(entry),
+                    ],
+                  ),
                 ),
-              ),
+            ]),
           ],
         );
       },

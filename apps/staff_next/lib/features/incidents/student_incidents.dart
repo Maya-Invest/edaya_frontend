@@ -20,96 +20,92 @@ class StudentIncidents extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (file.can('DISCIPLINE_CREATE'))
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: Gap.md),
-              child: FilledButton.tonal(
-                onPressed: () => bench.act('incident'),
-                child: Text(t('Report an incident', 'Signaler un incident')),
-              ),
-            ),
-          ),
-        Reads<List<Json>>(
-          topics: const ['incidents'],
-          load: () => loadIncidents(file.work, studentId: file.id),
-          builder: (context, incidents) => incidents.isEmpty
-              ? EmptyState(
-                  icon: Icons.sentiment_satisfied_outlined,
-                  title: t('No incident', 'Aucun incident'),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final row in incidents)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Gap.md),
-                        child: Surface(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: Gap.sm,
-                                runSpacing: 6,
-                                children: [
-                                  StatusPill(
-                                    incidentKind(row.opt('kind'), t),
-                                    tone: incidentTone(row.opt('kind')),
-                                  ),
-                                  IncidentStatus(row.opt('status')),
-                                ],
-                              ),
-                              const SizedBox(height: Gap.sm),
-                              Text(incidentTitle(row), style: context.type.titleSmall),
-                              Text(
-                                [
-                                  lang.longDay(row.day('date')),
-                                  for (final p in row.list('people'))
-                                    if (p['studentId'] == file.id) incidentRole(p.opt('role'), t),
-                                ].join(' · '),
-                                style: context.type.bodySmall,
-                              ),
-                              const SizedBox(height: Gap.sm),
-                              Text(row.s('description')),
-                              const SizedBox(height: Gap.sm),
-                              Wrap(
-                                spacing: Gap.sm,
-                                children: [
-                                  TextButton(
-                                    onPressed: () => context.nav.open(
-                                      '/school/events/${Uri.encodeComponent(row.id)}',
-                                    ),
-                                    child: Text(t('Open the incident', 'Ouvrir l’incident')),
-                                  ),
-                                  if (file.work.yearId != null)
-                                    AsyncButton(
-                                      label: t('Report (PDF)', 'Rapport (PDF)'),
-                                      icon: Icons.picture_as_pdf_outlined,
-                                      onPressed: () => requestDocument(
-                                        context,
-                                        template: 'incident-report.v1',
-                                        source: row.id,
-                                        studentId: file.id,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
+        SectionCard(
+          t('Incidents', 'Incidents'),
+          trailing: !file.can('DISCIPLINE_CREATE')
+              ? null
+              : TextButton.icon(
+                  onPressed: () => bench.act('incident'),
+                  icon: const Icon(Icons.add, size: 17),
+                  label: Text(t('Report an incident', 'Signaler un incident')),
                 ),
+          children: [
+            Reads<List<Json>>(
+              topics: const ['incidents'],
+              load: () => loadIncidents(file.work, studentId: file.id),
+              builder: (context, incidents) => incidents.isEmpty
+                  ? EmptyState(
+                      icon: Icons.sentiment_satisfied_outlined,
+                      title: t('No incident', 'Aucun incident'),
+                    )
+                  : Ruled(gap: Gap.md, [
+                      for (final row in incidents)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: Gap.sm,
+                              runSpacing: 6,
+                              children: [
+                                StatusPill(
+                                  incidentKind(row.opt('kind'), t),
+                                  tone: incidentTone(row.opt('kind')),
+                                ),
+                                IncidentStatus(row.opt('status')),
+                              ],
+                            ),
+                            const SizedBox(height: Gap.sm),
+                            Text(incidentTitle(row), style: context.type.titleSmall),
+                            Text(
+                              [
+                                lang.longDay(row.day('date')),
+                                for (final p in row.list('people'))
+                                  if (p['studentId'] == file.id) incidentRole(p.opt('role'), t),
+                              ].join(' · '),
+                              style: context.type.bodySmall,
+                            ),
+                            const SizedBox(height: Gap.sm),
+                            Text(row.s('description')),
+                            const SizedBox(height: Gap.sm),
+                            Wrap(
+                              spacing: Gap.sm,
+                              children: [
+                                TextButton(
+                                  onPressed: () => context.nav.open(
+                                    '/school/events/${Uri.encodeComponent(row.id)}',
+                                  ),
+                                  child: Text(t('Open the incident', 'Ouvrir l’incident')),
+                                ),
+                                if (file.work.yearId != null)
+                                  AsyncButton(
+                                    label: t('Report (PDF)', 'Rapport (PDF)'),
+                                    icon: Icons.picture_as_pdf_outlined,
+                                    onPressed: () => requestDocument(
+                                      context,
+                                      template: 'incident-report.v1',
+                                      source: row.id,
+                                      studentId: file.id,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                    ]),
+            ),
+          ],
         ),
-        if (file.work.yearId != null) ...[
-          SectionTitle(t('PDFs', 'PDF')),
-          IssuedDocuments(
-            where: {'studentId': file.id, 'academicYearId': file.work.yearId},
-            only: (row) => row['templateKey'] == 'incident-report.v1',
-            name: file.name,
+        if (file.work.yearId != null)
+          SectionCard(
+            t('PDFs', 'PDF'),
+            children: [
+              IssuedDocuments(
+                where: {'studentId': file.id, 'academicYearId': file.work.yearId},
+                only: (row) => row['templateKey'] == 'incident-report.v1',
+                name: file.name,
+              ),
+            ],
           ),
-        ],
       ],
     );
   }

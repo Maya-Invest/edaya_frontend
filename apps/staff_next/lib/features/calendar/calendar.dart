@@ -96,6 +96,7 @@ class _Year extends StatelessWidget {
     final open = events.where((e) => e.records.any((r) => r.id == id)).firstOrNull;
     return Workbench(
       title: title,
+      maxWidth: 1120,
       count: context.lang.number(events.length),
       onClosePanel: bench.action == null ? bench.close : null,
       actions: [
@@ -184,6 +185,7 @@ class _Year extends StatelessWidget {
     final t = context.t;
     final (icon, soft, ink) = kindLook(context, e.kind);
     return Inspector(
+      cards: true,
       title: e.title,
       subtitle: Text(_span(context, e)),
       onClose: bench.close,
@@ -201,8 +203,8 @@ class _Year extends StatelessWidget {
           TextButton(onPressed: () => _remove(context, e), child: Text(t('Delete', 'Supprimer'))),
         ],
       ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SectionCard(
+        t('Details', 'Détails'),
         children: [
           Facts([
             (t('For', 'Pour'), _for(context, e)),

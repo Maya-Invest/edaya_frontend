@@ -201,6 +201,7 @@ class BalanceCheckPage extends StatelessWidget {
         if (row == null) return MissingRecord(bench);
         final charge = row['kind'] == 'charge';
         return Inspector(
+          cards: true,
           title: kind(row),
           status: [
             row.i('difference') == 0
@@ -220,14 +221,24 @@ class BalanceCheckPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (row.opt('student') case final name?)
-                PersonLink({'id': row.s('studentId'), 'name': name}, kind: 'student'),
-              Facts([
-                (t('Shown', 'Affiché'), context.money(row.i('shown'))),
-                (t('From entries', 'D’après les écritures'), context.money(row.i('entries'))),
-                (t('Difference', 'Écart'), context.money(row.i('difference'))),
-              ]),
-              const SizedBox(height: Gap.md),
-              CopyableId(row.s('record')),
+                SectionCard(
+                  t('Student', 'Élève'),
+                  children: [
+                    PersonLink({'id': row.s('studentId'), 'name': name}, kind: 'student'),
+                  ],
+                ),
+              SectionCard(
+                t('The two amounts', 'Les deux montants'),
+                children: [
+                  Facts([
+                    (t('Shown', 'Affiché'), context.money(row.i('shown'))),
+                    (t('From entries', 'D’après les écritures'), context.money(row.i('entries'))),
+                    (t('Difference', 'Écart'), context.money(row.i('difference'))),
+                  ]),
+                  const SizedBox(height: Gap.md),
+                  CopyableId(row.s('record')),
+                ],
+              ),
             ],
           ),
         );

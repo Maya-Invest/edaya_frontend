@@ -94,8 +94,8 @@ class CampaignAudience extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     if (file.targets.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      return SectionCard(
+        t('Who will be asked', 'Familles qui seront interrogées'),
         children: [
           if (file.editable) AudiencePreview({'campaignId': file.row.id}),
           const SizedBox(height: Gap.md),
@@ -114,9 +114,11 @@ class CampaignAudience extends StatelessWidget {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final row in file.targets) _LessonRow(row, trailing: AnswerRate(row))],
+    return SectionCard(
+      t('Who is asked', 'Familles interrogées'),
+      children: [
+        Ruled(gap: 0, [for (final row in file.targets) _LessonRow(row, trailing: AnswerRate(row))]),
+      ],
     );
   }
 }
@@ -134,7 +136,7 @@ class _LessonRow extends StatelessWidget {
     final (title, teacher) = _lesson(row, context.lang.code);
     return Semantics(
       button: onTap != null,
-      child: InkWell(
+      child: RowTap(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 9),
@@ -173,15 +175,20 @@ class CampaignComments extends StatelessWidget {
       );
     }
     if (file.targets.isEmpty) {
-      return Text(
-        t(
-          'Comments arrive here once families answer.',
-          'Les commentaires arrivent ici quand les familles répondent.',
-        ),
+      return SectionCard(
+        null,
+        children: [
+          Text(
+            t(
+              'Comments arrive here once families answer.',
+              'Les commentaires arrivent ici quand les familles répondent.',
+            ),
+          ),
+        ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      t('Comments by lesson', 'Commentaires par cours'),
       children: [
         Text(
           file.summarises
@@ -196,29 +203,31 @@ class CampaignComments extends StatelessWidget {
           style: context.type.bodySmall,
         ),
         const SizedBox(height: Gap.sm),
-        for (final row in file.targets)
-          if (row.on('canModerate'))
-            _LessonRow(
-              row,
-              icon: row.opt('themeDraft') == null
-                  ? Icons.chat_bubble_outline
-                  : Icons.check_circle_outline,
-              note: [
-                switch (row.i('commentCount')) {
-                  0 => t('no comment', 'aucun commentaire'),
-                  1 => t('1 comment', '1 commentaire'),
-                  final n => t('$n comments', '$n commentaires'),
-                },
-                if (row.opt('themeDraft') != null) t('summary written', 'synthèse rédigée'),
-              ].join(' · '),
-              onTap: () => bench.act('theme', on: row.id),
-            )
-          else
-            _LessonRow(
-              row,
-              icon: Icons.lock_outline,
-              note: t('you cannot read these comments', 'commentaires non accessibles'),
-            ),
+        Ruled(gap: 0, [
+          for (final row in file.targets)
+            if (row.on('canModerate'))
+              _LessonRow(
+                row,
+                icon: row.opt('themeDraft') == null
+                    ? Icons.chat_bubble_outline
+                    : Icons.check_circle_outline,
+                note: [
+                  switch (row.i('commentCount')) {
+                    0 => t('no comment', 'aucun commentaire'),
+                    1 => t('1 comment', '1 commentaire'),
+                    final n => t('$n comments', '$n commentaires'),
+                  },
+                  if (row.opt('themeDraft') != null) t('summary written', 'synthèse rédigée'),
+                ].join(' · '),
+                onTap: () => bench.act('theme', on: row.id),
+              )
+            else
+              _LessonRow(
+                row,
+                icon: Icons.lock_outline,
+                note: t('you cannot read these comments', 'commentaires non accessibles'),
+              ),
+        ]),
       ],
     );
   }
@@ -273,17 +282,16 @@ class CommentsPanel extends StatelessWidget {
     );
     if (!file.summarises) {
       return Inspector(
+        cards: true,
         title: title,
         subtitle: Text(teacher),
         onClose: bench.endAction,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            comments,
-            if (target.opt('themeDraft') case final summary?) ...[
-              SectionTitle(t('Summary', 'Synthèse')),
-              SelectableText(summary),
-            ],
+            SectionCard(t('Comments', 'Commentaires'), children: [comments]),
+            if (target.opt('themeDraft') case final summary?)
+              SectionCard(t('Summary', 'Synthèse'), children: [SelectableText(summary)]),
           ],
         ),
       );
@@ -331,11 +339,16 @@ class CampaignResults extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     if (!file.over) {
-      return Text(
-        t(
-          'Results appear once the answers are closed.',
-          'Les résultats apparaissent après la clôture des réponses.',
-        ),
+      return SectionCard(
+        null,
+        children: [
+          Text(
+            t(
+              'Results appear once the answers are closed.',
+              'Les résultats apparaissent après la clôture des réponses.',
+            ),
+          ),
+        ],
       );
     }
     return Reads<Json>(
@@ -355,31 +368,44 @@ class CampaignResults extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (hidden)
-              Notice(
-                t(
-                  'Some results are hidden because too few families answered to keep them anonymous.',
-                  'Certains résultats sont masqués : trop peu de familles ont répondu pour garantir l’anonymat.',
+              Padding(
+                padding: const EdgeInsets.only(bottom: Gap.md),
+                child: Notice(
+                  t(
+                    'Some results are hidden because too few families answered to keep them anonymous.',
+                    'Certains résultats sont masqués : trop peu de familles ont répondu pour garantir l’anonymat.',
+                  ),
                 ),
               ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
+
+            SectionCard(
+              t('Results by lesson', 'Résultats par cours'),
+              trailing: TextButton.icon(
                 onPressed: () => _export(context, targets),
                 icon: const Icon(Icons.download_outlined, size: 18),
                 label: Text(t('Export as CSV', 'Exporter en CSV')),
               ),
+              children: [
+                Ruled(gap: 0, [
+                  for (final row in targets)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _LessonRow(
+                          row,
+                          trailing: AnswerRate(row),
+                          note: row.has('overallSuppressed') ? null : t('hidden', 'masqué'),
+                          onTap: () => context.nav.set({
+                            'on': chosen == row['targetId'] ? null : row.s('targetId'),
+                          }),
+                        ),
+                        if (chosen == row['targetId'])
+                          _Answers(row, comments: data.on('allowComment')),
+                      ],
+                    ),
+                ]),
+              ],
             ),
-            for (final row in targets) ...[
-              _LessonRow(
-                row,
-                trailing: AnswerRate(row),
-                note: row.has('overallSuppressed') ? null : t('hidden', 'masqué'),
-                onTap: () =>
-                    context.nav.set({'on': chosen == row['targetId'] ? null : row.s('targetId')}),
-              ),
-              if (chosen == row['targetId']) _Answers(row, comments: data.on('allowComment')),
-              const Divider(height: 1),
-            ],
           ],
         );
       },
@@ -450,10 +476,18 @@ class _Answers extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final q in row.list('questions')) _Scores(q),
-          if (comments && row.opt('themes') != null) ...[
-            SectionTitle(t('Summary of the comments', 'Synthèse des commentaires')),
-            SelectableText(row.s('themes')),
-          ],
+          if (comments && row.opt('themes') != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GroupName(t('Summary of the comments', 'Synthèse des commentaires')),
+                  const SizedBox(height: 4),
+                  SelectableText(row.s('themes')),
+                ],
+              ),
+            ),
         ],
       ),
     );

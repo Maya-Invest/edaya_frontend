@@ -244,6 +244,11 @@ class _Advance extends StatelessWidget {
           children: [
             for (final e in colours.entries)
               TextButton.icon(
+                // A filter, not a group name: dark words, a tint once chosen.
+                style: TextButton.styleFrom(
+                  foregroundColor: c.ink,
+                  backgroundColor: bench.filterOrNull('status') == e.key ? c.tint : null,
+                ),
                 onPressed: () => bench.setFilter({
                   'status': bench.filterOrNull('status') == e.key ? null : e.key,
                 }),
@@ -285,6 +290,7 @@ class _Card extends StatelessWidget {
         'annual' => AnnualReport(bench, file),
         'comments' => ReportComments(bench, file),
         _ => Inspector(
+          cards: true,
           title: file.name,
           subtitle: Text(group.name),
           onClose: bench.close,
@@ -319,12 +325,18 @@ class _ClassDocuments extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Inspector(
+    cards: true,
     title: context.t('Documents of this class', 'Documents de cette classe'),
     subtitle: Text(group.name),
     onClose: bench.endAction,
-    child: IssuedDocuments(
-      where: {'classGroupId': group.id, 'academicYearId': context.work.yearId},
-      name: group.name,
+    child: SectionCard(
+      null,
+      children: [
+        IssuedDocuments(
+          where: {'classGroupId': group.id, 'academicYearId': context.work.yearId},
+          name: group.name,
+        ),
+      ],
     ),
   );
 }

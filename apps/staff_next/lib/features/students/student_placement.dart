@@ -24,53 +24,56 @@ class StudentPlacement extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Surface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                file.group?.s('name') ??
-                    (file.classId == null
-                        ? t('No class this year', 'Sans classe cette année')
-                        : t('Placed in a class', 'Placé dans une classe')),
-                style: context.type.titleMedium,
-              ),
-              Text(
-                [?file.group?.opt('gradeName'), ?file.work.year?.opt('name')].join(' · '),
-                style: context.type.bodySmall,
-              ),
-              if (manages) ...[
-                const SizedBox(height: Gap.md),
-                Wrap(
-                  spacing: Gap.sm,
-                  runSpacing: Gap.sm,
-                  children: [
-                    FilledButton.tonal(
-                      onPressed: () => bench.act('move'),
-                      child: Text(
-                        file.enrollmentId == null
-                            ? t('Place in a class', 'Placer dans une classe')
-                            : t('Change class', 'Changer de classe'),
-                      ),
-                    ),
-                    if (file.enrollmentId != null) ...[
-                      OutlinedButton(
-                        onPressed: () => bench.act('leave'),
-                        child: Text(t('Left the school', 'Départ de l’école')),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => bench.act('graduate'),
-                        child: Text(t('Graduated', 'Fin de scolarité')),
-                      ),
-                    ],
-                  ],
+        SectionCard(
+          t('Class', 'Classe'),
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  file.group?.s('name') ??
+                      (file.classId == null
+                          ? t('No class this year', 'Sans classe cette année')
+                          : t('Placed in a class', 'Placé dans une classe')),
+                  style: context.type.titleMedium,
                 ),
+                Text(
+                  [?file.group?.opt('gradeName'), ?file.work.year?.opt('name')].join(' · '),
+                  style: context.type.bodySmall,
+                ),
+                if (manages) ...[
+                  const SizedBox(height: Gap.md),
+                  Wrap(
+                    spacing: Gap.sm,
+                    runSpacing: Gap.sm,
+                    children: [
+                      FilledButton.tonal(
+                        onPressed: () => bench.act('move'),
+                        child: Text(
+                          file.enrollmentId == null
+                              ? t('Place in a class', 'Placer dans une classe')
+                              : t('Change class', 'Changer de classe'),
+                        ),
+                      ),
+                      if (file.enrollmentId != null) ...[
+                        OutlinedButton(
+                          onPressed: () => bench.act('leave'),
+                          child: Text(t('Left the school', 'Départ de l’école')),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => bench.act('graduate'),
+                          child: Text(t('Graduated', 'Fin de scolarité')),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ],
-            ],
-          ),
+            ),
+          ],
         ),
-        if (file.work.yearId != null) ...[
-          SectionTitle(
+        if (file.work.yearId != null)
+          SectionCard(
             t('Subjects this year', 'Matières de l’année'),
             trailing: !manages || file.enrollmentId == null
                 ? null
@@ -78,11 +81,9 @@ class StudentPlacement extends StatelessWidget {
                     onPressed: () => bench.act('subjects'),
                     child: Text(t('Optional subjects', 'Matières facultatives')),
                   ),
+            children: [_Subjects(file)],
           ),
-          _Subjects(file),
-        ],
-        SectionTitle(t('Class history', 'Parcours')),
-        _History(file),
+        SectionCard(t('Class history', 'Parcours'), children: [_History(file)]),
       ],
     );
   }
@@ -167,34 +168,31 @@ class _History extends StatelessWidget {
             style: context.type.bodySmall,
           );
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final row in all)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TwoLine(
-                        classes[row['classGroupId']] ?? t('A class', 'Une classe'),
-                        [
-                          ?years[row['academicYearId']],
-                          if (row['enrolledAt'] != null) lang.date(row.day('enrolledAt')),
-                          if (row['endedAt'] != null) '→ ${lang.date(row.day('endedAt'))}',
-                          ?row.opt('progressionNotes'),
-                        ].join(' · '),
-                      ),
+        return Ruled(gap: 0, [
+          for (final row in all)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TwoLine(
+                      classes[row['classGroupId']] ?? t('A class', 'Une classe'),
+                      [
+                        ?years[row['academicYearId']],
+                        if (row['enrolledAt'] != null) lang.date(row.day('enrolledAt')),
+                        if (row['endedAt'] != null) '→ ${lang.date(row.day('endedAt'))}',
+                        ?row.opt('progressionNotes'),
+                      ].join(' · '),
                     ),
-                    StatusPill(
-                      _state(row, t),
-                      tone: row['status'] == 'closed' ? Tone.neutral : Tone.ok,
-                    ),
-                  ],
-                ),
+                  ),
+                  StatusPill(
+                    _state(row, t),
+                    tone: row['status'] == 'closed' ? Tone.neutral : Tone.ok,
+                  ),
+                ],
               ),
-          ],
-        );
+            ),
+        ]);
       },
     );
   }

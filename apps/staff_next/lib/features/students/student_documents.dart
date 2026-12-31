@@ -117,67 +117,77 @@ class StudentDocuments extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(t('Make a document', 'Établir un document')),
-        Reads<_Sources>(
-          topics: const ['students', 'enrollments', 'money'],
-          load: () => _sources(file),
-          builder: (context, data) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final template in _templates)
-                if (data.offered.contains(template))
-                  if (_origin(file, data, template, t) case final origin)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TwoLine(
-                              documentName(template, t),
-                              origin.source == null ? origin.why : null,
+        SectionCard(
+          t('Make a document', 'Établir un document'),
+          children: [
+            Reads<_Sources>(
+              topics: const ['students', 'enrollments', 'money'],
+              load: () => _sources(file),
+              builder: (context, data) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Ruled(gap: 4, [
+                    for (final template in _templates)
+                      if (data.offered.contains(template))
+                        if (_origin(file, data, template, t) case final origin)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: TwoLine(
+                                    documentName(template, t),
+                                    origin.source == null ? origin.why : null,
+                                  ),
+                                ),
+                                if (origin.source != null)
+                                  template == 'convocation.v1'
+                                      ? OutlinedButton(
+                                          onPressed: () => bench.act('document', on: template),
+                                          child: Text(t('Write', 'Rédiger')),
+                                        )
+                                      : AsyncButton(
+                                          label: t('Make', 'Établir'),
+                                          onPressed: () => requestDocument(
+                                            context,
+                                            template: template,
+                                            source: origin.source!,
+                                            studentId: file.id,
+                                          ),
+                                        ),
+                              ],
                             ),
                           ),
-                          if (origin.source != null)
-                            template == 'convocation.v1'
-                                ? OutlinedButton(
-                                    onPressed: () => bench.act('document', on: template),
-                                    child: Text(t('Write', 'Rédiger')),
-                                  )
-                                : AsyncButton(
-                                    label: t('Make', 'Établir'),
-                                    onPressed: () => requestDocument(
-                                      context,
-                                      template: template,
-                                      source: origin.source!,
-                                      studentId: file.id,
-                                    ),
-                                  ),
-                        ],
+                  ]),
+                  if (file.can('REPORT_CARD_GENERATE') || file.can('REPORT_CARD_PUBLISH'))
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => bench.act('annual'),
+                        child: Text(t('Annual report card…', 'Bulletin annuel…')),
                       ),
                     ),
-              if (file.can('REPORT_CARD_GENERATE') || file.can('REPORT_CARD_PUBLISH'))
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => bench.act('annual'),
-                    child: Text(t('Annual report card…', 'Bulletin annuel…')),
-                  ),
-                ),
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
-        SectionTitle(t('Already made', 'Déjà établis')),
-        IssuedDocuments(
-          where: {'studentId': file.id, 'academicYearId': file.work.yearId},
-          name: file.name,
-          canVoid: (row) =>
-              file.work.forStudent(
-                'DOCUMENT_VOID',
-                file.id,
-                row.opt('classGroupId') ?? file.classId,
-              ) &&
-              const {'ready', 'failed'}.contains(row['status']),
-          onVoid: (row) => bench.act('void', on: row.id),
+        SectionCard(
+          t('Already made', 'Déjà établis'),
+          children: [
+            IssuedDocuments(
+              where: {'studentId': file.id, 'academicYearId': file.work.yearId},
+              name: file.name,
+              canVoid: (row) =>
+                  file.work.forStudent(
+                    'DOCUMENT_VOID',
+                    file.id,
+                    row.opt('classGroupId') ?? file.classId,
+                  ) &&
+                  const {'ready', 'failed'}.contains(row['status']),
+              onVoid: (row) => bench.act('void', on: row.id),
+            ),
+          ],
         ),
       ],
     );

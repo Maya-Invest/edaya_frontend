@@ -488,7 +488,10 @@ class _Upcoming extends StatelessWidget {
                 padding: const EdgeInsets.only(top: Gap.sm, bottom: 2),
                 child: Text(
                   lang.longDay(day = row.day('date')),
-                  style: context.type.labelSmall!.copyWith(fontWeight: FontWeight.w700),
+                  style: context.type.labelSmall!.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: context.ed.primary,
+                  ),
                 ),
               ),
             Padding(
@@ -671,13 +674,22 @@ class _FigureCell extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              figure.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.type.bodySmall!.copyWith(
-                color: figure.open == null ? null : context.ed.primary,
-              ),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    figure.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.bodySmall,
+                  ),
+                ),
+                // Blue words are group names, so what opens says it with an arrow.
+                if (figure.open != null) ...[
+                  const SizedBox(width: 4),
+                  Icon(Icons.arrow_forward, size: 14, color: context.ed.primary),
+                ],
+              ],
             ),
             const SizedBox(height: 2),
             FittedBox(

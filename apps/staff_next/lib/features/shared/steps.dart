@@ -52,6 +52,7 @@ class StepPage extends StatelessWidget {
     panel: panel,
     onClosePanel: onClosePanel,
     panelWidth: 520,
+    maxWidth: 960,
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
