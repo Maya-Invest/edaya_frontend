@@ -38,11 +38,11 @@ Each matching push starts one entry per scope. The branch determines which entry
 | --- | --- | --- |
 | Push outside `staging` and `main` | Push | Flutter analysis and unit tests or static Entry checks |
 | PR into `staging` or `main` | PR | Affected checks, integrations and unsigned builds |
-| Push to `staging` | Deploy | Validate staging builds without signing or publication |
+| Push to `staging`, normally a merged pull request | Deploy | Validate, then publish each affected app: web to its staging Worker, Guardian and Teacher to Play internal testing and TestFlight |
 | Push to `main` | Deploy | Validate production builds without signing or publication |
 | Manual run (`workflow_dispatch`) | Deploy | Validate the selected app and all supported builds by default. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
 
-For a release or retry, obtain [deployment approval](#deployment-prerequisites), then choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common only validates. Staff Deploy runs analysis, unit tests, shared checks and the web build before qualification.
+Merging into `staging` is the approval for staging. An app publishes only after all its own checks pass. To retry staging, or to release production after [deployment approval](#deployment-prerequisites), choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common only validates. Staff Deploy runs analysis, unit tests, shared checks and the web build before qualification.
 
 The old aggregate PR report is retired. Avoid making every app report a mandatory check on every PR. GitHub can leave a [path-filtered required check pending](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
@@ -64,7 +64,7 @@ Each entry watches only the reusable workflows it calls, including nested calls.
 | Shared runtime packages | Shared checks and independent runs for every consuming app |
 | Shared package tests | Shared checks only |
 
-Release planning reads only the current app's receipts. Only a native build can reserve a store number. Web-only pushes skip stores. A manual Guardian or Teacher release considers both stores and the web Worker even if the last push changed only web assets. A web job runs for an affected web target even if its last publication receipt is current.
+Release planning reads only the current app's receipts. Only a native build can reserve a store number. Web-only pushes skip stores. A release started by hand considers both stores and the web Worker even if the last push changed only web assets. A web job runs for an affected web target even if its last publication receipt is current.
 
 ## Execution and recovery
 
@@ -84,7 +84,7 @@ The execution plan records the selection and previous receipts. Native decisions
 
 Publication records a dedicated GitHub deployment task per environment, app and platform after delivery. The first native release includes both stores when neither has a receipt. An inaccessible history blocks the decision. Each app and store shares a publication lock across environments. Each Worker has its own lock.
 
-Publishers recheck the current branch head and receipts after restoring qualified artifacts. A higher native build already published from either branch blocks an obsolete allocation. Reconcile partial deliveries and retry with a fresh approved dispatch on the current tip. Each attempt restores only its own qualified binaries. A completed Play release remains unchanged when retrying Apple. A production iOS release counts as delivered after App Review submission. A retry after a successful upload and failed submission allocates a new iOS build.
+Publishers recheck the current branch head and receipts after restoring qualified artifacts. A higher native build already published from either branch blocks an obsolete allocation. Reconcile partial deliveries and retry with a fresh dispatch on the current tip. If another merge reaches `staging` before an app publishes, that app's run stops as superseded. The newer run publishes it only when the newer merge also touches that app. Otherwise start its Deploy workflow by hand. Each attempt restores only its own qualified binaries. A completed Play release remains unchanged when retrying Apple. A production iOS release counts as delivered after App Review submission. A retry after a successful upload and failed submission allocates a new iOS build.
 
 ## Web Workers
 
@@ -207,9 +207,9 @@ Store accounts, highest uploaded versions and production push delivery still nee
 
 ## Deployment prerequisites
 
-Pushes including shared package changes, PRs, defaults, validation overrides, cache warming and reruns cannot publish. Before merging or pushing through `dev`, `staging` and `main`, inspect the workflows that will run and stop pending older publishers. Obtain explicit approval **before** any update that could still publish.
+A first-attempt push to `staging` publishes every app it affects, including through shared packages. It needs no approval value, so review the pull request as a release. Pushes elsewhere, PRs, validation overrides, cache warming and reruns cannot publish. The rest of this section applies to production. Before merging or pushing through `dev`, `staging` and `main`, inspect the workflows that will run and stop pending older publishers. Obtain explicit approval **before** any update that could still publish.
 
-Use a protected environment with required reviewers restricted to the matching release branch. If these controls are unavailable, hold publication. For one app at a time, record the reviewed commit pair, environment, targets and expected effects. Set environment secret `EDAYA_FLUTTER_APPROVAL` to `<environment>:<app>:<frontend SHA>:<backend SHA>` with full lowercase commits. Clear it after the attempt. A fresh manual dispatch with `release` enabled can create a store build tag before compilation. Inspect the plan before allowing that reservation. Inspect qualification and each destination before approving upload. Play prepares and commits a track edit. Apple uploads to TestFlight and the production review job submits the exact processed build. Web deploys the qualified assets. Verify each receipt before proceeding to the next app.
+Use a protected environment with required reviewers restricted to the matching release branch. If these controls are unavailable, hold publication. For one app at a time, record the reviewed commit pair, environment, targets and expected effects. For production, set environment secret `EDAYA_FLUTTER_APPROVAL` to `<environment>:<app>:<frontend SHA>:<backend SHA>` with full lowercase commits. Clear it after the attempt. A fresh manual dispatch with `release` enabled can create a store build tag before compilation. Inspect the plan before allowing that reservation. Inspect qualification and each destination before approving upload. Play prepares and commits a track edit. Apple uploads to TestFlight and the production review job submits the exact processed build. Web deploys the qualified assets. Verify each receipt before proceeding to the next app.
 
 App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 

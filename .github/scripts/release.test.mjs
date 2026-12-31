@@ -15,7 +15,7 @@ test('release generation rejects an obsolete repository, moving SHA or changed s
   assertRust({...rust, commit}, commit, false)
 })
 
-test('only a fresh approved app dispatch can reserve a build, upload or submit', () => {
+test('only a staging merge or a fresh approved dispatch can reserve a build, upload or submit', () => {
   const source = 'a'.repeat(40)
   for (const target of ['staging', 'production']) {
     for (const app of ['guardian', 'teacher', 'staff', 'admin', 'entry']) {
@@ -27,9 +27,14 @@ test('only a fresh approved app dispatch can reserve a build, upload or submit',
         EDAYA_FLUTTER_APPROVAL:[target, app, source, pin.commit].join(':'),
       }
       assertApproval(context, env)
+      // The reviewed pull request approves staging. Production needs its own.
+      const staging = target === 'staging'
+      const accept = staging ? assert.doesNotThrow : assert.throws
+      accept(() => assertApproval(context, {...env, GITHUB_EVENT_NAME:'push'}))
+      accept(() => assertApproval(context, {...env, EDAYA_FLUTTER_APPROVAL:''}))
       for (const [key, value] of Object.entries({
-        GITHUB_EVENT_NAME:'push', GITHUB_REF:'refs/heads/dev', GITHUB_REPOSITORY:'fork',
-        GITHUB_RUN_ID:'234', GITHUB_SHA:'b'.repeat(40), EDAYA_FLUTTER_APPROVAL:'',
+        GITHUB_EVENT_NAME:'pull_request', GITHUB_REF:'refs/heads/dev', GITHUB_REPOSITORY:'fork',
+        GITHUB_RUN_ID:'234', GITHUB_SHA:'b'.repeat(40),
       })) assert.throws(() => assertApproval(context, {...env,[key]:value}))
       assert.throws(() => assertApproval({...context,attempt:'2'}, {...env,GITHUB_RUN_ATTEMPT:'2'}))
       for (const [key, value] of Object.entries({mode:'pr', app:'common', target:'other', backend:'b'.repeat(40)}))

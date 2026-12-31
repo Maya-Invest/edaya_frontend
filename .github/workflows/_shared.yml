@@ -11,12 +11,14 @@ on:
       BACKEND_CHECKOUT_TOKEN: {required: true}
     outputs:
       # Release authority comes from the caller event, never a checked-out script.
+      # A merge into staging publishes. Production always starts by hand.
       release:
         value: >-
           ${{ inputs.app != 'common' &&
-              github.event_name == 'workflow_dispatch' && inputs.release &&
+              (github.event_name == 'push' && github.ref == 'refs/heads/staging' ||
+               github.event_name == 'workflow_dispatch' && inputs.release &&
+               (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')) &&
               github.repository == 'Maya-Invest/edaya_frontend' && github.run_attempt == '1' &&
-              (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
               inputs.source_ref == '' && inputs.backend_ref == '' && 'true' || 'false' }}
       ctx:
         value: ${{ jobs.gate.outputs.ctx }}
@@ -34,7 +36,8 @@ jobs:
     with:
       app: ${{ inputs.app }}
       mode: >-
-        ${{ github.event_name == 'workflow_dispatch' && inputs.release && inputs.app != 'common' &&
+        ${{ (github.event_name == 'push' && github.ref == 'refs/heads/staging' ||
+             github.event_name == 'workflow_dispatch' && inputs.release) && inputs.app != 'common' &&
             github.run_attempt == '1' && 'release' || 'pr' }}
       target: >-
         ${{ github.event_name == 'workflow_dispatch' && !inputs.release && inputs.target ||

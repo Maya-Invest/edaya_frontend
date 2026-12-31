@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-test "$GITHUB_EVENT_NAME" = workflow_dispatch
+case "$GITHUB_EVENT_NAME/$GITHUB_REF" in
+  workflow_dispatch/*|push/refs/heads/staging) ;;
+  *) echo "::error::This event cannot release"; exit 1 ;;
+esac
 test "$GITHUB_RUN_ATTEMPT" = 1
 case "$GITHUB_REF/$TARGET" in
   refs/heads/main/production|refs/heads/staging/staging) ;;

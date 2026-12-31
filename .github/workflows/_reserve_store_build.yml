@@ -21,7 +21,8 @@ concurrency:
 jobs:
   reserve:
     if: >-
-      github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true' &&
+      (github.event_name == 'push' && github.ref == 'refs/heads/staging' ||
+       github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true') &&
       github.run_attempt == '1' && github.repository == 'Maya-Invest/edaya_frontend' &&
       fromJSON(inputs.plan).context.source == github.sha && fromJSON(inputs.plan).context.mode == 'release'
     environment: ${{ fromJSON(inputs.plan).context.target }}
