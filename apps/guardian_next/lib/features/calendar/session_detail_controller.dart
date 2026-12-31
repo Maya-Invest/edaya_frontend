@@ -56,10 +56,7 @@ class SessionDetailController extends LevitController with LevitTasksMixin {
     () => _detail.value.valueOrNull,
     isSensitive: true,
   );
-  late final session = lxComputed(
-    () => detail.value?.session,
-    isSensitive: true,
-  );
+
   late final loading = lxComputed(() => _detail.value.isWaiting);
   late final errorMessage = lxComputed(
     () => _detail.value.failure(systemL10n().couldNotLoadSessionDetails),

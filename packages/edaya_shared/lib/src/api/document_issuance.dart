@@ -119,12 +119,6 @@ String studentYearAccountSourceId({
   return 'sya:$schoolId:$studentId:$academicYearId:${currency.trim()}';
 }
 
-String attendanceSheetSourceId(String classGroupId, DateTime day) {
-  final month = day.month.toString().padLeft(2, '0');
-  final date = day.day.toString().padLeft(2, '0');
-  return '$classGroupId:${day.year}-$month-$date';
-}
-
 Map<String, dynamic> unwrapIssuance(Map<String, dynamic> result) {
   if (result['id'] is String && result['status'] is String) {
     return result;

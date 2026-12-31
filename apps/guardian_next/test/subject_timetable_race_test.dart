@@ -239,10 +239,10 @@ void main() {
       await until(() => transport.pending.length == 2);
       await until(() => transport.abortedStudents.contains('first'));
       transport.pending[1].complete(transport.lesson('second'));
-      await until(() => controller.session.value != null);
+      await until(() => controller.detail.value?.session != null);
       transport.pending[0].complete(transport.lesson('first'));
       await until(() => !controller.isBusy.value);
-      expect(controller.session.value?.title, 'second');
+      expect(controller.detail.value?.session.title, 'second');
       expect(controller.errorMessage.value, isEmpty);
     },
   );

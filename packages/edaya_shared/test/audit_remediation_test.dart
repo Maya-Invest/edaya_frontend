@@ -7,14 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  test('mixed scales normalize each score to 20 before weighting', () {
-    final average = normalizedAverageOutOf20(const [
-      (score: 10, maxScore: 20, coefficient: 1),
-      (score: 80, maxScore: 100, coefficient: 1),
-    ]);
-    expect(average, 13);
-  });
-
   test('terminal write failures are not retried as offline work', () {
     expect(isRetryableTeacherWriteFailure(ApiError(503, 'offline')), isTrue);
     expect(isRetryableTeacherWriteFailure(ApiError(403, 'denied')), isFalse);

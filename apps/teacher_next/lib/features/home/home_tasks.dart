@@ -1,6 +1,6 @@
 import '../calendar/lesson_work.dart';
 import '../context/teacher_context_controller.dart';
-import 'home_registers_controller.dart';
+import 'home_registers.dart';
 
 enum HomeTaskKind { register, roll, logbook, marks, reports }
 

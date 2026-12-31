@@ -6,29 +6,6 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../calendar/models/calendar_session.dart';
 
-List<CalendarSession> homeSessionPreview(
-  Iterable<CalendarSession> sessions,
-  DateTime now,
-) {
-  final rows =
-      sessions
-          .where(
-            (s) =>
-                !{'canceled', 'cancelled'}.contains(s.status) &&
-                s.endsAt.isAfter(now) &&
-                s.startsAt.year == now.year &&
-                s.startsAt.month == now.month &&
-                s.startsAt.day == now.day,
-          )
-          .toList()
-        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-  final current = rows.where((s) => !s.startsAt.isAfter(now)).lastOrNull;
-  return [
-    ?current,
-    ...rows.where((s) => s.startsAt.isAfter(now)).take(current == null ? 2 : 1),
-  ];
-}
-
 class DashboardController extends LevitController with LevitTimeMixin {
   DashboardController({
     required this.client,
@@ -80,9 +57,6 @@ class DashboardController extends LevitController with LevitTimeMixin {
       return tz.UTC;
     }
   }
-
-  List<CalendarSession> get preview =>
-      homeSessionPreview(sessions.value ?? [], now.value);
 
   void setVisible(bool visible) {
     if (visible == _visible) return;

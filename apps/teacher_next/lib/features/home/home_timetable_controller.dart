@@ -10,17 +10,11 @@ import '../calendar/teacher_session.dart';
 
 /// One visible Home workspace. Keep its last confirmed day while revalidating.
 class HomeTimetableController extends LevitController with LevitTimeMixin {
-  HomeTimetableController({
-    required this.read,
-    required this.schoolNow,
-    this.classId,
-  });
+  HomeTimetableController({required this.read, required this.schoolNow});
 
   final Future<List<TeacherSession>> Function(PlanningDateRange) read;
   final tz.TZDateTime Function() schoolNow;
 
-  /// Every class of the teacher unless one is named.
-  final String? classId;
   static const pollInterval = Duration(minutes: 1);
   static const _readTimeout = Duration(seconds: 90);
   final _today = LxVar<LxStatus<List<TeacherSession>>>(
@@ -39,18 +33,6 @@ class HomeTimetableController extends LevitController with LevitTimeMixin {
   bool _visible = false;
   int _generation = 0;
   Future<void>? _pending;
-
-  List<TeacherSession> get preview => homeLessonPreview(
-    entries.value ?? const [],
-    now: clock.value,
-    schoolTime: (t) => tz.TZDateTime.from(t, clock.value.location),
-    classIds: [
-      ?classId,
-      if (classId == null)
-        for (final lesson in entries.value ?? const <TeacherSession>[])
-          lesson.classGroupId,
-    ],
-  );
 
   void setVisible(bool visible) {
     if (_visible == visible) return;

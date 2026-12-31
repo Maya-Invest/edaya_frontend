@@ -278,23 +278,6 @@ abstract class TeacherOutboxStore {
   Future<TeacherOutboxSummary> summary();
 }
 
-String teacherAttendanceIdempotencyKey({
-  required String occurrenceId,
-  required String studentId,
-}) {
-  return 'attendance:$occurrenceId:$studentId';
-}
-
-String teacherLogbookIdempotencyKey({
-  required String lessonSessionId,
-  String? matterId,
-}) {
-  if (matterId == null || matterId.isEmpty) {
-    return 'logbook:$lessonSessionId:note';
-  }
-  return 'logbook:$lessonSessionId:$matterId';
-}
-
 String formatTeacherOutboxPendingAge({
   required DateTime oldestPendingAt,
   required DateTime now,

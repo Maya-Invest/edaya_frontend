@@ -71,8 +71,7 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
   late final assignedClasses = _assignedClasses.asReadable;
   final _taughtClassSubjectIds = LxVar<Set<String>>({});
   late final taughtClassSubjectIds = _taughtClassSubjectIds.asReadable;
-  final _assignedClassGroupIds = LxVar<Set<String>>({});
-  late final assignedClassGroupIds = _assignedClassGroupIds.asReadable;
+
   final _read = LxVar<LxStatus<void>>(LxIdle());
   late final LxReadable<bool> isLoading = lxComputed(
     () => _read.value.isWaiting,
@@ -272,7 +271,6 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
         _assignments.value = const [];
         _assignedClasses.value = const [];
         _taughtClassSubjectIds.value = {};
-        _assignedClassGroupIds.value = {};
       }
     });
     if (yearId == null) return;
@@ -339,7 +337,6 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
           catalog = data;
           rememberCatalog(data, _academicYear.selectedYearLabel);
           _taughtClassSubjectIds.value = data.scope.classSubjectIds;
-          _assignedClassGroupIds.value = data.scope.classGroupIds;
           _classByAssignmentId.value = data.classByAssignmentId;
           _assignedClasses.value = data.classes;
           _assignments.value = options;
@@ -430,7 +427,6 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
       _assignments.value = const [];
       _assignedClasses.value = const [];
       _taughtClassSubjectIds.value = {};
-      _assignedClassGroupIds.value = {};
       _notice.value = '';
       _read.value = LxIdle();
     });

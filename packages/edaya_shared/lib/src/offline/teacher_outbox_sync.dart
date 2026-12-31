@@ -1,7 +1,6 @@
 import 'package:edaya_api_client/edaya_api_client.dart';
 
 import '../api/attendance_call.dart';
-import '../api/evaluation_data.dart';
 import '../l10n/l10n_lookup.dart';
 import 'teacher_outbox_models.dart';
 
@@ -246,31 +245,6 @@ TeacherOutboxEntry buildTeacherOutboxEntry({
     lastError: lastError,
     createdAt: now,
     updatedAt: now,
-  );
-}
-
-Map<String, dynamic> logbookOutboxPayload({
-  required Map<String, dynamic> notePayload,
-  required List<Map<String, dynamic>> progressOps,
-}) {
-  return {'notePayload': notePayload, 'progressOps': progressOps};
-}
-
-Map<String, dynamic> markOutboxPayload({
-  required String assessmentId,
-  required String studentId,
-  required double? score,
-  String? resultId,
-  required String requestId,
-  required int expectedRevision,
-}) {
-  return assessmentResultPayload(
-    assessmentId: assessmentId,
-    studentId: studentId,
-    score: score,
-    resultId: resultId,
-    requestId: requestId,
-    expectedRevision: expectedRevision,
   );
 }
 

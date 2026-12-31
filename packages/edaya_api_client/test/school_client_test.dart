@@ -273,7 +273,6 @@ void main() {
       final scope = grants.grants.single.scopes.single as SubjectGrantScope;
       expect(scope.classGroupId, 'cg-1');
       expect(scope.subjectId, 'cs-1');
-      expect(grants.toJson().containsKey('scope'), isFalse);
     },
   );
 

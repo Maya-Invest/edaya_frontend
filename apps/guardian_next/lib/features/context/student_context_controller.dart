@@ -34,11 +34,6 @@ class StudentContextController extends LevitController with LevitTasksMixin {
   final AppSessionController _session;
   final AcademicYearController _academicYear;
   final SchoolClientFactory _catalogClient;
-  final _enrollmentYears = LxVar<List<Map<String, dynamic>>>(
-    const [],
-    isSensitive: true,
-  );
-  late final enrollmentYears = _enrollmentYears.asReadable;
 
   final _linkedStudentIds = LxVar<List<String>>(const [], isSensitive: true);
   late final linkedStudentIds = _linkedStudentIds.asReadable;
@@ -265,7 +260,6 @@ class StudentContextController extends LevitController with LevitTasksMixin {
       Levit.batch(() {
         _appliedYear.value = selected;
         _academicYear.applyGuardianChoices(result.years, selected);
-        _enrollmentYears.value = available;
         _classGroupId.value = placement?['classGroupId'] as String?;
         _classLabel.value = placement?['classLabel'] as String?;
         _isEnrolled.value = placement != null;
@@ -291,7 +285,6 @@ class StudentContextController extends LevitController with LevitTasksMixin {
 
   void _clearContext() => Levit.batch(() {
     _activeStudent.value = null;
-    _enrollmentYears.value = const [];
     _classGroupId.value = null;
     _classLabel.value = null;
     _schoolName.value = null;

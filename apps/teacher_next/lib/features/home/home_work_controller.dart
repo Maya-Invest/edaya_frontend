@@ -10,7 +10,7 @@ import '../calendar/lesson_work.dart';
 import '../calendar/teacher_session.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';
-import 'home_registers_controller.dart';
+import 'home_registers.dart';
 import 'home_tasks.dart';
 
 /// How a class stands: how much of its programme is covered.

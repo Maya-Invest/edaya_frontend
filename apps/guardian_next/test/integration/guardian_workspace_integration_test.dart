@@ -326,11 +326,15 @@ Future<void> main() async {
       final h = await GuardianWidgetTestHarness.create();
       await pumpGuardianShellUntil<HomePage>(tester, h, initialRoute: '/home');
       final year = h.scope.find<AcademicYearController>().selectedYearId.value;
+      final placements = await h.portalSession!.schoolClient.enrollments.list({
+        'studentId': h.profile!.primaryStudentId,
+      });
+      final enrolled = placements.map((row) => row['academicYearId']).toSet();
       final alternate = h.scope
-          .find<StudentContextController>()
-          .enrollmentYears
+          .find<AcademicYearController>()
+          .years
           .value
-          .where((r) => r['id'] != year)
+          .where((r) => r['id'] != year && enrolled.contains(r['id']))
           .firstOrNull;
       h.router.push('/scolarite/notes?year=${alternate?['id'] ?? year}');
       await tester.pump(const Duration(seconds: 1));

@@ -169,7 +169,6 @@ class GuardianWidgetTestHarness {
     session.grants.fixture = context.grants;
     session.isBootstrapping.fixture = false;
 
-    await sessionStorage.writeAcademicYearId(profile.academicYearId);
     await sessionStorage.writeActiveStudentId(profile.primaryStudentId);
 
     academicYear.years.fixture = context.academicYears;

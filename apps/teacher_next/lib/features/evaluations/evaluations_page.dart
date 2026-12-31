@@ -331,8 +331,6 @@ class EvaluationMarksPane extends LScopedView<LiveMarksController> {
     () => LiveMarksController(
       evaluationId: evaluationId,
       evaluations: scope.find<LiveEvaluationsController>(),
-      academicYear: scope.find<AcademicYearController>(),
-      teacherContext: scope.find<TeacherContextController>(),
       schoolClient: scope.find<SchoolClientFactory>(),
       outboxStore: scope.find<TeacherOutboxStore>(),
       outboxContext: () => teacherOutboxContextForSession(

@@ -120,11 +120,6 @@ class LiveClassWorkspaceController extends LevitController
     return classSubjectOptions.value.where((item) => item.id == id).firstOrNull;
   }
 
-  Future<void> selectSubject(String? classSubjectId) async {
-    _selectedClassSubjectId.value = classSubjectId;
-    await loadTeachingData();
-  }
-
   Future<void> load() async {
     _subject.value = LxWaiting();
     final contextKey = _contextKey;

@@ -2,16 +2,12 @@ import 'package:levit_flutter/testing.dart';
 import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_teacher_next/features/context/academic_year_controller.dart';
-import 'package:edaya_teacher_next/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_next/features/evaluations/live_evaluations_controller.dart';
 import 'package:edaya_teacher_next/features/evaluations/live_marks_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Evaluations extends Fake implements LiveEvaluationsController {
-  @override
-  void patchGradedCount(String id, int count) {}
   @override
   LiveEvaluationSummary? evaluationById(String id) => LiveEvaluationSummary(
     id: id,
@@ -24,13 +20,6 @@ class _Evaluations extends Fake implements LiveEvaluationsController {
     gradedCount: 1,
     totalStudents: 1,
   );
-}
-
-class _Year extends Fake implements AcademicYearController {}
-
-class _Context extends Fake implements TeacherContextController {
-  @override
-  final taughtClassSubjectIds = LxVar<Set<String>>({});
 }
 
 class _Client extends Fake implements api.SchoolClient {
@@ -87,6 +76,11 @@ class _Client extends Fake implements api.SchoolClient {
     ],
   };
   @override
+  Future<List<Map<String, dynamic>>> runListCommand(
+    String name,
+    Map<String, dynamic> payload,
+  ) async => [await runCommand(name, payload)];
+  @override
   Future<Map<String, dynamic>> runCommand(
     String name,
     Map<String, dynamic> payload,
@@ -109,8 +103,6 @@ void main() {
       () => LiveMarksController(
         evaluationId: 'assessment',
         evaluations: _Evaluations(),
-        academicYear: _Year(),
-        teacherContext: _Context(),
         schoolClient: () => client,
         outboxStore: store,
       ),
@@ -143,7 +135,8 @@ void main() {
         (await store.listPending()).single.state,
         TeacherOutboxState.conflict,
       );
-      await marks.saveScore('student', 19);
+      marks.editMark('student', const MarkDraft(text: '19'));
+      expect(await marks.saveDraft(), isFalse);
       expect(client.writes, isEmpty);
     },
   );
@@ -223,9 +216,11 @@ void main() {
         ..draft = true;
       final marks = controller(client, InMemoryTeacherOutboxStore());
       await marks.load();
-      await marks.saveScore('student', 0);
-      expect(client.writes.last['score'], 0);
-      expect(client.writes.last.containsKey('mentionId'), false);
+      marks.editMark('student', const MarkDraft(text: '0'));
+      expect(await marks.saveDraft(), isTrue);
+      final saved = (client.writes.last['results'] as List).single as Map;
+      expect(saved['score'], 0);
+      expect(saved.containsKey('mentionId'), false);
       expect(client.writes.last['expectedGradingRevision'], 2);
       client.draft = false;
       await marks.load();

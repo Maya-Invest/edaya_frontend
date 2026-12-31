@@ -14,7 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:edaya_teacher_next/design/theme.dart';
 import 'package:edaya_teacher_next/di/prototype_module.dart';
-import 'package:edaya_teacher_next/features/auth/session_storage.dart';
 import 'package:edaya_teacher_next/features/context/academic_year_controller.dart';
 import 'package:edaya_teacher_next/features/context/teacher_context_controller.dart';
 import '../../../../../tooling/flutter_integration/scope_cleanup.dart';
@@ -122,7 +121,6 @@ class TeacherLiveWidgetTestHarness {
     }
 
     final session = scope.find<AppSessionController>();
-    final sessionStorage = scope.find<SessionStorage>();
     final academicYear = scope.find<AcademicYearController>();
     final teacherContext = scope.find<TeacherContextController>();
     final settings = scope.find<AppSettingsController>();
@@ -145,8 +143,6 @@ class TeacherLiveWidgetTestHarness {
     ];
     session.grants.fixture = context.grants;
     session.isBootstrapping.fixture = false;
-
-    await sessionStorage.writeAcademicYearId(profile.academicYearId);
 
     academicYear.years.fixture = context.academicYears;
     academicYear.selectedYearId.fixture = profile.academicYearId;

@@ -120,13 +120,6 @@ class MockStore extends RevisionController {
         topics.length;
   }
 
-  String statusForSubject(String subject) {
-    final progress = progressForSubject(subject);
-    if (progress <= 0) return 'Non commencé';
-    if (progress >= 1) return 'Terminé';
-    return 'En cours';
-  }
-
   List<SubjectProgressSummary> get subjectProgressSummaries => [
     for (final subject in subjects)
       SubjectProgressSummary(

@@ -5,7 +5,6 @@ import 'package:edaya_teacher_next/app/workspace_navigation.dart';
 import 'package:levit_flutter/testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_teacher_next/features/context/academic_year_controller.dart';
 import 'package:edaya_teacher_next/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_next/features/evaluations/live_evaluations_controller.dart';
 import 'package:edaya_teacher_next/features/evaluations/live_marks_controller.dart';
@@ -32,13 +31,6 @@ class _Evaluations extends Fake implements LiveEvaluationsController {
         gradedCount: 0,
         totalStudents: 2,
       );
-}
-
-class _Year extends Fake implements AcademicYearController {}
-
-class _Teacher extends Fake implements TeacherContextController {
-  @override
-  final taughtClassSubjectIds = LxVar<Set<String>>({});
 }
 
 class _SchoolTime extends LevitController implements TeacherContextController {
@@ -152,8 +144,6 @@ Future<LiveMarksController> _make(
     () => LiveMarksController(
       evaluationId: 'a',
       evaluations: evaluations,
-      academicYear: _Year(),
-      teacherContext: _Teacher(),
       schoolClient: () => client,
       outboxStore: store,
     ),
@@ -250,7 +240,8 @@ void main() {
         ).copyWith(state: TeacherOutboxState.rejected),
       );
       final c = await _make(client, store);
-      await c.saveScore('one', 11);
+      c.editMark('one', const MarkDraft(text: '11'));
+      expect(await c.saveDraft(), isTrue);
       expect(client.results.single['score'], 11);
       expect(c.saveMessage.value, systemL10n().gradebookSaved);
       expect(

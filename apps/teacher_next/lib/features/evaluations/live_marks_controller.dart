@@ -7,9 +7,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../live/runtime.dart';
-import '../context/academic_year_controller.dart';
 import '../../app/search_text.dart';
-import '../context/teacher_context_controller.dart';
 import 'live_evaluations_controller.dart';
 
 enum MarkSyncState { synced, pending, failed }
@@ -105,20 +103,16 @@ class LiveMarksController extends LevitController
   LiveMarksController({
     required this.evaluationId,
     required LiveEvaluationsController evaluations,
-    required AcademicYearController academicYear,
-    required TeacherContextController teacherContext,
     required SchoolClientFactory schoolClient,
     TeacherOutboxStore? outboxStore,
     TeacherOutboxContext? Function()? outboxContext,
   }) : _evaluations = evaluations,
-       _teacherContext = teacherContext,
        _schoolClient = schoolClient,
        _outboxStore = outboxStore ?? openTeacherOutboxStore(),
        _outboxContext = outboxContext;
 
   final String evaluationId;
   final LiveEvaluationsController _evaluations;
-  final TeacherContextController _teacherContext;
   final SchoolClientFactory _schoolClient;
   final TeacherOutboxStore _outboxStore;
   final TeacherOutboxContext? Function()? _outboxContext;
@@ -164,9 +158,6 @@ class LiveMarksController extends LevitController
   late final edits = _edits.asReadable;
   final _entryErrors = LxVar<Map<String, String>>({}, isSensitive: true);
   late final entryErrors = _entryErrors.asReadable;
-  final _pendingScoreInputs = LxVar<Map<String, String>>({}, isSensitive: true);
-  late final pendingScoreInputs = _pendingScoreInputs.asReadable;
-  Future<void> _draftWrites = Future<void>.value();
   bool get _saving => writing.value;
   set _saving(bool value) {
     if (!workspaceExpired) _writing.value = value;
@@ -438,21 +429,8 @@ class LiveMarksController extends LevitController
   }
 
   /// Save only an explicit user-confirmed snapshot; retries retain batch identity.
-  Future<bool> saveDraft() => _saveDraft({...edits.value});
-
-  /// [within] is the running task of a queued score. It cannot start another
-  /// one, so the marks are read again inside it.
-  Future<bool> _saveDraft(
-    Map<String, MarkDraft> snapshot, {
-    LevitTaskContext? within,
-  }) async {
-    Future<void> load() {
-      if (within == null) return this.load();
-      taskEngine.cancel('load');
-      _errorMessage.value = '';
-      return _read(within);
-    }
-
+  Future<bool> saveDraft() async {
+    final snapshot = {...edits.value};
     if (workspaceExpired ||
         _saving ||
         submitting.value ||
@@ -735,188 +713,6 @@ class LiveMarksController extends LevitController
     return !workspaceExpired && pendingFor(row) == null;
   }
 
-  Future<void> saveScore(
-    String studentId,
-    double? score, {
-    String? designation,
-  }) {
-    if (workspaceExpired || submitting.value) return Future<void>.value();
-    final write =
-        runQueued<void>(
-          'score',
-          (task) =>
-              _saveScore(task, studentId, score, designation: designation),
-          metadata: personalTask,
-        ).onError<LevitTaskCancelledException>((error, stack) {
-          if (!workspaceExpired) Error.throwWithStackTrace(error, stack);
-        });
-    _draftWrites = write.then<void>(
-      (_) {},
-      onError: (Object _, StackTrace _) {},
-    );
-    return write;
-  }
-
-  Future<void> _saveScore(
-    LevitTaskContext task,
-    String studentId,
-    double? score, {
-    String? designation,
-  }) async {
-    if (workspaceExpired || _saving || marksStatus.value != 'draft') return;
-    final summary = evaluation.value;
-    if (summary == null) {
-      return;
-    }
-    if (score != null &&
-        (!score.isFinite || score < 0 || score > summary.maxScore)) {
-      _saveMessage.value = systemL10n().maxScoreMustBePositive;
-      return;
-    }
-    final row = students.value
-        .where((item) => item.studentId == studentId)
-        .firstOrNull;
-    if (row == null || row.marksLocked) {
-      if (row?.marksLocked ?? false) {
-        _saveMessage.value = systemL10n().publishedReportCardImmutable;
-      }
-      return;
-    }
-    if (!_teacherContext.taughtClassSubjectIds.value.contains(
-          summary.classSubjectId,
-        ) &&
-        _teacherContext.taughtClassSubjectIds.value.isNotEmpty) {
-      _saveMessage.value = systemL10n().couldNotSaveMark('403');
-      return;
-    }
-    _saveMessage.value = '';
-    _outboxStore.bindContext(_outboxContext?.call());
-    if (_reviewStudents.contains(studentId)) {
-      await _saveDraft({
-        studentId: MarkDraft(
-          text: score == null ? '' : formatGradeNumber(score),
-          designation: designation,
-        ),
-      }, within: task);
-      return;
-    }
-    final resultId = row.resultId ?? 'ar-${summary.id}-$studentId';
-    _patchRow(
-      studentId,
-      resultId: resultId,
-      score: score,
-      designation: designation ?? (score != null ? 'scored' : null),
-      syncState: MarkSyncState.pending,
-    );
-    final requestId = newSchoolRequestId();
-    final idempotencyKey = requestId;
-    final payload = assessmentResultPayload(
-      assessmentId: summary.id,
-      studentId: studentId,
-      score: score,
-      designation: designation,
-      resultId: resultId,
-      requestId: requestId,
-      expectedRevision: _revision,
-      expectedGradingRevision: gradingPolicy.value?.revision ?? 0,
-    );
-    _saving = true;
-    try {
-      if ((await _outboxStore.listPending()).any(
-        (entry) =>
-            entry.kind == TeacherOutboxKind.mark &&
-            entry.payload['assessmentId'] == evaluationId &&
-            !_isRecovery(entry),
-      )) {
-        throw Exception('offline pending marks');
-      }
-      if (workspaceExpired) return;
-      await _schoolClient().recordAssessmentResult(payload);
-      if (workspaceExpired) return;
-      _revision++;
-      await _outboxStore.removeByIdempotencyKey(idempotencyKey);
-      if (workspaceExpired) return;
-      _patchRow(
-        studentId,
-        resultId: resultId,
-        score: score,
-        designation: designation ?? (score != null ? 'scored' : null),
-        syncState: MarkSyncState.synced,
-      );
-      _evaluations.patchGradedCount(
-        summary.id,
-        students.value
-            .where(
-              (item) =>
-                  item.score != null ||
-                  item.designation == 'absent' ||
-                  item.designation == 'exempt',
-            )
-            .length,
-      );
-    } on Object catch (error) {
-      if (workspaceExpired) return;
-      final retryable = isRetryableTeacherWriteFailure(error);
-      if (retryable) _revision++;
-      await _outboxStore.enqueue(
-        buildTeacherOutboxEntry(
-          id: requestId,
-          kind: TeacherOutboxKind.mark,
-          idempotencyKey: idempotencyKey,
-          payload: payload,
-          lastError: '$error',
-          state: retryable
-              ? TeacherOutboxState.pending
-              : TeacherOutboxState.conflict,
-        ),
-      );
-      if (workspaceExpired) return;
-      _patchRow(
-        studentId,
-        resultId: resultId,
-        score: score,
-        designation: designation ?? (score != null ? 'scored' : null),
-        syncState: retryable ? MarkSyncState.pending : MarkSyncState.failed,
-      );
-      _saveMessage.value = retryable
-          ? systemL10n().attendanceSavedLocally
-          : systemL10n().couldNotSaveMark('$error');
-    } finally {
-      _saving = false;
-    }
-  }
-
-  Future<void> fillUngraded(double score) async {
-    if (workspaceExpired) return;
-    for (final row in students.value) {
-      if (workspaceExpired) return;
-      if (row.score != null ||
-          row.designation == 'absent' ||
-          row.designation == 'exempt' ||
-          row.marksLocked) {
-        continue;
-      }
-      await saveScore(row.studentId, score);
-    }
-  }
-
-  void trackScoreInput(String studentId, String value) {
-    final normalized = value.trim().replaceAll(',', '.');
-    final score = double.tryParse(normalized);
-    final saved = students.value
-        .where((row) => row.studentId == studentId)
-        .firstOrNull;
-    final inputs = {...pendingScoreInputs.value};
-    if (saved != null &&
-        (normalized.isEmpty || score != null) &&
-        score == saved.score) {
-      inputs.remove(studentId);
-    } else {
-      inputs[studentId] = value;
-    }
-    _pendingScoreInputs.value = inputs;
-  }
-
   void _patchRow(
     String studentId, {
     String? resultId,
@@ -924,15 +720,6 @@ class LiveMarksController extends LevitController
     String? designation,
     MarkSyncState? syncState,
   }) {
-    final entered = pendingScoreInputs.value[studentId];
-    if (entered != null) {
-      final normalized = entered.trim().replaceAll(',', '.');
-      if ((normalized.isEmpty || double.tryParse(normalized) != null) &&
-          double.tryParse(normalized) == score) {
-        _pendingScoreInputs.value = {...pendingScoreInputs.value}
-          ..remove(studentId);
-      }
-    }
     _students.value = [
       for (final item in students.value)
         if (item.studentId == studentId)
@@ -1055,16 +842,11 @@ class LiveMarksController extends LevitController
   }
 
   Future<void> submitMarks() async {
-    if (workspaceExpired ||
-        submitting.value ||
-        pendingScoreInputs.value.isNotEmpty ||
-        marksStatus.value != 'draft') {
+    if (workspaceExpired || submitting.value || marksStatus.value != 'draft') {
       return;
     }
     _submitting.value = true;
     try {
-      await _draftWrites;
-      if (workspaceExpired) return;
       if (_saving) return;
       _saving = true;
       _outboxStore.bindContext(_outboxContext?.call());

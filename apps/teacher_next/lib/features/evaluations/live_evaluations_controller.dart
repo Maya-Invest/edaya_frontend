@@ -44,25 +44,6 @@ class LiveEvaluationSummary {
   final bool? submitted;
 
   bool get needsMarks => totalStudents > 0 && gradedCount < totalStudents;
-
-  LiveEvaluationSummary copyWith({int? gradedCount}) {
-    return LiveEvaluationSummary(
-      id: id,
-      title: title,
-      classGroupId: classGroupId,
-      classSubjectId: classSubjectId,
-      periodId: periodId,
-      classLabel: classLabel,
-      subjectLabel: subjectLabel,
-      gradedCount: gradedCount ?? this.gradedCount,
-      totalStudents: totalStudents,
-      maxScore: maxScore,
-      kind: kind,
-      date: date,
-      coefficient: coefficient,
-      submitted: submitted,
-    );
-  }
 }
 
 class ClassSubjectOption {
@@ -472,17 +453,6 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
         _read.value = LxError(error, stack);
       }
     }, metadata: personalTask);
-  }
-
-  void patchGradedCount(String evaluationId, int gradedCount) {
-    if (_read.value is! LxSuccess) return;
-    _read.value = LxSuccess([
-      for (final item in evaluations.value)
-        if (item.id == evaluationId)
-          item.copyWith(gradedCount: gradedCount)
-        else
-          item,
-    ]);
   }
 
   Future<String?> createEvaluation({

@@ -154,11 +154,3 @@ class HttpTransport implements Transport {
     return parseApiResponse<T>(path, response.statusCode, json);
   }
 }
-
-String resolveApiUrl(String baseUrl, String path) {
-  final normalized = path.startsWith('/') ? path : '/$path';
-  if (baseUrl.isEmpty) {
-    return normalized;
-  }
-  return '${baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl}$normalized';
-}

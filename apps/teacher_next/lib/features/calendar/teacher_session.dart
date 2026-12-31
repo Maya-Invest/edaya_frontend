@@ -43,34 +43,3 @@ class TeacherSession {
   final String? classSubjectId;
   final String? status;
 }
-
-/// Current session plus the next, or the next two when between lessons.
-List<TeacherSession> homeLessonPreview(
-  Iterable<TeacherSession> entries, {
-  required DateTime now,
-  required DateTime Function(DateTime) schoolTime,
-  required Iterable<String> classIds,
-}) {
-  final eligible =
-      entries
-          .where(
-            (session) =>
-                session.kind == 'lesson' &&
-                classIds.contains(session.classGroupId) &&
-                !{'canceled', 'cancelled'}.contains(session.status) &&
-                isSameCalendarDay(
-                  schoolTime(session.startsAt),
-                  schoolTime(now),
-                ) &&
-                session.endsAt.isAfter(now),
-          )
-          .toList()
-        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-  final current = eligible.where((s) => !s.startsAt.isAfter(now)).lastOrNull;
-  return [
-    ?current,
-    ...eligible
-        .where((s) => s.startsAt.isAfter(now))
-        .take(current == null ? 2 : 1),
-  ];
-}

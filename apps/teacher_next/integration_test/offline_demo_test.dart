@@ -47,7 +47,9 @@ void main() {
       tester,
       () =>
           workspace.taughtClassSubjectIds.value.contains('demo-math-a') &&
-          workspace.assignedClassGroupIds.value.contains('demo-class-b'),
+          workspace.assignedClasses.value.any(
+            (assigned) => assigned.id == 'demo-class-b',
+          ),
     );
     final client = tester
         .element(find.byType(MaterialApp).first)

@@ -1,5 +1,3 @@
-import 'package:edaya_shared/edaya_shared.dart';
-
 export 'package:edaya_shared/edaya_shared.dart'
     show
         StructuredLogbookContent,
@@ -49,8 +47,4 @@ List<SessionSubjectMatterOption> buildSessionSubjectMatters({
       });
 
   return options;
-}
-
-bool sessionNoteIndicatesComplete(String? raw) {
-  return decodeStructuredSessionNote(raw).isComplete;
 }

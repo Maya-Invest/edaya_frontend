@@ -23,14 +23,4 @@ class TimetableOccurrence {
   final String? classSubjectId;
   final String? status;
   final String? teacherName;
-
-  String get attendanceAnchorField => switch (kind) {
-    'assessment' => 'assessmentId',
-    'lesson' => 'lessonSessionId',
-    _ => throw UnsupportedError('Unsupported attendance occurrence'),
-  };
-
-  Map<String, dynamic> get attendanceAnchorPayload => {
-    attendanceAnchorField: id,
-  };
 }
