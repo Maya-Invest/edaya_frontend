@@ -131,8 +131,8 @@ melos bootstrap
 Cross-app Flutter code used by guardian and teacher:
 
 - **Config** — `ApiBaseUrlConfig` resolves the build's `API_URL`. `DeveloperSettingsConfig.production` controls whether `DevApiUrlSettings` can override it.
-- **UI** — `PersonAvatar`, `DataState`, `RouteErrorPage`, `AccountSheetBody`, `ModalBottomSheetPage`, `AppTheme`
-- **App scaffolding** — `EdayaAppRoot`, `EdayaRootScope`, `EdayaRouterRefresh`, `registerEdayaDependencies`, `createEdayaSchoolClient`
+- **UI** — `PersonAvatar`, `DataState`, `RouteErrorPage`, `AppTheme`
+- **App scaffolding** — `EdayaRouterRefresh`, `registerEdayaDependencies`, `createEdayaSchoolClient`
 - **Auth** — `AuthSessionStorage`, `AppSessionController`, `AppBootstrapController`, `LoginPage` / `LoginController`
 - **Utils** — date/time formatting, shared entity query helpers (`entitiesByIds`, scope builders, etc.)
 
