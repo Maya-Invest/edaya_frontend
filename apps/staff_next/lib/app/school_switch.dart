@@ -91,10 +91,12 @@ class _ChoicesState extends State<_Choices> with LevitStateMixin {
   Future<void> _go(BuildContext context, Membership member, String? yearId) async {
     final session = context.session;
     final work = context.work;
+    final nav = context.nav;
     if (identical(member, work.member) && yearId == work.yearId) return widget.close();
     if (!await context.drafts.confirmLeave(context)) return;
     widget.close();
     widget.onGo?.call();
+    nav.forget();
     // The address stays. A page the new school does not open says so itself.
     await session.restore(selected: member, yearId: yearId);
   }

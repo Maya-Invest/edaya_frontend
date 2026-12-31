@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 
 import '../../app/places.dart';
 import '../../core/class_context.dart';
+import '../../core/csv.dart';
 import '../../core/scope.dart';
+import '../shared/list_bench.dart' show runNow;
+import '../teachers/assignments.dart';
+import '../tools/import_button.dart';
 
 /// Every class of the year by grade level. A class opens on the section this
 /// person uses, so one press reaches the daily work.
@@ -14,10 +18,18 @@ class ClassesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final work = context.work;
-    return Reads<List<Json>>(
-      topics: const ['classes', 'levels', 'students'],
-      load: context.book.classes,
-      builder: (context, classes) {
+    final assigns = assignsTeachers(work);
+    final book = context.book;
+    return Reads<(List<Json>, Map<String, int>)>(
+      topics: const ['classes', 'levels', 'students', 'assignments', 'subjects'],
+      load: () async {
+        final gaps = assigns
+            ? book.unstaffed().catchError((Object _) => const <String, int>{})
+            : Future.value(const <String, int>{});
+        return (await book.classes(), await gaps);
+      },
+      builder: (context, read) {
+        final (classes, gaps) = read;
         final text = context.nav.location.queryParameters['q'] ?? '';
         final found = [
           for (final row in classes)
@@ -30,6 +42,15 @@ class ClassesPage extends StatelessWidget {
         return Workbench(
           title: t('Classes', 'Classes'),
           count: context.lang.number(classes.length),
+          actions: [
+            if (assigns && classes.isNotEmpty)
+              IconButton(
+                tooltip: t('Export who teaches what (CSV)', 'Exporter qui enseigne quoi (CSV)'),
+                onPressed: () => _export(context),
+                icon: const Icon(Icons.download),
+              ),
+            const ImportButton(ImportKind.classes),
+          ],
           filters: [
             SearchField(
               value: text,
@@ -67,7 +88,7 @@ class ClassesPage extends StatelessWidget {
                           children: [
                             for (final (i, row) in level.value.indexed) ...[
                               if (i > 0) Divider(height: 1, color: context.ed.line),
-                              _ClassRow(row),
+                              _ClassRow(row, gaps: gaps[row.id] ?? 0),
                             ],
                           ],
                         ),
@@ -82,10 +103,42 @@ class ClassesPage extends StatelessWidget {
   }
 }
 
+/// Every subject of every class with who teaches it.
+Future<void> _export(BuildContext context) async {
+  final t = context.lang.t;
+  final lang = context.lang;
+  await runNow(context, () async {
+    final book = await AssignmentBook.load(context);
+    final active = book.rows.where((r) => r['status'] == 'active').toList();
+    String who(Iterable<Json> rows) =>
+        rows.map((r) => personName(book.teachers[r['teacherId']] ?? const {})).join(', ');
+    downloadCsv('teacher-assignments.csv', [
+      [t('Class', 'Classe'), t('Subject', 'Matière'), t('Teacher', 'Enseignant')],
+      for (final group in book.classes) ...[
+        [
+          group.s('name'),
+          t('Class teacher', 'Professeur principal'),
+          who(active.where((r) => r['kind'] == 'homeroom' && r['classGroupId'] == group.id)),
+        ],
+        for (final offer in book.offers.values)
+          if (offer.classId == group.id && offer.offered)
+            [
+              group.s('name'),
+              catalogLabel(offer.subject, lang.code),
+              who(active.where((r) => r['classSubjectId'] == offer.id)),
+            ],
+      ],
+    ]);
+  }, done: t('Exported.', 'Exporté.'));
+}
+
 /// One class: its name opens the usual section, the links the others.
 class _ClassRow extends StatelessWidget {
-  const _ClassRow(this.row);
+  const _ClassRow(this.row, {required this.gaps});
   final Json row;
+
+  /// Subjects without a teacher, and the class teacher when there is none.
+  final int gaps;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +152,21 @@ class _ClassRow extends StatelessWidget {
     final students = row.i('students');
     void open(ClassTab tab) =>
         context.nav.open('/classes/${Uri.encodeComponent(row.id)}/${tab.path}');
+    final posts = gaps == 0 || !tabs.contains(ClassTab.teaching)
+        ? null
+        : Semantics(
+            link: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(99),
+              onTap: () => open(ClassTab.teaching),
+              child: StatusPill(
+                gaps == 1
+                    ? t('1 post to fill', '1 poste à pourvoir')
+                    : t('$gaps posts to fill', '$gaps postes à pourvoir'),
+                tone: Tone.warn,
+              ),
+            ),
+          );
     final name = Semantics(
       link: true,
       child: InkWell(
@@ -148,6 +216,14 @@ class _ClassRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               name,
+              if (posts != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.sm),
+                    child: posts,
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                 child: Wrap(children: links),
@@ -158,6 +234,11 @@ class _ClassRow extends StatelessWidget {
         return Row(
           children: [
             Expanded(child: name),
+            if (posts != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: Gap.md),
+                child: posts,
+              ),
             ...links,
             const SizedBox(width: Gap.sm),
           ],

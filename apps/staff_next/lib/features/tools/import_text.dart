@@ -127,3 +127,63 @@ String fieldName(String key, Translate t) => switch (key) {
   'isActive' => t('Active', 'Actif'),
   _ => key,
 };
+
+/// What to have ready before a file of this kind.
+String kindHint(ImportKind kind, Translate t) => switch (kind) {
+  ImportKind.students => t(
+    'First and last names are required. The class can come later.',
+    'Le nom et le prénom sont requis. La classe peut venir plus tard.',
+  ),
+  ImportKind.guardians => t(
+    'Give each student’s reference to link a guardian to them.',
+    'Indiquez le matricule des élèves pour leur associer un responsable.',
+  ),
+  ImportKind.links => t(
+    'Students and guardians must already be in the school.',
+    'Les élèves et les responsables doivent déjà être à l’école.',
+  ),
+  ImportKind.teachers => t(
+    'Contact details and the disciplines they teach.',
+    'Leurs coordonnées et les disciplines qu’ils enseignent.',
+  ),
+  ImportKind.staff => t(
+    'Contact details and the job of each person.',
+    'Les coordonnées et la fonction de chacun.',
+  ),
+  ImportKind.classes => t(
+    'The grade level of each class must exist.',
+    'Le niveau de chaque classe doit exister.',
+  ),
+  ImportKind.subjects => t(
+    'Grade levels must exist, and disciplines if you name them.',
+    'Les niveaux doivent exister, ainsi que les disciplines indiquées.',
+  ),
+  ImportKind.offerings => t(
+    'Prepare the classes and the subjects first.',
+    'Préparez d’abord les classes et les matières.',
+  ),
+  ImportKind.assignments => t(
+    'Teachers, classes and their subjects must exist.',
+    'Les enseignants, les classes et leurs matières doivent exister.',
+  ),
+  ImportKind.chapters => t(
+    'The subject of each chapter, and its order.',
+    'La matière de chaque chapitre, et son ordre.',
+  ),
+  ImportKind.billing => t(
+    'Students and fees must already exist.',
+    'Les élèves et les frais doivent déjà exister.',
+  ),
+  ImportKind.payments => t(
+    'A reference, an amount, a date and a payment method are required.',
+    'Une référence, un montant, une date et un moyen de paiement sont requis.',
+  ),
+  ImportKind.disciplines => t(
+    'One distinct name for each discipline.',
+    'Un nom distinct pour chaque discipline.',
+  ),
+  ImportKind.placements => t(
+    'One distinct name for each status.',
+    'Un nom distinct pour chaque statut.',
+  ),
+};

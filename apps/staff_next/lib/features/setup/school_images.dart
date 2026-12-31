@@ -9,6 +9,7 @@ import '../../core/browser.dart' as browser;
 import '../../core/errors.dart';
 import '../../core/scope.dart';
 import '../../core/session.dart';
+import 'setup_column.dart';
 
 /// Images printed on what the school issues.
 enum SchoolImage {
@@ -71,20 +72,17 @@ class SchoolImages extends StatelessWidget {
   final Json school;
   final bool edits;
 
+  static String note(Translate t) => t(
+    'Printed on report cards and certificates. PNG, JPEG or WebP, up to 1 MB. Changes apply at once.',
+    'Imprimés sur les bulletins et certificats. PNG, JPEG ou WebP, 1 Mo au plus. Les changements sont immédiats.',
+  );
+
   @override
   Widget build(BuildContext context) {
-    final t = context.t;
     final public = (school['publicBrandingPurposes'] as List? ?? const []).toSet();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          t(
-            'Printed on report cards and certificates. PNG, JPEG or WebP, up to 1 MB. Changes apply at once.',
-            'Imprimés sur les bulletins et certificats. PNG, JPEG ou WebP, 1 Mo au plus. Les changements sont immédiats.',
-          ),
-          style: context.type.bodySmall,
-        ),
         for (final image in SchoolImage.values)
           _ImageRow(
             image,
@@ -219,7 +217,8 @@ class _ImageRowState extends State<_ImageRow> with LevitStateMixin {
                     ),
             ),
             SizedBox(
-              width: 150,
+              // The buttons stand where the values of the other cards do.
+              width: setupLabels(context) - 64 - Gap.md,
               child: TwoLine(
                 name,
                 id == null

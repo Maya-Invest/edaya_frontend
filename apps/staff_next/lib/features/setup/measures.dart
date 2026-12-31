@@ -5,7 +5,6 @@ import '../../core/listing.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import 'reference_lists.dart';
-import 'setup_trail.dart';
 
 /// Sanctions and rewards offered when an incident is resolved.
 class MeasuresPage extends StatelessWidget {
@@ -20,7 +19,6 @@ class MeasuresPage extends StatelessWidget {
     return ListBench(
       base: '/configuration/other/discipline',
       title: t('Rewards and sanctions', 'Récompenses et sanctions'),
-      above: const SetupTrail(),
       topics: const ['measures'],
       search: t('Name or description', 'Nom ou description'),
       load: (query) async => ListPage.all(

@@ -8,7 +8,6 @@ import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import 'grade_scale.dart';
 import 'reference_lists.dart';
-import 'setup_trail.dart';
 
 const _touches = ['grade-scales'];
 
@@ -25,7 +24,6 @@ class ScalesPage extends StatelessWidget {
     return ListBench(
       base: '/configuration/grade-scales',
       title: t('Grading scales', 'Barèmes'),
-      above: const SetupTrail(),
       panelWidth: 560,
       topics: _touches,
       search: t('Name or description', 'Nom ou description'),

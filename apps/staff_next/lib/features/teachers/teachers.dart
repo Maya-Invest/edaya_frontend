@@ -128,11 +128,6 @@ class _TeachersPageState extends State<TeachersPage> with LevitStateMixin {
         emptyTitle: t('No teacher yet', 'Aucun enseignant pour le moment'),
         emptyIcon: Icons.co_present_outlined,
         actions: (context, bench, _) => [
-          if (manages && context.work.yearId != null)
-            OutlinedButton(
-              onPressed: () => context.nav.open('/configuration/tools/teacher-assignments'),
-              child: Text(t('Who teaches what', 'Qui enseigne quoi')),
-            ),
           if (manages)
             FilledButton.icon(
               onPressed: bench.create,

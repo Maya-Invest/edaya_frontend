@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:edaya_workbench/edaya_workbench.dart' show isDay;
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:levit_flutter/utilities.dart';
 
@@ -40,6 +41,22 @@ class RunSettings {
 
   /// The times to fill first.
   final List<String> first;
+
+  RunSettings copy({
+    String? from,
+    String? to,
+    String? mode,
+    int? gap,
+    Set<ScheduleRule>? rules,
+    List<String>? first,
+  }) => RunSettings(
+    from: from ?? this.from,
+    to: to ?? this.to,
+    mode: mode ?? this.mode,
+    gap: gap ?? this.gap,
+    rules: rules ?? this.rules,
+    first: first ?? this.first,
+  );
 
   Map<String, Object?> toJson() => {
     'from': from,
@@ -254,6 +271,16 @@ class Planner extends LevitController with LevitTasksMixin, LevitTimeMixin {
 
   bool get ready =>
       taken.isNotEmpty && slots > 0 && elapsed == null && taken.every((id) => gaps(id).wrong == 0);
+
+  /// The dates are days of the school year, in order.
+  bool get dated {
+    final RunSettings(:from, :to) = settings;
+    return isDay(from) &&
+        isDay(to) &&
+        from.compareTo(to) <= 0 &&
+        from.compareTo(yearStart) >= 0 &&
+        to.compareTo(yearEnd) <= 0;
+  }
 
   // --------------------------------------------------------------- running
 

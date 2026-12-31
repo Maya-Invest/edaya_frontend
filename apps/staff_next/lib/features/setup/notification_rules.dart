@@ -8,7 +8,6 @@ import '../../core/message_text.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import 'school_event.dart';
-import 'setup_trail.dart';
 
 const _topics = ['notification-rules'];
 const _switches = ['email', 'push', 'sms'];
@@ -26,7 +25,6 @@ class NotificationRulesPage extends StatelessWidget {
       base: '/configuration/notifications',
       byPath: true,
       title: t('Notifications', 'Notifications'),
-      above: const SetupTrail(),
       topics: _topics,
       panelWidth: 480,
       search: t('What happened', 'Ce qui se passe'),

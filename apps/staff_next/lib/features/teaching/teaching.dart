@@ -17,6 +17,8 @@ import '../shared/list_bench.dart';
 import '../shared/peeks.dart';
 import '../students/subject_choices.dart';
 import 'lesson_log.dart';
+import '../teachers/assignments.dart' show assignsTeachers;
+import '../teachers/class_posts.dart';
 import 'logbook.dart';
 import 'teaching_subject.dart';
 
@@ -72,24 +74,23 @@ class TeachingPage extends StatelessWidget {
             label: Text(t('Class logbook', 'Cahier de textes')),
           ),
       ],
+      intro: (context, bench, _) => ClassTeacherLine(bench, classId),
       columns: [
+        Col(label: t('Subject', 'Matière'), flex: 3, cell: (_, row) => TwoLine(row.s('name'))),
         Col(
-          label: t('Subject', 'Matière'),
-          flex: 4,
+          label: t('Teacher', 'Enseignant'),
+          flex: 3,
           cell: (_, row) {
             final item = row['item'] as TeachingSubject;
-            return TwoLine(
-              row.s('name'),
-              item.instructors.isEmpty
-                  ? t('No teacher yet', 'Pas encore d’enseignant')
-                  : item.instructors,
-            );
+            return item.instructors.isNotEmpty || !item.offered
+                ? Cell(item.instructors)
+                : StatusPill(t('Nobody yet', 'À pourvoir'), tone: Tone.warn);
           },
         ),
         Col(
           label: t('Programme', 'Programme'),
           width: 170,
-          from: 420,
+          from: 560,
           cell: (_, row) => Progress((row['item'] as TeachingSubject).percentage),
         ),
         Col(
@@ -105,7 +106,7 @@ class TeachingPage extends StatelessWidget {
         Col(
           label: t('State', 'État'),
           width: 130,
-          from: 560,
+          from: 640,
           cell: (_, row) {
             final item = row['item'] as TeachingSubject;
             return !item.offered
@@ -120,6 +121,9 @@ class TeachingPage extends StatelessWidget {
         final group = bench.page().lastValue?.extra as ClassContext?;
         if (group == null) return null;
         if (id == null) {
+          if (bench.action == 'assign' && assignsTeachers(work)) {
+            return ClassAssignment(bench, classId);
+          }
           return bench.action == 'print'
               ? DocumentPanel(
                   bench,
@@ -141,6 +145,11 @@ class TeachingPage extends StatelessWidget {
         return switch (bench.action) {
               'print' when logs => _PrintLog(bench, group, item),
               'choose' when chooses => _Choosers(bench, classId, item),
+              'assign' when assignsTeachers(work) => ClassAssignment(
+                bench,
+                classId,
+                offer: item.id,
+              ),
               _ => null,
             } ??
             _SubjectFile(bench, group, item, logs: logs, chooses: chooses);
@@ -238,10 +247,19 @@ class _SubjectFile extends StatelessWidget {
       child: switch (tab) {
         'students' => _Roster(bench, item, chooses: chooses),
         'logbook' => _Log(bench, group, item),
-        _ => _Chapters(
-          item,
-          onAdd: configures ? () => context.nav.go(_setup(context, 'add-chapter')) : null,
-          onEdit: configures ? (id) => context.nav.go(_setup(context, 'edit-chapter', id)) : null,
+        _ => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (item.offered) SubjectTeachers(bench, group.id, item.id),
+            const SizedBox(height: Gap.md),
+            _Chapters(
+              item,
+              onAdd: configures ? () => context.nav.go(_setup(context, 'add-chapter')) : null,
+              onEdit: configures
+                  ? (id) => context.nav.go(_setup(context, 'edit-chapter', id))
+                  : null,
+            ),
+          ],
         ),
       },
     );

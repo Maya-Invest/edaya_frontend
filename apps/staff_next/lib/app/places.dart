@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/workspace.dart';
+import '../features/tools/import_kind.dart';
+
 typedef Copy = (String en, String fr);
 
 enum Section {
@@ -144,27 +147,31 @@ enum Place {
     Section.talk,
     ['FAMILY_FEEDBACK_CAMPAIGN_READ', 'FAMILY_FEEDBACK_CAMPAIGN_MANAGE', 'FAMILY_FEEDBACK_PUBLISH'],
   ),
-  tools(
-    '/configuration/tools',
-    Icons.construction_outlined,
-    ('Tools', 'Outils'),
+  setup('/configuration', Icons.tune_outlined, ('Set-up', 'Configuration'), Section.school, []),
+  imports(
+    '/configuration/tools/imports',
+    Icons.upload_file_outlined,
+    ('Imports', 'Imports'),
     Section.school,
     [
       'STUDENT_CREATE',
       'STUDENT_MANAGE',
       'PARENT_MANAGE',
       'STAFF_MANAGE',
-      'STAFF_READ',
       'ACCESS_CONTROL_MANAGE',
       'ACADEMIC_CATALOG_MANAGE',
       'ACADEMIC_PROGRAM_MANAGE',
       'SCHOOL_CONFIGURE',
-      'TIMETABLE_MANAGE',
       'PAYMENT_RECORD',
-      'FINANCIAL_REPORT_READ',
     ],
   ),
-  setup('/configuration', Icons.tune_outlined, ('Set-up', 'Configuration'), Section.school, []);
+  planner(
+    '/configuration/tools/timetables',
+    Icons.view_timeline_outlined,
+    ('Make timetables', 'Créer les emplois du temps'),
+    Section.school,
+    ['TIMETABLE_MANAGE'],
+  );
 
   const Place(this.path, this.icon, this.label, this.section, this.permissions);
 
@@ -179,10 +186,23 @@ enum Place {
   bool opens(bool Function(String permission) can) =>
       this == setup ? Setup.values.any((page) => page.opens(can)) : _any(permissions, can);
 
+  /// The same for one person at one school. Importing needs a right over the
+  /// whole school, and lessons are placed in a year.
+  bool shows(Workspace work) => switch (this) {
+    imports => ImportKind.allowedFor(work).isNotEmpty,
+    planner => opens(work.can) && work.yearId != null,
+    _ => opens(work.can),
+  };
+
   /// The place an address belongs to. The longest path wins.
-  static Place? of(String path) => values
-      .where((place) => path == place.path || path.startsWith('${place.path}/'))
-      .fold<Place?>(null, (best, p) => best == null || p.path.length > best.path.length ? p : best);
+  static Place? of(String path) => path.startsWith('/finance/checks')
+      ? billing
+      : values
+            .where((place) => path == place.path || path.startsWith('${place.path}/'))
+            .fold<Place?>(
+              null,
+              (best, p) => best == null || p.path.length > best.path.length ? p : best,
+            );
 }
 
 bool _any(List<String> permissions, bool Function(String) can) =>
@@ -190,16 +210,18 @@ bool _any(List<String> permissions, bool Function(String) can) =>
 
 enum SetupGroup {
   school(('The school', 'L’établissement')),
+  year(('School year', 'Année scolaire')),
   structure(('Classes and subjects', 'Classes et matières')),
-  life(('School life', 'Vie scolaire')),
-  access(('People and access', 'Personnes et accès')),
-  messages(('Messages to families', 'Messages aux familles'));
+  team(('Staff access', 'Accès du personnel')),
+  families(('Families', 'Familles')),
+  lists(('Reference lists', 'Listes de référence'));
 
   const SetupGroup(this.label);
   final Copy label;
 }
 
-/// The pages behind Set-up, grouped by the question they answer.
+/// The pages behind Set-up, in the order a school prepares its year. What is
+/// rarely touched comes last.
 enum Setup {
   profile(
     '/configuration/school',
@@ -208,22 +230,6 @@ enum Setup {
     ('Name, address, currency, logo and signatures', 'Nom, adresse, devise, logo et signatures'),
     SetupGroup.school,
     ['SCHOOL_LIFECYCLE_MANAGE', 'SCHOOL_STRUCTURE_READ'],
-  ),
-  academic(
-    '/configuration/academic',
-    Icons.date_range_outlined,
-    ('School years', 'Années scolaires'),
-    ('Years, terms and their dates', 'Années, périodes et leurs dates'),
-    SetupGroup.school,
-    ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE'],
-  ),
-  grid(
-    '/configuration/period-grid',
-    Icons.view_timeline_outlined,
-    ('Weekly grid', 'Grille horaire'),
-    ('Teaching hours and breaks of each day', 'Heures de cours et pauses de chaque jour'),
-    SetupGroup.school,
-    ['SCHOOL_STRUCTURE_READ', 'SCHOOL_CONFIGURE'],
   ),
   preferences(
     '/configuration/school-preferences',
@@ -236,6 +242,22 @@ enum Setup {
     SetupGroup.school,
     ['ACCESS_CONTROL_MANAGE'],
   ),
+  academic(
+    '/configuration/academic',
+    Icons.date_range_outlined,
+    ('School years', 'Années scolaires'),
+    ('Years, terms and their dates', 'Années, périodes et leurs dates'),
+    SetupGroup.year,
+    ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE'],
+  ),
+  grid(
+    '/configuration/period-grid',
+    Icons.view_timeline_outlined,
+    ('Weekly grid', 'Grille horaire'),
+    ('Teaching hours and breaks of each day', 'Heures de cours et pauses de chaque jour'),
+    SetupGroup.year,
+    ['SCHOOL_STRUCTURE_READ', 'SCHOOL_CONFIGURE'],
+  ),
   levels(
     '/configuration/structure/details',
     Icons.stairs_outlined,
@@ -243,6 +265,14 @@ enum Setup {
     ('Levels and how each one is graded', 'Niveaux et barème de notation de chacun'),
     SetupGroup.structure,
     _structure,
+  ),
+  scales(
+    '/configuration/grade-scales',
+    Icons.rule_outlined,
+    ('Grading scales', 'Barèmes'),
+    ('Mark ranges and what they mean', 'Intervalles de notes et leurs mentions'),
+    SetupGroup.structure,
+    ['GRADE_SCALE_CONFIGURE', 'REPORT_CARD_CONFIGURE'],
   ),
   classes(
     '/configuration/structure/classes',
@@ -260,76 +290,20 @@ enum Setup {
     SetupGroup.structure,
     _structure,
   ),
-  scales(
-    '/configuration/grade-scales',
-    Icons.rule_outlined,
-    ('Grading scales', 'Barèmes'),
-    ('Mark ranges and what they mean', 'Intervalles de notes et leurs mentions'),
-    SetupGroup.structure,
-    ['GRADE_SCALE_CONFIGURE', 'REPORT_CARD_CONFIGURE'],
-  ),
-  disciplines(
-    '/configuration/other/academic-disciplines',
-    Icons.category_outlined,
-    ('Academic disciplines', 'Disciplines'),
-    ('The families subjects belong to', 'Les familles de matières'),
-    SetupGroup.structure,
-    _catalog,
-  ),
-  categories(
-    '/configuration/other/subject-categories',
-    Icons.label_outline,
-    ('Subject categories', 'Catégories de matières'),
-    ('How subjects are grouped', 'Le regroupement des matières'),
-    SetupGroup.structure,
-    _catalog,
-  ),
-  placements(
-    '/configuration/other/placement-statuses',
-    Icons.how_to_reg_outlined,
-    ('Placement statuses', 'Statuts d’affectation'),
-    ('How a student joins a class', 'La situation d’un élève dans une classe'),
-    SetupGroup.life,
-    _catalog,
-  ),
-  measures(
-    '/configuration/other/discipline',
-    Icons.gavel_outlined,
-    ('Rewards and sanctions', 'Récompenses et sanctions'),
-    ('Measures available after an incident', 'Mesures possibles après un incident'),
-    SetupGroup.life,
-    ['DISCIPLINE_VALIDATE'],
-  ),
-  questionnaires(
-    '/configuration/family-feedback-templates',
-    Icons.quiz_outlined,
-    ('Family questionnaires', 'Questionnaires des familles'),
-    ('Questions reused by feedback campaigns', 'Questions reprises par les campagnes'),
-    SetupGroup.life,
-    ['FAMILY_FEEDBACK_CAMPAIGN_READ', 'FAMILY_FEEDBACK_CAMPAIGN_MANAGE'],
-  ),
   access(
     '/configuration/permission-profiles',
     Icons.shield_outlined,
     ('Access profiles', 'Profils d’accès'),
     ('Sets of rights given to staff', 'Ensembles de droits accordés au personnel'),
-    SetupGroup.access,
+    SetupGroup.team,
     ['ACCESS_CONTROL_READ', 'ACCESS_CONTROL_MANAGE'],
-  ),
-  roles(
-    '/configuration/other/staff-roles',
-    Icons.work_outline,
-    ('Job titles', 'Fonctions'),
-    ('What each person does, without giving rights', 'Le métier de chacun, sans droit associé'),
-    SetupGroup.access,
-    ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE', 'STAFF_READ', 'STAFF_MANAGE'],
   ),
   notifications(
     '/configuration/notifications',
     Icons.notifications_outlined,
     ('Notifications', 'Notifications'),
     ('What families receive, when and how', 'Ce que reçoivent les familles, quand et comment'),
-    SetupGroup.messages,
+    SetupGroup.families,
     ['SCHOOL_LIFECYCLE_MANAGE'],
   ),
   log(
@@ -337,8 +311,56 @@ enum Setup {
     Icons.history_outlined,
     ('Sent notifications', 'Notifications envoyées'),
     ('What was sent and whether it arrived', 'Ce qui est parti et ce qui est arrivé'),
-    SetupGroup.messages,
+    SetupGroup.families,
     ['NOTIFICATION_LOG_READ'],
+  ),
+  questionnaires(
+    '/configuration/family-feedback-templates',
+    Icons.quiz_outlined,
+    ('Family questionnaires', 'Questionnaires des familles'),
+    ('Questions reused by feedback campaigns', 'Questions reprises par les campagnes'),
+    SetupGroup.families,
+    ['FAMILY_FEEDBACK_CAMPAIGN_READ', 'FAMILY_FEEDBACK_CAMPAIGN_MANAGE'],
+  ),
+  disciplines(
+    '/configuration/other/academic-disciplines',
+    Icons.category_outlined,
+    ('Academic disciplines', 'Disciplines'),
+    ('The families subjects belong to', 'Les familles de matières'),
+    SetupGroup.lists,
+    _catalog,
+  ),
+  categories(
+    '/configuration/other/subject-categories',
+    Icons.label_outline,
+    ('Subject categories', 'Catégories de matières'),
+    ('How subjects are grouped', 'Le regroupement des matières'),
+    SetupGroup.lists,
+    _catalog,
+  ),
+  placements(
+    '/configuration/other/placement-statuses',
+    Icons.how_to_reg_outlined,
+    ('Placement statuses', 'Statuts d’affectation'),
+    ('How a student joins a class', 'La situation d’un élève dans une classe'),
+    SetupGroup.lists,
+    _catalog,
+  ),
+  measures(
+    '/configuration/other/discipline',
+    Icons.gavel_outlined,
+    ('Rewards and sanctions', 'Récompenses et sanctions'),
+    ('Measures available after an incident', 'Mesures possibles après un incident'),
+    SetupGroup.lists,
+    ['DISCIPLINE_VALIDATE'],
+  ),
+  roles(
+    '/configuration/other/staff-roles',
+    Icons.work_outline,
+    ('Job titles', 'Fonctions'),
+    ('What each person does, without giving rights', 'Le métier de chacun, sans droit associé'),
+    SetupGroup.lists,
+    ['ACADEMIC_CATALOG_READ', 'ACADEMIC_CATALOG_MANAGE', 'STAFF_READ', 'STAFF_MANAGE'],
   );
 
   const Setup(this.path, this.icon, this.label, this.detail, this.group, this.permissions);
@@ -461,7 +483,9 @@ String? legacyRedirect(Uri uri) {
     case ['school', 'administration'] || ['account', 'school-ownership']:
       return to('/configuration/school-preferences');
     case ['school', 'teacher-assignments']:
-      return to('/configuration/tools/teacher-assignments');
+      return to('/school/teachers');
+    case ['configuration', 'tools', 'teacher-assignments', ...]:
+      return '/school/teachers';
     case ['school', 'corrections'] when query['correction'] != null:
       final kept = {...query}
         ..remove('correction')
@@ -504,12 +528,15 @@ String? legacyRedirect(Uri uri) {
         'import' when target != null =>
           '/configuration/tools/imports/${Uri.encodeComponent(target)}'
               '${const {'preview', 'execution', 'validate', 'execute'}.contains(step) ? '/rows' : ''}',
-        'import' when step != 'history' => '/configuration/tools/imports?do=new',
-        'import' => '/configuration/tools/imports',
-        _ => '/configuration/tools',
+        'import' => '/configuration/tools/imports${step == 'history' ? '?view=history' : ''}',
+        _ => '/configuration',
       };
+    case ['configuration', 'tools']:
+      return '/configuration';
+    case ['configuration', 'tools', 'finance-checks', ...final tail]:
+      return to('/finance/checks${join(tail)}');
     case ['finance', 'reconciliation']:
-      return to('/configuration/tools/finance-checks');
+      return to('/finance/checks');
     case ['classes', final id]:
       return to('/classes/${Uri.encodeComponent(id)}/students');
     case ['classes', final id, 'homework', ...final tail]:

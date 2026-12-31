@@ -58,6 +58,9 @@ void main() {
       '/finance/billing',
       '/finance/payment',
       '/configuration',
+      '/configuration/tools/imports',
+      '/configuration/tools/imports?kind=students',
+      '/configuration/tools/timetables?step=rules',
       '/configuration/period-grid',
     ], size: narrow);
     expect(wrong, isEmpty, reason: wrong.join('\n'));

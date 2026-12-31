@@ -69,13 +69,23 @@ flutter run -d chrome --web-port 14177 --web-hostname 127.0.0.1 -t lib/main_insp
 
 ## The design
 
-**One frame.** Navigation stays on the left in five groups that follow how a school works: the day, people, messages, money, set-up. A page you cannot open is not listed.
+**One frame.** Navigation stays on the left in groups that follow how a school works: the day, people, school life, money, exchanges, the school itself. A page you cannot open is not listed.
+
+**There is always a way back.** Any link that leaves a page puts the page you came from above the next heading, with its filters and its record. Choosing in the menu starts afresh. `Nav.trail` keeps it.
 
 **Every page works the same way.** A list, its filters, and a panel for the record you opened. Forms open in that panel, so the list stays in view. The address holds the filters, the record and its tab, so any view can be shared or bookmarked.
 
 **A class is a place.** Students, timetable, attendance, assessments, teaching and report cards are tabs of the class, in the order of a school day. Moving to the next student keeps the tab and the term.
 
-**Today says what needs someone.** It lists what is late or waiting, the most serious first, and each line opens the exact list.
+**Today says what needs someone.** It lists what is late or waiting, the most serious first, and each line opens the exact list. Subjects without a teacher are among them, and the class is where one is named.
+
+**Rare work goes one step at a time.** Imports and timetables are whole pages that ask one question per step. The steps stay in sight above, Previous and Continue below. `StepPage` draws them.
+
+**Set-up keeps its sections beside the page.** They follow the order a school prepares its year; lists that hardly change come last.
+
+**One school year at a time.** It is chosen under the school's name and nowhere else.
+
+**Alarms stay quiet until there is one.** Balances are checked in Billing, which says something only when one does not match.
 
 **Peek.** A name inside another record opens a short card over the page, so nothing typed is lost.
 

@@ -21,6 +21,7 @@ import '../features/entry/problem.dart';
 import '../features/entry/support.dart';
 import '../features/guardians/guardians.dart';
 import '../features/incidents/incidents.dart';
+import '../features/money/balance_check.dart';
 import '../features/money/billing.dart';
 import '../features/money/fees.dart';
 import '../features/money/payments.dart';
@@ -46,18 +47,16 @@ import '../features/talk/announcements.dart';
 import '../features/talk/campaigns.dart';
 import '../features/talk/conversations.dart';
 import '../features/talk/inbox.dart';
-import '../features/teachers/assignments.dart';
 import '../features/teachers/teachers.dart';
 import '../features/students/students.dart';
 import '../features/teaching/teaching.dart';
 import '../features/today/today.dart';
-import '../features/tools/finance_checks.dart';
 import '../features/tools/imports.dart';
 import '../features/tools/planner_page.dart';
-import '../features/tools/tools.dart';
 import '../features/timetable/class_timetable.dart';
 import 'places.dart';
 import 'shell.dart';
+import 'way_back.dart';
 
 /// Pages that open whether or not a school does.
 bool _public(String path) =>
@@ -312,14 +311,11 @@ GoRouter buildRouter({
             opens: (can) => can('ATTENDANCE_READ'),
             records: true,
           ),
-          ...page('/configuration/tools', (_) => const ToolsPage(), opens: Place.tools.opens),
-          for (final (tool, view) in const [
-            (Tool.imports, ImportsPage()),
-            (Tool.timetables, PlannerPage()),
-            (Tool.assignments, AssignmentsPage()),
-            (Tool.checks, FinanceChecksPage()),
+          for (final (place, view) in const [
+            (Place.imports, ImportsPage()),
+            (Place.planner, PlannerPage()),
           ])
-            ...page(tool.path, (_) => ToolGate(tool, child: view), records: true),
+            ...page(place.path, (_) => PlaceGate(place, child: view), records: true),
           ...page(
             '/finance/billing',
             (_) => const BillingPage(),
@@ -332,16 +328,24 @@ GoRouter buildRouter({
             opens: Place.payments.opens,
             records: true,
           ),
+          ...page('/finance/checks', (_) => const BalanceCheckPage(), records: true),
           ...page('/finance/fees', (_) => const FeesPage(), opens: Place.fees.opens, records: true),
-          ...page('/configuration', (_) => const SetupPage(), opens: Place.setup.opens),
-          for (final (at, view) in _setup)
-            ...page(at.path, (_) => view, opens: at.opens, records: true),
+          ShellRoute(
+            builder: (_, _, child) => SetupFrame(child: child),
+            routes: [
+              ...page('/configuration', (_) => const SetupPage(), opens: Place.setup.opens),
+              for (final (at, view) in _setup)
+                ...page(at.path, (_) => view, opens: at.opens, records: true),
+            ],
+          ),
         ],
       ),
     ],
   );
   void report() => nav.report(router.routerDelegate.currentConfiguration.uri);
   router.routerDelegate.addListener(report);
-  nav.attach(router);
+  nav
+    ..pageOf = pageOf
+    ..attach(router);
   return router;
 }

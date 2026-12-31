@@ -9,19 +9,13 @@ import '../../core/school_today.dart';
 import '../../core/scope.dart';
 import '../../core/week.dart';
 import '../shared/list_bench.dart';
+import 'agenda.dart';
 import 'school_events.dart';
 
 const _topics = ['calendar'];
 const _base = '/school/calendar';
 
-(Color, Color) _paint(BuildContext context, EventKind kind) => switch (kind) {
-  EventKind.holiday => (context.ed.warnSoft, context.ed.warn),
-  EventKind.vacation => (context.ed.infoSoft, context.ed.info),
-  EventKind.ceremony => (context.ed.tint, context.ed.onTint),
-  EventKind.closure => (context.ed.dangerSoft, context.ed.danger),
-};
-
-/// The school year: a month at a time, or everything as one list.
+/// The school year as an agenda, or one month as a grid.
 class CalendarPage extends StatelessWidget {
   const CalendarPage({super.key});
 
@@ -85,7 +79,7 @@ class _Year extends StatelessWidget {
           e,
     ];
     final narrow = MediaQuery.sizeOf(context).width < 720;
-    final list = narrow || text.isNotEmpty || bench.filter('view') == 'list';
+    final list = narrow || text.isNotEmpty || bench.filter('view') != 'month';
     final start = work.year!.s('startDate').split('T').first;
     final end = work.year!.s('endDate').split('T').first;
     final today = schoolToday(work);
@@ -109,9 +103,9 @@ class _Year extends StatelessWidget {
           Segmented<bool>(
             label: t('View', 'Affichage'),
             value: list,
-            options: {false: t('Month', 'Mois'), true: t('Year', 'Année')},
+            options: {true: t('Agenda', 'Agenda'), false: t('Month', 'Mois')},
             onChanged: (value) =>
-                bench.setFilter({'view': value ? 'list' : null, if (!value) 'q': null}),
+                bench.setFilter({'view': value ? null : 'month', if (!value) 'q': null}),
           ),
         IconButton(
           tooltip: t('Export as CSV', 'Exporter en CSV'),
@@ -188,14 +182,14 @@ class _Year extends StatelessWidget {
 
   Widget _event(BuildContext context, SchoolEvents e, bool manages) {
     final t = context.t;
-    final (soft, ink) = _paint(context, e.kind);
+    final (icon, soft, ink) = kindLook(context, e.kind);
     return Inspector(
       title: e.title,
       subtitle: Text(_span(context, e)),
       onClose: bench.close,
       leading: CircleAvatar(
         backgroundColor: soft,
-        child: Icon(Icons.event_outlined, color: ink, size: 20),
+        child: Icon(icon, color: ink, size: 20),
       ),
       status: [
         StatusPill(t(e.kind.label.$1, e.kind.label.$2)),
@@ -275,49 +269,21 @@ class _Year extends StatelessWidget {
               ),
       );
     }
-    final months = DateFormat.yMMMM(context.lang.code);
-    return RecordList<SchoolEvents>(
-      items: shown,
-      idOf: (e) => e.id,
-      labelOf: (e) => e.title,
-      groupOf: (e) => toBeginningOfSentenceCase(months.format(dayOf(e.from)!)),
+    return Agenda(
+      events: shown,
+      today: today,
       selectedId: bench.selectedId,
+      audienceOf: (e) => _for(context, e),
       onOpen: (e) => bench.openId(e.id),
-      columns: [
-        Col(
-          label: t('Event', 'Événement'),
-          flex: 4,
-          cell: (_, e) => TwoLine(e.title, _span(context, e)),
-        ),
-        Col(
-          label: t('Kind', 'Type'),
-          width: 150,
-          from: 560,
-          cell: (_, e) => StatusPill(
-            t(e.kind.label.$1, e.kind.label.$2),
-            tone: switch (e.kind) {
-              EventKind.holiday => Tone.warn,
-              EventKind.vacation => Tone.info,
-              EventKind.ceremony => Tone.primary,
-              EventKind.closure => Tone.danger,
-            },
-          ),
-        ),
-        Col(
-          label: t('For', 'Pour'),
-          flex: 2,
-          from: 700,
-          cell: (context, e) => Cell(_for(context, e)),
-        ),
-        Col(
-          label: t('Classes', 'Cours'),
-          width: 120,
-          from: 820,
-          cell: (_, e) =>
-              Cell(e.closed ? t('No classes', 'Pas de cours') : t('As usual', 'Maintenus')),
-        ),
-      ],
+      // The month is only worth naming while the whole year is shown.
+      showToday: shown.length == events.length && _inYear(context, today),
     );
+  }
+
+  static bool _inYear(BuildContext context, String day) {
+    final year = context.work.year!;
+    return day.compareTo(year.s('startDate').split('T').first) >= 0 &&
+        day.compareTo(year.s('endDate').split('T').first) <= 0;
   }
 
   void _export(BuildContext context, List<SchoolEvents> shown) {
@@ -494,7 +460,7 @@ class _MonthGrid extends StatelessWidget {
                 () {
                   final from = days.indexWhere((d) => e.covers(d));
                   final to = days.lastIndexWhere((d) => e.covers(d));
-                  final (soft, ink) = _paint(context, e.kind);
+                  final (_, soft, ink) = kindLook(context, e.kind);
                   return Positioned(
                     left: cell * from + 3,
                     width: cell * (to - from + 1) - 6,

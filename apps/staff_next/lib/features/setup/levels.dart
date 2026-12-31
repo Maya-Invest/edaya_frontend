@@ -11,7 +11,6 @@ import '../shared/list_bench.dart';
 import 'grade_scale.dart';
 import 'reference_lists.dart';
 import 'scales.dart' show scaleSpan;
-import 'setup_trail.dart';
 
 const _touches = ['levels', 'classes', 'grading'];
 
@@ -54,7 +53,6 @@ class LevelsPage extends StatelessWidget {
     return ListBench(
       base: '/configuration/structure/details',
       title: t('Grade levels', 'Niveaux'),
-      above: const SetupTrail(),
       topics: const ['levels', 'classes', 'grading'],
       search: t('Level or cycle', 'Niveau ou cycle'),
       load: (query) async {

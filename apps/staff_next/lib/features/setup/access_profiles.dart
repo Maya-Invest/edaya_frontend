@@ -6,7 +6,6 @@ import '../../core/permission_names.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import '../staff/access.dart';
-import 'setup_trail.dart';
 
 class AccessProfilesPage extends StatelessWidget {
   const AccessProfilesPage({super.key});
@@ -24,7 +23,6 @@ class AccessProfilesPage extends StatelessWidget {
         'A profile is a set of rights. Give it to staff members from their record.',
         'Un profil est un ensemble de droits. Donnez-le au personnel depuis chaque fiche.',
       ),
-      above: const SetupTrail(),
       byPath: true,
       panelWidth: 560,
       topics: const ['access'],

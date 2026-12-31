@@ -48,7 +48,7 @@ class ClassHead extends StatelessWidget {
                   width: 260,
                   anchor: (context, toggle, open) => TextButton(
                     onPressed: toggle,
-                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                    style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 6)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

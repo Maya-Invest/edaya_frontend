@@ -81,7 +81,7 @@ class PeekCard extends StatelessWidget {
     actions: [
       if (open)
         OutlinedButton.icon(
-          onPressed: () => context.nav.open(recordPath(kind, id)),
+          onPressed: () => context.nav.jump(recordPath(kind, id)),
           icon: const Icon(Icons.open_in_full, size: 16),
           label: Text(context.t('Open full record', 'Ouvrir la fiche')),
         ),
@@ -399,7 +399,7 @@ class _Link extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: TextButton(
       style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28)),
-      onPressed: () => context.nav.open(recordPath(kind, id)),
+      onPressed: () => context.nav.jump(recordPath(kind, id)),
       child: Text(label),
     ),
   );

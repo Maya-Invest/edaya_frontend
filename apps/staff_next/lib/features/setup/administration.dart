@@ -5,7 +5,7 @@ import '../../core/errors.dart';
 import '../../core/listing.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
-import 'setup_trail.dart';
+import 'setup_column.dart';
 
 const _touches = ['school-administration'];
 const _channels = ['email', 'whatsapp', 'push'];
@@ -49,12 +49,11 @@ class AdministrationPage extends StatelessWidget {
       return Reads<_Data>(
         topics: _touches,
         load: () => _read(work),
-        waiting: Workbench(title: title, above: const SetupTrail(), body: const LoadingState()),
+        waiting: Workbench(title: title, body: const LoadingState()),
         builder: (context, data) {
           final settings = data.settings;
           return Workbench(
             title: title,
-            above: const SetupTrail(),
             scroll: true,
             onClosePanel: bench.endAction,
             panel: switch (bench.action) {
@@ -67,69 +66,48 @@ class AdministrationPage extends StatelessWidget {
               'transfer' when data.owner && data.active => _transferForm(context, bench),
               _ => null,
             },
-            body: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Gap.lg,
-                children: [
-                  if (!data.active)
-                    Notice(
-                      t(
-                        'Access to this school is suspended. Contact support.',
-                        'L’accès à cette école est suspendu. Contactez l’assistance.',
-                      ),
-                      tone: Tone.warn,
-                    ),
-                  if (settings != null) ...[
-                    _preferences(context, bench, settings),
-                    _delivery(context, bench, settings, data.owner),
-                  ],
-                  if (data.active)
-                    data.owner
-                        ? _ownership(context, bench, data.transfers)
-                        : Surface(
-                            child: Text(
-                              t(
-                                'Only the owner can hand the school over.',
-                                'Seul le propriétaire peut transférer l’école.',
-                              ),
-                            ),
+            body: SetupColumn([
+              if (!data.active)
+                Notice(
+                  t(
+                    'Access to this school is suspended. Contact support.',
+                    'L’accès à cette école est suspendu. Contactez l’assistance.',
+                  ),
+                  tone: Tone.warn,
+                ),
+              if (settings != null) ...[
+                _preferences(context, bench, settings),
+                _delivery(context, bench, settings, data.owner),
+              ],
+              if (data.active)
+                data.owner
+                    ? _ownership(context, bench, data.transfers)
+                    : Surface(
+                        child: Text(
+                          t(
+                            'Only the owner can hand the school over.',
+                            'Seul le propriétaire peut transférer l’école.',
                           ),
-                ],
-              ),
-            ),
+                        ),
+                      ),
+            ]),
           );
         },
       );
     },
   );
 
-  Widget _head(BuildContext context, String title, {String? action, VoidCallback? onTap}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: Gap.sm),
-        child: Row(
-          children: [
-            Expanded(child: Text(title, style: context.type.titleMedium)),
-            if (onTap != null) TextButton(onPressed: onTap, child: Text(action!)),
-          ],
-        ),
-      );
-
   Widget _preferences(BuildContext context, Bench bench, Json settings) {
     final t = context.t;
     final now = settings.obj('effective');
     String on(String key) => now.on(key) ? t('On', 'Activé') : t('Off', 'Désactivé');
-    return Surface(
+    return TitledCard(
+      title: t('Accounts', 'Comptes'),
+      action: t('Edit', 'Modifier'),
+      onAction: () => bench.act('preferences'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _head(
-            context,
-            t('Accounts', 'Comptes'),
-            action: t('Edit', 'Modifier'),
-            onTap: () => bench.act('preferences'),
-          ),
           Facts([
             (
               t('Invite people as soon as they are added', 'Inviter dès l’ajout d’une personne'),
@@ -144,7 +122,7 @@ class AdministrationPage extends StatelessWidget {
                 t('Largest photo', 'Taille maximale d’une photo'),
                 t('${(size / 1024).round()} KB', '${(size / 1024).round()} Ko'),
               ),
-          ], labelWidth: 300),
+          ], labelWidth: setupLabels(context)),
         ],
       ),
     );
@@ -156,16 +134,13 @@ class AdministrationPage extends StatelessWidget {
     final allowed = (now['allowedChannels'] as List? ?? const []).toSet();
     final config = now['notifications'] as Json?;
     final on = (config?['enabled'] as List? ?? const []).toSet();
-    return Surface(
+    return TitledCard(
+      title: t('How messages leave the app', 'Comment les messages sortent de l’application'),
+      action: t('Edit', 'Modifier'),
+      onAction: owner ? () => bench.act('channels') : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _head(
-            context,
-            t('How messages leave the app', 'Comment les messages sortent de l’application'),
-            action: t('Edit', 'Modifier'),
-            onTap: owner ? () => bench.act('channels') : null,
-          ),
           Text(
             settings.obj('preferences')['notifications'] == null
                 ? t(
@@ -198,7 +173,7 @@ class AdministrationPage extends StatelessWidget {
                     ? t('Allowed', 'Autorisé')
                     : t('Off', 'Désactivé'),
               ),
-          ], labelWidth: 300),
+          ], labelWidth: setupLabels(context)),
         ],
       ),
     );
@@ -207,16 +182,13 @@ class AdministrationPage extends StatelessWidget {
   Widget _ownership(BuildContext context, Bench bench, List<Json> transfers) {
     final t = context.t;
     final lang = context.lang;
-    return Surface(
+    return TitledCard(
+      title: t('Owner of the school', 'Propriétaire de l’école'),
+      action: t('Hand the school over', 'Transférer l’école'),
+      onAction: () => bench.act('transfer'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _head(
-            context,
-            t('Owner of the school', 'Propriétaire de l’école'),
-            action: t('Hand the school over', 'Transférer l’école'),
-            onTap: () => bench.act('transfer'),
-          ),
           Text(t('You own this school.', 'Vous êtes propriétaire de cette école.')),
           for (final row in transfers) ...[
             const Divider(height: Gap.xl),

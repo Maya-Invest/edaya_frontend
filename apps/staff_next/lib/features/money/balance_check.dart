@@ -1,9 +1,10 @@
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/shell.dart' show Gate;
 import '../../core/listing.dart';
 import '../../core/scope.dart';
-import '../money/accounts.dart';
+import 'accounts.dart';
 import '../shared/list_bench.dart';
 import '../shared/peeks.dart';
 
@@ -11,8 +12,8 @@ bool checksMoney(Workspace work) =>
     work.scopes('FINANCIAL_REPORT_READ').any((scope) => scope is SchoolGrantScope);
 
 /// Compares every balance shown to families with the entries behind it.
-class FinanceChecksPage extends StatelessWidget {
-  const FinanceChecksPage({super.key});
+class BalanceCheckPage extends StatelessWidget {
+  const BalanceCheckPage({super.key});
 
   static Future<ListPage> _load(Workspace work, ListQuery query) async {
     final data = await work.client.runQuery('get-finance-reconciliation', {
@@ -83,7 +84,10 @@ class FinanceChecksPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Gate((_) => checksMoney(context.work), child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final t = context.t;
     final lang = context.lang;
     final work = context.work;
@@ -92,8 +96,8 @@ class FinanceChecksPage extends StatelessWidget {
         ? t('Account credit', 'Crédit du compte')
         : t('Amount paid on a bill', 'Montant réglé d’une facture');
     return ListBench(
-      base: '/configuration/tools/finance-checks',
-      title: t('Finance checks', 'Contrôles financiers'),
+      base: '/finance/checks',
+      title: t('Balance check', 'Contrôle des soldes'),
       topics: const ['money'],
       load: (query) => _load(work, query),
       search: t('Student or reference', 'Élève ou référence'),
@@ -182,7 +186,7 @@ class FinanceChecksPage extends StatelessWidget {
                 ),
         ),
       ],
-      csvName: 'finance-checks',
+      csvName: 'balance-check',
       csv: [
         (t('Kind', 'Nature'), kind),
         (t('Reference', 'Référence'), (r) => r['record']),
@@ -228,6 +232,45 @@ class FinanceChecksPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Tells the people who read finance reports that a balance is wrong. While
+/// every balance agrees it says nothing.
+class BalanceAlert extends StatelessWidget {
+  const BalanceAlert({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!checksMoney(context.work)) return const SizedBox.shrink();
+    final t = context.t;
+    return Reads<int>(
+      load: context.book.wrongBalances,
+      waiting: const SizedBox.shrink(),
+      failed: (_, _, _) => const SizedBox.shrink(),
+      builder: (context, wrong) => wrong == 0
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Notice(
+                wrong == 1
+                    ? t(
+                        '1 balance does not match its entries.',
+                        '1 solde ne correspond pas à ses écritures.',
+                      )
+                    : t(
+                        '$wrong balances do not match their entries.',
+                        '$wrong soldes ne correspondent pas à leurs écritures.',
+                      ),
+                tone: Tone.danger,
+                live: true,
+                action: TextButton(
+                  onPressed: () => context.nav.open('/finance/checks'),
+                  child: Text(t('See the differences', 'Voir les écarts')),
+                ),
+              ),
+            ),
     );
   }
 }

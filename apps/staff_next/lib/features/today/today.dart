@@ -10,6 +10,7 @@ import '../../core/school_today.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart' show BenchScope;
 import '../shared/terms.dart';
+import '../teachers/assignments.dart' show assignsTeachers;
 import 'overview.dart';
 
 /// What needs someone today, how the school stands and which classes to look
@@ -59,8 +60,11 @@ class TodayPage extends StatelessWidget {
           'enrollments',
           'classes',
           'calendar',
+          'assignments',
+          'subjects',
         ],
-        load: () => Overview.load(work, term, book.classes),
+        load: () =>
+            Overview.load(work, term, book.classes, assignsTeachers(work) ? book.unstaffed : null),
         waiting: Workbench(title: title, filters: [TermSwitch(bench)], body: const LoadingState()),
         failed: (context, error, retry) => Workbench(
           title: title,
@@ -113,13 +117,16 @@ class _Day extends StatelessWidget {
             children: [
               if (schoolPeriodsMissing(work)) ...[const NoTerms(), const SizedBox(height: Gap.md)],
               if (two)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 3, child: tasks),
-                    const SizedBox(width: Gap.lg),
-                    Expanded(flex: 2, child: next),
-                  ],
+                // Side by side, the two cards end together.
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 3, child: tasks),
+                      const SizedBox(width: Gap.lg),
+                      Expanded(flex: 2, child: next),
+                    ],
+                  ),
                 )
               else ...[
                 tasks,
@@ -165,6 +172,13 @@ class _Focused extends StatelessWidget {
           'Les moins avancées d’abord. Ouvrez une classe pour voir ses évaluations.',
         ),
       ),
+      Errand.teachers => (
+        t('Classes without all their teachers', 'Classes sans tous leurs enseignants'),
+        t(
+          'Open a class to name who teaches each subject.',
+          'Ouvrez une classe pour nommer l’enseignant de chaque matière.',
+        ),
+      ),
       Errand.reports => (
         t('Report cards to publish', 'Bulletins à publier'),
         t(
@@ -177,15 +191,8 @@ class _Focused extends StatelessWidget {
     return Workbench(
       title: title,
       description: detail,
-      above: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          onPressed: () => bench.setFilter({'focus': null}),
-          icon: const Icon(Icons.arrow_back, size: 18),
-          label: Text(t('Today', 'Aujourd’hui')),
-        ),
-      ),
-      filters: [if (focus != Errand.register) TermSwitch(bench)],
+      above: BackLink(t('Today', 'Aujourd’hui'), onTap: () => bench.setFilter({'focus': null})),
+      filters: [if (focus != Errand.register && focus != Errand.teachers) TermSwitch(bench)],
       scroll: true,
       body: rows.isEmpty
           ? EmptyState(
@@ -225,6 +232,7 @@ class _Tasks extends StatelessWidget {
       final photos = view.students ? view.waiting('pending_student_photos') : 0;
       final missing = view.unregistered.length;
       final marks = view.incomplete.length;
+      final posts = view.posts.values.fold(0, (sum, n) => sum + n);
       // The most pressing first: safety, then today, then the term.
       final tasks = [
         if (severe > 0)
@@ -292,6 +300,19 @@ class _Tasks extends StatelessWidget {
             tone: Tone.warn,
             onTap: () => to('/school/corrections'),
           ),
+        if (posts > 0)
+          _Task(
+            Icons.person_search_outlined,
+            some(
+              posts,
+              'teaching post to fill',
+              'teaching posts to fill',
+              'poste d’enseignant à pourvoir',
+              'postes d’enseignant à pourvoir',
+            ),
+            tone: Tone.warn,
+            onTap: () => bench.setFilter({'focus': Errand.teachers.name}),
+          ),
         if (marks > 0)
           _Task(
             Icons.edit_note_outlined,
@@ -338,15 +359,15 @@ class _Tasks extends StatelessWidget {
             onTap: () => to('/school/students', {'photos': 'pending'}),
           ),
       ];
-      return Surface(
+      return TitledCard(
+        title: t('Needs someone', 'À traiter'),
+        rows: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t('Needs someone', 'À traiter'), style: context.type.titleMedium),
-            const SizedBox(height: Gap.sm),
             if (tasks.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: Gap.lg),
+                padding: const EdgeInsets.symmetric(vertical: Gap.lg, horizontal: TitledCard.inset),
                 child: Row(
                   children: [
                     Icon(Icons.task_alt, color: context.ed.ok),
@@ -393,7 +414,7 @@ class _Task extends StatelessWidget {
         borderRadius: BorderRadius.circular(Corner.control),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: TitledCard.inset),
           child: Row(
             children: [
               Container(
@@ -449,26 +470,13 @@ class _Upcoming extends StatelessWidget {
     final rows = view.upcoming;
     final opens = Place.calendar.opens(work.can);
     var day = '';
-    return Surface(
+    return TitledCard(
+      title: t('Next seven days', 'Sept prochains jours'),
+      action: t('Calendar', 'Calendrier'),
+      onAction: opens ? () => context.nav.open(Place.calendar.path) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t('Next seven days', 'Sept prochains jours'),
-                  style: context.type.titleMedium,
-                ),
-              ),
-              if (opens)
-                TextButton(
-                  onPressed: () => context.nav.open(Place.calendar.path),
-                  child: Text(t('Calendar', 'Calendrier')),
-                ),
-            ],
-          ),
-          const SizedBox(height: Gap.sm),
           if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Gap.md),

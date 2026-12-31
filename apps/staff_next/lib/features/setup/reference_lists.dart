@@ -6,7 +6,6 @@ import '../../core/listing.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import '../shared/peeks.dart' show roleName;
-import 'setup_trail.dart';
 
 bool holds(Workspace work, String permission) =>
     work.scopes(permission).whereType<SchoolGrantScope>().isNotEmpty;
@@ -87,7 +86,6 @@ class ReferencePage extends StatelessWidget {
     return ListBench(
       base: kind.path,
       title: t(kind.title.$1, kind.title.$2),
-      above: const SetupTrail(),
       topics: kind.topics,
       search: t('Name', 'Nom'),
       load: (query) async => ListPage.all(

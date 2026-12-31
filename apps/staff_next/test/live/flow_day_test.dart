@@ -25,7 +25,7 @@ void main() {
     await f.fill({'title': 'Fête ${f.mark}', 'from': '2027-01-15', 'to': '2027-01-16'});
     await f.send('Add');
     expect(await read(), isNotEmpty);
-    await f.open('/school/calendar?month=2027-01');
+    await f.open('/school/calendar');
     await f.press('Fête ${f.mark}');
     await f.press('Edit');
     await f.fill({'description': 'Dans la cour'});

@@ -11,7 +11,10 @@ enum Errand {
   marks('evaluations'),
 
   /// Report cards are to be prepared, class by class.
-  reports('report-cards');
+  reports('report-cards'),
+
+  /// Subjects nobody teaches yet, or no class teacher.
+  teachers('teaching');
 
   const Errand(this.tab);
   final String tab;
@@ -20,17 +23,21 @@ enum Errand {
 /// The school at one moment. The server answers 0 for what a person may not
 /// read, so every figure is kept only when their rights reach it.
 class Overview {
-  Overview(this.data, this.work, this._classes);
+  Overview(this.data, this.work, this._classes, [this.posts = const {}]);
   final Json data;
   final Workspace work;
   final Map<String, Json> _classes;
 
+  /// Posts to fill, by class. Empty for people who cannot fill them.
+  final Map<String, int> posts;
+
   static Future<Overview> load(
     Workspace work,
     String? term,
-    Future<List<Json>> Function() classes,
-  ) async {
-    final (data, rows) = await (
+    Future<List<Json>> Function() classes, [
+    Future<Map<String, int>> Function()? unstaffed,
+  ]) async {
+    final (data, rows, posts) = await (
       work.client.runQuery('get-school-overview', {
         'schoolId': work.schoolId,
         'academicYearId': work.yearId,
@@ -39,13 +46,16 @@ class Overview {
       }),
       // Without them classes only lose the extras of the class page.
       classes().catchError((Object _) => const <Json>[]),
+      (unstaffed?.call() ?? Future.value(const <String, int>{})).catchError(
+        (Object _) => const <String, int>{},
+      ),
     ).wait;
     if (data['schoolId'] != work.schoolId ||
         data['academicYearId'] != work.yearId ||
         data['academicPeriodId'] != term) {
       throw const FormatException('Another scope');
     }
-    return Overview(data, work, {for (final row in rows) row.id: row});
+    return Overview(data, work, {for (final row in rows) row.id: row}, posts);
   }
 
   bool _wide(String permission) =>
@@ -89,9 +99,15 @@ class Overview {
         if (row.n('gradingCompletionPercent') case final done? when done < 100) row,
   ]..sort((a, b) => a.n('gradingCompletionPercent')!.compareTo(b.n('gradingCompletionPercent')!));
 
+  late final List<Json> unstaffed = [
+    for (final row in classes)
+      if ((posts[row['classGroupId']] ?? 0) > 0) row,
+  ];
+
   List<Json> about(Errand? focus) => switch (focus) {
     Errand.register => unregistered,
     Errand.marks => incomplete,
+    Errand.teachers => unstaffed,
     _ => classes,
   };
 

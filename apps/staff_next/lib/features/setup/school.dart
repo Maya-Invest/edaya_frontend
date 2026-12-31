@@ -8,7 +8,7 @@ import '../../core/scope.dart';
 import '../../core/week.dart';
 import '../shared/list_bench.dart';
 import 'school_images.dart';
-import 'setup_trail.dart';
+import 'setup_column.dart';
 
 const _touches = ['school-profile'];
 
@@ -83,12 +83,11 @@ class SchoolPage extends StatelessWidget {
       return Reads<Json>(
         topics: _touches,
         load: () => work.client.schools.get(work.schoolId),
-        waiting: Workbench(title: title, above: const SetupTrail(), body: const LoadingState()),
+        waiting: Workbench(title: title, body: const LoadingState()),
         builder: (context, school) {
           final part = _Part.values.where((p) => p.name == bench.action).firstOrNull;
           return Workbench(
             title: title,
-            above: const SetupTrail(),
             actions: [
               OutlinedButton.icon(
                 onPressed: () => downloadCsv('school-settings.csv', [
@@ -110,64 +109,31 @@ class SchoolPage extends StatelessWidget {
                 : bench.action == 'timetable'
                 ? _TimetableForm(bench, school)
                 : null,
-            body: LayoutBuilder(
-              builder: (context, box) {
-                final two = box.maxWidth > 860;
-                Widget card(String title, Widget child, [String? action]) => Padding(
-                  padding: const EdgeInsets.only(bottom: Gap.lg),
-                  child: Surface(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text(title, style: context.type.titleMedium)),
-                            if (edits && action != null)
-                              TextButton(
-                                onPressed: () => bench.act(action),
-                                child: Text(
-                                  t('Edit', 'Modifier'),
-                                  semanticsLabel: t('Edit: $title', 'Modifier : $title'),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: Gap.sm),
-                        child,
-                      ],
-                    ),
-                  ),
-                );
-                final facts = [
-                  for (final part in _Part.values)
-                    card(
-                      t(part.title.$1, part.title.$2),
-                      Facts([
-                        for (final key in part.fields)
-                          (_label(key, t), school.opt(key) ?? t('Not given', 'Non renseigné')),
-                      ]),
-                      part.name,
-                    ),
-                ];
-                final others = [
-                  card(t('Images', 'Images'), SchoolImages(school, edits: edits)),
-                  card(
-                    t('Timetable rules', 'Règles d’emploi du temps'),
-                    _TimetableFacts(school),
-                    'timetable',
-                  ),
-                ];
-                if (!two) return Column(children: [...facts, ...others]);
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Column(children: facts)),
-                    const SizedBox(width: Gap.lg),
-                    Expanded(child: Column(children: others)),
-                  ],
-                );
-              },
-            ),
+            body: SetupColumn([
+              for (final part in _Part.values)
+                TitledCard(
+                  title: t(part.title.$1, part.title.$2),
+                  action: t('Edit', 'Modifier'),
+                  actionLabel: t('Edit: ${part.title.$1}', 'Modifier : ${part.title.$2}'),
+                  onAction: edits ? () => bench.act(part.name) : null,
+                  child: Facts([
+                    for (final key in part.fields)
+                      (_label(key, t), school.opt(key) ?? t('Not given', 'Non renseigné')),
+                  ], labelWidth: setupLabels(context)),
+                ),
+              TitledCard(
+                title: t('Images', 'Images'),
+                note: SchoolImages.note(t),
+                child: SchoolImages(school, edits: edits),
+              ),
+              TitledCard(
+                title: t('Timetable rules', 'Règles d’emploi du temps'),
+                action: t('Edit', 'Modifier'),
+                actionLabel: t('Edit: Timetable rules', 'Modifier : Règles d’emploi du temps'),
+                onAction: edits ? () => bench.act('timetable') : null,
+                child: _TimetableFacts(school),
+              ),
+            ]),
           );
         },
       );
@@ -281,7 +247,7 @@ class _TimetableFacts extends StatelessWidget {
           final n => '$n',
         },
       ),
-    ], labelWidth: 260);
+    ], labelWidth: setupLabels(context));
   }
 }
 

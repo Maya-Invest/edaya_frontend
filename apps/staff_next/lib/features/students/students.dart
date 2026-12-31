@@ -6,6 +6,7 @@ import '../../core/listing.dart';
 import '../../core/school_period.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
+import '../tools/import_button.dart';
 import '../shared/people.dart';
 import 'columns.dart';
 import 'roster_documents.dart';
@@ -115,6 +116,7 @@ class _StudentsPageState extends State<StudentsPage> with LevitStateMixin {
         actions: (context, bench, page) => [
           if (inClass && page != null && page.items.isNotEmpty)
             RosterDocuments(classId: widget.classId!, bench: bench),
+          if (!inClass) const ImportButton(ImportKind.students),
           if (mayCreate)
             FilledButton.icon(
               onPressed: bench.create,

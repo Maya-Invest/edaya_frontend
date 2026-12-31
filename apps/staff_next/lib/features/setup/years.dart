@@ -8,7 +8,6 @@ import '../../core/school_dates.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import 'reference_lists.dart' show shorten;
-import 'setup_trail.dart';
 
 StatusPill yearPill(String? status, Translate t) => switch (status) {
   'published' => StatusPill(t('Open', 'Ouverte'), tone: Tone.ok),
@@ -33,7 +32,6 @@ class YearsPage extends StatelessWidget {
     return ListBench(
       base: '/configuration/academic',
       title: t('School years', 'Années scolaires'),
-      above: const SetupTrail(),
       panelWidth: 560,
       topics: const ['school'],
       search: t('Name or date', 'Nom ou date'),

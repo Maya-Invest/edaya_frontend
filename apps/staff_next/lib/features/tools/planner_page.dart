@@ -9,24 +9,25 @@ import '../../core/listing.dart';
 import '../../core/scope.dart';
 import '../../core/week.dart';
 import '../setup/school.dart' show ScheduleRule;
-import '../setup/week_grid.dart' show slotName;
 import '../shared/list_bench.dart';
+import '../shared/steps.dart';
 import 'planner.dart';
 
-/// Makes the timetables of many classes at once.
+const _base = '/configuration/tools/timetables';
+
+/// Makes the timetables of many classes at once, one decision at a time.
 class PlannerPage extends StatelessWidget {
   const PlannerPage({super.key});
 
   @override
   Widget build(BuildContext context) => LScopedView<Planner>.put(
     () => Planner(context.session),
-    builder: (context, planner) => BenchScope(
-      base: '/configuration/tools/timetables',
-      builder: (context, bench) => _Page(bench, planner),
-    ),
+    builder: (context, planner) =>
+        BenchScope(base: _base, builder: (context, bench) => _Page(bench, planner)),
   );
 }
 
+/// The page of the step the address names.
 class _Page extends StatelessWidget {
   const _Page(this.bench, this.planner);
   final Bench bench;
@@ -35,73 +36,117 @@ class _Page extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LWatch(() {
     final t = context.t;
-    final title = t('Make timetables', 'Créer les emplois du temps');
     final data = planner.data;
-    if (data == null) {
+    if (data == null || data.classes.isEmpty) {
       final error = planner.failure;
       return Workbench(
-        title: title,
-        body: error == null
+        title: _title(t),
+        body: data != null
+            ? EmptyState(
+                icon: Icons.calendar_month_outlined,
+                title: t('No class to plan this year', 'Aucune classe à planifier cette année'),
+              )
+            : error == null
             ? const LoadingState()
             : FailedState(message: describeRead(error, t), retry: planner.load),
       );
     }
-    if (data.classes.isEmpty) {
-      return Workbench(
-        title: title,
-        body: EmptyState(
-          icon: Icons.calendar_month_outlined,
-          title: t('No class to plan this year', 'Aucune classe à planifier cette année'),
-        ),
-      );
-    }
+    if (planner.report != null) return _ResultStep(bench, planner);
+    if (planner.elapsed != null) return _ReviewStep(planner);
+    return switch (bench.query['step']) {
+      'dates' when planner.ready => _DatesStep(planner),
+      'rules' when planner.ready && planner.dated => _RulesStep(planner),
+      'review' when planner.ready && planner.dated => _ReviewStep(planner),
+      _ => _ClassesStep(bench, planner),
+    };
+  });
+}
+
+String _title(Translate t) => t('Make timetables', 'Créer les emplois du temps');
+
+void _go(BuildContext context, [String? step]) => context.nav.open(_base, {'step': step});
+
+/// The five steps. An earlier or a ready one opens from here.
+List<FlowStep> _steps(BuildContext context, Planner planner) {
+  final t = context.t;
+  final free = planner.elapsed == null && planner.report == null;
+  VoidCallback? to(String? step, {bool when = true}) =>
+      free && when ? () => _go(context, step) : null;
+  final dated = planner.ready && planner.dated;
+  return [
+    (label: t('Classes', 'Classes'), onTap: to(null)),
+    (label: t('Dates', 'Dates'), onTap: to('dates', when: planner.ready)),
+    (label: t('Rules', 'Règles'), onTap: to('rules', when: dated)),
+    (label: t('Review', 'Relecture'), onTap: to('review', when: dated)),
+    (label: t('Result', 'Résultat'), onTap: null),
+  ];
+}
+
+class _ClassesStep extends StatelessWidget {
+  const _ClassesStep(this.bench, this.planner);
+  final Bench bench;
+  final Planner planner;
+
+  @override
+  Widget build(BuildContext context) => LWatch(() {
+    final t = context.t;
     final id = bench.selectedId;
-    final row = data.classes.where((x) => x.id == id).firstOrNull;
-    return Workbench(
-      title: title,
-      description: planner.report == null
-          ? t(
-              'Check each class, then let the lessons be placed in the weekly grid.',
-              'Vérifiez chaque classe, puis laissez placer les cours dans la grille horaire.',
-            )
-          : null,
-      actions: [
-        if (planner.report != null)
-          OutlinedButton(
-            onPressed: planner.reset,
-            child: Text(t('Prepare another run', 'Préparer un autre lancement')),
-          )
-        else ...[
-          OutlinedButton.icon(
-            onPressed: planner.elapsed == null ? () => bench.act('settings') : null,
-            icon: const Icon(Icons.tune, size: 18),
-            label: Text(t('Dates and rules', 'Dates et règles')),
-          ),
-          FilledButton.icon(
-            onPressed: planner.ready ? () => bench.act('review') : null,
-            icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-            label: Text(t('Review and start', 'Vérifier et lancer')),
-          ),
-        ],
-      ],
-      panelWidth: 520,
-      onClosePanel: planner.elapsed != null
+    final row = planner.data!.classes.where((x) => x.id == id).firstOrNull;
+    final taken = planner.taken;
+    final wrong = taken.where((id) => planner.gaps(id).wrong > 0).length;
+    return StepPage(
+      title: _title(t),
+      steps: _steps(context, planner),
+      at: 0,
+      question: t(
+        'Which classes need a timetable?',
+        'Quelles classes ont besoin d’un emploi du temps ?',
+      ),
+      help: t(
+        'Untick those to leave alone. Open a class to see its subjects and change how many lessons each one gets.',
+        'Décochez celles à laisser telles quelles. Ouvrez une classe pour voir ses matières et changer leur nombre de cours.',
+      ),
+      why: planner.slots == 0
           ? null
-          : bench.action != null
-          ? bench.endAction
-          : bench.close,
-      panel: switch (bench.action) {
-        'settings' => _SettingsForm(bench, planner),
-        'review' when planner.ready || planner.elapsed != null => _Review(bench, planner),
-        _ when row != null => _ClassPanel(bench, planner, row, key: ValueKey(id)),
-        _ => null,
-      },
-      scroll: true,
-      body: Column(
+          : taken.isEmpty
+          ? t('Tick at least one class.', 'Cochez au moins une classe.')
+          : wrong > 0
+          ? wrong == 1
+                ? t('1 class has numbers to correct.', '1 classe a des nombres à corriger.')
+                : t(
+                    '$wrong classes have numbers to correct.',
+                    '$wrong classes ont des nombres à corriger.',
+                  )
+          : taken.length == 1
+          ? t('1 class chosen', '1 classe choisie')
+          : t('${taken.length} classes chosen', '${taken.length} classes choisies'),
+      next: [
+        FilledButton(
+          onPressed: planner.ready ? () => _go(context, 'dates') : null,
+          child: Text(t('Continue', 'Continuer')),
+        ),
+      ],
+      onClosePanel: bench.close,
+      panel: row == null ? null : _ClassPanel(bench, planner, row, key: ValueKey(id)),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Summary(planner),
-          const SizedBox(height: Gap.md),
+          if (planner.slots == 0) ...[
+            Notice(
+              t(
+                'The weekly grid of this year has no lesson time. Add some first.',
+                'La grille horaire de cette année n’a aucun créneau de cours. Ajoutez-en d’abord.',
+              ),
+              tone: Tone.warn,
+              action: context.can('SCHOOL_STRUCTURE_READ')
+                  ? TextButton(
+                      onPressed: () => context.nav.open('/configuration/period-grid'),
+                      child: Text(t('Open the grid', 'Ouvrir la grille')),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: Gap.md),
+          ],
           _Classes(bench, planner),
         ],
       ),
@@ -109,81 +154,613 @@ class _Page extends StatelessWidget {
   });
 }
 
-/// The run in a sentence, or what it gave.
-class _Summary extends StatelessWidget {
-  const _Summary(this.planner);
+/// The spans the school year offers: the year itself, then its terms.
+Map<String, (String, String?)> _spans(BuildContext context, Planner planner) {
+  final t = context.t;
+  final lang = context.lang;
+  String days(String from, String to) => '${lang.date(from)} – ${lang.date(to)}';
+  return {
+    '${planner.yearStart}/${planner.yearEnd}': (
+      t('The whole year', 'Toute l’année'),
+      days(planner.yearStart, planner.yearEnd),
+    ),
+    for (final term in planner.periods)
+      '${term.day('startDate')}/${term.day('endDate')}': (
+        term.s('name'),
+        days(term.day('startDate'), term.day('endDate')),
+      ),
+  };
+}
+
+class _DatesStep extends StatefulWidget {
+  const _DatesStep(this.planner);
+  final Planner planner;
+
+  @override
+  State<_DatesStep> createState() => _DatesStepState();
+}
+
+class _DatesStepState extends State<_DatesStep> with LevitStateMixin {
+  late final _other = own(false.lx);
+
+  @override
+  Widget build(BuildContext context) => LWatch(() {
+    final t = context.t;
+    final planner = widget.planner;
+    final now = planner.settings;
+    final spans = _spans(context, planner);
+    final current = '${now.from}/${now.to}';
+    final other = _other() || !spans.containsKey(current);
+    return StepPage(
+      title: _title(t),
+      steps: _steps(context, planner),
+      at: 1,
+      question: t('For which dates?', 'Pour quelles dates ?'),
+      help: t(
+        'Lessons made automatically before and still to come in these dates may be replaced. Lessons added by hand, held or cancelled stay.',
+        'Les cours créés automatiquement et encore à venir à ces dates peuvent être remplacés. Les cours ajoutés à la main, tenus ou annulés restent.',
+      ),
+      back: () => _go(context),
+      why: planner.dated
+          ? null
+          : t(
+              'Enter two days of the school year, in order.',
+              'Saisissez deux jours de l’année scolaire, dans l’ordre.',
+            ),
+      next: [
+        FilledButton(
+          onPressed: planner.dated ? () => _go(context, 'rules') : null,
+          child: Text(t('Continue', 'Continuer')),
+        ),
+      ],
+      child: _Narrow(
+        Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ChoiceRows<String>(
+                value: other ? '' : current,
+                options: {...spans, '': (t('Other dates', 'Autres dates'), null)},
+                onChanged: (value) {
+                  _other.value = value.isEmpty;
+                  if (value.isEmpty) return;
+                  final [from, to] = value.split('/');
+                  planner.set(planner.settings.copy(from: from, to: to));
+                },
+              ),
+              if (other)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 32, top: Gap.sm),
+                  child: Wrap(
+                    spacing: Gap.lg,
+                    runSpacing: Gap.md,
+                    children: [
+                      for (final (label, value, change) in [
+                        (
+                          t('From', 'Du'),
+                          now.from,
+                          (String day) => planner.set(planner.settings.copy(from: day)),
+                        ),
+                        (
+                          t('To', 'Au'),
+                          now.to,
+                          (String day) => planner.set(planner.settings.copy(to: day)),
+                        ),
+                      ])
+                        SizedBox(
+                          width: 200,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(label, style: context.type.labelLarge),
+                              const SizedBox(height: 6),
+                              Semantics(
+                                label: label,
+                                child: DateField(
+                                  value: value,
+                                  first: planner.yearStart,
+                                  last: planner.yearEnd,
+                                  onChanged: change,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  });
+}
+
+class _RulesStep extends StatelessWidget {
+  const _RulesStep(this.planner);
+  final Planner planner;
+
+  @override
+  Widget build(BuildContext context) => LWatch(() {
+    final t = context.t;
+    final now = planner.settings;
+    return StepPage(
+      title: _title(t),
+      steps: _steps(context, planner),
+      at: 2,
+      question: t('How should the lessons be placed?', 'Comment placer les cours ?'),
+      help: t(
+        'These are the school’s usual rules. What you change here applies to this run only.',
+        'Ce sont les règles habituelles de l’école. Ce que vous changez ici ne vaut que pour ce lancement.',
+      ),
+      actions: [
+        if (context.can('SCHOOL_LIFECYCLE_MANAGE'))
+          OutlinedButton(
+            onPressed: () => context.nav.open('/configuration/school', {'do': 'timetable'}),
+            child: Text(t('Change the usual rules', 'Modifier les règles habituelles')),
+          ),
+      ],
+      back: () => _go(context, 'dates'),
+      next: [
+        FilledButton(
+          onPressed: () => _go(context, 'review'),
+          child: Text(t('Continue', 'Continuer')),
+        ),
+      ],
+      child: _Narrow(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Gap.lg,
+          children: [
+            TitledCard(
+              title: t('From one week to the next', 'D’une semaine à l’autre'),
+              child: ChoiceRows<String>(
+                value: now.mode,
+                options: {
+                  'weekly': (
+                    t('The same every week', 'Identique chaque semaine'),
+                    t('Easiest to remember.', 'Le plus facile à retenir.'),
+                  ),
+                  'free': (
+                    t('Free to change week by week', 'Libre d’une semaine à l’autre'),
+                    t(
+                      'Fits more lessons around holidays and absences.',
+                      'Place plus de cours autour des congés et des absences.',
+                    ),
+                  ),
+                },
+                onChanged: (mode) => planner.set(planner.settings.copy(mode: mode)),
+              ),
+            ),
+            TitledCard(
+              title: t('Rules', 'Règles'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final rule in Planner.rules)
+                    MergeSemantics(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(Corner.control),
+                        onTap: () => _flip(rule),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(t(rule.label.$1, rule.label.$2))),
+                              Switch(
+                                value: now.rules.contains(rule),
+                                onChanged: (_) => _flip(rule),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: Gap.sm),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Gap.lg,
+                    runSpacing: Gap.sm,
+                    children: [
+                      Text(
+                        t(
+                          'Days between two lessons of a subject',
+                          'Jours entre deux cours d’une matière',
+                        ),
+                      ),
+                      Segmented<int>(
+                        label: t('Days between two lessons', 'Jours entre deux cours'),
+                        value: now.gap,
+                        options: {for (var n = 0; n <= 6; n++) n: '$n'},
+                        onChanged: (gap) => planner.set(planner.settings.copy(gap: gap)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            TitledCard(
+              title: t('Times to fill first', 'Créneaux à remplir en premier'),
+              note: t(
+                'Leave them all empty when none matters more.',
+                'Laissez tout vide si aucun n’est préférable.',
+              ),
+              child: _FirstTimes(planner),
+            ),
+          ],
+        ),
+      ),
+    );
+  });
+
+  void _flip(ScheduleRule rule) {
+    final rules = {...planner.settings.rules};
+    if (!rules.remove(rule)) rules.add(rule);
+    planner.set(planner.settings.copy(rules: rules));
+  }
+}
+
+/// The week as a grid whose times can be marked, the way people read it.
+class _FirstTimes extends StatelessWidget {
+  const _FirstTimes(this.planner);
+  final Planner planner;
+
+  static const _day = 84.0, _hour = 108.0;
+
+  /// The words start on the grid's own edge.
+  static const _flush = ButtonStyle(
+    padding: WidgetStatePropertyAll(EdgeInsetsDirectional.only(end: Gap.sm)),
+  );
+
+  void _set(Set<String> chosen) => planner.set(
+    planner.settings.copy(
+      first: [
+        for (final slot in planner.data!.periods)
+          if (chosen.contains(slot.id)) slot.id,
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LWatch(() {
+    final t = context.t;
+    final c = context.ed;
+    final slots = planner.data!.periods;
+    final chosen = planner.settings.first.toSet();
+    final days = [
+      for (final day in weekdayKeys)
+        if (slots.any((slot) => slot['dayOfWeek'] == day)) day,
+    ];
+    final hours = {for (final slot in slots) (slot.s('startTime'), slot.s('endTime'))}.toList()
+      ..sort((a, b) => '${a.$1}${a.$2}'.compareTo('${b.$1}${b.$2}'));
+    Widget cell(String day, (String, String) hour) {
+      final slot = slots
+          .where(
+            (s) =>
+                s['dayOfWeek'] == day && s.s('startTime') == hour.$1 && s.s('endTime') == hour.$2,
+          )
+          .firstOrNull;
+      if (slot == null) return const SizedBox(width: _day, height: 36);
+      final on = chosen.contains(slot.id);
+      return Padding(
+        padding: const EdgeInsets.all(2),
+        child: Semantics(
+          checked: on,
+          label: '${weekdayName(day, t)} ${hour.$1}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => _set(on ? ({...chosen}..remove(slot.id)) : {...chosen, slot.id}),
+            child: Container(
+              width: _day - 4,
+              height: 32,
+              decoration: BoxDecoration(
+                color: on ? c.primary : c.wash,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: on ? c.primary : c.line),
+              ),
+              child: on
+                  ? Icon(Icons.check, size: 16, color: Theme.of(context).colorScheme.onPrimary)
+                  : null,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: Gap.sm,
+          children: [
+            TextButton(
+              style: _flush,
+              onPressed: () => _set({
+                for (final slot in slots)
+                  if (slot.s('startTime').compareTo('12:00') < 0) slot.id,
+              }),
+              child: Text(t('All mornings', 'Tous les matins')),
+            ),
+            if (chosen.isNotEmpty)
+              TextButton(
+                onPressed: () => _set(const {}),
+                child: Text(t('Clear all', 'Tout effacer')),
+              ),
+          ],
+        ),
+        const SizedBox(height: Gap.xs),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Row(
+                  children: [
+                    const SizedBox(width: _hour),
+                    for (final day in days)
+                      SizedBox(
+                        width: _day,
+                        child: Text(
+                          weekdayName(day, t),
+                          textAlign: TextAlign.center,
+                          style: context.type.labelSmall,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Gap.xs),
+              for (final hour in hours)
+                Row(
+                  children: [
+                    SizedBox(
+                      width: _hour,
+                      child: Text('${hour.$1} – ${hour.$2}', style: context.type.bodySmall),
+                    ),
+                    for (final day in days) cell(day, hour),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  });
+}
+
+/// Everything decided, each part one press from being changed.
+class _ReviewStep extends StatelessWidget {
+  const _ReviewStep(this.planner);
   final Planner planner;
 
   @override
   Widget build(BuildContext context) => LWatch(() {
     final t = context.t;
     final lang = context.lang;
-    if (planner.report case final report?) {
-      final groups = report.list('classGroups');
-      final lessons = groups.fold(0, (sum, row) => sum + row.list('sessions').length);
-      final short = groups.where((row) => row.list('unmetWorkloads').isNotEmpty).length;
-      final skipped = report.strings('skippedClassGroupIds').length;
-      return Notice(
-        [
-          lessons == 1
-              ? t('1 lesson placed.', '1 cours placé.')
-              : t(
-                  '${lang.number(lessons)} lessons placed.',
-                  '${lang.number(lessons)} cours placés.',
+    final settings = planner.settings;
+    final taken = planner.data!.classes.where((row) => planner.takes(row.id)).toList();
+    final elapsed = planner.elapsed;
+    var teacherless = 0, unset = 0, over = 0;
+    for (final row in taken) {
+      final gaps = planner.gaps(row.id);
+      teacherless += gaps.teacherless;
+      unset += gaps.unset;
+      if (gaps.over > 0) over++;
+    }
+    final change = t('Change', 'Modifier');
+    VoidCallback? to([String? step]) => elapsed == null ? () => _go(context, step) : null;
+    return StepPage(
+      title: _title(t),
+      steps: _steps(context, planner),
+      at: 3,
+      question: elapsed != null
+          ? t('Placing the lessons…', 'Placement des cours…')
+          : t('Is this right?', 'Est-ce bien cela ?'),
+      help: elapsed != null
+          ? t('$elapsed s. Stay on this page.', '$elapsed s. Restez sur cette page.')
+          : null,
+      back: to('rules'),
+      next: [
+        AsyncButton(
+          label: taken.length == 1
+              ? t('Make 1 timetable', 'Créer 1 emploi du temps')
+              : t('Make ${taken.length} timetables', 'Créer ${taken.length} emplois du temps'),
+          primary: true,
+          onPressed: elapsed != null
+              ? null
+              : () => runNow(
+                  context,
+                  () => planner.run(t),
+                  done: t('Timetables made', 'Emplois du temps créés'),
                 ),
-          if (short > 0)
-            short == 1
-                ? t('1 class misses some.', 'Il en manque dans 1 classe.')
-                : t('$short classes miss some.', 'Il en manque dans $short classes.'),
-          if (skipped > 0)
-            skipped == 1
-                ? t('1 class was left out.', '1 classe a été laissée de côté.')
-                : t(
-                    '$skipped classes were left out.',
-                    '$skipped classes ont été laissées de côté.',
-                  ),
-          t(
-            'Open a class to see its timetable.',
-            'Ouvrez une classe pour voir son emploi du temps.',
-          ),
-        ].join(' '),
-        tone: short + skipped > 0 ? Tone.warn : Tone.ok,
-        live: true,
-      );
-    }
-    if (planner.slots == 0) {
-      return Notice(
-        t(
-          'The weekly grid of this year has no lesson time. Add some first.',
-          'La grille horaire de cette année n’a aucun créneau de cours. Ajoutez-en d’abord.',
         ),
-        tone: Tone.warn,
-        action: context.can('SCHOOL_STRUCTURE_READ')
-            ? TextButton(
-                onPressed: () => context.nav.open('/configuration/period-grid'),
-                child: Text(t('Open the grid', 'Ouvrir la grille')),
-              )
-            : null,
-      );
-    }
-    final s = planner.settings;
-    return Surface(
-      child: Text(
-        [
-          t(
-            'From ${lang.date(s.from)} to ${lang.date(s.to)}',
-            'Du ${lang.date(s.from)} au ${lang.date(s.to)}',
-          ),
-          s.mode == 'weekly'
-              ? t('the same every week', 'identique chaque semaine')
-              : t('free to change week by week', 'libre d’une semaine à l’autre'),
-          t('${planner.slots} lesson times a week', '${planner.slots} créneaux par semaine'),
-          if (s.first.isNotEmpty)
-            t('${s.first.length} filled first', '${s.first.length} remplis en premier'),
-        ].join(' · '),
+      ],
+      child: _Narrow(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Gap.lg,
+          children: [
+            if (elapsed != null) LinearProgressIndicator(semanticsLabel: t('Working', 'En cours')),
+            for (final (count, text) in [
+              (
+                over,
+                over == 1
+                    ? t(
+                        '1 class asks for more lessons than the week holds.',
+                        '1 classe demande plus de cours que la semaine n’en contient.',
+                      )
+                    : t(
+                        '$over classes ask for more lessons than the week holds.',
+                        '$over classes demandent plus de cours que la semaine n’en contient.',
+                      ),
+              ),
+              (
+                unset,
+                unset == 1
+                    ? t(
+                        '1 subject has no number of lessons a week.',
+                        '1 matière n’a pas de nombre de cours par semaine.',
+                      )
+                    : t(
+                        '$unset subjects have no number of lessons a week.',
+                        '$unset matières n’ont pas de nombre de cours par semaine.',
+                      ),
+              ),
+              (
+                teacherless,
+                teacherless == 1
+                    ? t('1 subject has no teacher.', '1 matière n’a pas d’enseignant.')
+                    : t(
+                        '$teacherless subjects have no teacher.',
+                        '$teacherless matières n’ont pas d’enseignant.',
+                      ),
+              ),
+            ])
+              if (count > 0) Notice(text, tone: Tone.warn),
+            TitledCard(
+              title: t('Classes', 'Classes'),
+              action: change,
+              actionLabel: t('Change the classes', 'Modifier les classes'),
+              onAction: to(),
+              child: Text(taken.map((row) => row.s('name')).join(', ')),
+            ),
+            TitledCard(
+              title: t('Dates', 'Dates'),
+              action: change,
+              actionLabel: t('Change the dates', 'Modifier les dates'),
+              onAction: to('dates'),
+              child: Text('${lang.date(settings.from)} – ${lang.date(settings.to)}'),
+            ),
+            TitledCard(
+              title: t('Rules', 'Règles'),
+              action: change,
+              actionLabel: t('Change the rules', 'Modifier les règles'),
+              onAction: to('rules'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
+                children: [
+                  for (final line in [
+                    settings.mode == 'weekly'
+                        ? t('The same every week', 'Identique chaque semaine')
+                        : t('Free to change week by week', 'Libre d’une semaine à l’autre'),
+                    for (final rule in Planner.rules)
+                      if (settings.rules.contains(rule)) t(rule.label.$1, rule.label.$2),
+                    if (settings.gap == 1)
+                      t(
+                        '1 day between two lessons of a subject',
+                        '1 jour entre deux cours d’une matière',
+                      )
+                    else if (settings.gap > 1)
+                      t(
+                        '${settings.gap} days between two lessons of a subject',
+                        '${settings.gap} jours entre deux cours d’une matière',
+                      ),
+                    if (settings.first.length == 1)
+                      t('1 time filled first', '1 créneau rempli en premier')
+                    else if (settings.first.isNotEmpty)
+                      t(
+                        '${settings.first.length} times filled first',
+                        '${settings.first.length} créneaux remplis en premier',
+                      ),
+                  ])
+                    Text(line),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   });
+}
+
+class _ResultStep extends StatelessWidget {
+  const _ResultStep(this.bench, this.planner);
+  final Bench bench;
+  final Planner planner;
+
+  @override
+  Widget build(BuildContext context) => LWatch(() {
+    final t = context.t;
+    final lang = context.lang;
+    final report = planner.report!;
+    final groups = report.list('classGroups');
+    final lessons = groups.fold(0, (sum, row) => sum + row.list('sessions').length);
+    final short = groups.where((row) => row.list('unmetWorkloads').isNotEmpty).length;
+    final skipped = report.strings('skippedClassGroupIds').length;
+    final id = bench.selectedId;
+    final row = planner.data!.classes.where((x) => x.id == id).firstOrNull;
+    return StepPage(
+      title: _title(t),
+      steps: _steps(context, planner),
+      at: 4,
+      question: lessons == 1
+          ? t('1 lesson was placed', '1 cours a été placé')
+          : t(
+              '${lang.number(lessons)} lessons were placed',
+              '${lang.number(lessons)} cours ont été placés',
+            ),
+      help: t(
+        'Open a class to see its timetable.',
+        'Ouvrez une classe pour voir son emploi du temps.',
+      ),
+      next: [
+        FilledButton(
+          onPressed: () {
+            planner.reset();
+            _go(context);
+          },
+          child: Text(t('Prepare another run', 'Préparer un autre lancement')),
+        ),
+      ],
+      onClosePanel: bench.close,
+      panel: row == null ? null : _ClassPanel(bench, planner, row, key: ValueKey(id)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (short + skipped > 0) ...[
+            Notice(
+              [
+                if (short > 0)
+                  short == 1
+                      ? t('1 class misses some lessons.', 'Il manque des cours dans 1 classe.')
+                      : t(
+                          '$short classes miss some lessons.',
+                          'Il manque des cours dans $short classes.',
+                        ),
+                if (skipped > 0)
+                  skipped == 1
+                      ? t('1 class was left out.', '1 classe a été laissée de côté.')
+                      : t(
+                          '$skipped classes were left out.',
+                          '$skipped classes ont été laissées de côté.',
+                        ),
+              ].join(' '),
+              tone: Tone.warn,
+              live: true,
+            ),
+            const SizedBox(height: Gap.md),
+          ],
+          _Classes(bench, planner),
+        ],
+      ),
+    );
+  });
+}
+
+class _Narrow extends StatelessWidget {
+  const _Narrow(this.child);
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.topStart,
+    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: child),
+  );
 }
 
 class _Classes extends StatelessWidget {
@@ -486,275 +1063,4 @@ class _LoadRowState extends State<_LoadRow> {
       );
     });
   }
-}
-
-class _SettingsForm extends StatelessWidget {
-  const _SettingsForm(this.bench, this.planner);
-  final Bench bench;
-  final Planner planner;
-
-  @override
-  Widget build(BuildContext context) => LWatch(() {
-    final t = context.t;
-    final now = planner.settings;
-    final terms = planner.periods;
-    final slots = {for (final slot in planner.data!.periods) slot.id: slot};
-    // A term chosen here fills the dates. Typed dates make it "other dates".
-    String span(Json term) => '${term.day('startDate')}/${term.day('endDate')}';
-    final spans = {
-      '${planner.yearStart}/${planner.yearEnd}': t('The whole year', 'Toute l’année'),
-      for (final term in terms) span(term): term.s('name'),
-      '': t('Other dates', 'Autres dates'),
-    };
-    final current = '${now.from}/${now.to}';
-    return FormPanel.on(
-      bench,
-      title: t('Dates and rules', 'Dates et règles'),
-      submit: t('Apply', 'Appliquer'),
-      subtitle: Text(t('For this run only', 'Pour ce lancement seulement')),
-      items: [
-        ChoiceItem(
-          'span',
-          t('Lessons to place', 'Cours à placer'),
-          initial: spans.containsKey(current) ? current : '',
-          options: spans,
-        ),
-        for (final (name, label, initial) in [
-          ('from', t('From', 'Du'), now.from),
-          ('to', t('To', 'Au'), now.to),
-        ])
-          DateItem(
-            name,
-            label,
-            initial: initial,
-            first: planner.yearStart,
-            last: planner.yearEnd,
-            when: (values) => values.s('span').isEmpty,
-          ),
-        ChoiceItem(
-          'mode',
-          t('Pattern', 'Rythme'),
-          initial: now.mode,
-          options: {
-            'weekly': t('The same every week', 'Identique chaque semaine'),
-            'free': t('Free to change week by week', 'Libre d’une semaine à l’autre'),
-          },
-        ),
-        for (final rule in Planner.rules)
-          ToggleItem(rule.name, t(rule.label.$1, rule.label.$2), initial: now.rules.contains(rule)),
-        TextItem(
-          'gap',
-          t('Days between two lessons of a subject', 'Jours entre deux cours d’une matière'),
-          initial: '${now.gap}',
-          kind: TextInputType.number,
-          check: (text) {
-            final value = int.tryParse(text.trim());
-            return value != null && value >= 0 && value <= 6
-                ? null
-                : t('Enter a number from 0 to 6.', 'Saisissez un nombre de 0 à 6.');
-          },
-        ),
-        CustomItem(
-          'first',
-          t('Times to fill first', 'Créneaux à remplir en premier'),
-          initial: now.first.toSet(),
-          help: t(
-            'Leave them all empty when none matters more.',
-            'Laissez tout vide si aucun n’est préférable.',
-          ),
-          builder: (context, value, onChanged, _) {
-            final chosen = Set<String>.from(value as Set? ?? const {});
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: Gap.sm,
-                  children: [
-                    TextButton(
-                      onPressed: () => onChanged({
-                        for (final slot in slots.values)
-                          if (slot.s('startTime').compareTo('12:00') < 0) slot.id,
-                      }),
-                      child: Text(t('All mornings', 'Tous les matins')),
-                    ),
-                    if (chosen.isNotEmpty)
-                      TextButton(
-                        onPressed: () => onChanged(<String>{}),
-                        child: Text(t('Clear all', 'Tout effacer')),
-                      ),
-                  ],
-                ),
-                Checklist(
-                  options: {
-                    for (final slot in slots.values)
-                      slot.id:
-                          '${slot.s('startTime')} – ${slot.s('endTime')} · ${slotName(slot.s('name'), t)}',
-                  },
-                  value: chosen,
-                  groupOf: (id) => weekdayName(slots[id]!.s('dayOfWeek'), t),
-                  onChanged: onChanged,
-                ),
-              ],
-            );
-          },
-        ),
-        if (context.can('SCHOOL_LIFECYCLE_MANAGE'))
-          ViewItem(
-            (context, _) => PanelLink(
-              icon: Icons.tune,
-              label: t('The school’s usual rules', 'Les règles habituelles de l’école'),
-              detail: t(
-                'Change what every new run starts from',
-                'Modifier le point de départ de chaque lancement',
-              ),
-              onTap: () => context.nav.open('/configuration/school', {'do': 'timetable'}),
-            ),
-          ),
-      ],
-      onSubmit: (values) async {
-        final chosen = values.s('span').split('/');
-        final from = chosen.length == 2 ? chosen.first : values.s('from');
-        final to = chosen.length == 2 ? chosen.last : values.s('to');
-        if (from.compareTo(to) > 0) {
-          throw Refusal(
-            t('The last day comes before the first.', 'Le dernier jour précède le premier.'),
-          );
-        }
-        final first = Set<String>.from(values['first'] as Set? ?? const {});
-        planner.set(
-          RunSettings(
-            from: from,
-            to: to,
-            mode: values.s('mode'),
-            gap: values.i('gap'),
-            rules: {
-              for (final rule in Planner.rules)
-                if (values[rule.name] == true) rule,
-            },
-            first: [
-              for (final id in slots.keys)
-                if (first.contains(id)) id,
-            ],
-          ),
-        );
-      },
-    );
-  });
-}
-
-class _Review extends StatelessWidget {
-  const _Review(this.bench, this.planner);
-  final Bench bench;
-  final Planner planner;
-
-  @override
-  Widget build(BuildContext context) => LWatch(() {
-    final t = context.t;
-    final lang = context.lang;
-    final settings = planner.settings;
-    final taken = planner.data!.classes.where((row) => planner.takes(row.id)).toList();
-    final elapsed = planner.elapsed;
-    var teacherless = 0, unset = 0, over = 0;
-    for (final row in taken) {
-      final gaps = planner.gaps(row.id);
-      teacherless += gaps.teacherless;
-      unset += gaps.unset;
-      if (gaps.over > 0) over++;
-    }
-    return Inspector(
-      title: t('Start the timetables', 'Lancer les emplois du temps'),
-      onClose: elapsed == null ? bench.endAction : () {},
-      actions: [
-        AsyncButton(
-          label: taken.length == 1
-              ? t('Make 1 timetable', 'Créer 1 emploi du temps')
-              : t('Make ${taken.length} timetables', 'Créer ${taken.length} emplois du temps'),
-          primary: true,
-          onPressed: elapsed != null
-              ? null
-              : () async {
-                  final done = await runNow(
-                    context,
-                    () => planner.run(t),
-                    done: t('Timetables made', 'Emplois du temps créés'),
-                  );
-                  if (done) bench.endAction();
-                },
-        ),
-        TextButton(
-          onPressed: elapsed == null ? bench.endAction : null,
-          child: Text(t('Back', 'Retour')),
-        ),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (elapsed != null) ...[
-            LinearProgressIndicator(semanticsLabel: t('Working', 'En cours')),
-            const SizedBox(height: 6),
-            Text(
-              t(
-                'Placing the lessons… $elapsed s. Stay on this page.',
-                'Placement des cours… $elapsed s. Restez sur cette page.',
-              ),
-            ),
-            const SizedBox(height: Gap.md),
-          ],
-          Facts([
-            (t('Dates', 'Dates'), '${lang.date(settings.from)} – ${lang.date(settings.to)}'),
-            (
-              t('Pattern', 'Rythme'),
-              settings.mode == 'weekly'
-                  ? t('The same every week', 'Identique chaque semaine')
-                  : t('Free to change week by week', 'Libre d’une semaine à l’autre'),
-            ),
-            (t('Classes', 'Classes'), taken.map((row) => row.s('name')).join(', ')),
-          ]),
-          const SizedBox(height: Gap.md),
-          Notice(
-            t(
-              'Lessons made automatically before and still to come in these dates may be replaced. Lessons added by hand, held or cancelled stay.',
-              'Les cours créés automatiquement et encore à venir à ces dates peuvent être remplacés. Les cours ajoutés à la main, tenus ou annulés restent.',
-            ),
-          ),
-          for (final (count, text) in [
-            (
-              over,
-              over == 1
-                  ? t(
-                      '1 class asks for more lessons than the week holds.',
-                      '1 classe demande plus de cours que la semaine n’en contient.',
-                    )
-                  : t(
-                      '$over classes ask for more lessons than the week holds.',
-                      '$over classes demandent plus de cours que la semaine n’en contient.',
-                    ),
-            ),
-            (
-              unset,
-              unset == 1
-                  ? t(
-                      '1 subject has no number of lessons a week.',
-                      '1 matière n’a pas de nombre de cours par semaine.',
-                    )
-                  : t(
-                      '$unset subjects have no number of lessons a week.',
-                      '$unset matières n’ont pas de nombre de cours par semaine.',
-                    ),
-            ),
-            (
-              teacherless,
-              teacherless == 1
-                  ? t('1 subject has no teacher.', '1 matière n’a pas d’enseignant.')
-                  : t(
-                      '$teacherless subjects have no teacher.',
-                      '$teacherless matières n’ont pas d’enseignant.',
-                    ),
-            ),
-          ])
-            if (count > 0) ...[const SizedBox(height: Gap.sm), Notice(text, tone: Tone.warn)],
-        ],
-      ),
-    );
-  });
 }

@@ -9,6 +9,7 @@ import '../../core/scope.dart';
 import '../incidents/incidents.dart' show ClassFilter;
 import '../shared/documents.dart';
 import '../shared/list_bench.dart';
+import '../tools/import_button.dart';
 import '../shared/peeks.dart';
 import 'accounts.dart';
 import 'payment_form.dart';
@@ -64,6 +65,7 @@ class PaymentsPage extends StatelessWidget {
           ? t('Open a school year first', 'Ouvrez d’abord une année scolaire')
           : t('No payment this year', 'Aucun paiement cette année'),
       actions: (context, bench, _) => [
+        const ImportButton(ImportKind.payments),
         if (work.can('PAYMENT_REVERSE'))
           OutlinedButton(
             onPressed: () => bench.act('refund'),

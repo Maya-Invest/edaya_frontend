@@ -20,15 +20,9 @@ class AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final security = Surface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(t('Sign-in and security', 'Connexion et sécurité'), style: context.type.titleMedium),
-          const SizedBox(height: Gap.sm),
-          const SecurityPanel(),
-        ],
-      ),
+    final security = TitledCard(
+      title: t('Sign-in and security', 'Connexion et sécurité'),
+      child: const SecurityPanel(),
     );
     return Workbench(
       title: t('My account', 'Mon compte'),
@@ -44,7 +38,10 @@ class AccountPage extends StatelessWidget {
               if (section == 'security') security,
               const _Me(),
               const _MessageLanguage(),
-              const Surface(child: PreferenceControls()),
+              TitledCard(
+                title: t('This device', 'Cet appareil'),
+                child: const PreferenceControls(),
+              ),
               if (section != 'security') security,
             ],
           ),
@@ -225,53 +222,43 @@ class _MessageLanguage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final session = context.session;
-    return Surface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            t('Language of my messages', 'Langue de mes messages'),
-            style: context.type.titleMedium,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            t(
-              'Emails and texts from EDAYA, for every school on this account.',
-              'Courriels et SMS d’EDAYA, pour toutes les écoles de ce compte.',
-            ),
-            style: context.type.bodySmall,
-          ),
-          const SizedBox(height: Gap.md),
-          Reads<(String?,)>(
-            topics: const ['message-language'],
-            load: () async {
-              final found = await session.auth.notificationLanguage();
-              if (found.error != null) throw found.error!;
-              return (found.data,);
-            },
-            builder: (context, choice) => Segmented<String>(
-              label: t('Language of my messages', 'Langue de mes messages'),
-              value: choice.$1 ?? '',
-              options: {'': t('As the school', 'Comme l’école'), 'fr': 'Français', 'en': 'English'},
-              onChanged: (value) async {
-                final messenger = ScaffoldMessenger.of(context);
-                final error = await context.attempt(() async {
-                  await verifySameAccount(session);
-                  final saved = await session.auth.selectNotificationLanguage(
-                    value.isEmpty ? null : value,
-                  );
-                  if (saved.error != null) throw saved.error!;
-                  session.touch(const ['message-language']);
-                });
-                showToast(
-                  messenger,
-                  error ?? t('Language saved.', 'Langue enregistrée.'),
-                  tone: error == null ? Tone.neutral : Tone.danger,
+    return TitledCard(
+      title: t('Language of my messages', 'Langue de mes messages'),
+      note: t(
+        'Emails and texts from EDAYA, for every school on this account.',
+        'Courriels et SMS d’EDAYA, pour toutes les écoles de ce compte.',
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: Gap.xs),
+        child: Reads<(String?,)>(
+          topics: const ['message-language'],
+          load: () async {
+            final found = await session.auth.notificationLanguage();
+            if (found.error != null) throw found.error!;
+            return (found.data,);
+          },
+          builder: (context, choice) => Segmented<String>(
+            label: t('Language of my messages', 'Langue de mes messages'),
+            value: choice.$1 ?? '',
+            options: {'': t('As the school', 'Comme l’école'), 'fr': 'Français', 'en': 'English'},
+            onChanged: (value) async {
+              final messenger = ScaffoldMessenger.of(context);
+              final error = await context.attempt(() async {
+                await verifySameAccount(session);
+                final saved = await session.auth.selectNotificationLanguage(
+                  value.isEmpty ? null : value,
                 );
-              },
-            ),
+                if (saved.error != null) throw saved.error!;
+                session.touch(const ['message-language']);
+              });
+              showToast(
+                messenger,
+                error ?? t('Language saved.', 'Langue enregistrée.'),
+                tone: error == null ? Tone.neutral : Tone.danger,
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }

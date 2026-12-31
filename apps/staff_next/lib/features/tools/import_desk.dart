@@ -14,6 +14,9 @@ import 'import_service.dart';
 /// One reading of a value before and after the import.
 typedef FieldChange = ({String field, String? old, String? next});
 
+String notAccepted(PickedFile file, Translate t) =>
+    '${file.name}: ${t('choose an Excel or CSV file of 5 MB at most.', 'choisissez un fichier Excel ou CSV de 5 Mo maximum.')}';
+
 /// One import, kept up to date while it runs.
 class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
   ImportDesk(this.session, this.id);
@@ -172,9 +175,7 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
     final failed = <String>[];
     for (final file in files) {
       if (!ImportService.accepts(file)) {
-        failed.add(
-          '${file.name}: ${t('choose an Excel or CSV file of 5 MB at most.', 'choisissez un fichier Excel ou CSV de 5 Mo maximum.')}',
-        );
+        failed.add(notAccepted(file, t));
         continue;
       }
       _sending.value = file.name;

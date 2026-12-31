@@ -8,7 +8,6 @@ import '../../core/week.dart';
 import '../shared/list_bench.dart';
 import '../timetable/week_board.dart';
 import 'reference_lists.dart' show DeleteBar, shorten;
-import 'setup_trail.dart';
 
 const _touches = ['grid', 'timetable'];
 
@@ -59,15 +58,11 @@ class WeekGridPage extends StatelessWidget {
       final t = context.t;
       final work = context.work;
       final all = years(work);
-      final year =
-          all.where((y) => y.id == bench.filterOrNull('year')).firstOrNull ??
-          all.where((y) => y.id == work.yearId).firstOrNull ??
-          all.firstOrNull;
+      final year = all.where((y) => y.id == work.yearId).firstOrNull ?? all.firstOrNull;
       final edits = work.can('SCHOOL_CONFIGURE') && year?['status'] != 'archived';
       if (year == null) {
         return Workbench(
           title: t('Weekly grid', 'Grille horaire'),
-          above: const SetupTrail(),
           body: EmptyState(
             icon: Icons.date_range_outlined,
             title: t('Prepare a school year first', 'Préparez d’abord une année scolaire'),
@@ -87,11 +82,7 @@ class WeekGridPage extends StatelessWidget {
           }))
             if (row['academicYearId'] == year.id) row,
         ],
-        waiting: Workbench(
-          title: t('Weekly grid', 'Grille horaire'),
-          above: const SetupTrail(),
-          body: const LoadingState(),
-        ),
+        waiting: Workbench(title: t('Weekly grid', 'Grille horaire'), body: const LoadingState()),
         builder: (context, slots) {
           final open = slots.where((s) => s.id == bench.subject).firstOrNull;
           return Workbench(
@@ -100,7 +91,6 @@ class WeekGridPage extends StatelessWidget {
               'The hours lessons are placed on. Click an empty time to add one, drag to move.',
               'Les heures sur lesquelles se placent les cours. Cliquez sur un horaire vide pour ajouter, glissez pour déplacer.',
             ),
-            above: const SetupTrail(),
             actions: [
               if (edits) ...[
                 OutlinedButton(
@@ -115,13 +105,9 @@ class WeekGridPage extends StatelessWidget {
               ],
             ],
             filters: [
-              ChoiceFilter<String>(
-                label: t('School year', 'Année scolaire'),
-                value: year.id,
-                options: {for (final y in all) y.id: y.s('name')},
-                onChanged: (value) => bench.setFilter({'year': value}),
-              ),
-              Text(switch (slots.where((s) => s['isTeachingSlot'] == true).length) {
+              Text(switch (slots
+                  .where((s) => s['isTeachingSlot'] == true && !s.on('isBreak'))
+                  .length) {
                 0 => t('No lesson time yet', 'Aucun créneau de cours'),
                 final n => t('$n lesson times a week', '$n créneaux de cours par semaine'),
               }, style: context.type.bodySmall),

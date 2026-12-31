@@ -10,7 +10,6 @@ import '../shared/list_bench.dart';
 import 'grade_scale.dart' show score, scoreText;
 import 'levels.dart';
 import 'reference_lists.dart';
-import 'setup_trail.dart';
 
 const _touches = ['subjects', 'teaching', 'report-setup'];
 const _path = '/configuration/structure/subjects';
@@ -54,7 +53,6 @@ class SubjectsPage extends StatelessWidget {
       },
       waiting: Workbench(
         title: t('Subjects and report cards', 'Matières et bulletins'),
-        above: const SetupTrail(),
         body: const LoadingState(),
       ),
       builder: (context, data) {
@@ -62,7 +60,6 @@ class SubjectsPage extends StatelessWidget {
         return levels.isEmpty || work.yearId == null
             ? Workbench(
                 title: t('Subjects and report cards', 'Matières et bulletins'),
-                above: const SetupTrail(),
                 body: EmptyState(
                   icon: Icons.menu_book_outlined,
                   title: work.yearId == null
@@ -95,7 +92,6 @@ class _Subjects extends StatelessWidget {
       base: _path,
       byPath: true,
       title: t('Subjects and report cards', 'Matières et bulletins'),
-      above: const SetupTrail(),
       panelWidth: 540,
       defaults: {'level': first},
       topics: _touches,

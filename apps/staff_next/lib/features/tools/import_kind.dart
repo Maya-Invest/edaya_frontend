@@ -33,7 +33,6 @@ enum ImportKind {
       values.where((k) => k.allowed(work)).toList();
 }
 
-const importSteps = ['settings', 'files', 'preview', 'execution', 'history'];
 const importStates = ['draft', 'validated', 'running', 'completed', 'cancelled'];
 const importOutcomes = [
   'pending',

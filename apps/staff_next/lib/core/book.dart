@@ -87,6 +87,51 @@ class Book extends LevitController {
   Future<List<Json>> gradeScales() => _keep('grade-scales', const [
     'grade-scales',
   ], (work) => work.client.gradeScales.listAll({'schoolId': work.schoolId}));
+
+  /// How many posts of each class nobody holds this year: subjects without a
+  /// teacher, and the class teacher. Only for people who can fill them.
+  Future<Map<String, int>> unstaffed() =>
+      _keep('unstaffed', const ['assignments', 'classes', 'subjects', 'levels'], (work) async {
+        final groups = {for (final row in await classes()) row.id: 0};
+        if (groups.isEmpty) return groups;
+        final (offers, assigned) = await (
+          work.client.classSubjects.listAll({
+            'classGroupId': {r'$in': groups.keys.toList()},
+          }),
+          work.client.teacherAssignments.listAll({'academicYearId': work.yearId}),
+        ).wait;
+        final active = [
+          for (final row in assigned)
+            if (row['academicYearId'] == work.yearId && row['status'] == 'active') row,
+        ];
+        final held = {for (final row in active) row['classSubjectId']};
+        final led = {
+          for (final row in active)
+            if (row['kind'] == 'homeroom') row['classGroupId'],
+        };
+        for (final id in groups.keys) {
+          if (!led.contains(id)) groups[id] = 1;
+        }
+        for (final offer in offers) {
+          if (offer['isOffered'] != false && !held.contains(offer.id)) {
+            groups.update(offer.s('classGroupId'), (n) => n + 1, ifAbsent: () => 1);
+          }
+        }
+        return groups;
+      });
+
+  /// Balances that do not match the entries behind them. Asked once per visit:
+  /// the server goes through every account of the year.
+  Future<int> wrongBalances() => _keep('balances', const [], (work) async {
+    final data = await work.client.runQuery('get-finance-reconciliation', {
+      'schoolId': work.schoolId,
+      'academicYearId': ?work.yearId,
+    });
+    return [
+      ...data.list('accounts'),
+      ...data.list('charges'),
+    ].where((row) => row.i('difference') != 0).length;
+  });
 }
 
 /// "6ème 2" before "6ème 10".

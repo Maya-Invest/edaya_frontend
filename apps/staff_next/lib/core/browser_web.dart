@@ -46,16 +46,44 @@ Future<List<PickedFile>> _pick(String accept, {bool many = false}) async {
     ..onchange = ((web.Event _) => settle(input.files)).toJS
     ..oncancel = ((web.Event _) => settle(null)).toJS
     ..click();
-  final files = await result.future;
-  return [
-    for (var i = 0; i < (files?.length ?? 0); i++)
-      if (files!.item(i) case final file?)
-        (
-          name: file.name,
-          type: file.type,
-          bytes: (await file.arrayBuffer().toDart).toDart.asUint8List(),
-        ),
-  ];
+  return _read(await result.future);
+}
+
+Future<List<PickedFile>> _read(web.FileList? files) async => [
+  for (var i = 0; i < (files?.length ?? 0); i++)
+    if (files!.item(i) case final file?)
+      (
+        name: file.name,
+        type: file.type,
+        bytes: (await file.arrayBuffer().toDart).toDart.asUint8List(),
+      ),
+];
+
+/// Takes files dropped anywhere on the page until the returned call ends it.
+/// [hover] tells whether files are being held over the page.
+void Function() takeDrops(void Function(bool over) hover, void Function(List<PickedFile>) take) {
+  final over = ((web.Event event) {
+    event.preventDefault();
+    hover(true);
+  }).toJS;
+  final leave = ((web.DragEvent event) {
+    if (event.relatedTarget == null) hover(false);
+  }).toJS;
+  final drop = ((web.DragEvent event) {
+    event.preventDefault();
+    hover(false);
+    _read(event.dataTransfer?.files).then((files) {
+      if (files.isNotEmpty) take(files);
+    });
+  }).toJS;
+  web.window
+    ..addEventListener('dragover', over)
+    ..addEventListener('dragleave', leave)
+    ..addEventListener('drop', drop);
+  return () => web.window
+    ..removeEventListener('dragover', over)
+    ..removeEventListener('dragleave', leave)
+    ..removeEventListener('drop', drop);
 }
 
 void saveFile(String name, String type, Uint8List bytes) {

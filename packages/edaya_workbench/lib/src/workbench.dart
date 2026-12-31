@@ -53,6 +53,7 @@ class Workbench extends StatelessWidget {
     builder: (context, box) {
       final c = context.ed;
       final open = panel != null;
+      final back = Wayfinder.of(context);
       final beside = wide ? box.maxWidth >= masterWidth + 620 : box.maxWidth - panelWidth >= 480;
       final index = open && wide && beside;
       final narrow = index || box.maxWidth < 640;
@@ -79,6 +80,11 @@ class Workbench extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (back != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Gap.xs),
+                child: back,
+              ),
             if (above != null)
               Padding(
                 padding: EdgeInsets.only(bottom: index ? 0 : Gap.xs),
@@ -99,12 +105,17 @@ class Workbench extends StatelessWidget {
                     children: index ? filters.take(1).toList() : filters,
                   ),
                   if (!index && actions.isNotEmpty)
-                    Wrap(spacing: Gap.sm, runSpacing: Gap.sm, children: actions),
+                    Wrap(
+                      spacing: Gap.sm,
+                      runSpacing: Gap.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actions,
+                    ),
                 ],
               )
             else if (index)
               heading
-            else if (actions.length == 1)
+            else if (actions.length == 1 && !largeText(context))
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -122,7 +133,12 @@ class Workbench extends StatelessWidget {
                 children: [
                   heading,
                   if (actions.isNotEmpty)
-                    Wrap(spacing: Gap.sm, runSpacing: Gap.sm, children: actions),
+                    Wrap(
+                      spacing: Gap.sm,
+                      runSpacing: Gap.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actions,
+                    ),
                 ],
               ),
             if (description != null && !index)
@@ -246,6 +262,18 @@ class Workbench extends StatelessWidget {
       );
     },
   );
+}
+
+/// The way back that every page below shows above its heading.
+class Wayfinder extends InheritedWidget {
+  const Wayfinder({super.key, required this.back, required super.child});
+  final Widget? back;
+
+  static Widget? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Wayfinder>()?.back;
+
+  @override
+  bool updateShouldNotify(Wayfinder old) => old.back?.key != back?.key;
 }
 
 /// Whether the page is reduced to an index beside a whole file.
@@ -392,5 +420,106 @@ class Surface extends StatelessWidget {
       border: Border.all(color: context.ed.line),
     ),
     child: child,
+  );
+}
+
+/// A surface with a title. Every title sits at the same height, with or
+/// without an action, and the action's words end where the content does.
+class TitledCard extends StatelessWidget {
+  const TitledCard({
+    super.key,
+    required this.title,
+    required this.child,
+    this.note,
+    this.action,
+    this.actionLabel,
+    this.onAction,
+    this.rows = false,
+  });
+
+  final String title;
+  final String? note;
+  final Widget child;
+
+  /// What the title's button says, and what a screen reader says instead.
+  final String? action, actionLabel;
+  final VoidCallback? onAction;
+
+  /// The child is made of rows that bring their own [inset], so that their
+  /// hover reaches past the words while the words stay in line.
+  final bool rows;
+
+  static const inset = Gap.sm;
+
+  @override
+  Widget build(BuildContext context) => Surface(
+    padding: const EdgeInsets.fromLTRB(20 - inset, 14, 20 - inset, 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 32),
+          child: Row(
+            children: [
+              const SizedBox(width: inset),
+              Expanded(
+                child: Semantics(header: true, child: Text(title, style: context.type.titleMedium)),
+              ),
+              if (onAction != null)
+                TextButton(
+                  onPressed: onAction,
+                  style: const ButtonStyle(
+                    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: inset)),
+                    minimumSize: WidgetStatePropertyAll(Size(32, 32)),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(action!, semanticsLabel: actionLabel),
+                )
+              else
+                const SizedBox(width: inset),
+            ],
+          ),
+        ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: inset),
+            child: Text(note!, style: context.type.bodySmall),
+          ),
+        const SizedBox(height: Gap.xs),
+        if (rows)
+          child
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: inset),
+            child: child,
+          ),
+      ],
+    ),
+  );
+}
+
+/// The way back above a heading. Its arrow stands on the heading's own edge.
+class BackLink extends StatelessWidget {
+  const BackLink(this.label, {super.key, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      onPressed: onTap,
+      style: const ButtonStyle(
+        padding: WidgetStatePropertyAll(EdgeInsetsDirectional.only(end: Gap.sm)),
+        minimumSize: WidgetStatePropertyAll(Size(32, 32)),
+      ),
+      icon: const Icon(Icons.arrow_back, size: 18),
+      label: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        semanticsLabel: context.t('Back to $label', 'Retour à $label'),
+      ),
+    ),
   );
 }

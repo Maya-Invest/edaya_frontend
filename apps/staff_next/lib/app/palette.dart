@@ -8,7 +8,6 @@ import 'package:levit_flutter/utilities.dart';
 
 import '../core/scope.dart';
 import '../core/session.dart';
-import '../features/tools/tools.dart';
 import 'places.dart';
 
 bool _open = false;
@@ -176,16 +175,13 @@ class _PaletteView extends StatelessWidget {
           '/school/announcements?do=new',
           icon: Icons.campaign_outlined,
         ),
-      if (Tool.imports.opens(context.work))
+      if (Place.imports.shows(context.work))
         _Entry(
           _Kind.task,
           context.t('Import a file', 'Importer un fichier'),
-          '${Tool.imports.path}?do=new',
-          icon: Tool.imports.icon,
+          Place.imports.path,
+          icon: Place.imports.icon,
         ),
-      for (final tool in Tool.values.skip(1))
-        if (tool.opens(context.work))
-          _Entry(_Kind.page, t(tool.label), tool.path, detail: t(tool.detail), icon: tool.icon),
     ];
     return [
       for (final (place, row) in palette.people())
@@ -207,7 +203,7 @@ class _PaletteView extends StatelessWidget {
             ),
       if (query.isEmpty) ...tasks,
       for (final place in Place.values)
-        if (place.opens(can) && matches(query, [t(place.label)]))
+        if (place.shows(context.work) && matches(query, [t(place.label)]))
           _Entry(_Kind.page, t(place.label), place.path, icon: place.icon),
       if (query.isNotEmpty) ...[
         ...tasks.where((task) => matches(query, [task.label])),

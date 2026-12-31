@@ -1,10 +1,9 @@
 import 'package:edaya_staff_next/app/places.dart';
-import 'package:edaya_staff_next/features/tools/tools.dart';
 
 /// Every address of the application, in groups that run side by side.
 final dayPages = [
   '/dashboard',
-  for (final focus in ['register', 'marks', 'reports']) '/dashboard?focus=$focus',
+  for (final focus in ['register', 'marks', 'reports', 'teachers']) '/dashboard?focus=$focus',
   '/account',
   '/account/notifications',
   '/account/inbox',
@@ -33,8 +32,12 @@ final peoplePages = [
 final setupPages = [
   '/configuration',
   for (final setup in Setup.values) setup.path,
-  '/configuration/tools',
-  for (final tool in Tool.values) tool.path,
+  Place.imports.path,
+  '${Place.imports.path}?kind=students',
+  '${Place.imports.path}?view=history',
+  Place.planner.path,
+  for (final step in ['dates', 'rules', 'review']) '${Place.planner.path}?step=$step',
+  '/finance/checks',
 ];
 
 final everyPage = [...dayPages, ...classPages, ...peoplePages, ...setupPages];

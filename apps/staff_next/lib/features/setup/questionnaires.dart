@@ -6,7 +6,6 @@ import '../../core/scope.dart';
 import '../../core/uuid.dart';
 import '../shared/list_bench.dart';
 import 'reference_lists.dart';
-import 'setup_trail.dart';
 
 const _topics = ['feedback-templates'];
 const _limit = 20;
@@ -23,7 +22,6 @@ class QuestionnairesPage extends StatelessWidget {
     return ListBench(
       base: '/configuration/family-feedback-templates',
       title: t('Family questionnaires', 'Questionnaires des familles'),
-      above: const SetupTrail(),
       topics: _topics,
       panelWidth: 500,
       search: t('Title or description', 'Titre ou description'),

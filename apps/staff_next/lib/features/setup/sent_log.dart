@@ -10,7 +10,6 @@ import '../../core/week.dart';
 import '../shared/list_bench.dart';
 import 'delivery_words.dart';
 import 'school_event.dart';
-import 'setup_trail.dart';
 
 const _outcomes = [
   'read',
@@ -44,7 +43,6 @@ class SentLogPage extends StatelessWidget {
       base: '/configuration/notification-log',
       byPath: true,
       title: t('Sent notifications', 'Notifications envoyées'),
-      above: const SetupTrail(),
       panelWidth: 480,
       search: t('Source key of a message', 'Clé source d’un message'),
       load: (query) async {

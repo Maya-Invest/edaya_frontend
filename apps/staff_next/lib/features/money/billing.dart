@@ -8,6 +8,8 @@ import '../../core/scope.dart';
 import '../incidents/incidents.dart' show ClassFilter;
 import '../shared/documents.dart';
 import '../shared/list_bench.dart';
+import '../tools/import_button.dart';
+import 'balance_check.dart';
 import '../shared/peeks.dart';
 import 'accounts.dart';
 import 'charge_forms.dart';
@@ -91,6 +93,12 @@ class BillingPage extends StatelessWidget {
         child: Text(t('Show all bills', 'Voir toutes les factures')),
       ),
       actions: (context, bench, page) => [
+        if (checksMoney(work))
+          TextButton(
+            onPressed: () => context.nav.open('/finance/checks'),
+            child: Text(t('Check balances', 'Vérifier les soldes')),
+          ),
+        const ImportButton(ImportKind.billing),
         if (page != null && page.items.isNotEmpty)
           OutlinedButton.icon(
             onPressed: () => bench.act('remind'),
@@ -130,8 +138,15 @@ class BillingPage extends StatelessWidget {
         ),
         if (bench.filterOrNull('student') != null) _OneStudent(bench),
       ],
-      intro: (context, bench, _) =>
-          work.yearId == null ? null : _Totals(bench, key: ValueKey(bench.filterOrNull('fee'))),
+      intro: (context, bench, _) => work.yearId == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const BalanceAlert(),
+                _Totals(bench, key: ValueKey(bench.filterOrNull('fee'))),
+              ],
+            ),
       columns: [
         Col(
           label: t('Student', 'Élève'),

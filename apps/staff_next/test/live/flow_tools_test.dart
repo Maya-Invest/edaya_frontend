@@ -9,13 +9,11 @@ import 'flow.dart';
 
 void main() {
   flow('a file of disciplines is checked and imported', (f) async {
-    await f.open('/configuration/tools/imports?do=templates');
-    await f.press('Template', first: true);
-    await f.press('Empty template (CSV)');
+    await f.open('/configuration/tools/imports');
+    await f.press('Academic disciplines');
+    await f.press('CSV template');
     final template = utf8.decode(browser.lastSaved!.bytes);
     debugPrint('?? ${browser.lastSaved!.name} $template');
-    await f.open('/configuration/tools/imports?do=new');
-    await f.send('Continue to the files');
     final head = template.split('\n').first.trim();
     final cells = head.replaceAll('"', '').split(';');
     browser.nextPick = [
@@ -31,27 +29,32 @@ void main() {
         ),
       ),
     ];
-    await f.press('Add files');
-    await f.press('Add', first: true);
-    await f.press('Done');
+    await f.press('Choose files');
+    await f.see('1 file is ready to be checked');
     await f.press('Check the files');
-    await f.see('Every row is ready.');
+    await f.see('1 row is ready');
+    await f.press('Continue with 1');
+    await f.see('Import 1 row?');
     await f.press('Import 1 row');
-    await f.press('Import');
     await f.until(
       () => f.client.academicDisciplines.listAll(),
       (rows) => rows.any((d) => d['name'] == 'Arts ${f.mark}'),
     );
   });
 
-  flow('timetables are made for one class', (f) async {
-    await f.open('/configuration/tools/timetables?do=review');
+  flow('timetables are made, one step at a time', (f) async {
+    await f.open('/configuration/tools/timetables');
+    await f.press('Continue');
+    await f.see('For which dates?');
+    await f.press('Continue');
+    await f.see('How should the lessons be placed?');
+    await f.press('Continue');
+    await f.see('Is this right?');
     final make = f.page
         .split(' | ')
         .firstWhere((w) => w.startsWith('Make ') && w != 'Make timetables', orElse: () => 'none');
-    debugPrint('?? $make');
     await f.press(make);
-    debugPrint('?? ${f.page}');
+    await f.see('placed');
   });
 
   flow('report cards are worked out and published for a class', (f) async {
@@ -68,5 +71,21 @@ void main() {
       return;
     }
     await f.see('8 · published');
+  });
+
+  flow('a teacher is named for a subject from its class', (f) async {
+    final gaps = await f.client.teacherAssignments.listAll({'academicYearId': f.work.yearId});
+    final held = {
+      for (final row in gaps)
+        if (row['status'] == 'active') row['classSubjectId'],
+    };
+    final offer = (await f.client.classSubjects.listAll({
+      'classGroupId': 'ci-6b',
+    })).firstWhere((row) => held.contains(row.id));
+    await f.open('/classes/ci-6b/teaching/${offer.id}');
+    await f.press('Add another teacher');
+    await f.see('Teacher');
+    await f.open('/classes');
+    await f.see('to fill');
   });
 }

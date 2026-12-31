@@ -11,6 +11,7 @@ import 'palette.dart';
 import 'peek.dart';
 import 'places.dart';
 import 'school_switch.dart';
+import 'way_back.dart';
 
 /// Shows a page only to people whose rights open it.
 class Gate extends StatelessWidget {
@@ -37,6 +38,16 @@ class Gate extends StatelessWidget {
             child: Text(context.t('Go to Today', 'Aller à Aujourd’hui')),
           ),
         );
+}
+
+/// The same for a place that asks for more than one right.
+class PlaceGate extends StatelessWidget {
+  const PlaceGate(this.place, {super.key, required this.child});
+  final Place place;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Gate((_) => place.shows(context.work), child: child);
 }
 
 /// The navy frame with the page set into it.
@@ -115,7 +126,9 @@ class _ShellState extends State<Shell> {
                         ),
                       ),
               ),
-              Expanded(child: PeekLayer(child: widget.child)),
+              Expanded(
+                child: PeekLayer(child: WayBack(child: widget.child)),
+              ),
             ],
           ),
         ),
@@ -248,7 +261,7 @@ class Sidebar extends StatelessWidget {
     final preferences = context.preferences;
     final attention = context.levit.find<Attention>();
     final mac = Theme.of(context).platform == TargetPlatform.macOS;
-    final visible = Place.values.where((place) => place.opens(context.can)).toList();
+    final visible = Place.values.where((place) => place.shows(context.work)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -368,7 +381,7 @@ class Sidebar extends StatelessWidget {
                     badge: attention.of(place),
                     onTap: () {
                       onGo?.call();
-                      context.nav.open(place.path);
+                      context.nav.visit(place.path);
                     },
                   ),
                 ],
@@ -525,7 +538,7 @@ class _AccountMenu extends StatelessWidget {
           void go(String path) {
             close();
             onGo?.call();
-            context.nav.open(path);
+            context.nav.visit(path);
           }
 
           return ListView(

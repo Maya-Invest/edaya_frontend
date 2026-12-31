@@ -13,7 +13,6 @@ import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import '../teachers/assignments.dart';
 import 'reference_lists.dart' show holds, shorten;
-import 'setup_trail.dart';
 
 const _touches = ['classes', 'levels', 'teacher-assignments'];
 const _access = ['class-access', 'rights'];
@@ -50,7 +49,6 @@ class ClassSetupPage extends StatelessWidget {
       base: '/configuration/structure/classes',
       byPath: true,
       title: t('Classes', 'Classes'),
-      above: const SetupTrail(),
       panelWidth: 520,
       topics: const [..._touches, 'students'],
       search: t('Class or level', 'Classe ou niveau'),

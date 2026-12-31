@@ -28,6 +28,9 @@ List<PickedFile> nextPick = const [];
 Future<PickedFile?> pickFile(String accept) async => nextPick.firstOrNull;
 Future<List<PickedFile>> pickFiles(String accept) async => nextPick;
 
+void Function() takeDrops(void Function(bool over) hover, void Function(List<PickedFile>) take) =>
+    () {};
+
 /// The last file a page asked to save, for tests.
 ({String name, String type, Uint8List bytes})? lastSaved;
 void saveFile(String name, String type, Uint8List bytes) =>
