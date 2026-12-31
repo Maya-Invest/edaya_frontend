@@ -1,13 +1,9 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../core/errors.dart';
 import '../../core/listing.dart';
-import '../../ui/controls.dart';
-import '../../ui/lang.dart';
-import '../../ui/records.dart';
-import '../../ui/theme.dart';
-import '../../ui/workbench.dart';
 
 /// The shared list page: heading, filters, rows, paging and one panel.
 ///

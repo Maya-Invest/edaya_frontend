@@ -1,6 +1,6 @@
 import 'package:edaya_admin_next/app/destinations.dart';
 import 'package:edaya_admin_next/core/scope.dart';
-import 'package:edaya_admin_next/ui/controls.dart';
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

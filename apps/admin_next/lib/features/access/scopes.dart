@@ -1,6 +1,5 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/widgets.dart';
-
-import '../../ui/lang.dart';
 
 typedef _Copy = (String, String);
 

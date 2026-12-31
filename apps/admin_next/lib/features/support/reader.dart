@@ -1,3 +1,4 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
@@ -6,10 +7,6 @@ import '../../core/labels.dart';
 import '../../core/models.dart';
 import '../../core/scope.dart';
 import '../../core/session.dart';
-import '../../ui/controls.dart';
-import '../../ui/crest.dart';
-import '../../ui/lang.dart';
-import '../../ui/theme.dart';
 
 /// Reads school data under an owner's consent. Every read is audited, so data
 /// loads only when asked for and is dropped with the panel or the permission.

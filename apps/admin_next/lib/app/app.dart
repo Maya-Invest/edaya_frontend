@@ -1,3 +1,4 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -5,8 +6,6 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../core/browser.dart' as browser;
 import '../core/scope.dart';
-import '../ui/lang.dart';
-import '../ui/theme.dart';
 import 'router.dart';
 
 /// The application below its service scope.

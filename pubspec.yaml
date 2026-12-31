@@ -7,6 +7,7 @@ environment:
 workspace:
   - apps/admin
   - apps/staff
+  - apps/staff_next
   - apps/guardian
   - apps/guardian_next
   - apps/teacher
@@ -15,6 +16,7 @@ workspace:
   - packages/edaya_auth
   - packages/edaya_shared
   - packages/edaya_web_design
+  - packages/edaya_workbench
   - tooling/integration_tests
   - tooling/repo
 

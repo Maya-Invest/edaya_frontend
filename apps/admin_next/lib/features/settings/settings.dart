@@ -1,3 +1,4 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
@@ -5,11 +6,6 @@ import '../../core/errors.dart';
 import '../../core/labels.dart';
 import '../../core/scope.dart';
 import '../../core/session.dart';
-import '../../ui/controls.dart';
-import '../../ui/form.dart';
-import '../../ui/lang.dart';
-import '../../ui/theme.dart';
-import '../../ui/workbench.dart';
 import 'sections.dart';
 
 /// The whole snapshot with only one section's values replaced. The API saves

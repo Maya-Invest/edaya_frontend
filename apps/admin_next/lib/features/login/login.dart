@@ -1,4 +1,5 @@
 import 'package:edaya_auth/edaya_auth.dart';
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -7,9 +8,6 @@ import '../../app/shell.dart';
 import '../../core/api_target.dart';
 import '../../core/labels.dart';
 import '../../core/scope.dart';
-import '../../ui/controls.dart';
-import '../../ui/lang.dart';
-import '../../ui/theme.dart';
 import 'login_controller.dart';
 
 class LoginPage extends StatelessWidget {

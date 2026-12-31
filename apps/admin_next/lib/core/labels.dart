@@ -1,7 +1,5 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
-
-import '../ui/controls.dart';
-import '../ui/lang.dart';
 
 typedef Copy = (String en, String fr);
 

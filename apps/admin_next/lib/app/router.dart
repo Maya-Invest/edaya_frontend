@@ -1,3 +1,4 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,9 +20,6 @@ import '../features/schools/schools.dart';
 import '../features/settings/settings.dart';
 import '../features/support/cases.dart';
 import '../features/support/grants.dart';
-import '../ui/controls.dart';
-import '../ui/form.dart';
-import '../ui/lang.dart';
 import 'destinations.dart';
 import 'shell.dart';
 

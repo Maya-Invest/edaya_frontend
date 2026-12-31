@@ -19,11 +19,13 @@ Future<void> main(List<String> paths) async {
               'apps/admin',
               'apps/admin_next',
               'apps/staff',
+              'apps/staff_next',
               'apps/guardian',
               'apps/guardian_next',
               'apps/teacher_next',
               'apps/teacher',
               'packages/edaya_shared',
+              'packages/edaya_workbench',
             ]) {
     await _prepare(path, diagnostics);
     final temp = Directory(path).createTempSync('levit_check_');
@@ -40,7 +42,7 @@ class Probe extends LevitController {
         'analyze',
         '--format=machine',
         '$path/lib',
-        '$path/test',
+        if (Directory('$path/test').existsSync()) '$path/test',
         if (Directory('$path/integration_test').existsSync())
           '$path/integration_test',
         probe.path,

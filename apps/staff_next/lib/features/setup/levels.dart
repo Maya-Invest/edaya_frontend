@@ -1,0 +1,438 @@
+import 'dart:async';
+
+import 'package:edaya_workbench/edaya_workbench.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/errors.dart';
+import '../../core/listing.dart';
+import '../../core/school_today.dart';
+import '../../core/scope.dart';
+import '../shared/list_bench.dart';
+import 'grade_scale.dart';
+import 'reference_lists.dart';
+import 'scales.dart' show scaleSpan;
+import 'setup_trail.dart';
+
+const _touches = ['levels', 'classes', 'grading'];
+
+bool gradesLevel(Workspace work, String? level) =>
+    reachesLevel(work, 'REPORT_CARD_CONFIGURE', level);
+
+/// Whether a right covers one grade level.
+bool reachesLevel(Workspace work, String permission, String? level) => work
+    .scopes(permission)
+    .any(
+      (scope) => switch (scope) {
+        SchoolGrantScope() => true,
+        AllGrantScope(:final grain) => grain == GrantGrain.gradeLevel,
+        GradeLevelGrantScope(:final gradeLevelId) => gradeLevelId == level,
+        _ => false,
+      },
+    );
+
+Json? policyOf(Json level, String? year) =>
+    (level.list('gradingPolicies')..sort((a, b) => b.i('revision').compareTo(a.i('revision'))))
+        .where((p) => p['academicYearId'] == year)
+        .firstOrNull;
+
+bool _open(Workspace work) {
+  final year = work.year;
+  if (year == null || year['status'] != 'published') return false;
+  final today = schoolToday(work);
+  return year.day('startDate').compareTo(today) <= 0 && today.compareTo(year.day('endDate')) <= 0;
+}
+
+class LevelsPage extends StatelessWidget {
+  const LevelsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final lang = context.lang;
+    final work = context.work;
+    final configures = holds(work, 'SCHOOL_CONFIGURE');
+    return ListBench(
+      base: '/configuration/structure/details',
+      title: t('Grade levels', 'Niveaux'),
+      above: const SetupTrail(),
+      topics: const ['levels', 'classes', 'grading'],
+      search: t('Level or cycle', 'Niveau ou cycle'),
+      load: (query) async {
+        final book = context.book;
+        final (levels, classes) = await (
+          work.client.gradeLevels.listAll({'schoolId': work.schoolId}),
+          book.classes(),
+        ).wait;
+        levels.sort((a, b) {
+          final order = a.i('order').compareTo(b.i('order'));
+          return order != 0 ? order : plain(a.s('name')).compareTo(plain(b.s('name')));
+        });
+        return ListPage.all(
+          [
+            for (final level in levels)
+              {...level, 'classes': classes.where((c) => c['gradeLevelId'] == level.id).length},
+          ],
+          query,
+          search: (row) => [row['name'], row['shortName'], row['cycle']],
+        );
+      },
+      labelOf: (row) => row.s('name'),
+      emptyTitle: t('No grade level yet', 'Aucun niveau pour le moment'),
+      emptyIcon: Icons.stairs_outlined,
+      actions: (context, bench, _) => [
+        if (configures)
+          FilledButton.icon(
+            onPressed: bench.create,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(t('New level', 'Nouveau niveau')),
+          ),
+      ],
+      columns: [
+        Col(
+          label: t('Level', 'Niveau'),
+          flex: 3,
+          cell: (_, row) => TwoLine(row.s('name'), row.opt('cycle')),
+        ),
+        Col(
+          label: t('Classes', 'Classes'),
+          width: 90,
+          end: true,
+          cell: (_, row) => Cell('${row['classes']}'),
+        ),
+        Col(
+          label: t('Graded with', 'Noté avec'),
+          flex: 2,
+          from: 520,
+          cell: (context, row) {
+            final policy = policyOf(row, work.yearId);
+            return policy == null
+                ? StatusPill(t('No scale', 'Sans barème'), tone: Tone.warn)
+                : TwoLine(
+                    policy.obj('scale').s('name'),
+                    scaleSpan(policy.obj('scale'), lang, lang.t),
+                  );
+          },
+        ),
+      ],
+      csvName: 'grade-levels',
+      csv: [
+        (t('Level', 'Niveau'), (r) => r['name']),
+        (t('Short name', 'Nom court'), (r) => r['shortName']),
+        (t('Cycle', 'Cycle'), (r) => r['cycle']),
+        (t('Order', 'Ordre'), (r) => r['order']),
+        (t('Classes', 'Classes'), (r) => r['classes']),
+      ],
+      panel: (context, bench, id, row) {
+        final all = bench.page().lastValue?.items ?? const <Json>[];
+        if (id == null) {
+          return bench.action == 'new' && configures ? _form(context, bench, null, all) : null;
+        }
+        if (row == null) return MissingRecord(bench);
+        return switch (bench.action) {
+              'edit' when configures => _form(context, bench, row, all),
+              'grading' when gradesLevel(work, id) && _open(work) => _ScaleForm(bench, row),
+              _ => null,
+            } ??
+            _Level(bench, row, configures);
+      },
+    );
+  }
+
+  Widget _form(BuildContext context, Bench bench, Json? row, List<Json> all) {
+    final t = context.t;
+    final work = context.work;
+    final session = context.session;
+    final cycles = {for (final level in all) ?level.opt('cycle')};
+    final next = all.fold(0, (last, l) => l.i('order') > last ? l.i('order') : last) + 1;
+    return FormPanel.on(
+      bench,
+      title: row?.s('name') ?? t('New grade level', 'Nouveau niveau'),
+      submit: row == null ? t('Add', 'Ajouter') : t('Save', 'Enregistrer'),
+      done: t('Saved.', 'Enregistré.'),
+      allowUnchanged: row == null,
+      items: [
+        TextItem(
+          'name',
+          t('Name', 'Nom'),
+          initial: row?.s('name') ?? '',
+          max: 100,
+          hint: t('6th grade', 'Sixième'),
+        ),
+        TextItem(
+          'shortName',
+          t('Short name', 'Nom court'),
+          initial: row?.s('shortName') ?? '',
+          required: false,
+          max: 32,
+          hint: '6ème',
+        ),
+        TextItem(
+          'cycle',
+          t('Cycle', 'Cycle'),
+          initial: row?.s('cycle') ?? '',
+          required: false,
+          help: cycles.isEmpty
+              ? null
+              : t('Used so far: ${cycles.join(', ')}', 'Déjà utilisés : ${cycles.join(', ')}'),
+        ),
+        TextItem(
+          'order',
+          t('Position in lists', 'Position dans les listes'),
+          initial: '${row?.i('order') ?? next}',
+          kind: TextInputType.number,
+          check: (text) => (int.tryParse(text.trim()) ?? 0) > 0
+              ? null
+              : t(
+                  'Enter a whole number above zero.',
+                  'Saisissez un nombre entier supérieur à zéro.',
+                ),
+        ),
+      ],
+      onSubmit: (values) async {
+        final id = row?.id ?? 'gl-${values[PanelForm.identity]}';
+        await session.run('configure-grade-level', {
+          'id': id,
+          'schoolId': work.schoolId,
+          'name': values.s('name'),
+          'shortName': values.opt('shortName') ?? shorten(values.s('name')),
+          'cycle': values.opt('cycle'),
+          'order': values.i('order'),
+        }, touches: _touches);
+        if (row == null) bench.opensNext(id);
+      },
+    );
+  }
+}
+
+class _Level extends StatefulWidget {
+  const _Level(this.bench, this.row, this.configures);
+  final Bench bench;
+  final Json row;
+  final bool configures;
+
+  @override
+  State<_Level> createState() => _LevelState();
+}
+
+class _LevelState extends State<_Level> {
+  Timer? _poll;
+
+  /// Marks are worked out again in the background after a scale change.
+  void _follow(Json? policy) {
+    _poll?.cancel();
+    if (policy?['status'] != 'updating') return;
+    final session = context.session;
+    _poll = Timer(const Duration(seconds: 5), () => session.touch(const ['grading']));
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final lang = context.lang;
+    final work = context.work;
+    final session = context.session;
+    final bench = widget.bench;
+    final row = widget.row;
+    final policy = policyOf(row, work.yearId);
+    _follow(policy);
+    final grades = gradesLevel(work, row.id);
+    final classes = row.i('classes');
+    final at = {'level': row.id};
+    return Inspector(
+      title: row.s('name'),
+      subtitle: row.opt('cycle') == null ? null : Text(row.s('cycle')),
+      onClose: bench.close,
+      actions: [
+        if (widget.configures) ...[
+          FilledButton.tonal(
+            onPressed: () => bench.act('edit'),
+            child: Text(t('Edit', 'Modifier')),
+          ),
+          if (classes == 0)
+            TextButton(
+              onPressed: () async {
+                final sure = await confirm(
+                  context,
+                  title: t('Delete “${row.s('name')}”?', 'Supprimer « ${row.s('name')} » ?'),
+                  detail: t(
+                    'It has no class this year. Levels with subjects or earlier classes are kept.',
+                    'Ce niveau n’a pas de classe cette année. S’il a des matières ou d’anciennes classes, il est conservé.',
+                  ),
+                  action: t('Delete', 'Supprimer'),
+                  danger: true,
+                );
+                if (!sure || !context.mounted) return;
+                final gone = await runNow(context, () async {
+                  await work.client.gradeLevels.delete(id: row.id);
+                  session.touch(_touches);
+                }, done: t('Level deleted.', 'Niveau supprimé.'));
+                if (gone) bench.close();
+              },
+              child: Text(t('Delete', 'Supprimer')),
+            ),
+        ],
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Facts([
+            (t('Short name', 'Nom court'), row.opt('shortName') ?? '—'),
+            (t('Position in lists', 'Position dans les listes'), '${row.i('order')}'),
+          ]),
+          SectionTitle(
+            t('How this level is graded', 'Comment ce niveau est noté'),
+            trailing: grades && _open(work)
+                ? TextButton(
+                    onPressed: () => bench.act('grading'),
+                    child: Text(
+                      policy == null
+                          ? t('Choose a scale', 'Choisir un barème')
+                          : t('Change', 'Changer'),
+                    ),
+                  )
+                : null,
+          ),
+          if (policy == null)
+            Text(
+              t('No grading scale for this year.', 'Aucun barème pour cette année.'),
+              style: context.type.bodySmall,
+            )
+          else ...[
+            TwoLine(policy.obj('scale').s('name'), scaleSpan(policy.obj('scale'), lang, lang.t)),
+            const SizedBox(height: Gap.sm),
+            switch (policy['status']) {
+              'updating' => Notice(
+                t(
+                  'Averages are being worked out again with this scale.',
+                  'Les moyennes sont en cours de recalcul avec ce barème.',
+                ),
+                tone: Tone.info,
+              ),
+              'failed' => Notice(
+                t(
+                  'Averages could not be worked out again. Results still use the earlier scale.',
+                  'Le recalcul des moyennes a échoué. Les résultats utilisent encore l’ancien barème.',
+                ),
+                tone: Tone.danger,
+                action: !grades
+                    ? null
+                    : TextButton(
+                        onPressed: () => runNow(
+                          context,
+                          () => session.run(
+                            'retry-grading',
+                            {
+                              'gradeLevelId': row.id,
+                              'academicYearId': work.yearId,
+                              'expectedRevision': policy['revision'],
+                            },
+                            touches: const ['grading'],
+                          ),
+                          done: t('Started again.', 'Relancé.'),
+                        ),
+                        child: Text(t('Try again', 'Réessayer')),
+                      ),
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ],
+          SectionTitle(t('Also for this level', 'Aussi pour ce niveau')),
+          PanelLink(
+            icon: Icons.meeting_room_outlined,
+            label: t('Classes', 'Classes'),
+            detail: classes == 0 ? t('None this year', 'Aucune cette année') : '$classes',
+            onTap: () => context.nav.open('/configuration/structure/classes', at),
+          ),
+          PanelLink(
+            icon: Icons.menu_book_outlined,
+            label: t('Subjects and report cards', 'Matières et bulletins'),
+            onTap: () => context.nav.open('/configuration/structure/subjects', at),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScaleForm extends StatelessWidget {
+  const _ScaleForm(this.bench, this.row);
+  final Bench bench;
+  final Json row;
+
+  @override
+  Widget build(BuildContext context) => FormRead<(Json, List<Json>)>(
+    bench,
+    load: () {
+      final work = context.work;
+      return (
+        work.client.gradeLevels.get(row.id),
+        work.client.gradeScales.listAll({'schoolId': work.schoolId}),
+      ).wait;
+    },
+    builder: (context, data) {
+      final t = context.t;
+      final lang = context.lang;
+      final work = context.work;
+      final session = context.session;
+      final (fresh, scales) = data;
+      final policy = policyOf(fresh, work.yearId);
+      final usable = [
+        for (final raw in scales)
+          if (GradeScale(raw) case final scale
+              when scale.continuous &&
+                  scale.intervals.isNotEmpty &&
+                  scale.minimum == 0 &&
+                  scale.maximum > 0)
+            raw,
+      ];
+      return FormPanel.on(
+        bench,
+        title: t('Grading scale', 'Barème de notation'),
+        subtitle: Text('${row.s('name')} · ${work.year?.s('name')}'),
+        submit: t('Use this scale', 'Utiliser ce barème'),
+        done: t('Scale changed.', 'Barème modifié.'),
+        allowUnchanged: false,
+        items: [
+          if (policy != null)
+            NoteItem(
+              t(
+                'All results of this level for the year are worked out again with the new scale.',
+                'Tous les résultats de ce niveau pour l’année seront recalculés avec le nouveau barème.',
+              ),
+              tone: Tone.warn,
+            ),
+          PickItem.of(
+            'scale',
+            t('Scale', 'Barème'),
+            initial: usable.any((s) => s.id == policy?.obj('scale').id)
+                ? policy!.obj('scale').id
+                : '',
+            options: [for (final s in usable) Pick(s.id, s.s('name'), scaleSpan(s, lang, lang.t))],
+            help: t(
+              'Scales that start at 0 and have at least one range.',
+              'Barèmes commençant à 0 avec au moins un intervalle.',
+            ),
+          ),
+        ],
+        onSubmit: (values) {
+          final scale = usable.firstWhere((s) => s.id == values['scale']);
+          if (scale.id == policy?.obj('scale').id) throw const Stopped();
+          return session.run('configure-grading', {
+            'gradeLevelId': row.id,
+            'academicYearId': work.yearId,
+            'scaleId': scale.id,
+            'expectedScaleRevision': scale.i('revision'),
+            'expectedRevision': policy?.i('revision') ?? 0,
+            'confirmed': true,
+          }, touches: _touches);
+        },
+      );
+    },
+  );
+}

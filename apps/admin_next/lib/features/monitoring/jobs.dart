@@ -1,3 +1,4 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
@@ -7,12 +8,6 @@ import '../../core/listing.dart';
 import '../../core/models.dart';
 import '../../core/nav.dart';
 import '../../core/scope.dart';
-import '../../ui/controls.dart';
-import '../../ui/form.dart';
-import '../../ui/lang.dart';
-import '../../ui/records.dart';
-import '../../ui/theme.dart';
-import '../../ui/workbench.dart';
 import '../shared/listing_bench.dart';
 import '../shared/people.dart';
 

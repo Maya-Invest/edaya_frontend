@@ -1,7 +1,6 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 
-import '../../ui/lang.dart';
-import '../../ui/theme.dart';
 import 'people.dart';
 
 /// A local date and time that can be left empty.

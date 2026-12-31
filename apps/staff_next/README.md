@@ -1,0 +1,95 @@
+# EDAYA Staff, redesigned
+
+The school workspace in Flutter for the web, rewritten on the design of [`apps/admin_next`](../admin_next/README.md). It covers every feature of the Svelte Staff app, uses the current API as it is, and runs on Levit 0.5.0.
+
+It stands beside `apps/staff`, which keeps its own design. [PARITY.md](PARITY.md) lists what each Svelte page became, what was added and what the API does not allow yet.
+
+## See it
+
+Start the demo school in `edaya_backend`:
+
+```bash
+cargo xtask serve --demo --label staff-next --port 14995
+```
+
+The first line it prints names a folder. Sign-in codes arrive in its `otp.jsonl`. Then, here:
+
+```bash
+flutter build web --profile --dart-define=PRODUCTION=false --dart-define=API_URL=http://127.0.0.1:14995 --no-web-resources-cdn
+```
+
+```bash
+python3 tool/serve.py build/web 14177
+```
+
+Open <http://127.0.0.1:14177> and sign in as one of the invented people:
+
+| Address | Role |
+| --- | --- |
+| `a.kone@ecole-ci.edaya.dev` | Owner |
+| `j.aka@ecole-ci.edaya.dev` | Principal |
+| `f.assi@ecole-ci.edaya.dev` | Deputy principal |
+| `m.zongo@ecole-ci.edaya.dev` | Supervisor |
+| `p.gbe@ecole-ci.edaya.dev` | Staff member with few rights |
+
+## Check it
+
+```bash
+flutter analyze
+```
+
+```bash
+flutter test
+```
+
+Without a server, the tests replay answers recorded from the demo school. They open every page and every tab of its first record, in both languages, on a computer and on a phone, for a person with every right and one with few. They also check lost answers, refusals, double taps, unsaved text and old addresses.
+
+### Against the real API
+
+The tests in `test/live` and `test/live_press` need the demo server above. They change records, so they refuse to run anywhere but `127.0.0.1`.
+
+```bash
+EDAYA_API_URL=http://127.0.0.1:14995 EDAYA_TEST_OTP_FILE=<folder>/otp.jsonl flutter test test/live
+```
+
+| Tests | What they do |
+| --- | --- |
+| `test/live/pages_*` | Open every page and tab. `EDAYA_WHO=p.gbe` chooses the person, `EDAYA_SHOTS=<folder>` keeps pictures |
+| `test/live/flow_*` | Do the real work, then read the result back from the API |
+| `test/live_press` | Press every button on every page. Takes about six minutes |
+| `test/live/record_test.dart` | With `EDAYA_RECORD=1`, records the answers again. Do it on a fresh server after the API changes |
+
+### Inspect it with Levit DevTools
+
+`lib/main_inspect.dart` opens the app with Levit DevTools attached. It refuses to start outside debug mode or against anything but a local API.
+
+```bash
+flutter run -d chrome --web-port 14177 --web-hostname 127.0.0.1 -t lib/main_inspect.dart --dart-define=API_URL=http://127.0.0.1:14995
+```
+
+## The design
+
+**One frame.** Navigation stays on the left in five groups that follow how a school works: the day, people, messages, money, set-up. A page you cannot open is not listed.
+
+**Every page works the same way.** A list, its filters, and a panel for the record you opened. Forms open in that panel, so the list stays in view. The address holds the filters, the record and its tab, so any view can be shared or bookmarked.
+
+**A class is a place.** Students, timetable, attendance, assessments, teaching and report cards are tabs of the class, in the order of a school day. Moving to the next student keeps the tab and the term.
+
+**Today says what needs someone.** It lists what is late or waiting, the most serious first, and each line opens the exact list.
+
+**Peek.** A name inside another record opens a short card over the page, so nothing typed is lost.
+
+**Names, not ids.** The API returns ids beside most records. The app looks names up once and shares them.
+
+**It protects what people type.** Leaving an unsaved form asks first, and a draft survives a reload. Sending again after a lost connection repeats the same request, so nothing is applied twice. If someone else changed a record, the form says so.
+
+**School time.** Days and hours are those of the school, whatever the computer says.
+
+## Where things are
+
+| Folder | Holds |
+| --- | --- |
+| `packages/edaya_workbench` | The design system, shared with Admin |
+| `lib/core` | Session, addresses, names, list behaviour, dates and money |
+| `lib/app` | Navigation, routes, search, peek |
+| `lib/features` | One folder per section |
