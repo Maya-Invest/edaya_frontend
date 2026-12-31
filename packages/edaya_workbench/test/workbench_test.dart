@@ -1,0 +1,88 @@
+import 'package:edaya_workbench/edaya_workbench.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Future<void> show(WidgetTester tester, Widget child, {double width = 1280, double text = 1}) {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 900);
+    addTearDown(tester.view.reset);
+    return tester.pumpWidget(
+      Lang(
+        code: 'en',
+        child: MaterialApp(
+          theme: edayaTheme(Brightness.light),
+          home: MediaQuery(
+            data: MediaQueryData(size: Size(width, 900), textScaler: TextScaler.linear(text)),
+            child: Scaffold(body: child),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget panel({bool cards = true, bool? onTop}) => Inspector(
+    title: 'Awa',
+    cards: cards,
+    actionsOnTop: onTop,
+    onClose: () {},
+    tabs: const Text('Tabs'),
+    actions: [FilledButton(onPressed: () {}, child: const Text('Edit'))],
+    child: const SectionCard('Identity', children: [Text('Body')]),
+  );
+
+  double y(WidgetTester tester, String text) => tester.getCenter(find.text(text)).dy;
+
+  testWidgets('a record keeps its actions beside its name when there is room', (tester) async {
+    await show(tester, panel());
+    final button = tester.getRect(find.byType(FilledButton));
+    final name = tester.getRect(find.text('Awa'));
+    expect(button.top < name.bottom && name.top < button.bottom, isTrue, reason: 'one row');
+    expect(tester.getCenter(find.text('Edit')).dx, greaterThan(640));
+  });
+
+  testWidgets('and under its name, above the tabs, when there is not', (tester) async {
+    for (final (width, text) in [(400.0, 1.0), (1280.0, 2.0)]) {
+      await show(tester, panel(), width: width, text: text);
+      expect(y(tester, 'Edit'), greaterThan(y(tester, 'Awa')));
+      expect(y(tester, 'Edit'), lessThan(y(tester, 'Tabs')));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('a panel without cards keeps its actions at the foot', (tester) async {
+    await show(tester, panel(cards: false));
+    expect(y(tester, 'Edit'), greaterThan(y(tester, 'Body')));
+    expect(y(tester, 'Edit'), greaterThan(800));
+
+    await show(tester, panel(cards: false, onTop: true));
+    expect(y(tester, 'Edit'), lessThan(y(tester, 'Body')));
+  });
+
+  testWidgets('a page of fixed width stands in the middle with its heading', (tester) async {
+    await show(
+      tester,
+      const Workbench(
+        title: 'Agenda',
+        maxWidth: 800,
+        body: SizedBox.expand(key: Key('body')),
+      ),
+    );
+    final body = tester.getRect(find.byKey(const Key('body')));
+    expect(body.width, 800);
+    expect(body.center.dx, 640);
+    expect(tester.getTopLeft(find.text('Agenda')).dx, body.left);
+    // The side margins of a centered page never reach under it.
+    expect(900 - body.bottom, lessThan(40));
+  });
+
+  testWidgets('a group name is a heading and opens nothing', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, const GroupName('Sixth grade'));
+    expect(
+      tester.getSemantics(find.text('Sixth grade')),
+      matchesSemantics(label: 'Sixth grade', isHeader: true),
+    );
+    semantics.dispose();
+  });
+}
