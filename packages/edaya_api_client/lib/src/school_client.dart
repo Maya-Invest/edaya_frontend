@@ -1,3 +1,4 @@
+import 'cancellable_transport.dart';
 import 'effective_grants.dart';
 import 'entity_resource.dart';
 import 'generated/client_bindings.dart';
@@ -19,6 +20,12 @@ class SchoolClient {
   final Map<String, EntityResource> _entities;
 
   Map<String, EntityResource> get entities => _entities;
+
+  /// The same client for work that can become outdated: its reads stop when
+  /// [cancelled] completes, its changes are always sent. A stopped read throws,
+  /// so the caller first asks whether it was cancelled.
+  SchoolClient cancelledBy(Future<void> cancelled) =>
+      SchoolClient(CancellableTransport(_transport, cancelled));
 
   Future<Map<String, dynamic>> runCommand(
     String publicName,

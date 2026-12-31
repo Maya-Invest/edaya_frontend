@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
+
+import '../../design/components/action_bar.dart';
 import 'session_logbook_draft_storage.dart';
 
 /// A single sheet edits either the lesson note or one programme chapter.
@@ -148,53 +151,77 @@ class _LogbookFormState
         TextField(
           controller: controller,
           enabled: !draft.saving,
-          maxLines: lines,
+          minLines: lines,
+          maxLines: lines + 4,
+          textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
             labelText: label,
-            border: const OutlineInputBorder(),
+            alignLabelWithHint: true,
           ),
           onChanged: (_) => changed(),
         );
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    void choose(String id) {
+      _editRevision++;
+      final value = widget.chapterValue!(id);
+      editor.edit((draft) {
+        draft.chapterId = id;
+        draft.completed = value.completed!;
+        draft.removed = value.removed;
+        chapterNotes.text = value.chapterNotes ?? '';
+        reason.text = value.reason;
+        draft.error = null;
+      });
+    }
+
+    return SheetForm(
+      action: FilledButton(
+        onPressed:
+            draft.saving ||
+                (!general && draft.chapterId == null) ||
+                (widget.validated && reason.text.trim().isEmpty)
+            ? null
+            : save,
+        child: Text(widget.validated ? t.workflowRequestCorrection : t.save),
+      ),
       children: [
-        if (widget.initial?.needsReview == true) Text(t.logbookReviewDraft),
+        if (widget.initial?.needsReview == true)
+          MobileNote(
+            tone: MobileTone.warning,
+            icon: Icons.rate_review_outlined,
+            text: t.logbookReviewDraft,
+          ),
         if (general) ...[
           field(t.rollContent, content, 3),
-          const SizedBox(height: 12),
-          field(t.rollObjectives, objectives, 2),
-          const SizedBox(height: 12),
           field(t.rollHomework, homework, 2),
-          const SizedBox(height: 12),
+          field(t.rollObjectives, objectives, 2),
           field(t.rollFamilySummary, family, 2),
         ] else ...[
           if (widget.initial == null)
-            DropdownButtonFormField<String>(
-              initialValue: draft.chapterId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: t.chapterLabel,
-                border: const OutlineInputBorder(),
-              ),
-              items: [
+            MobileRows(
+              children: [
                 for (final item in widget.choices.entries)
-                  DropdownMenuItem(value: item.key, child: Text(item.value)),
+                  if (draft.chapterId == null || draft.chapterId == item.key)
+                    MobileRow(
+                      key: ValueKey('choose-chapter-${item.key}'),
+                      title: item.value,
+                      selected: draft.chapterId == item.key,
+                      chevron: false,
+                      trailing: Icon(
+                        draft.chapterId == item.key
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: draft.chapterId == item.key
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      // A second tap opens the whole list again.
+                      onTap: draft.saving
+                          ? null
+                          : draft.chapterId == item.key
+                          ? () => editor.edit((draft) => draft.chapterId = null)
+                          : () => choose(item.key),
+                    ),
               ],
-              onChanged: draft.saving
-                  ? null
-                  : (id) {
-                      if (id == null) return;
-                      _editRevision++;
-                      final value = widget.chapterValue!(id);
-                      editor.edit((draft) {
-                        draft.chapterId = id;
-                        draft.completed = value.completed!;
-                        draft.removed = value.removed;
-                        chapterNotes.text = value.chapterNotes ?? '';
-                        reason.text = value.reason;
-                        draft.error = null;
-                      });
-                    },
             )
           else
             Text(
@@ -202,56 +229,43 @@ class _LogbookFormState
               style: Theme.of(context).textTheme.titleMedium,
             ),
           if (draft.chapterId != null) ...[
-            const SizedBox(height: 12),
-            CheckboxListTile(
-              title: Text(t.logbookFinishedHere),
-              value: draft.completed,
-              onChanged: draft.saving || draft.removed
-                  ? null
-                  : (v) {
-                      draft.completed = v ?? false;
-                      changed();
-                    },
-            ),
-            const SizedBox(height: 12),
-            field(t.matterNotesLabel, chapterNotes, 2),
-            if (widget.initial?.chapterId != null)
-              CheckboxListTile(
-                title: Text(t.logbookRemoveChapter),
-                value: draft.removed,
-                onChanged: draft.saving
+            MobileCard(
+              padding: EdgeInsets.zero,
+              child: SwitchListTile(
+                title: Text(t.logbookFinishedHere),
+                value: draft.completed,
+                onChanged: draft.saving || draft.removed
                     ? null
                     : (v) {
-                        draft.removed = v ?? false;
+                        draft.completed = v;
                         changed();
                       },
               ),
+            ),
+            field(t.matterNotesLabel, chapterNotes, 2),
+            if (widget.initial?.chapterId != null)
+              MobileCard(
+                padding: EdgeInsets.zero,
+                child: SwitchListTile(
+                  title: Text(t.logbookRemoveChapter),
+                  value: draft.removed,
+                  onChanged: draft.saving
+                      ? null
+                      : (v) {
+                          draft.removed = v;
+                          changed();
+                        },
+                ),
+              ),
           ],
         ],
-        if (widget.validated) ...[
-          const SizedBox(height: 12),
-          field(t.marksCorrectionReason, reason, 2),
-        ],
+        if (widget.validated) field(t.marksCorrectionReason, reason, 2),
         if (draft.error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(draft.error!),
+          MobileNote(
+            tone: MobileTone.error,
+            icon: Icons.error_outline,
+            text: draft.error!,
           ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton(
-            onPressed:
-                draft.saving ||
-                    (!general && draft.chapterId == null) ||
-                    (widget.validated && reason.text.trim().isEmpty)
-                ? null
-                : save,
-            child: Text(
-              widget.validated ? t.workflowRequestCorrection : t.save,
-            ),
-          ),
-        ),
       ],
     );
   }

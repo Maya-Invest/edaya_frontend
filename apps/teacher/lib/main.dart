@@ -6,6 +6,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import 'app/prototype_app_root.dart';
 import 'config/api_config.dart';
+import 'demo/demo_teaching_week.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'firebase_options.dart';
@@ -26,6 +27,7 @@ Future<void> launch({
   Future<void> Function()? stopInspection,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
+  DemoStore.extendSeed = withTeachingWeek;
   final demo = inspectedDemo ?? await DemoStore.resume(DemoRole.teacher);
   Future<void> prepareLive() async {
     configureEdayaFcm(
@@ -56,7 +58,7 @@ Future<void> launch({
       stopInspection: stopInspection,
       settings: settings,
       prepareLive: prepareLive,
-      builder: (local) => PrototypeAppRoot(live: true, demo: local),
+      builder: (local) => PrototypeAppRoot(demo: local),
     ),
   );
 }

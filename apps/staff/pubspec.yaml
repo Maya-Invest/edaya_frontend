@@ -1,39 +1,61 @@
 name: edaya_staff
-description: EDAYA school staff workspace for Flutter Web.
+description: EDAYA school staff workspace for the web.
 publish_to: none
 resolution: workspace
 version: 1.0.0+1
 environment:
   sdk: ^3.11.1
 dependencies:
-  flutter:
-    sdk: flutter
-  flutter_web_plugins:
-    sdk: flutter
-  edaya_web_design:
-    path: ../../packages/edaya_web_design
   edaya_api_client:
     path: ../../packages/edaya_api_client
   edaya_auth:
     path: ../../packages/edaya_auth
   edaya_shared:
     path: ../../packages/edaya_shared
+  edaya_workbench:
+    path: ../../packages/edaya_workbench
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   go_router: ^17.3.0
-  http: ^1.6.0
   html: ^0.15.6
+  http: ^1.6.0
   intl: any
+  # Only lib/main_inspect.dart uses these two; a release leaves them out.
+  levit_devtools: ^0.5.0
+  levit_flutter: ^0.5.0
+  levit_monitor: ^0.5.0
   timezone: ^0.11.1
-  levit_devtools: ^0.2.0
-  levit_monitor: ^0.2.0
-  levit_flutter: ^0.2.0
-  syncfusion_flutter_datagrid:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datagrid
-  syncfusion_localizations:
-    path: ../../external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_localizations
   web: ^1.1.1
 dev_dependencies:
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/Poppins-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+    # Flutter fetches Roboto from Google at start-up unless the app has one.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf

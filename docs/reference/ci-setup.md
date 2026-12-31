@@ -53,8 +53,7 @@ Each entry watches only the reusable workflows it calls, including nested calls.
 | PR change | Work |
 | --- | --- |
 | Staff Dart code | Staff analysis, tests, Flutter web release build and intercepted login check |
-| Web design package | Admin, Staff and Common |
-| Vendored Syncfusion runtime | Admin and Staff |
+| Web design package (`edaya_workbench`) | Admin, Staff and Common |
 | Admin Dart code | Admin analysis, unit tests, Flutter integration, web build and offline browser check |
 | Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration, web checks and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
 | Guardian or Teacher web directory | Only the matching web build and browser check |

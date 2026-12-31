@@ -1,5 +1,7 @@
 # Staff workspace for Flutter Web
 
+> **Archived.** This describes the previous Staff. The current design is in its [README](../../apps/staff/README.md). See [archived apps](../archived-apps.md).
+
 This is the Staff profile of the [Flutter Web app shell](app-shell-spec.md). Use the common contract for admission, one active foreground owner, command safety, restoration and state semantics. This profile defines the school workspace structure, data scope and return paths. Use the [Admin EDAYA Design Pack](../../apps/admin/DESIGN.md), its [page recipes](../../apps/admin/design/patterns.md) and the [shared Flutter widgets](../../packages/edaya_web_design/lib/edaya.dart) for all presentation. The source shell walkthrough illustrates information architecture only. Its scope is school staff. Teachers, guardians and students are managed people here. Their portal sessions never admit someone to Staff. Platform administration has a different session and navigation tree.
 
 The [Staff architecture specification](../../apps/staff/spec.md) defines the Flutter folder structure, Levit scopes and controller ownership.

@@ -127,29 +127,13 @@
     "teacher-v2.navigation.sheets"
   ],
   "admin": [
-    "admin.login",
-    "admin.operator",
-    "admin.settings",
-    "admin.conflict",
-    "admin.organization",
-    "admin.invite",
-    "admin.resend",
-    "admin.integration",
-    "admin.support",
-    "admin.diagnostics",
-    "admin.delivery",
-    "admin.activity",
-    "admin.ownership",
-    "admin.consent",
-    "admin.reader",
-    "admin.deactivation",
+    "admin.pages.desktop",
+    "admin.pages.phone",
+    "admin.actions",
+    "admin.records",
     "admin.denied",
-    "admin.registration",
-    "admin.phone",
-    "admin.theme",
-    "admin.preset",
-    "admin.responsive",
-    "admin.authenticator",
-    "admin.recovery"
+    "admin.reader",
+    "admin.shapes",
+    "admin.filters"
   ]
 }

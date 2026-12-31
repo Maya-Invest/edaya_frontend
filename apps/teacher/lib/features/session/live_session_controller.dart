@@ -8,14 +8,16 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../live/entity_queries.dart';
 import '../../live/runtime.dart';
-import '../../mock/mock_store.dart';
 import '../calendar/live_calendar_controller.dart';
 import '../calendar/teacher_session.dart';
 import '../context/academic_year_controller.dart';
+import '../../app/search_text.dart';
 import '../context/teacher_context_controller.dart';
 import 'attendance_draft_queue.dart';
 import 'session_logbook_draft_storage.dart';
 import 'session_logbook_logic.dart';
+
+enum AttendanceStatus { present, absent, late, excused }
 
 class LiveSessionStudent {
   const LiveSessionStudent({
@@ -70,7 +72,7 @@ class LiveSessionStudent {
 }
 
 class LiveSessionController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   LiveSessionController({
     required this.sessionId,
     required LiveCalendarController calendar,
@@ -97,14 +99,17 @@ class LiveSessionController extends LevitController
   final TeacherContextController? _teacherContext;
   final TeacherOutboxContext? Function()? _outboxContext;
 
-  final _session = LxVar<TeacherSession?>(null);
+  final _session = LxVar<TeacherSession?>(null, isSensitive: true);
   late final session = _session.asReadable;
   final _students = LxVar<List<LiveSessionStudent>>(
     const [],
     isSensitive: true,
   );
   late final students = _students.asReadable;
-  final _subjectMatters = LxVar<List<SessionSubjectMatterOption>>(const []);
+  final _subjectMatters = LxVar<List<SessionSubjectMatterOption>>(
+    const [],
+    isSensitive: true,
+  );
   late final subjectMatters = _subjectMatters.asReadable;
   final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
@@ -113,7 +118,7 @@ class LiveSessionController extends LevitController
   final _logbookMessage = LxVar('');
   late final logbookMessage = _logbookMessage.asReadable;
   final _pendingOutboxCount = LxVar(0);
-  late final pendingOutboxCount = _pendingOutboxCount.asReadable;
+
   final _attendanceSubmitted = LxVar(false);
   late final attendanceSubmitted = _attendanceSubmitted.asReadable;
 
@@ -155,14 +160,12 @@ class LiveSessionController extends LevitController
       refresh: load,
     );
 
-    own(
-      _calendar.sessions.stream.listen((_) {
-        final refreshed = _calendar.sessionById(sessionId);
-        // A detail route can refer to a lesson outside the calendar's current
-        // week. Refreshing that week must not discard a lesson loaded by ID.
-        if (refreshed != null) _session.value = refreshed;
-      }),
-    );
+    LxWorker(_calendar.sessions, (_) {
+      final refreshed = _calendar.sessionById(sessionId);
+      // A detail route can refer to a lesson outside the calendar's current
+      // week. Refreshing that week must not discard a lesson loaded by ID.
+      if (refreshed != null) _session.value = refreshed;
+    });
     _session.value = _calendar.sessionById(sessionId);
     unawaited(load());
   }
@@ -200,6 +203,12 @@ class LiveSessionController extends LevitController
       dailyAttendanceClass.value && !attendanceSubmitted.value;
 
   bool get supportsLogbook => session.value?.kind == 'lesson';
+
+  /// Nothing written yet, neither the note nor a chapter.
+  bool get logbookEmpty =>
+      (officialLogbook.value?.isEmpty ?? true) &&
+      pendingLogbook.value == null &&
+      savedChapterProgress.isEmpty;
 
   bool get attendanceComplete {
     final roster = students.value;
@@ -256,38 +265,40 @@ class LiveSessionController extends LevitController
       try {
         await syncPendingOutbox(skipManagedAttendance: replay != null);
         task.throwIfCancelled();
+        final client = _schoolClient().cancelledBy(task.cancelled);
         final current =
             _calendar.sessionById(sessionId) ??
             session.value ??
-            await _loadSessionById();
+            await _loadSessionById(client);
         task.throwIfCancelled();
         if (workspaceExpired) return;
         _session.value = current;
         if (current == null) return;
-        final client = _schoolClient();
         await Future.wait([
-          _loadAttendance(current, client).catchError((Object error) {
-            if (!workspaceExpired)
+          _loadAttendance(current, client, task).catchError((Object error) {
+            if (!workspaceExpired && !task.isCancelled)
               _attendanceError.value = systemL10n().couldNotLoadSession(
                 '$error',
               );
           }),
           _loadLogbook(current, client).catchError((Object error) {
-            if (!workspaceExpired)
+            if (!workspaceExpired && !task.isCancelled)
               _logbookError.value = systemL10n().couldNotLoadSession('$error');
           }),
         ]);
         task.throwIfCancelled();
       } on Object catch (error) {
+        task.throwIfCancelled();
         if (!workspaceExpired)
           _errorMessage.value = systemL10n().couldNotLoadSession('$error');
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> _loadAttendance(
     TeacherSession current,
     api.SchoolClient client,
+    LevitTaskContext task,
   ) async {
     List<Map<String, dynamic>> studentRows;
     List<Map<String, dynamic>> attendanceRows;
@@ -301,6 +312,7 @@ class LiveSessionController extends LevitController
         final group = await client.classGroups.get(current.classGroupId);
         _dailyAttendanceClass.value = group['attendanceMode'] == 'daily';
       } on Object {
+        task.throwIfCancelled();
         // Without the class, the server still refuses a call in the wrong mode.
       }
       studentRows = (call['students'] as List)
@@ -320,6 +332,7 @@ class LiveSessionController extends LevitController
             row['photoUrl'] = photos[row['id']];
           }
         } on Object {
+          task.throwIfCancelled();
           // Portrait enrichment must not hide an authorized historical roster.
         }
       }
@@ -348,34 +361,39 @@ class LiveSessionController extends LevitController
         occurrenceId: current.id,
       );
     }
+    task.throwIfCancelled();
     final attendanceByStudent = {
       for (final row in attendanceRows) row['studentId'] as String: row,
     };
-    final roster = studentRows.map((row) {
-      final studentId = row['id'] as String;
-      final firstName = row['firstName'] as String? ?? '';
-      final lastName = row['lastName'] as String? ?? '';
-      final fullName = '$firstName $lastName'.trim();
-      final displayName = fullName.isEmpty ? studentId : fullName;
-      final attendance = attendanceByStudent[studentId];
-      return LiveSessionStudent(
-        studentId: studentId,
-        fullName: displayName,
-        initials: personInitials(displayName),
-        photoUrl: row['photoUrl'] as String?,
-        attendanceId: attendance?['id'] as String?,
-        status: _statusFromApi(attendance?['status'] as String?),
-        reason: attendance?['teacherExplanation'] as String?,
-        workflowVersion: (attendance?['workflowVersion'] as num?)?.toInt() ?? 0,
-        pendingCorrection: (attendance?['pendingCorrection'] as Map?)
-            ?.cast<String, dynamic>(),
-        departedAt: DateTime.tryParse(
-          attendance?['departedAt']?.toString() ?? '',
-        ),
-        justification: attendance?['justificationStatus'] as String?,
-        notes: attendance?['notes'] as String?,
-      );
-    }).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final roster =
+        studentRows.map((row) {
+          final studentId = row['id'] as String;
+          final firstName = row['firstName'] as String? ?? '';
+          final lastName = row['lastName'] as String? ?? '';
+          final fullName = '$firstName $lastName'.trim();
+          final displayName = fullName.isEmpty ? studentId : fullName;
+          final attendance = attendanceByStudent[studentId];
+          return LiveSessionStudent(
+            studentId: studentId,
+            fullName: displayName,
+            initials: personInitials(displayName),
+            photoUrl: row['photoUrl'] as String?,
+            attendanceId: attendance?['id'] as String?,
+            status: _statusFromApi(attendance?['status'] as String?),
+            reason: attendance?['teacherExplanation'] as String?,
+            workflowVersion:
+                (attendance?['workflowVersion'] as num?)?.toInt() ?? 0,
+            pendingCorrection: (attendance?['pendingCorrection'] as Map?)
+                ?.cast<String, dynamic>(),
+            departedAt: DateTime.tryParse(
+              attendance?['departedAt']?.toString() ?? '',
+            ),
+            justification: attendance?['justificationStatus'] as String?,
+            notes: attendance?['notes'] as String?,
+          );
+        }).toList()..sort(
+          (a, b) => searchText(a.fullName).compareTo(searchText(b.fullName)),
+        );
     _students.value = roster;
     final queued = (await _outboxStore.listPending())
         .where((entry) => entry.id == 'attendance-call-$sessionId')
@@ -646,6 +664,8 @@ class LiveSessionController extends LevitController
 
   Future<void> completeAttendance() async {
     if (workspaceExpired || attendanceSubmitted.value) return;
+    var reload = false;
+    String? notice;
     await runJoin('complete-attendance', (task) async {
       bool current() => !workspaceExpired && !task.isCancelled;
       if (!current()) return;
@@ -683,9 +703,8 @@ class LiveSessionController extends LevitController
           return;
         }
         if (call['version'] != _attendanceVersion) {
-          await load();
-          if (!current()) return;
-          _saveMessage.value = systemL10n().rollRegisterChanged;
+          reload = true;
+          notice = systemL10n().rollRegisterChanged;
           return;
         }
         final result = await client.runCommand(AttendanceCallCommands.submit, {
@@ -697,11 +716,15 @@ class LiveSessionController extends LevitController
         if (!current()) return;
         _attendanceVersion = (result['version'] as num).toInt();
         _attendanceSubmitted.value = true;
-        await load();
+        reload = true;
       } on Object {
         if (current()) _saveMessage.value = systemL10n().attendanceSubmitFailed;
       }
-    });
+    }, metadata: personalTask);
+    // A running task cannot start another one, so reload once it has ended.
+    if (!reload || workspaceExpired) return;
+    await load();
+    if (notice != null && !workspaceExpired) _saveMessage.value = notice!;
   }
 
   bool get arrivalWindowActive {
@@ -1138,9 +1161,9 @@ class LiveSessionController extends LevitController
     ];
   }
 
-  Future<TeacherSession?> _loadSessionById() async {
+  Future<TeacherSession?> _loadSessionById(api.SchoolClient client) async {
     try {
-      final lesson = await _schoolClient().lessonSessions.get(sessionId);
+      final lesson = await client.lessonSessions.get(sessionId);
       final startsAt = DateTime.tryParse('${lesson['startsAt']}');
       final endsAt = DateTime.tryParse('${lesson['endsAt']}');
       if (startsAt == null || endsAt == null) {
@@ -1185,22 +1208,4 @@ class LiveSessionController extends LevitController
       _ => null,
     };
   }
-}
-
-Map<String, dynamic> offlineLessonSessionPayload({
-  required TeacherSession session,
-  required String? schoolId,
-  required String sessionNote,
-}) {
-  return {
-    'id': session.id,
-    if (schoolId != null && schoolId.isNotEmpty) 'schoolId': schoolId,
-    'classGroupId': session.classGroupId,
-    if (session.classSubjectId != null)
-      'classSubjectId': session.classSubjectId,
-    'startsAt': session.startsAt.toUtc().toIso8601String(),
-    'endsAt': session.endsAt.toUtc().toIso8601String(),
-    'displayLabel': session.title,
-    'sessionNote': normalizeSessionNote(sessionNote),
-  };
 }

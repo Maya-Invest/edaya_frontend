@@ -19,11 +19,4 @@ class AuthUser {
   final String email;
   final String? name;
   final String? image;
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'email': email,
-    if (name != null) 'name': name,
-    if (image != null) 'image': image,
-  };
 }

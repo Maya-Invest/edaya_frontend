@@ -12,21 +12,10 @@ const invitationRoles = [
   'it_admin',
 ];
 
-enum StaffIssue {
-  email,
-  owner,
-  duplicate,
-  identifier,
-  duplicateIdentifier,
-  role,
-}
+enum StaffIssue { email, owner, duplicate, identifier, duplicateIdentifier, role }
 
 typedef StaffEntry = ({int id, StaffInput input});
-typedef StaffErrors = ({
-  StaffIssue? email,
-  StaffIssue? identifier,
-  StaffIssue? role,
-});
+typedef StaffErrors = ({StaffIssue? email, StaffIssue? identifier, StaffIssue? role});
 
 final _identifier = RegExp(r'^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$');
 
@@ -34,17 +23,11 @@ StaffIssue? _checkIdentifier(String? value, Set<String> identifiers) {
   final id = value?.trim() ?? '';
   if (id.isEmpty) return null;
   if (id.length > 20 || !_identifier.hasMatch(id)) return StaffIssue.identifier;
-  return identifiers.add(id.toUpperCase())
-      ? null
-      : StaffIssue.duplicateIdentifier;
+  return identifiers.add(id.toUpperCase()) ? null : StaffIssue.duplicateIdentifier;
 }
 
 class _Review {
-  _Review(
-    Iterable<StaffInput> invites,
-    String? loginEmail,
-    String? ownerIdentifier,
-  ) {
+  _Review(Iterable<StaffInput> invites, String? loginEmail, String? ownerIdentifier) {
     final owner = loginEmail?.trim().toLowerCase();
     final seen = <String>{};
     final identifiers = <String>{};
@@ -58,9 +41,7 @@ class _Review {
           : !seen.add(email)
           ? StaffIssue.duplicate
           : null;
-      final role = invitationRoles.contains(invite.role)
-          ? null
-          : StaffIssue.role;
+      final role = invitationRoles.contains(invite.role) ? null : StaffIssue.role;
       final identifier = _checkIdentifier(invite.identifier, identifiers);
       errors.add((email: issue, identifier: identifier, role: role));
       if (issue == null && identifier == null && role == null) count++;
@@ -73,11 +54,8 @@ class _Review {
   bool get valid => ownerIssue == null && count == errors.length;
 }
 
-bool validStaffInvites(
-  List<StaffInput> invites,
-  String? loginEmail, {
-  String? ownerIdentifier,
-}) => _Review(invites, loginEmail, ownerIdentifier).valid;
+bool validStaffInvites(List<StaffInput> invites, String? loginEmail, {String? ownerIdentifier}) =>
+    _Review(invites, loginEmail, ownerIdentifier).valid;
 
 class OnboardingStaffController extends LevitController {
   OnboardingStaffController(
@@ -107,8 +85,7 @@ class OnboardingStaffController extends LevitController {
     () => _Review(_invites, _loginEmail, _owner.value),
     isSensitive: true,
   );
-  StaffIssue? get ownerError =>
-      _submitted.value ? _review.value.ownerIssue : null;
+  StaffIssue? get ownerError => _submitted.value ? _review.value.ownerIssue : null;
   int get count => _review.value.count;
   bool get hasIncomplete => entries.any((entry) => !_complete(entry));
   bool _complete(StaffEntry entry) =>
@@ -119,9 +96,7 @@ class OnboardingStaffController extends LevitController {
     if (_submitted.value) return issue;
     return (
       email: issue.email == StaffIssue.email ? null : issue.email,
-      identifier: issue.identifier == StaffIssue.identifier
-          ? null
-          : issue.identifier,
+      identifier: issue.identifier == StaffIssue.identifier ? null : issue.identifier,
       role: null,
     );
   }

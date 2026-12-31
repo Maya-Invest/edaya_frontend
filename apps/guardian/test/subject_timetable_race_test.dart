@@ -2,19 +2,19 @@ import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
-import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_guardian_v2/features/calendar/calendar_controller.dart';
 import 'package:edaya_guardian_v2/features/calendar/session_detail_controller.dart';
 import 'package:edaya_guardian_v2/features/context/academic_year_controller.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
-import 'package:edaya_guardian_v2/features/home/home_controller.dart';
 import 'package:edaya_guardian_v2/features/scolarite/subject_logbook_controller.dart';
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Students implements StudentContextController {
+  @override
+  final schoolTimeZone = LxVar('UTC');
   @override
   final activeStudent = LxVar<LinkedStudent?>(child('first'));
   @override
@@ -51,15 +51,8 @@ class _Year implements AcademicYearController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _Session implements AppSessionController {
-  @override
-  final user = LxVar<AuthUser?>(null);
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 LinkedStudent child(String id) =>
-    LinkedStudent(id: id, firstName: id, lastName: 'Child', status: 'active');
+    LinkedStudent(id: id, firstName: id, lastName: 'Child');
 
 class _Transport implements api.Transport {
   final pending = <Completer<Map<String, dynamic>>>[];
@@ -196,7 +189,7 @@ void main() {
           schoolClient: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await until(
         () =>
@@ -210,6 +203,22 @@ void main() {
     },
   );
 
+  test('a logbook that cannot be read is not an empty logbook', () async {
+    final scope = LevitTestScope();
+    addTearDown(scope.dispose);
+    final controller = scope.put(
+      () => SubjectLogbookController(
+        subject: 'two',
+        byId: true,
+        studentContext: _Students(),
+        schoolClient: () => throw StateError('Offline'),
+      ),
+    );
+    await until(() => !controller.loading.value);
+    expect(controller.entries.value, isEmpty);
+    expect(controller.errorMessage.value, contains('Offline'));
+  });
+
   test(
     'lesson detail reloads on a child switch without reusing an active task id',
     () async {
@@ -219,68 +228,54 @@ void main() {
       final controller = controllerScope.put(
         () => SessionDetailController(
           sessionId: 'session',
-          academicYear: _Year(),
           studentContext: students,
           schoolClient: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await until(() => transport.pending.length == 1);
       students.activeStudent.fixture = child('second');
       await until(() => transport.pending.length == 2);
       await until(() => transport.abortedStudents.contains('first'));
       transport.pending[1].complete(transport.lesson('second'));
-      await until(() => controller.session.value != null);
+      await until(() => controller.detail.value?.session != null);
       transport.pending[0].complete(transport.lesson('first'));
       await until(() => !controller.isBusy.value);
-      expect(controller.session.value?.title, 'second');
+      expect(controller.detail.value?.session.title, 'second');
       expect(controller.errorMessage.value, isEmpty);
     },
   );
 
-  for (final home in [false, true]) {
-    test(
-      '${home ? 'home' : 'calendar'} keeps the selected child timetable when earlier requests finish last',
-      () async {
-        final students = _Students();
-        if (!home) students.isEnrolled.fixture = false;
-        final year = _Year();
-        final transport = _Transport();
-        final calendar = CalendarController(
-          studentContext: students,
-          academicYear: year,
-          schoolClient: () => api.createSchoolClient(transport),
-        );
-        final dashboard = HomeController(
-          studentContext: students,
-          academicYear: year,
-          session: _Session(),
-          schoolClient: () => api.createSchoolClient(transport),
-        );
-        final controllerScope = LevitTestScope();
-        controllerScope.put<LevitController>(() => home ? dashboard : calendar);
-        addTearDown(controllerScope.close);
+  test(
+    'calendar keeps the selected child timetable when earlier requests finish last',
+    () async {
+      final students = _Students();
+      students.isEnrolled.fixture = false;
+      final year = _Year();
+      final transport = _Transport();
+      final calendar = CalendarController(
+        studentContext: students,
+        academicYear: year,
+        schoolClient: () => api.createSchoolClient(transport),
+      );
+      final controllerScope = LevitTestScope();
+      controllerScope.put<LevitController>(() => calendar);
+      addTearDown(controllerScope.dispose);
 
-        await until(() => transport.pending.length == 1);
-        students.activeStudent.fixture = child('second');
-        await until(() => transport.pending.length == 2);
-        transport.pending[1].complete(timetable('music'));
-        List<String> ids() => home
-            ? dashboard.todayPlan.value?.sessions.map((s) => s.id).toList() ??
-                  []
-            : calendar.sessions.value.map((s) => s.id).toList();
-        await until(() => ids().isNotEmpty);
-        transport.pending[0].complete(timetable('painting'));
-        await until(
-          () => !(home ? dashboard.isBusy.value : calendar.isBusy.value),
-        );
-        expect(transport.students, ['first', 'second']);
-        expect(ids(), ['music']);
-        if (!home) expect(calendar.dataStatus, DataStatus.ready);
-        students.activeStudent.fixture = null;
-        await until(() => ids().isEmpty);
-      },
-    );
-  }
+      await until(() => transport.pending.length == 1);
+      students.activeStudent.fixture = child('second');
+      await until(() => transport.pending.length == 2);
+      transport.pending[1].complete(timetable('music'));
+      List<String> ids() => calendar.sessions.value.map((s) => s.id).toList();
+      await until(() => ids().isNotEmpty);
+      transport.pending[0].complete(timetable('painting'));
+      await until(() => !calendar.isBusy.value);
+      expect(transport.students, ['first', 'second']);
+      expect(ids(), ['music']);
+      expect(calendar.dataStatus, DataStatus.ready);
+      students.activeStudent.fixture = null;
+      await until(() => ids().isEmpty);
+    },
+  );
 }

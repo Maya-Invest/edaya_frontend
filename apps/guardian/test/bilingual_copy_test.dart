@@ -7,6 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../tooling/flutter_integration/scope_cleanup.dart';
+
+/// The app's own scope sits inside one that the test waits for.
+Widget root(WidgetTester tester, Widget app) =>
+    LScope(lifecycle: closedWithTest(tester), child: app);
 
 void main() {
   testWidgets(
@@ -14,7 +19,9 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       await AppSettingsController.preload();
-      await tester.pumpWidget(PrototypeAppRoot(store: MockStore()));
+      await tester.pumpWidget(
+        root(tester, PrototypeAppRoot(store: MockStore())),
+      );
       await tester.pumpAndSettle();
 
       final picker = find.byKey(const ValueKey('login-language'));
@@ -37,9 +44,11 @@ void main() {
       expect(find.text('123456'), findsOneWidget);
       await choose('Français');
 
-      await tester.pumpWidget(const SizedBox.shrink());
+      await closeTestScopes(tester);
       await AppSettingsController.preload();
-      await tester.pumpWidget(PrototypeAppRoot(store: MockStore()));
+      await tester.pumpWidget(
+        root(tester, PrototypeAppRoot(store: MockStore())),
+      );
       await tester.pumpAndSettle();
       expect(find.text('FR'), findsOneWidget);
       expect(find.text('Connexion'), findsOneWidget);
@@ -55,7 +64,7 @@ void main() {
     tester.platformDispatcher.localeTestValue = const Locale('es');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     await tester.pumpWidget(
-      PrototypeAppRoot(store: MockStore(), authenticated: true),
+      root(tester, PrototypeAppRoot(store: MockStore(), authenticated: true)),
     );
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(Scaffold).first);
@@ -66,24 +75,25 @@ void main() {
       await settings.setLanguage(language);
       await tester.pumpAndSettle();
       final tr = lookupAppLocalizations(Locale(language.name));
+      final fr = language == LanguagePreference.fr;
       final screens = {
-        '/home': tr.teacherTodaySessions,
-        '/session/s1': tr.timetableSessionKindLesson,
-        '/scolarite/notes': tr.academicSubjects,
-        '/scolarite/subject/Anglais/cahier': tr.entries,
-        '/fees/fee/f1': tr.feeStatusOverdue,
-        '/fees/payment/p1': tr.paymentMethodBankTransfer,
-        '/inbox/avis': tr.familyFeedbackEmpty,
-        '/account/profile': tr.name,
-
-        '/calendar': tr.workspaceHistory,
+        '/home': fr ? 'Dossier de l’enfant' : 'Child record',
+        '/calendar': fr ? 'Présences' : 'Attendance',
+        '/calendar?tab=history': fr ? 'Tous les cours' : 'All lessons',
+        '/session/s1': fr ? 'Vu en classe' : 'Covered in class',
         '/session/missing': tr.sessionNotFound,
-        '/fees': tr.summary,
+        '/scolarite/notes': tr.academicSubjects,
+        '/scolarite/subject/Anglais/cahier': fr ? 'Cahier de texte' : 'Logbook',
+        '/scolarite/progress': fr ? 'Programme' : 'Curriculum',
+        '/fees': fr ? 'Reste à payer' : 'Left to pay',
+        '/fees/fee/f1': fr ? 'Montant prévu' : 'Amount charged',
+        '/fees/payment/p1': tr.paymentMethodBankTransfer,
         '/fees/payment/missing': tr.paymentNotFound,
+        '/inbox/avis': tr.familyFeedbackEmpty,
         '/inbox/message/missing': tr.messageNotFound,
-        '/scolarite/progress': tr.teachingProgressTab,
-        '/account': tr.settingsTitle,
-        '/settings': tr.openAllSettings,
+        '/account': fr ? 'Besoin d’aide ?' : 'Need help?',
+        '/account/profile': tr.name,
+        '/settings': fr ? 'Fuseau horaire' : 'Time zone',
       };
       for (final screen in screens.entries) {
         router.go(screen.key);
@@ -97,6 +107,5 @@ void main() {
         );
       }
     }
-    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -1,4 +1,5 @@
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
@@ -145,48 +146,39 @@ class _PendingInvitationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.tr.invitationSummary(
-                  invitation.inviteeName,
-                  invitation.schoolName,
-                ),
-                style: Theme.of(context).textTheme.bodyLarge,
+      child: MobileCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.tr.invitationSummary(
+                invitation.inviteeName,
+                invitation.schoolName,
               ),
-              if (DateTime.tryParse(invitation.expiresAt ?? '')
-                  case final expiry?) ...[
-                const SizedBox(height: 8),
-                Text(
-                  context.tr.invitationExpires(
-                    '${context.formatShortDate(expiry)} · ${context.formatTimeOfDay(expiry)}',
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            if (DateTime.tryParse(invitation.expiresAt ?? '')
+                case final expiry?) ...[
+              const SizedBox(height: 8),
+              Text(
+                context.tr.invitationExpires(
+                  '${context.formatShortDate(expiry)} · ${context.formatTimeOfDay(expiry)}',
                 ),
-              ],
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: busy ? null : onAccept,
-                child: accepting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(context.tr.invitationAcceptCta),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
-          ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: busy ? null : onAccept,
+              child: accepting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(context.tr.invitationAcceptCta),
+            ),
+          ],
         ),
       ),
     );

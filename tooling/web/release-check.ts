@@ -8,17 +8,18 @@ const staging = process.env.TARGET === 'staging'
 const build = process.env.ADMIN_BUILD || resolve(import.meta.dir, '../../apps/admin/build/web')
 for (const file of ['main.dart.js', 'main.dart.mjs', 'main.dart.wasm']) {
   const bundle = Buffer.from(await Bun.file(resolve(build, file)).arrayBuffer())
-  for (const marker of ['edaya-admin-web', 'edaya-inspect-unmount', 'EDAYA_LEVIT_TOKEN', 'ws://127.0.0.1:19210/ws']) {
-    assert(!bundle.includes(marker), 'Inspection code in ' + file)
+  // The demo's schools and the inspector have their own entry points.
+  for (const marker of ['demo.localhost', 'EDAYA_LEVIT_TOKEN', 'ws://127.0.0.1:19210/ws']) {
+    assert(!bundle.includes(marker), 'Demo or inspection code in ' + file)
   }
 }
 const origin = 'http://127.0.0.1:14176'
 const api = staging ? 'https://staging.api.edayaplus.com' : 'https://api.edayaplus.com'
 const expectedFonts = [
-  'Inter-Regular.woff2', 'Inter-Medium.woff2', 'Inter-SemiBold.woff2',
-  'Inter-Bold.woff2', 'Poppins-SemiBold.woff2',
+  'Inter-Regular.ttf', 'Inter-Medium.ttf', 'Inter-SemiBold.ttf',
+  'Inter-Bold.ttf', 'Poppins-SemiBold.ttf',
 ]
-const fontDir = resolve(build, 'assets/packages/edaya_shared/assets/fonts')
+const fontDir = resolve(build, 'assets/assets/fonts')
 for (const name of ['Inter-OFL.txt', 'Poppins-OFL.txt']) {
   assert(await Bun.file(resolve(fontDir, name)).exists(), 'Missing ' + name)
 }
@@ -46,6 +47,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
     attempts: 1,
   }
   const retries: { requestId: string }[] = []
+  let lookups = 0
   const fonts = new Set<string>()
   const runtimeAssets = new Set<string>()
   const seen = new Set<string>()
@@ -67,7 +69,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
     if (url.origin === origin) {
       runtimeAssets.add(url.pathname)
       if (
-        url.pathname.startsWith('/assets/packages/edaya_shared/assets/fonts/')
+        url.pathname.startsWith('/assets/assets/fonts/')
       ) {
         fonts.add(url.pathname.split('/').at(-1))
       }
@@ -85,17 +87,9 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
         })
       }
       return route.fulfill({
-        path: ['/users', '/operations'].includes(url.pathname)
+        path: route.request().isNavigationRequest()
           ? resolve(build, 'index.html')
           : file,
-      })
-    }
-    // The shared sign-in plugin loads GIS at registration, even on Admin.
-    if (url.href === 'https://accounts.google.com/gsi/client' &&
-        route.request().method() === 'GET' && route.request().resourceType() === 'script') {
-      return route.fulfill({
-        contentType: 'application/javascript',
-        body: 'window.onGoogleLibraryLoad()',
       })
     }
     const headers = {
@@ -130,6 +124,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
           json: {
             kind: 'platform',
             actorId: 'operator',
+            subjectId: 'user',
             email: 'operator@edaya.test',
             permissions: [
               'PLATFORM_OPERATIONS_READ',
@@ -137,6 +132,12 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
             ],
           },
         })
+      case '/core/platform/metrics/attention':
+        return route.fulfill({ headers, json: {} })
+      case '/core/platform/schools/lookup':
+        // Names are optional, and a failed one must not be asked for at once.
+        lookups++
+        return route.fulfill({ headers, status: 503, json: {} })
       case '/core/platform/operations/list':
         return route.fulfill({
           headers,
@@ -173,7 +174,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
     }
   })
   await page.addInitScript((production) => {
-    localStorage.setItem('edaya:api-target', production ? 'staging' : 'rust')
+    localStorage.setItem('edaya:environment', production ? 'staging' : 'local')
     localStorage.setItem('edaya-admin-locale', 'en')
   }, !staging)
   // Each full navigation starts Flutter, loads the renderer and constructs
@@ -194,12 +195,11 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
       throw error
     }
   }
-  await boot('/users', page.getByRole('textbox', { name: 'Email address' }))
+  await boot('/operators', page.getByRole('group', { name: 'Email address' }).getByRole('textbox'))
   assert.equal(new URL(page.url()).pathname, '/login')
-  assert.equal(await page.evaluate(() => localStorage.getItem('edaya:api-target')), null)
-  assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/users')
-  assert.equal(await page.getByRole('button', { name: 'API settings' }).count(), 0)
-  assert.equal(await page.getByRole('button', { name: 'Enter test code' }).count(), 0)
+  assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/operators')
+  assert.equal(await page.getByText(/API/).or(page.getByLabel(/API/)).count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Fill in the test code' }).count(), 0)
   assert.deepEqual(fonts, new Set(expectedFonts))
   if (renderer === 'skwasm') {
     assert(runtimeAssets.has('/main.dart.wasm'))
@@ -217,32 +217,30 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
     '/auth/edaya/terms',
   ])
   console.log(
-    'PASS offline release sign-in, API preference and test-code restrictions',
+    'PASS offline release sign-in, API origin and test-code restrictions',
   )
   // The real Admin fixture starts without retryable jobs. Exercise the
   // compiled editor against a transient transport failure in isolation.
   signedIn = true
-  const button = (name: string) =>
-    page.getByRole('button', { name, exact: true })
-  const rowActions = button('More actions')
-  await boot('/operations?tab=jobs', rowActions)
-  await rowActions.click()
-  await page.getByRole('menuitem', { name: 'Retry', exact: true }).click()
-  const reason = page.getByRole('textbox', { name: 'Reason' })
+  const row = page.getByRole('button', { name: job.kind }).first()
+  await boot('/jobs', row)
+  await row.click()
+  const panel = page.getByRole('group', { name: job.kind })
+  await panel.getByRole('button', { name: 'Retry', exact: true }).click()
+  const form = page.getByRole('group', { name: 'Retry job' })
+  const reason = form.getByRole('group', { name: 'Reason' }).getByRole('textbox')
   await reason.click()
   // DOM focus arrives before Flutter connects its input listener. Flutter
   // switches autocorrect from off to on when it activates this text field.
   await reason.and(page.locator(':focus[autocorrect="on"]')).fill('Recover local job')
-  await button('Confirm').click()
-  const visible = (name: string) =>
-    page
-      .getByText(name, { exact: true })
-      .or(page.getByLabel(name, { exact: true }))
-      .first()
-      .waitFor()
-  await visible('Request failed. Please retry.')
-  await button('Confirm').click()
-  await visible('No jobs found.')
+  const submit = form.getByRole('button', { name: 'Retry', exact: true })
+  await submit.click()
+  const visible = (name: RegExp) =>
+    page.getByText(name).or(page.getByLabel(name)).first().waitFor()
+  await visible(/server did not answer|could not|unavailable|try again/i)
+  await submit.click()
+  await visible(/Nothing is stuck/)
+  assert(lookups < 5, 'School names were asked for ' + lookups + ' times')
   assert.equal(retries.length, 2)
   assert.deepEqual(retries[0], retries[1])
   assert(retries[0].requestId)

@@ -4,7 +4,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
+import 'package:levit_flutter/testing.dart';
 
 const args = GuardianFamilyFeedbackQuestionnaireArgs(
   campaignId: 'campaign',
@@ -13,8 +13,14 @@ const args = GuardianFamilyFeedbackQuestionnaireArgs(
 );
 
 class Client extends Fake implements api.SchoolClient {
-  Client(this.already);
+  @override
+  api.SchoolClient cancelledBy(Future<void> cancelled) => this;
+  Client(this.already, {this.readable = false});
   final bool already;
+
+  /// Whether the questionnaire can be read again after it was sent.
+  final bool readable;
+  int reads = 0;
   bool posted = false;
   final requestIds = <String>[];
   @override
@@ -22,7 +28,8 @@ class Client extends Fake implements api.SchoolClient {
     String name,
     Map<String, dynamic> args,
   ) async {
-    if (posted) throw StateError('Disconnected');
+    reads++;
+    if (posted && !readable) throw StateError('Disconnected');
     return {
       'campaignId': 'campaign',
       'studentId': 'pupil',
@@ -130,4 +137,25 @@ void main() {
       },
     );
   }
+
+  test(
+    'a questionnaire that was sent is read again and never reported as failed',
+    () async {
+      final client = Client(true, readable: true);
+      final scope = LevitTestScope();
+      addTearDown(scope.dispose);
+      final form = scope.put(
+        () => GuardianFamilyFeedbackQuestionnaireController(
+          questionnaireArgs: args,
+          schoolClient: () => client,
+        ),
+      );
+      await form.load();
+      final reads = client.reads;
+      await form.submit();
+      expect(form.receipt.value, isNotNull);
+      expect(form.submissionFailed.value, isFalse);
+      expect(client.reads, reads + 1);
+    },
+  );
 }

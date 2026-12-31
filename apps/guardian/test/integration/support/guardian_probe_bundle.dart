@@ -1,6 +1,4 @@
 import 'package:edaya_api_client/edaya_api_client.dart';
-import 'package:edaya_guardian_v2/features/scolarite/models/grade_entry.dart';
-import 'package:edaya_guardian_v2/features/scolarite/models/report_card_summary.dart';
 import 'package:edaya_guardian_v2/features/calendar/models/calendar_session.dart';
 import 'package:edaya_guardian_v2/features/fees/models/payment_record.dart';
 import 'package:edaya_guardian_v2/features/inbox/models/inbox_delivery.dart';
@@ -19,6 +17,14 @@ class GuardianCalendarSessionProbe {
   final String subjectLabel;
   final DateTime sessionDay;
 }
+
+/// A mark the fixture school has published.
+typedef GradedEntry = ({
+  String id,
+  String assessmentId,
+  String title,
+  String periodId,
+});
 
 class GuardianStudentSwitchProbe {
   const GuardianStudentSwitchProbe({
@@ -46,7 +52,6 @@ class GuardianProbeBundle {
     required this.firstPayment,
     required this.firstInboxDelivery,
     required this.calendarSession,
-    required this.firstReportCardSummary,
   });
 
   final GuardianAcademicProbe academic;
@@ -58,11 +63,10 @@ class GuardianProbeBundle {
   final GuardianStudentSwitchProbe? studentSwitchProbe;
   final String? firstGradedAssessmentTitle;
   final String? firstSubjectMatterName;
-  final GradeEntry? firstGradedEntry;
+  final GradedEntry? firstGradedEntry;
   final PaymentRecord? firstPayment;
   final InboxDelivery? firstInboxDelivery;
   final CalendarSession? calendarSession;
-  final ReportCardSummary? firstReportCardSummary;
 
   static Future<GuardianProbeBundle> load(
     GuardianWidgetTestHarness harness,
@@ -113,7 +117,6 @@ class GuardianProbeBundle {
         ? null
         : InboxDelivery.fromJson(inbox.deliveries.first);
     final calendarSession = _loadCalendarSession(calendar.timetableEvents);
-    final firstReportCardSummary = _loadFirstReportCardSummary(academic);
 
     return GuardianProbeBundle(
       academic: academic,
@@ -123,13 +126,12 @@ class GuardianProbeBundle {
       attendance: attendance,
       sessionProbe: sessionProbe,
       studentSwitchProbe: studentSwitchProbe,
-      firstGradedAssessmentTitle: graded?.$1,
+      firstGradedAssessmentTitle: graded?.title,
       firstSubjectMatterName: _firstSubjectMatterName(academic),
-      firstGradedEntry: graded?.$2,
+      firstGradedEntry: graded,
       firstPayment: firstPayment,
       firstInboxDelivery: firstInboxDelivery,
       calendarSession: calendarSession,
-      firstReportCardSummary: firstReportCardSummary,
     );
   }
 
@@ -160,31 +162,13 @@ class GuardianProbeBundle {
         kind: 'lesson',
         startsAt: DateTime.parse(startsAtRaw).toLocal(),
         endsAt: DateTime.parse(endsAtRaw).toLocal(),
-        classSubjectId: event['classSubjectId'] as String?,
+
         subjectLabel:
             event['subjectLabel'] as String? ?? event['title'] as String?,
         status: event['status'] as String?,
       );
     }
     return null;
-  }
-
-  static ReportCardSummary? _loadFirstReportCardSummary(
-    GuardianAcademicProbe academic,
-  ) {
-    if (academic.reportCards.isEmpty) {
-      return null;
-    }
-
-    final row = academic.reportCards.first;
-    final periodId = row['periodId'] as String? ?? '';
-    final periodName = academic.academicPeriods
-        .cast<Map<String, dynamic>>()
-        .where((period) => period['id'] == periodId)
-        .map((period) => period['name'] as String? ?? periodId)
-        .firstOrNull;
-
-    return ReportCardSummary.fromJson(row, periodName: periodName ?? periodId);
   }
 
   static Future<GuardianCalendarSessionProbe?> _loadSessionProbe(
@@ -266,22 +250,7 @@ class GuardianProbeBundle {
     );
   }
 
-  static (String, GradeEntry)? _loadFirstGradedEntry(
-    GuardianAcademicProbe academic,
-  ) {
-    final periodNameById = {
-      for (final period in academic.academicPeriods)
-        period['id'] as String:
-            period['name'] as String? ?? period['id'] as String,
-    };
-    final subjectNameById = {
-      for (final subject in academic.subjects)
-        subject['id'] as String: subject['name'] as String? ?? '',
-    };
-    final classSubjectById = {
-      for (final row in academic.classSubjects) row['id'] as String: row,
-    };
-
+  static GradedEntry? _loadFirstGradedEntry(GuardianAcademicProbe academic) {
     for (final result in academic.assessmentResults) {
       if (result['score'] == null) {
         continue;
@@ -298,26 +267,11 @@ class GuardianProbeBundle {
         continue;
       }
 
-      final classSubjectId = assessment['classSubjectId'] as String?;
-      final classSubject = classSubjectId == null
-          ? null
-          : classSubjectById[classSubjectId];
-      final subjectId = classSubject?['subjectId'] as String?;
-      final subjectName = subjectId == null
-          ? ''
-          : subjectNameById[subjectId] ?? '';
-      final periodId = assessment['periodId'] as String? ?? '';
-      final periodName = periodNameById[periodId] ?? periodId;
-      final title = assessment['title'] as String? ?? assessmentId;
-
       return (
-        title,
-        GradeEntry.fromMaps(
-          result: result,
-          assessment: assessment,
-          subjectName: subjectName.isEmpty ? 'Subject' : subjectName,
-          periodName: periodName,
-        ),
+        id: result['id'] as String,
+        assessmentId: assessmentId,
+        title: assessment['title'] as String? ?? assessmentId,
+        periodId: assessment['periodId'] as String,
       );
     }
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:edaya_staff/common/models/uuid.dart';
+import '../../../core/uuid.dart';
 
-import 'package:edaya_staff/common/models/record.dart';
+import '../../../core/json.dart';
 
 /// A lost response can be reconciled only with the exact original command.
 /// Retain an encoded snapshot to isolate it from subsequent form edits.
@@ -12,11 +12,7 @@ class ProvisionAttempt {
     if (schoolId != null && !_valid.hasMatch(schoolId)) {
       throw const FormatException('Invalid provision school');
     }
-    return ProvisionAttempt._(
-      schoolId ?? newUuid(),
-      newUuid(),
-      _encode(payload),
-    );
+    return ProvisionAttempt._(schoolId ?? newUuid(), newUuid(), _encode(payload));
   }
 
   factory ProvisionAttempt.fromJson(Json json) {
@@ -28,11 +24,8 @@ class ProvisionAttempt {
         !_valid.hasMatch(request)) {
       throw const FormatException('Invalid provision identity');
     }
-    final data =
-        json['payload'] ?? jsonDecode(json['fingerprint'] as String? ?? 'null');
-    if (data is! Json ||
-        data['school'] is! Json ||
-        data['structure'] is! Json) {
+    final data = json['payload'] ?? jsonDecode(json['fingerprint'] as String? ?? 'null');
+    if (data is! Json || data['school'] is! Json || data['structure'] is! Json) {
       throw const FormatException('Invalid provision payload');
     }
     return ProvisionAttempt._(school, request, _encode(data));
@@ -41,19 +34,13 @@ class ProvisionAttempt {
   final String schoolId, requestId;
   final String _snapshot;
   Json get payload => jsonDecode(_snapshot);
-  Json toJson() => {
-    'schoolId': schoolId,
-    'requestId': requestId,
-    'payload': payload,
-  };
+
   bool matches(Json payload) => _snapshot == _encode(payload);
 
   static String _encode(Json data) => jsonEncode(_ordered(data));
 
   static Object? _ordered(Object? value) => switch (value) {
-    Json map => {
-      for (final key in map.keys.toList()..sort()) key: _ordered(map[key]),
-    },
+    Json map => {for (final key in map.keys.toList()..sort()) key: _ordered(map[key])},
     List list => list.map(_ordered).toList(),
     _ => value,
   };

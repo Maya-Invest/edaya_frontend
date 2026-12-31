@@ -2,24 +2,15 @@ import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
-import 'package:edaya_guardian_v2/features/context/academic_year_controller.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_guardian_v2/features/fees/payment_detail_controller.dart';
 import 'package:edaya_guardian_v2/features/my_students/linked_student.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
-
-class _Year implements AcademicYearController {
-  @override
-  final selectedYearId = LxVar<String?>('year');
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import 'package:levit_flutter/testing.dart';
 
 LinkedStudent pupil(String id) =>
-    LinkedStudent(id: id, firstName: id, lastName: 'Pupil', status: 'active');
+    LinkedStudent(id: id, firstName: id, lastName: 'Pupil');
 
 class _Students implements StudentContextController {
   @override
@@ -94,11 +85,10 @@ void main() {
         () => PaymentDetailController(
           paymentId: 'receipt',
           students: students,
-          year: _Year(),
           schoolClient: () => api.createSchoolClient(transport),
         ),
       );
-      addTearDown(cScope.close);
+      addTearDown(cScope.dispose);
 
       await Future<void>.delayed(Duration.zero);
       students.activeStudent.fixture = pupil('second');
@@ -140,7 +130,8 @@ void main() {
       students.isLoading.fixture = true;
       await Future<void>.delayed(Duration.zero);
       expect(c.payment.value, isNull);
-      expect(transport.aborted, ['first', 'second']);
+      // The second read had already ended, so there was nothing to stop.
+      expect(transport.aborted, ['first']);
       expect((await c.downloadReceipt()).outcome, DocumentJobOutcome.missing);
       expect(transport.downloads, hasLength(1));
     },

@@ -80,8 +80,7 @@ class ConversationController extends LevitController with LevitTimeMixin {
       }
     }
 
-    own(session.grants.stream.listen((_) => changed()));
-    own(session.user.stream.listen((_) => changed()));
+    LxWorker(lxComputed(() => sessionKey, isSensitive: true), (_) => changed());
     own(
       messagingRefreshEvents.stream.listen((_) {
         if (visible && foreground) unawaited(refresh());

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import '../../access/personal_task.dart';
 
 import '../../access/school_client.dart';
 import '../../api/mutation_feedback.dart';
@@ -16,7 +17,7 @@ import 'account_profile_data.dart';
 import 'account_profile_models.dart';
 
 class AccountProfileController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   AccountProfileController({
     required AppSessionController session,
     required SchoolClientFactory schoolClient,
@@ -30,7 +31,7 @@ class AccountProfileController extends LevitController
   final SchoolClientFactory _schoolClient;
   final Future<void> Function(AccountContactProfile profile)? onProfileSaved;
 
-  final _profile = LxVar<AccountContactProfile?>(null);
+  final _profile = LxVar<AccountContactProfile?>(null, isSensitive: true);
   late final profile = _profile.asReadable;
   final _errorMessage = LxVar('');
   late final errorMessage = _errorMessage.asReadable;
@@ -187,7 +188,7 @@ class AccountProfileController extends LevitController
         if (!_closed && identity == _identity && generation == _loadGeneration)
           _errorMessage.value = systemL10n().accountProfileLoadError('$error');
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<int?> portraitLimit() async {

@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('cash amounts retain minor units and use the selected language', () {
     expect(formatMoney(123450, 'EUR', 'en'), '€1,234.50');
-    expect(formatMoney(123450, 'EUR', 'fr').replaceAll(RegExp(r'[\s\u202f]+'), ' '), '1 234,50 €');
+    expect(
+      formatMoney(123450, 'EUR', 'fr').replaceAll(RegExp(r'[\s\u202f]+'), ' '),
+      '1 234,50 €',
+    );
     expect(formatMoney(12345, 'KWD', 'fr'), contains('12,345'));
   });
   test('finance summaries and charges require explicit currency', () {

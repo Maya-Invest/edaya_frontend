@@ -49,7 +49,7 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
     }
     if (path.startsWith('apps/staff/') || ['staff', '_staff'].includes(workflow) ||
         path.startsWith('.github/actions/checks/staff/')) {
-      if (!path.startsWith('apps/staff/tracker/')) runtime('staff')
+      runtime('staff')
       continue
     }
     const match = /^apps\/(admin|guardian|teacher)\/(.+)$/s.exec(path)
@@ -57,8 +57,7 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       const [, name, file] = match
       if (/^(test\/integration\/|integration_test\/|test_driver\/)/.test(file)) add(name, 'integration')
       else if (/^(test\/|analysis_options\.yaml$)/.test(file)) add(name, 'verify')
-      else if (file.startsWith('web/') || file === 'tool/main_web.dart' ||
-          (name === 'admin' && file.startsWith('tool/'))) add(name, 'web')
+      else if (file.startsWith('web/') || file === 'tool/main_web.dart') add(name, 'web')
       else if (name !== 'admin' && /^(android|ios)\//.test(file)) add(name, file.split('/')[0])
       else {
         const portable = /^(lib|assets)\//.test(file)
@@ -67,10 +66,6 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       }
     } else if (/^tooling\/(apple|repo)\/test\/|^packages\/[^/]+\/test\/|^\.github\/scripts\/[^/]+\.test\.mjs$/.test(path)) {
       common = true
-    } else if (path.startsWith('packages/edaya_web_design/') || path.startsWith('external_packages/Syncfusion/')) {
-      common = true
-      runtime('admin')
-      runtime('staff')
     } else if (path.startsWith('tooling/apple/') || path.startsWith('.github/actions/upload-ios/') ||
         ['_build_ios', '_pr_ios', '_upload_testflight', '_submit_app_review'].includes(workflow)) {
       common = true

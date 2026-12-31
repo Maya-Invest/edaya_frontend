@@ -28,7 +28,11 @@ try {
       const path = resolve(build, request.isNavigationRequest() ? 'index.html' : '.' + url.pathname)
       return path.startsWith(build + '/') ? route.fulfill({ path }) : route.abort()
     }
-    if (url.origin !== api) return route.abort()
+    // The sign-in plugin loads Google's script. Anything else is a leak.
+    if (url.origin !== api) {
+      if (url.origin !== 'https://accounts.google.com') errors.push('Unexpected request to ' + url.origin)
+      return route.abort()
+    }
     const headers = {
       'access-control-allow-origin': origin,
       'access-control-allow-credentials': 'true',
@@ -58,33 +62,30 @@ try {
   })
   await page.addInitScript(() => {
     localStorage.setItem('edaya-staff-language', 'en')
-    localStorage.setItem('edaya-staff-api-target', 'rust')
+    localStorage.setItem('edaya-staff-environment', 'local')
   })
-  await page.goto(origin + '/login/demo')
+  await page.goto(origin + '/login/demo', { timeout: 60000 })
   assert.equal(await page.evaluate(() => navigator.languages[0]), 'en-US')
-  await page.waitForURL(origin + '/login')
-  await page.getByRole('textbox', { name: 'Email' }).waitFor()
-  await page.getByRole('button', { name: 'Send code' }).waitFor()
+  await page.waitForURL(origin + '/login', { timeout: 60000 })
+  await page.getByRole('group', { name: 'Email address' }).getByRole('textbox').waitFor({ timeout: 60000 })
+  await page.getByRole('button', { name: 'Send me a code' }).waitFor()
   await page.getByRole('button', { name: 'Create an account' }).waitFor()
-  assert.equal(await page.getByRole('button', { name: /demo account|test code/i }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: /demo school|a\.kone|test code/i }).count(), 0)
   assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
-  const settings = page.getByRole('button', { name: 'API settings' })
-  assert.equal(await settings.count(), 0)
-  assert.equal(await page.evaluate(() => localStorage.getItem('edaya-staff-api-target')), null)
+  await page.getByRole('button', { name: 'Language and appearance' }).click()
+  await page.getByText('Français', { exact: true }).or(page.getByLabel('Français')).first().waitFor()
+  assert.equal(await page.getByText(/API/).or(page.getByLabel(/API/)).count(), 0)
   if (staging) {
     for (const scenario of ['mismatch', 'expired', 'unavailable', 'anonymous']) {
       session = scenario
       requests.clear()
       await page.reload({ timeout: 60000 })
-      const expected = new Set(['/auth/edaya/session'])
-      if (scenario === 'unavailable') {
-        await page.getByText('Workspace unavailable.', { exact: true }).waitFor()
-      } else {
-        await page.getByRole('button', { name: 'Send code' }).waitFor()
-        expected.add('/auth/edaya/terms')
-        expected.add('/auth/edaya/methods')
-        if (scenario === 'expired') expected.add('/auth/edaya/access-token')
-      }
+      // The sign-in page reads its options while the session is checked.
+      const expected = new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods'])
+      if (scenario === 'expired') expected.add('/auth/edaya/access-token')
+      await (scenario === 'unavailable'
+        ? page.getByRole('heading', { name: 'EDAYA cannot be reached' })
+        : page.getByRole('button', { name: 'Send me a code' })).waitFor({ timeout: 60000 })
       assert.deepEqual(requests, expected)
     }
   }

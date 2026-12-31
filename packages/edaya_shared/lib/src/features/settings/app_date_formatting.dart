@@ -13,24 +13,6 @@ abstract final class AppDateFormatting {
     return _dateFormat(settings.dateFormat.value, localeTag).format(display);
   }
 
-  static String longDate(
-    DateTime dateTime, {
-    required AppSettingsController settings,
-    required String localeTag,
-  }) {
-    final display = settings.toDisplayTime(dateTime);
-    return DateFormat.yMMMMEEEEd(localeTag).format(display);
-  }
-
-  static String weekRange(
-    DateTime weekStart, {
-    required AppSettingsController settings,
-    required String localeTag,
-  }) {
-    final weekEnd = weekStart.add(const Duration(days: 6));
-    return '${shortDate(weekStart, settings: settings, localeTag: localeTag)} – ${shortDate(weekEnd, settings: settings, localeTag: localeTag)}';
-  }
-
   static String timeOfDay(
     DateTime dateTime, {
     required AppSettingsController settings,

@@ -1,10 +1,10 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import '../../app/guardian_words.dart';
 import '../../live/runtime.dart';
 import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';

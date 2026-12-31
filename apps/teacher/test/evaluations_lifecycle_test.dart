@@ -1,13 +1,12 @@
 import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_v2/features/evaluations/live_evaluations_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
 
 class _AcademicYear implements AcademicYearController {
   @override
@@ -36,8 +35,6 @@ class _TeacherContext implements TeacherContextController {
   TeacherWorkspaceSelection get selection => const TeacherWorkspaceSelection(
     schoolId: 'school',
     academicYearId: 'year',
-    classGroupId: 'class',
-    classSubjectId: 'class-subject',
   );
   @override
   TeacherAssignmentOption get activeAssignment => const TeacherAssignmentOption(
@@ -124,7 +121,7 @@ void main() {
             controller.selectedPeriodId.fixture = 'period';
             return controller;
           });
-          final observed = [
+          final observed = <LxReadable<Object?>>[
             controller.periods,
             controller.classSubjects,
             controller.evaluations,
@@ -135,17 +132,17 @@ void main() {
             addTearDown(subscription.cancel);
           }
 
-          addTearDown(year.selectedYearId.close);
-          addTearDown(teacher.assignedClasses.close);
-          addTearDown(teacher.teacherId.close);
-          addTearDown(teacher.activeAssignmentId.close);
-          addTearDown(teacher.taughtClassSubjectIds.close);
+          addTearDown(year.selectedYearId.dispose);
+          addTearDown(teacher.assignedClasses.dispose);
+          addTearDown(teacher.teacherId.dispose);
+          addTearDown(teacher.activeAssignmentId.dispose);
+          addTearDown(teacher.taughtClassSubjectIds.dispose);
 
           final completion = expectLater(controller.initialReload, completes);
           await transport.requested.future.timeout(const Duration(seconds: 2));
           final requestCount = transport.requests.length;
           final beforeClose = [for (final reactive in observed) reactive.value];
-          final closing = scope.close();
+          final closing = scope.dispose();
           if (fails) {
             transport.response.completeError(StateError('Late API failure'));
           } else {

@@ -1,18 +1,33 @@
-import '../../design/workspace_layout.dart';
 import '../../app/workspace_navigation.dart';
+import 'dart:async';
+
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import '../../app/leave_guard.dart';
+import '../../design/components/action_bar.dart';
 import '../../live/entity_queries.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';
 import '../inbox/live_inbox_controller.dart';
+import 'incidents_page.dart';
+import 'pupil_picker.dart';
 
+/// Writing to a family, or reporting what happened in class.
 class NewRecordForm extends StatefulWidget {
-  const NewRecordForm({super.key, required this.message});
+  const NewRecordForm({
+    super.key,
+    required this.message,
+    this.classId,
+    this.studentId,
+  });
   final bool message;
+
+  /// Known already when opened from a class or a pupil.
+  final String? classId, studentId;
   @override
   State<NewRecordForm> createState() => _NewRecordFormState();
 }
@@ -32,12 +47,9 @@ class _NewRecordFormDraft {
   String error = '';
   bool busy = false;
   bool dirty = false;
-  bool confirming = false;
   bool recorded = false;
-  String pupilSearch = '';
   bool committed = false;
   int lookup = 0;
-  int classPickerRevision = 0;
 }
 
 class _NewRecordFormState
@@ -54,10 +66,13 @@ class _NewRecordFormState
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !editor.isCurrent) return;
-      final active = context.levit
-          .find<TeacherContextController>()
-          .activeAssignment;
-      if (active != null) loadClass(active.classGroupId);
+      final id =
+          widget.classId ??
+          context.levit
+              .find<TeacherContextController>()
+              .activeAssignment
+              ?.classGroupId;
+      if (id != null) unawaited(loadClass(id, pupil: widget.studentId));
     });
   }
 
@@ -68,15 +83,26 @@ class _NewRecordFormState
     super.dispose();
   }
 
-  Future<void> loadClass(String id) =>
-      editor.runLatestOrNull<void>('loadClass', (_) => _loadClass(id));
-  Future<void> _loadClass(String id) async {
+  Future<void> loadClass(String id, {String? pupil}) {
+    editor.cancelTask('loadGuardians');
+    return editor.runLatestOrNull<void>(
+      'loadClass',
+      (task) => _loadClass(task, id, pupil: pupil),
+      metadata: personalTask,
+    );
+  }
+
+  Future<void> _loadClass(
+    LevitTaskContext task,
+    String id, {
+    String? pupil,
+  }) async {
+    final client = this.client.cancelledBy(task.cancelled);
     if (!mounted || !editor.isCurrent) return;
     final seq = ++draft.lookup;
     editor.edit((draft) {
       draft.classId = id;
       draft.studentId = draft.guardianId = null;
-      draft.pupilSearch = '';
       draft.pupils = [];
       draft.guardians = [];
       draft.participants = {};
@@ -97,7 +123,15 @@ class _NewRecordFormState
           : await client.students.listAll(entitiesByIds(ids));
       if ((mounted && editor.isCurrent) && seq == draft.lookup)
         editor.edit((draft) => draft.pupils = students);
+      if (pupil == null || !students.any((s) => s['id'] == pupil)) return;
+      if (widget.message) {
+        // Already inside a task, which cannot start another one.
+        await _loadGuardians(pupil, task);
+      } else if (mounted && editor.isCurrent) {
+        editor.edit((draft) => draft.participants = {pupil});
+      }
     } catch (e) {
+      task.throwIfCancelled();
       if ((mounted && editor.isCurrent) && seq == draft.lookup) {
         editor.edit(
           (draft) => draft.error = context.tr.couldNotLoadStudents(e),
@@ -106,9 +140,13 @@ class _NewRecordFormState
     }
   }
 
-  Future<void> loadGuardians(String id) =>
-      editor.runLatestOrNull<void>('loadGuardians', (_) => _loadGuardians(id));
-  Future<void> _loadGuardians(String id) async {
+  Future<void> loadGuardians(String id) => editor.runLatestOrNull<void>(
+    'loadGuardians',
+    (task) => _loadGuardians(id, task),
+    metadata: personalTask,
+  );
+  Future<void> _loadGuardians(String id, LevitTaskContext task) async {
+    final client = this.client.cancelledBy(task.cancelled);
     if (!mounted || !editor.isCurrent) return;
     final seq = ++draft.lookup;
     editor.edit((draft) {
@@ -123,12 +161,17 @@ class _NewRecordFormState
         {'classGroupId': draft.classId, 'studentId': id},
       );
       if ((mounted && editor.isCurrent) && seq == draft.lookup) {
-        editor.edit(
-          (draft) => draft.guardians = (response['guardians'] as List)
-              .cast<Map<String, dynamic>>(),
-        );
+        editor.edit((draft) {
+          draft.guardians = (response['guardians'] as List)
+              .cast<Map<String, dynamic>>();
+          // Nothing to choose when the pupil has one guardian.
+          if (draft.guardians.length == 1) {
+            draft.guardianId = draft.guardians.single['id'] as String;
+          }
+        });
       }
     } catch (e) {
+      task.throwIfCancelled();
       if ((mounted && editor.isCurrent) && seq == draft.lookup) {
         editor.edit(
           (draft) => draft.error = context.tr.guardiansUnavailable(e),
@@ -137,8 +180,9 @@ class _NewRecordFormState
     }
   }
 
-  Future<void> submit() => editor.runJoin<void>('submit', (_) => _submit());
-  Future<void> _submit() async {
+  Future<void> submit() =>
+      editor.runJoin<void>('submit', _submit, metadata: personalTask);
+  Future<void> _submit(LevitTaskContext task) async {
     if (!mounted || !editor.isCurrent) return;
     if (draft.busy ||
         draft.committed ||
@@ -224,7 +268,8 @@ class _NewRecordFormState
           e is ApiError &&
           [403, 404].contains(e.status) &&
           draft.studentId != null) {
-        await loadGuardians(draft.studentId!);
+        // Already inside the submit task, which cannot start another one.
+        await _loadGuardians(draft.studentId!, task);
       }
       if (mounted && editor.isCurrent) {
         editor.edit(
@@ -233,7 +278,7 @@ class _NewRecordFormState
                   draft.participants
                       .difference(draft.savedParticipants)
                       .map(
-                        (id) => label(
+                        (id) => PupilPicker.nameOf(
                           draft.pupils.firstWhere((p) => p["id"] == id),
                         ),
                       )
@@ -259,256 +304,187 @@ class _NewRecordFormState
     if (mounted && editor.isCurrent) context.go(path);
   }
 
-  String label(Map row) => '${row['firstName']} ${row['lastName']}';
   @override
   Widget buildEditor(BuildContext context) => LWatch(() => _buildForm(context));
 
   Widget _buildForm(BuildContext context) {
-    final tc = context.levit.find<TeacherContextController>();
-    final visiblePupils = draft.pupils.where(
-      (p) =>
-          p['id'] == draft.studentId ||
-          draft.participants.contains(p['id']) ||
-          _searchName(label(p)).contains(draft.pupilSearch),
-    );
-    return PopScope(
-      canPop: draft.committed || (!draft.dirty && !draft.busy),
-      onPopInvokedWithResult: (popped, _) async {
-        if (popped || draft.busy || draft.confirming) return;
-        draft.confirming = true;
-        final discard = await confirmWorkspaceDiscard(context);
-        if (!mounted || !editor.isCurrent) return;
-        draft.confirming = false;
-        if (!discard) return;
-        editor.edit((draft) => draft.dirty = false);
-        await WidgetsBinding.instance.endOfFrame;
-        if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
-          closeWorkspaceSheet(context);
-        }
-      },
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          WorkspaceColumns(
-            sectionSpacing: 12,
-            first: [
-              DropdownButtonFormField<String>(
-                key: ValueKey((draft.classId, draft.classPickerRevision)),
-                isExpanded: true,
-                initialValue: draft.classId,
-                decoration: InputDecoration(
-                  labelText: context.tr.teachingSelectClass,
+    final tr = context.tr;
+    final classes = context.levit
+        .find<TeacherContextController>()
+        .assignedClasses
+        .value;
+    final fixed = draft.busy || draft.recorded;
+    void changed(String _) => editor.edit((draft) => draft.dirty = true);
+    final classChoice = classes.length < 2
+        ? null
+        : Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final c in classes)
+                ChoiceChip(
+                  label: Text(c.label),
+                  selected: c.id == draft.classId,
+                  onSelected: fixed
+                      ? null
+                      : (_) {
+                          if (c.id != draft.classId) loadClass(c.id);
+                        },
                 ),
-                items: [
-                  for (final c in tc.assignedClasses.value.where(
-                    (c) => tc.visibleClassGroupIds.contains(c.id),
-                  ))
-                    DropdownMenuItem(value: c.id, child: Text(c.label)),
-                ],
-                onChanged: draft.busy || draft.recorded
+            ],
+          );
+    final subject = TextField(
+      key: const ValueKey('record-title'),
+      controller: title,
+      enabled: !fixed,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(
+        labelText: widget.message ? tr.messagingSubject : tr.titleLabel,
+      ),
+      onChanged: changed,
+    );
+    final text = TextField(
+      key: const ValueKey('record-body'),
+      controller: body,
+      enabled: !fixed,
+      minLines: 4,
+      maxLines: 10,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(
+        labelText: widget.message ? tr.firstMessage : tr.whatHappened,
+        alignLabelWithHint: true,
+      ),
+      onChanged: changed,
+    );
+    return LeaveGuard(
+      dirty: draft.dirty && !draft.committed,
+      busy: draft.busy,
+      child: SheetForm(
+        action: FilledButton(
+          onPressed:
+              draft.busy ||
+                  draft.committed ||
+                  draft.classId == null ||
+                  title.text.trim().isEmpty ||
+                  body.text.trim().isEmpty ||
+                  (widget.message && draft.guardianId == null)
+              ? null
+              : submit,
+          child: Text(
+            widget.message
+                ? tr.messagingSend
+                : draft.recorded
+                ? tr.retryLinkingStudents
+                : tr.saveIncident,
+          ),
+        ),
+        children: [
+          ?classChoice,
+          if (draft.error.isNotEmpty)
+            MobileNote(
+              tone: MobileTone.error,
+              icon: Icons.error_outline,
+              text: draft.error,
+            ),
+          if (widget.message) ...[
+            if (draft.pupils.isNotEmpty)
+              PupilPicker(
+                key: ValueKey(('pupil', draft.classId)),
+                single: true,
+                pupils: draft.pupils,
+                selected: {?draft.studentId},
+                onChanged: draft.busy
                     ? null
-                    : (id) async {
-                        if (id == null || id == draft.classId) return;
-                        if (draft.dirty &&
-                            !await confirmWorkspaceDiscard(context)) {
-                          if (mounted && editor.isCurrent)
-                            editor.edit((draft) => draft.classPickerRevision++);
-                          return;
-                        }
-                        if (!mounted || !editor.isCurrent) return;
-                        title.clear();
-                        body.clear();
-                        editor.edit((draft) => draft.dirty = false);
-                        await loadClass(id);
+                    : (id) {
+                        draft.dirty = true;
+                        loadGuardians(id);
                       },
               ),
-              if (draft.pupils.isNotEmpty)
-                TextField(
-                  key: ValueKey(('search', draft.classId)),
-                  decoration: InputDecoration(
-                    labelText: context.tr.searchForAStudent,
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                  onChanged: (text) => editor.edit(
-                    (draft) => draft.pupilSearch = _searchName(text.trim()),
-                  ),
-                ),
-              if (draft.pupilSearch.isNotEmpty && visiblePupils.isEmpty)
-                Text(context.tr.noStudentsFound),
-              if (widget.message) ...[
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  key: ValueKey(draft.classId),
-                  initialValue: draft.studentId,
-                  decoration: InputDecoration(labelText: context.tr.student),
-                  items: [
-                    for (final p in visiblePupils)
-                      DropdownMenuItem(
-                        value: p['id'] as String,
-                        child: Text(label(p)),
+            if (draft.guardians.isNotEmpty) ...[
+              MobileSectionTitle(title: tr.guardianRecipient),
+              MobileRows(
+                children: [
+                  for (final g in draft.guardians)
+                    MobileRow(
+                      key: ValueKey('guardian-${g['id']}'),
+                      title: g['name'] as String,
+                      selected: g['id'] == draft.guardianId,
+                      chevron: false,
+                      leading: Icon(
+                        g['id'] == draft.guardianId
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: g['id'] == draft.guardianId
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                  ],
-                  onChanged: draft.busy
-                      ? null
-                      : (id) {
-                          if (id != null) {
-                            draft.dirty = true;
-                            loadGuardians(id);
-                          }
-                        },
+                      onTap: draft.busy
+                          ? null
+                          : () => editor.edit(
+                              (draft) => draft.guardianId = g['id'] as String,
+                            ),
+                    ),
+                ],
+              ),
+            ],
+            if (draft.studentId != null) ...[subject, text],
+          ] else ...[
+            IncidentKindChoices(
+              selected: draft.kind,
+              onSelected: fixed
+                  ? null
+                  : (kind) => editor.edit((draft) {
+                      draft.dirty = true;
+                      draft.kind = kind;
+                    }),
+            ),
+            subject,
+            text,
+            MobileRows(
+              children: [
+                MobileRow(
+                  icon: Icons.event_outlined,
+                  title: toBeginningOfSentence(dayText(context, draft.date)),
+                  onTap: fixed ? null : _pickDate,
                 ),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  key: ValueKey((draft.studentId, draft.guardianId)),
-                  initialValue: draft.guardianId,
-                  decoration: InputDecoration(
-                    labelText: context.tr.guardianRecipient,
-                  ),
-                  items: [
-                    for (final g in draft.guardians)
-                      DropdownMenuItem(
-                        value: g['id'] as String,
-                        child: Text(g['name'] as String),
-                      ),
-                  ],
-                  onChanged: draft.busy
-                      ? null
-                      : (id) => editor.edit((draft) => draft.guardianId = id),
-                ),
-              ] else ...[
-                ListTile(
-                  title: Text(
-                    'Date · ${MaterialLocalizations.of(context).formatMediumDate(draft.date)}',
-                  ),
-                  onTap: draft.busy || draft.recorded
-                      ? null
-                      : () async {
-                          final selected = await showWorkspaceDatePicker(
-                            context: context,
-                            initialDate: draft.date,
-                            firstDate: DateTime(2000),
-                            lastDate: SchoolClock.of(LScope.of(context)).read(),
-                          );
-                          if (selected != null &&
-                              (mounted && editor.isCurrent)) {
-                            editor.edit((draft) {
-                              draft.dirty = true;
-                              draft.date = selected;
-                            });
-                          }
-                        },
-                ),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: draft.kind,
-                  decoration: InputDecoration(
-                    labelText: context.tr.incidentType,
-                  ),
-                  items: [
-                    for (final e in {
-                      'minor_infraction': context.tr.workflowIncidentMinor,
-                      'major_infraction': context.tr.workflowIncidentMajor,
-                      'positive': context.tr.positiveIncident,
-                      'emergency': context.tr.workflowIncidentEmergency,
-                    }.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  ],
-                  onChanged: draft.busy || draft.recorded
-                      ? null
-                      : (v) => editor.edit((draft) {
-                          draft.dirty = true;
-                          draft.kind = v!;
-                        }),
-                ),
-                for (final p in visiblePupils)
-                  CheckboxListTile(
-                    title: Text(label(p)),
-                    value: draft.participants.contains(p['id']),
-                    onChanged: draft.busy || draft.recorded
-                        ? null
-                        : (v) => editor.edit((draft) {
-                            draft.dirty = true;
-                            if (v == true) {
-                              draft.participants.add(p['id'] as String);
-                            } else {
-                              draft.participants.remove(p['id']);
-                            }
-                          }),
-                  ),
               ],
-              if (draft.recorded && draft.error.isNotEmpty) Text(draft.error),
-            ],
-            second: [
-              TextField(
-                controller: title,
-                enabled: !draft.busy && !draft.recorded,
-                decoration: InputDecoration(
-                  labelText: widget.message
-                      ? context.tr.messagingSubject
-                      : context.tr.titleLabel,
-                ),
-                onChanged: (_) => editor.edit((draft) => draft.dirty = true),
+            ),
+            if (draft.pupils.isNotEmpty) ...[
+              MobileSectionTitle(
+                title: words(context, 'Élèves concernés', 'Students involved'),
               ),
-              TextField(
-                controller: body,
-                enabled: !draft.busy && !draft.recorded,
-                minLines: 3,
-                maxLines: 6,
-                decoration: InputDecoration(
-                  labelText: widget.message
-                      ? context.tr.firstMessage
-                      : context.tr.whatHappened,
-                ),
-                onChanged: (_) => editor.edit((draft) => draft.dirty = true),
-              ),
-              if (!draft.recorded && draft.error.isNotEmpty) Text(draft.error),
-              FilledButton(
-                onPressed:
-                    draft.busy ||
-                        draft.committed ||
-                        draft.classId == null ||
-                        title.text.trim().isEmpty ||
-                        body.text.trim().isEmpty ||
-                        (widget.message && draft.guardianId == null)
+              PupilPicker(
+                key: ValueKey(('pupils', draft.classId)),
+                pupils: draft.pupils,
+                selected: draft.participants,
+                onChanged: fixed
                     ? null
-                    : submit,
-                child: Text(
-                  widget.message
-                      ? context.tr.messagingSend
-                      : draft.recorded
-                      ? context.tr.retryLinkingStudents
-                      : context.tr.saveIncident,
-                ),
+                    : (id) => editor.edit((draft) {
+                        draft.dirty = true;
+                        if (!draft.participants.remove(id)) {
+                          draft.participants.add(id);
+                        }
+                      }),
               ),
             ],
-          ),
+          ],
         ],
       ),
     );
   }
-}
 
-String _searchName(String name) {
-  const accents = {
-    'à': 'a',
-    'â': 'a',
-    'ä': 'a',
-    'é': 'e',
-    'è': 'e',
-    'ê': 'e',
-    'ë': 'e',
-    'ï': 'i',
-    'î': 'i',
-    'ô': 'o',
-    'ö': 'o',
-    'ù': 'u',
-    'û': 'u',
-    'ü': 'u',
-    'ç': 'c',
-    'œ': 'oe',
-  };
-  return name.toLowerCase().replaceAllMapped(
-    RegExp('[àâäéèêëïîôöùûüçœ]'),
-    (match) => accents[match[0]]!,
-  );
+  Future<void> _pickDate() async {
+    final selected = await showWorkspaceDatePicker(
+      context: context,
+      initialDate: draft.date,
+      firstDate: DateTime(2000),
+      lastDate: SchoolClock.of(LScope.of(context)).read(),
+    );
+    if (selected != null && mounted && editor.isCurrent) {
+      editor.edit((draft) {
+        draft.dirty = true;
+        draft.date = selected;
+      });
+    }
+  }
 }

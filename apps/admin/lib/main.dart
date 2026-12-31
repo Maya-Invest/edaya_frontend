@@ -1,39 +1,31 @@
 import 'dart:async';
+
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import 'app/admin_app.dart';
-import 'session.dart';
-import 'stub.dart' if (dart.library.js_interop) 'browser.dart' as browser;
 
-export 'app/admin_app.dart' show AdminApp;
-export 'app/workspace.dart' show Workspace;
-export 'routing/routes.dart' show menu, filters;
-export 'shared/editors/editor.dart' show Editor;
-export 'shared/localization/labels.dart' show permissionLabels;
-export 'features/settings/settings.dart' show settingsSections, mergeSettings;
+import 'app/app.dart';
+import 'core/api_target.dart';
+import 'core/scope.dart';
+import 'core/session.dart';
 
-void main() {
+Future<void> main() async {
   LevitFlutter.ensureInitialized();
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized().ensureSemantics();
-
+  await Future.wait([initializeDateFormatting('fr'), initializeDateFormatting('en')]);
   runApp(
     LScope(
       name: 'admin',
-      configure: (scope) {
-        final session = scope.put<AdminSession>(
-          () => AdminSession(
-            AuthClient(
-              baseUrl: adminApi.origin,
-              client: createEdayaHttpClient(),
-            ),
-          ),
+      configure: (scope) => configureServices(scope, () {
+        final session = Session(
+          AuthClient(baseUrl: ApiTarget.origin, client: createEdayaHttpClient()),
         );
-        browser.language(session.locale);
         unawaited(session.restore());
-      },
+        return session;
+      }),
       child: const AdminApp(),
     ),
   );

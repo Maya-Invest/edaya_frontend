@@ -2,9 +2,9 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/formatters.dart';
+import '../../app/money.dart';
+import '../../app/school_time.dart';
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../context/academic_year_controller.dart';
@@ -49,67 +49,34 @@ class _MockFeeDetailPage extends LScopedView<StoreBoundController> {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.chargeDetails,
-        body: EmptyState(title: context.tr.chargeNotFound),
+        body: SheetBody(
+          children: [MobileNote(text: context.tr.chargeNotFound)],
+        ),
       );
     }
-    final installments = controller.store.installmentsForFee(feeId);
     return PrototypeDetailScaffold(
       fallbackRoute: '/fees',
       title: fee.label,
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          Text(fee.label, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: PrototypeSpacing.md),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SummaryMetric(
-                  label: context.tr.expected,
-                  value: formatMoney(fee.expected, fee.currency),
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                SummaryMetric(
-                  label: context.tr.feeStatusPaid,
-                  value: formatMoney(fee.paid, fee.currency),
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                SummaryMetric(
-                  label: context.tr.balance,
-                  value: formatMoney(fee.balance, fee.currency),
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                PrototypeProgressBar(value: fee.progress),
-                if ((fee.description ?? '').isNotEmpty) ...[
-                  const SizedBox(height: PrototypeSpacing.md),
-                  Text(
-                    fee.description!,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ],
-              ],
+      body: _ChargeSheet(
+        now: SchoolClock.now(),
+        charge: (
+          id: fee.id,
+          label: fee.label,
+          due: fee.dueDate,
+          expected: minorUnits(fee.expected, fee.currency),
+          paid: minorUnits(fee.paid, fee.currency),
+          left: minorUnits(fee.balance, fee.currency),
+          currency: fee.currency,
+          status: parseChargeStatus(fee.status),
+        ),
+        description: fee.description,
+        installments: [
+          for (final part in controller.store.installmentsForFee(feeId))
+            (
+              label: part.label,
+              due: part.dueDate,
+              amount: minorUnits(part.balance, part.currency),
             ),
-          ),
-          if (installments.isNotEmpty) ...[
-            const SizedBox(height: PrototypeSpacing.xl),
-            SectionHeader(title: context.tr.feeInstallments),
-            for (final installment in installments) ...[
-              ListRow(
-                title: installment.label,
-                subtitle: context.tr.dueDate(formatDate(installment.dueDate)),
-                trailing: Text(
-                  formatMoney(installment.balance, installment.currency),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                badge: formatChargeStatus(
-                  context.tr,
-                  parseChargeStatus(installment.status),
-                ),
-              ),
-              const SizedBox(height: PrototypeSpacing.xs),
-            ],
-          ],
         ],
       ),
     );
@@ -139,11 +106,11 @@ class _LiveFeeDetailPage extends LScopedView<FeeDetailController> {
 
   @override
   Widget buildView(BuildContext context, FeeDetailController controller) {
-    if (controller.isBusy.value && controller.charge.value == null) {
+    if (controller.loading.value && controller.charge.value == null) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.chargeDetails,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const SheetBody(children: [LinearProgressIndicator()]),
       );
     }
 
@@ -152,10 +119,14 @@ class _LiveFeeDetailPage extends LScopedView<FeeDetailController> {
       return PrototypeDetailScaffold(
         fallbackRoute: '/fees',
         title: context.tr.chargeDetails,
-        body: EmptyState(
-          title: controller.errorMessage.value.isEmpty
-              ? context.tr.chargeNotFound
-              : controller.errorMessage.value,
+        body: SheetBody(
+          children: [
+            MobileNote(
+              text: controller.errorMessage.value.isEmpty
+                  ? context.tr.chargeNotFound
+                  : controller.errorMessage.value,
+            ),
+          ],
         ),
       );
     }
@@ -163,30 +134,122 @@ class _LiveFeeDetailPage extends LScopedView<FeeDetailController> {
     return PrototypeDetailScaffold(
       fallbackRoute: '/fees',
       title: fee.label,
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          Text(fee.label, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: PrototypeSpacing.md),
-          ChargeDetailSummaryCard(charge: fee),
-          const SizedBox(height: PrototypeSpacing.sm),
-          DocumentActionButton(
-            label: context.tr.invoice,
-            run: controller.downloadInvoice,
-          ),
-          if (fee.installments.isNotEmpty) ...[
-            const SizedBox(height: PrototypeSpacing.xl),
-            SectionHeader(title: context.tr.feeInstallments),
-            for (final installment in fee.installments) ...[
-              ChargeInstallmentCard(
-                installment: installment,
-                currency: fee.currency,
-              ),
-              const SizedBox(height: PrototypeSpacing.xs),
-            ],
-          ],
+      body: _ChargeSheet(
+        now: atSchool(
+          SchoolClock.of(LScope.of(context)).read(),
+          context.levit.find<StudentContextController>().schoolTimeZone.value,
+        ),
+        charge: (
+          id: fee.id,
+          label: fee.label,
+          due: fee.dueDate == null ? null : calendarDay(fee.dueDate!),
+          expected: fee.expectedAmount,
+          paid: fee.allocatedAmount,
+          left: fee.remainingObligation,
+          currency: fee.currency,
+          status: fee.status,
+        ),
+        reduction: fee.adjustmentAmount + fee.waiverAmount,
+        installments: [
+          for (final part in fee.installments)
+            (
+              label: part.label,
+              due: part.dueDate == null ? null : calendarDay(part.dueDate!),
+              amount: part.expectedAmount,
+            ),
         ],
+        invoice: DocumentActionButton(
+          label: context.tr.invoice,
+          run: controller.downloadInvoice,
+        ),
       ),
+    );
+  }
+}
+
+/// One fee line: what is left first, then how it adds up.
+class _ChargeSheet extends StatelessWidget {
+  const _ChargeSheet({
+    required this.charge,
+    required this.now,
+    required this.installments,
+    this.reduction = 0,
+    this.description,
+    this.invoice,
+  });
+
+  final Charge charge;
+  final DateTime now;
+  final List<({String label, DateTime? due, int amount})> installments;
+  final int reduction;
+  final String? description;
+  final Widget? invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    String money(int minor) => moneyText(context, minor, charge.currency);
+    final settled = chargeSettled(charge);
+    return SheetBody(
+      children: [
+        Text(charge.label, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        FeeHeadline(
+          over: words(context, 'Reste à payer', 'Left to pay'),
+          amount: money(charge.left),
+          under: settled ? null : dueText(context, charge.due, now),
+          status: MobileStatus(
+            tone: chargeTone(charge.status),
+            label: formatChargeStatus(context.tr, charge.status),
+          ),
+        ),
+        MobileCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MobileBar(value: chargeShare(charge)),
+              const SizedBox(height: 10),
+              FeeFact(
+                words(context, 'Montant prévu', 'Amount charged'),
+                money(charge.expected),
+              ),
+              if (reduction != 0)
+                FeeFact(
+                  words(context, 'Remises et ajustements', 'Reductions'),
+                  money(-reduction),
+                ),
+              FeeFact(
+                words(context, 'Déjà payé', 'Already paid'),
+                money(charge.paid),
+              ),
+              if (description?.trim().isNotEmpty ?? false)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(description!),
+                ),
+            ],
+          ),
+        ),
+        if (installments.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          MobileSectionTitle(title: context.tr.feeInstallments),
+          MobileRows(
+            children: [
+              for (final part in installments)
+                MobileRow(
+                  icon: Icons.event_outlined,
+                  title: part.label.isEmpty
+                      ? context.tr.dueDateLabel
+                      : part.label,
+                  subtitle: part.due == null
+                      ? null
+                      : dueText(context, part.due, now),
+                  trailing: AmountText(money(part.amount)),
+                ),
+            ],
+          ),
+        ],
+        if (invoice != null) ...[const SizedBox(height: 16), invoice!],
+      ],
     );
   }
 }

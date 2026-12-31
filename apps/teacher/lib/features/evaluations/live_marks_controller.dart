@@ -7,8 +7,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../live/runtime.dart';
-import '../context/academic_year_controller.dart';
-import '../context/teacher_context_controller.dart';
+import '../../app/search_text.dart';
 import 'live_evaluations_controller.dart';
 
 enum MarkSyncState { synced, pending, failed }
@@ -37,14 +36,6 @@ class LiveMarkRow {
   final String? photoUrl;
   final String? resultId;
   final double? score;
-  String? get mentionCode =>
-      ((official['calculation'] as Map?)?['mention'] as Map?)?['code']
-          as String?;
-  String get formattedScore {
-    final band = mentionCode;
-    final numeric = formatGradeNumber(score);
-    return score == null || band == null ? numeric : '$numeric · $band';
-  }
 
   final String? designation;
   final bool marksLocked;
@@ -108,35 +99,28 @@ class MarkDraft {
 }
 
 class LiveMarksController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   LiveMarksController({
     required this.evaluationId,
     required LiveEvaluationsController evaluations,
-    required AcademicYearController academicYear,
-    required TeacherContextController teacherContext,
     required SchoolClientFactory schoolClient,
     TeacherOutboxStore? outboxStore,
     TeacherOutboxContext? Function()? outboxContext,
   }) : _evaluations = evaluations,
-       _teacherContext = teacherContext,
        _schoolClient = schoolClient,
        _outboxStore = outboxStore ?? openTeacherOutboxStore(),
        _outboxContext = outboxContext;
 
   final String evaluationId;
   final LiveEvaluationsController _evaluations;
-  final TeacherContextController _teacherContext;
   final SchoolClientFactory _schoolClient;
   final TeacherOutboxStore _outboxStore;
   final TeacherOutboxContext? Function()? _outboxContext;
 
-  final _evaluation = LxVar<LiveEvaluationSummary?>(null);
+  final _evaluation = LxVar<LiveEvaluationSummary?>(null, isSensitive: true);
   late final evaluation = _evaluation.asReadable;
   final _students = LxVar<List<LiveMarkRow>>(const [], isSensitive: true);
   late final students = _students.asReadable;
-  final _ungradedOnly = LxVar(false);
-  late final ungradedOnly = _ungradedOnly.asReadable;
-  void changeUngradedOnly(bool next) => _ungradedOnly.value = next;
   final _errorMessage = LxVar('', isSensitive: true);
   late final errorMessage = _errorMessage.asReadable;
   final _saveMessage = LxVar('', isSensitive: true);
@@ -154,7 +138,7 @@ class LiveMarksController extends LevitController
   );
   late final corrections = _corrections.asReadable;
   final _canSubmit = LxVar(false);
-  late final canSubmit = _canSubmit.asReadable;
+
   int _revision = 0;
   final _needsReplacement = LxVar<Set<String>>({}, isSensitive: true);
   Set<String> _reviewStudents = {};
@@ -174,10 +158,6 @@ class LiveMarksController extends LevitController
   late final edits = _edits.asReadable;
   final _entryErrors = LxVar<Map<String, String>>({}, isSensitive: true);
   late final entryErrors = _entryErrors.asReadable;
-  void discardScoreInputs() => _pendingScoreInputs.value = {};
-  final _pendingScoreInputs = LxVar<Map<String, String>>({}, isSensitive: true);
-  late final pendingScoreInputs = _pendingScoreInputs.asReadable;
-  Future<void> _draftWrites = Future<void>.value();
   bool get _saving => writing.value;
   set _saving(bool value) {
     if (!workspaceExpired) _writing.value = value;
@@ -191,207 +171,199 @@ class LiveMarksController extends LevitController
     unawaited(load());
   }
 
-  List<LiveMarkRow> get visibleStudents {
-    final rows = students.value;
-    if (!ungradedOnly.value) {
-      return rows;
-    }
-    return rows
-        .where(
-          (row) =>
-              row.score == null &&
-              row.designation != 'absent' &&
-              row.designation != 'exempt',
-        )
-        .toList();
-  }
-
   Future<void> load() async {
     _errorMessage.value = '';
-    await runLatestOrNull('load', (task) async {
-      try {
-        final client = _schoolClient();
-        // A marks deep link must resolve independently of the class/period
-        // currently selected in the evaluations list. The review query enforces
-        // access to this assessment before any roster is displayed.
-        final review = await client.getAssessmentMarksReview({
-          'assessmentId': evaluationId,
-        });
+    await runLatestOrNull('load', _read, metadata: personalTask);
+  }
+
+  Future<void> _read(LevitTaskContext task) async {
+    try {
+      final client = _schoolClient().cancelledBy(task.cancelled);
+      // A marks deep link must resolve independently of the class/period
+      // currently selected in the evaluations list. The review query enforces
+      // access to this assessment before any roster is displayed.
+      final review = await client.getAssessmentMarksReview({
+        'assessmentId': evaluationId,
+      });
+      task.throwIfCancelled();
+      if (workspaceExpired) return;
+      final sheet = (review['assessment'] as Map).cast<String, dynamic>();
+      var summary = _evaluations.evaluationById(evaluationId);
+      if (summary == null) {
+        final classId = sheet['classGroupId'] as String;
+        final classSubjectId = sheet['classSubjectId'] as String;
+        final classGroup = await client.classGroups.get(classId);
         task.throwIfCancelled();
-        if (workspaceExpired) return;
-        final sheet = (review['assessment'] as Map).cast<String, dynamic>();
-        var summary = _evaluations.evaluationById(evaluationId);
-        if (summary == null) {
-          final classId = sheet['classGroupId'] as String;
-          final classSubjectId = sheet['classSubjectId'] as String;
-          final classGroup = await client.classGroups.get(classId);
-          task.throwIfCancelled();
-          final classSubject = await client.classSubjects.get(classSubjectId);
-          task.throwIfCancelled();
-          final subject = await client.subjects.get(
-            classSubject['subjectId'] as String,
-          );
-          task.throwIfCancelled();
-          summary = LiveEvaluationSummary(
-            id: evaluationId,
-            title: sheet['title'] as String,
-            classGroupId: classId,
-            classSubjectId: classSubjectId,
-            periodId: sheet['periodId'] as String,
-            classLabel: classGroup['name'] as String? ?? classId,
-            subjectLabel: subject['name'] as String? ?? classSubjectId,
-            gradedCount: (review['results'] as List).length,
-            totalStudents: (review['students'] as List).length,
-            maxScore: (sheet['maxScore'] as num).toDouble(),
-            coefficient: sheet['coefficient'] as num?,
-            kind: sheet['kind'] as String? ?? 'quiz',
-            date: (sheet['startsAt'] ?? sheet['dueAt']) as String?,
-          );
-        }
-        if (workspaceExpired) return;
-        _gradingPolicy.value = review['gradingPolicy'] is Map
-            ? GradingPolicyView(
-                Map<String, dynamic>.from(review['gradingPolicy'] as Map),
-              )
-            : null;
-        _evaluation.value = summary;
-        _revision = (sheet['marksRevision'] as num).toInt();
-        _marksStatus.value = sheet['marksStatus'] as String;
-        _canSubmit.value = (review['allowedActions'] as Map)['submit'] == true;
-        _canRequestCorrection.value =
-            (review['allowedActions'] as Map)['requestCorrection'] == true;
-        _corrections.value = (review['corrections'] as List? ?? [])
-            .map((row) => (row as Map).cast<String, dynamic>())
-            .toList();
-        final published = (review['publishedResultIds'] as List? ?? [])
-            .cast<String>()
-            .toSet();
-        _outboxStore.bindContext(_outboxContext?.call());
-        final pending = await _outboxStore.listPending();
+        final classSubject = await client.classSubjects.get(classSubjectId);
         task.throwIfCancelled();
-        if (workspaceExpired) return;
-        for (final entry in pending.where(
-          (row) =>
-              row.kind == TeacherOutboxKind.mark &&
-              row.payload['assessmentId'] == evaluationId,
-        )) {
-          if (_isRecovery(entry)) continue;
-          final next =
-              ((entry.payload['expectedRevision'] as num?)?.toInt() ??
-                  _revision) +
-              ((entry.payload['results'] as List?)?.length ?? 1);
-          if (marksStatus.value == 'draft' && next > _revision) {
-            _revision = next;
-          }
-        }
-        final studentRows = (review['students'] as List).cast<Map>();
-        final captured =
-            ((sheet['marksReview'] as Map?)?['rosterStudentIds'] as List?)
-                ?.toSet();
-        final loaded = studentRows.map((s) => s['id']).toSet();
-        final rawResults = (review['results'] as List)
-            .map((r) => Map<String, dynamic>.from(r as Map))
-            .toList();
-        final results = withOfficialRanks(
-          rawResults,
-          complete:
-              marksStatus.value == 'submitted' &&
-              captured != null &&
-              captured.isNotEmpty &&
-              loaded.containsAll(captured) &&
-              rawResults
-                  .map((r) => r['studentId'])
-                  .toSet()
-                  .containsAll(captured) &&
-              rawResults.every((r) => captured.contains(r['studentId'])),
+        final subject = await client.subjects.get(
+          classSubject['subjectId'] as String,
         );
-        final scoreByStudent = {
-          for (final row in results)
-            if (row['studentId'] is String) row['studentId'] as String: row,
-        };
-        final roster = studentRows.map((row) {
-          final studentId = row['id'] as String;
-          final firstName = row['firstName'] as String? ?? '';
-          final lastName = row['lastName'] as String? ?? '';
-          final fullName = '$firstName $lastName'.trim();
-          final displayName = fullName.isEmpty ? studentId : fullName;
-          final result = scoreByStudent[studentId];
-          return LiveMarkRow(
-            studentId: studentId,
-            official: {
-              if (result != null) ...result.cast<String, dynamic>(),
-              'maxScore': sheet['maxScore'],
-            },
-            fullName: displayName,
-            initials: personInitials(displayName),
-            photoUrl: row['photoUrl'] as String?,
-            resultId: result?['id'] as String?,
-            score: (result?['score'] as num?)?.toDouble(),
-            designation: result?['designation'] as String?,
-            marksLocked: marksStatus.value != 'draft',
-            published: published.contains(result?['id']),
-            notes: result?['notes'] as String?,
-            deadlineStatus: result?['status'] as String?,
-          );
-        }).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
-        _needsReplacement.value = {};
-        _reviewStudents = {};
-        _students.value = roster;
-        for (final entry in pending.where(
-          (row) =>
-              row.kind == TeacherOutboxKind.mark &&
-              row.payload['assessmentId'] == evaluationId,
-        )) {
-          final recovery = _isRecovery(entry);
-          if (marksStatus.value != 'draft' && !recovery) {
-            await _outboxStore.upsert(
-              entry.copyWith(
-                state: TeacherOutboxState.conflict,
-                lastError: systemL10n().marksResolveConflicts,
-              ),
-            );
-            task.throwIfCancelled();
-            _saveMessage.value = systemL10n().marksResolveConflicts;
-            continue;
-          }
-          for (final payload in _entryRows(entry)) {
-            final pupil = payload['studentId'] as String;
-            if (recovery) {
-              _reviewStudents.add(pupil);
-              if (teacherMarkNeedsReplacement(payload)) {
-                _needsReplacement.value = {..._needsReplacement.value, pupil};
-                final official = roster
-                    .where((row) => row.studentId == pupil)
-                    .firstOrNull;
-                if (official != null) {
-                  _patchRow(
-                    pupil,
-                    resultId: official.resultId ?? payload['id'] as String?,
-                    score: official.score,
-                    designation: official.designation,
-                    syncState: MarkSyncState.failed,
-                  );
-                }
-                continue;
-              }
-            }
-            _patchRow(
-              payload['studentId'] as String,
-              resultId: payload['id'] as String?,
-              score: (payload['score'] as num?)?.toDouble(),
-              designation: payload['designation'] as String?,
-              syncState: teacherOutboxEntryIsReplayable(entry)
-                  ? MarkSyncState.pending
-                  : MarkSyncState.failed,
-            );
-          }
-        }
-      } on api.ApiError catch (error) {
-        _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
-      } on Object catch (error) {
-        _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
+        task.throwIfCancelled();
+        summary = LiveEvaluationSummary(
+          id: evaluationId,
+          title: sheet['title'] as String,
+          classGroupId: classId,
+          classSubjectId: classSubjectId,
+          periodId: sheet['periodId'] as String,
+          classLabel: classGroup['name'] as String? ?? classId,
+          subjectLabel: subject['name'] as String? ?? classSubjectId,
+          gradedCount: (review['results'] as List).length,
+          totalStudents: (review['students'] as List).length,
+          maxScore: (sheet['maxScore'] as num).toDouble(),
+          coefficient: sheet['coefficient'] as num?,
+          kind: sheet['kind'] as String? ?? 'quiz',
+          date: (sheet['startsAt'] ?? sheet['dueAt']) as String?,
+        );
       }
-    });
+      if (workspaceExpired) return;
+      _gradingPolicy.value = review['gradingPolicy'] is Map
+          ? GradingPolicyView(
+              Map<String, dynamic>.from(review['gradingPolicy'] as Map),
+            )
+          : null;
+      _evaluation.value = summary;
+      _revision = (sheet['marksRevision'] as num).toInt();
+      _marksStatus.value = sheet['marksStatus'] as String;
+      _canSubmit.value = (review['allowedActions'] as Map)['submit'] == true;
+      _canRequestCorrection.value =
+          (review['allowedActions'] as Map)['requestCorrection'] == true;
+      _corrections.value = (review['corrections'] as List? ?? [])
+          .map((row) => (row as Map).cast<String, dynamic>())
+          .toList();
+      final published = (review['publishedResultIds'] as List? ?? [])
+          .cast<String>()
+          .toSet();
+      _outboxStore.bindContext(_outboxContext?.call());
+      final pending = await _outboxStore.listPending();
+      task.throwIfCancelled();
+      if (workspaceExpired) return;
+      for (final entry in pending.where(
+        (row) =>
+            row.kind == TeacherOutboxKind.mark &&
+            row.payload['assessmentId'] == evaluationId,
+      )) {
+        if (_isRecovery(entry)) continue;
+        final next =
+            ((entry.payload['expectedRevision'] as num?)?.toInt() ??
+                _revision) +
+            ((entry.payload['results'] as List?)?.length ?? 1);
+        if (marksStatus.value == 'draft' && next > _revision) {
+          _revision = next;
+        }
+      }
+      final studentRows = (review['students'] as List).cast<Map>();
+      final captured =
+          ((sheet['marksReview'] as Map?)?['rosterStudentIds'] as List?)
+              ?.toSet();
+      final loaded = studentRows.map((s) => s['id']).toSet();
+      final rawResults = (review['results'] as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
+      final results = withOfficialRanks(
+        rawResults,
+        complete:
+            marksStatus.value == 'submitted' &&
+            captured != null &&
+            captured.isNotEmpty &&
+            loaded.containsAll(captured) &&
+            rawResults
+                .map((r) => r['studentId'])
+                .toSet()
+                .containsAll(captured) &&
+            rawResults.every((r) => captured.contains(r['studentId'])),
+      );
+      final scoreByStudent = {
+        for (final row in results)
+          if (row['studentId'] is String) row['studentId'] as String: row,
+      };
+      final roster =
+          studentRows.map((row) {
+            final studentId = row['id'] as String;
+            final firstName = row['firstName'] as String? ?? '';
+            final lastName = row['lastName'] as String? ?? '';
+            final fullName = '$firstName $lastName'.trim();
+            final displayName = fullName.isEmpty ? studentId : fullName;
+            final result = scoreByStudent[studentId];
+            return LiveMarkRow(
+              studentId: studentId,
+              official: {
+                if (result != null) ...result.cast<String, dynamic>(),
+                'maxScore': sheet['maxScore'],
+              },
+              fullName: displayName,
+              initials: personInitials(displayName),
+              photoUrl: row['photoUrl'] as String?,
+              resultId: result?['id'] as String?,
+              score: (result?['score'] as num?)?.toDouble(),
+              designation: result?['designation'] as String?,
+              marksLocked: marksStatus.value != 'draft',
+              published: published.contains(result?['id']),
+              notes: result?['notes'] as String?,
+              deadlineStatus: result?['status'] as String?,
+            );
+          }).toList()..sort(
+            (a, b) => searchText(a.fullName).compareTo(searchText(b.fullName)),
+          );
+      _needsReplacement.value = {};
+      _reviewStudents = {};
+      _students.value = roster;
+      for (final entry in pending.where(
+        (row) =>
+            row.kind == TeacherOutboxKind.mark &&
+            row.payload['assessmentId'] == evaluationId,
+      )) {
+        final recovery = _isRecovery(entry);
+        if (marksStatus.value != 'draft' && !recovery) {
+          await _outboxStore.upsert(
+            entry.copyWith(
+              state: TeacherOutboxState.conflict,
+              lastError: systemL10n().marksResolveConflicts,
+            ),
+          );
+          task.throwIfCancelled();
+          _saveMessage.value = systemL10n().marksResolveConflicts;
+          continue;
+        }
+        for (final payload in _entryRows(entry)) {
+          final pupil = payload['studentId'] as String;
+          if (recovery) {
+            _reviewStudents.add(pupil);
+            if (teacherMarkNeedsReplacement(payload)) {
+              _needsReplacement.value = {..._needsReplacement.value, pupil};
+              final official = roster
+                  .where((row) => row.studentId == pupil)
+                  .firstOrNull;
+              if (official != null) {
+                _patchRow(
+                  pupil,
+                  resultId: official.resultId ?? payload['id'] as String?,
+                  score: official.score,
+                  designation: official.designation,
+                  syncState: MarkSyncState.failed,
+                );
+              }
+              continue;
+            }
+          }
+          _patchRow(
+            payload['studentId'] as String,
+            resultId: payload['id'] as String?,
+            score: (payload['score'] as num?)?.toDouble(),
+            designation: payload['designation'] as String?,
+            syncState: teacherOutboxEntryIsReplayable(entry)
+                ? MarkSyncState.pending
+                : MarkSyncState.failed,
+          );
+        }
+      }
+    } on api.ApiError catch (error) {
+      task.throwIfCancelled();
+      _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
+    } on Object catch (error) {
+      task.throwIfCancelled();
+      _errorMessage.value = systemL10n().couldNotLoadMarks('$error');
+    }
   }
 
   Iterable<Map<String, dynamic>> _entryRows(TeacherOutboxEntry entry) =>
@@ -457,9 +429,8 @@ class LiveMarksController extends LevitController
   }
 
   /// Save only an explicit user-confirmed snapshot; retries retain batch identity.
-  Future<bool> saveDraft() => _saveDraft({...edits.value});
-
-  Future<bool> _saveDraft(Map<String, MarkDraft> snapshot) async {
+  Future<bool> saveDraft() async {
+    final snapshot = {...edits.value};
     if (workspaceExpired ||
         _saving ||
         submitting.value ||
@@ -742,196 +713,6 @@ class LiveMarksController extends LevitController
     return !workspaceExpired && pendingFor(row) == null;
   }
 
-  Future<void> saveScore(
-    String studentId,
-    double? score, {
-    String? designation,
-  }) {
-    if (workspaceExpired || submitting.value) return Future<void>.value();
-    final write =
-        runQueued<void>(
-          'score',
-          (_) => _saveScore(studentId, score, designation: designation),
-        ).onError<LevitTaskCancelledException>((error, stack) {
-          if (!workspaceExpired) Error.throwWithStackTrace(error, stack);
-        });
-    _draftWrites = write.then<void>(
-      (_) {},
-      onError: (Object _, StackTrace _) {},
-    );
-    return write;
-  }
-
-  Future<void> _saveScore(
-    String studentId,
-    double? score, {
-    String? designation,
-  }) async {
-    if (workspaceExpired || _saving || marksStatus.value != 'draft') return;
-    final summary = evaluation.value;
-    if (summary == null) {
-      return;
-    }
-    if (score != null &&
-        (!score.isFinite || score < 0 || score > summary.maxScore)) {
-      _saveMessage.value = systemL10n().maxScoreMustBePositive;
-      return;
-    }
-    final row = students.value
-        .where((item) => item.studentId == studentId)
-        .firstOrNull;
-    if (row == null || row.marksLocked) {
-      if (row?.marksLocked ?? false) {
-        _saveMessage.value = systemL10n().publishedReportCardImmutable;
-      }
-      return;
-    }
-    if (!_teacherContext.taughtClassSubjectIds.value.contains(
-          summary.classSubjectId,
-        ) &&
-        _teacherContext.taughtClassSubjectIds.value.isNotEmpty) {
-      _saveMessage.value = systemL10n().couldNotSaveMark('403');
-      return;
-    }
-    _saveMessage.value = '';
-    _outboxStore.bindContext(_outboxContext?.call());
-    if (_reviewStudents.contains(studentId)) {
-      await _saveDraft({
-        studentId: MarkDraft(
-          text: score == null ? '' : formatGradeNumber(score),
-          designation: designation,
-        ),
-      });
-      return;
-    }
-    final resultId = row.resultId ?? 'ar-${summary.id}-$studentId';
-    _patchRow(
-      studentId,
-      resultId: resultId,
-      score: score,
-      designation: designation ?? (score != null ? 'scored' : null),
-      syncState: MarkSyncState.pending,
-    );
-    final requestId = newSchoolRequestId();
-    final idempotencyKey = requestId;
-    final payload = assessmentResultPayload(
-      assessmentId: summary.id,
-      studentId: studentId,
-      score: score,
-      designation: designation,
-      resultId: resultId,
-      requestId: requestId,
-      expectedRevision: _revision,
-      expectedGradingRevision: gradingPolicy.value?.revision ?? 0,
-    );
-    _saving = true;
-    try {
-      if ((await _outboxStore.listPending()).any(
-        (entry) =>
-            entry.kind == TeacherOutboxKind.mark &&
-            entry.payload['assessmentId'] == evaluationId &&
-            !_isRecovery(entry),
-      )) {
-        throw Exception('offline pending marks');
-      }
-      if (workspaceExpired) return;
-      await _schoolClient().recordAssessmentResult(payload);
-      if (workspaceExpired) return;
-      _revision++;
-      await _outboxStore.removeByIdempotencyKey(idempotencyKey);
-      if (workspaceExpired) return;
-      _patchRow(
-        studentId,
-        resultId: resultId,
-        score: score,
-        designation: designation ?? (score != null ? 'scored' : null),
-        syncState: MarkSyncState.synced,
-      );
-      _evaluations.patchGradedCount(
-        summary.id,
-        students.value
-            .where(
-              (item) =>
-                  item.score != null ||
-                  item.designation == 'absent' ||
-                  item.designation == 'exempt',
-            )
-            .length,
-      );
-    } on Object catch (error) {
-      if (workspaceExpired) return;
-      final retryable = isRetryableTeacherWriteFailure(error);
-      if (retryable) _revision++;
-      await _outboxStore.enqueue(
-        buildTeacherOutboxEntry(
-          id: requestId,
-          kind: TeacherOutboxKind.mark,
-          idempotencyKey: idempotencyKey,
-          payload: payload,
-          lastError: '$error',
-          state: retryable
-              ? TeacherOutboxState.pending
-              : TeacherOutboxState.conflict,
-        ),
-      );
-      if (workspaceExpired) return;
-      _patchRow(
-        studentId,
-        resultId: resultId,
-        score: score,
-        designation: designation ?? (score != null ? 'scored' : null),
-        syncState: retryable ? MarkSyncState.pending : MarkSyncState.failed,
-      );
-      _saveMessage.value = retryable
-          ? systemL10n().attendanceSavedLocally
-          : systemL10n().couldNotSaveMark('$error');
-    } finally {
-      _saving = false;
-    }
-  }
-
-  Future<void> fillUngraded(double score) async {
-    if (workspaceExpired) return;
-    for (final row in students.value) {
-      if (workspaceExpired) return;
-      if (row.score != null ||
-          row.designation == 'absent' ||
-          row.designation == 'exempt' ||
-          row.marksLocked) {
-        continue;
-      }
-      await saveScore(row.studentId, score);
-    }
-  }
-
-  Future<void> clearUnlocked() async {
-    if (workspaceExpired) return;
-    for (final row in students.value) {
-      if (workspaceExpired) return;
-      if (row.marksLocked || row.score == null) {
-        continue;
-      }
-      await saveScore(row.studentId, null);
-    }
-  }
-
-  void trackScoreInput(String studentId, String value) {
-    final normalized = value.trim().replaceAll(',', '.');
-    final score = double.tryParse(normalized);
-    final saved = students.value
-        .where((row) => row.studentId == studentId)
-        .firstOrNull;
-    final inputs = {...pendingScoreInputs.value};
-    if (saved != null &&
-        (normalized.isEmpty || score != null) &&
-        score == saved.score) {
-      inputs.remove(studentId);
-    } else {
-      inputs[studentId] = value;
-    }
-    _pendingScoreInputs.value = inputs;
-  }
-
   void _patchRow(
     String studentId, {
     String? resultId,
@@ -939,15 +720,6 @@ class LiveMarksController extends LevitController
     String? designation,
     MarkSyncState? syncState,
   }) {
-    final entered = pendingScoreInputs.value[studentId];
-    if (entered != null) {
-      final normalized = entered.trim().replaceAll(',', '.');
-      if ((normalized.isEmpty || double.tryParse(normalized) != null) &&
-          double.tryParse(normalized) == score) {
-        _pendingScoreInputs.value = {...pendingScoreInputs.value}
-          ..remove(studentId);
-      }
-    }
     _students.value = [
       for (final item in students.value)
         if (item.studentId == studentId)
@@ -960,18 +732,6 @@ class LiveMarksController extends LevitController
         else
           item,
     ];
-  }
-
-  Future<void> saveScoreText(String studentId, String value) async {
-    final normalized = value.trim().replaceAll(',', '.');
-    final score = double.tryParse(normalized);
-    if (normalized.isNotEmpty && (score == null || !score.isFinite)) {
-      _saveMessage.value = systemL10n().couldNotSaveMark(
-        systemL10n().marksInvalidNumber,
-      );
-      return;
-    }
-    await saveScore(studentId, score);
   }
 
   Future<Map<String, dynamic>> _onlineCommand(
@@ -1082,16 +842,11 @@ class LiveMarksController extends LevitController
   }
 
   Future<void> submitMarks() async {
-    if (workspaceExpired ||
-        submitting.value ||
-        pendingScoreInputs.value.isNotEmpty ||
-        marksStatus.value != 'draft') {
+    if (workspaceExpired || submitting.value || marksStatus.value != 'draft') {
       return;
     }
     _submitting.value = true;
     try {
-      await _draftWrites;
-      if (workspaceExpired) return;
       if (_saving) return;
       _saving = true;
       _outboxStore.bindContext(_outboxContext?.call());

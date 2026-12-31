@@ -38,8 +38,6 @@
       }
     }
   },
-  "navInboxShort": "Inbox",
-  "navEvaluationsShort": "Assessments",
   "navMessages": "Messages",
   "teacherSpace": "Teacher space",
   "guardianSpace": "Family space",
@@ -84,46 +82,17 @@
   "firstNameLabel": "First name",
   "lastNameLabel": "Last name",
   "phoneLabel": "Phone",
-  "signingOut": "Signing out…",
   "signOut": "Sign out",
   "nothingToShowYet": "Nothing to show yet.",
   "somethingWentWrong": "Something went wrong.",
   "retry": "Retry",
   "signInTitle": "Sign in",
-  "signInButton": "Sign in",
   "contactLabel": "Email or phone number",
   "invalidContact": "Enter a valid contact.",
   "emailLabel": "Email",
-  "passwordLabel": "Password",
   "signInFailed": "Sign-in failed",
-  "signedInSchoolSessionUnavailable": "Signed in, but school session is unavailable: {error}",
-  "@signedInSchoolSessionUnavailable": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "apiUrlCannotBeEmpty": "API URL cannot be empty",
   "enterValidApiUrl": "Enter a valid API URL",
-  "restartRequired": "Restart required",
-  "apiUrlUpdatedReloadPage": "API URL updated to {url}. Reload the page to connect to the new server.",
-  "@apiUrlUpdatedReloadPage": {
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
-  "apiUrlUpdatedRestartApp": "API URL updated to {url}. Restart the app to connect to the new server.",
-  "@apiUrlUpdatedRestartApp": {
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
-  "restartApp": "Restart app",
   "ok": "OK",
   "help": "Help",
   "currentApiUrl": "Current: {url}",
@@ -144,26 +113,12 @@
   "resetDefault": "Reset default",
   "save": "Save",
   "developerSettings": "Developer settings",
-  "loginSubtitleGuardianDev": "Use dev guardian credentials to test against the local API.",
-  "loginSubtitleStaffDev": "Use dev staff credentials to test against the local API.",
-  "missingSessionDetailsRouteData": "Missing session details route data.",
-  "missingGradeDetailsRouteData": "Missing grade details route data.",
-  "missingReportCardRouteData": "Missing report card route data.",
-  "missingPaymentDetailsRouteData": "Missing payment details route data.",
-  "missingMessageDetailsRouteData": "Missing message details route data.",
-  "missingAttendanceFlowRouteData": "Missing attendance flow route data.",
-  "missingMarksEntryRouteData": "Missing marks entry route data.",
   "signedInNoGuardianProfile": "Your account has no linked family profile. Contact your school.",
-  "signedInNoStaffProfile": "Your account has no linked staff profile. Contact your school.",
   "signedInNoTeacherProfile": "Your account has no linked teacher profile. Contact your school.",
-  "accountNotLinkedToStaff": "This account is not linked to a staff profile.",
   "accountNotLinkedToTeacher": "This account is not linked to a teacher profile.",
   "navProfile": "Profile",
   "navHome": "Home",
   "navAgenda": "Agenda",
-  "navClasses": "Classes",
-  "navCalendar": "Calendar",
-  "navAcademic": "Academic",
   "navFees": "Fees",
   "navInbox": "Inbox",
   "navEvaluations": "Assessments",
@@ -173,17 +128,12 @@
   "teacherNoUpcomingSessions": "No upcoming sessions",
   "teacherSessionsAgendaHint": "You can find today’s sessions in the agenda.",
   "guardianSchoolLife": "School life",
-  "teacherSchoolNotices": "School notices",
   "teacherClassLife": "School life",
   "navTeaching": "Teaching",
   "navReportCards": "Report cards",
-  "teachingTitle": "Teaching",
-  "reportCardsTitle": "Report cards",
   "teachingSelectClass": "Class",
   "teachingSelectSubject": "Subject",
   "teachingProgressTab": "Progress",
-  "teachingLogbookTab": "Logbook",
-  "noTeachingLogEntries": "No logbook entries for this subject yet.",
   "couldNotLoadTeachingData": "Could not load teaching data: {error}",
   "@couldNotLoadTeachingData": {
     "placeholders": {
@@ -200,20 +150,6 @@
       }
     }
   },
-  "reportCardClassNoResults": "No report cards generated for this period.",
-  "reportCardClassProgress": "{filled} / {total} comments filled",
-  "@reportCardClassProgress": {
-    "placeholders": {
-      "filled": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "reportCardRosterComingSoon": "Student roster coming soon.",
-  "missingReportCardRosterRouteData": "Missing report card roster route data.",
   "couldNotLoadReportCardRoster": "Could not load report card roster: {error}",
   "@couldNotLoadReportCardRoster": {
     "placeholders": {
@@ -230,18 +166,6 @@
       }
     }
   },
-  "couldNotSaveReportCardComment": "Could not save report card comment: {error}",
-  "@couldNotSaveReportCardComment": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "reportCardCommentsTitle": "Report card comments",
-  "reportCardCommentHint": "Enter your comment",
-  "reportCardCommentsReadOnly": "This report card is published and cannot be edited.",
-  "reportCardCommentNoEditableFields": "No comment fields are available for your role on this report card.",
   "subjectComment": "{subject} comment",
   "@subjectComment": {
     "placeholders": {
@@ -252,15 +176,10 @@
   },
   "reportCardStatusDraft": "Draft",
   "reportCardStatusPublished": "Published",
-  "tooltipAccount": "Account",
   "loading": "Loading…",
   "selectAStudent": "Select a student",
-  "notEnrolled": "Not enrolled",
   "schoolYear": "School year",
-  "tooltipMyStudents": "My students",
-  "unknownUser": "Unknown user",
   "noAcademicYearsAvailable": "No academic years available.",
-  "activeYear": "Active year",
   "couldNotLoadAcademicYears": "Could not load academic years: {error}",
   "@couldNotLoadAcademicYears": {
     "placeholders": {
@@ -277,24 +196,6 @@
       }
     }
   },
-  "couldNotLoadEnrollment": "Could not load enrollment: {error}",
-  "@couldNotLoadEnrollment": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "myStudents": "My students",
-  "noLinkedStudentsFound": "No linked students found.",
-  "identifierLabel": "Identifier: {identifier}",
-  "@identifierLabel": {
-    "placeholders": {
-      "identifier": {
-        "type": "String"
-      }
-    }
-  },
   "statusLabel": "Status: {status}",
   "@statusLabel": {
     "placeholders": {
@@ -303,17 +204,7 @@
       }
     }
   },
-  "couldNotLoadLinkedStudents": "Could not load linked students: {error}",
-  "@couldNotLoadLinkedStudents": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "calendarViewTimetable": "Timetable",
-  "calendarViewEvents": "Events",
-  "allAttendance": "All attendance",
   "selectStudentToViewCalendar": "Select a student to view the calendar.",
   "studentNotEnrolledForYear": "This student is not enrolled for the selected school year.",
   "noClassesScheduledForDay": "No classes scheduled for this day.",
@@ -334,66 +225,14 @@
       }
     }
   },
-  "couldNotLoadAttendance": "Could not load attendance: {error}",
-  "@couldNotLoadAttendance": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "attendance": "Attendance",
   "timetableSessionKindLesson": "Lesson",
-  "timetableSessionKindActivity": "Activity",
   "timetableSessionKindAssessment": "Assessment",
-  "noAttendanceRecorded": "No attendance recorded.",
-  "classLogbook": "Class logbook",
   "noLogbookEntryForSession": "No logbook entry for this session.",
-  "homeworkLabel": "Homework",
-  "homeworkValue": "Homework: {homework}",
-  "@homeworkValue": {
-    "placeholders": {
-      "homework": {
-        "type": "String"
-      }
-    }
-  },
-  "progressPercent": "Progress: {percent}%",
-  "@progressPercent": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "noAttendanceRecordsForStudent": "No attendance records for this student.",
   "tooltipPreviousWeek": "Previous week",
   "tooltipNextWeek": "Next week",
-  "dayLetterMon": "M",
-  "dayLetterTue": "T",
-  "dayLetterWed": "W",
-  "dayLetterThu": "T",
-  "dayLetterFri": "F",
-  "dayLetterSat": "S",
-  "dayLetterSun": "S",
-  "academicViewGrades": "Grades",
-  "academicViewCurriculum": "Curriculum",
-  "academicViewReports": "Reports",
-  "allPeriods": "All periods",
-  "selectStudentToViewAcademic": "Select a student to view academic information.",
-  "noGradesForPeriod": "No grades recorded for this period.",
-  "noCurriculumProgressYet": "No curriculum progress available yet.",
-  "noReportCardsYet": "No published report cards yet.",
   "couldNotLoadAcademicData": "Could not load academic data: {error}",
   "@couldNotLoadAcademicData": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "couldNotLoadReportCard": "Could not load report card: {error}",
-  "@couldNotLoadReportCard": {
     "placeholders": {
       "error": {
         "type": "String"
@@ -403,22 +242,9 @@
   "subjectFallback": "Subject",
   "periodFallback": "Period",
   "unitFallback": "Unit",
-  "gradePeriodCoefficient": "{periodName} · Coefficient {coefficient}",
-  "@gradePeriodCoefficient": {
-    "placeholders": {
-      "periodName": {
-        "type": "String"
-      },
-      "coefficient": {
-        "type": "String"
-      }
-    }
-  },
   "score": "Score",
-  "notGradedYet": "Not graded yet",
   "notes": "Notes",
   "average": "Average",
-  "scoreOutOfTwenty": "/ 20",
   "graded": "Graded",
   "pending": "Pending",
   "assessmentCount": "{count, plural, =0{0 assessments} =1{1 assessment} other{{count} assessments}}",
@@ -429,43 +255,14 @@
       }
     }
   },
-  "subjectAverage": "Average {average} / 20",
-  "@subjectAverage": {
+  "reportRankOnly": "Rank {rank}",
+  "@reportRankOnly": {
     "placeholders": {
-      "average": {
-        "type": "String"
-      }
-    }
-  },
-  "noScoreDash": "—",
-  "percentComplete": "{percent}% complete",
-  "@percentComplete": {
-    "placeholders": {
-      "percent": {
+      "rank": {
         "type": "int"
       }
     }
   },
-  "noProgrammeUnitsTracked": "No programme units tracked yet.",
-  "publishedReportCard": "Published report card",
-  "publishedOn": "Published {date}",
-  "@publishedOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "scoreOutOfTwentyValue": "{average} / 20",
-  "@scoreOutOfTwentyValue": {
-    "placeholders": {
-      "average": {
-        "type": "String"
-      }
-    }
-  },
-  "reportRankOnly": "Rank {rank}",
-  "@reportRankOnly": {"placeholders": {"rank": {"type": "int"}}},
   "rankLabel": "Rank {rank} of {classSize}",
   "@rankLabel": {
     "placeholders": {
@@ -486,26 +283,11 @@
       }
     }
   },
-  "classRank": "Class rank: {rank}/{classSize}",
-  "@classRank": {
-    "placeholders": {
-      "rank": {
-        "type": "int"
-      },
-      "classSize": {
-        "type": "int"
-      }
-    }
-  },
   "homeroomComment": "Homeroom comment",
-  "principalComment": "Principal comment",
   "feeLinesSection": "Fee lines",
-  "noFeeLinesForYear": "No fee lines for this school year.",
   "paymentsSection": "Payments",
-  "noPaymentsRecordedYet": "No payments recorded yet.",
   "selectStudentToViewFees": "Select a student to view fees and payments.",
   "noFeesOrPaymentsForYear": "No fee lines or payments for the selected school year.",
-  "schoolFee": "School fee",
   "couldNotLoadFees": "Could not load fees: {error}",
   "@couldNotLoadFees": {
     "placeholders": {
@@ -528,14 +310,6 @@
   "expected": "Expected",
   "paid": "Paid",
   "balance": "Balance",
-  "overdueFeeLinesCount": "{count, plural, =0{0 overdue fee lines} =1{1 overdue fee line} other{{count} overdue fee lines}}",
-  "@overdueFeeLinesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "dueDate": "Due {date}",
   "@dueDate": {
     "placeholders": {
@@ -552,14 +326,6 @@
       }
     }
   },
-  "paidAmount": "Paid {amount}",
-  "@paidAmount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "paymentDetails": "Payment details",
   "amount": "Amount",
   "date": "Date",
@@ -573,7 +339,6 @@
       }
     }
   },
-  "noMessagesInInbox": "No messages in your inbox yet.",
   "couldNotLoadInbox": "Could not load inbox: {error}",
   "@couldNotLoadInbox": {
     "placeholders": {
@@ -582,13 +347,9 @@
       }
     }
   },
-  "inboxStatusPending": "Pending",
   "inboxStatusNew": "New",
-  "inboxStatusFailed": "Failed",
   "inboxStatusRead": "Read",
-  "inboxStatusCancelled": "Cancelled",
   "messageDefaultTitle": "Message",
-  "messageTitle": "Message",
   "couldNotMarkMessageRead": "Could not mark message as read: {error}",
   "@couldNotMarkMessageRead": {
     "placeholders": {
@@ -597,29 +358,7 @@
       }
     }
   },
-  "allClasses": "All classes",
-  "evaluationsTitle": "Assessments",
-  "calendarTitle": "Calendar",
-  "evaluationCount": "{count, plural, =0{0 evaluations} =1{1 evaluation} other{{count} evaluations}}",
-  "@evaluationCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sessionCount": "{count, plural, =0{0 sessions} =1{1 session} other{{count} sessions}}",
-  "@sessionCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "tooltipNewEvaluation": "New evaluation",
-  "tooltipFilter": "Filter",
   "teacherFallbackName": "Teacher",
-  "filterTitle": "Filter",
   "classLabel": "Class",
   "couldNotLoadTeachingContext": "Could not load teaching context: {error}",
   "@couldNotLoadTeachingContext": {
@@ -629,153 +368,24 @@
       }
     }
   },
-  "signInToViewCalendar": "Sign in to view your teaching calendar.",
-  "noClassesAssignedForYear": "No classes assigned for this school year.",
-  "classSessionFallback": "Class session",
   "logbook": "Logbook",
-  "attendanceProgress": "Attendance {recorded} / {total}",
-  "@attendanceProgress": {
-    "placeholders": {
-      "recorded": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "takeAttendance": "Take attendance",
-  "logbookNotAvailableForSession": "Logbook is not available for this session.",
   "attendanceRecordingLessonOnly": "You can only record attendance for lessons you teach.",
   "attendanceDailyClassOnly": "This class takes attendance once a day. Use today's register for the class.",
-  "noCurriculumChaptersLinked": "No curriculum chapters linked to this subject.",
   "chapterLabel": "Chapter",
-  "contentLabel": "Content",
-  "objectivesLabel": "Objectives (one per line)",
-  "progressPercentLabel": "Progress %",
   "saveLogbook": "Save logbook",
-  "logbookSaved": "Logbook saved",
-  "sessionNotesLabel": "Lesson notes",
-  "sessionNotesDescription": "Session-wide narrative for this lesson.",
-  "sessionNotesHint": "What was covered in this lesson?",
-  "saveSessionNotes": "Save notes",
-  "sessionNotesSaved": "Lesson notes saved",
-  "couldNotSaveSessionNote": "Could not save lesson notes: {error}",
-  "@couldNotSaveSessionNote": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "curriculumProgressTitle": "Curriculum progress",
-  "curriculumProgressDescription": "Record how far each curriculum matter advanced in this lesson.",
-  "subjectProgressSummary": "Subject {percent}%",
-  "@subjectProgressSummary": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "cumulativeProgressLabel": "Overall {percent}%",
-  "@cumulativeProgressLabel": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "lessonProgressLabel": "This lesson {percent}%",
-  "@lessonProgressLabel": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "lessonProgressPercentLabel": "Progress for this lesson (%)",
   "matterNotesLabel": "Matter notes",
-  "noMatterProgressForSession": "No progress recorded for this matter in this lesson yet.",
-  "recordMatterProgress": "Record progress",
-  "editMatterProgress": "Edit progress",
-  "saveMatterProgress": "Save progress",
-  "matterProgressSaved": "Curriculum progress saved",
-  "couldNotSaveMatterProgress": "Could not save curriculum progress: {error}",
-  "@couldNotSaveMatterProgress": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "matterProgressMinimum": "Must be at least {percent}%",
-  "@matterProgressMinimum": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "progressMustNotDecrease": "Progress must be at least {percent}%",
-  "@progressMustNotDecrease": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "matterStatusNotStarted": "Not started",
   "matterStatusInProgress": "In progress",
   "matterStatusCompleted": "Completed",
-  "addCurriculumProgress": "Add curriculum progress",
-  "addAnotherCurriculumProgress": "Add another matter",
-  "pickSubjectMatterTitle": "Select curriculum matter",
-  "pickSubjectMatterDescription": "Choose the matter you covered in this lesson.",
-  "noRecordedMatterProgress": "No curriculum progress recorded for this lesson yet.",
-  "allMattersRecordedForSession": "All linked curriculum matters have been recorded for this lesson.",
   "notRecorded": "Not recorded",
   "record": "Record",
   "edit": "Edit",
   "attendanceStatusPresent": "Present",
   "attendanceStatusAbsent": "Absent",
   "attendanceStatusLate": "Late",
-  "attendanceFlowTitle": "Attendance · {classLabel}",
-  "@attendanceFlowTitle": {
-    "placeholders": {
-      "classLabel": {
-        "type": "String"
-      }
-    }
-  },
   "noStudentsToRecord": "No students to record.",
-  "attendanceRecordedProgress": "{recorded} / {total} recorded",
-  "@attendanceRecordedProgress": {
-    "placeholders": {
-      "recorded": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "attendanceComplete": "Attendance complete",
   "markAllPresent": "Mark all present",
-  "attendanceModeGrid": "Grid",
-  "attendanceModeSequential": "Sequential",
-  "attendanceExceptionTitle": "Attendance · {studentName}",
-  "@attendanceExceptionTitle": {
-    "placeholders": {
-      "studentName": {
-        "type": "String"
-      }
-    }
-  },
-  "attendanceReasonLabel": "Reason",
-  "attendanceReasonHint": "e.g. illness, appointment",
-  "attendanceNotesLabel": "Notes",
-  "attendanceNotesHint": "Optional context for the school office",
   "rollWriteRejected": "The change could not be saved. Check the register and try again.",
   "rollRegisterChanged": "The register has changed. Review the updated entries before finishing.",
   "rollExcused": "Excused by staff",
@@ -791,7 +401,6 @@
   "bookEditChapter": "Edit {name}",
   "bookAllLinked": "All programme chapters are linked to this lesson.",
   "bookNoProgramme": "No chapters are available for this class and subject.",
-  "bookProgress": "Progress",
   "@rollRosterCount": {
     "placeholders": {
       "total": {
@@ -817,12 +426,10 @@
   "rollDeparture": "Record departure",
   "rollAttendance": "Attendance",
   "rollLocalDraft": "Local draft available",
-  "rollProposedLogbook": "Proposed logbook",
   "rollContent": "Lesson content",
   "rollObjectives": "Objectives",
   "rollHomework": "Homework",
   "rollFamilySummary": "Family summary",
-  "rollChapters": "Chapter coverage",
   "rollRequestChange": "Request a change",
   "rollCreateBook": "Create entry",
   "rollEditBook": "Edit logbook",
@@ -844,28 +451,10 @@
     }
   },
   "attendanceSavedLocally": "Saved locally — will sync when online",
-  "calendarTodayTitle": "Today",
-  "calendarGoToToday": "Go to today",
   "calendarCurrentSession": "Now",
   "calendarNextSession": "Up next",
-  "calendarNoSessionsToday": "No sessions scheduled for today.",
-  "calendarIncompleteAttendance": "Attendance · {classLabel} {subjectLabel}",
-  "@calendarIncompleteAttendance": {
-    "placeholders": {
-      "classLabel": {
-        "type": "String"
-      },
-      "subjectLabel": {
-        "type": "String"
-      }
-    }
-  },
-  "sessionAttendanceComplete": "Attendance complete",
-  "sessionAttendanceIncomplete": "Attendance incomplete",
-  "logbookDraftRestored": "Restored unsaved logbook draft",
   "done": "Done",
   "cancel": "Cancel",
-  "reviewAgain": "Review again",
   "couldNotLoadSession": "Could not load session: {error}",
   "@couldNotLoadSession": {
     "placeholders": {
@@ -874,36 +463,7 @@
       }
     }
   },
-  "couldNotSaveAttendance": "Could not save attendance: {error}",
-  "@couldNotSaveAttendance": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "couldNotSaveLogbook": "Could not save logbook: {error}",
-  "@couldNotSaveLogbook": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "chapterFallback": "Chapter",
-  "evaluationGradedProgress": "{graded} / {total} graded",
-  "@evaluationGradedProgress": {
-    "placeholders": {
-      "graded": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "selectPeriodToViewEvaluations": "Select a period to view evaluations.",
-  "noEvaluationsForPeriod": "No evaluations for this period.",
   "couldNotLoadEvaluations": "Could not load evaluations: {error}",
   "@couldNotLoadEvaluations": {
     "placeholders": {
@@ -929,27 +489,8 @@
     }
   },
   "publishedReportCardImmutable": "This student's report card has already been published for this period. Marks can no longer be changed.",
-  "marksLockedReportCardPublished": "Report card published",
-  "marksEntryPeriodLockedHint": "Report cards have been published for this period. Marks can no longer be recorded for these students.",
-  "couldNotLoadSubjects": "Could not load subjects: {error}",
-  "@couldNotLoadSubjects": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "couldNotLoadPeriods": "Could not load periods: {error}",
-  "@couldNotLoadPeriods": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "titleRequired": "Title is required.",
   "maxScoreMustBePositive": "Max score must be greater than zero.",
-  "periodRequired": "Period is required.",
   "couldNotCreateEvaluation": "Could not create evaluation: {error}",
   "@couldNotCreateEvaluation": {
     "placeholders": {
@@ -958,30 +499,14 @@
       }
     }
   },
-  "newEvaluation": "New evaluation",
-  "noSubjectsAssignedForYear": "No subjects assigned for this school year.",
   "classSubjectLabel": "Class · Subject",
   "titleLabel": "Title",
-  "outOfLabel": "Out of",
   "kindLabel": "Kind",
   "evaluationKindQuiz": "Quiz",
   "evaluationKindHomework": "Homework",
   "evaluationKindProject": "Project",
   "evaluationKindOther": "Other",
   "createEvaluation": "Create evaluation",
-  "enterValidMaxScore": "Enter a valid max score.",
-  "assessmentDateLabel": "Assessment date",
-  "homeworkDueDateLabel": "Homework due date",
-  "assessmentDateRequired": "Select an assessment date.",
-  "homeworkDueDateRequired": "Select a homework due date.",
-  "invalidScoreValue": "Enter a score between 0 and {maxScore}.",
-  "@invalidScoreValue": {
-    "placeholders": {
-      "maxScore": {
-        "type": "String"
-      }
-    }
-  },
   "syncStatusSaved": "Saved",
   "syncStatusSavedLocally": "Saved locally",
   "syncStatusPending": "Waiting to sync",
@@ -989,12 +514,6 @@
   "syncStatusSynced": "Synced",
   "syncStatusFailed": "Sync failed",
   "duplicateEvaluation": "Duplicate",
-  "completeEvaluation": "Mark complete",
-  "ungradedOnlyFilter": "Ungraded only",
-  "fillAllMarks": "Fill all",
-  "clearAllMarks": "Clear all",
-  "familyVisibleSummaryLabel": "Family-visible summary",
-  "familyVisiblePreviewLabel": "Family preview",
   "accountSyncSectionTitle": "Synchronization",
   "accountPendingSyncSummary": "{count, plural, =0{0 items waiting to sync} =1{1 item waiting to sync} other{{count} items waiting to sync}}",
   "@accountPendingSyncSummary": {
@@ -1039,64 +558,7 @@
       }
     }
   },
-  "outOfMaxScore": "Out of {maxScore}",
-  "@outOfMaxScore": {
-    "placeholders": {
-      "maxScore": {
-        "type": "String"
-      }
-    }
-  },
-  "currentScore": "Current: {score}",
-  "@currentScore": {
-    "placeholders": {
-      "score": {
-        "type": "String"
-      }
-    }
-  },
-  "scoreHintOutOf": "/ {maxScore}",
-  "@scoreHintOutOf": {
-    "placeholders": {
-      "maxScore": {
-        "type": "String"
-      }
-    }
-  },
   "periodLabel": "Period",
-  "timeRange": "{start} – {end}",
-  "@timeRange": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      }
-    }
-  },
-  "sessionDateTime": "{date} · {timeRange}",
-  "@sessionDateTime": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "timeRange": {
-        "type": "String"
-      }
-    }
-  },
-  "paymentMethodAndDate": "{method} · {date}",
-  "@paymentMethodAndDate": {
-    "placeholders": {
-      "method": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "settingsTitle": "Settings",
   "settingsTheme": "Theme",
   "settingsThemeSystem": "System default",
@@ -1122,7 +584,6 @@
   "settingsTimeFormatSystem": "System default",
   "settingsTimeFormat24h": "24-hour",
   "settingsTimeFormat12h": "12-hour",
-  "emailRequired": "Enter your email.",
   "sendCodeButton": "Send code",
   "noEmailAccount": "No account exists for this email.",
   "invitationGuidance": "Ask your school for an invitation to create an account.",
@@ -1135,7 +596,6 @@
   "otpLabel": "Verification code",
   "verifyCodeButton": "Verify and continue",
   "resendCodeButton": "Resend code",
-  "useDifferentEmail": "Use a different email",
   "verificationCodeSent": "We sent a code to {email}.",
   "@verificationCodeSent": {
     "placeholders": {
@@ -1145,20 +605,15 @@
     }
   },
   "invitationStandardSignIn": "To accept an invitation, switch from your teacher quick-code session to ordinary sign-in.",
-  "haveInvitation": "I have an invitation",
-  "invitationCodeLabel": "Invitation code",
   "createAndAccept": "Create account and accept invitation",
   "invitationRateLimit": "Too many attempts. Try again in 15 minutes.",
   "invitationWebRole": "Open EDaya on the web to accept this invitation.",
-  "saveRecoveryCodes": "Save your recovery codes before continuing.",
+  "saveRecoveryCodes": "Save these recovery codes securely. They are shown only once.",
   "invitationTitle": "Join your school",
   "invitationContinue": "Continue",
   "invitationAcceptCta": "Accept invitation",
-  "invitationAccepting": "Linking your account…",
-  "invitationSuccess": "Your account is linked. Opening your family view.",
   "openTeacherInvitation": "Open this invitation link in EDaya Prof.",
   "openGuardianInvitation": "Open this invitation link in the EDaya app.",
-  "invitationWrongKind": "This invitation is for another EDaya app.",
   "invitationWrongAccount": "You are currently signed in with a different account. Continuing will close your current session.",
   "invitationWrongAccountNamed": "You are currently signed in as {account}. Continuing will close your current session.",
   "@invitationWrongAccountNamed": {
@@ -1177,9 +632,7 @@
     }
   },
   "invitationSignOutSwitch": "Close current session and continue",
-  "invitationNotFound": "This invitation link was not found.",
   "invitationExpired": "This invitation has expired. Ask the school office for a new link.",
-  "invitationRevoked": "This invitation was replaced. Open the latest email or ask the school office to resend.",
   "invitationInvalid": "This invitation is not valid.",
   "invitationAlreadyAccepted": "This invitation was already used.",
   "invitationLoadError": "Could not load this invitation. {error}",
@@ -1209,7 +662,6 @@
       }
     }
   },
-  "missingChargeDetailsRouteData": "Missing charge details route data.",
   "waitingForStudentsTitle": "You're signed in",
   "waitingForStudentsBody": "Your account is ready. When the school links you to a child, their timetable, grades, and messages will appear here.",
   "waitingForStudentsCheckAgain": "Check again",
@@ -1220,20 +672,6 @@
   "availableAmount": "Available",
   "outstandingAmount": "Outstanding",
   "overdueAmount": "Overdue",
-  "remainingAmountLabel": "Remaining",
-  "chargeSchedule": "Payment schedule",
-  "noInstallmentsForCharge": "No installment schedule for this charge.",
-  "installmentDue": "{label} · due {date}",
-  "@installmentDue": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "paymentKind": "Type",
   "paymentKindReceipt": "Receipt",
   "paymentKindDisbursement": "Refund",
@@ -1253,7 +691,6 @@
       }
     }
   },
-  "childProfileTitle": "Child portrait",
   "childProfileUnavailable": "Select a child to propose a portrait.",
   "childProfileLoadError": "Could not load the child portrait. {error}",
   "@childProfileLoadError": {
@@ -1263,7 +700,6 @@
       }
     }
   },
-  "childProfilePublished": "Published portrait",
   "childProfileProposed": "Proposed portrait",
   "childProfileNoPublished": "No published portrait yet.",
   "childProfilePending": "Waiting for school review.",
@@ -1299,13 +735,6 @@
     }
   },
   "childProfileRejectedNoReason": "No reason was provided.",
-  "documentsTitle": "Official documents",
-  "tooltipDocuments": "Official documents",
-  "documentsEntry": "Official documents",
-  "documentsEmpty": "No official documents for this school year yet.",
-  "documentsDownloadRecall": "Already downloaded files cannot be remotely recalled.",
-  "documentsDownload": "Download",
-  "documentsGeneratePdf": "Generate PDF",
   "documentsOpened": "Opening the PDF.",
   "documentsRendering": "The PDF is still rendering. Open Official documents when it is ready.",
   "documentsFailed": "This document failed ({code}).",
@@ -1325,11 +754,6 @@
   "documentStatusSuperseded": "Replaced",
   "documentStatusVoided": "Voided",
   "documentStatusPreview": "Preview",
-  "exportLogbookPdf": "Logbook PDF",
-  "exportTimetablePdf": "Timetable PDF",
-  "exportRosterPdf": "Class roster PDF",
-  "exportAttendancePdf": "Attendance sheet PDF",
-  "familyFeedbackEntry": "Feedback",
   "familyFeedbackTitle": "Feedback",
   "familyFeedbackEmpty": "No family feedback campaigns yet.",
   "familyFeedbackConfidential": "Confidential and aggregated. This is not an academic assessment.",
@@ -1341,8 +765,6 @@
   "familyFeedbackClosed": "This campaign is closed.",
   "familyFeedbackComment": "Optional comment",
   "familyFeedbackCannotAssess": "Cannot assess",
-  "familyFeedbackInsufficient": "Insufficient responses",
-  "familyFeedbackThemes": "Themes",
   "familyFeedbackSlotOpen": "Open",
   "familyFeedbackSlotCompleted": "Completed",
   "teacherTaskFamilyFeedback": "Feedback",
@@ -1356,34 +778,18 @@
   "outboxDiscardConfirm": "This removes only the selected local edit. The server record is unchanged. Review the current record before entering a new edit.",
   "marksAbsent": "Absent",
   "marksExempt": "Exempt",
-  "marksDesignation": "Mark designation",
-  "marksSubmit": "Submit for approval",
   "marksSubmitted": "Marks submitted and visible to families.",
   "marksResolveConflicts": "Resolve pending conflicts before submitting.",
   "marksInvalidNumber": "Enter a valid numeric mark.",
-  "marksRequestCorrection": "Request correction",
   "marksCorrectionRequested": "Correction requested. Official marks are unchanged.",
-  "marksCorrectionHint": "Official marks stay unchanged until staff approval.",
   "marksCorrectionReason": "Reason for correction",
-  "marksCorrectionConfirm": "I have checked all proposed changes.",
-  "marksCorrectionPending": "Pending correction",
-  "marksCorrectionApproved": "Approved correction",
-  "marksCorrectionRejected": "Rejected correction",
-  "marksCorrectionWithdrawn": "Withdrawn correction",
-  "marksWithdrawCorrection": "Withdraw request",
   "marksComment": "Mark comment",
-  "marksPublishedLock": "Locked by a published report",
-  "marksOfficial": "Submitted · official marks",
-  "marksOriginal": "Original",
-  "marksProposed": "Proposed",
-  "deliveryChannel": "Send my code by",
   "phoneUnavailable": "Phone verification is temporarily unavailable. Use email.",
   "phoneCountryHint": "Côte d’Ivoire mobile numbers only. Example: +2250712345678.",
   "authenticatorSetup": "Add this secret to your authenticator app, then enter its code.",
   "authenticatorCode": "Authenticator code",
   "recoveryCode": "Recovery code",
   "useRecoveryCode": "Use a recovery code",
-  "saveRecoveryCodes": "Save these recovery codes securely. They are shown only once.",
   "savedRecoveryCodes": "I have saved my codes",
   "accountSecurity": "Account security",
   "recentSignInHint": "Sign in again before changing login identifiers or your authenticator.",
@@ -1391,7 +797,6 @@
   "unlinkIdentifier": "Unlink and sign out",
   "enableAuthenticator": "Set up authenticator",
   "recoveryEligible": "Allow this identifier for account recovery",
-  "contactMethod": "Verify with",
   "verifyContactTitle": "Enter your verification code",
   "verificationContact": "Enter the code for {contact}.",
   "useMostRecentCode": "Use the most recent code. Each resend replaces the previous code.",
@@ -1426,7 +831,6 @@
   "retiredActivityAttendance": "Attendance for a retired activity cannot be submitted.",
   "retiredLegacyAttendance": "This attendance was saved by an older version of the app and can no longer be sent. Take the register again.",
   "showTestCode": "Enter test code",
-  "copyTestCode": "Copy",
   "testCodeUnavailable": "Test code unavailable",
   "attendanceIncomplete": "Record every student before finishing attendance.",
   "attendanceSubmitNeedsSync": "Synchronize saved drafts before finishing attendance.",
@@ -1437,17 +841,11 @@
   "dailyAttendance": "Daily attendance",
   "workflowDiscipline": "Discipline",
   "workflowFollowUp": "Add follow-up",
-  "deadlineCompliance": "Homework submission",
-  "deadlineMet": "On time",
-  "deadlineLate": "Late",
-  "deadlineMissed": "Missed",
   "deadlineExcused": "Excused",
   "attendancePresent": "Present",
   "attendanceAbsent": "Absent",
   "attendanceLate": "Late",
   "attendanceFinish": "Finish roll call",
-  "attendanceMarkRemaining": "Mark remaining present",
-  "workflowReviseCorrection": "Revise request",
   "workflowIncidentTakenOver": "Staff have taken over this incident",
   "workflowIncidentTitle": "Title",
   "workflowIncidentFacts": "Facts",
@@ -1458,7 +856,6 @@
   "workflowTeacherExplanation": "Teacher explanation",
   "messagingNew": "New message",
   "messagingSchool": "School",
-  "messagingTeacher": "Teacher",
   "messagingSubject": "Subject",
   "messagingBody": "Message",
   "messagingSend": "Send",
@@ -1466,10 +863,9 @@
   "messagingEmpty": "No conversations yet",
   "messagingOversight": "Authorized school staff can review teacher conversations.",
   "messagingIncludeChild": "Include the selected child",
-  "messagingUnavailable": "Messaging is currently unavailable for this recipient.",
+  "messagingUnavailable": "Currently unavailable",
   "messagingHistory": "Read-only conversation",
   "messagingLoadMore": "Load older messages",
-  "messagingRefresh": "Refresh",
   "messagingAwaitingSchool": "Awaiting school",
   "messagingAwaitingGuardian": "Awaiting guardian reply",
   "messagingResolved": "Resolved",
@@ -1477,7 +873,6 @@
   "messagingChanged": "New activity is available. Review the conversation before sending again.",
   "messagingRequired": "Enter a subject and a message.",
   "messagingSchoolAuthor": "School staff",
-  "messagingRead": "Read",
   "messagingUnread": "Unread",
   "messagingConversations": "Conversations",
   "teacherSignatureTitle": "Signature",
@@ -1525,7 +920,6 @@
       }
     }
   },
-  "gradingMention": "Grade band",
   "termsConfirm": "Accept",
   "termsRead": "Read the Terms of Use",
   "termsAccept": "I accept the Terms of Use",
@@ -1543,9 +937,6 @@
   "guardianPushNotifications": "Push notifications",
   "guardianDiscardChanges": "Discard unsaved changes?",
   "guardianDiscard": "Discard",
-  "reportModuleExplicitWeight": "Explicit weight",
-  "reportModuleCoefficientWeight": "Contributing coefficients",
-  "reportSubjectCoefficient": "Coefficient",
   "teacherQuickLogin": "Sign in with a quick code",
   "teacherQuickHint": "Enter the code sent by your school.",
   "teacherQuickLabel": "8-character teacher code",
@@ -1574,7 +965,6 @@
   "gradebookContinue": "Continue editing",
   "gradebookDraft": "Draft",
   "gradebookResult": "Result",
-  "gradebookPupil": "Pupil",
   "gradebookMissing": "Entry required",
   "gradebookInvalid": "Enter a valid result within the assessment scale.",
   "gradebookWithdrawConfirm": "Withdraw the proposed change for this pupil?",
@@ -1605,13 +995,11 @@
   "noFeedbackPublishedForThisClassAndSubject": "No feedback published for this class and subject",
   "noReportCardsPrepared": "No report cards prepared.",
   "noEditableFields": "No editable fields",
-  "noCommentHasBeenSharedForThisActivity": "No comment has been shared for this activity.",
   "noClassesScheduled": "No classes scheduled",
   "noDetailsAvailableForThisAssessment": "No details available for this assessment.",
   "noTeachingAssignmentSelected": "No teaching assignment selected.",
   "noIncidents": "No incidents",
   "noMessages": "No messages",
-  "noCurriculum": "No curriculum",
   "noStudents": "No students",
   "noStudentsEnrolledInThisClassAndSubject": "No students enrolled in this class and subject.",
   "noStudentsFound": "No students found.",
@@ -1622,13 +1010,10 @@
   "noPublishedSchoolYear": "No published school year.",
   "noAssignedClasses": "No assigned classes",
   "noLogbookEntriesForThisSubject": "No logbook entries for this subject",
-  "noMarks": "No marks",
   "noSessionsToday": "No sessions today",
-  "otherMarks": "Other marks",
   "feedback": "Feedback",
   "reportCard": "Report card",
   "reportCardNotGenerated": "Report card not generated",
-  "reportCardNotPrepared": "Report card not prepared",
   "reportCardPrepared": "Report card prepared",
   "reportCardLabel": "Report card · {period}",
   "@reportCardLabel": {
@@ -1669,7 +1054,6 @@
     }
   },
   "comment": "Comment",
-  "staffComment": "Staff comment",
   "commentSaved": "Comment saved",
   "generalComment": "General comment",
   "homeroomTeacherComment": "Homeroom teacher comment",
@@ -1684,14 +1068,6 @@
   "latestMark": "Latest mark",
   "documents": "Documents",
   "chargeDetails": "Charge details",
-  "pendingPupilCount": "{count, plural, =0{Pending · 0 pupils} =1{Pending · 1 pupil} other{Pending · {count} pupils}}",
-  "@pendingPupilCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "couldNotSaveChanges": "Could not save changes.",
   "couldNotSaveChangesLabel": "Could not save changes. {error}",
   "@couldNotSaveChangesLabel": {
@@ -1702,7 +1078,6 @@
     }
   },
   "saveIncident": "Save incident",
-  "teachingAssignments": "Teaching assignments",
   "entries": "Entries",
   "invoice": "Invoice",
   "takeDailyAttendance": "Take daily attendance",
@@ -1763,7 +1138,6 @@
     }
   },
   "periodAverage": "Period average",
-  "indicativeAverageAcrossTheSubjectsTracked": "Indicative average across the subjects tracked.",
   "averageRank": "Average {average} · Rank {rank}",
   "@averageRank": {
     "placeholders": {
@@ -1779,14 +1153,6 @@
   "name": "Name",
   "studentSMark": "Student’s mark",
   "maximumScore": "Maximum score",
-  "officialMark": "Official mark · {result}",
-  "@officialMark": {
-    "placeholders": {
-      "result": {
-        "type": "Object"
-      }
-    }
-  },
   "marks": "Marks",
   "newFeedbackFromHomePastFeedbackHere": "New feedback from Home, past feedback here",
   "newFeedbackIsAvailablePastFeedbackStaysUnder": "New feedback is available. Past feedback stays under Assessments.",
@@ -1817,8 +1183,6 @@
     }
   },
   "searchForAStudent": "Search for a student",
-  "accountStatement": "Account statement",
-  "fillWithMaximumScore": "Fill with maximum score",
   "guardianRecipient": "Guardian recipient",
   "guardiansUnavailable": "Guardians unavailable. {error}",
   "@guardiansUnavailable": {
@@ -1877,19 +1241,9 @@
     }
   },
   "homeroomTeacher": "Homeroom teacher",
-  "viewAllAttendance": "View all attendance",
   "downloadReceipt": "Download receipt",
-  "confirmEachMarkWithEnterOrNext": "Confirm each mark with Enter or Next.",
   "yourAssignmentHasChangedAnotherTeachingAssignmentHas": "Your assignment has changed. Another teaching assignment has been selected.",
   "verifyCode": "Verify code",
-  "ofTheCurriculumCovered": "{percent}% of the curriculum covered",
-  "@ofTheCurriculumCovered": {
-    "placeholders": {
-      "percent": {
-        "type": "Object"
-      }
-    }
-  },
   "paidLabel": "{percent}% paid",
   "@paidLabel": {
     "placeholders": {
@@ -1940,17 +1294,6 @@
         "type": "Object"
       },
       "rank": {
-        "type": "Object"
-      }
-    }
-  },
-  "pendingApproval": "{label} · Pending approval: {proposal}",
-  "@pendingApproval": {
-    "placeholders": {
-      "label": {
-        "type": "Object"
-      },
-      "proposal": {
         "type": "Object"
       }
     }
@@ -2036,7 +1379,6 @@
   "studentNotFound": "Student not found",
   "studentNotFoundForThisSurvey": "Student not found for this survey.",
   "students": "Students",
-  "assessmentNotFound": "Assessment not found",
   "assessmentWorkspace": "Assessments",
   "@profilePhotoCropHint": {
     "placeholders": {
@@ -2064,11 +1406,6 @@
   "paperStudentId": "Student ID card",
   "paperWithdrawal": "School withdrawal certificate",
   "paperSummons": "School summons",
-  "feedbackCommunication": "Communication",
-  "feedbackClarity": "Clarity of expectations",
-  "feedbackSupport": "Student support",
-  "feedbackExperience": "Student experience",
-  "feedbackQuestion": "Survey question",
   "guardianPushDescription": "School updates and alerts for families",
   "teacherPushDescription": "School updates and alerts for staff",
   "duplicateTitle": "{title} (copy)",
@@ -2168,7 +1505,6 @@
   "messagingSchoolDefault": "School default",
   "notificationLanguageTitle": "Notification language",
   "notificationLanguageHint": "Language of school messages sent to you. It applies to every school on this account.",
-  "messagingUnavailable": "Currently unavailable",
   "messagingPrimary": "Default sign-in contact",
   "messagingMakePrimary": "Use as default contact",
   "messagingVerifyHint": "Your current contact stays active until you verify the new one.",

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_guardian_v2/features/scolarite/period_results_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Transport implements Transport {
   _Transport(this.respond);
@@ -25,7 +25,7 @@ class _Transport implements Transport {
 void main() {
   PeriodResultsController controller(_Transport transport) {
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     return scope.put(
       () => PeriodResultsController(
         client: createSchoolClient(transport),
@@ -40,7 +40,7 @@ void main() {
 
   test('the first period cannot replace a newer selection on return', () async {
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     final old = Completer<Map<String, dynamic>>();
     var count = 0;
     final c = scope.put(

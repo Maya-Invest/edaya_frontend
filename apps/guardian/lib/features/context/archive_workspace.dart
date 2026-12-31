@@ -35,7 +35,7 @@ class _ArchiveWorkspaceState extends State<ArchiveWorkspace> {
           future: selection!,
           builder: (_, snapshot) => snapshot.hasError
               ? Center(child: Text(context.tr.noAcademicYearsAvailable))
-              : !snapshot.isLoading
+              : !snapshot.isWaiting
               ? widget.child
               : const Center(child: CircularProgressIndicator()),
         );

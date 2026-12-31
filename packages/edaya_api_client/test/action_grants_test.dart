@@ -1,32 +1,57 @@
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  test(
-    'every scope grain survives JSON round trips without path conversion',
-    () {
-      final scopes = [
-        {'kind': 'school'},
-        for (final grain in GrantGrain.values)
-          {'kind': 'all', 'grain': grain.value},
-        {'kind': 'class_group', 'classGroupId': 'class'},
-        {'kind': 'subject', 'gradeLevelId': 'grade', 'classGroupId': 'class'},
-        {
-          'kind': 'subject',
-          'gradeLevelId': 'grade',
-          'classGroupId': 'class',
-          'subjectId': 'subject',
-        },
-        {'kind': 'grade_level', 'gradeLevelId': 'grade'},
-        {'kind': 'subject', 'gradeLevelId': 'grade'},
-        {'kind': 'subject', 'gradeLevelId': 'grade', 'subjectId': 'subject'},
-        {'kind': 'student', 'studentId': 'student'},
-      ];
-      for (final scope in scopes) {
-        expect(GrantScope.fromJson(scope).toJson(), scope);
-      }
+Map<String, Object> _targets(GrantScope scope) => switch (scope) {
+  SchoolGrantScope() => {'kind': 'school'},
+  AllGrantScope(:final grain) => {'kind': 'all', 'grain': grain.value},
+  GradeLevelGrantScope(:final gradeLevelId) => {
+    'kind': 'grade_level',
+    'gradeLevelId': gradeLevelId,
+  },
+  SubjectGrantScope(
+    :final gradeLevelId,
+    :final classGroupId,
+    :final subjectId,
+  ) =>
+    {
+      'kind': 'subject',
+      'gradeLevelId': gradeLevelId,
+      'classGroupId': ?classGroupId,
+      'subjectId': ?subjectId,
     },
-  );
+  ClassGroupGrantScope(:final classGroupId) => {
+    'kind': 'class_group',
+    'classGroupId': classGroupId,
+  },
+  StudentGrantScope(:final studentId) => {
+    'kind': 'student',
+    'studentId': studentId,
+  },
+};
+
+void main() {
+  test('every scope grain is read with its own targets', () {
+    final scopes = [
+      {'kind': 'school'},
+      for (final grain in GrantGrain.values)
+        {'kind': 'all', 'grain': grain.value},
+      {'kind': 'class_group', 'classGroupId': 'class'},
+      {'kind': 'subject', 'gradeLevelId': 'grade', 'classGroupId': 'class'},
+      {
+        'kind': 'subject',
+        'gradeLevelId': 'grade',
+        'classGroupId': 'class',
+        'subjectId': 'subject',
+      },
+      {'kind': 'grade_level', 'gradeLevelId': 'grade'},
+      {'kind': 'subject', 'gradeLevelId': 'grade'},
+      {'kind': 'subject', 'gradeLevelId': 'grade', 'subjectId': 'subject'},
+      {'kind': 'student', 'studentId': 'student'},
+    ];
+    for (final scope in scopes) {
+      expect(_targets(GrantScope.fromJson(scope)), scope);
+    }
+  });
   test(
     'rejects unknown and incomplete targets instead of widening a grant',
     () {
@@ -71,16 +96,12 @@ void main() {
         'startsAt': '2026-01-01T00:00:00Z',
         'endsAt': '2026-12-31T00:00:00Z',
       });
-      final roundTrip = ActionGrant.fromJson(grant.toJson());
-      expect(roundTrip.permission, 'GRADE_MANAGE');
-      expect(roundTrip.source, GrantSource.manual);
-      expect(roundTrip.academicYearId, 'year');
-      expect(roundTrip.startsAt, DateTime.utc(2026));
-      expect(roundTrip.endsAt, DateTime.utc(2026, 12, 31));
-      expect(
-        (roundTrip.scopes.single as SubjectGrantScope).subjectId,
-        'subject',
-      );
+      expect(grant.permission, 'GRADE_MANAGE');
+      expect(grant.source, GrantSource.manual);
+      expect(grant.academicYearId, 'year');
+      expect(grant.startsAt, DateTime.utc(2026));
+      expect(grant.endsAt, DateTime.utc(2026, 12, 31));
+      expect((grant.scopes.single as SubjectGrantScope).subjectId, 'subject');
     },
   );
   test('does not accept the removed authorization snapshot contract', () {

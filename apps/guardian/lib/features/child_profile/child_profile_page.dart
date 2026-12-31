@@ -2,15 +2,13 @@ import 'package:edaya_shared/edaya_shared.dart' hide PersonAvatar;
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/shell_tabs.dart';
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';
 import 'child_profile_controller.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
-import '../../app/guardian_words.dart';
+import '../../app/child_context.dart';
 
 class ChildProfilePage extends StatelessWidget {
   const ChildProfilePage({super.key});
@@ -18,13 +16,16 @@ class ChildProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (prototypeIsLive(context)) return const _LiveChildProfilePage();
     final student = context.levit.find<MockStore>().activeStudent;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return MobilePage(
+      top: _Identity(
+        name: student.fullName,
+        initials: student.initials,
+        detail: watchChildContext(context).detail,
+      ),
       children: [
-        Text(student.fullName, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 24),
-        Text(
-          words(
+        MobileNote(
+          icon: Icons.badge_outlined,
+          text: words(
             context,
             'Photo et documents de l’enfant',
             'Child photo and documents',
@@ -51,19 +52,28 @@ class _LiveChildProfilePage extends LScopedView<ChildProfileController> {
 
   @override
   Widget buildView(BuildContext context, ChildProfileController controller) {
-    final hubPath = GuardianShellScope.maybeOf(context)?.hubPath ?? '/home';
     return PrototypeDetailScaffold(
       title: controller.student.value?.fullName ?? context.tr.studentProfile,
-      fallbackRoute: hubPath,
-      body: AdaptiveContent(
-        child: DataState(
-          status: controller.dataStatus,
-          errorMessage: controller.errorMessage.value,
-          emptyMessage: context.tr.childProfileUnavailable,
-          onRetry: controller.load,
-          child: _ChildProfileBody(controller: controller),
+      body: switch (controller.dataStatus) {
+        DataStatus.ready => _ChildProfileBody(controller: controller),
+        DataStatus.loading => const MobilePage(
+          children: [LinearProgressIndicator()],
         ),
-      ),
+        DataStatus.error => MobilePage(
+          onRefresh: controller.load,
+          children: [
+            MobileNote(
+              icon: Icons.cloud_off_outlined,
+              text: controller.errorMessage.value,
+              action: context.tr.retry,
+              onAction: controller.load,
+            ),
+          ],
+        ),
+        DataStatus.empty => MobilePage(
+          children: [MobileNote(text: context.tr.childProfileUnavailable)],
+        ),
+      },
     );
   }
 }
@@ -88,126 +98,134 @@ class _ChildProfileBody extends StatelessWidget {
         : null;
     final papers = controller.leftoverPapers.value;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+    final status = decision?['status'];
+    final busy = controller.isSaving.value;
+    return MobilePage(
+      onRefresh: controller.load,
+      top: _Identity(
+        name: student.fullName,
+        initials: student.initials,
+        photoUrl: student.photoUrl,
+        detail: watchChildContext(context).detail,
+      ),
       children: [
-        Text(student.fullName, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: PrototypeSpacing.xl),
-        SectionHeader(title: context.tr.photo),
-        const SizedBox(height: PrototypeSpacing.sm),
-        PersonAvatar(
-          initials: student.initials,
-          photoUrl: student.photoUrl,
-          radius: 48,
+        MobileSectionTitle(title: context.tr.photo),
+        MobileCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              if (controller.photoError.value.isNotEmpty) ...[
+                Text(controller.photoError.value),
+                TextButton(
+                  onPressed: controller.retryPhoto,
+                  child: Text(context.tr.retry),
+                ),
+              ] else if (decision == null)
+                const LinearProgressIndicator()
+              else if (status == 'pending') ...[
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: MobileStatus(
+                    tone: MobileTone.warning,
+                    icon: Icons.hourglass_empty,
+                    label: context.tr.childProfilePendingIndicator,
+                  ),
+                ),
+                if (proposedUrl != null)
+                  Center(
+                    child: PersonAvatar(
+                      initials: student.initials,
+                      photoUrl: proposedUrl,
+                      radius: 48,
+                    ),
+                  ),
+                Text(context.tr.childProfilePending),
+                if (own != null)
+                  OutlinedButton(
+                    onPressed: busy ? null : controller.withdrawPending,
+                    child: Text(context.tr.childProfileWithdraw),
+                  ),
+              ] else ...[
+                Text(
+                  status == 'rejected'
+                      ? context.tr.childProfileRejected(
+                          (decision['reason'] as String?)?.trim().isNotEmpty ==
+                                  true
+                              ? decision['reason'] as String
+                              : context.tr.childProfileRejectedNoReason,
+                        )
+                      : student.photoUrl == null
+                      ? '${context.tr.childProfileNoPublished} ${context.tr.childProfileSubmitHint}'
+                      : context.tr.childProfileSubmitHint,
+                ),
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => _pickAndSubmit(context),
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(
+                    status == 'rejected'
+                        ? context.tr.childProfileResubmit
+                        : context.tr.childProfileSubmit,
+                  ),
+                ),
+              ],
+              if (controller.statusMessage.value.isNotEmpty)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(controller.statusMessage.value),
+                ),
+              if (busy) const LinearProgressIndicator(),
+            ],
+          ),
         ),
-        if (student.photoUrl == null) ...[
-          const SizedBox(height: 8),
-          Text(context.tr.childProfileNoPublished),
-        ],
-        const SizedBox(height: PrototypeSpacing.md),
-        Text(
-          context.tr.childProfileProposed,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        const SizedBox(height: 12),
-        if (controller.photoError.value.isNotEmpty) ...[
-          Text(controller.photoError.value),
-          TextButton(
-            onPressed: controller.retryPhoto,
-            child: Text(context.tr.retry),
-          ),
-        ] else if (decision == null)
-          const LinearProgressIndicator()
-        else if (decision['status'] == 'pending') ...[
-          if (proposedUrl != null)
-            PersonAvatar(
-              initials: student.initials,
-              photoUrl: proposedUrl,
-              radius: 48,
-            )
-          else
-            Text(context.tr.childProfilePendingIndicator),
-          const SizedBox(height: 12),
-          Text(context.tr.childProfilePending),
-          if (own != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: controller.isSaving.value
-                  ? null
-                  : () => controller.withdrawPending(),
-              child: Text(context.tr.childProfileWithdraw),
-            ),
-          ],
-        ] else if (decision['status'] == 'rejected') ...[
-          Text(
-            context.tr.childProfileRejected(
-              (decision['reason'] as String?)?.trim().isNotEmpty == true
-                  ? decision['reason'] as String
-                  : context.tr.childProfileRejectedNoReason,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: controller.isSaving.value
-                ? null
-                : () => _pickAndSubmit(context),
-            child: Text(context.tr.childProfileResubmit),
-          ),
-        ] else ...[
-          Text(context.tr.childProfileSubmitHint),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: controller.isSaving.value
-                ? null
-                : () => _pickAndSubmit(context),
-            child: Text(context.tr.childProfileSubmit),
-          ),
-        ],
-        if (controller.statusMessage.value.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(controller.statusMessage.value),
-        ],
-        if (controller.isSaving.value) ...[
-          const SizedBox(height: 12),
-          const LinearProgressIndicator(),
-        ],
-        const SizedBox(height: PrototypeSpacing.xl),
-        SectionHeader(title: context.tr.documents),
-        const SizedBox(height: PrototypeSpacing.sm),
-        if (papers.isEmpty &&
-            !controller.papersLoading.value &&
+        const SizedBox(height: 24),
+        MobileSectionTitle(title: context.tr.documents),
+        if (papers.isNotEmpty)
+          MobileRows(
+            children: [
+              for (final paper in papers)
+                MobileRow(
+                  icon: Icons.description_outlined,
+                  title: leftoverFamilyPaperLabel(
+                    paper.templateKey,
+                    context.tr,
+                  ),
+                  subtitle:
+                      paper.number ??
+                      documentStatusLabel(context.tr, paper.status),
+                  trailing: paper.isDownloadable
+                      ? QuietButtons(
+                          child: DocumentActionButton(
+                            label: words(context, 'Ouvrir', 'Open'),
+                            run: () => controller.downloadLeftover(paper),
+                          ),
+                        )
+                      : MobileStatus(
+                          label: documentStatusLabel(context.tr, paper.status),
+                        ),
+                ),
+            ],
+          )
+        else if (!controller.papersLoading.value &&
             controller.papersError.value.isEmpty)
-          Text(
-            words(
+          MobileNote(
+            icon: Icons.description_outlined,
+            text: words(
               context,
               'Aucun document scolaire pour cet élève.',
               'No school documents for this child.',
             ),
-          )
-        else
-          for (final paper in papers) ...[
-            ListRow(
-              title: leftoverFamilyPaperLabel(paper.templateKey, context.tr),
-              subtitle:
-                  paper.number ?? documentStatusLabel(context.tr, paper.status),
-              trailing: paper.isDownloadable
-                  ? DocumentActionButton(
-                      label: words(context, 'Ouvrir', 'Open'),
-                      run: () => controller.downloadLeftover(paper),
-                    )
-                  : Text(documentStatusLabel(context.tr, paper.status)),
-            ),
-            const SizedBox(height: PrototypeSpacing.xs),
-          ],
+          ),
         if (controller.papersLoading.value)
           const LinearProgressIndicator()
-        else if (controller.papersError.value.isNotEmpty) ...[
-          Text(controller.papersError.value),
-          TextButton(
-            onPressed: controller.loadMorePapers,
-            child: Text(context.tr.retry),
-          ),
-        ] else if (controller.nextCursor.value != null)
+        else if (controller.papersError.value.isNotEmpty)
+          MobileNote(
+            icon: Icons.cloud_off_outlined,
+            text: controller.papersError.value,
+            action: context.tr.retry,
+            onAction: controller.loadMorePapers,
+          )
+        else if (controller.nextCursor.value != null)
           TextButton(
             onPressed: controller.loadMorePapers,
             child: Text(context.tr.showMore),
@@ -227,5 +245,52 @@ class _ChildProfileBody extends StatelessWidget {
       return;
     }
     await controller.submitPortrait(jpeg, expectedSelection: scope);
+  }
+}
+
+class _Identity extends StatelessWidget {
+  const _Identity({
+    required this.name,
+    required this.initials,
+    required this.detail,
+    this.photoUrl,
+  });
+
+  final String name, initials, detail;
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MobileColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        PersonAvatar(initials: initials, photoUrl: photoUrl, radius: 36),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MobileDisplay(
+                child: Text(
+                  name,
+                  style: text.titleLarge?.copyWith(
+                    fontSize: MobileText.title,
+                    height: 1.2,
+                    color: colors.onFrame,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                // Keep a school year such as 2026–2027 on one line.
+                detail.replaceAll('–', '\u2060–\u2060'),
+                style: text.bodyMedium?.copyWith(color: colors.onFrameMuted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

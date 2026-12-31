@@ -1,8 +1,10 @@
 # Teacher Shell Spec
 
-> **Applies to:** Teacher Flutter production shell (`apps/teacher`)
+> **Archived.** This describes the previous Teacher. The current design is in its [README](../../apps/teacher/README.md). See [archived apps](../archived-apps.md).
+
+> **Applies to:** Archived Teacher shell
 > **Audience:** Implementers and agents  
-> **Authority:** This document is normative for the teacher Accueil-first shell. Visual tokens live in [design-language-spec.md](design-language-spec.md). Shared widgets follow [guardian-shared-components-spec.md](guardian-shared-components-spec.md) unless a teacher-specific component is listed below.
+> **Authority:** Historical reference.
 
 This spec defines information architecture, shell chrome, teacher/class context, adaptive breakpoints, and list–detail presentation for the teacher daily command center.
 

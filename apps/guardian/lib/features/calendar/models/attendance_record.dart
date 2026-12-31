@@ -2,7 +2,6 @@ import 'package:edaya_shared/edaya_shared.dart';
 
 class AttendanceRecord {
   const AttendanceRecord({
-    required this.id,
     required this.occurrenceId,
     required this.occurrenceKind,
     required this.date,
@@ -47,7 +46,6 @@ class AttendanceRecord {
         : 'lesson';
 
     return AttendanceRecord(
-      id: json['id'] as String,
       occurrenceId: occurrenceId,
       occurrenceKind: occurrenceKind,
       // Attendance dates denote a school calendar day, not a device instant.
@@ -58,7 +56,6 @@ class AttendanceRecord {
     );
   }
 
-  final String id;
   final String occurrenceId;
   final String occurrenceKind;
   final DateTime date;

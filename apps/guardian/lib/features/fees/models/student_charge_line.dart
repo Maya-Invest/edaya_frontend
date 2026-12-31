@@ -23,7 +23,6 @@ ChargeStatus parseChargeStatus(String? value) {
 
 class ChargeInstallment {
   const ChargeInstallment({
-    required this.id,
     required this.label,
     required this.expectedAmount,
     this.dueDate,
@@ -31,14 +30,12 @@ class ChargeInstallment {
 
   factory ChargeInstallment.fromJson(Map<String, dynamic> json) {
     return ChargeInstallment(
-      id: json['id'] as String? ?? json['label'] as String? ?? '',
       label: json['label'] as String? ?? '',
       expectedAmount: parseMinorUnits(json['expectedAmount']),
       dueDate: parseApiDateTime(json['dueDate']),
     );
   }
 
-  final String id;
   final String label;
   final int expectedAmount;
   final DateTime? dueDate;
@@ -56,7 +53,6 @@ class StudentChargeLine {
     required this.status,
     this.dueDate,
     this.installments = const [],
-    this.settlementCount = 0,
   });
 
   factory StudentChargeLine.fromJson(
@@ -85,7 +81,6 @@ class StudentChargeLine {
                 )
                 .toList()
           : const [],
-      settlementCount: settlementCount,
     );
   }
 
@@ -106,7 +101,6 @@ class StudentChargeLine {
   final ChargeStatus status;
   final DateTime? dueDate;
   final List<ChargeInstallment> installments;
-  final int settlementCount;
 
   int get remainingObligation {
     if (status == ChargeStatus.cancelled) {

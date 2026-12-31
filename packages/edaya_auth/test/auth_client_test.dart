@@ -166,7 +166,6 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       expect(result.data?.email, 'teacher@school.edu');
-      expect(client.cookieHeader, isNull);
       expect(client.renewalCredential, 'opaque-synthetic-proof');
     },
   );
@@ -266,7 +265,6 @@ void main() {
 
     final result = await client.signOut();
     expect(result.isSuccess, isTrue);
-    expect(client.cookieHeader, isNull);
   });
 
   test('sendEmailOtp posts expected payload', () async {

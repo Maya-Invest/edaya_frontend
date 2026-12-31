@@ -7,7 +7,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 class TeacherOutboxController extends LevitController
-    with LevitReactiveTasksMixin, WidgetsBindingObserver {
+    with LevitTasksMixin, WidgetsBindingObserver {
   TeacherOutboxController({
     required TeacherOutboxStore outboxStore,
     required SchoolClientFactory schoolClient,
@@ -57,7 +57,10 @@ class TeacherOutboxController extends LevitController
     await super.onClose();
   }
 
-  final _conflicts = LxVar<List<TeacherOutboxEntry>>(const []);
+  final _conflicts = LxVar<List<TeacherOutboxEntry>>(
+    const [],
+    isSensitive: true,
+  );
   late final conflicts = _conflicts.asReadable;
 
   final _summary = LxVar(const TeacherOutboxSummary(pendingCount: 0));
@@ -135,12 +138,6 @@ class TeacherOutboxController extends LevitController
     await refreshSummary();
   }
 
-  Future<void> discardPending() async {
-    _outboxStore.bindContext(_context?.call());
-    await _outboxStore.discardBoundContext();
-    await refreshSummary();
-  }
-
   Future<int> syncPending({
     bool attendanceOnly = false,
     bool includeLegacyMarks = false,
@@ -151,7 +148,7 @@ class TeacherOutboxController extends LevitController
       await runJoin('syncPending', (task) async {
         count = await _replay(context, attendanceOnly, includeLegacyMarks);
         task.throwIfCancelled();
-      });
+      }, metadata: personalTask);
       return count;
     });
     _syncTail = task.then<void>((_) {}, onError: (Object _, StackTrace _) {});

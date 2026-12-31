@@ -1,12 +1,10 @@
 import '../offline/teacher_outbox_controller.dart';
 import 'roll_call.dart';
-import 'package:edaya_shared/edaya_shared.dart' hide PersonAvatar;
+import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../design/components/components.dart';
-import '../../live/runtime.dart';
-import '../../mock/mock_store.dart';
 import '../calendar/live_calendar_controller.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';
@@ -38,75 +36,42 @@ LiveSessionController putLiveSessionController(
 }
 
 class AttendancePage extends StatelessWidget {
-  const AttendancePage({super.key, required this.sessionId});
-  final String sessionId;
+  const AttendancePage({super.key, required this.onLogbook});
+
+  /// Goes on to the logbook once the roll is finished.
+  final VoidCallback onLogbook;
 
   @override
   Widget build(BuildContext context) {
-    if (!prototypeIsLive(context)) {
-      final store = context.levit.find<MockStore>();
-      final session = store.sessionById(sessionId)!;
-      return ListenableBuilder(
-        listenable: store,
-        builder: (_, _) => RollCall(
-          rows: [
-            for (final r in store.getAttendance(sessionId))
-              if (store.studentById(r.studentId) case final student?)
-                LiveSessionStudent(
-                  studentId: r.studentId,
-                  fullName: student.fullName,
-                  initials: student.initials,
-                  photoUrl: student.photoUrl,
-                  status: r.status,
-                  reason: r.comment,
-                ),
-          ],
-          busy: false,
-          pending: false,
-          submitted: session.attendanceComplete,
-          message: '',
-          windowOpen: false,
-          schoolTime: (v) => v.toLocal(),
-          onSync: () async {},
-          onMove: (_, _) async => false,
-          onBulk: () async => store.markAllPresent(sessionId),
-          onFinish: () async => store.completeAttendance(sessionId),
-          onSave: (row, status, comment, reason) async {
-            if (session.attendanceComplete) return false;
-            store.setAttendanceStatus(
-              sessionId,
-              row.studentId,
-              status,
-              comment: comment,
-            );
-            return true;
-          },
-        ),
-      );
-    }
     final c = context.levit.find<LiveSessionController>();
     return LWatch(() {
-      if (c.attendanceError.value.isNotEmpty)
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(c.attendanceError.value),
-              TextButton(onPressed: c.load, child: Text(context.tr.retry)),
-            ],
-          ),
+      final String? refusal = c.attendanceError.value.isNotEmpty
+          ? c.attendanceError.value
+          : !c.supportsAttendanceRecording
+          ? context.tr.attendanceRecordingLessonOnly
+          : null;
+      if (refusal != null) {
+        return MobilePage(
+          children: [
+            MobileNote(
+              icon: Icons.info_outline,
+              text: refusal,
+              action: c.attendanceError.value.isEmpty ? null : context.tr.retry,
+              onAction: c.load,
+            ),
+          ],
         );
-      if (!c.supportsAttendanceRecording)
-        return EmptyState(
-          title: context.tr.attendance,
-          message: context.tr.attendanceRecordingLessonOnly,
-        );
-      if (c.takesDailyAttendanceOnly)
-        return EmptyState(
-          title: context.tr.attendance,
-          message: context.tr.attendanceDailyClassOnly,
-        );
+      }
       return RollCall(
+        afterFinish: MobileNote(
+          tone: MobileTone.success,
+          icon: Icons.check_circle_outline,
+          text: words(context, 'Appel terminé.', 'Roll finished.'),
+          action: c.logbookEmpty
+              ? words(context, 'Remplir le cahier', 'Fill in the logbook')
+              : null,
+          onAction: onLogbook,
+        ),
         rows: c.students.value,
         submitted: c.attendanceSubmitted.value,
         busy: c.isBusy.value,

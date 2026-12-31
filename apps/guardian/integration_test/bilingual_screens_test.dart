@@ -71,21 +71,22 @@ void main() {
       await settings.setLanguage(language);
       await tester.pumpAndSettle();
       final tr = lookupAppLocalizations(Locale(language.name));
+      final fr = language == LanguagePreference.fr;
       final screens = {
-        '/calendar': tr.workspaceHistory,
+        '/calendar': fr ? 'Présences' : 'Attendance',
         '/attendance': tr.attendanceStatusPresent,
-        '/fees': tr.summary,
+        '/fees': fr ? 'Reste à payer' : 'Left to pay',
         '/fees/payment/demo-amina-receipt': tr.downloadReceipt,
         '/fees/payment/test-refund': tr.paymentKindDisbursement,
-        '/scolarite/progress': tr.teachingProgressTab,
+        '/scolarite/progress': fr ? 'Programme' : 'Curriculum',
         '/child': tr.photo,
         '/inbox/avis/demo-amina-survey/demo-target-demo-amina-0?studentId=demo-amina':
             tr.familyFeedbackCannotAssess,
-        '/account': tr.settingsTitle,
-        '/settings': tr.openAllSettings,
+        '/account': fr ? 'Besoin d’aide ?' : 'Need help?',
+        '/settings': tr.settingsTimezone,
       };
       for (final screen in screens.entries) {
-        // Attendance is part of the lesson's date and time line in History.
+        // Attendance is part of the line under each lesson.
         final label = screen.key == '/attendance'
             ? find.textContaining(' · ${screen.value}')
             : find.text(screen.value);

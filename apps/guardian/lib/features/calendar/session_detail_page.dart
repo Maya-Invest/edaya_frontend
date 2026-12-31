@@ -1,28 +1,19 @@
-import 'attendance_label.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../design/colors.dart';
+import '../../app/grades.dart';
+import '../../app/school_time.dart';
 import '../../design/components/components.dart';
-import '../../design/session_category.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_mappers.dart';
 import '../../mock/mock_store.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
-import '../context/academic_year_controller.dart';
+import 'models/calendar_session.dart';
 import 'models/logbook_entry.dart';
 import 'session_detail_controller.dart';
-
-HomeDayCategory _categoryForKind(String kind) {
-  return switch (kind) {
-    'assessment' => HomeDayCategory.assessment,
-    _ => HomeDayCategory.lesson,
-  };
-}
 
 class SessionDetailPage extends StatelessWidget {
   const SessionDetailPage({super.key, required this.sessionId, this.kindHint});
@@ -60,154 +51,47 @@ class _MockSessionDetailPage extends LScopedView<StoreBoundController> {
       return PrototypeDetailScaffold(
         fallbackRoute: '/calendar',
         title: context.tr.session,
-        body: EmptyState(title: context.tr.sessionNotFound),
+        body: MobilePage(
+          children: [
+            MobileNote(
+              icon: Icons.event_busy_outlined,
+              text: context.tr.sessionNotFound,
+            ),
+          ],
+        ),
       );
     }
 
-    final category = session.category;
-    final textTheme = Theme.of(context).textTheme;
     final logbook = controller.store.logbookForSession(sessionId);
     final assessment = controller.store.assessmentForSession(sessionId);
-
+    final status = switch (session.attendance) {
+      'Absent' => 'absent',
+      'Retard' => 'late',
+      _ => 'present',
+    };
     return PrototypeDetailScaffold(
       fallbackRoute: '/calendar',
-      titleWidget: Row(
-        children: [
-          SessionCategoryIcon(category: category, size: 18, padding: 6),
-          const SizedBox(width: PrototypeSpacing.xs),
-          Expanded(
-            child: Text(session.subject, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          Text(session.subject, style: textTheme.titleLarge),
-          const SizedBox(height: PrototypeSpacing.xs),
-          Text(
-            DateFormat.yMMMMEEEEd(context.tr.localeName).format(session.date),
-          ),
-          const SizedBox(height: PrototypeSpacing.listGap),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    StatusChip(
-                      label: switch (category) {
-                        HomeDayCategory.lesson =>
-                          context.tr.timetableSessionKindLesson,
-
-                        HomeDayCategory.assessment =>
-                          context.tr.timetableSessionKindAssessment,
+      title: session.subject,
+      body: _Lesson(
+        session: calendarSessionFromMock(session),
+        status: status,
+        logbook: logbook == null ? null : logbookEntryFromMock(logbook),
+        assessment: assessment == null
+            ? null
+            : (
+                title: assessment.title,
+                description: assessment.description,
+                instructions: assessment.instructions,
+                coefficient: null,
+                maxScore: assessment.maxScore?.toDouble(),
+                mark: assessment.score == null
+                    ? null
+                    : {
+                        'score': assessment.score,
+                        'maxScore': assessment.maxScore,
                       },
-                      tone: switch (category) {
-                        HomeDayCategory.lesson => SemanticTone.info,
-                        HomeDayCategory.assessment => SemanticTone.warning,
-                      },
-                    ),
-                    const Spacer(),
-                    StatusChip(
-                      label: attendanceLabel(context.tr, session.attendance),
-                      tone: switch (session.attendance) {
-                        'Absent' => SemanticTone.error,
-                        'Retard' => SemanticTone.warning,
-                        _ => SemanticTone.success,
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                Text(context.tr.schedule, style: textTheme.labelSmall),
-                Text(
-                  '${session.startHour.toString().padLeft(2, '0')}:00 – ${session.endHour.toString().padLeft(2, '0')}:00',
-                ),
-                if (session.room.isNotEmpty) ...[
-                  const SizedBox(height: PrototypeSpacing.xs),
-                  Text(session.room, style: textTheme.bodySmall),
-                ],
-                if (session.teacher.isNotEmpty) ...[
-                  const SizedBox(height: PrototypeSpacing.xs),
-                  Text(session.teacher, style: textTheme.bodySmall),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: PrototypeSpacing.sectionGap),
-          switch (category) {
-            HomeDayCategory.assessment => _MockAssessmentSection(
-              assessment: assessment,
-            ),
-
-            HomeDayCategory.lesson => _LessonSection(
-              logbook: logbook == null ? null : logbookEntryFromMock(logbook),
-            ),
-          },
-        ],
-      ),
-    );
-  }
-}
-
-class _MockAssessmentSection extends StatelessWidget {
-  const _MockAssessmentSection({required this.assessment});
-
-  final MockAssessmentDetail? assessment;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    if (assessment == null) {
-      return SurfaceCard(
-        child: Text(
-          context.tr.noDetailsAvailableForThisAssessment,
-          style: textTheme.bodyMedium,
-        ),
-      );
-    }
-    final score = assessment!.score;
-    final maxScore = assessment!.maxScore;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: context.tr.timetableSessionKindAssessment),
-        SurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                assessment!.title,
-                style: textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
               ),
-              if (assessment!.description.isNotEmpty) ...[
-                const SizedBox(height: PrototypeSpacing.sm),
-                Text(assessment!.description, style: textTheme.bodyMedium),
-              ],
-              if (assessment!.instructions.isNotEmpty) ...[
-                const SizedBox(height: PrototypeSpacing.sm),
-                Text(context.tr.instructions, style: textTheme.labelSmall),
-                Text(assessment!.instructions, style: textTheme.bodyMedium),
-              ],
-            ],
-          ),
-        ),
-        if (score != null && maxScore != null) ...[
-          const SizedBox(height: PrototypeSpacing.sectionGap),
-          SectionHeader(title: context.tr.studentSMark),
-          SurfaceCard(
-            child: Text(
-              '${formatGradeNumber(score)}/${formatGradeNumber(maxScore)}',
-              style: textTheme.titleLarge?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-          ),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -227,7 +111,6 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
     scope.put<SessionDetailController>(
       () => SessionDetailController(
         sessionId: sessionId,
-        academicYear: scope.find<AcademicYearController>(),
         kindHint: kindHint,
         studentContext: scope.find<StudentContextController>(),
         schoolClient: scope.find<SchoolClientFactory>(),
@@ -237,158 +120,267 @@ class _LiveSessionDetailPage extends LScopedView<SessionDetailController> {
 
   @override
   Widget buildView(BuildContext context, SessionDetailController controller) {
-    if (controller.isBusy.value && controller.session.value == null) {
+    if (controller.loading.value) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/calendar',
         title: context.tr.session,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const MobilePage(children: [LinearProgressIndicator()]),
       );
     }
 
-    final session = controller.session.value;
-    if (session == null) {
+    final detail = controller.detail.value;
+    if (detail == null) {
       return PrototypeDetailScaffold(
         fallbackRoute: '/calendar',
         title: context.tr.session,
-        body: EmptyState(
-          title: controller.errorMessage.value.isEmpty
-              ? context.tr.sessionNotFound
-              : controller.errorMessage.value,
+        body: MobilePage(
+          children: [
+            MobileNote(
+              icon: Icons.event_busy_outlined,
+              text: controller.errorMessage.value.isEmpty
+                  ? context.tr.sessionNotFound
+                  : controller.errorMessage.value,
+              action: context.tr.retry,
+              onAction: controller.loadDetails,
+            ),
+          ],
         ),
       );
     }
 
-    final category = _categoryForKind(session.kind);
-    final label = attendanceLabel(
-      context.tr,
-      controller.attendance.value?.status,
-    );
-    final textTheme = Theme.of(context).textTheme;
-    final timeFmt = AppDateFormatting.clockFormat(
-      context.appSettings.timeFormat.value,
-      context.tr.localeName,
-    );
-
+    final (:session, attendance: record, :logbook, :assessment) = detail;
     return PrototypeDetailScaffold(
       fallbackRoute: '/calendar',
-      titleWidget: Row(
-        children: [
-          SessionCategoryIcon(category: category, size: 18, padding: 6),
-          const SizedBox(width: PrototypeSpacing.xs),
-          Expanded(
-            child: Text(
-              session.subjectLabel ?? session.title,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(PrototypeSpacing.md),
-        children: [
-          Text(
-            session.subjectLabel ?? session.title,
-            style: textTheme.titleLarge,
-          ),
-          const SizedBox(height: PrototypeSpacing.xs),
-          Text(
-            DateFormat.yMMMMEEEEd(
-              context.tr.localeName,
-            ).format(session.startsAt),
-          ),
-          const SizedBox(height: PrototypeSpacing.listGap),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    StatusChip(
-                      label: switch (category) {
-                        HomeDayCategory.lesson =>
-                          context.tr.timetableSessionKindLesson,
-
-                        HomeDayCategory.assessment =>
-                          context.tr.timetableSessionKindAssessment,
-                      },
-                      tone: switch (category) {
-                        HomeDayCategory.lesson => SemanticTone.info,
-                        HomeDayCategory.assessment => SemanticTone.warning,
-                      },
-                    ),
-                    const Spacer(),
-                    StatusChip(
-                      label: label,
-                      tone: switch (controller.attendance.value?.status) {
-                        'absent' => SemanticTone.error,
-                        'late' => SemanticTone.warning,
-                        null => SemanticTone.neutral,
-                        _ => SemanticTone.success,
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PrototypeSpacing.sm),
-                Text(context.tr.schedule, style: textTheme.labelSmall),
-                Text(
-                  '${timeFmt.format(session.startsAt)} – ${timeFmt.format(session.endsAt)}',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: PrototypeSpacing.sectionGap),
-          switch (session.kind) {
-            'assessment' => _AssessmentSection(controller: controller),
-            _ => _LessonSection(logbook: controller.logbook.value),
-          },
-        ],
+      title: session.subject,
+      body: _Lesson(
+        session: session,
+        status: record?.status,
+        reason: record?.reason,
+        justification: switch (record?.justificationStatus) {
+          'excused' || 'approved' => context.tr.rollExcused,
+          'pending' => context.tr.workspaceJustificationPending,
+          'rejected' => context.tr.workspaceJustificationRejected,
+          _ => null,
+        },
+        logbook: logbook,
+        assessment: assessment,
+        onRefresh: controller.loadDetails,
       ),
     );
   }
 }
 
-class _LessonSection extends StatelessWidget {
-  const _LessonSection({required this.logbook});
+/// One lesson: when it is and whether the child was there on the frame, then
+/// what was done in class.
+class _Lesson extends StatelessWidget {
+  const _Lesson({
+    required this.session,
+    required this.status,
+    required this.logbook,
+    required this.assessment,
+    this.reason,
+    this.justification,
+    this.onRefresh,
+  });
 
+  final CalendarSession session;
+  final String? status, reason, justification;
   final LogbookEntry? logbook;
+  final OccurrenceAssessment? assessment;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final text = Theme.of(context).textTheme;
+    final colors = MobileColors.of(context);
+    final live = context.levit.findOrNull<StudentContextController>();
+    final now = live == null
+        ? SchoolClock.now()
+        : atSchool(
+            SchoolClock.of(LScope.of(context)).read(),
+            live.schoolTimeZone.value,
+          );
+    final started = !session.startsAt.isAfter(now);
+    final teacher = session.teacherName ?? '';
+    final away = daysUntil(session.startsAt, now);
+    final day = toBeginningOfSentenceCase(
+      DateFormat.MMMMEEEEd(context.tr.localeName).format(session.startsAt),
+    );
+    return MobilePage(
+      onRefresh: onRefresh,
+      top: MobileOnFrame(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              away.abs() <= 1 || away > 0 && away <= 7
+                  ? '$day · ${distanceText(context, session.startsAt, now)}'
+                  : day,
+              style: text.labelLarge?.copyWith(color: colors.frameAccent),
+            ),
+            const SizedBox(height: 2),
+            MobileDisplay(
+              child: Text(
+                session.subject,
+                style: text.titleLarge?.copyWith(
+                  fontSize: MobileText.title,
+                  height: 1.2,
+                  color: colors.onFrame,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              [
+                hoursText(context, session.startsAt, session.endsAt),
+                if (teacher.isNotEmpty) teacher,
+              ].join(' · '),
+              style: text.bodyMedium?.copyWith(color: colors.onFrameMuted),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (session.cancelled)
+                  FrameStatus(
+                    icon: Icons.event_busy_outlined,
+                    label: words(context, 'Annulé', 'Cancelled'),
+                  ),
+                if (session.assessment)
+                  FrameStatus(
+                    icon: Icons.fact_check_outlined,
+                    color: MobileFrameTone.warn,
+                    label: context.tr.timetableSessionKindAssessment,
+                  ),
+                if (status != null || started && !session.cancelled)
+                  FrameAttendance(
+                    status,
+                    missing: words(
+                      context,
+                      'Présence non renseignée',
+                      'Attendance not recorded',
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      children: [
+        if (reason != null || justification != null) ...[
+          MobileCard(
+            padding: EdgeInsets.zero,
+            child: MobileRow(
+              icon: Icons.how_to_reg_outlined,
+              title:
+                  justification ??
+                  words(context, 'Motif de l’absence', 'Reason given'),
+              subtitle: reason,
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        if (session.assessment)
+          _AssessmentSection(assessment, heading: session.subject)
+        else
+          _LessonSection(logbook: logbook, over: !session.endsAt.isAfter(now)),
+      ],
+    );
+  }
+}
+
+class _LessonSection extends StatelessWidget {
+  const _LessonSection({required this.logbook, required this.over});
+
+  final LogbookEntry? logbook;
+  final bool over;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final entry = logbook;
+    if (entry == null) {
+      return MobileNote(
+        icon: Icons.menu_book_outlined,
+        text: over
+            ? context.tr.noLogbookEntryForSession
+            : words(
+                context,
+                'Le contenu du cours apparaîtra ici quand l’enseignant l’aura noté.',
+                'What was taught will appear here once the teacher records it.',
+              ),
+      );
+    }
+    final homework = entry.homework?.trim() ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 20,
       children: [
-        SectionHeader(title: context.tr.logbook),
-        SurfaceCard(
-          child: logbook == null
-              ? Text(
-                  context.tr.noLogbookEntryForSession,
-                  style: textTheme.bodyMedium,
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      logbook!.chapter,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+        if (homework.isNotEmpty)
+          MobileSection(
+            title: words(context, 'À faire à la maison', 'Homework'),
+            child: MobileCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  Icon(
+                    Icons.edit_note_outlined,
+                    size: 22,
+                    color: MobileColors.of(context).warn,
+                  ),
+                  Expanded(child: Text(homework, style: text.bodyLarge)),
+                ],
+              ),
+            ),
+          ),
+        MobileSection(
+          title: words(context, 'Vu en classe', 'Covered in class'),
+          child: MobileCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                if (entry.chapters.isEmpty)
+                  Text(entry.chapter, style: text.titleMedium)
+                else
+                  for (final chapter in entry.chapters)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        Text(chapter.name, style: text.titleMedium),
+                        MobileStatus(
+                          tone: chapter.completed ?? false
+                              ? MobileTone.success
+                              : MobileTone.info,
+                          icon: chapter.completed ?? false
+                              ? null
+                              : Icons.timelapse,
+                          label: chapter.completed == null
+                              ? context.tr.logbookReference
+                              : chapter.completed!
+                              ? context.tr.logbookFinishedHere
+                              : context.tr.logbookCovered,
+                        ),
+                        if (chapter.notes != null) Text(chapter.notes!),
+                      ],
                     ),
-                    const SizedBox(height: PrototypeSpacing.xs),
-                    Text(logbook!.content, style: textTheme.bodyMedium),
-                    const SizedBox(height: PrototypeSpacing.xs),
-                    for (final chapter in logbook!.chapters) ...[
-                      Text(
-                        '${chapter.name} · ${chapter.completed == null
-                            ? context.tr.logbookReference
-                            : chapter.completed!
-                            ? context.tr.logbookFinishedHere
-                            : context.tr.logbookCovered}',
-                      ),
-                      if (chapter.notes != null) Text(chapter.notes!),
+                if (entry.content.trim().isNotEmpty)
+                  Text(entry.content, style: text.bodyLarge),
+                for (final objective in entry.objectives)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      const Icon(Icons.check, size: 18),
+                      Expanded(child: Text(objective)),
                     ],
-                  ],
-                ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -396,69 +388,88 @@ class _LessonSection extends StatelessWidget {
 }
 
 class _AssessmentSection extends StatelessWidget {
-  const _AssessmentSection({required this.controller});
+  const _AssessmentSection(this.assessment, {required this.heading});
 
-  final SessionDetailController controller;
+  /// Already at the top of the page.
+  final String heading;
+  final OccurrenceAssessment? assessment;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final title = controller.assessmentTitle.value;
-    if (title == null) {
-      return SurfaceCard(
-        child: Text(
-          context.tr.noDetailsAvailableForThisAssessment,
-          style: textTheme.bodyMedium,
-        ),
+    final text = Theme.of(context).textTheme;
+    final details = assessment;
+    if (details == null) {
+      return MobileNote(
+        icon: Icons.fact_check_outlined,
+        text: context.tr.noDetailsAvailableForThisAssessment,
       );
     }
-
-    final mark = controller.assessmentMark.value;
+    final mark = details.mark;
+    final grade = mark == null ? null : gradeParts(context, mark);
+    final notes = [
+      details.description,
+      details.instructions,
+    ].whereType<String>().where((part) => part.trim().isNotEmpty);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 20,
       children: [
-        SectionHeader(title: context.tr.timetableSessionKindAssessment),
-        SurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if ((controller.assessmentDescription.value ?? '')
-                  .isNotEmpty) ...[
-                const SizedBox(height: PrototypeSpacing.sm),
-                Text(
-                  controller.assessmentDescription.value!,
-                  style: textTheme.bodyMedium,
-                ),
-              ],
-              if ((controller.assessmentInstructions.value ?? '')
-                  .isNotEmpty) ...[
-                const SizedBox(height: PrototypeSpacing.sm),
-                Text(context.tr.instructions, style: textTheme.labelSmall),
-                Text(
-                  controller.assessmentInstructions.value!,
-                  style: textTheme.bodyMedium,
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (mark != null) ...[
-          const SizedBox(height: PrototypeSpacing.sectionGap),
-          SectionHeader(title: context.tr.studentSMark),
-          SurfaceCard(
-            child: GradeValue(
-              officialMarkLabel(context, mark),
-              mark,
-              style: textTheme.titleLarge,
+        if (mark != null)
+          MobileSection(
+            title: context.tr.studentSMark,
+            child: MobileCard(
+              child: grade == null || mark['designation'] == 'absent'
+                  ? Text(
+                      officialMarkLabel(context, mark),
+                      style: text.titleLarge,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        MobileDisplay(
+                          child: GradeText(grade, size: MobileText.figure),
+                        ),
+                        MobileBar(value: grade.share),
+                        if (grade.mention != null) Text(grade.mention!),
+                      ],
+                    ),
             ),
           ),
-        ],
+        MobileSection(
+          title: details.title == heading
+              ? words(context, 'Consignes', 'Instructions')
+              : details.title,
+          child: MobileCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                for (final note in notes) Text(note, style: text.bodyLarge),
+                if (details.coefficient != null)
+                  Text(
+                    [
+                      context.tr.coefficient(
+                        gradeNumber(context, details.coefficient!),
+                      ),
+                      if (details.maxScore case final double max)
+                        words(
+                          context,
+                          'noté sur ${gradeNumber(context, max)}',
+                          'marked out of ${gradeNumber(context, max)}',
+                        ),
+                    ].join(' · '),
+                    style: text.bodyMedium,
+                  )
+                else if (notes.isEmpty)
+                  Text(
+                    context.tr.noDetailsAvailableForThisAssessment,
+                    style: text.bodyMedium,
+                  ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

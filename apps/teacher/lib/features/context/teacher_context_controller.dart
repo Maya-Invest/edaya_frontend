@@ -15,17 +15,12 @@ class TeacherWorkspaceSelection {
   const TeacherWorkspaceSelection({
     required this.schoolId,
     required this.academicYearId,
-    required this.classGroupId,
-    this.classSubjectId,
   });
   final String schoolId;
   final String academicYearId;
-  final String classGroupId;
-  final String? classSubjectId;
 }
 
-class TeacherContextController extends LevitController
-    with LevitReactiveTasksMixin {
+class TeacherContextController extends LevitController with LevitTasksMixin {
   TeacherContextController({
     required SessionStorage sessionStorage,
     required AppSessionController session,
@@ -41,11 +36,11 @@ class TeacherContextController extends LevitController
   final AcademicYearController _academicYear;
   final SchoolClientFactory _schoolClient;
 
-  final _teacherName = LxVar<String?>(null);
+  final _teacherName = LxVar<String?>(null, isSensitive: true);
   late final teacherName = _teacherName.asReadable;
-  final _teacherPhotoUrl = LxVar<String?>(null);
-  late final teacherPhotoUrl = _teacherPhotoUrl.asReadable;
-  final _teacherId = LxVar<String?>(null);
+  final _teacherPhotoUrl = LxVar<String?>(null, isSensitive: true);
+
+  final _teacherId = LxVar<String?>(null, isSensitive: true);
   late final teacherId = _teacherId.asReadable;
   final _schoolTimeZone = LxVar('UTC');
   late final schoolTimeZone = _schoolTimeZone.asReadable;
@@ -55,32 +50,48 @@ class TeacherContextController extends LevitController
         ? tz.UTC
         : tz.getLocation(schoolTimeZone.value),
   );
-  final _schoolName = LxVar<String?>(null);
+  final _schoolName = LxVar<String?>(null, isSensitive: true);
   late final schoolName = _schoolName.asReadable;
-  final _assignments = LxVar<List<TeacherAssignmentOption>>(const []);
+  final _assignments = LxVar<List<TeacherAssignmentOption>>(
+    const [],
+    isSensitive: true,
+  );
   late final assignments = _assignments.asReadable;
-  final _classByAssignmentId = LxVar<Map<String, String>>({});
-  late final classByAssignmentId = _classByAssignmentId.asReadable;
+  final _classByAssignmentId = LxVar<Map<String, String>>(
+    {},
+    isSensitive: true,
+  );
+
   final _activeAssignmentId = LxVar<String?>(null);
   late final activeAssignmentId = _activeAssignmentId.asReadable;
-  final _assignedClasses = LxVar<List<AssignedClass>>(const []);
+  final _assignedClasses = LxVar<List<AssignedClass>>(
+    const [],
+    isSensitive: true,
+  );
   late final assignedClasses = _assignedClasses.asReadable;
   final _taughtClassSubjectIds = LxVar<Set<String>>({});
   late final taughtClassSubjectIds = _taughtClassSubjectIds.asReadable;
-  final _assignedClassGroupIds = LxVar<Set<String>>({});
-  late final assignedClassGroupIds = _assignedClassGroupIds.asReadable;
-  final _isLoading = LxVar(false);
-  late final isLoading = _isLoading.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+
+  final _read = LxVar<LxStatus<void>>(LxIdle());
+  late final LxReadable<bool> isLoading = lxComputed(
+    () => _read.value.isWaiting,
+  );
+  late final LxReadable<bool> loadFailed = lxComputed(
+    () => _read.value.hasError,
+  );
+
+  /// Something to say about a selection that did load.
+  final _notice = LxVar('');
+  late final LxReadable<String> errorMessage = lxComputed(
+    () => _read.value.hasError
+        ? _read.value.failure((message) => message)
+        : _notice.value,
+  );
   bool confirmedNoAssignments = false;
-  final _loadFailed = LxVar(false);
-  late final loadFailed = _loadFailed.asReadable;
   void recordLoadFailure(String message) {
     _recent.remove((_session.schoolIdHeader, _session.actorIdHeader));
     confirmedNoAssignments = false;
-    _loadFailed.value = true;
-    _errorMessage.value = message;
+    _read.value = LxError(message);
   }
 
   bool _closed = false;
@@ -98,20 +109,14 @@ class TeacherContextController extends LevitController
   void onInit() {
     super.onInit();
 
-    own(
-      _session.user.stream.listen((user) {
-        _recent.removeWhere(
-          (_, entry) => entry.catalog.workspace.account != user?.id,
-        );
-      }),
-    );
-    own(
-      _session.grants.stream.listen((grants) {
-        if (grants == null || grants.kind != 'teacher') {
-          _clearContext();
-        }
-      }),
-    );
+    LxWorker(_session.user, (user) {
+      _recent.removeWhere(
+        (_, entry) => entry.catalog.workspace.account != user?.id,
+      );
+    });
+    LxWorker(_session.grants, (grants) {
+      if (grants?.kind != 'teacher') _clearContext();
+    });
   }
 
   TeacherAssignmentOption? get activeAssignment {
@@ -133,16 +138,6 @@ class TeacherContextController extends LevitController
       return [active.classGroupId];
     }
     return const [];
-  }
-
-  String get teacherInitials {
-    final name = teacherName.value?.trim() ?? '';
-    if (name.isEmpty) {
-      return 'EN';
-    }
-    final parts = name.split(RegExp(r'\s+')).where((part) => part.isNotEmpty);
-    final letters = parts.map((part) => part[0]).take(2).join();
-    return letters.toUpperCase();
   }
 
   TeacherAssignmentCatalog? catalog;
@@ -195,12 +190,7 @@ class TeacherContextController extends LevitController
     final school = _session.schoolIdHeader;
     final year = _academicYear.selectedYearId.value;
     if (active == null || school == null || year == null) return null;
-    return TeacherWorkspaceSelection(
-      schoolId: school,
-      academicYearId: year,
-      classGroupId: active.classGroupId,
-      classSubjectId: active.classSubjectId,
-    );
+    return TeacherWorkspaceSelection(schoolId: school, academicYearId: year);
   }
 
   String get _legacySelectionKey =>
@@ -269,26 +259,26 @@ class TeacherContextController extends LevitController
     }
 
     confirmedNoAssignments = false;
-    _loadFailed.value = false;
     final resolvedTeacherId = grants.actorId;
-    _teacherId.value = resolvedTeacherId;
-    _errorMessage.value = '';
-
-    if (yearId == null) {
-      _teacherName.value =
-          _session.user.value?.name ?? systemL10n().teacherFallbackName;
-      catalog = null;
-      _assignments.value = const [];
-      _assignedClasses.value = const [];
-      _taughtClassSubjectIds.value = {};
-      _assignedClassGroupIds.value = {};
-      return;
-    }
+    Levit.batch(() {
+      _teacherId.value = resolvedTeacherId;
+      _notice.value = '';
+      _read.value = yearId == null ? LxIdle() : LxWaiting();
+      if (yearId == null) {
+        _teacherName.value =
+            _session.user.value?.name ?? systemL10n().teacherFallbackName;
+        catalog = null;
+        _assignments.value = const [];
+        _assignedClasses.value = const [];
+        _taughtClassSubjectIds.value = {};
+      }
+    });
+    if (yearId == null) return;
 
     await runLatestOrNull('_loadContext', (task) async {
-      _isLoading.value = true;
       try {
         final client = _schoolClient();
+        final reads = client.cancelledBy(task.cancelled);
         final workspace = (
           account: account,
           school: grants.schoolId,
@@ -312,10 +302,10 @@ class TeacherContextController extends LevitController
           );
         }
         final school = loadMetadata
-            ? _readSchool(client, workspace.school, stale)
+            ? _readSchool(reads, workspace.school, stale)
             : Future<void>.value();
         final data = await readTeacherAssignmentCatalog(
-          client,
+          reads,
           workspace,
           previous: preview ?? catalog,
         );
@@ -347,7 +337,6 @@ class TeacherContextController extends LevitController
           catalog = data;
           rememberCatalog(data, _academicYear.selectedYearLabel);
           _taughtClassSubjectIds.value = data.scope.classSubjectIds;
-          _assignedClassGroupIds.value = data.scope.classGroupIds;
           _classByAssignmentId.value = data.classByAssignmentId;
           _assignedClasses.value = data.classes;
           _assignments.value = options;
@@ -355,28 +344,31 @@ class TeacherContextController extends LevitController
         });
         confirmedNoAssignments = selected == null;
         if (selected == null) {
-          _errorMessage.value =
-              systemL10n().noActiveAssignmentForThisSchoolYear;
+          _notice.value = systemL10n().noActiveAssignmentForThisSchoolYear;
         } else if (preferredAssignment == null &&
             saved != null &&
             selected.id != saved) {
-          _errorMessage.value =
+          _notice.value =
               systemL10n().yourAssignmentHasChangedAnotherTeachingAssignmentHas;
         }
         await _sessionStorage.writeClassSelection(_selectionKey, selected?.id);
         task.throwIfCancelled();
       } on api.ApiError catch (error) {
+        task.throwIfCancelled();
         if (!stale()) {
           recordLoadFailure(systemL10n().couldNotLoadTeachingContext('$error'));
         }
       } on Object catch (error) {
+        task.throwIfCancelled();
         if (!stale()) {
           recordLoadFailure(systemL10n().couldNotLoadTeachingContext('$error'));
         }
       } finally {
-        if (!stale()) _isLoading.value = false;
+        if (!stale() && _read.value.isWaiting) {
+          _read.value = const LxSuccess(null);
+        }
       }
-    });
+    }, metadata: personalTask);
   }
 
   Future<void> _readTeacherProfile(
@@ -417,22 +409,6 @@ class TeacherContextController extends LevitController
     }
   }
 
-  bool canTeachSession({
-    required String sessionId,
-    required String? classGroupId,
-    required String? classSubjectId,
-  }) {
-    if (classSubjectId != null &&
-        taughtClassSubjectIds.value.contains(classSubjectId)) {
-      return true;
-    }
-    if (classGroupId != null &&
-        assignedClassGroupIds.value.contains(classGroupId)) {
-      return true;
-    }
-    return false;
-  }
-
   void _clearContext() {
     _loadGeneration++;
     _profileGeneration++;
@@ -440,19 +416,19 @@ class TeacherContextController extends LevitController
     _pendingKey = null;
     if (_closed) return;
     confirmedNoAssignments = false;
-    _loadFailed.value = false;
-    _activeAssignmentId.value = null;
-    _teacherId.value = null;
-    _teacherName.value = null;
-    _teacherPhotoUrl.value = null;
-    _classByAssignmentId.value = {};
-    _schoolName.value = null;
-    _schoolTimeZone.value = 'UTC';
-    _assignments.value = const [];
-    _assignedClasses.value = const [];
-    _taughtClassSubjectIds.value = {};
-    _assignedClassGroupIds.value = {};
-    _errorMessage.value = '';
-    _isLoading.value = false;
+    Levit.batch(() {
+      _activeAssignmentId.value = null;
+      _teacherId.value = null;
+      _teacherName.value = null;
+      _teacherPhotoUrl.value = null;
+      _classByAssignmentId.value = {};
+      _schoolName.value = null;
+      _schoolTimeZone.value = 'UTC';
+      _assignments.value = const [];
+      _assignedClasses.value = const [];
+      _taughtClassSubjectIds.value = {};
+      _notice.value = '';
+      _read.value = LxIdle();
+    });
   }
 }

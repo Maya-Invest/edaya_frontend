@@ -1,3 +1,4 @@
+import 'package:edaya_shared/mobile_design.dart';
 import '../../../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_auth/edaya_auth.dart';
@@ -6,17 +7,16 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_shared/src/features/settings/app_settings_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:edaya_teacher_v2/design/theme.dart';
 import 'package:edaya_teacher_v2/di/prototype_module.dart';
-import 'package:edaya_teacher_v2/features/auth/session_storage.dart';
 import 'package:edaya_teacher_v2/features/context/academic_year_controller.dart';
 import 'package:edaya_teacher_v2/features/context/teacher_context_controller.dart';
-import 'package:edaya_teacher_v2/live/noop_push.dart';
-import 'package:edaya_teacher_v2/mock/mock_store.dart';
+import '../../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 /// Wires Accueil teacher controllers to a live [PortalSession] for widget tests.
 class TeacherLiveWidgetTestHarness {
@@ -93,15 +93,14 @@ class TeacherLiveWidgetTestHarness {
     );
   }
 
-  Widget buildRouterApp({String? initialRoute}) {
+  Widget buildRouterApp(WidgetTester tester, {String? initialRoute}) {
     return LScope(
+      lifecycle: closedWithTest(tester),
       name: 'teacher-live-integration-${identityHashCode(this)}',
       configure: (scope) {
         _scope = scope;
         registerPrototypeDependencies(
           scope,
-          store: MockStore(),
-          live: true,
           connections: connections,
           cookieJar: portalSession.authClient.cookieJar,
           authClient: portalSession.authClient,
@@ -122,7 +121,6 @@ class TeacherLiveWidgetTestHarness {
     }
 
     final session = scope.find<AppSessionController>();
-    final sessionStorage = scope.find<SessionStorage>();
     final academicYear = scope.find<AcademicYearController>();
     final teacherContext = scope.find<TeacherContextController>();
     final settings = scope.find<AppSettingsController>();
@@ -145,8 +143,6 @@ class TeacherLiveWidgetTestHarness {
     ];
     session.grants.fixture = context.grants;
     session.isBootstrapping.fixture = false;
-
-    await sessionStorage.writeAcademicYearId(profile.academicYearId);
 
     academicYear.years.fixture = context.academicYears;
     academicYear.selectedYearId.fixture = profile.academicYearId;

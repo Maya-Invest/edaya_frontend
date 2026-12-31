@@ -115,21 +115,15 @@ Future<void> main(List<String> args) async {
       final entry = app == 'entry';
       if (!entry) {
         await run([
-          if (app == 'admin') ...[
-            'dart',
-            'tool/build_web.dart',
-          ] else ...[
-            'flutter',
-            'build',
-            'web',
-            '--release',
-            '--no-pub',
-            '--no-web-resources-cdn',
-            '--no-wasm-dry-run',
-            '--pwa-strategy=none',
-            if (applicationPaths.containsKey(app))
-              '--target=tool/main_web.dart',
-          ],
+          'flutter',
+          'build',
+          'web',
+          '--release',
+          '--no-pub',
+          '--no-web-resources-cdn',
+          app == 'admin' ? '--wasm' : '--no-wasm-dry-run',
+          '--pwa-strategy=none',
+          if (applicationPaths.containsKey(app)) '--target=tool/main_web.dart',
           ...releaseDartDefines(target),
           if (target == 'production') '--dart-define=PIN_WEB_API=true',
           '--output=build/ci-web',

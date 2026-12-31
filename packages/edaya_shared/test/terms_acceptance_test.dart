@@ -1,4 +1,4 @@
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:convert';
 import 'package:edaya_auth/edaya_auth.dart';

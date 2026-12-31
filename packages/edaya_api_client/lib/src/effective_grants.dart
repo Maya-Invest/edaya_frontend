@@ -54,14 +54,6 @@ class EffectiveGrantsResponse {
       classGroupIds: classGroupIds.toList(),
     );
   }
-
-  Map<String, dynamic> toJson() => {
-    'kind': kind,
-    'actorId': actorId,
-    'schoolId': schoolId,
-    'assuranceLevel': assuranceLevel,
-    'grants': grants.map((grant) => grant.toJson()).toList(),
-  };
 }
 
 class GuardianPortalScope {
@@ -121,15 +113,6 @@ class ActionGrant {
   final String? academicYearId;
   final DateTime? startsAt;
   final DateTime? endsAt;
-
-  Map<String, dynamic> toJson() => {
-    'permission': permission,
-    'scopes': scopes.map((scope) => scope.toJson()).toList(),
-    'source': source.name,
-    if (academicYearId != null) 'academicYearId': academicYearId,
-    if (startsAt != null) 'startsAt': startsAt!.toUtc().toIso8601String(),
-    if (endsAt != null) 'endsAt': endsAt!.toUtc().toIso8601String(),
-  };
 }
 
 String _identifier(Map<String, dynamic> json, String field) {
@@ -184,30 +167,20 @@ sealed class GrantScope {
         throw FormatException('Unknown grant scope: ${json['kind']}');
     }
   }
-  Map<String, dynamic> toJson();
 }
 
 final class SchoolGrantScope extends GrantScope {
   const SchoolGrantScope();
-  @override
-  Map<String, dynamic> toJson() => {'kind': 'school'};
 }
 
 final class AllGrantScope extends GrantScope {
   const AllGrantScope({required this.grain});
   final GrantGrain grain;
-  @override
-  Map<String, dynamic> toJson() => {'kind': 'all', 'grain': grain.value};
 }
 
 final class GradeLevelGrantScope extends GrantScope {
   const GradeLevelGrantScope({required this.gradeLevelId});
   final String gradeLevelId;
-  @override
-  Map<String, dynamic> toJson() => {
-    'kind': 'grade_level',
-    'gradeLevelId': gradeLevelId,
-  };
 }
 
 final class SubjectGrantScope extends GrantScope {
@@ -219,28 +192,14 @@ final class SubjectGrantScope extends GrantScope {
   final String gradeLevelId;
   final String? subjectId;
   final String? classGroupId;
-  @override
-  Map<String, dynamic> toJson() => {
-    'kind': 'subject',
-    'gradeLevelId': gradeLevelId,
-    if (subjectId != null) 'subjectId': subjectId,
-    if (classGroupId != null) 'classGroupId': classGroupId,
-  };
 }
 
 final class ClassGroupGrantScope extends GrantScope {
   const ClassGroupGrantScope({required this.classGroupId});
   final String classGroupId;
-  @override
-  Map<String, dynamic> toJson() => {
-    'kind': 'class_group',
-    'classGroupId': classGroupId,
-  };
 }
 
 final class StudentGrantScope extends GrantScope {
   const StudentGrantScope({required this.studentId});
   final String studentId;
-  @override
-  Map<String, dynamic> toJson() => {'kind': 'student', 'studentId': studentId};
 }

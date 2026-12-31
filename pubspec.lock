@@ -880,74 +880,74 @@ packages:
     dependency: transitive
     description:
       name: levit_dart
-      sha256: "28611dcd9ae7950a402c25dcc7fe12c67acc217c7afca6f421527584d2b6169b"
+      sha256: "06a7ab3bf70d65950d54c441ee898cf58039619b825a35adf0d80917e767de51"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_dart_core:
     dependency: transitive
     description:
       name: levit_dart_core
-      sha256: "1e4f7483c6e135cd1b1c5d7cbc093580e7190688909d460b218e202c27c03509"
+      sha256: "90e9829676985dddaee1e79866f3f4e515697ec0cc5dd65141258c16a7fbbefa"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_devtools:
     dependency: transitive
     description:
       name: levit_devtools
-      sha256: "20cc1ee7c6286026f7bcace280eddb5afc3014d9a86630ece8a33b25a2e0e434"
+      sha256: "3939db9d554a01340df0b94b1bfd65162510f4e01f0b25af0151aa5b52d67220"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_flutter:
     dependency: transitive
     description:
       name: levit_flutter
-      sha256: c5eacec3ad6731d600c4af5ffee47566939fb85ef2824fef3eef1ad55b1cf132
+      sha256: "2245b002e67a8af0c0c1908b3b54a9bb6a9bf9671e2dc43ea7d85bdd45bad2c6"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_flutter_core:
     dependency: transitive
     description:
       name: levit_flutter_core
-      sha256: "9d3ad9716e0964a343aae3a11d8a8cf9b98fdf6a50580d1da03910bdc0d04c50"
+      sha256: "9c8cf22df034170499d11f32f637f7958a0b9ed2e1b49497ab3593fa1b4a56c2"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_mcp:
     dependency: "direct dev"
     description:
       name: levit_mcp
-      sha256: e20d0628ffb70e229e02ce49c53cca51eabd333dc4c522945f31d8bc9f998910
+      sha256: ccf8c964a3c6571d6c0a2d36ebbfd8ce29685c42d2eceea89bd4a185ff6ffd72
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_monitor:
     dependency: transitive
     description:
       name: levit_monitor
-      sha256: "21f2e649623dbe89164a6ebfb0681cb59ed182143bf9fc40db4541373f9c3138"
+      sha256: b0b1332f5a10c9207e1336fc989daeedbb99c89148c518d387bf69d3e4394511
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_reactive:
     dependency: transitive
     description:
       name: levit_reactive
-      sha256: "5c4bf6be3a7609dbfa37b0c4c042dd62347b1aa9b52ea4bb1c08ad20d446a767"
+      sha256: "57f92464cb92fc1a0f143bc631bd18260b7ca155a5504f667606efa509f6169b"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   levit_scope:
     dependency: transitive
     description:
       name: levit_scope
-      sha256: "047195af8bd89cdba1a8e1dd172452f41222a32e13b50e171cfd0c47b048ace9"
+      sha256: "7d10e7ea62419e7601b42fd5acacda510822b4505880cba4f17ff34a9bbb06a1"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.5.0"
   lints:
     dependency: transitive
     description:
@@ -980,13 +980,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
-  material_ui:
-    dependency: "direct overridden"
-    description:
-      path: "apps/admin/compat/material_ui"
-      relative: true
-    source: path
-    version: "0.0.0"
   melos:
     dependency: "direct dev"
     description:
@@ -1464,14 +1457,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.12.1"
-  standard_message_codec:
-    dependency: transitive
-    description:
-      name: standard_message_codec
-      sha256: f10b3fbdb4d56c6bc4d160ef5b3d6346df7a998a84876d05886a75d17eb290e6
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.1+5"
   stream_channel:
     dependency: transitive
     description:
@@ -1504,48 +1489,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
-  syncfusion_flutter_calendar:
-    dependency: transitive
-    description:
-      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_calendar"
-      relative: true
-    source: path
-    version: "35.2.12"
-  syncfusion_flutter_charts:
-    dependency: transitive
-    description:
-      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_charts"
-      relative: true
-    source: path
-    version: "35.2.12"
-  syncfusion_flutter_core:
-    dependency: transitive
-    description:
-      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_core"
-      relative: true
-    source: path
-    version: "35.2.12"
-  syncfusion_flutter_datagrid:
-    dependency: transitive
-    description:
-      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datagrid"
-      relative: true
-    source: path
-    version: "35.2.12"
-  syncfusion_flutter_datepicker:
-    dependency: transitive
-    description:
-      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_datepicker"
-      relative: true
-    source: path
-    version: "35.2.12"
-  syncfusion_localizations:
-    dependency: transitive
-    description:
-      path: "external_packages/Syncfusion/35.2.12/Flutter/Packages/flutter_localizations"
-      relative: true
-    source: path
-    version: "35.2.12"
   synchronized:
     dependency: transitive
     description:

@@ -5,7 +5,7 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 import 'conversations_test.dart' as fixture;
 
@@ -59,7 +59,7 @@ void main() {
         ],
       );
       addTearDown(router.dispose);
-      final lifecycle = LevitScopeLifecycleController();
+      final lifecycle = LScopeController();
       await tester.pumpWidget(
         LScope(
           lifecycle: lifecycle,

@@ -50,13 +50,13 @@ void main() {
       await tester.pumpAndSettle();
       final tr = lookupAppLocalizations(Locale(language.name));
       final screens = {
-        '/home': tr.teachingProgressTab,
+        '/home': language == LanguagePreference.fr ? 'À terminer' : 'To finish',
         '/evaluations/create': tr.createAssessment,
         '/evaluations/avis': tr.teacherTaskFamilyFeedback,
         '/evaluations/avis/demo-math-feedback': 'Clarté des consignes',
         '/session/demo-math-a-lesson-1': tr.rollAttendance,
-        '/incidents/new': tr.searchForAStudent,
-        '/account/settings': tr.settingsTitle,
+        '/incidents/new': tr.titleLabel,
+        '/account/settings': tr.preferences,
       };
       for (final screen in screens.entries) {
         router.go(screen.key);
@@ -86,45 +86,24 @@ void main() {
           FocusManager.instance.primaryFocus?.unfocus();
           await tester.pumpAndSettle();
           final create = find.widgetWithText(FilledButton, tr.create);
-          if (create.evaluate().isEmpty) {
-            final list = find.descendant(
-              of: find.byType(BottomSheet),
-              matching: find.byType(ListView),
-            );
-            await waitFor(
-              () => list.evaluate().isNotEmpty,
-              'Open assessment form at ${router.routeInformationProvider.value.uri}',
-            );
-            for (
-              var attempt = 0;
-              attempt < 8 && create.evaluate().isEmpty;
-              attempt++
-            ) {
-              await tester.drag(list.last, const Offset(0, -180));
-              await tester.pumpAndSettle();
-            }
-          }
           await waitFor(
             () => create.evaluate().isNotEmpty,
             'Find Create on ${router.routeInformationProvider.value.uri}',
           );
           await tester.ensureVisible(create);
           await tester.tap(create);
+          // The marks page opens above the list.
+          String? opened() =>
+              switch (router.routerDelegate.currentConfiguration.last) {
+                ImperativeRouteMatch(:final matches) =>
+                  matches.uri.queryParameters['assessment'],
+                _ => null,
+              };
           await waitFor(
-            () =>
-                router
-                    .routeInformationProvider
-                    .value
-                    .uri
-                    .queryParameters['assessment'] !=
-                null,
+            () => opened() != null,
             'Save ${language.name} decimal maximum',
           );
-          final id = router
-              .routeInformationProvider
-              .value
-              .uri
-              .queryParameters['assessment']!;
+          final id = opened()!;
           final client = tester
               .element(find.byType(MaterialApp).first)
               .levit

@@ -6,26 +6,12 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../design/theme.dart';
 import '../di/prototype_module.dart';
-import '../mock/mock_store.dart';
 
 /// Root widget: app-lifetime [LScope] + MaterialApp.router.
 class PrototypeAppRoot extends StatelessWidget {
-  const PrototypeAppRoot({
-    super.key,
-    this.store,
-    this.authenticated = false,
-    this.live = false,
-    this.demo,
-  });
+  const PrototypeAppRoot({super.key, this.demo});
 
-  final MockStore? store;
-
-  /// When true, ensure the store is signed in after DI registration.
-  final bool authenticated;
   final DemoStore? demo;
-
-  /// Production Accueil uses Identity OTP + school API. Tests keep [live] false.
-  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -34,26 +20,14 @@ class PrototypeAppRoot extends StatelessWidget {
       lifecycle: mode?.lifecycle,
       error: mode?.buildFailure,
       name: 'teacher',
-      configure: (scope) {
-        registerPrototypeDependencies(
-          scope,
-          demo: demo,
-          store: store,
-          live: live,
-        );
-        if (authenticated && !scope.find<MockStore>().isAuthenticated) {
-          scope.find<MockStore>().signIn();
-        }
-      },
-      child: _PrototypeMaterialApp(live: live),
+      configure: (scope) => registerPrototypeDependencies(scope, demo: demo),
+      child: const _PrototypeMaterialApp(),
     );
   }
 }
 
 class _PrototypeMaterialApp extends StatelessWidget {
-  const _PrototypeMaterialApp({required this.live});
-
-  final bool live;
+  const _PrototypeMaterialApp();
 
   static const _localizationDelegates = [
     AppLocalizations.delegate,
@@ -71,9 +45,7 @@ class _PrototypeMaterialApp extends StatelessWidget {
       settings.timezone.value;
       settings.dateFormat.value;
       settings.timeFormat.value;
-      final ready = live
-          ? context.levit.find<AppBootstrapController>().isReady.value
-          : true;
+      final ready = context.levit.find<AppBootstrapController>().isReady.value;
       return MaterialApp.router(
         title: systemL10n().appTitleTeacher,
         theme: PrototypeTheme.light,

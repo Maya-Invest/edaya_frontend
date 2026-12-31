@@ -112,7 +112,7 @@ test('selection unions paths and accounts for the trigger and destination', () =
     {admin:['integration'],guardian:['verify'],teacher:['ios']})
   assert.deepEqual(impact(['tooling/apple/release.rb']).tasks, {guardian:['ios'],teacher:['ios']})
   assert.deepEqual(impact(['apps/guardian/android/app/build.gradle']).tasks, {guardian:['android']})
-  assert.deepEqual(impact(['apps/admin/tool/build_web.dart']).tasks, {admin:['web']})
+  assert.deepEqual(impact(['apps/admin/web/index.html']).tasks, {admin:['web']})
   for (const file of ['.github/workflows/_pr_web.yml','tooling/web/worker.mjs'])
     assert.deepEqual(impact([file]).tasks, Object.fromEntries(webApps.map(app => [app, ['web']])))
   for (const app of ['guardian','teacher','entry'])
@@ -160,16 +160,14 @@ test('entry names, web packages and Staff changes keep their own scope', () => {
   const android = ['.github/ci/native/build_android.workflow.yml', '.github/workflows/_build_android.yml']
   assert.deepEqual(impact(android, {app:'teacher'}).tasks, {teacher:['android']})
   assert.equal(impact(android.slice(0,1), {app:'common'}).common, true)
-  const web = ['packages/edaya_web_design/lib/layout.dart', 'external_packages/Syncfusion/grid.dart']
-  assert.deepEqual(impact(web).selected, ['admin', 'staff'])
   assert.deepEqual(impact(['apps/staff/lib/main.dart']).selected, ['staff'])
   for (const name of ['_staff'])
     assert.deepEqual(impact(['.github/workflows/' + name + '.yml']).selected, ['staff'])
   assert.equal(impact(['apps/admin/lib/main.dart'], {app:'staff'}).docs, true)
   assert.equal(impact(['apps/staff/docs/setup.md'], {app:'staff'}).docs, true)
-  assert.deepEqual(impact([...web, 'apps/staff/lib/main.dart', 'apps/teacher/test/day.dart'],
+  assert.deepEqual(impact(['apps/staff/lib/main.dart', 'apps/teacher/test/day.dart'],
     {app:'teacher'}).tasks, {teacher:['verify']})
-  assert.deepEqual(impact(web, {app:'staff'}).tasks, {staff:['verify', 'web']})
+  assert.deepEqual(impact(['apps/staff/lib/main.dart'], {app:'staff'}).tasks, {staff:['verify', 'web']})
   assert.deepEqual(impact(undefined, {app:'staff', mode:'branch'}).tasks, {staff:['verify']})
   for (const app of ['staff','entry']) {
     assert.deepEqual(impact(undefined, {app,mode:'release'}).selected, [app])

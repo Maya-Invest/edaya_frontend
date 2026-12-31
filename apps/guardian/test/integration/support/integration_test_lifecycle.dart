@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 /// PNG scale factor applied on top of the logical viewport during capture.
 const designReviewExportPixelRatio = 2.0;
 
-/// Resets the widget tree between design-review captures.
+/// Resets the widget tree between design-review captures, once everything the
+/// previous app owned has finished.
 Future<void> resetIntegrationTestSurface(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox.shrink());
+  await closeTestScopes(tester);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
 }

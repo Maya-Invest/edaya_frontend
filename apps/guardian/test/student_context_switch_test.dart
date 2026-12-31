@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_guardian_v2/features/auth/session_storage.dart';
+import 'package:edaya_guardian_v2/features/calendar/calendar_controller.dart';
 import 'package:edaya_guardian_v2/features/context/academic_year_controller.dart';
 import 'package:edaya_guardian_v2/features/context/student_context_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Session implements AppSessionController {
@@ -112,13 +113,9 @@ void main() {
       final storage = SessionStorage();
       final yearsScope = LevitTestScope();
       final years = yearsScope.put(
-        () => AcademicYearController(
-          sessionStorage: storage,
-          session: session,
-          schoolClient: () => client,
-        ),
+        () => AcademicYearController(session: session),
       );
-      addTearDown(yearsScope.close);
+      addTearDown(yearsScope.dispose);
       years.years.fixture = [
         {'id': 'current', 'startDate': '2026-01-01', 'status': 'published'},
         {'id': 'old', 'startDate': '2025-01-01', 'status': 'archived'},
@@ -132,10 +129,10 @@ void main() {
           schoolClient: () => client,
         ),
       );
-      addTearDown(pupilScope.close);
+      addTearDown(pupilScope.dispose);
       addTearDown(() async {
-        await pupilScope.close();
-        await yearsScope.close();
+        await pupilScope.dispose();
+        await yearsScope.dispose();
       });
       pupil.linkedStudentIds.fixture = ['slow', 'fast', 'empty'];
       final slow = pupil.selectStudent('slow');
@@ -145,6 +142,11 @@ void main() {
       expect(pupil.isEnrolled.value, true);
       expect(transport.reads, 2);
       expect(pupil.schoolTimeZone.value, 'Africa/Abidjan');
+      expect(
+        pupil.linkedStudents.value.map((child) => child.fullName),
+        ['Child empty', 'Child fast', 'Child slow'],
+        reason: 'Siblings come from the same read as the selected child',
+      );
       transport.slow.complete();
       await slow;
       expect(pupil.activeStudentId, 'fast');
@@ -178,4 +180,39 @@ void main() {
       expect(pupil.errorMessage.value, isNotEmpty);
     },
   );
+
+  test('one change of child is one load of the calendar', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = api.createSchoolClient(_Transport()..slow.complete());
+    final scope = LevitTestScope();
+    addTearDown(scope.dispose);
+    final session = _Session();
+    final years = scope.put(() => AcademicYearController(session: session));
+    final pupil = scope.put(
+      () => StudentContextController(
+        sessionStorage: SessionStorage(),
+        session: session,
+        academicYear: years,
+        schoolClient: () => client,
+      ),
+    );
+    var loads = 0;
+    scope.put(
+      () => CalendarController(
+        studentContext: pupil,
+        academicYear: years,
+        schoolClient: () {
+          loads++;
+          return client;
+        },
+      ),
+    );
+    pupil.linkedStudentIds.fixture = ['slow', 'fast', 'empty'];
+    await pupil.selectStudent('fast');
+    await pumpEventQueue();
+    expect(loads, 1);
+    await pupil.selectStudent('fast', yearId: 'old');
+    await pumpEventQueue();
+    expect(loads, 2);
+  });
 }

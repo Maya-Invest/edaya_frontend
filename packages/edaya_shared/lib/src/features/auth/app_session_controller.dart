@@ -5,6 +5,7 @@ import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:levit_flutter/levit_flutter.dart';
+import '../../access/personal_task.dart';
 
 import '../../access/school_client.dart';
 import '../../app/router_refresh.dart';
@@ -104,7 +105,7 @@ class AppSessionController extends LevitController
     return runQueued<T>('session', (task) async {
       _activeIntent = intent;
       return work();
-    });
+    }, metadata: personalTask);
   }
 
   (String, String, String, String?)? _pushProfile;
@@ -280,9 +281,16 @@ class AppSessionController extends LevitController
     return error;
   }
 
+  /// The account and its profile change together, so that nothing reacts to
+  /// one person's account with another's profile.
+  void _identify(AuthUser? user, api.EffectiveGrantsResponse? grants) =>
+      Levit.batch(() {
+        _user.value = user;
+        _grants.value = grants;
+      });
+
   Future<void> _completeIdentityOnly(AuthUser signedInUser) async {
-    _user.value = signedInUser;
-    _grants.value = null;
+    _identify(signedInUser, null);
     await _sessionStorage.markLoggedIn();
     await _sessionStorage.persist(_authClient);
     _routerRefresh.refresh();
@@ -328,8 +336,7 @@ class AppSessionController extends LevitController
       if (!reuseProfile) await _resolveProfile(schoolClient);
       if (!_current) return _unauthorizedProfileMessage();
       if (needsProfileSelection) {
-        _user.value = signedInUser;
-        _grants.value = null;
+        _identify(signedInUser, null);
         _routerRefresh.refresh();
         return null;
       }
@@ -339,8 +346,7 @@ class AppSessionController extends LevitController
       if (validationError != null) {
         return validationError;
       }
-      _user.value = signedInUser;
-      _grants.value = effectiveGrants;
+      _identify(signedInUser, effectiveGrants);
       _routerRefresh.refresh();
       return null;
     } on api.ApiError catch (error) {
@@ -440,8 +446,7 @@ class AppSessionController extends LevitController
   }
 
   Future<void> _clearLocalSession({bool persistCookies = true}) async {
-    _user.value = null;
-    _grants.value = null;
+    _identify(null, null);
     _pushProfile = null;
     _availableProfiles.value = const [];
     _pinnedActorId = null;

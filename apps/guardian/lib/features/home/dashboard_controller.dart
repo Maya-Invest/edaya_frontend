@@ -6,35 +6,12 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../calendar/models/calendar_session.dart';
 
-List<CalendarSession> homeSessionPreview(
-  Iterable<CalendarSession> sessions,
-  DateTime now,
-) {
-  final rows =
-      sessions
-          .where(
-            (s) =>
-                !{'canceled', 'cancelled'}.contains(s.status) &&
-                s.endsAt.isAfter(now) &&
-                s.startsAt.year == now.year &&
-                s.startsAt.month == now.month &&
-                s.startsAt.day == now.day,
-          )
-          .toList()
-        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-  final current = rows.where((s) => !s.startsAt.isAfter(now)).lastOrNull;
-  return [
-    ?current,
-    ...rows.where((s) => s.startsAt.isAfter(now)).take(current == null ? 2 : 1),
-  ];
-}
-
 class DashboardController extends LevitController with LevitTimeMixin {
   DashboardController({
     required this.client,
     required this.studentId,
     required this.yearId,
-    required this.schoolId,
+
     this.timeZone = 'UTC',
     this.classGroupId,
     this.useWorkspaceQuery = const bool.fromEnvironment(
@@ -43,14 +20,18 @@ class DashboardController extends LevitController with LevitTimeMixin {
   });
   final bool useWorkspaceQuery;
   final SchoolClient client;
-  final String studentId, yearId, schoolId, timeZone;
+  final String studentId, yearId, timeZone;
   final String? classGroupId;
-  final _sessions = LxVar<List<CalendarSession>?>(null);
+  final _sessions = LxVar<List<CalendarSession>?>(null, isSensitive: true);
   late final sessions = _sessions.asReadable;
   final _attendance = LxVar<Map<String, String>>({}, isSensitive: true);
   late final attendance = _attendance.asReadable;
   final _highlights = LxVar<Map<String, Object?>>({}, isSensitive: true);
   late final highlights = _highlights.asReadable;
+  final _highlightsRead = LxVar(false);
+
+  /// The summaries answered at least once, even with nothing to report.
+  late final highlightsRead = _highlightsRead.asReadable;
   final _errors = LxVar<Set<String>>({});
   late final errors = _errors.asReadable;
   final _now = LxVar<DateTime>(SchoolClock.now());
@@ -76,9 +57,6 @@ class DashboardController extends LevitController with LevitTimeMixin {
       return tz.UTC;
     }
   }
-
-  List<CalendarSession> get preview =>
-      homeSessionPreview(sessions.value ?? [], now.value);
 
   void setVisible(bool visible) {
     if (visible == _visible) return;
@@ -143,9 +121,10 @@ class DashboardController extends LevitController with LevitTimeMixin {
                 kind: o.kind,
                 startsAt: tz.TZDateTime.from(o.startsAt, location),
                 endsAt: tz.TZDateTime.from(o.endsAt, location),
-                classSubjectId: o.classSubjectId,
+
                 subjectLabel: o.subjectLabel,
                 status: o.status,
+                teacherName: o.teacherName,
               ),
             )
             .toList();
@@ -180,6 +159,7 @@ class DashboardController extends LevitController with LevitTimeMixin {
           values['dueDate'] = DateTime.parse(values['dueDate'] as String);
         }
         _highlights.value = values;
+        _highlightsRead.value = true;
         _attendance.value = Map<String, String>.from(
           result['attendance'] as Map,
         );

@@ -1,6 +1,8 @@
 # Guardian v2 workspace
 
-This is the normative contract for `apps/guardian`. It uses the EDAYA tokens and bundled Poppins/Inter typography.
+> **Archived.** This describes the previous Guardian. The current design is in its [README](../../apps/guardian/README.md). See [archived apps](../archived-apps.md).
+
+This was the contract for the archived `apps/guardian`. It used the EDAYA tokens and bundled Poppins/Inter typography.
 
 ## Navigation and child context
 
@@ -43,6 +45,6 @@ Current examples: `lib/app/workspace_shell.dart`, `features/context/child_picker
 
 Both Home layouts retain their original typography, headers, context cards and spacing. The Home feedback destination is Avis in French and Feedback in English. Feature headers use 18sp titles and a constrained, ellipsized context picker on the same row, with full accessible labels and 48dp targets. At enlarged phone text sizes the selected pupil’s name moves below the title. School and enrollment year appear in the picker. Tapping a pupil with one enrollment year selects immediately. Multiple years expand to a selector with Apply. Pupils without an enrollment remain listed.
 
-Agenda uses route-backed Schedule / History tabs, initially Schedule. History shows ended sessions newest first, including sessions ending today, with attendance and justification information. Eligible sessions with no saved attendance say Not recorded. Daily calls retain their school date and explicit daily label. Load older reads backward in windows of at most 31 days, stopping at the selected year start. Detail returns preserve tab and list scroll. `/attendance` and `/calendar/attendance` redirect to `/calendar?tab=history`.
+Agenda uses route-backed Schedule / History tabs, initially Schedule. Lesson times follow the school’s clock and due dates its calendar, whatever the phone’s time zone. History shows ended sessions newest first, including sessions ending today, with attendance and justification information. Eligible sessions with no saved attendance say Not recorded. Daily calls retain their school date and explicit daily label. Load older reads backward in windows of at most 31 days, stopping at the selected year start. Detail returns preserve tab and list scroll. `/attendance` and `/calendar/attendance` redirect to `/calendar?tab=history`.
 
 Progression lists subjects with prominent progress values. `/scolarite/progress/:subjectId` uses the stable class-subject ID, shows chapters as Not started / In progress / Completed, and links to the same offering’s logbook at `/scolarite/progress/:subjectId/cahier`. Legacy logbook names resolve when they identify one authorized offering. Messages uses Conversations / Notifications tabs, initially Conversations. Composition belongs in Conversations; both tabs support pull-to-refresh even when empty. Surveys remain separate. Preserve unread receipts, pagination and existing notification links.

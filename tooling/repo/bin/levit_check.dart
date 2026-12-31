@@ -9,8 +9,8 @@ Future<void> main(List<String> paths) async {
   final diagnostics =
       config['plugins']['levit_lints']['diagnostics'] as YamlMap;
   final rules = diagnostics.keys.map((k) => k.toString().toUpperCase()).toSet();
-  if (rules.length != 10 || diagnostics.values.any((value) => value != true)) {
-    throw StateError('Enable all ten Levit 0.2 rules.');
+  if (rules.length != 12 || diagnostics.values.any((value) => value != true)) {
+    throw StateError('Enable all twelve Levit 0.5 rules.');
   }
   for (final path
       in paths.isNotEmpty
@@ -21,6 +21,7 @@ Future<void> main(List<String> paths) async {
               'apps/guardian',
               'apps/teacher',
               'packages/edaya_shared',
+              'packages/edaya_workbench',
             ]) {
     final temp = Directory(path).createTempSync('levit_check_');
     try {
@@ -36,7 +37,7 @@ class Probe extends LevitController {
         'analyze',
         '--format=machine',
         '$path/lib',
-        '$path/test',
+        if (Directory('$path/test').existsSync()) '$path/test',
         if (Directory('$path/integration_test').existsSync())
           '$path/integration_test',
         probe.path,

@@ -64,15 +64,21 @@
           },
           {
             "id": "guardian-v2.upgrade.retry-check",
-            "scenarios": ["guardian-v2.upgrade.retry"]
+            "scenarios": [
+              "guardian-v2.upgrade.retry"
+            ]
           },
           {
             "id": "guardian-v2.authentication.api-switcher",
-            "scenarios": ["guardian-v2.auth.api-switcher"]
+            "scenarios": [
+              "guardian-v2.auth.api-switcher"
+            ]
           },
           {
             "id": "guardian-v2.authentication.language",
-            "scenarios": ["guardian-v2.auth.language"]
+            "scenarios": [
+              "guardian-v2.auth.language"
+            ]
           },
           {
             "id": "guardian-v2.authentication.email",
@@ -360,11 +366,15 @@
           },
           {
             "id": "teacher-v2.upgrade.retry-check",
-            "scenarios": ["teacher-v2.upgrade.retry"]
+            "scenarios": [
+              "teacher-v2.upgrade.retry"
+            ]
           },
           {
             "id": "teacher-v2.authentication.api-switcher",
-            "scenarios": ["teacher-v2.auth.api-switcher"]
+            "scenarios": [
+              "teacher-v2.auth.api-switcher"
+            ]
           },
           {
             "id": "teacher-v2.authentication.email",
@@ -400,7 +410,9 @@
           },
           {
             "id": "teacher-v2.authentication.invitation",
-            "scenarios": ["teacher-v2.invitation.accept"]
+            "scenarios": [
+              "teacher-v2.invitation.accept"
+            ]
           },
           {
             "id": "teacher-v2.authentication.test-otp",
@@ -620,6 +632,8 @@
           "/evaluations/avis/:feedbackId",
           "/home/avis/:feedbackId",
           "/inbox/conversation/:conversationId",
+          "/inbox/conversation/:conversationId/context",
+          "/inbox/conversation/:conversationId/editor",
           "/inbox/new",
           "/inbox/context",
           "/inbox/editor",
@@ -737,12 +751,6 @@
             ]
           },
           {
-            "id": "admin.phone.action",
-            "scenarios": [
-              "admin.phone"
-            ]
-          },
-          {
             "id": "admin.authenticator.action",
             "scenarios": [
               "admin.authenticator"
@@ -763,154 +771,82 @@
         ]
       },
       {
-        "id": "admin.operators.feature",
+        "id": "admin.schools.feature",
         "routes": [
-          "/users"
+          "/schools",
+          "/organizations",
+          "/invitations"
         ],
         "actions": [
           {
-            "id": "admin.operator.action",
+            "id": "admin.schools.action",
             "scenarios": [
-              "admin.operator"
+              "admin.actions",
+              "admin.pages.desktop",
+              "admin.pages.phone"
+            ]
+          },
+          {
+            "id": "admin.organizations.action",
+            "scenarios": [
+              "admin.records"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.support.feature",
+        "routes": [
+          "/support",
+          "/support/access"
+        ],
+        "actions": [
+          {
+            "id": "admin.support.action",
+            "scenarios": [
+              "admin.actions",
+              "admin.records"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.monitoring.feature",
+        "routes": [
+          "/deliveries",
+          "/jobs",
+          "/audit"
+        ],
+        "actions": [
+          {
+            "id": "admin.monitoring.action",
+            "scenarios": [
+              "admin.filters",
+              "admin.pages.desktop",
+              "admin.pages.phone"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "admin.platform.feature",
+        "routes": [
+          "/accounts",
+          "/operators",
+          "/integrations",
+          "/settings"
+        ],
+        "actions": [
+          {
+            "id": "admin.platform.action",
+            "scenarios": [
+              "admin.actions"
             ]
           },
           {
             "id": "admin.reader.action",
             "scenarios": [
               "admin.reader"
-            ]
-          },
-          {
-            "id": "admin.deactivation.action",
-            "scenarios": [
-              "admin.deactivation"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "admin.policy.feature",
-        "routes": [
-          "/settings"
-        ],
-        "actions": [
-          {
-            "id": "admin.settings.action",
-            "scenarios": [
-              "admin.settings"
-            ]
-          },
-          {
-            "id": "admin.conflict.action",
-            "scenarios": [
-              "admin.conflict"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "admin.directory.feature",
-        "routes": [
-          "/tenants",
-          "/organizations"
-        ],
-        "actions": [
-          {
-            "id": "admin.organization.action",
-            "scenarios": [
-              "admin.organization"
-            ]
-          },
-          {
-            "id": "admin.invite.action",
-            "scenarios": [
-              "admin.invite"
-            ]
-          },
-          {
-            "id": "admin.resend.action",
-            "scenarios": [
-              "admin.resend"
-            ]
-          },
-          {
-            "id": "admin.ownership.action",
-            "scenarios": [
-              "admin.ownership"
-            ]
-          },
-          {
-            "id": "admin.responsive.action",
-            "scenarios": [
-              "admin.responsive"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "admin.clients.feature",
-        "routes": [
-          "/integrations"
-        ],
-        "actions": [
-          {
-            "id": "admin.integration.action",
-            "scenarios": [
-              "admin.integration"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "admin.cases.feature",
-        "routes": [
-          "/support"
-        ],
-        "actions": [
-          {
-            "id": "admin.support.action",
-            "scenarios": [
-              "admin.support"
-            ]
-          },
-          {
-            "id": "admin.consent.action",
-            "scenarios": [
-              "admin.consent"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "admin.operations.feature",
-        "routes": [
-          "/operations"
-        ],
-        "actions": [
-          {
-            "id": "admin.diagnostics.action",
-            "scenarios": [
-              "admin.diagnostics"
-            ]
-          },
-          {
-            "id": "admin.delivery.action",
-            "scenarios": [
-              "admin.delivery"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "admin.audit.feature",
-        "routes": [
-          "/activity"
-        ],
-        "actions": [
-          {
-            "id": "admin.activity.action",
-            "scenarios": [
-              "admin.activity"
             ]
           }
         ]
@@ -919,20 +855,14 @@
         "id": "admin.shell.feature",
         "routes": [
           "/",
-          "/account",
-          "/billing"
+          "/account"
         ],
         "actions": [
           {
-            "id": "admin.theme.action",
+            "id": "admin.pages.action",
             "scenarios": [
-              "admin.theme"
-            ]
-          },
-          {
-            "id": "admin.preset.action",
-            "scenarios": [
-              "admin.preset"
+              "admin.pages.desktop",
+              "admin.pages.phone"
             ]
           },
           {
@@ -940,12 +870,22 @@
             "scenarios": [
               "admin.routes"
             ]
+          },
+          {
+            "id": "admin.shapes.action",
+            "scenarios": [
+              "admin.shapes"
+            ]
           }
         ]
       }
     ],
     "widgetScenarios": [
-      "admin.routes"
+      "admin.routes",
+      "admin.login",
+      "admin.registration",
+      "admin.authenticator",
+      "admin.recovery"
     ]
   }
 }

@@ -21,25 +21,40 @@ class TeacherGradebookController extends LevitController {
   final LiveEvaluationsController evaluations;
   final SchoolClientFactory client;
   final LevitScope dependencies;
-  final _assessmentError = LxVar('');
-  late final assessmentError = _assessmentError.asReadable;
-  final _students = LxVar<List<Map<String, dynamic>>>([]);
-  late final students = _students.asReadable;
-  final _loading = LxVar(false);
-  late final loading = _loading.asReadable;
-  final _error = LxVar('');
-  late final error = _error.asReadable;
+
+  /// Finding a mark sheet opened from a link: its school, year and class.
+  final _opening = LxVar<LxStatus<void>>(LxIdle());
+  late final assessmentError = lxComputed(
+    () => _opening.value.failure(
+      (_) => systemL10n().thisAssessmentIsUnavailableOrYourAccessHas,
+    ),
+  );
+  final _read = LxVar<LxStatus<List<Map<String, dynamic>>>>(
+    LxIdle(),
+    isSensitive: true,
+  );
+  late final students = lxComputed(
+    () => _read.value.valueOrNull ?? const <Map<String, dynamic>>[],
+    isSensitive: true,
+  );
+  late final loading = lxComputed(() => _read.value.isWaiting);
+  late final error = lxComputed(
+    () => _read.value.failure((_) => systemL10n().couldNotLoadResultsTryAgain),
+  );
   int generation = 0;
   @override
   void onInit() {
     super.onInit();
 
-    for (final stream in [
-      teacher.activeAssignmentId.stream,
-      evaluations.selectedPeriodId.stream,
-    ]) {
-      own(stream.listen((_) => unawaited(load())));
-    }
+    LxWorker(
+      lxComputed(
+        () => (
+          teacher.activeAssignmentId.value,
+          evaluations.selectedPeriodId.value,
+        ),
+      ),
+      (_) => unawaited(load()),
+    );
     if (initialAssessmentId == null) {
       evaluations.changeSelectedEvaluationId(null);
       unawaited(load());
@@ -50,7 +65,7 @@ class TeacherGradebookController extends LevitController {
   }
 
   Future<void> openAssessment(String id) async {
-    _loading.value = true;
+    _opening.value = LxWaiting();
     try {
       final session = dependencies.find<AppSessionController>();
       final year = dependencies.find<AcademicYearController>();
@@ -117,13 +132,9 @@ class TeacherGradebookController extends LevitController {
       await evaluations.loadEvaluations();
       if (isClosed) return;
       evaluations.changeSelectedEvaluationId(id);
-    } on Object {
-      if (!isClosed) {
-        _assessmentError.value =
-            systemL10n().thisAssessmentIsUnavailableOrYourAccessHas;
-      }
-    } finally {
-      if (!isClosed) _loading.value = false;
+      _opening.value = const LxSuccess(null);
+    } on Object catch (error, stack) {
+      if (!isClosed) _opening.value = LxError(error, stack);
     }
   }
 
@@ -131,29 +142,30 @@ class TeacherGradebookController extends LevitController {
     final request = ++generation;
     final subject = teacher.activeAssignment?.classSubjectId;
     final period = evaluations.selectedPeriodId.value;
-    _students.value = [];
-    _error.value = '';
-    _loading.value = true;
+    if (subject == null || period == null) {
+      _read.value = LxIdle();
+      return;
+    }
+    _read.value = LxWaiting();
     try {
-      if (subject == null || period == null) return;
       final data = await client().runQuery(
         'get-teacher-subject-period-summary',
         {'classSubjectId': subject, 'periodId': period},
       );
       if (isClosed || request != generation) return;
-      _students.value = withOfficialRanks(
-        (data['students'] as List)
-            .map((r) => (r as Map).cast<String, dynamic>())
-            .toList(),
-        complete: data['cohortComplete'] == true,
-        averages: true,
+      _read.value = LxSuccess(
+        withOfficialRanks(
+          (data['students'] as List)
+              .map((r) => (r as Map).cast<String, dynamic>())
+              .toList(),
+          complete: data['cohortComplete'] == true,
+          averages: true,
+        ),
       );
-    } on Object {
+    } on Object catch (error, stack) {
       if (!isClosed && request == generation) {
-        _error.value = systemL10n().couldNotLoadResultsTryAgain;
+        _read.value = LxError(error, stack);
       }
-    } finally {
-      if (!isClosed && request == generation) _loading.value = false;
     }
   }
 }

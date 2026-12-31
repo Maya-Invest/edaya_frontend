@@ -1,8 +1,9 @@
 import 'package:edaya_shared/edaya_shared.dart';
 
+import '../../../app/school_time.dart';
+
 class SchoolEvent {
   const SchoolEvent({
-    required this.id,
     required this.title,
     required this.startDate,
     required this.endDate,
@@ -19,17 +20,15 @@ class SchoolEvent {
     }
 
     return SchoolEvent(
-      id: json['id'] as String,
       title: json['title'] as String,
-      startDate: startDate.toLocal(),
-      endDate: endDate.toLocal(),
+      startDate: calendarDay(startDate),
+      endDate: calendarDay(endDate),
       kind: json['kind'] as String? ?? 'event',
       isNonSchoolDay: json['isNonSchoolDay'] as bool? ?? false,
       description: json['description'] as String?,
     );
   }
 
-  final String id;
   final String title;
   final DateTime startDate;
   final DateTime endDate;

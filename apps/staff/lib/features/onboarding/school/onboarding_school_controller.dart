@@ -1,19 +1,10 @@
-import 'package:edaya_staff/services/settings_controller.dart';
+import '../../../core/preferences.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../data/onboarding_service.dart';
 import 'school_calendar.dart';
 
-enum SchoolIssue {
-  required,
-  currency,
-  date,
-  reversed,
-  outside,
-  overlap,
-  repeated,
-  unsupported,
-}
+enum SchoolIssue { required, currency, date, reversed, outside, overlap, repeated, unsupported }
 
 class OnboardingSchoolController extends LevitController {
   OnboardingSchoolController(
@@ -22,11 +13,8 @@ class OnboardingSchoolController extends LevitController {
     this._continue,
     this.ownerIdentifier,
     SchoolInput? initial,
-  ) : _draft = LxVar(
-        initial ?? SchoolCalendar.defaults(DateTime.now()),
-        isSensitive: true,
-      );
-  final SettingsController settings;
+  ) : _draft = LxVar(initial ?? SchoolCalendar.defaults(DateTime.now()), isSensitive: true);
+  final Preferences settings;
   final void Function(SchoolInput, String?) _changed;
   final VoidCallback _continue;
   final String? ownerIdentifier;
@@ -38,10 +26,8 @@ class OnboardingSchoolController extends LevitController {
   TextEditingController field(String key) => _fields[key]!;
   FocusNode focus(String key) => _focus[key]!;
   String _read(String key) => field(key).text;
-  String _date(String key) =>
-      SchoolCalendar.input(_read(key), settings.language);
-  String _display(String iso) =>
-      SchoolCalendar.displayDate(iso, settings.language);
+  String _date(String key) => SchoolCalendar.input(_read(key), settings.locale);
+  String _display(String iso) => SchoolCalendar.displayDate(iso, settings.locale);
   String _suggestion = '';
   late List<PeriodInput> _template;
 
@@ -65,10 +51,7 @@ class OnboardingSchoolController extends LevitController {
   };
   static bool available(String country, Set<String> codes) =>
       codes.contains(locations[country]?.$1 ?? country);
-  Set<String> get countries => {
-    ...locations.keys,
-    if (draft.country.isNotEmpty) draft.country,
-  };
+  Set<String> get countries => {...locations.keys, if (draft.country.isNotEmpty) draft.country};
   Set<String> get zones => {
     for (final row in locations.values) row.$2,
     'America/Montreal',
@@ -85,11 +68,7 @@ class OnboardingSchoolController extends LevitController {
   void onInit() {
     super.onInit();
     final d = draft;
-    _template = SchoolCalendar.template(
-      d.periodType,
-      d.academicYearStart,
-      d.academicYearEnd,
-    );
+    _template = SchoolCalendar.template(d.periodType, d.academicYearStart, d.academicYearEnd);
     _suggestion = _shortName(d.name);
     final fields = {
       'name': d.name,
@@ -98,11 +77,7 @@ class OnboardingSchoolController extends LevitController {
       'currency': d.financeCurrency ?? '',
       'start': _display(d.academicYearStart),
       'end': _display(d.academicYearEnd),
-      for (var i = 0; i < 3; i++) ...{
-        'label$i': '',
-        'start$i': '',
-        'end$i': '',
-      },
+      for (var i = 0; i < 3; i++) ...{'label$i': '', 'start$i': '', 'end$i': ''},
     };
     for (final entry in fields.entries) {
       _fields[entry.key] = own(TextEditingController(text: entry.value));
@@ -113,10 +88,8 @@ class OnboardingSchoolController extends LevitController {
     for (final (i, p) in _template.indexed) {
       _fill(i, i < d.periods.length ? d.periods[i] : p);
     }
-    _draft.value = _snapshot(
-      type: d.periodType == 'semester' ? 'semester' : 'trimester',
-    );
-    LxWorker.onChangeDistinct(lxComputed(() => settings.language), (_) {
+    _draft.value = _snapshot(type: d.periodType == 'semester' ? 'semester' : 'trimester');
+    LxWorker.onChangeDistinct(lxComputed(() => settings.locale), (_) {
       field('start').text = _display(draft.academicYearStart);
       field('end').text = _display(draft.academicYearEnd);
       for (final (i, p) in draft.periods.indexed) {
@@ -126,28 +99,15 @@ class OnboardingSchoolController extends LevitController {
   }
 
   void _fill(int i, PeriodInput p) {
-    field('label$i').text = SchoolCalendar.displayLabel(
-      p.label,
-      settings.language,
-    );
+    field('label$i').text = SchoolCalendar.displayLabel(p.label, settings.locale);
     field('start$i').text = _display(p.start);
     field('end$i').text = _display(p.end);
   }
 
-  String _shortName(String name) => name
-      .trim()
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .characters
-      .take(32)
-      .toString()
-      .trim();
+  String _shortName(String name) =>
+      name.trim().replaceAll(RegExp(r'\s+'), ' ').characters.take(32).toString().trim();
 
-  SchoolInput _snapshot({
-    String? country,
-    String? zone,
-    String? type,
-    bool clean = false,
-  }) {
+  SchoolInput _snapshot({String? country, String? zone, String? type, bool clean = false}) {
     final mode = type ?? draft.periodType;
     String text(String key) => clean ? _read(key).trim() : _read(key);
     return SchoolInput(
@@ -218,8 +178,7 @@ class OnboardingSchoolController extends LevitController {
   }
 
   void chooseType(String? value) {
-    if (value == draft.periodType ||
-        (value != 'semester' && value != 'trimester')) {
+    if (value == draft.periodType || (value != 'semester' && value != 'trimester')) {
       return;
     }
     _template = SchoolCalendar.template(value!, _date('start'), _date('end'));
@@ -227,16 +186,6 @@ class OnboardingSchoolController extends LevitController {
       _fill(i, p);
     }
     _publish(_snapshot(type: value));
-  }
-
-  Future<void> chooseDate(
-    String key,
-    Future<DateTime?> Function(DateTime?) show,
-  ) async {
-    final picked = await show(SchoolCalendar.parse(_date(key)));
-    if (picked == null || isClosed) return;
-    field(key).text = _display(SchoolCalendar.iso(picked));
-    edit(key);
   }
 
   Map<String, SchoolIssue> issues(Set<String> codes) =>
@@ -255,9 +204,7 @@ class OnboardingSchoolController extends LevitController {
         errors['country'] = SchoolIssue.unsupported;
       }
       if (d.timeZone.trim().isEmpty) errors['zone'] = SchoolIssue.required;
-      if (!RegExp(
-        r'^[A-Z]{3}$',
-      ).hasMatch(d.financeCurrency?.trim().toUpperCase() ?? '')) {
+      if (!RegExp(r'^[A-Z]{3}$').hasMatch(d.financeCurrency?.trim().toUpperCase() ?? '')) {
         errors['currency'] = SchoolIssue.currency;
       }
       if (!const {'semester', 'trimester'}.contains(d.periodType) ||

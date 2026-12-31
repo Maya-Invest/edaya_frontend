@@ -2,21 +2,26 @@
 
 Flutter monorepo for the EDaya mobile apps, managed with [Melos](https://melos.invertase.dev/) and [pub workspaces](https://dart.dev/tools/pub/workspaces).
 
-[EDaya Admin for Flutter Web](apps/admin/README.md) runs live Flutter integration tests against Rust alongside Guardian and Teacher. Browser smoke tests check the web build separately.
+| App | For | Runs on |
+| --- | --- | --- |
+| [Guardian](apps/guardian/README.md) | Families | Android, iOS, web |
+| [Teacher](apps/teacher/README.md) | Teachers | Android, iOS, web |
+| [Staff](apps/staff/README.md) | School staff | Web |
+| [Admin](apps/admin/README.md) | EDAYA operators | Web |
 
-## Staff Web
+Staff and Admin share the design in `packages/edaya_workbench`. Guardian and Teacher share `packages/edaya_shared/lib/mobile_design.dart`. The Svelte Staff and Admin apps remain in service in `edaya_frontend_legacy`.
 
-[Staff](apps/staff/README.md) shares the [Admin design pack](apps/admin/DESIGN.md) through [edaya_web_design](packages/edaya_web_design/lib/edaya.dart). Follow the [Staff architecture specification](apps/staff/spec.md) for feature structure and Levit ownership. Use the [route tracker](apps/staff/tracker/README.md) for dependencies and milestone evidence, and the [pre-port review](docs/reference/staff-pre-port.md) for the initial findings. The existing Svelte app remains in service.
+These four apps replaced earlier Flutter versions. [Archived apps](docs/archived-apps.md) says where those are and how to get one back.
 
-## Inspect Admin Web with Levit
+## Inspect Admin or Staff with Levit
 
-The [Admin inspection guide](apps/admin/README.md#inspect-admin-lifetimes) covers the dedicated local Web entry point, the shared MCP launcher and the repeatable lifecycle audit. Only use synthetic fixture data.
+The [Admin](apps/admin/README.md#inspect-it-with-levit-devtools) and [Staff](apps/staff/README.md#inspect-it-with-levit-devtools) guides cover their debug entry points. Only use synthetic data.
 
 ## Inspect a mobile demo with Levit
 
 The Guardian and Teacher debug entry points in `apps/*/lib/main_inspect.dart` attach
-[DevTools](https://pub.dev/packages/levit_devtools/versions/0.2.0) and optional
-[MCP](https://pub.dev/packages/levit_mcp/versions/0.2.0) telemetry.
+[DevTools](https://pub.dev/packages/levit_devtools/versions/0.5.0) and optional
+[MCP](https://pub.dev/packages/levit_mcp/versions/0.5.0) telemetry.
 They start or resume the device's ordinary offline demo. Use synthetic data
 only, including photos and drafts. Leaving the demo stops inspection before
 erasing the demo and enabling live sign-in. Restart the inspection launch to
@@ -83,12 +88,16 @@ Review the [mobile update and older-installation procedure](docs/reference/mobil
 ```text
 edaya_frontend/
 ├── apps/
-│   ├── guardian/              parent/guardian release app
-│   └── teacher/               teacher release app
+│   ├── admin/                 platform administration, web
+│   ├── entry/                 static page that opens the right app
+│   ├── guardian/              families, Android, iOS and web
+│   ├── staff/                 school staff, web
+│   └── teacher/               teachers, Android, iOS and web
 ├── packages/
 │   ├── edaya_api_client/      domain-shaped Core API client
 │   ├── edaya_auth/            Better Auth HTTP client
-│   └── edaya_shared/          shared config, UI, auth scaffolding, and utilities
+│   ├── edaya_shared/          shared config, mobile design, auth scaffolding, and utilities
+│   └── edaya_workbench/       design system of Admin and Staff
 ├── tooling/
 │   └── integration_tests/     live API integration tests (teacher portal, shared harness)
 ├── tooling/repo/              Dart generation, integration, design-review and release tooling
@@ -129,8 +138,8 @@ melos bootstrap
 Cross-app Flutter code used by guardian and teacher:
 
 - **Config** — `ApiBaseUrlConfig` resolves the build's `API_URL`. `DeveloperSettingsConfig.production` controls whether `DevApiUrlSettings` can override it.
-- **UI** — `PersonAvatar`, `DataState`, `RouteErrorPage`, `AccountSheetBody`, `ModalBottomSheetPage`, `AppTheme`
-- **App scaffolding** — `EdayaAppRoot`, `EdayaRootScope`, `EdayaRouterRefresh`, `registerEdayaDependencies`, `createEdayaSchoolClient`
+- **UI** — `PersonAvatar`, `DataState`, `RouteErrorPage`, `AppTheme`
+- **App scaffolding** — `EdayaRouterRefresh`, `registerEdayaDependencies`, `createEdayaSchoolClient`
 - **Auth** — `AuthSessionStorage`, `AppSessionController`, `AppBootstrapController`, `LoginPage` / `LoginController`
 - **Utils** — date/time formatting, shared entity query helpers (`entitiesByIds`, scope builders, etc.)
 
@@ -338,8 +347,6 @@ Integration tests run against two demo-ci teacher profiles automatically:
 | Homeroom teacher (ci-t2) | `k.diomande@ecole-ci.edaya.dev` | `ci-6b` |
 
 Covered API chains mirror the teacher app: bootstrap/context, calendar/timetable enrichment, evaluations, session detail (enrollments, students, attendance, logbook reads), and `recordAttendance` write-back. `EDAYA_TEACHER_EMAIL` only overrides the subject-teacher defaults when running a single profile manually.
-
-Guardian v2 is available in `apps/guardian`, with a child picker, two Home menu groups and unified period results. See [its workspace specification](docs/specs/guardian-v2-workspace-spec.md).
 
 ## Optional workspace queries
 

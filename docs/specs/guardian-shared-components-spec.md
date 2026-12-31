@@ -1,8 +1,10 @@
 # Guardian Shared Components Spec
 
-> **Applies to:** Guardian Flutter app  
+> **Archived.** This describes the previous Guardian. The current design is in its [README](../../apps/guardian/README.md). See [archived apps](../archived-apps.md).
+
+> **Applies to:** Archived Guardian app
 > **Audience:** Implementers and agents  
-> **Authority:** This document is normative. Implementations must be cross-checked against it.
+> **Authority:** Historical reference.
 
 This spec defines the shared UI component and layout-primitive contracts for the Guardian family companion. Visual tokens (hex, type scale, card shadow) follow the design-language rules; this file names widgets, parameters, and behavioral contracts only.
 

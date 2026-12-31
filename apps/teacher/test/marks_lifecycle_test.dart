@@ -25,7 +25,7 @@ class _Teacher implements TeacherContextController {
 
 class _Transport implements api.Transport {
   final started = Completer<void>();
-  final response = Completer<Map<String, dynamic>>();
+  final response = Completer<List<dynamic>>();
   int writes = 0;
   @override
   Future<T> request<T>(
@@ -56,68 +56,10 @@ class _Store extends InMemoryTeacherOutboxStore {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test(
-    'rapidly confirmed marks are serialized with consecutive revisions',
-    () async {
-      final transport = _QueuedTransport();
-      final teacher = _Teacher();
-      final year = _Year();
-      final evaluations = LiveEvaluationsController(
-        teacherContext: teacher,
-        academicYear: year,
-        schoolClient: () => api.createSchoolClient(transport),
-      );
-      final marks = LiveMarksController(
-        evaluationId: 'evaluation',
-        evaluations: evaluations,
-        academicYear: year,
-        teacherContext: teacher,
-        schoolClient: () => api.createSchoolClient(transport),
-        outboxStore: InMemoryTeacherOutboxStore(),
-      );
-      marks.evaluation.fixture = const LiveEvaluationSummary(
-        id: 'evaluation',
-        title: 'Maths',
-        classGroupId: 'class',
-        classSubjectId: 'subject',
-        periodId: 'period',
-        classLabel: 'Class',
-        subjectLabel: 'Maths',
-        gradedCount: 0,
-        totalStudents: 2,
-      );
-      marks.students.fixture = const [
-        LiveMarkRow(studentId: 'first', fullName: 'First', initials: 'F'),
-        LiveMarkRow(studentId: 'second', fullName: 'Second', initials: 'S'),
-      ];
-      marks.trackScoreInput('first', '12');
-      expect(marks.pendingScoreInputs.value, {'first': '12'});
-      final first = marks.saveScore('first', 12);
-      await transport.firstStarted.future;
-      marks.trackScoreInput('first', '13');
-      marks.trackScoreInput('second', '14');
-      final second = marks.saveScore('second', 14);
-      await Future<void>.delayed(Duration.zero);
-      expect(transport.payloads.length, 1);
-      transport.firstResponse.complete({});
-      await Future.wait([first, second]);
-      expect(transport.payloads.map((p) => p['studentId']), [
-        'first',
-        'second',
-      ]);
-      expect(transport.payloads.map((p) => p['expectedRevision']), [0, 1]);
-      expect(marks.students.value.map((r) => r.score), [12, 14]);
-      expect(marks.pendingScoreInputs.value, {'first': '13'});
-      marks.trackScoreInput('first', '12');
-      expect(marks.pendingScoreInputs.value, isEmpty);
-      await marks.onClose();
-      await teacher.taughtClassSubjectIds.close();
-    },
-  );
   for (final deferStore in [true, false]) {
     for (final failure in [false, true]) {
       test(
-        'closing mark batch during ${deferStore ? 'outbox read' : 'API write'} ignores late ${failure ? 'failure' : 'response'}',
+        'closing a mark save during ${deferStore ? 'outbox read' : 'API write'} ignores late ${failure ? 'failure' : 'response'}',
         () async {
           final transport = _Transport();
           final teacher = _Teacher();
@@ -132,8 +74,6 @@ void main() {
           final marks = LiveMarksController(
             evaluationId: 'evaluation',
             evaluations: evaluations,
-            academicYear: year,
-            teacherContext: teacher,
             schoolClient: () => api.createSchoolClient(transport),
             outboxStore: store,
             outboxContext: () {
@@ -156,7 +96,9 @@ void main() {
             LiveMarkRow(studentId: 'first', fullName: 'First', initials: 'F'),
             LiveMarkRow(studentId: 'second', fullName: 'Second', initials: 'S'),
           ];
-          final completion = expectLater(marks.fillUngraded(20), completes);
+          marks.editMark('first', const MarkDraft(text: '12'));
+          marks.editMark('second', const MarkDraft(text: '14'));
+          final completion = expectLater(marks.saveDraft(), completes);
           await (deferStore ? store.started.future : transport.started.future);
           final closing = marks.onClose();
           addTearDown(() => closing);
@@ -170,38 +112,19 @@ void main() {
             if (failure) {
               transport.response.completeError(StateError('late API error'));
             } else {
-              transport.response.complete({});
+              transport.response.complete([]);
             }
           }
           await completion;
           expect(
             contexts,
             1,
-            reason: 'Disposed scope must never be consulted for another row',
+            reason: 'A closed gradebook must not be consulted again',
           );
           expect(transport.writes, deferStore ? 0 : 1);
-          await teacher.taughtClassSubjectIds.close();
+          await teacher.taughtClassSubjectIds.dispose();
         },
       );
     }
-  }
-}
-
-class _QueuedTransport implements api.Transport {
-  final firstStarted = Completer<void>();
-  final firstResponse = Completer<Map<String, dynamic>>();
-  final payloads = <Map<String, dynamic>>[];
-  @override
-  Future<T> request<T>(
-    String method,
-    String path, {
-    api.TransportRequestOptions? options,
-  }) async {
-    payloads.add(Map<String, dynamic>.from(options!.body as Map));
-    if (payloads.length == 1) {
-      firstStarted.complete();
-      return await firstResponse.future as T;
-    }
-    return <String, dynamic>{} as T;
   }
 }

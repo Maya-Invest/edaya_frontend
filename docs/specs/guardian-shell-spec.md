@@ -2,7 +2,7 @@
 
 > **Applies to:** Retired Guardian shell
 > **Audience:** Implementers and agents  
-> **Authority:** Historical reference. The current app follows the [Guardian v2 workspace specification](guardian-v2-workspace-spec.md).
+> **Authority:** Historical reference. The current design is in the [Guardian README](../../apps/guardian/README.md).
 
 This spec defines information architecture, shell chrome, student context, adaptive breakpoints, and list–detail presentation for the Guardian family companion. It does not define color tokens, typography tables, or the full shared-widget catalog.
 

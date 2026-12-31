@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../app/edaya_tokens.g.dart';
 import 'package:go_router/go_router.dart';
+import '../mobile/mobile_components.dart';
 
 /// Route-backed feature tabs. Each panel retains its scroll and controller state.
 class WorkspaceTabs extends StatefulWidget {
@@ -52,26 +53,31 @@ class _WorkspaceTabsState extends State<WorkspaceTabs>
     if (tabs.index != index) tabs.index = index;
     return Column(
       children: [
-        TabBar(
-          controller: tabs,
-          isScrollable: MediaQuery.textScalerOf(context).scale(14) > 22,
-          onTap: (next) {
-            if (uri == null) {
-              setState(() => localIndex = next);
-            } else {
-              context.replace(
-                uri
-                    .replace(
-                      queryParameters: {
-                        ...uri.queryParameters,
-                        widget.parameter: widget.values[next],
-                      },
-                    )
-                    .toString(),
-              );
-            }
-          },
-          tabs: [for (final label in widget.labels) Tab(text: label)],
+        MobileTabs(
+          child: TabBar(
+            controller: tabs,
+            isScrollable: MediaQuery.textScalerOf(context).scale(14) > 22,
+            tabAlignment: MediaQuery.textScalerOf(context).scale(14) > 22
+                ? TabAlignment.start
+                : TabAlignment.fill,
+            onTap: (next) {
+              if (uri == null) {
+                setState(() => localIndex = next);
+              } else {
+                context.replace(
+                  uri
+                      .replace(
+                        queryParameters: {
+                          ...uri.queryParameters,
+                          widget.parameter: widget.values[next],
+                        },
+                      )
+                      .toString(),
+                );
+              }
+            },
+            tabs: [for (final label in widget.labels) Tab(text: label)],
+          ),
         ),
         Expanded(
           child: IndexedStack(
@@ -124,9 +130,10 @@ class WorkspacePageHeading extends StatelessWidget {
       title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: Theme.of(
-        context,
-      ).textTheme.titleLarge?.copyWith(fontSize: EdayaTokens.typeFeatureTitle),
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        fontSize: EdayaTokens.typeFeatureTitle,
+        color: AppBarTheme.of(context).foregroundColor,
+      ),
     );
     if (picker == null) return heading;
     if (stacked(context)) {

@@ -4,19 +4,13 @@ import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../auth/session_storage.dart';
-
-class AcademicYearController extends LevitController
-    with LevitReactiveTasksMixin {
+class AcademicYearController extends LevitController with LevitTasksMixin {
   AcademicYearController({
-    required SessionStorage sessionStorage,
     required AppSessionController session,
     required SchoolClientFactory schoolClient,
-  }) : _sessionStorage = sessionStorage,
-       _session = session,
+  }) : _session = session,
        _schoolClient = schoolClient;
 
-  final SessionStorage _sessionStorage;
   final AppSessionController _session;
   final SchoolClientFactory _schoolClient;
 
@@ -38,20 +32,6 @@ class AcademicYearController extends LevitController
       }
     }
     return yearId;
-  }
-
-  List<String> get yearLabels => years.value
-      .map((year) => year['name'] as String? ?? year['id'] as String)
-      .toList();
-
-  String? idForYearLabel(String label) {
-    for (final year in years.value) {
-      final name = year['name'] as String? ?? year['id'] as String;
-      if (name == label) {
-        return year['id'] as String?;
-      }
-    }
-    return null;
   }
 
   int _generation = 0;
@@ -77,7 +57,10 @@ class AcademicYearController extends LevitController
     _errorMessage.value = '';
     await runLatestOrNull('loadYears', (task) async {
       try {
-        final rows = await _schoolClient().academicYears.listAll();
+        final rows = await _schoolClient()
+            .cancelledBy(task.cancelled)
+            .academicYears
+            .listAll();
         task.throwIfCancelled();
         if (isClosed || generation != _generation) return;
         final sorted = rows.toList(growable: true)
@@ -96,22 +79,19 @@ class AcademicYearController extends LevitController
         await _applyYearSelection(sorted);
         task.throwIfCancelled();
       } on api.ApiError catch (error) {
+        task.throwIfCancelled();
         if (isClosed || generation != _generation) return;
         _selectedYearId.value = null;
         _errorMessage.value = systemL10n().couldNotLoadAcademicYears('$error');
         _years.value = const [];
       } on Object catch (error) {
+        task.throwIfCancelled();
         if (isClosed || generation != _generation) return;
         _selectedYearId.value = null;
         _errorMessage.value = systemL10n().couldNotLoadAcademicYears('$error');
         _years.value = const [];
       }
-    });
-  }
-
-  Future<void> selectYear(String yearId) async {
-    _selectedYearId.value = yearId;
-    await _sessionStorage.writeAcademicYearId(yearId);
+    }, metadata: personalTask);
   }
 
   Future<void> _applyYearSelection(

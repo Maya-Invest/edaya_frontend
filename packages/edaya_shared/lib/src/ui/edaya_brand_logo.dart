@@ -25,6 +25,12 @@ class EdayaBrandLogo extends StatelessWidget {
       EdayaLogoVariant.symbol => 32.0,
     };
     final size = math.max(width ?? minWidth, minWidth);
+    // Artwork proportions, so the page does not move when the image arrives.
+    final ratio = switch (variant) {
+      EdayaLogoVariant.vertical => 512 / 414,
+      EdayaLogoVariant.horizontal => 1024 / 323,
+      EdayaLogoVariant.symbol => 512 / 536,
+    };
     final name = variant == EdayaLogoVariant.symbol ? 'symbole' : variant.name;
     final reversed = white ?? Theme.of(context).brightness == Brightness.dark;
     return Padding(
@@ -38,6 +44,7 @@ class EdayaBrandLogo extends StatelessWidget {
           'assets/brand/edaya-$name-${reversed ? 'blanc' : 'couleur'}.png',
           package: 'edaya_shared',
           width: size,
+          height: size / ratio,
           fit: BoxFit.contain,
           semanticLabel: decorative ? null : 'EDAYA',
           excludeFromSemantics: decorative,

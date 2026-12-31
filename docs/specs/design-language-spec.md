@@ -8,6 +8,8 @@ This spec defines the visual design language shared by the Guardian family compa
 
 Visual tokens follow **EDAYA 1.0.0** (`packages/edaya_shared/design-system/tokens.json`, `AppTheme`, `EdayaColors`, `EdayaTypography`, `EdayaBrandLogo`). The app workspace specifications define navigation and overlays.
 
+> **Archived parts:** The sections on Flutter Web shells and on Admin and Staff Web, and every mention of tab bars, describe the [archived apps](../archived-apps.md). Brand, colour, type, spacing and accessibility rules still apply. Each app's README defines its structure.
+
 ---
 
 ### Shared web entry

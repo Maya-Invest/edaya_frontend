@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:edaya_guardian_v2/features/scolarite/results_page.dart';
 import 'package:edaya_guardian_v2/features/scolarite/period_results_controller.dart';
@@ -6,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 
 import 'integration/support/prototype_widget_test_harness.dart';
 import 'integration/support/pump_prototype_page.dart';
@@ -31,7 +31,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       PeriodResultsController read() => tester
-          .element(find.byType(DropdownButtonFormField<String>).first)
+          .element(find.byType(MobilePage))
           .levit
           .find<PeriodResultsController>();
       final first = read();
@@ -53,8 +53,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(second.isClosed, isTrue);
       expect(read().selectedPeriod.value, 't1');
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
     },
   );
 }

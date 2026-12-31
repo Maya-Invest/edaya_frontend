@@ -170,18 +170,6 @@ abstract class AppLocalizations {
   /// **'{completed} of {total} chapters completed · {ongoing} ongoing'**
   String logbookChapterCounts(int completed, int total, int ongoing);
 
-  /// No description provided for @navInboxShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Inbox'**
-  String get navInboxShort;
-
-  /// No description provided for @navEvaluationsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Assessments'**
-  String get navEvaluationsShort;
-
   /// No description provided for @navMessages.
   ///
   /// In en, this message translates to:
@@ -314,12 +302,6 @@ abstract class AppLocalizations {
   /// **'Phone'**
   String get phoneLabel;
 
-  /// No description provided for @signingOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Signing out…'**
-  String get signingOut;
-
   /// No description provided for @signOut.
   ///
   /// In en, this message translates to:
@@ -350,12 +332,6 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get signInTitle;
 
-  /// No description provided for @signInButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in'**
-  String get signInButton;
-
   /// No description provided for @contactLabel.
   ///
   /// In en, this message translates to:
@@ -374,23 +350,11 @@ abstract class AppLocalizations {
   /// **'Email'**
   String get emailLabel;
 
-  /// No description provided for @passwordLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Password'**
-  String get passwordLabel;
-
   /// No description provided for @signInFailed.
   ///
   /// In en, this message translates to:
   /// **'Sign-in failed'**
   String get signInFailed;
-
-  /// No description provided for @signedInSchoolSessionUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in, but school session is unavailable: {error}'**
-  String signedInSchoolSessionUnavailable(String error);
 
   /// No description provided for @apiUrlCannotBeEmpty.
   ///
@@ -403,30 +367,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid API URL'**
   String get enterValidApiUrl;
-
-  /// No description provided for @restartRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart required'**
-  String get restartRequired;
-
-  /// No description provided for @apiUrlUpdatedReloadPage.
-  ///
-  /// In en, this message translates to:
-  /// **'API URL updated to {url}. Reload the page to connect to the new server.'**
-  String apiUrlUpdatedReloadPage(String url);
-
-  /// No description provided for @apiUrlUpdatedRestartApp.
-  ///
-  /// In en, this message translates to:
-  /// **'API URL updated to {url}. Restart the app to connect to the new server.'**
-  String apiUrlUpdatedRestartApp(String url);
-
-  /// No description provided for @restartApp.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart app'**
-  String get restartApp;
 
   /// No description provided for @ok.
   ///
@@ -506,83 +446,17 @@ abstract class AppLocalizations {
   /// **'Developer settings'**
   String get developerSettings;
 
-  /// No description provided for @loginSubtitleGuardianDev.
-  ///
-  /// In en, this message translates to:
-  /// **'Use dev guardian credentials to test against the local API.'**
-  String get loginSubtitleGuardianDev;
-
-  /// No description provided for @loginSubtitleStaffDev.
-  ///
-  /// In en, this message translates to:
-  /// **'Use dev staff credentials to test against the local API.'**
-  String get loginSubtitleStaffDev;
-
-  /// No description provided for @missingSessionDetailsRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing session details route data.'**
-  String get missingSessionDetailsRouteData;
-
-  /// No description provided for @missingGradeDetailsRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing grade details route data.'**
-  String get missingGradeDetailsRouteData;
-
-  /// No description provided for @missingReportCardRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing report card route data.'**
-  String get missingReportCardRouteData;
-
-  /// No description provided for @missingPaymentDetailsRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing payment details route data.'**
-  String get missingPaymentDetailsRouteData;
-
-  /// No description provided for @missingMessageDetailsRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing message details route data.'**
-  String get missingMessageDetailsRouteData;
-
-  /// No description provided for @missingAttendanceFlowRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing attendance flow route data.'**
-  String get missingAttendanceFlowRouteData;
-
-  /// No description provided for @missingMarksEntryRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing marks entry route data.'**
-  String get missingMarksEntryRouteData;
-
   /// No description provided for @signedInNoGuardianProfile.
   ///
   /// In en, this message translates to:
   /// **'Your account has no linked family profile. Contact your school.'**
   String get signedInNoGuardianProfile;
 
-  /// No description provided for @signedInNoStaffProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Your account has no linked staff profile. Contact your school.'**
-  String get signedInNoStaffProfile;
-
   /// No description provided for @signedInNoTeacherProfile.
   ///
   /// In en, this message translates to:
   /// **'Your account has no linked teacher profile. Contact your school.'**
   String get signedInNoTeacherProfile;
-
-  /// No description provided for @accountNotLinkedToStaff.
-  ///
-  /// In en, this message translates to:
-  /// **'This account is not linked to a staff profile.'**
-  String get accountNotLinkedToStaff;
 
   /// No description provided for @accountNotLinkedToTeacher.
   ///
@@ -607,24 +481,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Agenda'**
   String get navAgenda;
-
-  /// No description provided for @navClasses.
-  ///
-  /// In en, this message translates to:
-  /// **'Classes'**
-  String get navClasses;
-
-  /// No description provided for @navCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar'**
-  String get navCalendar;
-
-  /// No description provided for @navAcademic.
-  ///
-  /// In en, this message translates to:
-  /// **'Academic'**
-  String get navAcademic;
 
   /// No description provided for @navFees.
   ///
@@ -680,12 +536,6 @@ abstract class AppLocalizations {
   /// **'School life'**
   String get guardianSchoolLife;
 
-  /// No description provided for @teacherSchoolNotices.
-  ///
-  /// In en, this message translates to:
-  /// **'School notices'**
-  String get teacherSchoolNotices;
-
   /// No description provided for @teacherClassLife.
   ///
   /// In en, this message translates to:
@@ -703,18 +553,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report cards'**
   String get navReportCards;
-
-  /// No description provided for @teachingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Teaching'**
-  String get teachingTitle;
-
-  /// No description provided for @reportCardsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Report cards'**
-  String get reportCardsTitle;
 
   /// No description provided for @teachingSelectClass.
   ///
@@ -734,18 +572,6 @@ abstract class AppLocalizations {
   /// **'Progress'**
   String get teachingProgressTab;
 
-  /// No description provided for @teachingLogbookTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Logbook'**
-  String get teachingLogbookTab;
-
-  /// No description provided for @noTeachingLogEntries.
-  ///
-  /// In en, this message translates to:
-  /// **'No logbook entries for this subject yet.'**
-  String get noTeachingLogEntries;
-
   /// No description provided for @couldNotLoadTeachingData.
   ///
   /// In en, this message translates to:
@@ -758,30 +584,6 @@ abstract class AppLocalizations {
   /// **'Could not load report cards: {error}'**
   String couldNotLoadReportCards(String error);
 
-  /// No description provided for @reportCardClassNoResults.
-  ///
-  /// In en, this message translates to:
-  /// **'No report cards generated for this period.'**
-  String get reportCardClassNoResults;
-
-  /// No description provided for @reportCardClassProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{filled} / {total} comments filled'**
-  String reportCardClassProgress(int filled, int total);
-
-  /// No description provided for @reportCardRosterComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Student roster coming soon.'**
-  String get reportCardRosterComingSoon;
-
-  /// No description provided for @missingReportCardRosterRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing report card roster route data.'**
-  String get missingReportCardRosterRouteData;
-
   /// No description provided for @couldNotLoadReportCardRoster.
   ///
   /// In en, this message translates to:
@@ -793,36 +595,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load report card comments: {error}'**
   String couldNotLoadReportCardComments(String error);
-
-  /// No description provided for @couldNotSaveReportCardComment.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save report card comment: {error}'**
-  String couldNotSaveReportCardComment(String error);
-
-  /// No description provided for @reportCardCommentsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Report card comments'**
-  String get reportCardCommentsTitle;
-
-  /// No description provided for @reportCardCommentHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your comment'**
-  String get reportCardCommentHint;
-
-  /// No description provided for @reportCardCommentsReadOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'This report card is published and cannot be edited.'**
-  String get reportCardCommentsReadOnly;
-
-  /// No description provided for @reportCardCommentNoEditableFields.
-  ///
-  /// In en, this message translates to:
-  /// **'No comment fields are available for your role on this report card.'**
-  String get reportCardCommentNoEditableFields;
 
   /// No description provided for @subjectComment.
   ///
@@ -842,12 +614,6 @@ abstract class AppLocalizations {
   /// **'Published'**
   String get reportCardStatusPublished;
 
-  /// No description provided for @tooltipAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Account'**
-  String get tooltipAccount;
-
   /// No description provided for @loading.
   ///
   /// In en, this message translates to:
@@ -860,41 +626,17 @@ abstract class AppLocalizations {
   /// **'Select a student'**
   String get selectAStudent;
 
-  /// No description provided for @notEnrolled.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enrolled'**
-  String get notEnrolled;
-
   /// No description provided for @schoolYear.
   ///
   /// In en, this message translates to:
   /// **'School year'**
   String get schoolYear;
 
-  /// No description provided for @tooltipMyStudents.
-  ///
-  /// In en, this message translates to:
-  /// **'My students'**
-  String get tooltipMyStudents;
-
-  /// No description provided for @unknownUser.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown user'**
-  String get unknownUser;
-
   /// No description provided for @noAcademicYearsAvailable.
   ///
   /// In en, this message translates to:
   /// **'No academic years available.'**
   String get noAcademicYearsAvailable;
-
-  /// No description provided for @activeYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Active year'**
-  String get activeYear;
 
   /// No description provided for @couldNotLoadAcademicYears.
   ///
@@ -908,59 +650,17 @@ abstract class AppLocalizations {
   /// **'Could not load student context: {error}'**
   String couldNotLoadStudentContext(String error);
 
-  /// No description provided for @couldNotLoadEnrollment.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load enrollment: {error}'**
-  String couldNotLoadEnrollment(String error);
-
-  /// No description provided for @myStudents.
-  ///
-  /// In en, this message translates to:
-  /// **'My students'**
-  String get myStudents;
-
-  /// No description provided for @noLinkedStudentsFound.
-  ///
-  /// In en, this message translates to:
-  /// **'No linked students found.'**
-  String get noLinkedStudentsFound;
-
-  /// No description provided for @identifierLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Identifier: {identifier}'**
-  String identifierLabel(String identifier);
-
   /// No description provided for @statusLabel.
   ///
   /// In en, this message translates to:
   /// **'Status: {status}'**
   String statusLabel(String status);
 
-  /// No description provided for @couldNotLoadLinkedStudents.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load linked students: {error}'**
-  String couldNotLoadLinkedStudents(String error);
-
   /// No description provided for @calendarViewTimetable.
   ///
   /// In en, this message translates to:
   /// **'Timetable'**
   String get calendarViewTimetable;
-
-  /// No description provided for @calendarViewEvents.
-  ///
-  /// In en, this message translates to:
-  /// **'Events'**
-  String get calendarViewEvents;
-
-  /// No description provided for @allAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'All attendance'**
-  String get allAttendance;
 
   /// No description provided for @selectStudentToViewCalendar.
   ///
@@ -998,12 +698,6 @@ abstract class AppLocalizations {
   /// **'Could not load session details: {error}'**
   String couldNotLoadSessionDetails(String error);
 
-  /// No description provided for @couldNotLoadAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load attendance: {error}'**
-  String couldNotLoadAttendance(String error);
-
   /// No description provided for @attendance.
   ///
   /// In en, this message translates to:
@@ -1016,59 +710,17 @@ abstract class AppLocalizations {
   /// **'Lesson'**
   String get timetableSessionKindLesson;
 
-  /// No description provided for @timetableSessionKindActivity.
-  ///
-  /// In en, this message translates to:
-  /// **'Activity'**
-  String get timetableSessionKindActivity;
-
   /// No description provided for @timetableSessionKindAssessment.
   ///
   /// In en, this message translates to:
   /// **'Assessment'**
   String get timetableSessionKindAssessment;
 
-  /// No description provided for @noAttendanceRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'No attendance recorded.'**
-  String get noAttendanceRecorded;
-
-  /// No description provided for @classLogbook.
-  ///
-  /// In en, this message translates to:
-  /// **'Class logbook'**
-  String get classLogbook;
-
   /// No description provided for @noLogbookEntryForSession.
   ///
   /// In en, this message translates to:
   /// **'No logbook entry for this session.'**
   String get noLogbookEntryForSession;
-
-  /// No description provided for @homeworkLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Homework'**
-  String get homeworkLabel;
-
-  /// No description provided for @homeworkValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Homework: {homework}'**
-  String homeworkValue(String homework);
-
-  /// No description provided for @progressPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress: {percent}%'**
-  String progressPercent(int percent);
-
-  /// No description provided for @noAttendanceRecordsForStudent.
-  ///
-  /// In en, this message translates to:
-  /// **'No attendance records for this student.'**
-  String get noAttendanceRecordsForStudent;
 
   /// No description provided for @tooltipPreviousWeek.
   ///
@@ -1082,107 +734,11 @@ abstract class AppLocalizations {
   /// **'Next week'**
   String get tooltipNextWeek;
 
-  /// No description provided for @dayLetterMon.
-  ///
-  /// In en, this message translates to:
-  /// **'M'**
-  String get dayLetterMon;
-
-  /// No description provided for @dayLetterTue.
-  ///
-  /// In en, this message translates to:
-  /// **'T'**
-  String get dayLetterTue;
-
-  /// No description provided for @dayLetterWed.
-  ///
-  /// In en, this message translates to:
-  /// **'W'**
-  String get dayLetterWed;
-
-  /// No description provided for @dayLetterThu.
-  ///
-  /// In en, this message translates to:
-  /// **'T'**
-  String get dayLetterThu;
-
-  /// No description provided for @dayLetterFri.
-  ///
-  /// In en, this message translates to:
-  /// **'F'**
-  String get dayLetterFri;
-
-  /// No description provided for @dayLetterSat.
-  ///
-  /// In en, this message translates to:
-  /// **'S'**
-  String get dayLetterSat;
-
-  /// No description provided for @dayLetterSun.
-  ///
-  /// In en, this message translates to:
-  /// **'S'**
-  String get dayLetterSun;
-
-  /// No description provided for @academicViewGrades.
-  ///
-  /// In en, this message translates to:
-  /// **'Grades'**
-  String get academicViewGrades;
-
-  /// No description provided for @academicViewCurriculum.
-  ///
-  /// In en, this message translates to:
-  /// **'Curriculum'**
-  String get academicViewCurriculum;
-
-  /// No description provided for @academicViewReports.
-  ///
-  /// In en, this message translates to:
-  /// **'Reports'**
-  String get academicViewReports;
-
-  /// No description provided for @allPeriods.
-  ///
-  /// In en, this message translates to:
-  /// **'All periods'**
-  String get allPeriods;
-
-  /// No description provided for @selectStudentToViewAcademic.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a student to view academic information.'**
-  String get selectStudentToViewAcademic;
-
-  /// No description provided for @noGradesForPeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'No grades recorded for this period.'**
-  String get noGradesForPeriod;
-
-  /// No description provided for @noCurriculumProgressYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No curriculum progress available yet.'**
-  String get noCurriculumProgressYet;
-
-  /// No description provided for @noReportCardsYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No published report cards yet.'**
-  String get noReportCardsYet;
-
   /// No description provided for @couldNotLoadAcademicData.
   ///
   /// In en, this message translates to:
   /// **'Could not load academic data: {error}'**
   String couldNotLoadAcademicData(String error);
-
-  /// No description provided for @couldNotLoadReportCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load report card: {error}'**
-  String couldNotLoadReportCard(String error);
 
   /// No description provided for @subjectFallback.
   ///
@@ -1202,23 +758,11 @@ abstract class AppLocalizations {
   /// **'Unit'**
   String get unitFallback;
 
-  /// No description provided for @gradePeriodCoefficient.
-  ///
-  /// In en, this message translates to:
-  /// **'{periodName} · Coefficient {coefficient}'**
-  String gradePeriodCoefficient(String periodName, String coefficient);
-
   /// No description provided for @score.
   ///
   /// In en, this message translates to:
   /// **'Score'**
   String get score;
-
-  /// No description provided for @notGradedYet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not graded yet'**
-  String get notGradedYet;
 
   /// No description provided for @notes.
   ///
@@ -1231,12 +775,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Average'**
   String get average;
-
-  /// No description provided for @scoreOutOfTwenty.
-  ///
-  /// In en, this message translates to:
-  /// **'/ 20'**
-  String get scoreOutOfTwenty;
 
   /// No description provided for @graded.
   ///
@@ -1255,48 +793,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{0 assessments} =1{1 assessment} other{{count} assessments}}'**
   String assessmentCount(int count);
-
-  /// No description provided for @subjectAverage.
-  ///
-  /// In en, this message translates to:
-  /// **'Average {average} / 20'**
-  String subjectAverage(String average);
-
-  /// No description provided for @noScoreDash.
-  ///
-  /// In en, this message translates to:
-  /// **'—'**
-  String get noScoreDash;
-
-  /// No description provided for @percentComplete.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% complete'**
-  String percentComplete(int percent);
-
-  /// No description provided for @noProgrammeUnitsTracked.
-  ///
-  /// In en, this message translates to:
-  /// **'No programme units tracked yet.'**
-  String get noProgrammeUnitsTracked;
-
-  /// No description provided for @publishedReportCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Published report card'**
-  String get publishedReportCard;
-
-  /// No description provided for @publishedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Published {date}'**
-  String publishedOn(String date);
-
-  /// No description provided for @scoreOutOfTwentyValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{average} / 20'**
-  String scoreOutOfTwentyValue(String average);
 
   /// No description provided for @reportRankOnly.
   ///
@@ -1322,23 +818,11 @@ abstract class AppLocalizations {
   /// **'Overall average: {average} / 20'**
   String overallAverage(String average);
 
-  /// No description provided for @classRank.
-  ///
-  /// In en, this message translates to:
-  /// **'Class rank: {rank}/{classSize}'**
-  String classRank(int rank, int classSize);
-
   /// No description provided for @homeroomComment.
   ///
   /// In en, this message translates to:
   /// **'Homeroom comment'**
   String get homeroomComment;
-
-  /// No description provided for @principalComment.
-  ///
-  /// In en, this message translates to:
-  /// **'Principal comment'**
-  String get principalComment;
 
   /// No description provided for @feeLinesSection.
   ///
@@ -1346,23 +830,11 @@ abstract class AppLocalizations {
   /// **'Fee lines'**
   String get feeLinesSection;
 
-  /// No description provided for @noFeeLinesForYear.
-  ///
-  /// In en, this message translates to:
-  /// **'No fee lines for this school year.'**
-  String get noFeeLinesForYear;
-
   /// No description provided for @paymentsSection.
   ///
   /// In en, this message translates to:
   /// **'Payments'**
   String get paymentsSection;
-
-  /// No description provided for @noPaymentsRecordedYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No payments recorded yet.'**
-  String get noPaymentsRecordedYet;
 
   /// No description provided for @selectStudentToViewFees.
   ///
@@ -1375,12 +847,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No fee lines or payments for the selected school year.'**
   String get noFeesOrPaymentsForYear;
-
-  /// No description provided for @schoolFee.
-  ///
-  /// In en, this message translates to:
-  /// **'School fee'**
-  String get schoolFee;
 
   /// No description provided for @couldNotLoadFees.
   ///
@@ -1472,12 +938,6 @@ abstract class AppLocalizations {
   /// **'Balance'**
   String get balance;
 
-  /// No description provided for @overdueFeeLinesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{0 overdue fee lines} =1{1 overdue fee line} other{{count} overdue fee lines}}'**
-  String overdueFeeLinesCount(int count);
-
   /// No description provided for @dueDate.
   ///
   /// In en, this message translates to:
@@ -1489,12 +949,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{0 payments} =1{1 payment} other{{count} payments}}'**
   String paymentCount(int count);
-
-  /// No description provided for @paidAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid {amount}'**
-  String paidAmount(String amount);
 
   /// No description provided for @paymentDetails.
   ///
@@ -1532,23 +986,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{0 unread messages} =1{1 unread message} other{{count} unread messages}}'**
   String unreadCount(int count);
 
-  /// No description provided for @noMessagesInInbox.
-  ///
-  /// In en, this message translates to:
-  /// **'No messages in your inbox yet.'**
-  String get noMessagesInInbox;
-
   /// No description provided for @couldNotLoadInbox.
   ///
   /// In en, this message translates to:
   /// **'Could not load inbox: {error}'**
   String couldNotLoadInbox(String error);
-
-  /// No description provided for @inboxStatusPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending'**
-  String get inboxStatusPending;
 
   /// No description provided for @inboxStatusNew.
   ///
@@ -1556,23 +998,11 @@ abstract class AppLocalizations {
   /// **'New'**
   String get inboxStatusNew;
 
-  /// No description provided for @inboxStatusFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed'**
-  String get inboxStatusFailed;
-
   /// No description provided for @inboxStatusRead.
   ///
   /// In en, this message translates to:
   /// **'Read'**
   String get inboxStatusRead;
-
-  /// No description provided for @inboxStatusCancelled.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancelled'**
-  String get inboxStatusCancelled;
 
   /// No description provided for @messageDefaultTitle.
   ///
@@ -1580,71 +1010,17 @@ abstract class AppLocalizations {
   /// **'Message'**
   String get messageDefaultTitle;
 
-  /// No description provided for @messageTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Message'**
-  String get messageTitle;
-
   /// No description provided for @couldNotMarkMessageRead.
   ///
   /// In en, this message translates to:
   /// **'Could not mark message as read: {error}'**
   String couldNotMarkMessageRead(String error);
 
-  /// No description provided for @allClasses.
-  ///
-  /// In en, this message translates to:
-  /// **'All classes'**
-  String get allClasses;
-
-  /// No description provided for @evaluationsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Assessments'**
-  String get evaluationsTitle;
-
-  /// No description provided for @calendarTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar'**
-  String get calendarTitle;
-
-  /// No description provided for @evaluationCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{0 evaluations} =1{1 evaluation} other{{count} evaluations}}'**
-  String evaluationCount(int count);
-
-  /// No description provided for @sessionCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{0 sessions} =1{1 session} other{{count} sessions}}'**
-  String sessionCount(int count);
-
-  /// No description provided for @tooltipNewEvaluation.
-  ///
-  /// In en, this message translates to:
-  /// **'New evaluation'**
-  String get tooltipNewEvaluation;
-
-  /// No description provided for @tooltipFilter.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter'**
-  String get tooltipFilter;
-
   /// No description provided for @teacherFallbackName.
   ///
   /// In en, this message translates to:
   /// **'Teacher'**
   String get teacherFallbackName;
-
-  /// No description provided for @filterTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter'**
-  String get filterTitle;
 
   /// No description provided for @classLabel.
   ///
@@ -1658,47 +1034,11 @@ abstract class AppLocalizations {
   /// **'Could not load teaching context: {error}'**
   String couldNotLoadTeachingContext(String error);
 
-  /// No description provided for @signInToViewCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to view your teaching calendar.'**
-  String get signInToViewCalendar;
-
-  /// No description provided for @noClassesAssignedForYear.
-  ///
-  /// In en, this message translates to:
-  /// **'No classes assigned for this school year.'**
-  String get noClassesAssignedForYear;
-
-  /// No description provided for @classSessionFallback.
-  ///
-  /// In en, this message translates to:
-  /// **'Class session'**
-  String get classSessionFallback;
-
   /// No description provided for @logbook.
   ///
   /// In en, this message translates to:
   /// **'Logbook'**
   String get logbook;
-
-  /// No description provided for @attendanceProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance {recorded} / {total}'**
-  String attendanceProgress(int recorded, int total);
-
-  /// No description provided for @takeAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'Take attendance'**
-  String get takeAttendance;
-
-  /// No description provided for @logbookNotAvailableForSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Logbook is not available for this session.'**
-  String get logbookNotAvailableForSession;
 
   /// No description provided for @attendanceRecordingLessonOnly.
   ///
@@ -1712,35 +1052,11 @@ abstract class AppLocalizations {
   /// **'This class takes attendance once a day. Use today\'s register for the class.'**
   String get attendanceDailyClassOnly;
 
-  /// No description provided for @noCurriculumChaptersLinked.
-  ///
-  /// In en, this message translates to:
-  /// **'No curriculum chapters linked to this subject.'**
-  String get noCurriculumChaptersLinked;
-
   /// No description provided for @chapterLabel.
   ///
   /// In en, this message translates to:
   /// **'Chapter'**
   String get chapterLabel;
-
-  /// No description provided for @contentLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Content'**
-  String get contentLabel;
-
-  /// No description provided for @objectivesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Objectives (one per line)'**
-  String get objectivesLabel;
-
-  /// No description provided for @progressPercentLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress %'**
-  String get progressPercentLabel;
 
   /// No description provided for @saveLogbook.
   ///
@@ -1748,137 +1064,11 @@ abstract class AppLocalizations {
   /// **'Save logbook'**
   String get saveLogbook;
 
-  /// No description provided for @logbookSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Logbook saved'**
-  String get logbookSaved;
-
-  /// No description provided for @sessionNotesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Lesson notes'**
-  String get sessionNotesLabel;
-
-  /// No description provided for @sessionNotesDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Session-wide narrative for this lesson.'**
-  String get sessionNotesDescription;
-
-  /// No description provided for @sessionNotesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'What was covered in this lesson?'**
-  String get sessionNotesHint;
-
-  /// No description provided for @saveSessionNotes.
-  ///
-  /// In en, this message translates to:
-  /// **'Save notes'**
-  String get saveSessionNotes;
-
-  /// No description provided for @sessionNotesSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Lesson notes saved'**
-  String get sessionNotesSaved;
-
-  /// No description provided for @couldNotSaveSessionNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save lesson notes: {error}'**
-  String couldNotSaveSessionNote(String error);
-
-  /// No description provided for @curriculumProgressTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Curriculum progress'**
-  String get curriculumProgressTitle;
-
-  /// No description provided for @curriculumProgressDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Record how far each curriculum matter advanced in this lesson.'**
-  String get curriculumProgressDescription;
-
-  /// No description provided for @subjectProgressSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Subject {percent}%'**
-  String subjectProgressSummary(int percent);
-
-  /// No description provided for @cumulativeProgressLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Overall {percent}%'**
-  String cumulativeProgressLabel(int percent);
-
-  /// No description provided for @lessonProgressLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'This lesson {percent}%'**
-  String lessonProgressLabel(int percent);
-
-  /// No description provided for @lessonProgressPercentLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress for this lesson (%)'**
-  String get lessonProgressPercentLabel;
-
   /// No description provided for @matterNotesLabel.
   ///
   /// In en, this message translates to:
   /// **'Matter notes'**
   String get matterNotesLabel;
-
-  /// No description provided for @noMatterProgressForSession.
-  ///
-  /// In en, this message translates to:
-  /// **'No progress recorded for this matter in this lesson yet.'**
-  String get noMatterProgressForSession;
-
-  /// No description provided for @recordMatterProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Record progress'**
-  String get recordMatterProgress;
-
-  /// No description provided for @editMatterProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit progress'**
-  String get editMatterProgress;
-
-  /// No description provided for @saveMatterProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Save progress'**
-  String get saveMatterProgress;
-
-  /// No description provided for @matterProgressSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Curriculum progress saved'**
-  String get matterProgressSaved;
-
-  /// No description provided for @couldNotSaveMatterProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save curriculum progress: {error}'**
-  String couldNotSaveMatterProgress(String error);
-
-  /// No description provided for @matterProgressMinimum.
-  ///
-  /// In en, this message translates to:
-  /// **'Must be at least {percent}%'**
-  String matterProgressMinimum(int percent);
-
-  /// No description provided for @progressMustNotDecrease.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress must be at least {percent}%'**
-  String progressMustNotDecrease(int percent);
 
   /// No description provided for @matterStatusNotStarted.
   ///
@@ -1897,42 +1087,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Completed'**
   String get matterStatusCompleted;
-
-  /// No description provided for @addCurriculumProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Add curriculum progress'**
-  String get addCurriculumProgress;
-
-  /// No description provided for @addAnotherCurriculumProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Add another matter'**
-  String get addAnotherCurriculumProgress;
-
-  /// No description provided for @pickSubjectMatterTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Select curriculum matter'**
-  String get pickSubjectMatterTitle;
-
-  /// No description provided for @pickSubjectMatterDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the matter you covered in this lesson.'**
-  String get pickSubjectMatterDescription;
-
-  /// No description provided for @noRecordedMatterProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'No curriculum progress recorded for this lesson yet.'**
-  String get noRecordedMatterProgress;
-
-  /// No description provided for @allMattersRecordedForSession.
-  ///
-  /// In en, this message translates to:
-  /// **'All linked curriculum matters have been recorded for this lesson.'**
-  String get allMattersRecordedForSession;
 
   /// No description provided for @notRecorded.
   ///
@@ -1970,23 +1124,11 @@ abstract class AppLocalizations {
   /// **'Late'**
   String get attendanceStatusLate;
 
-  /// No description provided for @attendanceFlowTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance · {classLabel}'**
-  String attendanceFlowTitle(String classLabel);
-
   /// No description provided for @noStudentsToRecord.
   ///
   /// In en, this message translates to:
   /// **'No students to record.'**
   String get noStudentsToRecord;
-
-  /// No description provided for @attendanceRecordedProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{recorded} / {total} recorded'**
-  String attendanceRecordedProgress(int recorded, int total);
 
   /// No description provided for @attendanceComplete.
   ///
@@ -1999,48 +1141,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark all present'**
   String get markAllPresent;
-
-  /// No description provided for @attendanceModeGrid.
-  ///
-  /// In en, this message translates to:
-  /// **'Grid'**
-  String get attendanceModeGrid;
-
-  /// No description provided for @attendanceModeSequential.
-  ///
-  /// In en, this message translates to:
-  /// **'Sequential'**
-  String get attendanceModeSequential;
-
-  /// No description provided for @attendanceExceptionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance · {studentName}'**
-  String attendanceExceptionTitle(String studentName);
-
-  /// No description provided for @attendanceReasonLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Reason'**
-  String get attendanceReasonLabel;
-
-  /// No description provided for @attendanceReasonHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. illness, appointment'**
-  String get attendanceReasonHint;
-
-  /// No description provided for @attendanceNotesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Notes'**
-  String get attendanceNotesLabel;
-
-  /// No description provided for @attendanceNotesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional context for the school office'**
-  String get attendanceNotesHint;
 
   /// No description provided for @rollWriteRejected.
   ///
@@ -2132,12 +1232,6 @@ abstract class AppLocalizations {
   /// **'No chapters are available for this class and subject.'**
   String get bookNoProgramme;
 
-  /// No description provided for @bookProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress'**
-  String get bookProgress;
-
   /// No description provided for @rollMarkRemaining.
   ///
   /// In en, this message translates to:
@@ -2186,12 +1280,6 @@ abstract class AppLocalizations {
   /// **'Local draft available'**
   String get rollLocalDraft;
 
-  /// No description provided for @rollProposedLogbook.
-  ///
-  /// In en, this message translates to:
-  /// **'Proposed logbook'**
-  String get rollProposedLogbook;
-
   /// No description provided for @rollContent.
   ///
   /// In en, this message translates to:
@@ -2215,12 +1303,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Family summary'**
   String get rollFamilySummary;
-
-  /// No description provided for @rollChapters.
-  ///
-  /// In en, this message translates to:
-  /// **'Chapter coverage'**
-  String get rollChapters;
 
   /// No description provided for @rollRequestChange.
   ///
@@ -2246,18 +1328,6 @@ abstract class AppLocalizations {
   /// **'Saved locally — will sync when online'**
   String get attendanceSavedLocally;
 
-  /// No description provided for @calendarTodayTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Today'**
-  String get calendarTodayTitle;
-
-  /// No description provided for @calendarGoToToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Go to today'**
-  String get calendarGoToToday;
-
   /// No description provided for @calendarCurrentSession.
   ///
   /// In en, this message translates to:
@@ -2269,36 +1339,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Up next'**
   String get calendarNextSession;
-
-  /// No description provided for @calendarNoSessionsToday.
-  ///
-  /// In en, this message translates to:
-  /// **'No sessions scheduled for today.'**
-  String get calendarNoSessionsToday;
-
-  /// No description provided for @calendarIncompleteAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance · {classLabel} {subjectLabel}'**
-  String calendarIncompleteAttendance(String classLabel, String subjectLabel);
-
-  /// No description provided for @sessionAttendanceComplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance complete'**
-  String get sessionAttendanceComplete;
-
-  /// No description provided for @sessionAttendanceIncomplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance incomplete'**
-  String get sessionAttendanceIncomplete;
-
-  /// No description provided for @logbookDraftRestored.
-  ///
-  /// In en, this message translates to:
-  /// **'Restored unsaved logbook draft'**
-  String get logbookDraftRestored;
 
   /// No description provided for @done.
   ///
@@ -2312,53 +1352,17 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
-  /// No description provided for @reviewAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Review again'**
-  String get reviewAgain;
-
   /// No description provided for @couldNotLoadSession.
   ///
   /// In en, this message translates to:
   /// **'Could not load session: {error}'**
   String couldNotLoadSession(String error);
 
-  /// No description provided for @couldNotSaveAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save attendance: {error}'**
-  String couldNotSaveAttendance(String error);
-
-  /// No description provided for @couldNotSaveLogbook.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save logbook: {error}'**
-  String couldNotSaveLogbook(String error);
-
   /// No description provided for @chapterFallback.
   ///
   /// In en, this message translates to:
   /// **'Chapter'**
   String get chapterFallback;
-
-  /// No description provided for @evaluationGradedProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{graded} / {total} graded'**
-  String evaluationGradedProgress(int graded, int total);
-
-  /// No description provided for @selectPeriodToViewEvaluations.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a period to view evaluations.'**
-  String get selectPeriodToViewEvaluations;
-
-  /// No description provided for @noEvaluationsForPeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'No evaluations for this period.'**
-  String get noEvaluationsForPeriod;
 
   /// No description provided for @couldNotLoadEvaluations.
   ///
@@ -2384,30 +1388,6 @@ abstract class AppLocalizations {
   /// **'This student\'s report card has already been published for this period. Marks can no longer be changed.'**
   String get publishedReportCardImmutable;
 
-  /// No description provided for @marksLockedReportCardPublished.
-  ///
-  /// In en, this message translates to:
-  /// **'Report card published'**
-  String get marksLockedReportCardPublished;
-
-  /// No description provided for @marksEntryPeriodLockedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Report cards have been published for this period. Marks can no longer be recorded for these students.'**
-  String get marksEntryPeriodLockedHint;
-
-  /// No description provided for @couldNotLoadSubjects.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load subjects: {error}'**
-  String couldNotLoadSubjects(String error);
-
-  /// No description provided for @couldNotLoadPeriods.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load periods: {error}'**
-  String couldNotLoadPeriods(String error);
-
   /// No description provided for @titleRequired.
   ///
   /// In en, this message translates to:
@@ -2420,29 +1400,11 @@ abstract class AppLocalizations {
   /// **'Max score must be greater than zero.'**
   String get maxScoreMustBePositive;
 
-  /// No description provided for @periodRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Period is required.'**
-  String get periodRequired;
-
   /// No description provided for @couldNotCreateEvaluation.
   ///
   /// In en, this message translates to:
   /// **'Could not create evaluation: {error}'**
   String couldNotCreateEvaluation(String error);
-
-  /// No description provided for @newEvaluation.
-  ///
-  /// In en, this message translates to:
-  /// **'New evaluation'**
-  String get newEvaluation;
-
-  /// No description provided for @noSubjectsAssignedForYear.
-  ///
-  /// In en, this message translates to:
-  /// **'No subjects assigned for this school year.'**
-  String get noSubjectsAssignedForYear;
 
   /// No description provided for @classSubjectLabel.
   ///
@@ -2455,12 +1417,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Title'**
   String get titleLabel;
-
-  /// No description provided for @outOfLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Out of'**
-  String get outOfLabel;
 
   /// No description provided for @kindLabel.
   ///
@@ -2497,42 +1453,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create evaluation'**
   String get createEvaluation;
-
-  /// No description provided for @enterValidMaxScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid max score.'**
-  String get enterValidMaxScore;
-
-  /// No description provided for @assessmentDateLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Assessment date'**
-  String get assessmentDateLabel;
-
-  /// No description provided for @homeworkDueDateLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Homework due date'**
-  String get homeworkDueDateLabel;
-
-  /// No description provided for @assessmentDateRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Select an assessment date.'**
-  String get assessmentDateRequired;
-
-  /// No description provided for @homeworkDueDateRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a homework due date.'**
-  String get homeworkDueDateRequired;
-
-  /// No description provided for @invalidScoreValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a score between 0 and {maxScore}.'**
-  String invalidScoreValue(String maxScore);
 
   /// No description provided for @syncStatusSaved.
   ///
@@ -2575,42 +1495,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duplicate'**
   String get duplicateEvaluation;
-
-  /// No description provided for @completeEvaluation.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark complete'**
-  String get completeEvaluation;
-
-  /// No description provided for @ungradedOnlyFilter.
-  ///
-  /// In en, this message translates to:
-  /// **'Ungraded only'**
-  String get ungradedOnlyFilter;
-
-  /// No description provided for @fillAllMarks.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill all'**
-  String get fillAllMarks;
-
-  /// No description provided for @clearAllMarks.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear all'**
-  String get clearAllMarks;
-
-  /// No description provided for @familyVisibleSummaryLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Family-visible summary'**
-  String get familyVisibleSummaryLabel;
-
-  /// No description provided for @familyVisiblePreviewLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Family preview'**
-  String get familyVisiblePreviewLabel;
 
   /// No description provided for @accountSyncSectionTitle.
   ///
@@ -2666,47 +1550,11 @@ abstract class AppLocalizations {
   /// **'{days} d ago'**
   String accountPendingSyncDays(int days);
 
-  /// No description provided for @outOfMaxScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Out of {maxScore}'**
-  String outOfMaxScore(String maxScore);
-
-  /// No description provided for @currentScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Current: {score}'**
-  String currentScore(String score);
-
-  /// No description provided for @scoreHintOutOf.
-  ///
-  /// In en, this message translates to:
-  /// **'/ {maxScore}'**
-  String scoreHintOutOf(String maxScore);
-
   /// No description provided for @periodLabel.
   ///
   /// In en, this message translates to:
   /// **'Period'**
   String get periodLabel;
-
-  /// No description provided for @timeRange.
-  ///
-  /// In en, this message translates to:
-  /// **'{start} – {end}'**
-  String timeRange(String start, String end);
-
-  /// No description provided for @sessionDateTime.
-  ///
-  /// In en, this message translates to:
-  /// **'{date} · {timeRange}'**
-  String sessionDateTime(String date, String timeRange);
-
-  /// No description provided for @paymentMethodAndDate.
-  ///
-  /// In en, this message translates to:
-  /// **'{method} · {date}'**
-  String paymentMethodAndDate(String method, String date);
 
   /// No description provided for @settingsTitle.
   ///
@@ -2858,12 +1706,6 @@ abstract class AppLocalizations {
   /// **'12-hour'**
   String get settingsTimeFormat12h;
 
-  /// No description provided for @emailRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your email.'**
-  String get emailRequired;
-
   /// No description provided for @sendCodeButton.
   ///
   /// In en, this message translates to:
@@ -2936,12 +1778,6 @@ abstract class AppLocalizations {
   /// **'Resend code'**
   String get resendCodeButton;
 
-  /// No description provided for @useDifferentEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Use a different email'**
-  String get useDifferentEmail;
-
   /// No description provided for @verificationCodeSent.
   ///
   /// In en, this message translates to:
@@ -2953,18 +1789,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To accept an invitation, switch from your teacher quick-code session to ordinary sign-in.'**
   String get invitationStandardSignIn;
-
-  /// No description provided for @haveInvitation.
-  ///
-  /// In en, this message translates to:
-  /// **'I have an invitation'**
-  String get haveInvitation;
-
-  /// No description provided for @invitationCodeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Invitation code'**
-  String get invitationCodeLabel;
 
   /// No description provided for @createAndAccept.
   ///
@@ -3008,18 +1832,6 @@ abstract class AppLocalizations {
   /// **'Accept invitation'**
   String get invitationAcceptCta;
 
-  /// No description provided for @invitationAccepting.
-  ///
-  /// In en, this message translates to:
-  /// **'Linking your account…'**
-  String get invitationAccepting;
-
-  /// No description provided for @invitationSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Your account is linked. Opening your family view.'**
-  String get invitationSuccess;
-
   /// No description provided for @openTeacherInvitation.
   ///
   /// In en, this message translates to:
@@ -3031,12 +1843,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open this invitation link in the EDaya app.'**
   String get openGuardianInvitation;
-
-  /// No description provided for @invitationWrongKind.
-  ///
-  /// In en, this message translates to:
-  /// **'This invitation is for another EDaya app.'**
-  String get invitationWrongKind;
 
   /// No description provided for @invitationWrongAccount.
   ///
@@ -3062,23 +1868,11 @@ abstract class AppLocalizations {
   /// **'Close current session and continue'**
   String get invitationSignOutSwitch;
 
-  /// No description provided for @invitationNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'This invitation link was not found.'**
-  String get invitationNotFound;
-
   /// No description provided for @invitationExpired.
   ///
   /// In en, this message translates to:
   /// **'This invitation has expired. Ask the school office for a new link.'**
   String get invitationExpired;
-
-  /// No description provided for @invitationRevoked.
-  ///
-  /// In en, this message translates to:
-  /// **'This invitation was replaced. Open the latest email or ask the school office to resend.'**
-  String get invitationRevoked;
 
   /// No description provided for @invitationInvalid.
   ///
@@ -3109,12 +1903,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expires {date}'**
   String invitationExpires(String date);
-
-  /// No description provided for @missingChargeDetailsRouteData.
-  ///
-  /// In en, this message translates to:
-  /// **'Missing charge details route data.'**
-  String get missingChargeDetailsRouteData;
 
   /// No description provided for @waitingForStudentsTitle.
   ///
@@ -3175,30 +1963,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overdue'**
   String get overdueAmount;
-
-  /// No description provided for @remainingAmountLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Remaining'**
-  String get remainingAmountLabel;
-
-  /// No description provided for @chargeSchedule.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment schedule'**
-  String get chargeSchedule;
-
-  /// No description provided for @noInstallmentsForCharge.
-  ///
-  /// In en, this message translates to:
-  /// **'No installment schedule for this charge.'**
-  String get noInstallmentsForCharge;
-
-  /// No description provided for @installmentDue.
-  ///
-  /// In en, this message translates to:
-  /// **'{label} · due {date}'**
-  String installmentDue(String label, String date);
 
   /// No description provided for @paymentKind.
   ///
@@ -3272,12 +2036,6 @@ abstract class AppLocalizations {
   /// **'Could not update the profile photo. {error}'**
   String profilePhotoUpdateError(String error);
 
-  /// No description provided for @childProfileTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Child portrait'**
-  String get childProfileTitle;
-
   /// No description provided for @childProfileUnavailable.
   ///
   /// In en, this message translates to:
@@ -3289,12 +2047,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load the child portrait. {error}'**
   String childProfileLoadError(String error);
-
-  /// No description provided for @childProfilePublished.
-  ///
-  /// In en, this message translates to:
-  /// **'Published portrait'**
-  String get childProfilePublished;
 
   /// No description provided for @childProfileProposed.
   ///
@@ -3380,48 +2132,6 @@ abstract class AppLocalizations {
   /// **'No reason was provided.'**
   String get childProfileRejectedNoReason;
 
-  /// No description provided for @documentsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Official documents'**
-  String get documentsTitle;
-
-  /// No description provided for @tooltipDocuments.
-  ///
-  /// In en, this message translates to:
-  /// **'Official documents'**
-  String get tooltipDocuments;
-
-  /// No description provided for @documentsEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Official documents'**
-  String get documentsEntry;
-
-  /// No description provided for @documentsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No official documents for this school year yet.'**
-  String get documentsEmpty;
-
-  /// No description provided for @documentsDownloadRecall.
-  ///
-  /// In en, this message translates to:
-  /// **'Already downloaded files cannot be remotely recalled.'**
-  String get documentsDownloadRecall;
-
-  /// No description provided for @documentsDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'Download'**
-  String get documentsDownload;
-
-  /// No description provided for @documentsGeneratePdf.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate PDF'**
-  String get documentsGeneratePdf;
-
   /// No description provided for @documentsOpened.
   ///
   /// In en, this message translates to:
@@ -3494,36 +2204,6 @@ abstract class AppLocalizations {
   /// **'Preview'**
   String get documentStatusPreview;
 
-  /// No description provided for @exportLogbookPdf.
-  ///
-  /// In en, this message translates to:
-  /// **'Logbook PDF'**
-  String get exportLogbookPdf;
-
-  /// No description provided for @exportTimetablePdf.
-  ///
-  /// In en, this message translates to:
-  /// **'Timetable PDF'**
-  String get exportTimetablePdf;
-
-  /// No description provided for @exportRosterPdf.
-  ///
-  /// In en, this message translates to:
-  /// **'Class roster PDF'**
-  String get exportRosterPdf;
-
-  /// No description provided for @exportAttendancePdf.
-  ///
-  /// In en, this message translates to:
-  /// **'Attendance sheet PDF'**
-  String get exportAttendancePdf;
-
-  /// No description provided for @familyFeedbackEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Feedback'**
-  String get familyFeedbackEntry;
-
   /// No description provided for @familyFeedbackTitle.
   ///
   /// In en, this message translates to:
@@ -3589,18 +2269,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cannot assess'**
   String get familyFeedbackCannotAssess;
-
-  /// No description provided for @familyFeedbackInsufficient.
-  ///
-  /// In en, this message translates to:
-  /// **'Insufficient responses'**
-  String get familyFeedbackInsufficient;
-
-  /// No description provided for @familyFeedbackThemes.
-  ///
-  /// In en, this message translates to:
-  /// **'Themes'**
-  String get familyFeedbackThemes;
 
   /// No description provided for @familyFeedbackSlotOpen.
   ///
@@ -3680,18 +2348,6 @@ abstract class AppLocalizations {
   /// **'Exempt'**
   String get marksExempt;
 
-  /// No description provided for @marksDesignation.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark designation'**
-  String get marksDesignation;
-
-  /// No description provided for @marksSubmit.
-  ///
-  /// In en, this message translates to:
-  /// **'Submit for approval'**
-  String get marksSubmit;
-
   /// No description provided for @marksSubmitted.
   ///
   /// In en, this message translates to:
@@ -3710,23 +2366,11 @@ abstract class AppLocalizations {
   /// **'Enter a valid numeric mark.'**
   String get marksInvalidNumber;
 
-  /// No description provided for @marksRequestCorrection.
-  ///
-  /// In en, this message translates to:
-  /// **'Request correction'**
-  String get marksRequestCorrection;
-
   /// No description provided for @marksCorrectionRequested.
   ///
   /// In en, this message translates to:
   /// **'Correction requested. Official marks are unchanged.'**
   String get marksCorrectionRequested;
-
-  /// No description provided for @marksCorrectionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Official marks stay unchanged until staff approval.'**
-  String get marksCorrectionHint;
 
   /// No description provided for @marksCorrectionReason.
   ///
@@ -3734,77 +2378,11 @@ abstract class AppLocalizations {
   /// **'Reason for correction'**
   String get marksCorrectionReason;
 
-  /// No description provided for @marksCorrectionConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'I have checked all proposed changes.'**
-  String get marksCorrectionConfirm;
-
-  /// No description provided for @marksCorrectionPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending correction'**
-  String get marksCorrectionPending;
-
-  /// No description provided for @marksCorrectionApproved.
-  ///
-  /// In en, this message translates to:
-  /// **'Approved correction'**
-  String get marksCorrectionApproved;
-
-  /// No description provided for @marksCorrectionRejected.
-  ///
-  /// In en, this message translates to:
-  /// **'Rejected correction'**
-  String get marksCorrectionRejected;
-
-  /// No description provided for @marksCorrectionWithdrawn.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdrawn correction'**
-  String get marksCorrectionWithdrawn;
-
-  /// No description provided for @marksWithdrawCorrection.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdraw request'**
-  String get marksWithdrawCorrection;
-
   /// No description provided for @marksComment.
   ///
   /// In en, this message translates to:
   /// **'Mark comment'**
   String get marksComment;
-
-  /// No description provided for @marksPublishedLock.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked by a published report'**
-  String get marksPublishedLock;
-
-  /// No description provided for @marksOfficial.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitted · official marks'**
-  String get marksOfficial;
-
-  /// No description provided for @marksOriginal.
-  ///
-  /// In en, this message translates to:
-  /// **'Original'**
-  String get marksOriginal;
-
-  /// No description provided for @marksProposed.
-  ///
-  /// In en, this message translates to:
-  /// **'Proposed'**
-  String get marksProposed;
-
-  /// No description provided for @deliveryChannel.
-  ///
-  /// In en, this message translates to:
-  /// **'Send my code by'**
-  String get deliveryChannel;
 
   /// No description provided for @phoneUnavailable.
   ///
@@ -3883,12 +2461,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow this identifier for account recovery'**
   String get recoveryEligible;
-
-  /// No description provided for @contactMethod.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify with'**
-  String get contactMethod;
 
   /// No description provided for @verifyContactTitle.
   ///
@@ -4010,12 +2582,6 @@ abstract class AppLocalizations {
   /// **'Enter test code'**
   String get showTestCode;
 
-  /// No description provided for @copyTestCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy'**
-  String get copyTestCode;
-
   /// No description provided for @testCodeUnavailable.
   ///
   /// In en, this message translates to:
@@ -4076,30 +2642,6 @@ abstract class AppLocalizations {
   /// **'Add follow-up'**
   String get workflowFollowUp;
 
-  /// No description provided for @deadlineCompliance.
-  ///
-  /// In en, this message translates to:
-  /// **'Homework submission'**
-  String get deadlineCompliance;
-
-  /// No description provided for @deadlineMet.
-  ///
-  /// In en, this message translates to:
-  /// **'On time'**
-  String get deadlineMet;
-
-  /// No description provided for @deadlineLate.
-  ///
-  /// In en, this message translates to:
-  /// **'Late'**
-  String get deadlineLate;
-
-  /// No description provided for @deadlineMissed.
-  ///
-  /// In en, this message translates to:
-  /// **'Missed'**
-  String get deadlineMissed;
-
   /// No description provided for @deadlineExcused.
   ///
   /// In en, this message translates to:
@@ -4129,18 +2671,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finish roll call'**
   String get attendanceFinish;
-
-  /// No description provided for @attendanceMarkRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark remaining present'**
-  String get attendanceMarkRemaining;
-
-  /// No description provided for @workflowReviseCorrection.
-  ///
-  /// In en, this message translates to:
-  /// **'Revise request'**
-  String get workflowReviseCorrection;
 
   /// No description provided for @workflowIncidentTakenOver.
   ///
@@ -4202,12 +2732,6 @@ abstract class AppLocalizations {
   /// **'School'**
   String get messagingSchool;
 
-  /// No description provided for @messagingTeacher.
-  ///
-  /// In en, this message translates to:
-  /// **'Teacher'**
-  String get messagingTeacher;
-
   /// No description provided for @messagingSubject.
   ///
   /// In en, this message translates to:
@@ -4268,12 +2792,6 @@ abstract class AppLocalizations {
   /// **'Load older messages'**
   String get messagingLoadMore;
 
-  /// No description provided for @messagingRefresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh'**
-  String get messagingRefresh;
-
   /// No description provided for @messagingAwaitingSchool.
   ///
   /// In en, this message translates to:
@@ -4315,12 +2833,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'School staff'**
   String get messagingSchoolAuthor;
-
-  /// No description provided for @messagingRead.
-  ///
-  /// In en, this message translates to:
-  /// **'Read'**
-  String get messagingRead;
 
   /// No description provided for @messagingUnread.
   ///
@@ -4484,12 +2996,6 @@ abstract class AppLocalizations {
   /// **'Received from {author}, {timestamp}'**
   String messagingReceivedDescription(String author, String timestamp);
 
-  /// No description provided for @gradingMention.
-  ///
-  /// In en, this message translates to:
-  /// **'Grade band'**
-  String get gradingMention;
-
   /// No description provided for @termsConfirm.
   ///
   /// In en, this message translates to:
@@ -4591,24 +3097,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get guardianDiscard;
-
-  /// No description provided for @reportModuleExplicitWeight.
-  ///
-  /// In en, this message translates to:
-  /// **'Explicit weight'**
-  String get reportModuleExplicitWeight;
-
-  /// No description provided for @reportModuleCoefficientWeight.
-  ///
-  /// In en, this message translates to:
-  /// **'Contributing coefficients'**
-  String get reportModuleCoefficientWeight;
-
-  /// No description provided for @reportSubjectCoefficient.
-  ///
-  /// In en, this message translates to:
-  /// **'Coefficient'**
-  String get reportSubjectCoefficient;
 
   /// No description provided for @teacherQuickLogin.
   ///
@@ -4778,12 +3266,6 @@ abstract class AppLocalizations {
   /// **'Result'**
   String get gradebookResult;
 
-  /// No description provided for @gradebookPupil.
-  ///
-  /// In en, this message translates to:
-  /// **'Pupil'**
-  String get gradebookPupil;
-
   /// No description provided for @gradebookMissing.
   ///
   /// In en, this message translates to:
@@ -4922,12 +3404,6 @@ abstract class AppLocalizations {
   /// **'No editable fields'**
   String get noEditableFields;
 
-  /// No description provided for @noCommentHasBeenSharedForThisActivity.
-  ///
-  /// In en, this message translates to:
-  /// **'No comment has been shared for this activity.'**
-  String get noCommentHasBeenSharedForThisActivity;
-
   /// No description provided for @noClassesScheduled.
   ///
   /// In en, this message translates to:
@@ -4957,12 +3433,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No messages'**
   String get noMessages;
-
-  /// No description provided for @noCurriculum.
-  ///
-  /// In en, this message translates to:
-  /// **'No curriculum'**
-  String get noCurriculum;
 
   /// No description provided for @noStudents.
   ///
@@ -5024,23 +3494,11 @@ abstract class AppLocalizations {
   /// **'No logbook entries for this subject'**
   String get noLogbookEntriesForThisSubject;
 
-  /// No description provided for @noMarks.
-  ///
-  /// In en, this message translates to:
-  /// **'No marks'**
-  String get noMarks;
-
   /// No description provided for @noSessionsToday.
   ///
   /// In en, this message translates to:
   /// **'No sessions today'**
   String get noSessionsToday;
-
-  /// No description provided for @otherMarks.
-  ///
-  /// In en, this message translates to:
-  /// **'Other marks'**
-  String get otherMarks;
 
   /// No description provided for @feedback.
   ///
@@ -5059,12 +3517,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report card not generated'**
   String get reportCardNotGenerated;
-
-  /// No description provided for @reportCardNotPrepared.
-  ///
-  /// In en, this message translates to:
-  /// **'Report card not prepared'**
-  String get reportCardNotPrepared;
 
   /// No description provided for @reportCardPrepared.
   ///
@@ -5180,12 +3632,6 @@ abstract class AppLocalizations {
   /// **'Comment'**
   String get comment;
 
-  /// No description provided for @staffComment.
-  ///
-  /// In en, this message translates to:
-  /// **'Staff comment'**
-  String get staffComment;
-
   /// No description provided for @commentSaved.
   ///
   /// In en, this message translates to:
@@ -5270,12 +3716,6 @@ abstract class AppLocalizations {
   /// **'Charge details'**
   String get chargeDetails;
 
-  /// No description provided for @pendingPupilCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{Pending · 0 pupils} =1{Pending · 1 pupil} other{Pending · {count} pupils}}'**
-  String pendingPupilCount(int count);
-
   /// No description provided for @couldNotSaveChanges.
   ///
   /// In en, this message translates to:
@@ -5293,12 +3733,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save incident'**
   String get saveIncident;
-
-  /// No description provided for @teachingAssignments.
-  ///
-  /// In en, this message translates to:
-  /// **'Teaching assignments'**
-  String get teachingAssignments;
 
   /// No description provided for @entries.
   ///
@@ -5498,12 +3932,6 @@ abstract class AppLocalizations {
   /// **'Period average'**
   String get periodAverage;
 
-  /// No description provided for @indicativeAverageAcrossTheSubjectsTracked.
-  ///
-  /// In en, this message translates to:
-  /// **'Indicative average across the subjects tracked.'**
-  String get indicativeAverageAcrossTheSubjectsTracked;
-
   /// No description provided for @averageRank.
   ///
   /// In en, this message translates to:
@@ -5533,12 +3961,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Maximum score'**
   String get maximumScore;
-
-  /// No description provided for @officialMark.
-  ///
-  /// In en, this message translates to:
-  /// **'Official mark · {result}'**
-  String officialMark(Object result);
 
   /// No description provided for @marks.
   ///
@@ -5635,18 +4057,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search for a student'**
   String get searchForAStudent;
-
-  /// No description provided for @accountStatement.
-  ///
-  /// In en, this message translates to:
-  /// **'Account statement'**
-  String get accountStatement;
-
-  /// No description provided for @fillWithMaximumScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill with maximum score'**
-  String get fillWithMaximumScore;
 
   /// No description provided for @guardianRecipient.
   ///
@@ -5786,23 +4196,11 @@ abstract class AppLocalizations {
   /// **'Homeroom teacher'**
   String get homeroomTeacher;
 
-  /// No description provided for @viewAllAttendance.
-  ///
-  /// In en, this message translates to:
-  /// **'View all attendance'**
-  String get viewAllAttendance;
-
   /// No description provided for @downloadReceipt.
   ///
   /// In en, this message translates to:
   /// **'Download receipt'**
   String get downloadReceipt;
-
-  /// No description provided for @confirmEachMarkWithEnterOrNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm each mark with Enter or Next.'**
-  String get confirmEachMarkWithEnterOrNext;
 
   /// No description provided for @yourAssignmentHasChangedAnotherTeachingAssignmentHas.
   ///
@@ -5815,12 +4213,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verify code'**
   String get verifyCode;
-
-  /// No description provided for @ofTheCurriculumCovered.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% of the curriculum covered'**
-  String ofTheCurriculumCovered(Object percent);
 
   /// No description provided for @paidLabel.
   ///
@@ -5857,12 +4249,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} {average} · Rank {rank}'**
   String rank(Object label, Object average, Object rank);
-
-  /// No description provided for @pendingApproval.
-  ///
-  /// In en, this message translates to:
-  /// **'{label} · Pending approval: {proposal}'**
-  String pendingApproval(Object label, Object proposal);
 
   /// No description provided for @homeroomTeacherLabel.
   ///
@@ -5953,12 +4339,6 @@ abstract class AppLocalizations {
   /// **'Students'**
   String get students;
 
-  /// No description provided for @assessmentNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Assessment not found'**
-  String get assessmentNotFound;
-
   /// No description provided for @assessmentWorkspace.
   ///
   /// In en, this message translates to:
@@ -6036,36 +4416,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'School summons'**
   String get paperSummons;
-
-  /// No description provided for @feedbackCommunication.
-  ///
-  /// In en, this message translates to:
-  /// **'Communication'**
-  String get feedbackCommunication;
-
-  /// No description provided for @feedbackClarity.
-  ///
-  /// In en, this message translates to:
-  /// **'Clarity of expectations'**
-  String get feedbackClarity;
-
-  /// No description provided for @feedbackSupport.
-  ///
-  /// In en, this message translates to:
-  /// **'Student support'**
-  String get feedbackSupport;
-
-  /// No description provided for @feedbackExperience.
-  ///
-  /// In en, this message translates to:
-  /// **'Student experience'**
-  String get feedbackExperience;
-
-  /// No description provided for @feedbackQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Survey question'**
-  String get feedbackQuestion;
 
   /// No description provided for @guardianPushDescription.
   ///

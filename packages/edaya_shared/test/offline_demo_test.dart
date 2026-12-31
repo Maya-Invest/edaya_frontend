@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -571,9 +570,10 @@ void main() {
         'entries': entries,
         'expectedVersion': 0,
       });
+      // Nothing new to send: the saved draft is what gets submitted.
       final submitted = await client.submitAttendance({
         'occurrence': anchor,
-        'entries': entries,
+        'entries': const <Object>[],
         'expectedVersion': saved['version'],
       });
       expect(submitted['submitted'], true);

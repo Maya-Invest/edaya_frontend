@@ -3,7 +3,7 @@ import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_guardian_v2/features/waiting/waiting_for_students_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 class _Session implements AppSessionController {
   @override
@@ -79,7 +79,7 @@ void main() {
     ]);
     var checked = 0;
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     final controller = scope.put(
       () => WaitingForStudentsController(
         session: _Session(),
@@ -113,7 +113,7 @@ void main() {
     ]);
     var checked = 0;
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     final controller = scope.put(
       () => WaitingForStudentsController(
         session: _Session(),
@@ -148,7 +148,7 @@ void main() {
         onCheckAgain: () async {},
       ),
     );
-    addTearDown(controllerScope.close);
+    addTearDown(controllerScope.dispose);
 
     await until(() => controller.loadStatus.value != DataStatus.loading);
 
@@ -165,7 +165,7 @@ void main() {
     ]);
     var checked = 0;
     final scope = LevitTestScope();
-    addTearDown(scope.close);
+    addTearDown(scope.dispose);
     final controller = scope.put(
       () => WaitingForStudentsController(
         session: _Session(),

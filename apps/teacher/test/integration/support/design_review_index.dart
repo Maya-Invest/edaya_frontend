@@ -2,14 +2,22 @@ import 'dart:io';
 import 'design_review_config.dart';
 
 class DesignReviewShot {
-  const DesignReviewShot({required this.relativePath, required this.title, required this.description});
+  const DesignReviewShot({
+    required this.relativePath,
+    required this.title,
+    required this.description,
+  });
 
   final String relativePath;
   final String title;
   final String description;
 }
 
-void writeDesignReviewPack({required Directory outputDir, required List<DesignReviewShot> shots, required String localeLabel}) {
+void writeDesignReviewPack({
+  required Directory outputDir,
+  required List<DesignReviewShot> shots,
+  required String localeLabel,
+}) {
   final generatedAt = DateTime.now().toUtc().toIso8601String();
   final readme = StringBuffer()
     ..writeln('# Teacher — design review pack')
@@ -132,5 +140,9 @@ $cards
 }
 
 String _escapeHtml(String value) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  return value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
 }

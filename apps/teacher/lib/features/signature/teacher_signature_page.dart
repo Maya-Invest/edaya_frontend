@@ -2,10 +2,12 @@ import '../../app/workspace_navigation.dart';
 import 'dart:typed_data';
 
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
+import '../../design/components/action_bar.dart';
 import 'signature_editor_page.dart';
 import 'signature_encode.dart';
 import 'teacher_signature_controller.dart';
@@ -81,21 +83,20 @@ class TeacherSignaturePage extends LScopedView<TeacherSignatureController> {
     final confirmed = await showWorkspaceEditor<bool>(
       context: context,
       title: context.tr.teacherSignatureRemove,
-      builder: (context, finish) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(context.tr.teacherSignatureRemoveConfirm),
-            TextButton(
-              onPressed: () => finish(false),
-              child: Text(context.tr.cancel),
-            ),
-            FilledButton(
-              onPressed: () => finish(true),
-              child: Text(context.tr.teacherSignatureRemove),
-            ),
-          ],
-        ),
+      fitContent: true,
+      builder: (context, finish) => SheetBody(
+        children: [
+          Text(context.tr.teacherSignatureRemoveConfirm),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => finish(true),
+            child: Text(context.tr.teacherSignatureRemove),
+          ),
+          TextButton(
+            onPressed: () => finish(false),
+            child: Text(context.tr.cancel),
+          ),
+        ],
       ),
     );
     if (confirmed == true && context.mounted && key == controller.sessionKey) {
@@ -126,136 +127,122 @@ class TeacherSignaturePage extends LScopedView<TeacherSignatureController> {
           closeWorkspaceSheet(context);
         }
       },
-      child: Scaffold(
-        appBar: ModalRoute.of(context) is ModalBottomSheetRoute
-            ? null
-            : AppBar(title: Text(context.tr.teacherSignatureTitle)),
-        body: !controller.available
-            ? Center(child: Text(context.tr.accountProfileUnavailable))
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(context.tr.teacherSignatureUsage),
-                  const SizedBox(height: 24),
-                  if (controller.loading.value)
-                    const Center(child: CircularProgressIndicator()),
-                  if (image != null)
-                    Semantics(
-                      label: context.tr.teacherSignaturePreview,
-                      image: true,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: EdayaTokens.lightCard,
-                          borderRadius: BorderRadius.circular(
-                            EdayaTokens.radiusSurface,
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Image.memory(
-                            image,
-                            height: 120,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                    )
-                  else if (!controller.loading.value)
-                    Center(child: Text(context.tr.teacherSignatureEmpty)),
-                  if (controller.draft.value != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(context.tr.teacherSignatureDraft),
-                    ),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        key: const ValueKey('signature-draw'),
-                        onPressed: busy
-                            ? null
-                            : () => _edit(context, controller, null),
-                        icon: const Icon(Icons.draw_outlined),
-                        label: Text(context.tr.teacherSignatureDraw),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: busy
-                            ? null
-                            : () => _edit(
-                                context,
-                                controller,
-                                ImageSource.gallery,
-                              ),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: Text(context.tr.teacherSignatureChooseImage),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: busy
-                            ? null
-                            : () => _edit(
-                                context,
-                                controller,
-                                ImageSource.camera,
-                              ),
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: Text(context.tr.teacherSignatureTakePhoto),
-                      ),
-                    ],
-                  ),
-                  if (controller.error.value.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      controller.error.value,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                    if (controller.draft.value == null)
-                      TextButton(
-                        onPressed: busy ? null : controller.load,
-                        child: Text(context.tr.retry),
-                      ),
-                  ],
-                  if (controller.message.value.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Text(controller.message.value),
-                    ),
-                  if (controller.draft.value != null) ...[
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: busy ? null : controller.save,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 52),
-                      ),
-                      child: controller.saving.value
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(context.tr.save),
-                    ),
-                    TextButton(
-                      onPressed: busy ? null : controller.discardDraft,
-                      child: Text(context.tr.teacherSignatureDiscard),
-                    ),
-                  ],
-                  if (controller.currentAttachmentId.value != null) ...[
-                    const SizedBox(height: 24),
-                    TextButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () => _remove(context, controller),
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text(context.tr.teacherSignatureRemove),
-                    ),
-                  ],
-                ],
+      child: !controller.available
+          ? SheetBody(
+              children: [
+                MobileNote(
+                  icon: Icons.draw_outlined,
+                  text: context.tr.accountProfileUnavailable,
+                ),
+              ],
+            )
+          : _view(context, controller, image, busy),
+    );
+  }
+
+  Widget _view(
+    BuildContext context,
+    TeacherSignatureController controller,
+    Uint8List? image,
+    bool busy,
+  ) {
+    final tr = context.tr;
+    final drafted = controller.draft.value != null;
+    return SheetForm(
+      action: drafted
+          ? ActionPair(
+              secondary: OutlinedButton(
+                onPressed: busy ? null : controller.discardDraft,
+                child: Text(tr.teacherSignatureDiscard),
               ),
-      ),
+              primary: FilledButton(
+                key: const ValueKey('signature-save'),
+                onPressed: busy ? null : controller.save,
+                child: Text(tr.save),
+              ),
+            )
+          : FilledButton.icon(
+              key: const ValueKey('signature-draw'),
+              onPressed: busy ? null : () => _edit(context, controller, null),
+              icon: const Icon(Icons.draw_outlined),
+              label: Text(tr.teacherSignatureDraw),
+            ),
+      children: [
+        Text(tr.teacherSignatureUsage),
+        if (controller.loading.value) const LinearProgressIndicator(),
+        if (image != null)
+          Semantics(
+            label: tr.teacherSignaturePreview,
+            image: true,
+            child: DecoratedBox(
+              // Signed on paper, whatever the theme.
+              decoration: BoxDecoration(
+                color: EdayaTokens.lightCard,
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                borderRadius: BorderRadius.circular(MobileCorner.surface),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Image.memory(image, height: 120, fit: BoxFit.contain),
+              ),
+            ),
+          )
+        else if (!controller.loading.value)
+          MobileNote(icon: Icons.draw_outlined, text: tr.teacherSignatureEmpty),
+        if (drafted)
+          MobileNote(
+            tone: MobileTone.warning,
+            icon: Icons.edit_outlined,
+            text: tr.teacherSignatureDraft,
+          ),
+        if (controller.error.value.isNotEmpty)
+          MobileNote(
+            tone: MobileTone.error,
+            icon: Icons.error_outline,
+            text: controller.error.value,
+            action: drafted ? null : tr.retry,
+            onAction: busy ? null : controller.load,
+          ),
+        if (controller.message.value.isNotEmpty)
+          MobileNote(
+            tone: MobileTone.success,
+            icon: Icons.check_circle_outline,
+            text: controller.message.value,
+          ),
+        MobileRows(
+          children: [
+            if (drafted)
+              MobileRow(
+                icon: Icons.draw_outlined,
+                title: tr.teacherSignatureDraw,
+                onTap: busy ? null : () => _edit(context, controller, null),
+              ),
+            MobileRow(
+              icon: Icons.photo_library_outlined,
+              title: tr.teacherSignatureChooseImage,
+              onTap: busy
+                  ? null
+                  : () => _edit(context, controller, ImageSource.gallery),
+            ),
+            MobileRow(
+              icon: Icons.camera_alt_outlined,
+              title: tr.teacherSignatureTakePhoto,
+              onTap: busy
+                  ? null
+                  : () => _edit(context, controller, ImageSource.camera),
+            ),
+            if (controller.currentAttachmentId.value != null)
+              MobileRow(
+                icon: Icons.delete_outline,
+                iconColor: Theme.of(context).colorScheme.error,
+                title: tr.teacherSignatureRemove,
+                onTap: busy ? null : () => _remove(context, controller),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

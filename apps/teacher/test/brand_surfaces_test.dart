@@ -1,4 +1,4 @@
-import 'package:edaya_teacher_v2/design/components/surface_card.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_teacher_v2/design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,12 +12,12 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: theme,
-            home: const Scaffold(body: SurfaceCard(child: Text('Connexion'))),
+            home: const Scaffold(body: MobileCard(child: Text('Connexion'))),
           ),
         );
         final material = tester.widget<Material>(
           find.descendant(
-            of: find.byType(SurfaceCard),
+            of: find.byType(MobileCard),
             matching: find.byType(Material),
           ),
         );

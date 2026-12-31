@@ -111,11 +111,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'Typing a reply');
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        final send = find.widgetWithText(
-          FilledButton,
-          tester.element(reply).tr.messagingSend,
-        );
-        await tester.ensureVisible(send);
+        final send = find.byTooltip(tester.element(reply).tr.messagingSend);
         await tester.tap(send);
         await waitFor(
           tester,

@@ -21,7 +21,10 @@ class SessionHistoryController extends LevitController {
   final SchoolClock clock;
   final Future<Map<String, dynamic>> Function(Map<String, dynamic>) read;
   final Map<String, dynamic> year;
-  final _entries = LxVar<List<Map<String, dynamic>>>(const []);
+  final _entries = LxVar<List<Map<String, dynamic>>>(
+    const [],
+    isSensitive: true,
+  );
   late final entries = _entries.asReadable;
   final _busy = LxVar(false);
   late final busy = _busy.asReadable;

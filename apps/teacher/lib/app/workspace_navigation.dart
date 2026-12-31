@@ -1,10 +1,7 @@
-import '../design/workspace_layout.dart';
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_auth/edaya_auth.dart';
-import '../features/context/teacher_workspace_catalog.dart';
-import '../design/components/surface_card.dart';
-import '../design/spacing.dart';
-import '../di/prototype_module.dart';
+import 'package:edaya_shared/mobile_design.dart';
+
+import 'class_picker.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -12,11 +9,6 @@ import 'package:levit_flutter/levit_flutter.dart';
 import 'workspace_browser_history_stub.dart'
     if (dart.library.js_interop) 'workspace_browser_history_web.dart'
     as browser_history;
-
-import '../features/context/academic_year_controller.dart';
-import '../features/context/teacher_context_controller.dart';
-import '../live/runtime.dart';
-import '../features/account/teacher_portrait.dart';
 
 /// A mode owns its outstanding editor results and route guards. The weak
 /// router association also supports isolated GoRouter widget harnesses.
@@ -170,7 +162,18 @@ Future<void> closeWorkspaceSheet<T>(BuildContext context, [T? result]) async {
       router.routerDelegate.currentConfiguration.lastOrNull
           is ImperativeRouteMatch;
   if (routed) {
+    final before = router.routerDelegate.currentConfiguration;
     Router.neglect(context, () => navigator.pop(result));
+    // The router drops the sheet a moment later, with anything opened above
+    // it meanwhile. Whoever waits for the close can then open the next page.
+    for (
+      var frame = 0;
+      frame < 10 &&
+          identical(before, router.routerDelegate.currentConfiguration);
+      frame++
+    ) {
+      await WidgetsBinding.instance.endOfFrame;
+    }
   } else {
     navigator.pop(result);
   }
@@ -180,274 +183,12 @@ Future<void> closeWorkspaceSheet<T>(BuildContext context, [T? result]) async {
   }
 }
 
-typedef WorkspaceDestination = ({
-  String Function(AppLocalizations) label,
-  String path,
-  IconData icon,
-});
-
-final teachingWorkspaces = <WorkspaceDestination>[
-  (
-    label: (tr) => tr.navAgenda,
-    path: '/calendar',
-    icon: Icons.calendar_today_outlined,
-  ),
-  (
-    label: (tr) => tr.teachingProgressTab,
-    path: '/progress',
-    icon: Icons.menu_book_outlined,
-  ),
-  (
-    label: (tr) => tr.navEvaluations,
-    path: '/evaluations',
-    icon: Icons.assignment_outlined,
-  ),
-  (
-    label: (tr) => tr.navReportCards,
-    path: '/report-cards',
-    icon: Icons.article_outlined,
-  ),
-];
-
-final classLifeWorkspaces = <WorkspaceDestination>[
-  (label: (tr) => tr.navMessages, path: '/inbox', icon: Icons.forum_outlined),
-  (
-    label: (tr) => tr.familyFeedbackTitle,
-    path: '/evaluations/avis',
-    icon: Icons.poll_outlined,
-  ),
-  (label: (tr) => tr.incidents, path: '/incidents', icon: Icons.flag_outlined),
-];
-
-final workspaces = [...teachingWorkspaces, ...classLifeWorkspaces];
-
 Future<void> chooseContext(BuildContext context) async {
   if (!await prepareWorkspaceChange(context) || !context.mounted) return;
   final uri = GoRouterState.of(context).uri;
   return context.push<void>(
     uri.replace(path: '${uri.path}/context').toString(),
   );
-}
-
-enum _PickerFailure { profile, assignment }
-
-// Selection may intentionally outlive the previous assignment. The account,
-// profile and selected assignment are checked at the points that commit it.
-class ClassContextPickerController extends LevitController {
-  ClassContextPickerController(
-    this.auth,
-    this.session,
-    this.teacher,
-    this.year,
-    this.initialize,
-  );
-  final AuthClient auth;
-  final AppSessionController session;
-  final TeacherContextController teacher;
-  final AcademicYearController year;
-  final Future<void> Function(TeacherSchoolChoices, String) initialize;
-  final _choices = LxVar<LxStatus<List<TeacherSchoolChoices>>>(
-    LxIdle(),
-    isSensitive: true,
-  );
-  late final choices = _choices.asReadable;
-  final _switching = LxVar(false);
-  bool get switching => _switching.value;
-  final _error = LxVar<Object?>(null, isSensitive: true);
-  Object? get error => _error.value;
-  bool get _active =>
-      !isClosed && scope?.isClosing != true && !session.isSigningOut.value;
-
-  @override
-  void onInit() {
-    super.onInit();
-    unawaited(load());
-  }
-
-  Future<void> load() async {
-    if (!_active || _choices.value.isLoading) return;
-    final account = session.user.value?.id;
-    _choices.value = LxWaiting();
-    try {
-      final rows = await loadTeacherSchoolChoices(auth, session, teacher, year);
-      if (_active && account == session.user.value?.id) {
-        _choices.value = LxSuccess(rows);
-      }
-    } catch (error, stack) {
-      if (_active && account == session.user.value?.id) {
-        _choices.value = LxError(error, stack);
-      }
-    }
-  }
-
-  Future<bool> select(
-    TeacherSchoolChoices school,
-    TeacherAssignmentOption option,
-  ) async {
-    if (switching || !_active) return false;
-    Levit.batch(() {
-      _switching.value = true;
-      _error.value = null;
-    });
-    try {
-      final preview = school.catalog;
-      if (preview == null ||
-          preview.workspace.account != session.user.value?.id) {
-        throw _PickerFailure.profile;
-      }
-      bool selected() =>
-          _active &&
-          session.user.value?.id == preview.workspace.account &&
-          session.schoolIdHeader == school.profile.schoolId &&
-          session.actorIdHeader == school.profile.actorId;
-      if (!selected()) {
-        year.clearSelection();
-        final failure = await session.selectProfile(school.profile);
-        if (failure != null) throw StateError(failure);
-        if (!selected()) throw _PickerFailure.profile;
-        await initialize(school, option.id);
-      } else if (teacher.activeAssignmentId.value != option.id ||
-          !identical(teacher.catalog, preview) ||
-          !preview.fresh ||
-          teacher.loadFailed.value) {
-        await teacher.reloadContext(
-          preview: preview,
-          preferredAssignment: option.id,
-        );
-      }
-      if (!selected()) throw _PickerFailure.profile;
-      if (teacher.loadFailed.value) {
-        throw StateError(teacher.errorMessage.value);
-      }
-      if (teacher.catalog?.workspace != preview.workspace ||
-          !teacher.assignments.value.any((a) => a.id == option.id)) {
-        unawaited(load());
-        throw _PickerFailure.assignment;
-      }
-      if (teacher.activeAssignmentId.value != option.id) {
-        await teacher.selectAssignment(option.id);
-      }
-      if (!selected() || teacher.activeAssignmentId.value != option.id) {
-        throw _PickerFailure.assignment;
-      }
-      return true;
-    } catch (error) {
-      if (_active) _error.value = error;
-      return false;
-    } finally {
-      if (!isClosed) _switching.value = false;
-    }
-  }
-}
-
-class ClassContextPicker extends LScopedView<ClassContextPickerController> {
-  const ClassContextPicker({super.key});
-
-  @override
-  void onConfigureScope(LevitScope scope) {
-    scope.put<ClassContextPickerController>(
-      () => ClassContextPickerController(
-        scope.find<AuthClient>(),
-        scope.find<AppSessionController>(),
-        scope.find<TeacherContextController>(),
-        scope.find<AcademicYearController>(),
-        (school, id) => initializeTeacherAuthenticatedContext(
-          scope,
-          findEligibleSchool: false,
-          preview: school.catalog,
-          preferredAssignment: id,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget buildView(
-    BuildContext context,
-    ClassContextPickerController controller,
-  ) {
-    final session = controller.session;
-    final teacher = controller.teacher;
-    final switching = controller.switching;
-    final snapshot = controller.choices.value;
-    final error = switch (controller.error) {
-      null => null,
-      _PickerFailure.profile => context.tr.thisProfileIsNoLongerAvailable,
-      _PickerFailure.assignment => context.tr.thisAssignmentIsNoLongerAvailable,
-      StateError(:final message) => message,
-      final other => '$other',
-    };
-    Future<void> select(
-      TeacherSchoolChoices school,
-      TeacherAssignmentOption option,
-    ) async {
-      final router = GoRouter.of(context);
-      final isGradebook =
-          GoRouterState.of(context).uri.path == '/evaluations/context';
-      if (!await controller.select(school, option) || !context.mounted) return;
-      final current = context.levit.findOrNull<WorkspaceContext>()?.capture();
-      await closeWorkspaceSheet(context);
-      if (isGradebook && current?.call() != false) {
-        router.replace('/evaluations');
-      }
-    }
-
-    return ListView(
-      padding: const EdgeInsets.all(PrototypeSpacing.md),
-      children: [
-        if (snapshot.isLoading || switching) const LinearProgressIndicator(),
-        if (snapshot.hasError)
-          TextButton(onPressed: controller.load, child: Text(context.tr.retry)),
-        if (error != null)
-          Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        for (final school
-            in snapshot.valueOrNull ?? <TeacherSchoolChoices>[]) ...[
-          Text(
-            school.profile.schoolName,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (school.yearLabel != null)
-            Text(
-              school.yearLabel!,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          const SizedBox(height: PrototypeSpacing.sm),
-          if (school.error != null)
-            TextButton(
-              onPressed: switching ? null : controller.load,
-              child: Text(school.error!),
-            )
-          else if (school.options.isEmpty)
-            Text(context.tr.noAssignmentsAvailable),
-          SurfaceCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final option in school.options)
-                  ListTile(
-                    title: Text(option.label),
-                    leading: const Icon(Icons.groups_outlined),
-                    selected:
-                        session.schoolIdHeader == school.profile.schoolId &&
-                        teacher.activeAssignmentId.value == option.id,
-                    trailing:
-                        session.schoolIdHeader == school.profile.schoolId &&
-                            teacher.activeAssignmentId.value == option.id
-                        ? const Icon(Icons.check_circle_outline)
-                        : null,
-                    onTap: switching ? null : () => select(school, option),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: PrototypeSpacing.xl),
-        ],
-      ],
-    );
-  }
 }
 
 /// Full pages own their picker/editor routes so browser Back closes the sheet.
@@ -457,12 +198,8 @@ GoRoute workspaceRoute({
   List<RouteBase> routes = const [],
 }) => GoRoute(
   path: path,
-  builder: (context, state) => WorkspaceExitGuard(
-    child: Material(
-      type: MaterialType.transparency,
-      child: builder(context, state),
-    ),
-  ),
+  builder: (context, state) =>
+      WorkspaceExitGuard(child: builder(context, state)),
   onExit: workspaceCanExit,
   routes: [
     GoRoute(
@@ -547,193 +284,6 @@ WorkspaceEditorRequest? _editorRequest(
     : WorkspaceNavigation.of(
         GoRouter.of(context),
       ).editors[state.uri.queryParameters['edit']];
-
-class WorkspaceShell extends StatelessWidget {
-  const WorkspaceShell({super.key, required this.child, required this.uri});
-  final Widget child;
-  final Uri uri;
-  @override
-  Widget build(BuildContext context) {
-    final path = uri.path;
-    final home = path == '/home' || path.startsWith('/home/');
-    final account = path == '/account' || path.startsWith('/account/');
-    final live = prototypeIsLive(context);
-    final owners =
-        workspaces
-            .where((w) => path == w.path || path.startsWith('${w.path}/'))
-            .toList()
-          ..sort((a, b) => b.path.length.compareTo(a.path.length));
-    final title = account
-        ? context.tr.myProfile
-        : owners.firstOrNull?.label(context.tr);
-    const classButton = ClassContextButton();
-    return Scaffold(
-      appBar: home
-          ? AppBar(
-              automaticallyImplyLeading: false,
-              centerTitle: false,
-              titleSpacing: workspaceGutter(MediaQuery.sizeOf(context).width),
-              actionsPadding: EdgeInsets.only(
-                right: workspaceGutter(MediaQuery.sizeOf(context).width),
-              ),
-              toolbarHeight: MediaQuery.textScalerOf(context).scale(24) + 48,
-              title: Text(context.tr.navHome),
-              actions: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * .55,
-                  ),
-                  child: TextButton.icon(
-                    key: const ValueKey('home-profile'),
-                    style: ButtonStyle(
-                      visualDensity: VisualDensity.standard,
-                      tapTargetSize: MaterialTapTargetSize.padded,
-                      minimumSize: const WidgetStatePropertyAll(Size(68, 68)),
-                      padding: const WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 16),
-                      ),
-                      textStyle: WidgetStatePropertyAll(
-                        Theme.of(
-                          context,
-                        ).textTheme.titleMedium?.copyWith(fontSize: 20),
-                      ),
-                      foregroundColor: WidgetStatePropertyAll(
-                        Theme.of(context).colorScheme.primary,
-                      ),
-                      overlayColor: WidgetStateProperty.resolveWith((states) {
-                        final blue = Theme.of(context).colorScheme.primary;
-                        if (states.contains(WidgetState.pressed)) {
-                          return blue.withValues(alpha: .16);
-                        }
-                        if (states.contains(WidgetState.hovered) ||
-                            states.contains(WidgetState.focused)) {
-                          return blue.withValues(alpha: .09);
-                        }
-                        return null;
-                      }),
-                      shape: WidgetStateProperty.resolveWith(
-                        (states) => RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            PrototypeRadii.sm,
-                          ),
-                          side: states.contains(WidgetState.focused)
-                              ? BorderSide(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  width: 2,
-                                )
-                              : BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    icon: live
-                        ? const TeacherPortrait(radius: 17)
-                        : LWatch(() {
-                            final mock = context.levit
-                                .find<MockTeacherContextBridge>()
-                                .store;
-                            final photo = mock.teacher.photoUrl;
-                            if (photo == null || photo.trim().isEmpty) {
-                              return const Icon(
-                                Icons.account_circle_outlined,
-                                size: 34,
-                              );
-                            }
-                            return ExcludeSemantics(
-                              child: PersonAvatar(
-                                name: mock.teacherFullName,
-                                initials: mock.teacherInitials,
-                                photoUrl: photo,
-                                radius: 17,
-                              ),
-                            );
-                          }),
-                    label: Text(context.tr.navProfile),
-                    onPressed: () => context.push('/account'),
-                  ),
-                ),
-              ],
-            )
-          : title == null
-          ? null
-          : AppBar(
-              leading: IconButton(
-                tooltip: context.tr.backAction,
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => backFromWorkspace(context),
-              ),
-              toolbarHeight: WorkspacePageHeading.toolbarHeight(
-                context,
-                hasPicker: live && !account,
-              ),
-              title: WorkspacePageHeading.forAppBar(
-                context,
-                title: title,
-                picker: live && !account ? classButton : null,
-              ),
-              centerTitle: false,
-            ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (GoRouter.maybeOf(context) case final router?)
-              ValueListenableBuilder<RouteInformation>(
-                valueListenable: router.routeInformationProvider,
-                builder: (_, information, _) =>
-                    _AccessNotice(uri: information.uri),
-              )
-            else
-              _AccessNotice(uri: uri),
-            Expanded(
-              child: home || path.startsWith('/calendar')
-                  ? child
-                  : Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: workspaceMaxWidth,
-                        ),
-                        child: SizedBox.expand(child: child),
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AccessNotice extends StatelessWidget {
-  const _AccessNotice({required this.uri});
-  final Uri uri;
-
-  @override
-  Widget build(BuildContext context) {
-    if (uri.queryParameters['notice'] != 'access') {
-      return const SizedBox.shrink();
-    }
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: MaterialBanner(
-        content: Text(context.tr.thisRecordIsUnavailableOrYourAccessHas),
-        actions: [
-          TextButton(
-            onPressed: () {
-              final query = {...uri.queryParameters}..remove('notice');
-              Router.neglect(
-                context,
-                () => context.replace(
-                  uri.replace(queryParameters: query).toString(),
-                ),
-              );
-            },
-            child: Text(context.tr.dismissMessage),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 Future<T?> showWorkspaceEditor<T>({
   required BuildContext context,
@@ -833,18 +383,23 @@ Future<bool> confirmWorkspaceDiscard(BuildContext context) {
   return showWorkspaceEditor<bool>(
     context: context,
     title: context.tr.guardianDiscardChanges,
+    fitContent: true,
     builder: (context, finish) => _discardChoices(context, finish),
   ).then((value) => value == true);
 }
 
 Widget _discardChoices(BuildContext context, ValueChanged<bool?> finish) =>
-    Column(
+    SheetBody(
       children: [
-        TextButton(
+        FilledButton(
           onPressed: () => finish(false),
           child: Text(context.tr.gradebookContinue),
         ),
+        const SizedBox(height: 8),
         TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
           onPressed: () => finish(true),
           child: Text(context.tr.gradebookDiscard),
         ),
@@ -957,6 +512,7 @@ class _WorkspaceSheetState extends State<WorkspaceSheet>
               context,
               context.tr.guardianDiscardChanges,
               (context, finish) => _discardChoices(context, finish),
+              fitContent: true,
             )
             .then((value) => value == true)
             .whenComplete(() => _discardConfirmation = null);
@@ -1020,27 +576,42 @@ class _WorkspaceSheetState extends State<WorkspaceSheet>
     final body = Column(
       mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: PrototypeSpacing.md,
-            vertical: PrototypeSpacing.xs,
+        // The close button is the accessible way out; the handle only shows
+        // that the sheet can be pulled down.
+        ExcludeSemantics(
+          child: Container(
+            width: 32,
+            height: 4,
+            margin: const EdgeInsets.only(top: 10, bottom: 2),
+            decoration: BoxDecoration(
+              color: Theme.of(
+                context,
+              ).colorScheme.outline.withValues(alpha: .5),
+              borderRadius: BorderRadius.circular(MobileCorner.bar),
+            ),
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  _editors.lastOrNull?.title ?? widget.title,
-                  style: Theme.of(context).textTheme.titleLarge,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    _editors.lastOrNull?.title ?? widget.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
               ),
-              TextButton(
+              IconButton(
+                tooltip: context.tr.closeAction,
                 onPressed: () => closeWorkspaceSheet(context),
-                child: Text(context.tr.closeAction),
+                icon: const Icon(Icons.close),
               ),
             ],
           ),
         ),
-        const Divider(height: 1),
         Flexible(
           fit: compact ? FlexFit.loose : FlexFit.tight,
           child: Stack(
@@ -1058,8 +629,16 @@ class _WorkspaceSheetState extends State<WorkspaceSheet>
         ),
       ],
     );
-    if (!compact) return FractionallySizedBox(heightFactor: .88, child: body);
-    return SafeArea(top: false, child: body);
+    // One structure for both heights: a short question over a tall form must
+    // not rebuild the form, which would lose what was typed.
+    return SafeArea(
+      top: false,
+      bottom: compact,
+      child: FractionallySizedBox(
+        heightFactor: compact ? null : .92,
+        child: body,
+      ),
+    );
   }
 }
 
@@ -1071,6 +650,7 @@ Future<DateTime?> showWorkspaceDatePicker({
 }) => showWorkspaceEditor<DateTime>(
   context: context,
   title: context.tr.chooseDate,
+  fitContent: true,
   builder: (context, finish) => SingleChildScrollView(
     child: CalendarDatePicker(
       initialDate: initialDate,
@@ -1098,7 +678,7 @@ class RecordSheetPage extends Page<Object?> {
   ) => ModalBottomSheetRoute<Object?>(
     settings: this,
     backgroundColor: Colors.transparent,
-    constraints: BoxConstraints(maxWidth: wide ? 992 : 672),
+    constraints: BoxConstraints(maxWidth: wide ? 792 : 672),
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) {
@@ -1109,9 +689,9 @@ class RecordSheetPage extends Page<Object?> {
             horizontal: MediaQuery.sizeOf(context).width >= 600 ? 16 : 0,
           ),
           child: Material(
-            color: Theme.of(context).colorScheme.surface,
+            color: Theme.of(context).scaffoldBackgroundColor,
             borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(PrototypeRadii.lg),
+              top: Radius.circular(MobileCorner.sheet),
             ),
             clipBehavior: Clip.antiAlias,
             child: Padding(
@@ -1133,22 +713,5 @@ class RecordSheetPage extends Page<Object?> {
         ),
       );
     },
-  );
-}
-
-class ClassContextButton extends StatelessWidget {
-  const ClassContextButton({super.key});
-  @override
-  Widget build(BuildContext context) => LWatch(
-    () => WorkspacePickerButton(
-      name:
-          context.levit
-              .find<TeacherContextController>()
-              .activeAssignment
-              ?.label ??
-          context.tr.noAssignment,
-      icon: Icons.groups_outlined,
-      onPressed: () => chooseContext(context),
-    ),
   );
 }

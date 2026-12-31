@@ -16,12 +16,10 @@ class LoginPage extends StatelessWidget {
     super.key,
     required this.defaultEmail,
     required this.onSignInSuccess,
-    this.mockStore,
   });
 
   final String defaultEmail;
   final Future<void> Function() onSignInSuccess;
-  final MockStore? mockStore;
 
   @override
   Widget build(BuildContext context) {
@@ -97,34 +95,61 @@ class _LoginChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = MobileColors.of(context);
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: colors.frame,
       appBar: buildLoginLanguageAppBar(context),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(PrototypeSpacing.screenPadding),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                children: [
-                  const EdayaBrandLogo(
-                    variant: EdayaLogoVariant.vertical,
-                    width: 160,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!typing) ...[
+            const Center(
+              child: EdayaBrandLogo(
+                variant: EdayaLogoVariant.vertical,
+                width: 104,
+                white: true,
+              ),
+            ),
+            Text(
+              context.tr.guardianSpace,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onFrameMuted),
+            ),
+          ],
+          const SizedBox(height: PrototypeSpacing.md),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(MobileCorner.sheet),
+              ),
+              child: Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            child,
+                            const SizedBox(height: PrototypeSpacing.xs),
+                            const DemoButton(),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: PrototypeSpacing.xs),
-                  Text(
-                    context.tr.guardianSpace,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: PrototypeSpacing.sectionGap),
-                  SurfaceCard(child: child),
-                  const DemoButton(),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

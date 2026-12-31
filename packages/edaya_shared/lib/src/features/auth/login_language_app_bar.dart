@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../app/edaya_tokens.g.dart';
 import '../../l10n/l10n_extension.dart';
+import '../../mobile/mobile_theme.dart';
 import '../settings/app_settings_models.dart';
 
 /// The Guardian and Teacher sign-in toolbar, sized for the current text scale.
 AppBar buildLoginLanguageAppBar(BuildContext context) {
   return AppBar(
     automaticallyImplyLeading: false,
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    backgroundColor:
+        MobileColors.maybeOf(context)?.frame ??
+        Theme.of(context).scaffoldBackgroundColor,
     toolbarHeight: MediaQuery.textScalerOf(context).scale(16) + 40,
     actionsPadding: const EdgeInsets.symmetric(horizontal: EdayaTokens.spaceLg),
     actions: const [_LoginLanguagePicker()],

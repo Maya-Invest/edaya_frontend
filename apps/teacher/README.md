@@ -1,72 +1,73 @@
-# EDaya Teacher
+# EDAYA Teacher
 
-Flutter app for teachers — Accueil-first IA with live Identity OTP, school API, FCM, and offline outbox.
+The teacher app for Android, iOS and the web. Home says what is happening and what is left to do, and every screen opens from it.
 
-Android identity: `ca.mayainvest.edaya.teacher`. iOS identity: `ca.maya-invest.edaya.teacher`, signed by Maya Investissement Group Inc. (`SQFU4GGCX2`) in Debug, Profile and Release, with its own Firebase iOS registration.
+It installs as “EDaya Prof” and keeps the store identifiers of the version it replaced, so it updates that app.
 
-## Apple push notifications
+## See it
 
-The iOS target includes the push entitlement and background modes. Complete the [Apple/Firebase account setup and device validation](../../docs/reference/apple-push-notifications.md) to enable delivery.
-
-## Run locally
-
-### Full review data in VS Code
-
-Open `edaya.code-workspace` in the parent directory. With the Flutter extension installed, select an iPad simulator from the device selector. In Run and Debug, choose **Teacher v2 · Full review data (iPad)** and press **F5**.
-
-The **Prepare teacher review data** terminal prints `Teacher review data ready` once both campuses are seeded. It stays open to serve the data. F5 then runs **Check teacher review API** and launches Flutter when the API responds on port 19998. Sign in with the prefilled `k.diomande@ecole-ci.edaya.dev` to review subject teaching and titulaire activities together. Use `a.toure@ecole-ci.edaya.dev` for subject teaching across campuses or `m.konan@ecole-ci.edaya.dev` for a titulaire-only class. The debug verification field fills automatically.
-
-Keep the preparation task running to retain your review edits across app restarts. Use **Tasks: Terminate Task → Prepare teacher review data** when finished. The next run seeds a fresh school. This workspace profile requires the sibling backend and the review seeder under the parent directory’s `bin/audits`.
-
-### Standard debug run
-
-From the repository root:
-
-```bash
-cd apps/teacher
-# iOS Simulator debug (uses localhost:9999)
-flutter run
-# Android emulator with the local API
-flutter run --dart-define=API_URL=http://10.0.2.2:9999
-# Or target staging:
-flutter run --dart-define=API_URL=https://staging.api.edayaplus.com
+```sh
+flutter run -d <device>
 ```
 
-When the local API advertises test OTP support, the debug verification screen fills the empty verification field and shows a test-mode hint. Tap Verify to submit the code. Explicit API overrides take precedence over the simulator default. Default demo email: `a.toure@ecole-ci.edaya.dev`.
+Choose **Essayer la démo** on the sign-in screen. The demo is an invented school, on a Tuesday at 10:15 in the middle of a lesson. It sends nothing.
 
-Widget tests (mock harness, no API):
+To run it on a local API, add `--dart-define=API_URL=http://127.0.0.1:<port>`. For an Android emulator, use `10.0.2.2` instead.
 
-```bash
-cd apps/teacher
-flutter test --exclude-tags 'integration || staging || design-review'
+## The design
+
+**The lesson comes first.** A teacher opens the app standing in front of a class. Home puts that lesson on the navy frame with the roll one tap away, and the rest of the day drawn to scale under it.
+
+**Work left is a list, not a search.** Rolls, logbooks, marks and report comments still to finish sit together under “À terminer”, across all classes. Each one opens the very thing it names, and leaves the list when it is done.
+
+**No class to choose first.** Home and the calendar show every class, and a class is a page of its own. Pages about one class and subject name it on the frame, with a button to change it.
+
+**The next step sits under the thumb.** Every page that asks for work has one bar at the bottom with the action to take next. It stays in place while the list scrolls.
+
+**Nothing is lost.** Unsent work says so on the page it belongs to and on the profile. A form with changes asks before closing.
+
+| Screen | What it shows |
+| --- | --- |
+| Home | The current or next lesson, the day to scale, what is left to do, then the classes with their next lesson and progress |
+| Calendar | The week marks the days with lessons. A day is a timeline that says which rolls and logbooks are missing |
+| Past lessons | All classes together, with a filter for what is still to finish |
+| Lesson | Two steps, roll and logbook, each with where it stands |
+| Roll call | Present and absent on each row; a note, a late arrival or an early departure open from the student’s name. One tap marks everyone left as present, the next one finishes. One student at a time stays available |
+| Logbook | Read as families will read it. The note and each chapter open in their own sheet |
+| Class | Next lesson, marks, curriculum, reports and the students, on one page |
+| Student | Results, attendance and incidents for the subject, and a message to the family |
+| Marks | What is still to finish first, then what was handed in. Periods are one tap away |
+| Mark sheet | Scores typed down the list, then save and submit in the same place. A submitted mark opens its details and a correction |
+| Averages | Every student with a mark and rank. Opening one leads to the report comment |
+| Report cards | How many comments are written, and “save and next” down the class |
+| Incidents | By class, each with its students, facts and follow-ups |
+| Messages | Conversations open on a page of their own, on the newest message |
+| Account | Whether all work has reached the school, then profile, signature and settings with their current value |
+
+It uses the same components as [Guardian](../guardian/README.md), from `packages/edaya_shared/lib/mobile_design.dart`.
+
+## Check it
+
+```sh
+flutter test --exclude-tags 'integration || design-review'
 ```
 
-## Information architecture
+`test/demo_screens_test.dart` opens every screen on the demo in French and English, at 200% text and on a tablet in the dark.
 
-Five shell tabs (post-login → `/home`):
+`flutter test --tags design-review` saves a picture of each screen under `design-review/`.
 
-| Tab | Route | Role |
-|-----|-------|------|
-| Accueil | `/home` | Action centre — one primary task + remaining count, current/next session |
-| Agenda | `/calendar` | Day list of teacher sessions; week chips + date picker |
-| Classes | `/classes` | Assigned classes → roster, teaching progress, cahier history |
-| Évaluations | `/evaluations` | Assessments, marks, bulletins, family-feedback avis |
-| Messages | `/inbox` | Inbox list + message detail |
+`test/integration` runs a teacher's work on a real local API. In `edaya_backend`:
 
-Family feedback from Accueil opens `/home/avis/:id` (Accueil tab stays selected). The archive is `/evaluations/avis`.
-
-## Specs
-
-- [Design language](../../docs/specs/design-language-spec.md)
-- [Teacher shell](../../docs/specs/teacher-shell-spec.md)
-- Shared widgets: [guardian-shared-components-spec](../../docs/specs/guardian-shared-components-spec.md)
-
-## Design review
-
-From the repository root:
-
-```bash
-dart run edaya_repo:repo maintenance design-review teacher
+```sh
+cargo xtask serve --demo --label teacher --port 14998
 ```
 
-Output: `apps/teacher/design-review/index.html` (mock harness, no API).
+The first line it prints holds the paths of the mailbox (`otp`), the clock (`clock`) and the access policy (`subjects.json`, in `directory`). Then, here:
+
+```sh
+EDAYA_INTEGRATION_TESTS=1 EDAYA_API_URL=http://127.0.0.1:14998 \
+EDAYA_TEST_OTP_FILE=<otp> EDAYA_TEST_CLOCK_FILE=<clock> \
+EDAYA_TEST_POLICY_FILE=<directory>/subjects.json \
+EDAYA_CALENDAR_REFERENCE_DATE=2026-09-17 \
+flutter test -j 1 --tags integration --dart-define=TEST_OTP_ACCESS=true test/integration
+```

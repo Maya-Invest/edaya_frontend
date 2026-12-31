@@ -24,7 +24,7 @@ List<CurriculumClassSubjectOption> buildClassSubjectOptions({
     return CurriculumClassSubjectOption(
       offering: row,
       id: row['id'] as String,
-      classGroupId: row['classGroupId'] as String,
+
       subjectName: subjectId == null
           ? subjectFallback
           : row['name'] as String? ??
@@ -54,13 +54,11 @@ CurriculumProgressOverview buildCurriculumProgressOverview({
       matterLinks.map((link) {
         final subjectMatterId = link['subjectMatterId'] as String;
         return CurriculumMatterProgress(
-          id: link['id'] as String,
           name: matterNameById[subjectMatterId] ?? matterFallback,
           sequenceOrder: sequenceById[subjectMatterId] ?? 0,
           status: CurriculumMatterStatus.fromApi(link['status'] as String?),
           completedPercentage:
               (link['completedPercentage'] as num?)?.toInt() ?? 0,
-          notes: link['notes'] as String?,
         );
       }).toList()..sort((left, right) {
         final order = left.sequenceOrder.compareTo(right.sequenceOrder);
@@ -118,14 +116,10 @@ List<CurriculumLogEntry> buildCurriculumLogEntries({
         }).toList();
 
     return CurriculumLogEntry(
-      lessonSessionId: sessionId,
-      classGroupId: session['classGroupId'] as String,
-      classSubjectId: session['classSubjectId'] as String,
       displayLabel: session['displayLabel'] as String? ?? subjectLabel,
-      subjectLabel: subjectLabel,
-      classLabel: classLabel,
+
       startsAt: _parseDateTime(session['startsAt']) ?? DateTime.now(),
-      endsAt: _parseDateTime(session['endsAt']) ?? DateTime.now(),
+
       sessionNote: session['sessionNote'] as String?,
       matterSnapshots: snapshots,
     );

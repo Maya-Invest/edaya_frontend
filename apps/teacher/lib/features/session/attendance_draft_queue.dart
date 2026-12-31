@@ -1,3 +1,4 @@
+import 'package:edaya_shared/edaya_shared.dart' show personalTask;
 import 'package:levit_flutter/levit_flutter.dart';
 
 /// Draft writes replace the register at a specific revision. Read that revision
@@ -16,6 +17,7 @@ class AttendanceDraftQueue extends LevitController with LevitTasksMixin {
     final result = runQueued<bool>(
       'register',
       (_) => active() ? write() : false,
+      metadata: personalTask,
     );
     // A failed operation is reported to its caller; later pupils can still save.
     final tail = _tail = result.then<void>(

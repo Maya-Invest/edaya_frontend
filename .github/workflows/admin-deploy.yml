@@ -28,7 +28,6 @@ on:
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
-      - 'external_packages/Syncfusion/**'
       - '!tooling/repo/lib/src/android.dart'
       - '!tooling/repo/lib/src/play.dart'
       - 'tooling/integration_tests/**'

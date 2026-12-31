@@ -1,12 +1,10 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/formatters.dart';
-import '../../app/shell_tabs.dart';
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../context/store_bound_controller.dart';
@@ -40,100 +38,60 @@ class _MockInboxPage extends LScopedView<StoreBoundController> {
   Widget buildView(BuildContext context, StoreBoundController controller) {
     controller.storeTick.value;
     final store = controller.store;
-    final path = GoRouterState.of(context).uri.path;
-    final hubPath = GuardianShellScope.maybeOf(context)?.hubPath ?? path;
-    final inboxPath = path.startsWith('/inbox') ? path : hubPath;
-    final showingAvis = inboxPath.startsWith('/inbox/avis');
-    final selectedId =
-        GoRouterState.of(context).pathParameters['id'] ??
-        GoRouterState.of(context).pathParameters['campaignId'];
-    final messages = store.messages;
-
-    final notifications = AdaptiveContent(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    if (GoRouterState.of(context).uri.path.startsWith('/inbox/avis')) {
+      return MobilePage(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              showingAvis
-                  ? context.tr.openSurveyCount(0)
-                  : context.tr.unreadCount(store.unreadCount),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-          Expanded(
-            child: showingAvis
-                ? EmptyState(title: context.tr.familyFeedbackEmpty)
-                : messages.isEmpty
-                ? EmptyState(title: context.tr.noMessages)
-                : ListView.separated(
-                    padding: const EdgeInsets.all(PrototypeSpacing.md),
-                    itemCount: messages.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: PrototypeSpacing.xs),
-                    itemBuilder: (context, i) {
-                      final m = messages[i];
-                      final selected = selectedId == m.id;
-                      return ListRow(
-                        title: m.title,
-                        subtitle: m.body.length > 80
-                            ? '${m.body.substring(0, 80)}…'
-                            : m.body,
-                        unread: !m.read,
-                        selected: selected,
-                        badge: m.read
-                            ? context.tr.read(formatDate(m.sentAt))
-                            : context.tr.inboxStatusNew,
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: m.read
-                                ? const Color(0xFFF1F5F9)
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.mail_outline,
-                            size: 20,
-                            color: m.read
-                                ? Theme.of(context).colorScheme.onSurfaceVariant
-                                : Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                        onTap: () => context.push(inboxMessagePath(m.id)),
-                        trailing: Icon(
-                          Icons.chevron_right,
-                          color: selected
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      );
-                    },
-                  ),
+          MobileNote(
+            icon: Icons.poll_outlined,
+            text: context.tr.familyFeedbackEmpty,
           ),
         ],
-      ),
-    );
-    if (showingAvis) return notifications;
+      );
+    }
+    final messages = store.messages;
     return WorkspaceTabs(
       values: const ['conversations', 'notifications'],
       labels: [
         context.tr.messagingConversations,
-        context.tr.workspaceNotifications,
+        store.unreadCount == 0
+            ? context.tr.workspaceNotifications
+            : '${context.tr.workspaceNotifications} (${store.unreadCount})',
       ],
       children: [
-        RefreshIndicator(
-          onRefresh: () async {},
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [Text(context.tr.messagingEmpty)],
-          ),
+        MobilePage(
+          children: [
+            MobileNote(
+              icon: Icons.forum_outlined,
+              text: context.tr.messagingEmpty,
+            ),
+          ],
         ),
-        notifications,
+        MobilePage(
+          children: [
+            if (messages.isEmpty)
+              MobileNote(
+                icon: Icons.notifications_none,
+                text: context.tr.noMessages,
+              )
+            else
+              MobileRows(
+                children: [
+                  for (final m in messages)
+                    MobileMessageRow(
+                      leading: const MobileContactAvatar(
+                        icon: Icons.notifications_outlined,
+                      ),
+                      title: m.title,
+                      preview: m.body,
+                      previewLines: 2,
+                      at: m.sentAt,
+                      unread: !m.read,
+                      onTap: () => context.push(inboxMessagePath(m.id)),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -155,57 +113,17 @@ class _LiveInboxPage extends LScopedView<InboxController> {
 
   @override
   Widget buildView(BuildContext context, InboxController controller) {
-    final path = GoRouterState.of(context).uri.path;
-    final hubPath = GuardianShellScope.maybeOf(context)?.hubPath ?? path;
-    final inboxPath = path.startsWith('/inbox') ? path : hubPath;
-    final showingAvis = inboxPath.startsWith('/inbox/avis');
-    final selectedId =
-        GoRouterState.of(context).pathParameters['id'] ??
-        GoRouterState.of(context).pathParameters['campaignId'];
-
-    if (showingAvis &&
-        controller.campaignsLoading.value &&
-        controller.campaigns.value.isEmpty) {
-      return const AdaptiveContent(
-        child: Center(child: CircularProgressIndicator()),
-      );
+    if (!GoRouterState.of(context).uri.path.startsWith('/inbox/avis')) {
+      return _MessageList(controller: controller);
     }
-    if (showingAvis && controller.campaignsError.value.isNotEmpty) {
-      return AdaptiveContent(
-        child: EmptyState(title: controller.campaignsError.value),
-      );
-    }
-
-    return AdaptiveContent(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (showingAvis)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                showingAvis
-                    ? context.tr.openSurveyCount(controller.openCampaignCount)
-                    : context.tr.unreadCount(controller.unreadCount),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          Expanded(
-            child: showingAvis
-                ? _CampaignList(controller: controller, selectedId: selectedId)
-                : _MessageList(controller: controller, selectedId: selectedId),
-          ),
-        ],
-      ),
-    );
+    return _CampaignList(controller: controller);
   }
 }
 
 class _MessageList extends StatelessWidget {
-  const _MessageList({required this.controller, required this.selectedId});
+  const _MessageList({required this.controller});
 
   final InboxController controller;
-  final String? selectedId;
 
   @override
   Widget build(BuildContext context) {
@@ -247,49 +165,68 @@ class _MessageList extends StatelessWidget {
 }
 
 class _CampaignList extends StatelessWidget {
-  const _CampaignList({required this.controller, required this.selectedId});
+  const _CampaignList({required this.controller});
 
   final InboxController controller;
-  final String? selectedId;
 
   @override
-  Widget build(BuildContext context) {
-    final campaigns = controller.campaigns.value;
-    if (campaigns.isEmpty) {
-      return EmptyState(title: context.tr.familyFeedbackEmpty);
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(PrototypeSpacing.md),
-      itemCount: campaigns.length,
-      separatorBuilder: (_, _) => const SizedBox(height: PrototypeSpacing.xs),
-      itemBuilder: (context, i) {
-        final item = campaigns[i];
-        final selected = selectedId == item.campaignId;
-        final title = item.title;
-        final subtitle = '${item.completed} / ${item.total}';
-        return ListRow(
-          title: title,
-          subtitle: subtitle,
-          unread: item.hasOpenTargets,
-          selected: selected,
-          leading: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.campaign_outlined, size: 20),
+  Widget build(BuildContext context) => LWatch(() {
+    final read = controller.campaigns.value;
+    final campaigns = read.lastValue ?? const [];
+    final failure = read.failure(context.tr.couldNotLoadInbox);
+    final loading = read.isWaiting;
+    return MobilePage(
+      onRefresh: controller.refreshRelated,
+      children: [
+        if (loading && campaigns.isEmpty) const LinearProgressIndicator(),
+        if (failure.isNotEmpty)
+          MobileNote(
+            icon: Icons.cloud_off_outlined,
+            text: failure,
+            action: context.tr.retry,
+            onAction: controller.refreshRelated,
+          )
+        else if (campaigns.isEmpty && !loading)
+          MobileNote(
+            icon: Icons.poll_outlined,
+            text: context.tr.familyFeedbackEmpty,
           ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () async {
-            await context.push(
-              '/inbox/avis/${Uri.encodeComponent(item.campaignId)}',
-            );
-            if (!controller.isClosed) await controller.refreshRelated();
-          },
-        );
-      },
+        if (campaigns.isNotEmpty) ...[
+          MobileSectionTitle(
+            title: controller.openCampaignCount == 0
+                ? words(context, 'Tout est complété', 'All completed')
+                : context.tr.openSurveyCount(controller.openCampaignCount),
+          ),
+          MobileRows(
+            children: [
+              for (final item in campaigns)
+                MobileRow(
+                  icon: item.hasOpenTargets
+                      ? Icons.rate_review_outlined
+                      : Icons.check_circle_outline,
+                  iconColor: item.hasOpenTargets
+                      ? Theme.of(context).colorScheme.primary
+                      : MobileColors.of(context).ok,
+                  title: item.title,
+                  subtitle: words(
+                    context,
+                    '${item.completed} sur ${item.total} complétés',
+                    '${item.completed} of ${item.total} completed',
+                  ),
+                  below: item.total == 0
+                      ? null
+                      : MobileBar(value: item.completed / item.total),
+                  onTap: () async {
+                    await context.push(
+                      '/inbox/avis/${Uri.encodeComponent(item.campaignId)}',
+                    );
+                    if (!controller.isClosed) await controller.refreshRelated();
+                  },
+                ),
+            ],
+          ),
+        ],
+      ],
     );
-  }
+  });
 }

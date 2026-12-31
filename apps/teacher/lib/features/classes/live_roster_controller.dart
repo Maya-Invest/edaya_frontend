@@ -7,6 +7,7 @@ import 'package:levit_flutter/levit_flutter.dart';
 import '../../live/entity_queries.dart';
 import '../../live/runtime.dart';
 import '../context/academic_year_controller.dart';
+import '../../app/search_text.dart';
 import '../context/teacher_context_controller.dart';
 
 class LiveRosterStudent {
@@ -23,8 +24,9 @@ class LiveRosterStudent {
   final String? photoUrl;
 }
 
-class LiveRosterController extends LevitController
-    with LevitReactiveTasksMixin {
+typedef _Roster = ({List<LiveRosterStudent> students, bool canRecordDaily});
+
+class LiveRosterController extends LevitController with LevitTasksMixin {
   LiveRosterController({
     required this.classGroupId,
     this.studentId,
@@ -41,12 +43,16 @@ class LiveRosterController extends LevitController
   final TeacherContextController _teacherContext;
   final SchoolClientFactory _schoolClient;
 
-  final _students = LxVar<List<LiveRosterStudent>>(const []);
-  late final students = _students.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
-  final _canRecordDaily = LxVar(false);
-  late final canRecordDaily = _canRecordDaily.asReadable;
+  final _read = LxVar<LxStatus<_Roster>>(LxWaiting(), isSensitive: true);
+  late final students = lxComputed(
+    () => _read.value.lastValue?.students ?? const <LiveRosterStudent>[],
+    isSensitive: true,
+  );
+
+  late final loading = lxComputed(() => _read.value.isWaiting);
+  late final errorMessage = lxComputed(
+    () => _read.value.failure((error) => error),
+  );
 
   String get classLabel {
     for (final assigned in _teacherContext.assignedClasses.value) {
@@ -70,14 +76,6 @@ class LiveRosterController extends LevitController
     return null;
   }
 
-  Completer<void>? _abort;
-  @override
-  Future<void> onClose() async {
-    _abort?.complete();
-    _abort = null;
-    await super.onClose();
-  }
-
   @override
   void onInit() {
     super.onInit();
@@ -86,21 +84,18 @@ class LiveRosterController extends LevitController
   }
 
   Future<void> load() async {
-    _abort?.complete();
-    final abort = _abort = Completer<void>();
     final year = _academicYear.selectedYearId.value;
     final school = _teacherContext.selection?.schoolId;
     final teacher = _teacherContext.teacherId.value;
     bool stale() =>
         isClosed ||
-        _abort != abort ||
         year != _academicYear.selectedYearId.value ||
         school != _teacherContext.selection?.schoolId ||
         teacher != _teacherContext.teacherId.value;
-    _errorMessage.value = '';
+    _read.value = LxWaiting.fromPrevious(_read.value);
     await runLatestOrNull('load', (task) async {
       try {
-        final client = _schoolClient();
+        final client = _schoolClient().cancelledBy(task.cancelled);
         final workspace =
             const bool.fromEnvironment('EDAYA_TEACHER_ROSTER_QUERY') &&
                 year != null &&
@@ -108,7 +103,7 @@ class LiveRosterController extends LevitController
             ? await client.getTeacherClassRoster({
                 'academicYearId': year,
                 'classGroupId': classGroupId,
-              }, abortTrigger: abort.future)
+              })
             : null;
         final group = workspace ?? await client.classGroups.get(classGroupId);
         task.throwIfCancelled();
@@ -137,27 +132,31 @@ class LiveRosterController extends LevitController
           task.throwIfCancelled();
         }
         if (stale()) return;
-        final roster = studentRows.map((row) {
-          final id = row['id'] as String;
-          final firstName = row['firstName'] as String? ?? '';
-          final lastName = row['lastName'] as String? ?? '';
-          final fullName = '$firstName $lastName'.trim();
-          final displayName = fullName.isEmpty ? id : fullName;
-          return LiveRosterStudent(
-            id: id,
-            fullName: displayName,
-            initials: personInitials(displayName),
-            photoUrl: row['photoUrl'] as String?,
-          );
-        }).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
-        _students.value = roster;
-        _canRecordDaily.value = canRecord;
-      } on Object catch (error) {
+        final roster =
+            studentRows.map((row) {
+              final id = row['id'] as String;
+              final firstName = row['firstName'] as String? ?? '';
+              final lastName = row['lastName'] as String? ?? '';
+              final fullName = '$firstName $lastName'.trim();
+              final displayName = fullName.isEmpty ? id : fullName;
+              return LiveRosterStudent(
+                id: id,
+                fullName: displayName,
+                initials: personInitials(displayName),
+                photoUrl: row['photoUrl'] as String?,
+              );
+            }).toList()..sort(
+              (a, b) =>
+                  searchText(a.fullName).compareTo(searchText(b.fullName)),
+            );
+        _read.value = LxSuccess((students: roster, canRecordDaily: canRecord));
+      } on Object catch (error, stack) {
+        task.throwIfCancelled();
         if (stale()) return;
-        _students.value = const [];
-        _canRecordDaily.value = false;
-        _errorMessage.value = '$error';
+        _read.value = LxError(error, stack);
       }
-    });
+    }, metadata: personalTask);
+    // Another school or year: this list will never be answered.
+    if (stale() && !isClosed && _read.value.isWaiting) _read.value = LxIdle();
   }
 }

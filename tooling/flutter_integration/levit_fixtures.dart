@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 
 /// Seed synthetic snapshots without exposing setters in the application API.
 /// Levit asReadable is a statically narrowed view of the source.
@@ -13,7 +13,7 @@ Future<void> closeEditorTestScope(
   LevitTestScope scope,
 ) async {
   var done = false;
-  final closing = scope.close().whenComplete(() => done = true);
+  final closing = scope.dispose().whenComplete(() => done = true);
   for (var i = 0; !done && i < 1000; i++) {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump();

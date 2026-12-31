@@ -23,7 +23,6 @@ on:
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
-      - '!packages/edaya_web_design/**'
       - 'tooling/integration_tests/**'
       - '!tooling/integration_tests/test/**'
       - 'tooling/flutter_integration/**'

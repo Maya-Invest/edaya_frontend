@@ -1,4 +1,4 @@
-EDAYA mobile uses Levit 0.2.0.
+EDAYA mobile uses Levit 0.5.0.
 
 Initialize with LevitFlutter.ensureInitialized() before runApp. Reactive
 auto-linking is enabled by default. Import levit_flutter.dart for the kit,
@@ -16,11 +16,13 @@ Keep mutable state private. Publish LxReadable<T> and controller actions.
 Read reactives in buildView. Use focused LWatch for deferred builders.
 Use lxComputed for projections and LxStatus for asynchronous results.
 Include route inputs that replace the controller in LScopedView.args.
-Mark private data isSensitive at construction, including derived values.
+Mark private data isSensitive at construction, including derived values, and
+give tasks that handle it metadata: personalTask. In replaceable reads use
+client.cancelledBy(task.cancelled) and guard every catch.
 
 Use own for resources created lazily, subscriptions and Flutter notifiers.
 Provide an explicit disposer for other resources. Delegate lifecycle hooks
 and await asynchronous cleanup. Use LevitTestScope with awaited teardown.
 
-Levit 0.2.0 observes wrappers by identity. Keep each stream wrapper in
+Levit 0.5.0 observes wrappers by identity. Keep each stream wrapper in
 one late final field initialized with lxStream. Never rebuild it in buildView.

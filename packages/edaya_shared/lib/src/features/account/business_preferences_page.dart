@@ -19,7 +19,7 @@ class BusinessPreferencesController extends LevitController {
   final SchoolClientFactory client;
   final AuthClient auth;
   final String owner;
-  final _settings = LxVar<Map<String, dynamic>?>(null);
+  final _settings = LxVar<Map<String, dynamic>?>(null, isSensitive: true);
   late final settings = _settings.asReadable;
   final _error = LxVar('');
   late final error = _error.asReadable;

@@ -2,6 +2,7 @@
 library;
 
 export 'src/api_error.dart';
+export 'src/cancellable_transport.dart';
 export 'src/conditional_read_cache.dart';
 export 'src/effective_grants.dart';
 export 'src/entity_resource.dart';

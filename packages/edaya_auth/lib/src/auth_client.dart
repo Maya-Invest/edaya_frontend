@@ -85,8 +85,6 @@ class AuthClient {
       ? createEdayaHttpClient(withCredentials: false)
       : _client;
 
-  String? get cookieHeader => null;
-
   String? _renewalCredential;
   String? _credentialOrigin;
   final Map<String, _ResourceTokenState> _accessTokens = {};

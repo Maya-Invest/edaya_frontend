@@ -16,7 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:signature/signature.dart';
 
 api.EffectiveGrantsResponse grants(String id, String school) =>
@@ -199,7 +199,7 @@ void main() {
           transport = SignatureTransport()..failComplete = true;
       var puts = 0;
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final controller = scope.put(
         () => TeacherSignatureController(
           session: session,
@@ -238,7 +238,7 @@ void main() {
       final session = SignatureSession(), transport = SignatureTransport();
       var puts = 0;
       final scope = LevitTestScope();
-      addTearDown(scope.close);
+      addTearDown(scope.dispose);
       final controller = scope.put(
         () => TeacherSignatureController(
           session: session,
@@ -281,7 +281,7 @@ void main() {
           httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await flush();
       expect(await controller.remove(), isFalse);
@@ -309,7 +309,7 @@ void main() {
           httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await flush();
       controller.setDraft(ink);
@@ -351,7 +351,7 @@ void main() {
           httpClient: MockClient((_) async => http.Response.bytes(ink, 200)),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await flush();
       controller.setDraft(ink);
@@ -395,6 +395,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(source));
+        await tester.pump();
         await tester.runAsync(() async {
           await tester.tap(find.text(source));
         });
@@ -415,13 +417,15 @@ void main() {
         await tester.runAsync(flush);
         await tester.pumpAndSettle();
         final controller = tester
-            .element(find.byType(ListView))
+            .element(find.text(source))
             .levit
             .find<TeacherSignatureController>();
         final draft = controller.draft.value;
         expect(draft, isNotNull);
         expect(controller.currentAttachmentId.value, isNull);
         picker.cancelled = true;
+        await tester.ensureVisible(find.text(source));
+        await tester.pump();
         await tester.tap(find.text(source));
         await tester.pumpAndSettle();
         expect(find.byType(SignatureEditorPage), findsNothing);

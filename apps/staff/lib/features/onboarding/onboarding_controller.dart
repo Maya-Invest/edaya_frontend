@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:edaya_staff/common/models/workspace.dart';
-import 'package:edaya_staff/router/staff_router.dart';
-import 'package:edaya_staff/services/staff_session.dart';
+import '../../core/workspace.dart';
+import '../../core/nav.dart';
+import '../../core/session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import 'data/onboarding_draft.dart';
 import 'data/onboarding_service.dart';
 import 'school/onboarding_school_controller.dart';
-import 'staff/onboarding_staff_step.dart';
+import 'staff/onboarding_staff_controller.dart';
 import 'structure/onboarding_structure_controller.dart';
 
 enum SetupPhase { editing, sending, checking, ready, recover, failed }
@@ -18,8 +18,8 @@ class OnboardingController extends LevitController with LevitTasksMixin {
     : draft = session.setup!,
       service = OnboardingService(session.work?.client ?? session.client());
 
-  final StaffSession session;
-  final StaffRouter router;
+  final Session session;
+  final Nav router;
   final OnboardingDraft draft;
   final OnboardingService service;
   final _phase = LxVar(SetupPhase.editing);
@@ -33,33 +33,25 @@ class OnboardingController extends LevitController with LevitTasksMixin {
   late final heading = own(FocusNode(skipTraversal: true));
   String? get email => session.account?.email;
   bool get _active => !isClosed && session.setup == draft;
-  bool get needsInvitation =>
-      !draft.pendingInvitation && session.work == null && !draft.committed;
+  bool get needsInvitation => !draft.pendingInvitation && session.work == null && !draft.committed;
   SetupPhase get phase => _phase.value;
   bool get busy => phase == SetupPhase.sending || phase == SetupPhase.checking;
-  bool get locked =>
-      busy || phase == SetupPhase.ready || phase == SetupPhase.recover;
+  bool get locked => busy || phase == SetupPhase.ready || phase == SetupPhase.recover;
   bool get loading => _loading.value;
   bool get unavailable => _failure.value;
   bool get linked => session.work != null;
   DatasetCatalog? get catalog => _catalog.value;
   Set<String> get codes => {for (final row in _datasets.value) row.countryCode};
   String get _country =>
-      OnboardingSchoolController.locations[draft.school.country]?.$1 ??
-      draft.school.country;
+      OnboardingSchoolController.locations[draft.school.country]?.$1 ?? draft.school.country;
   List<DatasetChoice> get choices {
     _revision.value;
-    return _datasets.value
-        .where((item) => item.countryCode == _country)
-        .toList();
+    return _datasets.value.where((item) => item.countryCode == _country).toList();
   }
 
-  DatasetChoice? get selected => choices
-      .where((e) => (id: e.id, version: e.version) == draft.pin)
-      .firstOrNull;
-  int get step =>
-      int.tryParse(router.address.queryParameters['step'] ?? '') ??
-      draft.reached;
+  DatasetChoice? get selected =>
+      choices.where((e) => (id: e.id, version: e.version) == draft.pin).firstOrNull;
+  int get step => int.tryParse(router.location.queryParameters['step'] ?? '') ?? draft.reached;
   int get reached {
     _revision.value;
     return draft.reached;
@@ -69,8 +61,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
   void onInit() {
     super.onInit();
     if (needsInvitation) return;
-    own(router.guardExit((_) async => !busy));
-    LxWorker.onChangeDistinct(router.location, (_) => _focusTop());
+    own(LxWorker(lxComputed(() => step), (_) => _focusTop()));
     if (draft.committed) {
       unawaited(retryAccess());
     }
@@ -103,8 +94,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
           selected ??
           (draft.pin != null
               ? null
-              : choices.where((item) => item.isDefault).firstOrNull ??
-                    choices.firstOrNull);
+              : choices.where((item) => item.isDefault).firstOrNull ?? choices.firstOrNull);
       if (choice == null) {
         _failure.value = true;
         return;
@@ -121,10 +111,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
   }, metadata: privateTask);
 
   void selectDataset(DatasetChoice? choice) {
-    if (locked ||
-        choice == null ||
-        !choices.contains(choice) ||
-        choice == selected) {
+    if (locked || choice == null || !choices.contains(choice) || choice == selected) {
       return;
     }
     _resetStructure();
@@ -169,7 +156,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
     if (locked || value < 1 || value > reached) return;
     _phase.value = SetupPhase.editing;
     _details.value = {};
-    router.replace('/onboarding?step=$value');
+    router.go('/onboarding?step=$value');
   }
 
   void next() {
@@ -182,23 +169,11 @@ class OnboardingController extends LevitController with LevitTasksMixin {
   void back() => go(step - 1);
   void security() {
     if (busy || !_active) return;
-    router.open(
-      Uri(
-        path: '/account/security',
-        queryParameters: {'return': 'onboarding', 'step': step.toString()},
-      ),
-    );
+    router.open('/account/security', {'return': '/onboarding?step=$step'});
   }
 
   void signOut() {
     if (!busy) unawaited(session.logout());
-  }
-
-  bool expanded(String key) => _details.value.contains(key);
-  void toggle(String key) {
-    final next = {..._details.value};
-    if (!next.remove(key)) next.add(key);
-    _details.value = next;
   }
 
   List<({LevelInput row, DatasetLevel definition})> get configured {
@@ -214,10 +189,8 @@ class OnboardingController extends LevitController with LevitTasksMixin {
     ];
   }
 
-  int get classCount =>
-      configured.fold(0, (n, item) => n + item.row.classCount);
-  int get subjectCount =>
-      configured.fold(0, (n, item) => n + item.definition.subjects.length);
+  int get classCount => configured.fold(0, (n, item) => n + item.row.classCount);
+  int get subjectCount => configured.fold(0, (n, item) => n + item.definition.subjects.length);
 
   List<StaffInput> get invitations =>
       draft.invites.where((row) => row.email.trim().isNotEmpty).toList();
@@ -228,18 +201,10 @@ class OnboardingController extends LevitController with LevitTasksMixin {
     }
     if (catalog == null ||
         selected == null ||
-        !OnboardingStructureController.valid(
-          catalog!,
-          draft.templates,
-          draft.levels,
-        )) {
+        !OnboardingStructureController.valid(catalog!, draft.templates, draft.levels)) {
       return 2;
     }
-    if (!validStaffInvites(
-      draft.invites,
-      email,
-      ownerIdentifier: draft.ownerIdentifier,
-    )) {
+    if (!validStaffInvites(draft.invites, email, ownerIdentifier: draft.ownerIdentifier)) {
       return 3;
     }
     return 0;
@@ -292,6 +257,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
       go(invalidStep);
       return;
     }
+    var reload = false;
     await runJoin<void>('provision', (task) async {
       _phase.value = SetupPhase.sending;
       _focusTop();
@@ -313,7 +279,7 @@ class OnboardingController extends LevitController with LevitTasksMixin {
           if (member != null) {
             draft.recover();
             _save();
-            unawaited(load());
+            reload = true;
             await _checkAccess();
             return;
           }
@@ -333,12 +299,12 @@ class OnboardingController extends LevitController with LevitTasksMixin {
         await _checkAccess();
       } on Object {
         if (_active) {
-          _phase.value = draft.committed
-              ? SetupPhase.recover
-              : SetupPhase.failed;
+          _phase.value = draft.committed ? SetupPhase.recover : SetupPhase.failed;
         }
       }
     }, metadata: privateTask);
+    // A running task cannot start another one, so reload once it has ended.
+    if (reload && _active) unawaited(load());
   }
 
   Future<void> finishLinked() async {

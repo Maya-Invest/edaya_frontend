@@ -1,5 +1,7 @@
 # Flutter Web app shell
 
+> **Archived.** This describes the previous Admin and Staff. The current design is in the [Admin](../../apps/admin/README.md) and [Staff](../../apps/staff/README.md) READMEs. See [archived apps](../archived-apps.md).
+
 The shell keeps the actor, the current scope and the way back clear while a person moves from a collection to a record and completes a task. This contract governs Flutter Web. The Admin profile below is the design pack default. A product profile can replace an explicitly named layout or interaction without changing access, data ownership or the meaning of a command. Native Teacher and Guardian shells retain their own specifications.
 
 ## 1. Choose the smallest surface that completes the task

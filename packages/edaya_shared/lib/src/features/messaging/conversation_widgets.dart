@@ -5,11 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../../access/school_client.dart';
 import '../../l10n/l10n_extension.dart';
+import '../../mobile/mobile_components.dart';
+import '../../mobile/mobile_frame.dart';
+import '../../mobile/mobile_theme.dart';
 import '../../ui/workspace_tabs.dart';
 import '../../ui/feature_actions.dart';
 import '../auth/app_session_controller.dart';
 import 'conversation_controller.dart';
 import 'conversation_message_bubble.dart';
+import 'mobile_conversation_list.dart';
 
 String _enquiryStatus(BuildContext context, Object? status) => switch (status) {
   'awaiting_school' => context.tr.messagingAwaitingSchool,
@@ -42,6 +46,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
     this.noticesBusy = false,
     this.noticesError = '',
     this.guardian = false,
+    this.onCompose,
     this.studentId,
     this.studentName,
   });
@@ -52,6 +57,9 @@ class MessagingInbox extends LScopedView<ConversationController> {
   final void Function(String id) onNotice;
   final Future<void> Function()? onRefreshNotices;
   final bool guardian;
+
+  /// Starts a conversation on the mobile inbox, in place of the guardian form.
+  final VoidCallback? onCompose;
   final String? studentId, studentName;
   @override
   void onConfigureScope(LevitScope scope) => scope.put<ConversationController>(
@@ -89,6 +97,11 @@ class MessagingInbox extends LScopedView<ConversationController> {
       }
     }
 
+    if (MobileColors.maybeOf(context) != null) {
+      return _mobile(context, controller, [
+        for (final item in combined) item.row!,
+      ], onCompose ?? (guardian ? compose : null));
+    }
     return ConversationActivity(
       controller: controller,
       child: WorkspaceTabs(
@@ -138,11 +151,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
                       padding: const EdgeInsets.all(16),
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        if (combined.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            child: Text(context.tr.messagingEmpty),
-                          ),
+                        if (combined.isEmpty) const _NoMessages(),
                         for (final item in combined)
                           Card(
                             margin: const EdgeInsets.only(bottom: 8),
@@ -211,7 +220,7 @@ class MessagingInbox extends LScopedView<ConversationController> {
                 if (noticesError.isNotEmpty)
                   Text(context.tr.messagingUnavailable),
                 if (!noticesBusy && noticesError.isEmpty && notices.isEmpty)
-                  Text(context.tr.messagingEmpty),
+                  const _NoMessages(),
                 for (final notice in notices)
                   Card(
                     child: ListTile(
@@ -246,11 +255,177 @@ class MessagingInbox extends LScopedView<ConversationController> {
       ),
     );
   }
+
+  Widget _mobile(
+    BuildContext context,
+    ConversationController controller,
+    List<Map<String, dynamic>> rows,
+    VoidCallback? compose,
+  ) {
+    final unread = controller.unreadCount.value;
+    final unreadNotices = notices.where((notice) => notice.unread).length;
+    String counted(String label, int count) =>
+        count == 0 ? label : '$label ($count)';
+    return ConversationActivity(
+      controller: controller,
+      child: WorkspaceTabs(
+        values: const ['conversations', 'notifications'],
+        labels: [
+          counted(context.tr.messagingConversations, unread),
+          counted(context.tr.workspaceNotifications, unreadNotices),
+        ],
+        children: [
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              MobilePage(
+                storageKey: const PageStorageKey('conversations'),
+                onRefresh: controller.refresh,
+                bottomRoom: compose != null ? 96 : 24,
+                children: [
+                  if (controller.busy.value) const LinearProgressIndicator(),
+                  if (controller.error.value.isNotEmpty)
+                    MobileNote(
+                      icon: Icons.cloud_off_outlined,
+                      text: context.tr.messagingUnavailable,
+                      action: context.tr.retry,
+                      onAction: controller.refresh,
+                    )
+                  else if (rows.isEmpty && !controller.busy.value)
+                    const _NoMessages(),
+                  if (rows.isNotEmpty)
+                    MobileRows(
+                      children: [
+                        for (final row in rows) _conversation(context, row),
+                      ],
+                    ),
+                  if (controller.hasMoreRows.value)
+                    TextButton(
+                      onPressed: () => controller.refresh(more: true),
+                      child: Text(context.tr.messagingLoadMore),
+                    ),
+                ],
+              ),
+              if (compose != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                  child: MobileWidth(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: FloatingActionButton.extended(
+                            heroTag: null,
+                            onPressed: compose,
+                            icon: const Icon(Icons.edit_outlined),
+                            label: Text(context.tr.newConversation),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          MobilePage(
+            storageKey: const PageStorageKey('notices'),
+            onRefresh: onRefreshNotices ?? controller.refresh,
+            children: [
+              if (noticesBusy) const LinearProgressIndicator(),
+              if (noticesError.isNotEmpty)
+                MobileNote(
+                  icon: Icons.cloud_off_outlined,
+                  text: noticesError,
+                  action: context.tr.retry,
+                  onAction: onRefreshNotices ?? controller.refresh,
+                )
+              else if (!noticesBusy && notices.isEmpty)
+                MobileNote(
+                  icon: Icons.notifications_none,
+                  text: context.tr.noMessages,
+                ),
+              if (notices.isNotEmpty)
+                MobileRows(
+                  children: [
+                    for (final notice in notices)
+                      MobileMessageRow(
+                        leading: const MobileContactAvatar(
+                          icon: Icons.notifications_outlined,
+                        ),
+                        title: notice.title,
+                        preview: notice.body,
+                        previewLines: 2,
+                        at: notice.at,
+                        unread: notice.unread,
+                        onTap: () => onNotice(notice.id),
+                      ),
+                  ],
+                ),
+              if (onMoreNotices != null)
+                TextButton(
+                  onPressed: loadingMoreNotices ? null : onMoreNotices,
+                  child: Text(context.tr.messagingLoadMore),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _conversation(BuildContext context, Map<String, dynamic> row) {
+    final school = row['destination'] == 'school';
+    final other = guardian
+        ? (school ? row['schoolName'] : row['teacherName'])
+        : row['guardianName'];
+    return MobileMessageRow(
+      leading: MobileContactAvatar(
+        name: other as String?,
+        icon: school && guardian ? Icons.school_outlined : null,
+      ),
+      title: other ?? context.tr.messagingSchool,
+      subject: [
+        row['subject'] as String? ?? '',
+        // A family with several children needs to know which one.
+        if (row['studentName'] case final String name) name,
+      ].where((part) => part.isNotEmpty).join(' · '),
+      preview: row['lastMessage'] as String? ?? '',
+      at: DateTime.tryParse('${row['updatedAt']}'),
+      unread: row['unread'] == true,
+      status: school && MobileEnquiryStatus.known(row['status'])
+          ? MobileEnquiryStatus(row['status'], guardian: guardian)
+          : null,
+      onTap: () => context.push('/inbox/conversation/${row['id']}'),
+    );
+  }
+}
+
+class _NoMessages extends StatelessWidget {
+  const _NoMessages();
+
+  @override
+  Widget build(BuildContext context) => MobileColors.maybeOf(context) == null
+      ? Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(context.tr.messagingEmpty),
+        )
+      : MobileNote(icon: Icons.forum_outlined, text: context.tr.messagingEmpty);
 }
 
 class ConversationPage extends LScopedView<ConversationController> {
-  const ConversationPage({super.key, required this.conversationId});
+  const ConversationPage({
+    super.key,
+    required this.conversationId,
+    this.framed = false,
+  });
   final String conversationId;
+
+  /// The surrounding workspace already shows a title and a back button.
+  final bool framed;
   @override
   List<Object?> get args => [conversationId];
 
@@ -272,109 +447,215 @@ class ConversationPage extends LScopedView<ConversationController> {
     final data = controller.detail.value;
     final row = data?['conversation'] as Map?;
     final messages = data?['messages'] as List? ?? const [];
-    return ConversationActivity(
-      controller: controller,
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading:
-              ModalRoute.of(context) is! ModalBottomSheetRoute,
-          toolbarHeight: WorkspacePageHeading.toolbarHeight(
-            context,
-            hasPicker: false,
-          ),
-          title: WorkspacePageHeading.forAppBar(
-            context,
-            title:
-                row?['subject'] as String? ?? context.tr.messagingConversations,
-          ),
-        ),
-        body: LayoutBuilder(
-          builder: (context, bounds) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (busy) const LinearProgressIndicator(),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: controller.refresh,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      if (row != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            '${row['schoolName']} · ${row['guardianName']}\n${row['teacherName'] ?? context.tr.messagingSchool}${row['studentName'] == null ? '' : ' · ${row['studentName']}'}',
-                          ),
+    final mobile = framed && MobileColors.maybeOf(context) != null;
+    final page = Scaffold(
+      appBar: framed
+          ? null
+          : AppBar(
+              automaticallyImplyLeading:
+                  ModalRoute.of(context) is! ModalBottomSheetRoute,
+              toolbarHeight: WorkspacePageHeading.toolbarHeight(
+                context,
+                hasPicker: false,
+              ),
+              title: WorkspacePageHeading.forAppBar(
+                context,
+                title:
+                    row?['subject'] as String? ??
+                    context.tr.messagingConversations,
+              ),
+            ),
+      body: LayoutBuilder(
+        builder: (context, bounds) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: controller.refresh,
+                child: _Thread(
+                  latestFirst: mobile,
+                  children: [
+                    if (framed && !mobile && row?['subject'] is String)
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          row!['subject'] as String,
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                      if (row?['destination'] == 'school')
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(_enquiryStatus(context, row?['status'])),
+                      ),
+                    if (row != null && !mobile)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          '${row['schoolName']} · ${row['guardianName']}\n${row['teacherName'] ?? context.tr.messagingSchool}${row['studentName'] == null ? '' : ' · ${row['studentName']}'}',
                         ),
-                      if (row?['destination'] == 'teacher')
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            context.tr.messagingOversight,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                      ),
+                    if (!mobile && row?['destination'] == 'school')
+                      Padding(
+                        padding: framed
+                            ? const EdgeInsets.only(bottom: 16)
+                            : const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(_enquiryStatus(context, row?['status'])),
+                      ),
+                    if (row?['destination'] == 'teacher')
+                      Padding(
+                        padding: framed
+                            ? const EdgeInsets.only(bottom: 16)
+                            : const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          context.tr.messagingOversight,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                      if (error.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(switch (error) {
-                            'CONVERSATION_CHANGED' =>
-                              context.tr.messagingChanged,
-                            'SEND_FAILED' => context.tr.messagingFailed,
-                            _ => context.tr.messagingUnavailable,
-                          }),
+                      ),
+                    if (error.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(switch (error) {
+                          'CONVERSATION_CHANGED' => context.tr.messagingChanged,
+                          'SEND_FAILED' => context.tr.messagingFailed,
+                          _ => context.tr.messagingUnavailable,
+                        }),
+                      ),
+                    if (data?['hasMore'] == true)
+                      TextButton(
+                        onPressed: () => controller.refresh(more: true),
+                        child: Text(context.tr.messagingLoadMore),
+                      ),
+                    for (final message in messages)
+                      ConversationMessageBubble(
+                        key: ValueKey(message['id']),
+                        outgoing: isOutgoingConversationMessage(
+                          authorKind: message['authorKind'] as String,
+                          authorId: message['authorId'] as String? ?? '',
+                          viewerKind: viewer?.kind,
+                          viewerId: viewer?.actorId,
                         ),
-                      if (data?['hasMore'] == true)
-                        TextButton(
-                          onPressed: () => controller.refresh(more: true),
-                          child: Text(context.tr.messagingLoadMore),
-                        ),
-                      for (final message in messages)
-                        ConversationMessageBubble(
-                          key: ValueKey(message['id']),
-                          outgoing: isOutgoingConversationMessage(
-                            authorKind: message['authorKind'] as String,
-                            authorId: message['authorId'] as String? ?? '',
-                            viewerKind: viewer?.kind,
-                            viewerId: viewer?.actorId,
-                          ),
-                          author:
-                              '${message['authorKind'] == 'staff' ? '${context.tr.messagingSchoolAuthor} · ' : ''}${message['authorName']}',
-                          body: message['body'] as String,
-                          timestamp:
-                              '${context.formatShortDate(DateTime.parse(message['createdAt'] as String))} · ${context.formatTimeOfDay(DateTime.parse(message['createdAt'] as String))}',
-                        ),
-                    ],
-                  ),
+                        author:
+                            '${message['authorKind'] == 'staff' ? '${context.tr.messagingSchoolAuthor} · ' : ''}${message['authorName']}',
+                        body: message['body'] as String,
+                        timestamp:
+                            '${context.formatShortDate(DateTime.parse(message['createdAt'] as String))} · ${context.formatTimeOfDay(DateTime.parse(message['createdAt'] as String))}',
+                      ),
+                  ],
                 ),
               ),
-              if (row != null &&
-                  (row['allowedActions'] as Map)['reply'] == true)
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: bounds.maxHeight * .8),
-                  child: SingleChildScrollView(
-                    child: _ReplyComposer(
-                      key: ValueKey((identity, conversationId)),
-                      controller: controller,
-                      version: (row['version'] as num).toInt(),
-                    ),
+            ),
+            if (row != null && (row['allowedActions'] as Map)['reply'] == true)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: bounds.maxHeight * .8),
+                child: SingleChildScrollView(
+                  child: _ReplyComposer(
+                    key: ValueKey((identity, conversationId)),
+                    controller: controller,
+                    version: (row['version'] as num).toInt(),
                   ),
-                )
-              else if (row != null)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(context.tr.messagingHistory),
                 ),
-            ],
-          ),
+              )
+            else if (row != null)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(context.tr.messagingHistory),
+              ),
+          ],
         ),
       ),
+    );
+    return ConversationActivity(
+      controller: controller,
+      child: mobile
+          ? ColoredBox(
+              color: MobileColors.of(context).frame,
+              child: Column(
+                children: [
+                  if (row != null)
+                    _heading(context, row, viewer?.kind == 'guardian'),
+                  Expanded(child: MobileSheet(child: page)),
+                ],
+              ),
+            )
+          : page,
+    );
+  }
+
+  /// Who the exchange is with and what about, on the frame.
+  Widget _heading(BuildContext context, Map row, bool guardian) {
+    final colors = MobileColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final school = row['destination'] == 'school';
+    final other = guardian
+        ? (school ? row['schoolName'] : row['teacherName'])
+        : row['guardianName'];
+    return MobileWidth(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: MobileContactAvatar(
+                name: other as String?,
+                icon: school && guardian ? Icons.school_outlined : null,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      row['subject'] as String? ?? '',
+                      style: text.titleMedium?.copyWith(color: colors.onFrame),
+                    ),
+                  ),
+                  Text(
+                    [
+                      other ?? context.tr.messagingSchool,
+                      if (row['studentName'] case final String name) name,
+                    ].join(' · '),
+                    style: text.bodyMedium?.copyWith(
+                      color: colors.onFrameMuted,
+                    ),
+                  ),
+                  if (school && MobileEnquiryStatus.known(row['status']))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: MobileEnquiryStatus(
+                        row['status'],
+                        guardian: guardian,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The exchange, oldest message first. With [latestFirst] it opens on the
+/// newest message and stays there when the keyboard takes its place.
+class _Thread extends StatelessWidget {
+  const _Thread({required this.latestFirst, required this.children});
+  final bool latestFirst;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = ListView(
+      reverse: latestFirst,
+      shrinkWrap: latestFirst,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: latestFirst ? children.reversed.toList() : children,
+    );
+    if (!latestFirst) return list;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: MobileWidth(child: list),
     );
   }
 }
@@ -392,6 +673,7 @@ class _ReplyComposer extends StatefulWidget {
 }
 
 class _ReplyComposerState extends State<_ReplyComposer> {
+  static const _limit = 10000;
   final text = TextEditingController();
   int? draftVersion;
   @override
@@ -400,9 +682,37 @@ class _ReplyComposerState extends State<_ReplyComposer> {
     super.dispose();
   }
 
+  void _changed(String value) {
+    if (draftVersion == null && value.trim().isNotEmpty) {
+      draftVersion = widget.version;
+    }
+  }
+
+  Future<void> _send() async {
+    if (text.text.trim().isEmpty) return;
+    final id = await widget.controller.send({
+      'conversationId': widget.controller.conversationId,
+      'expectedVersion': draftVersion ?? widget.version,
+      'body': text.text.trim(),
+    });
+    if (id != null && mounted) {
+      text.clear();
+      draftVersion = null;
+    } else if (mounted &&
+        widget.controller.error.value == 'CONVERSATION_CHANGED') {
+      draftVersion =
+          ((widget.controller.detail.value?['conversation'] as Map?)?['version']
+                  as num?)
+              ?.toInt() ??
+          widget.version;
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => LWatch(
-    () => SafeArea(
+  Widget build(BuildContext context) => LWatch(() {
+    final sending = widget.controller.sending.value;
+    if (MobileColors.maybeOf(context) != null) return _bar(context, sending);
+    return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -411,48 +721,73 @@ class _ReplyComposerState extends State<_ReplyComposer> {
           children: [
             TextField(
               controller: text,
-              onChanged: (value) {
-                if (draftVersion == null && value.trim().isNotEmpty) {
-                  draftVersion = widget.version;
-                }
-              },
-              enabled: !widget.controller.sending.value,
+              onChanged: _changed,
+              enabled: !sending,
               minLines: 2,
               maxLines: 5,
-              maxLength: 10000,
+              maxLength: _limit,
               decoration: InputDecoration(labelText: context.tr.messagingReply),
             ),
             FilledButton(
-              onPressed: widget.controller.sending.value
-                  ? null
-                  : () async {
-                      if (text.text.trim().isEmpty) return;
-                      final id = await widget.controller.send({
-                        'conversationId': widget.controller.conversationId,
-                        'expectedVersion': draftVersion ?? widget.version,
-                        'body': text.text.trim(),
-                      });
-                      if (id != null && mounted) {
-                        text.clear();
-                        draftVersion = null;
-                      } else if (mounted &&
-                          widget.controller.error.value ==
-                              'CONVERSATION_CHANGED') {
-                        draftVersion =
-                            ((widget.controller.detail.value?['conversation']
-                                        as Map?)?['version']
-                                    as num?)
-                                ?.toInt() ??
-                            widget.version;
-                      }
-                    },
+              onPressed: sending ? null : _send,
               child: Text(context.tr.messagingSend),
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  });
+
+  /// One line that grows with the text, with the send button beside it.
+  Widget _bar(BuildContext context, bool sending) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      child: SafeArea(
+        top: false,
+        child: MobileWidth(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: text,
+                    onChanged: _changed,
+                    enabled: !sending,
+                    minLines: 1,
+                    maxLines: 5,
+                    maxLength: _limit,
+                    // The limit only matters once it is close.
+                    buildCounter:
+                        (
+                          context, {
+                          required currentLength,
+                          required isFocused,
+                          maxLength,
+                        }) => currentLength > _limit * .9
+                        ? Text('$currentLength/$maxLength')
+                        : null,
+                    decoration: InputDecoration(
+                      hintText: context.tr.messagingReply,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                IconButton.filled(
+                  tooltip: context.tr.messagingSend,
+                  onPressed: sending ? null : _send,
+                  icon: const Icon(Icons.send_rounded),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ComposeMessage extends StatefulWidget {

@@ -9,7 +9,7 @@ import 'package:edaya_guardian_v2/features/context/student_context_controller.da
 import 'package:edaya_guardian_v2/features/inbox/inbox_controller.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_testing.dart';
+import 'package:levit_flutter/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Session implements AppSessionController {
@@ -92,11 +92,7 @@ StudentContextController _studentsFor(_Session session, _Transport transport) {
   return StudentContextController(
     sessionStorage: storage,
     session: session,
-    academicYear: AcademicYearController(
-      sessionStorage: storage,
-      session: session,
-      schoolClient: () => api.createSchoolClient(transport),
-    ),
+    academicYear: AcademicYearController(session: session),
     schoolClient: () => api.createSchoolClient(transport),
   );
 }
@@ -115,7 +111,7 @@ void main() {
           studentContext: _studentsFor(session, transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await until(() => transport.pending.length == 1);
       expect(transport.queries.single, {
@@ -145,7 +141,7 @@ void main() {
           studentContext: _studentsFor(session, transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await until(() => transport.pending.length == 1);
       transport.pending[0].complete(
@@ -184,7 +180,7 @@ void main() {
           studentContext: _studentsFor(session, transport),
         ),
       );
-      addTearDown(controllerScope.close);
+      addTearDown(controllerScope.dispose);
 
       await until(() => transport.pending.length == 1);
       session.grants.fixture = profile('guardian-b');
@@ -217,7 +213,7 @@ void main() {
         studentContext: _studentsFor(session, transport),
       ),
     );
-    addTearDown(controllerScope.close);
+    addTearDown(controllerScope.dispose);
 
     await controller.loadInbox();
     expect(transport.queries, isEmpty);

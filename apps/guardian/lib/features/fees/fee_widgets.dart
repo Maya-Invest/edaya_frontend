@@ -1,237 +1,251 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 
-import '../../design/colors.dart';
+import '../../app/money.dart';
 import '../../design/components/components.dart';
-import '../../design/spacing.dart';
 import 'models/fee_formatting.dart';
 import 'models/student_charge_line.dart';
 
-class FeeAmountTrailing extends StatelessWidget {
-  const FeeAmountTrailing({
+const _figures = [FontFeature.tabularFigures()];
+
+/// One fee line, whatever it was read from.
+typedef Charge = ({
+  String id,
+  String label,
+  DateTime? due,
+  int expected,
+  int paid,
+  int left,
+  String currency,
+  ChargeStatus status,
+});
+
+typedef Receipt = ({
+  String id,
+  String fee,
+  DateTime date,
+  int amount,
+  String currency,
+  String method,
+  String kind,
+});
+
+bool chargeSettled(Charge charge) =>
+    charge.left <= 0 ||
+    const {
+      ChargeStatus.paid,
+      ChargeStatus.cancelled,
+      ChargeStatus.waived,
+    }.contains(charge.status);
+
+double chargeShare(Charge charge) => charge.expected <= 0
+    ? 0
+    : (charge.paid / charge.expected).clamp(0, 1).toDouble();
+
+MobileTone chargeTone(ChargeStatus status) => switch (status) {
+  ChargeStatus.overdue => MobileTone.error,
+  ChargeStatus.paid => MobileTone.success,
+  ChargeStatus.partial => MobileTone.warning,
+  _ => MobileTone.neutral,
+};
+
+/// When a line is due, in the words of someone who has to pay it.
+String dueText(BuildContext context, DateTime? due, DateTime now) {
+  if (due == null) return words(context, 'Sans échéance', 'No due date');
+  final away = daysUntil(due, now);
+  final date = dayText(context, due);
+  if (away < 0) return words(context, 'Attendu le $date', 'Was due $date');
+  return away <= 7
+      ? words(
+          context,
+          'À payer $date · ${distanceText(context, due, now)}',
+          'Due $date · ${distanceText(context, due, now)}',
+        )
+      : words(context, 'À payer le $date', 'Due $date');
+}
+
+/// A line still to pay: what is left, by when, and how far it already is.
+class ChargeRow extends StatelessWidget {
+  const ChargeRow({
     super.key,
-    required this.amount,
-    required this.label,
-    this.labelColor,
-    this.showChevron = false,
+    required this.charge,
+    required this.now,
+    required this.onTap,
   });
 
-  final String amount;
-  final String label;
-  final Color? labelColor;
-  final bool showChevron;
+  final Charge charge;
+  final DateTime now;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              amount,
-              style: textTheme.titleSmall?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (showChevron) ...[
-              const SizedBox(width: 2),
-              Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ],
+    final settled = chargeSettled(charge);
+    final started = charge.paid > 0;
+    return MobileRow(
+      title: charge.label,
+      subtitle: settled ? null : dueText(context, charge.due, now),
+      trailing: AmountText(
+        moneyText(
+          context,
+          settled ? charge.expected : charge.left,
+          charge.currency,
         ),
-        Wrap(
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (labelColor != null) ...[
-              Icon(Icons.error_outline, size: 12, color: labelColor),
-              const SizedBox(width: 4),
-            ],
-            Text(
-              label,
-              style: textTheme.labelSmall?.copyWith(color: labelColor),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-SemanticTone _chargeStatusTone(ChargeStatus status) {
-  return switch (status) {
-    ChargeStatus.overdue => SemanticTone.error,
-    ChargeStatus.paid => SemanticTone.success,
-    ChargeStatus.partial => SemanticTone.warning,
-    _ => SemanticTone.neutral,
-  };
-}
-
-class ChargeDetailSummaryCard extends StatelessWidget {
-  const ChargeDetailSummaryCard({super.key, required this.charge});
-
-  final StudentChargeLine charge;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final statusLabel = formatChargeStatus(context.tr, charge.status);
-    final isOverdue = charge.status == ChargeStatus.overdue;
-    final progress = charge.expectedAmount == 0
-        ? 0.0
-        : (charge.allocatedAmount / charge.expectedAmount).clamp(0.0, 1.0);
-
-    return SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: PrototypeSpacing.sm,
-            runSpacing: PrototypeSpacing.xs,
-            children: [
-              StatusChip(
-                label: statusLabel,
-                tone: _chargeStatusTone(charge.status),
-              ),
-              if (charge.dueDate != null)
-                Text(
-                  context.tr.dueDate(context.formatShortDate(charge.dueDate!)),
-                  style: textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: PrototypeSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: SummaryMetric(
-                  label: context.tr.expected,
-                  value: formatMoney(
-                    charge.expectedAmount,
-                    charge.currency,
-                    context.tr.localeName,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: SummaryMetric(
-                  label: context.tr.feeStatusPaid,
-                  value: formatMoney(
-                    charge.allocatedAmount,
-                    charge.currency,
-                    context.tr.localeName,
-                  ),
-                  valueColor: charge.allocatedAmount > 0
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
-                ),
-              ),
-              Expanded(
-                child: SummaryMetric(
-                  label: context.tr.balance,
-                  value: formatMoney(
-                    charge.remainingObligation,
-                    charge.currency,
-                    context.tr.localeName,
-                  ),
-                  valueColor: charge.remainingObligation > 0 && isOverdue
-                      ? Theme.of(context).colorScheme.error
-                      : null,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: PrototypeSpacing.sm),
-          PrototypeProgressBar(value: progress),
-          const SizedBox(height: PrototypeSpacing.xs),
-          Text(
-            context.tr.paidLabel((progress * 100).round()),
-            style: textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+        quiet: settled,
       ),
-    );
-  }
-}
-
-class ChargeInstallmentCard extends StatelessWidget {
-  const ChargeInstallmentCard({
-    super.key,
-    required this.installment,
-    required this.currency,
-  });
-
-  final ChargeInstallment installment;
-  final String currency;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return SurfaceCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.event_outlined,
-              size: 20,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          const SizedBox(width: PrototypeSpacing.sm),
-          Expanded(
-            child: Column(
+      below: settled
+          ? null
+          : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
               children: [
-                Text(
-                  installment.label.isEmpty
-                      ? context.tr.dueDateLabel
-                      : installment.label,
-                  style: textTheme.titleSmall,
-                ),
-                if (installment.dueDate != null) ...[
-                  const SizedBox(height: 4),
+                if (started) ...[
+                  MobileBar(value: chargeShare(charge)),
                   Text(
-                    context.tr.dueDate(
-                      context.formatShortDate(installment.dueDate!),
+                    words(
+                      context,
+                      '${moneyText(context, charge.paid, charge.currency)} déjà payés',
+                      '${moneyText(context, charge.paid, charge.currency)} already paid',
                     ),
-                    style: textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: MobileText.detail,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
+                if (charge.status == ChargeStatus.overdue)
+                  MobileStatus(
+                    tone: MobileTone.error,
+                    label: formatChargeStatus(context.tr, charge.status),
+                  ),
               ],
             ),
-          ),
-          FeeAmountTrailing(
-            amount: formatMoney(
-              installment.expectedAmount,
-              currency,
-              context.tr.localeName,
+      onTap: onTap,
+    );
+  }
+}
+
+class AmountText extends StatelessWidget {
+  const AmountText(this.amount, {super.key, this.quiet = false});
+
+  final String amount;
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      amount,
+      style: theme.textTheme.titleMedium?.copyWith(
+        fontSize: MobileText.row,
+        fontFeatures: _figures,
+        color: quiet ? theme.colorScheme.onSurfaceVariant : null,
+      ),
+    );
+  }
+}
+
+class ReceiptRow extends StatelessWidget {
+  const ReceiptRow({super.key, required this.receipt, required this.onTap});
+
+  final Receipt receipt;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final back = receipt.kind == 'disbursement';
+    return MobileRow(
+      icon: back ? Icons.undo : Icons.receipt_long_outlined,
+      iconColor: back ? null : MobileColors.of(context).ok,
+      title: receipt.fee.isEmpty
+          ? formatPaymentKind(context.tr, receipt.kind)
+          : receipt.fee,
+      subtitle: [
+        if (back) formatPaymentKind(context.tr, receipt.kind),
+        dayText(context, receipt.date),
+        formatPaymentMethod(context.tr, receipt.method),
+      ].join(' · '),
+      trailing: AmountText(
+        moneyText(context, receipt.amount, receipt.currency),
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+/// A label and its figure on one line of a statement.
+class FeeFact extends StatelessWidget {
+  const FeeFact(this.label, this.value, {super.key});
+
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 16,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            label: context.tr.expected,
+          ),
+          Text(
+            value,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontSize: MobileText.row,
+              fontFeatures: _figures,
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The headline of a sheet about money.
+class FeeHeadline extends StatelessWidget {
+  const FeeHeadline({
+    super.key,
+    required this.over,
+    required this.amount,
+    this.under,
+    this.status,
+  });
+
+  final String over, amount;
+  final String? under;
+  final Widget? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(over, style: quiet),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            amount,
+            style: theme.textTheme.headlineLarge?.copyWith(
+              fontSize: MobileText.figure,
+              fontFeatures: _figures,
+            ),
+          ),
+        ),
+        if (under != null) Text(under!, style: quiet),
+        if (status != null) ...[const SizedBox(height: 8), status!],
+        const SizedBox(height: 16),
+      ],
     );
   }
 }

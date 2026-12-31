@@ -1,135 +1,123 @@
 import 'dart:convert';
-import 'package:edaya_staff/common/copy.dart';
-import 'package:edaya_staff/common/models/record.dart';
-import 'package:intl/intl.dart';
+
+import '../../core/errors.dart';
+import '../../core/json.dart';
 
 typedef CorrectionDiff = ({String label, String before, String proposed});
 
-extension CorrectionCopy on StaffLabels {
-  String timestamp(String? raw) {
-    final stamp = DateTime.tryParse(raw ?? '')?.toLocal();
-    if (stamp == null) return '—';
-    final offset = stamp.timeZoneOffset;
-    final minutes = offset.inMinutes.abs();
-    final hours = (minutes ~/ 60).toString().padLeft(2, '0');
-    final rest = (minutes % 60).toString().padLeft(2, '0');
-    final zone = minutes == 0
-        ? 'UTC'
-        : 'UTC${offset.isNegative ? '−' : '+'}$hours:$rest';
-    return '${DateFormat.yMMMd(language).add_Hm().format(stamp)} $zone';
-  }
+/// Plain words for the parts of a correction.
+class CorrectionWords {
+  const CorrectionWords(this.t);
+  final Translate t;
 
   String workflow(String? key) => switch (key) {
-    'grades' => t('Notes', 'Grades'),
-    'attendance' => t('Présences', 'Attendance'),
-    'report_comments' => t('Appréciations', 'Report comments'),
-    'logbook' => t('Cahier de textes', 'Logbook'),
+    'grades' => t('Marks', 'Notes'),
+    'attendance' => t('Attendance', 'Présences'),
+    'report_comments' => t('Report comments', 'Appréciations'),
+    'logbook' => t('Logbook', 'Cahier de textes'),
     'discipline' => t('Discipline', 'Discipline'),
-    _ => t('Tous', 'All'),
+    _ => t('All', 'Tous'),
   };
   String state(String key) => switch (key) {
-    'pending' => t('En attente', 'Pending'),
-    'approved_pending_publication' => t('À publier', 'Awaiting publication'),
-    'approved' => t('Approuvée', 'Approved'),
-    'published' => t('Publiée', 'Published'),
-    'withdrawn' => t('Retirée', 'Withdrawn'),
-    'rejected' => t('Refusée', 'Rejected'),
-    _ => status(key),
+    'pending' => t('Pending', 'En attente'),
+    'approved_pending_publication' => t('Awaiting publication', 'À publier'),
+    'approved' => t('Approved', 'Approuvée'),
+    'published' => t('Published', 'Publiée'),
+    'withdrawn' => t('Withdrawn', 'Retirée'),
+    'rejected' => t('Rejected', 'Refusée'),
+    _ => key,
   };
   String decision(String key) => switch (key) {
-    'approve' => t('Approuver', 'Approve'),
-    'publish' => t('Publier', 'Publish'),
-    'withdraw' => t('Retirer', 'Withdraw'),
-    _ => t('Refuser', 'Reject'),
+    'approve' => t('Approve', 'Approuver'),
+    'publish' => t('Publish', 'Publier'),
+    'withdraw' => t('Withdraw', 'Retirer'),
+    _ => t('Reject', 'Refuser'),
   };
   String consequence(String key, {bool short = false}) => switch (key) {
     'supersede_attendance_justification' =>
       short
-          ? t('Justificatif à revoir', 'Justification affected')
+          ? t('Justification affected', 'Justificatif à revoir')
           : t(
-              'La décision de justification sera remplacée. La décision précédente et les pièces resteront dans l’historique.',
               'This replaces the justification decision. The previous decision and its evidence remain in the history.',
+              'La décision de justification sera remplacée. La décision précédente et les pièces resteront dans l’historique.',
             ),
     'replace_published_report' =>
       short
-          ? t('Bulletin à rééditer', 'Report replacement')
+          ? t('Report replacement', 'Bulletin à rééditer')
           : t(
-              'Le bulletin révisé conservera les notes et le classement. Les familles le verront dès qu’il sera prêt.',
               'The revised report keeps existing grades and rankings. Families will see it as soon as it is ready.',
+              'Le bulletin révisé conservera les notes et le classement. Les familles le verront dès qu’il sera prêt.',
             ),
     'review_discipline_outcomes' =>
       short
-          ? t('Suites à vérifier', 'Check outcomes')
+          ? t('Check outcomes', 'Suites à vérifier')
           : t(
-              'Vérifiez les suites disciplinaires après modification des faits. Les sanctions et la résolution sont conservées.',
               'Review the updated facts. Sanctions and resolution are retained.',
+              'Vérifiez les suites disciplinaires après modification des faits. Les sanctions et la résolution sont conservées.',
             ),
     _ => key,
   };
   String document(String key) => switch (key) {
     'requested' || 'rendering' => t(
-      'Nouveau bulletin en préparation. Le précédent reste disponible.',
       'Revised report in preparation. The previous report remains available.',
+      'Nouveau bulletin en préparation. Le précédent reste disponible.',
     ),
     'ready' => t(
-      'Nouveau bulletin disponible pour les familles.',
       'Revised report available to families.',
+      'Nouveau bulletin disponible pour les familles.',
     ),
     _ => t(
-      'La préparation a échoué. Le bulletin précédent reste disponible.',
       'Preparation failed. The previous report remains available.',
+      'La préparation a échoué. Le bulletin précédent reste disponible.',
     ),
   };
   String history(String key) => switch (key) {
-    'staff_decision' => t('Décision administrative', 'Staff decision'),
-    'initial_submission' => t('Appel terminé', 'Attendance submitted'),
-    'arrival' => t('Arrivée enregistrée', 'Arrival recorded'),
-    'draft_saved' => t('Brouillon enregistré', 'Draft saved'),
-    'submitted' => t('Demande envoyée', 'Submitted'),
-    'saved' => t('Enregistré', 'Saved'),
-    'validated' => t('Validé', 'Validated'),
-    'correction_approved' => t('Correction approuvée', 'Correction approved'),
-    'taken_over' => t('Prise en charge', 'Taken over'),
-    'follow_up' => t('Suivi ajouté', 'Follow-up added'),
-    'published_comment_revision' => t('Bulletin révisé', 'Revised report'),
+    'staff_decision' => t('Staff decision', 'Décision administrative'),
+    'initial_submission' => t('Attendance submitted', 'Appel terminé'),
+    'arrival' => t('Arrival recorded', 'Arrivée enregistrée'),
+    'draft_saved' => t('Draft saved', 'Brouillon enregistré'),
+    'submitted' => t('Submitted', 'Demande envoyée'),
+    'saved' => t('Saved', 'Enregistré'),
+    'validated' => t('Validated', 'Validé'),
+    'correction_approved' => t('Correction approved', 'Correction approuvée'),
+    'taken_over' => t('Taken over', 'Prise en charge'),
+    'follow_up' => t('Follow-up added', 'Suivi ajouté'),
+    'published_comment_revision' => t('Revised report', 'Bulletin révisé'),
     _ => key,
   };
   String field(String key) => switch (key) {
-    'score' => t('Note', 'Score'),
-    'designation' => t('Mention', 'Designation'),
-    'status' => t('Statut', 'Status'),
-    'notes' => t('Commentaire', 'Comment'),
-    'teacherExplanation' => t(
-      'Explication de l’enseignant',
-      'Teacher explanation',
-    ),
-    'teacherComment' => t('Appréciation générale', 'Overall comment'),
-    'title' => t('Titre', 'Title'),
-    'description' => t('Faits', 'Facts'),
+    'score' => t('Mark', 'Note'),
+    'designation' => t('Designation', 'Mention'),
+    'status' => t('Status', 'Statut'),
+    'notes' => t('Comment', 'Commentaire'),
+    'teacherExplanation' => t('Teacher explanation', 'Explication de l’enseignant'),
+    'teacherComment' => t('Overall comment', 'Appréciation générale'),
+    'title' => t('Title', 'Titre'),
+    'description' => t('Facts', 'Faits'),
     'kind' => t('Type', 'Type'),
-    'students' => t('Élèves concernés', 'Students involved'),
-    'comment' => t('Appréciation', 'Comment'),
-    'content' => t('Contenu', 'Content'),
-    'objectives' => t('Objectifs', 'Objectives'),
-    'homework' => t('Travail à faire', 'Homework'),
-    'familySummary' => t('Résumé aux familles', 'Family summary'),
-    'progress' => t('Progression', 'Progress'),
+    'students' => t('Students involved', 'Élèves concernés'),
+    'comment' => t('Comment', 'Appréciation'),
+    'content' => t('Content', 'Contenu'),
+    'objectives' => t('Objectives', 'Objectifs'),
+    'homework' => t('Homework', 'Travail à faire'),
+    'familySummary' => t('Family summary', 'Résumé aux familles'),
+    'progress' => t('Progress', 'Progression'),
     _ => key,
   };
   String display(Object? value) => switch (value) {
     null || '' => '—',
-    'present' => t('Présent', 'Present'),
+    'present' => t('Present', 'Présent'),
     'absent' => t('Absent', 'Absent'),
-    'late' => t('En retard', 'Late'),
-    'scored' => t('Noté', 'Scored'),
-    'exempt' => t('Dispensé', 'Exempt'),
-    'met' => t('Acquis', 'Met'),
-    'missed' => t('Non acquis', 'Missed'),
-    'excused' => t('Excusé', 'Excused'),
-    'positive' => t('Fait positif', 'Positive'),
-    'minor_infraction' => t('Infraction mineure', 'Minor infraction'),
-    'major_infraction' => t('Infraction majeure', 'Major infraction'),
-    'emergency' => t('Urgence', 'Emergency'),
+    'late' => t('Late', 'En retard'),
+    'scored' => t('Marked', 'Noté'),
+    'exempt' => t('Exempt', 'Dispensé'),
+    'met' => t('Met', 'Acquis'),
+    'missed' => t('Missed', 'Non acquis'),
+    'excused' => t('Excused', 'Excusé'),
+    'positive' => t('Positive', 'Fait positif'),
+    'minor_infraction' => t('Minor infraction', 'Infraction mineure'),
+    'major_infraction' => t('Major infraction', 'Infraction majeure'),
+    'emergency' => t('Emergency', 'Urgence'),
     List values => values.join('\n'),
     _ => value.toString(),
   };
@@ -152,10 +140,8 @@ Map<String, Json> _progress(Json? value) => {
 };
 List<CorrectionDiff> legacyDiff(Json detail) {
   final Json? original = detail['original']?['legacyOriginal'];
-  final old = _progress(original?['before']),
-      next = _progress(original?['proposal']);
-  String percentage(Json? row) =>
-      row == null ? '—' : '${row['completedPercentage']}%';
+  final old = _progress(original?['before']), next = _progress(original?['proposal']);
+  String percentage(Json? row) => row == null ? '—' : '${row['completedPercentage']}%';
   return [
     for (final key in {...old.keys, ...next.keys})
       (
@@ -166,24 +152,14 @@ List<CorrectionDiff> legacyDiff(Json detail) {
   ];
 }
 
-List<CorrectionDiff> correctionDiff(
-  Json detail,
-  StaffLabels labels, {
-  Json? revision,
-}) {
+List<CorrectionDiff> correctionDiff(Json detail, Translate t, {Json? revision}) {
+  final labels = CorrectionWords(t);
   final Json row = detail['correction'];
   final Json names = detail['original']?['fieldNames'] ?? {};
-  final students = {
-    for (final s in rows(detail['context']['students'])) s['id']: s['name'],
-  };
-  String name(Object? id) => students[id] ?? labels.t('Élève', 'Student');
+  final students = {for (final s in rows(detail['context']['students'])) s['id']: s['name']};
+  String name(Object? id) => students[id] ?? t('Student', 'Élève');
   final result = <CorrectionDiff>[];
-  void compare(
-    String field,
-    Object? before,
-    Object? proposed, {
-    String? label,
-  }) {
+  void compare(String field, Object? before, Object? proposed, {String? label}) {
     if (before == proposed || jsonEncode(before) == jsonEncode(proposed)) {
       return;
     }
@@ -225,8 +201,7 @@ List<CorrectionDiff> correctionDiff(
       compare('students', people(before), people(proposed));
     case 'report_comments':
       final sections = {
-        for (final section in rows(before['sections']))
-          section['sectionId']: section['comment'],
+        for (final section in rows(before['sections'])) section['sectionId']: section['comment'],
       };
       for (final (index, section) in rows(proposed['sections']).indexed) {
         final key = section['sectionId'];
@@ -238,8 +213,7 @@ List<CorrectionDiff> correctionDiff(
         );
       }
     case 'logbook':
-      final a = _decode(before['sessionNote']),
-          b = _decode(proposed['sessionNote']);
+      final a = _decode(before['sessionNote']), b = _decode(proposed['sessionNote']);
       for (final key in {...a.keys, ...b.keys}) {
         compare(key, a[key], b[key]);
       }
@@ -247,8 +221,8 @@ List<CorrectionDiff> correctionDiff(
       String? coverage(Json? item) => item == null
           ? null
           : item['completed'] == true
-          ? labels.t('Terminé', 'Finished')
-          : labels.t('Abordé', 'Covered');
+          ? t('Finished', 'Terminé')
+          : t('Covered', 'Abordé');
       for (final (index, key) in {...old.keys, ...next.keys}.indexed) {
         final label = names[key] ?? '${labels.field('progress')} ${index + 1}';
         compare(key, coverage(old[key]), coverage(next[key]), label: label);

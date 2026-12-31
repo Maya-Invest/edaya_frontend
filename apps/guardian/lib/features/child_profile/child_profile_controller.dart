@@ -9,8 +9,10 @@ import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';
 import '../my_students/linked_student.dart';
 
+typedef _Papers = ({List<DocumentIssuanceRecord> rows, String? next});
+
 class ChildProfileController extends LevitController
-    with LevitReactiveTasksMixin, WorkspaceBound {
+    with LevitTasksMixin, WorkspaceBound {
   ChildProfileController({
     required SchoolClientFactory schoolClient,
     required StudentContextController studentContext,
@@ -23,20 +25,31 @@ class ChildProfileController extends LevitController
   final StudentContextController _studentContext;
   final AcademicYearController _academicYear;
 
-  final _leftoverPapers = LxVar<List<DocumentIssuanceRecord>>(const []);
-  late final leftoverPapers = _leftoverPapers.asReadable;
-  final _student = LxVar<LinkedStudent?>(null);
+  final _student = LxVar<LinkedStudent?>(null, isSensitive: true);
   late final student = _student.asReadable;
-  final _decision = LxVar<Map<String, dynamic>?>(null);
-  late final decision = _decision.asReadable;
-  final _photoError = LxVar('');
-  late final photoError = _photoError.asReadable;
-  final _papersError = LxVar('');
-  late final papersError = _papersError.asReadable;
-  final _papersLoading = LxVar(false);
-  late final papersLoading = _papersLoading.asReadable;
-  final _nextCursor = LxVar<String?>(null);
-  late final nextCursor = _nextCursor.asReadable;
+  final _photo = LxVar<LxStatus<Map<String, dynamic>>>(
+    LxIdle(),
+    isSensitive: true,
+  );
+  late final decision = lxComputed(
+    () => _photo.value.valueOrNull,
+    isSensitive: true,
+  );
+  late final photoError = lxComputed(
+    () => _photo.value.failure(systemL10n().childProfileLoadError),
+  );
+  final _papers = LxVar<LxStatus<_Papers>>(LxIdle(), isSensitive: true);
+  late final leftoverPapers = lxComputed(
+    () => _papers.value.lastValue?.rows ?? const <DocumentIssuanceRecord>[],
+    isSensitive: true,
+  );
+  late final nextCursor = lxComputed(() => _papers.value.lastValue?.next);
+  late final papersLoading = lxComputed(() => _papers.value.isWaiting);
+  late final papersError = lxComputed(
+    () => _papers.value.failure(systemL10n().childProfileLoadError),
+  );
+
+  /// Set when the family may no longer read this child at all.
   final _errorMessage = LxVar('');
   late final errorMessage = _errorMessage.asReadable;
   final _statusMessage = LxVar('');
@@ -70,17 +83,10 @@ class ChildProfileController extends LevitController
   void onInit() {
     super.onInit();
 
-    for (final stream in [
-      _studentContext.activeStudent.stream,
-      _academicYear.selectedYearId.stream,
-      _studentContext.isLoading.stream,
-    ]) {
-      own(
-        stream.listen((_) {
-          if (_selection != selection) unawaited(load());
-        }),
-      );
-    }
+    LxWorker(
+      lxComputed(() => selection, isSensitive: true),
+      (_) => unawaited(load()),
+    );
     unawaited(load());
   }
 
@@ -96,16 +102,12 @@ class ChildProfileController extends LevitController
     _abort = null;
   }
 
-  void _clear() {
+  void _clear() => Levit.batch(() {
     _student.value = null;
-    _decision.value = null;
-    _nextCursor.value = null;
-    _leftoverPapers.value = const [];
-    _photoError.value = '';
-    _papersError.value = '';
-    _papersLoading.value = false;
+    _photo.value = LxIdle();
+    _papers.value = LxIdle();
     _statusMessage.value = '';
-  }
+  });
 
   Future<void> load() async {
     _cancelReads();
@@ -119,7 +121,7 @@ class ChildProfileController extends LevitController
     await runLatestOrNull('load', (task) async {
       await Future.wait([_readPhoto(scope), _readPapers(scope)]);
       task.throwIfCancelled();
-    });
+    }, metadata: personalTask);
   }
 
   Map<String, dynamic> _query(GuardianPupilSelection scope) => {
@@ -129,21 +131,19 @@ class ChildProfileController extends LevitController
 
   bool _current(int generation) => generation == _generation && _visible;
 
-  void _readFailed(Object error, LxVar<String> sectionError) {
-    final message = systemL10n().childProfileLoadError('$error');
+  void _readFailed(Object error, void Function() keepSection) {
     if (error is api.ApiError && (error.status == 401 || error.status == 403)) {
       _cancelReads();
       _clear();
-      _errorMessage.value = message;
+      _errorMessage.value = systemL10n().childProfileLoadError('$error');
     } else {
-      sectionError.value = message;
+      keepSection();
     }
   }
 
   Future<void> _readPhoto(GuardianPupilSelection scope) async {
     final generation = _generation;
-    _photoError.value = '';
-    _decision.value = null;
+    _photo.value = LxWaiting();
     try {
       final data = await _schoolClient().getGuardianChildPhoto(
         _query(scope),
@@ -163,9 +163,11 @@ class ChildProfileController extends LevitController
         throw const FormatException('Unexpected photo decision');
       }
       _student.value = pupil;
-      _decision.value = result;
-    } on Object catch (error) {
-      if (_current(generation)) _readFailed(error, _photoError);
+      _photo.value = LxSuccess(result);
+    } on Object catch (error, stack) {
+      if (_current(generation)) {
+        _readFailed(error, () => _photo.value = LxError(error, stack));
+      }
     }
   }
 
@@ -178,8 +180,7 @@ class ChildProfileController extends LevitController
     String? cursor,
   ]) async {
     final generation = _generation;
-    _papersError.value = '';
-    _papersLoading.value = true;
+    _papers.value = LxWaiting.fromPrevious(_papers.value);
     try {
       final data = await _schoolClient().getGuardianPapers({
         ..._query(scope),
@@ -193,22 +194,22 @@ class ChildProfileController extends LevitController
       final rows = (data['items'] as List).cast<Map<String, dynamic>>().map(
         DocumentIssuanceRecord.fromJson,
       );
-      _leftoverPapers.value = [
-        if (cursor != null) ...leftoverPapers.value,
-        ...rows,
-      ];
-      _nextCursor.value = data['nextCursor'] as String?;
-    } on Object catch (error) {
+      _papers.value = LxSuccess((
+        rows: [if (cursor != null) ...leftoverPapers.value, ...rows],
+        next: data['nextCursor'] as String?,
+      ));
+    } on Object catch (error, stack) {
       if (!_current(generation)) return;
       if (cursor != null && error is api.ApiError && error.status == 400) {
-        _leftoverPapers.value = const [];
-        _nextCursor.value = null;
+        _papers.value = LxIdle();
         await _readPapers(scope);
       } else {
-        _readFailed(error, _papersError);
+        _readFailed(
+          error,
+          () =>
+              _papers.value = LxError.fromPrevious(error, stack, _papers.value),
+        );
       }
-    } finally {
-      if (_current(generation)) _papersLoading.value = false;
     }
   }
 

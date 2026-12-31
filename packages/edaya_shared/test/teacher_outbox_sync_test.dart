@@ -111,7 +111,7 @@ void main() {
             id: requestId,
             kind: TeacherOutboxKind.mark,
             idempotencyKey: requestId,
-            payload: markOutboxPayload(
+            payload: assessmentResultPayload(
               requestId: requestId,
               expectedRevision: revision,
               assessmentId: 'sheet',
@@ -274,26 +274,12 @@ void main() {
     },
   );
 
-  test('teacherLogbookIdempotencyKey scopes note and matter entries', () {
-    expect(
-      teacherLogbookIdempotencyKey(lessonSessionId: 'ls-1'),
-      'logbook:ls-1:note',
-    );
-    expect(
-      teacherLogbookIdempotencyKey(
-        lessonSessionId: 'ls-1',
-        matterId: 'matter-1',
-      ),
-      'logbook:ls-1:matter-1',
-    );
-  });
-
   test('buildTeacherOutboxEntry stores pending state', () {
     final entry = buildTeacherOutboxEntry(
       id: 'mark-1',
       kind: TeacherOutboxKind.mark,
       idempotencyKey: 'edit-1',
-      payload: markOutboxPayload(
+      payload: assessmentResultPayload(
         requestId: 'edit-1',
         expectedRevision: 0,
         assessmentId: 'asm-1',

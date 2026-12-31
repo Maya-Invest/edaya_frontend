@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:edaya_api_client/edaya_api_client.dart' as api;
+import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import 'package:edaya_shared/edaya_shared.dart';
+import '../../app/school_time.dart';
 import '../context/academic_year_controller.dart';
 import '../context/student_context_controller.dart';
 import 'models/calendar_session.dart';
@@ -11,7 +12,9 @@ import 'models/school_event.dart';
 
 enum CalendarView { timetable, events }
 
-class CalendarController extends LevitController with LevitReactiveTasksMixin {
+typedef _Week = ({List<CalendarSession> sessions, List<SchoolEvent> events});
+
+class CalendarController extends LevitController with LevitTasksMixin {
   CalendarController({
     required StudentContextController studentContext,
     required AcademicYearController academicYear,
@@ -20,8 +23,18 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
   }) : _studentContext = studentContext,
        _academicYear = academicYear,
        _schoolClient = schoolClient,
-       _weekStart = LxVar(startOfWeek(defaultCalendarDay(clock.read()))),
-       _selectedDay = LxVar(defaultCalendarDay(clock.read()));
+       _weekStart = LxVar(
+         startOfWeek(
+           defaultCalendarDay(
+             atSchool(clock.read(), studentContext.schoolTimeZone.value),
+           ),
+         ),
+       ),
+       _selectedDay = LxVar(
+         defaultCalendarDay(
+           atSchool(clock.read(), studentContext.schoolTimeZone.value),
+         ),
+       );
 
   final StudentContextController _studentContext;
   final AcademicYearController _academicYear;
@@ -42,64 +55,47 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
   void changeWeekStart(DateTime next) => _weekStart.value = next;
   final LxVar<DateTime> _selectedDay;
   late final selectedDay = _selectedDay.asReadable;
-  final _sessions = LxVar<List<CalendarSession>>(const [], isSensitive: true);
-  late final sessions = _sessions.asReadable;
-  final _events = LxVar<List<SchoolEvent>>(const [], isSensitive: true);
-  late final events = _events.asReadable;
-  final _errorMessage = LxVar('');
-  late final errorMessage = _errorMessage.asReadable;
+  final _week = LxVar<LxStatus<_Week>>(LxIdle(), isSensitive: true);
+  late final sessions = lxComputed(
+    () => _week.value.lastValue?.sessions ?? const <CalendarSession>[],
+    isSensitive: true,
+  );
+  late final events = lxComputed(
+    () => _week.value.lastValue?.events ?? const <SchoolEvent>[],
+    isSensitive: true,
+  );
+  late final errorMessage = lxComputed(
+    () => _week.value.failure(systemL10n().couldNotLoadCalendar),
+  );
 
   @override
   void onInit() {
     super.onInit();
 
-    own(
-      _studentContext.classGroupId.stream.listen((_) {
-        unawaited(loadCalendarData());
-      }),
-    );
-    own(
-      _studentContext.activeStudent.stream.listen((_) {
-        unawaited(loadCalendarData());
-      }),
-    );
-    own(
-      _studentContext.isEnrolled.stream.listen((_) {
-        unawaited(loadCalendarData());
-      }),
-    );
-    own(
-      _academicYear.selectedYearId.stream.listen((_) {
-        unawaited(loadCalendarData());
-      }),
-    );
-    own(
-      weekStart.stream.listen((_) {
-        unawaited(loadCalendarData());
-      }),
+    LxWorker(
+      lxComputed(
+        () => (
+          _studentContext.activeStudentId,
+          _academicYear.selectedYearId.value,
+          weekStart.value,
+        ),
+        isSensitive: true,
+      ),
+      (_) => loadCalendarData(),
     );
 
     unawaited(loadCalendarData());
   }
 
   DataStatus get dataStatus {
-    if (isBusy.value && sessions.value.isEmpty && events.value.isEmpty) {
-      return DataStatus.loading;
-    }
-    if (errorMessage.value.isNotEmpty &&
-        sessions.value.isEmpty &&
-        events.value.isEmpty) {
-      return DataStatus.error;
-    }
-    if (_studentContext.activeStudent.value == null) {
-      return DataStatus.empty;
-    }
-    if (!_studentContext.isEnrolled.value &&
-        sessions.value.isEmpty &&
-        events.value.isEmpty) {
-      return DataStatus.empty;
-    }
-    return DataStatus.ready;
+    final read = _week.value.dataStatus(
+      (week) => week.sessions.isEmpty && week.events.isEmpty,
+    );
+    if (read != DataStatus.empty) return read;
+    return _studentContext.activeStudent.value == null ||
+            !_studentContext.isEnrolled.value
+        ? DataStatus.empty
+        : DataStatus.ready;
   }
 
   String get emptyMessage {
@@ -120,27 +116,9 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
     return l10n.noSchoolEventsForPeriod;
   }
 
-  List<CalendarSession> get sessionsForSelectedDay => _daySessions.value;
-  late final _daySessions = lxComputed(() {
-    final day = selectedDay.value;
-    return sessions.value.where((session) => session.occursOn(day)).toList()
-      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-  }, isSensitive: true);
-
-  List<SchoolEvent> get eventsForSelectedDay => _dayEvents.value;
-  late final _dayEvents = lxComputed(() {
-    final day = selectedDay.value;
-    return events.value.where((event) => event.occursOn(day)).toList()
-      ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  }, isSensitive: true);
-
   List<DateTime> get weekDays {
     final start = weekStart.value;
     return List.generate(7, (index) => start.add(Duration(days: index)));
-  }
-
-  void selectView(CalendarView nextView) {
-    _view.value = nextView;
   }
 
   void selectDay(DateTime day) {
@@ -166,23 +144,18 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
         studentId == _studentContext.activeStudentId &&
         yearId == _academicYear.selectedYearId.value &&
         requestedWeek == weekStart.value;
-    _sessions.value = const [];
-    _events.value = const [];
     if (studentId == null || yearId == null) {
-      _sessions.value = const [];
-      _events.value = const [];
-      _errorMessage.value = '';
+      _week.value = LxIdle();
       return;
     }
 
-    _errorMessage.value = '';
+    _week.value = LxWaiting();
     await runLatestOrNull('loadCalendarData', (task) async {
-      final client = _schoolClient();
+      final client = _schoolClient().cancelledBy(task.cancelled);
       if (!isCurrent()) return;
       final range = planningDateRangeForWeek(requestedWeek);
-      Object? sessionsError;
-      Object? eventsError;
-
+      var sessions = const <CalendarSession>[];
+      (Object, StackTrace)? failure;
       try {
         final occurrences = await fetchStudentTimetableOccurrences(
           client,
@@ -191,45 +164,42 @@ class CalendarController extends LevitController with LevitReactiveTasksMixin {
         );
         task.throwIfCancelled();
         if (!isCurrent()) return;
-        _sessions.value = occurrences
-            .map(CalendarSession.fromOccurrence)
+        sessions = occurrences
+            .map(
+              (occurrence) => CalendarSession.fromOccurrence(
+                occurrence,
+                timeZone: _studentContext.schoolTimeZone.value,
+              ),
+            )
             .toList(growable: false);
-      } on api.ApiError catch (error) {
+        // Lessons show as soon as they are known; the events join them.
+        _week.value = LxWaiting.retained((
+          sessions: sessions,
+          events: const [],
+        ));
+      } on Object catch (error, stack) {
+        task.throwIfCancelled();
         if (!isCurrent()) return;
-        sessionsError = error;
-        _sessions.value = const [];
-      } on Object catch (error) {
-        if (!isCurrent()) return;
-        sessionsError = error;
-        _sessions.value = const [];
+        failure = (error, stack);
       }
 
+      var events = const <SchoolEvent>[];
       try {
-        final eventRows = await client.calendarEvents.list(
+        final rows = await client.calendarEvents.list(
           academicYearScope(yearId),
         );
         task.throwIfCancelled();
         if (!isCurrent()) return;
-        _events.value = eventRows
-            .map(SchoolEvent.fromJson)
-            .toList(growable: false);
-      } on api.ApiError catch (error) {
+        events = rows.map(SchoolEvent.fromJson).toList(growable: false);
+      } on Object {
+        task.throwIfCancelled();
         if (!isCurrent()) return;
-        eventsError = error;
-        _events.value = const [];
-      } on Object catch (error) {
-        if (!isCurrent()) return;
-        eventsError = error;
-        _events.value = const [];
+        if (failure case (final error, final stack)) {
+          _week.value = LxError(error, stack);
+          return;
+        }
       }
-
-      if (sessionsError != null && eventsError != null) {
-        _errorMessage.value = systemL10n().couldNotLoadCalendar(
-          sessionsError.toString(),
-        );
-      } else {
-        _errorMessage.value = '';
-      }
-    });
+      _week.value = LxSuccess((sessions: sessions, events: events));
+    }, metadata: personalTask);
   }
 }
