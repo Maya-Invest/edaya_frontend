@@ -11,7 +11,7 @@ Both stores now publish the v2 workspaces. Android keeps its existing package ID
 
 ## Pipeline
 
-Pushes validate only. A fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) qualifies the branch tip for the selected app. Review TestFlight upload and production App Review submission as separate effects. Both apps use Swift Package Manager for native Flutter plugins. Each Apple build restores the verified client, source and Dart lockfile, and runs on macOS 15 with Flutter 3.44.8, Xcode 26.1.1, Ruby 3.3 and the locked Fastlane dependencies. The IPA check verifies the bundle ID, signing certificate, team, build number and distribution push entitlement.
+A merge into `staging` uploads to TestFlight. Production needs a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) for the selected app. Review TestFlight upload and production App Review submission as separate effects. Both apps use Swift Package Manager for native Flutter plugins. Each Apple build restores the verified client, source and Dart lockfile, and runs on macOS 15 with Flutter 3.44.8, Xcode 26.1.1, Ruby 3.3 and the locked Fastlane dependencies. The IPA check verifies the bundle ID, signing certificate, team, build number and distribution push entitlement.
 
 | Branch | Compiled API | Delivery |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ If existing TestFlight builds already have larger build numbers for the same mar
 
 Each `stage-ios_<app>-<run_id>-<attempt>` artifact contains one signed IPA and its manifest. The qualification report records both hashes. The upload receipt artifact includes the signed manifest and the processed build record. Production review jobs restore these records, match them to the qualification report, and submit the exact processed build from App Store Connect. Each successful submission produces its own receipt.
 
-If a delivery fails, inspect both apps in App Store Connect. Uploads and review submissions are per app. Resolve any existing review conflict before approving a new dispatch. Reruns cannot upload or submit. Apple must accept the marketing version for each app. A different build already in review for that version requires an operator decision in App Store Connect.
+If a delivery fails, inspect both apps in App Store Connect. Uploads and review submissions are per app. Resolve any existing review conflict before starting a new dispatch. Reruns cannot upload or submit. Apple must accept the marketing version for each app. A different build already in review for that version requires an operator decision in App Store Connect.
 
 ## Local verification
 

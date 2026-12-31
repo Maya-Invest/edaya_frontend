@@ -198,13 +198,28 @@ test('authorization errors and explicit Rust refs never select a substitute', as
     await assert.rejects(rustRevision('staging', match, 'test-token', request), /ref "staging"/)
   }
 })
-test('only manually dispatched releases can use their own branch tip', () => {
+test('only staging merges and manual dispatches can release their own branch tip', () => {
   assert.throws(() => validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'push'))
   validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'workflow_dispatch')
+  validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'push')
+  for (const ref of ['refs/heads/dev','refs/heads/main','refs/tags/staging'])
+    assert.throws(() => validateTarget('release', 'staging', ref, 'a', 'a', 'push'))
+  assert.throws(() => validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'b', 'push'))
+  assert.throws(() => validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'pull_request'))
   for (const ref of ['refs/heads/staging','refs/tags/main'])
     assert.throws(() => validateTarget('release', 'production', ref, 'a', 'a', 'push'))
   assert.throws(() => validateTarget('release', 'production', 'refs/heads/main', 'a', 'b', 'workflow_dispatch'))
   assert.throws(() => validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'pull_request'))
+})
+test('publishers accept a staging merge and App Review stays manual', () => {
+  const workflow = name => readFileSync(new URL('../workflows/' + name + '.yml', import.meta.url), 'utf8')
+  const merge = "github.event_name == 'push' && github.ref == 'refs/heads/staging'"
+  for (const name of ['_shared','_reserve_store_build','_deploy_cloudflare','_publish_play','_upload_testflight'])
+    assert.ok(workflow(name).includes(merge), name)
+  assert.ok(!workflow('_submit_app_review').includes("'push'"))
+  // No push condition may name the production branch.
+  for (const name of readdirSync(new URL('../workflows/', import.meta.url)))
+    assert.doesNotMatch(workflow(name.replace(/\.yml$/, '')), /'push' && github\.ref == 'refs\/heads\/main'/)
 })
 const payload = {key:'android_teacher', source:'a', build:123, input:'c'.repeat(64), digest:'f'.repeat(64)}
 const prior = { environment:'staging', task:'flutter-android_teacher', sha:'a', payload }
@@ -420,8 +435,9 @@ test('an Admin release checks every prerequisite and only its own jobs', () => {
   results.prepare.outputs = {ctx:JSON.stringify(context),rust:context.backend,release:'true',plan:JSON.stringify(plan)}
   const check = jobs => validate(jobs,'admin','workflow_dispatch','refs/heads/main')
   check(results)
-  assert.throws(() => validate(results,'admin','push','refs/heads/staging'))
-  validate(results,'admin','workflow_dispatch','refs/heads/main')
+  validate(results,'admin','push','refs/heads/staging')
+  assert.throws(() => validate(results,'admin','push','refs/heads/main'), /identity/)
+  assert.throws(() => validate(results,'admin','push','refs/heads/topic'))
   assert.throws(() => validate(results,'admin','workflow_dispatch','refs/heads/topic'), /identity/)
   assert.throws(() => validate(results,'teacher','push','refs/heads/main'))
   for (const job of Object.keys(results))

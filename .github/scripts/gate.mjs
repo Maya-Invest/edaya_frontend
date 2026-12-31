@@ -136,7 +136,9 @@ export function changedPaths(base, source, cwd = process.cwd()) {
 export function validateTarget(mode, target, ref, sha, source, event) {
   if (!['branch', 'pr', 'release'].includes(mode) || !['production', 'staging'].includes(target))
     throw Error('Unknown execution mode or target')
-  if (mode === 'release' && (event !== 'workflow_dispatch' ||
+  // A merge into staging publishes. Production always starts by hand.
+  const automatic = event === 'push' && target === 'staging'
+  if (mode === 'release' && ((event !== 'workflow_dispatch' && !automatic) ||
       ref !== 'refs/heads/' + (target === 'production' ? 'main' : 'staging') || source !== sha))
     throw Error('Release source or destination mismatch')
 }

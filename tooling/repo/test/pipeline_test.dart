@@ -1143,13 +1143,18 @@ void main() {
   const cloudflareRef = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
 
   test(
-    'fresh dispatch and protected approval precede every release effect',
+    'a staging merge or an approved dispatch precedes every release effect',
     () {
+      const merge =
+          "github.event_name == 'push' && github.ref == 'refs/heads/staging'";
+      const push = "github.event_name == 'push'";
       final release = workflow(
         '_shared',
       )['on']['workflow_call']['outputs']['release']['value'];
       expect(release, contains("github.event_name == 'workflow_dispatch'"));
-      expect(release, isNot(contains("github.event_name == 'push'")));
+      // Staging is the only branch where a push can publish.
+      expect(release, contains(merge));
+      expect(push.allMatches(release as String), hasLength(1));
       expect(release, contains("github.run_attempt == '1'"));
       for (final effect in {
         '_reserve_store_build': 'reserve',
@@ -1165,6 +1170,13 @@ void main() {
         expect(job['if'], contains("github.event_name == 'workflow_dispatch'"));
         expect(job['if'], contains("github.run_attempt == '1'"));
         expect(job['if'], contains("github.event.inputs.release == 'true'"));
+        // App Review belongs to production, so it always starts by hand.
+        final automatic = effect.key != '_submit_app_review';
+        expect(job['if'], automatic ? contains(merge) : isNot(contains(push)));
+        expect(
+          push.allMatches(job['if'] as String),
+          hasLength(automatic ? 1 : 0),
+        );
         expect(job['environment'], isNotNull);
         final steps = job['steps'] as YamlList;
         expect(steps[1]['run'], 'node .github/scripts/release.mjs approve');

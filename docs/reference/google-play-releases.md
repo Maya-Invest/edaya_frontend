@@ -9,7 +9,7 @@ The current release targets are Guardian v2 (`ca.mayainvest.edaya.guardian`) and
 | `staging` | `https://staging.api.edayaplus.com` | Google Play internal testing, plus changed signed APKs in GitHub |
 | `main` | `https://api.edayaplus.com` | Google Play production track, sent for review |
 
-Each application prepares and commits its own verified Play edit after qualification. Pushes validate only. Use a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) per app. Each Play edit commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
+Each application prepares and commits its own verified Play edit after qualification. A merge into `staging` publishes to internal testing. Production needs a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) per app. Each Play edit commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
 
 ## GitHub credentials
 
@@ -65,6 +65,6 @@ PLAY_VERSION_CODE_BASE + storeBuild
 
 ## Recovery and evidence
 
-The [shared counter](ci-setup.md#store-build-counter) serializes number allocation. Publication is serialized per package across staging and production. After a failure, reconcile the Play edit before approving a new dispatch. Reruns cannot publish. The successful package retains its receipt and skips an unchanged release. The publisher verifies the existing bundle checksum and rejects downgrades.
+The [shared counter](ci-setup.md#store-build-counter) serializes number allocation. Publication is serialized per package across staging and production. After a failure, reconcile the Play edit before starting a new dispatch. Reruns cannot publish. The successful package retains its receipt and skips an unchanged release. The publisher verifies the existing bundle checksum and rejects downgrades.
 
 The CI command is `dart run edaya_repo:play staging|production`. It requires the qualified local artifacts and a short-lived `PLAY_ACCESS_TOKEN`. Local publisher tests use an in-memory Play API.

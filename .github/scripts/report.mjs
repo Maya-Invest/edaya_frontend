@@ -46,7 +46,8 @@ export function validate(results, app, event, ref) {
   const rust = pr && integrated ? results.rust.outputs?.revision : results.prepare.outputs.rust
   const context = JSON.parse(ctx)
   const {mode, selected, tasks} = context
-  const publishingRef = event === 'workflow_dispatch' && protectedRef && release === 'true'
+  const publishingRef = protectedRef && release === 'true' &&
+    (event === 'workflow_dispatch' || (event === 'push' && ref === 'refs/heads/staging'))
   const expectedMode = branch ? 'branch' : publishingRef ? 'release' : 'pr'
   if ((!branch && !deploy && event !== 'pull_request') || context.app !== app ||
       mode !== expectedMode || release !== String(publishingRef))
