@@ -1,13 +1,9 @@
 import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:edaya_shared/edaya_shared.dart' hide PersonAvatar;
-import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/components.dart';
-import '../../design/components/action_bar.dart';
 import 'live_session_controller.dart';
 
 typedef SaveRollEntry =

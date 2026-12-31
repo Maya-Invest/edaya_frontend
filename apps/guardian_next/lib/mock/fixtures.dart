@@ -19,16 +19,12 @@ final _defaultStudents = [
     schoolId: 'school-college',
     firstName: 'Amina',
     lastName: 'Koné',
-    classLabel: '6ème A',
-    photoUrl: 'https://i.pravatar.cc/128?img=47',
   ),
   const MockStudent(
     id: 'youssef',
     schoolId: 'school-lycee',
     firstName: 'Youssef',
     lastName: 'Koné',
-    classLabel: '3ème B',
-    photoUrl: 'https://i.pravatar.cc/128?img=12',
   ),
 ];
 
@@ -127,7 +123,7 @@ List<MockLogbookEntry> _buildDefaultLogbook() {
       content:
           'Rappel de la méthode de résolution et application sur des problèmes concrets en classe.',
       homework: 'Exercices 3 à 7, page 42',
-      progress: 58,
+
       objectives: const [
         'Résoudre une équation du premier degré',
         'Modéliser un problème avec une inconnue',
@@ -141,7 +137,6 @@ List<MockLogbookEntry> _buildDefaultLogbook() {
       content:
           'Révision du lexique de la vie scolaire et mise en situation à l\'oral.',
       homework: 'Apprendre le vocabulaire de la leçon 4',
-      progress: 42,
     ),
     MockLogbookEntry(
       id: 'l1',
@@ -149,7 +144,6 @@ List<MockLogbookEntry> _buildDefaultLogbook() {
       date: normalized.subtract(const Duration(days: 6)),
       chapter: 'Compréhension écrite',
       content: 'Révision vocabulaire unit 2 — contrôle prévu vendredi.',
-      progress: 35,
     ),
     MockLogbookEntry(
       id: 'l2',
@@ -157,7 +151,6 @@ List<MockLogbookEntry> _buildDefaultLogbook() {
       date: normalized.subtract(const Duration(days: 9)),
       chapter: 'Civilisation britannique',
       content: 'Compréhension écrite — texte sur Londres.',
-      progress: 20,
     ),
     MockLogbookEntry(
       id: 'l3',
@@ -165,7 +158,6 @@ List<MockLogbookEntry> _buildDefaultLogbook() {
       date: normalized.subtract(const Duration(days: 3)),
       chapter: 'Le récit autobiographique',
       content: 'Analyse d\'un extrait et repérage des temps du récit.',
-      progress: 20,
     ),
     MockLogbookEntry(
       id: 'l4',
@@ -173,7 +165,6 @@ List<MockLogbookEntry> _buildDefaultLogbook() {
       date: normalized.subtract(const Duration(days: 1)),
       chapter: 'Équations du premier degré',
       content: 'Mise en équation de problèmes simples.',
-      progress: 58,
     ),
   ];
 }
@@ -188,8 +179,6 @@ List<MockAssessmentDetail> _buildDefaultAssessmentDetails() {
       instructions:
           'Rédiger un texte de 20 à 25 lignes sur le thème « Mon quotidien à l\'école ». '
           'Attention à l\'orthographe et à la ponctuation.',
-      period: 'Trimestre 1',
-      coefficient: 2,
     ),
     MockAssessmentDetail(
       id: 'as-s6',
@@ -198,31 +187,27 @@ List<MockAssessmentDetail> _buildDefaultAssessmentDetails() {
           'Dictée sur les homophones et les accords dans le groupe nominal.',
       instructions:
           'Aucune préparation spécifique — révision des règles vues en classe.',
-      period: 'Trimestre 1',
+
       score: 16,
       maxScore: 20,
-      coefficient: 1,
     ),
   ];
 }
 
 final _defaultEvents = [
   MockEvent(
-    id: 'e1',
     title: 'Rentrée scolaire',
     date: DateTime(2026, 9, 15),
     description: 'Rentrée des classes à 7h30.',
     kind: 'Événement scolaire',
   ),
   MockEvent(
-    id: 'e2',
     title: 'Conseil de classe',
     date: DateTime(2026, 10, 20),
     description: 'Prem trimestre — présence des parents souhaitée.',
     kind: 'Réunion',
   ),
   MockEvent(
-    id: 'e3',
     title: 'Sortie pédagogique',
     date: DateTime(2026, 7, 23),
     description: 'Visite du musée des civilisations.',
@@ -237,21 +222,18 @@ List<MockEvent> _homeCalendarSeedEvents() {
 
   return [
     MockEvent(
-      id: 'e-today-1',
       title: 'Réunion parents-professeurs',
       date: today,
       description: 'Rappel — inscription avant 18h.',
       kind: 'Réunion',
     ),
     MockEvent(
-      id: 'e-today-2',
       title: 'Atelier sciences',
       date: today,
       description: 'Expériences en salle de labo.',
       kind: 'Atelier',
     ),
     MockEvent(
-      id: 'e0',
       title: 'Jour sans école',
       date: tomorrow,
       description: 'Fermeture exceptionnelle de l\'établissement.',
@@ -263,19 +245,16 @@ List<MockEvent> _homeCalendarSeedEvents() {
 
 final _defaultAttendance = [
   MockAttendance(
-    id: 'a1',
     date: DateTime(2026, 7, 10),
     subject: 'Mathématiques',
     status: 'Absent',
   ),
   MockAttendance(
-    id: 'a2',
     date: DateTime(2026, 7, 8),
     subject: 'Français',
     status: 'Présent',
   ),
   MockAttendance(
-    id: 'a3',
     date: DateTime(2026, 7, 5),
     subject: 'Anglais',
     status: 'Retard',
@@ -283,79 +262,43 @@ final _defaultAttendance = [
 ];
 
 final _defaultAcademicPeriods = [
-  const MockAcademicPeriod(
-    id: 't1',
-    label: 'Trimestre 1',
-    status: MockPeriodStatus.open,
-  ),
-  const MockAcademicPeriod(
-    id: 't2',
-    label: 'Trimestre 2',
-    status: MockPeriodStatus.upcoming,
-  ),
-  const MockAcademicPeriod(
-    id: 't3',
-    label: 'Trimestre 3',
-    status: MockPeriodStatus.upcoming,
-  ),
+  const MockAcademicPeriod(id: 't1', label: 'Trimestre 1'),
+  const MockAcademicPeriod(id: 't2', label: 'Trimestre 2'),
+  const MockAcademicPeriod(id: 't3', label: 'Trimestre 3'),
 ];
 
 final _defaultTopics = [
+  const MockTopic(subject: 'Anglais', title: 'School life', progress: 0),
   const MockTopic(
-    id: 't1',
-    subject: 'Anglais',
-    title: 'School life',
-    progress: 0,
-    status: 'Non commencé',
-  ),
-  const MockTopic(
-    id: 't2',
     subject: 'Anglais',
     title: 'Describing people and places',
     progress: 0.35,
-    status: 'En cours',
   ),
   const MockTopic(
-    id: 't3',
     subject: 'Anglais',
     title: 'Talking about the past',
     progress: 0,
-    status: 'Non commencé',
   ),
   const MockTopic(
-    id: 't4',
     subject: 'Français',
     title: 'Le récit autobiographique',
     progress: 0.2,
-    status: 'En cours',
   ),
+  const MockTopic(subject: 'Français', title: 'L\'argumentation', progress: 0),
   const MockTopic(
-    id: 't5',
-    subject: 'Français',
-    title: 'L\'argumentation',
-    progress: 0,
-    status: 'Non commencé',
-  ),
-  const MockTopic(
-    id: 't6',
     subject: 'Mathématiques',
     title: 'Équations du premier degré',
     progress: 0.58,
-    status: 'En cours',
   ),
   const MockTopic(
-    id: 't7',
     subject: 'Sciences',
     title: 'La densité des liquides',
     progress: 0.12,
-    status: 'En cours',
   ),
   const MockTopic(
-    id: 't8',
     subject: 'Histoire-Géographie',
     title: 'L\'Afrique de l\'Ouest au XIXe siècle',
     progress: 0,
-    status: 'Non commencé',
   ),
 ];
 
@@ -408,88 +351,10 @@ final _defaultGrades = [
   ),
 ];
 
-const _subjectPeriodMeta = {
-  'Trimestre 1': {
-    'Anglais': MockSubjectPeriodMeta(
-      state: MockResultsPublicationState.published,
-      teacherName: 'Mme Lawson',
-      teacherComment:
-          'Très bon trimestre. Amina participe activement en classe '
-          'et progresse en expression orale.',
-    ),
-    'Français': MockSubjectPeriodMeta(
-      state: MockResultsPublicationState.published,
-      teacherName: 'Mme Diallo',
-      teacherComment:
-          'Résultats satisfaisants. Le travail sur l\'orthographe porte '
-          'ses fruits ; continuer les efforts en rédaction.',
-    ),
-    'Mathématiques': MockSubjectPeriodMeta(
-      state: MockResultsPublicationState.processed,
-    ),
-    'Sciences': MockSubjectPeriodMeta(state: MockResultsPublicationState.draft),
-  },
+/// Subjects with results in each period.
+const _subjectsByPeriod = {
+  'Trimestre 1': ['Anglais', 'Français', 'Mathématiques', 'Sciences'],
 };
-
-final _defaultReportCards = [
-  MockReportCard(
-    id: 'rc1',
-    period: 'Trimestre 1',
-    average: '15,2 / 20',
-    publishedAt: DateTime(2026, 7, 18),
-    summary: 'Bon trimestre. Amina progresse en anglais et en mathématiques.',
-    isCurrentPeriod: true,
-  ),
-];
-
-final _defaultUpcomingAgenda = [
-  const HomeDayItem(
-    id: 'd1',
-    title: 'Mathématiques',
-    subtitle: 'M. Diallo',
-    startHour: 8,
-    endHour: 9,
-    category: HomeDayCategory.lesson,
-    sessionId: 's1',
-  ),
-  const HomeDayItem(
-    id: 'd2',
-    title: 'Anglais',
-    subtitle: 'Mme Lawson',
-    startHour: 10,
-    endHour: 11,
-    category: HomeDayCategory.lesson,
-    sessionId: 's2',
-  ),
-  const HomeDayItem(
-    id: 'd3',
-    title: 'Contrôle de français',
-    subtitle: 'Évaluation écrite · Mme Traoré',
-    startHour: 11,
-    endHour: 12,
-    category: HomeDayCategory.assessment,
-    sessionId: 's4',
-  ),
-];
-
-final _defaultUpcomingFees = [
-  HomeFinanceAlert(
-    id: 'f1',
-    label: 'Scolarité — Collège',
-    amount: 150000,
-    currency: 'EUR',
-    dueDate: DateTime(2026, 5, 30),
-    isOverdue: true,
-  ),
-  HomeFinanceAlert(
-    id: 'f2',
-    label: 'Cantine — Trimestre 2',
-    amount: 45000,
-    currency: 'EUR',
-    dueDate: DateTime(2026, 9, 15),
-    isOverdue: false,
-  ),
-];
 
 final _defaultFees = [
   MockFeeLine(
@@ -500,7 +365,7 @@ final _defaultFees = [
     currency: 'EUR',
     status: 'overdue',
     dueDate: DateTime(2026, 5, 30),
-    paymentCount: 2,
+
     description:
         'Frais de scolarité annuels pour l\'année 2025 — 2026, '
         'répartis en trois échéances trimestrielles.',
@@ -509,41 +374,35 @@ final _defaultFees = [
 
 final _defaultFeeInstallments = [
   MockFeeInstallment(
-    id: 'i1',
     feeLineId: 'f1',
     label: '1re échéance',
     amount: 150000,
     paid: 150000,
     currency: 'EUR',
     dueDate: DateTime(2026, 1, 15),
-    status: 'paid',
   ),
   MockFeeInstallment(
-    id: 'i2',
     feeLineId: 'f1',
     label: '2e échéance',
     amount: 150000,
     paid: 150000,
     currency: 'EUR',
     dueDate: DateTime(2026, 3, 30),
-    status: 'paid',
   ),
   MockFeeInstallment(
-    id: 'i3',
     feeLineId: 'f1',
     label: '3e échéance',
     amount: 150000,
     paid: 0,
     currency: 'EUR',
     dueDate: DateTime(2026, 5, 30),
-    status: 'overdue',
   ),
 ];
 
 final _defaultPayments = [
   MockPayment(
     id: 'p1',
-    feeLineId: 'f1',
+
     feeLabel: 'Scolarité — Collège',
     amount: 150000,
     currency: 'EUR',
@@ -552,7 +411,7 @@ final _defaultPayments = [
   ),
   MockPayment(
     id: 'p2',
-    feeLineId: 'f1',
+
     feeLabel: 'Scolarité — Collège',
     amount: 150000,
     currency: 'EUR',

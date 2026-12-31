@@ -48,9 +48,7 @@ class LiveRosterController extends LevitController with LevitTasksMixin {
     () => _read.value.lastValue?.students ?? const <LiveRosterStudent>[],
     isSensitive: true,
   );
-  late final canRecordDaily = lxComputed(
-    () => _read.value.lastValue?.canRecordDaily ?? false,
-  );
+
   late final loading = lxComputed(() => _read.value.isWaiting);
   late final errorMessage = lxComputed(
     () => _read.value.failure((error) => error),

@@ -132,9 +132,6 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
     unawaited(reload());
   }
 
-  List<LiveEvaluationSummary> get needingMarks =>
-      evaluations.value.where((item) => item.needsMarks).toList();
-
   LiveEvaluationSummary? evaluationById(String id) {
     for (final item in evaluations.value) {
       if (item.id == id) {
@@ -523,31 +520,6 @@ class LiveEvaluationsController extends LevitController with LevitTasksMixin {
         ),
       );
       selectPeriod(periodId);
-      await loadEvaluations();
-      _selectedEvaluationId.value = createdId;
-      return null;
-    } on Object catch (error) {
-      return systemL10n().couldNotCreateEvaluation('$error');
-    }
-  }
-
-  Future<String?> duplicateEvaluation(LiveEvaluationSummary evaluation) async {
-    try {
-      final source = await _schoolClient().assessments.get(evaluation.id);
-      final createdId = 'asm-${DateTime.now().millisecondsSinceEpoch}';
-      await _schoolClient().createAssessment(
-        createAssessmentPayload(
-          id: createdId,
-          classGroupId: evaluation.classGroupId,
-          classSubjectId: evaluation.classSubjectId,
-          periodId: evaluation.periodId,
-          title: systemL10n().duplicateTitle(evaluation.title),
-          maxScore: evaluation.maxScore,
-          kind: source['kind'] as String? ?? 'quiz',
-          assessmentDate: SchoolClock.of(scope).read(),
-          coefficient: (source['coefficient'] as num?)?.toDouble() ?? 1,
-        ),
-      );
       await loadEvaluations();
       _selectedEvaluationId.value = createdId;
       return null;

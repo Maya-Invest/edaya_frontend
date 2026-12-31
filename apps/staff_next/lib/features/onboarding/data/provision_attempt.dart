@@ -34,7 +34,7 @@ class ProvisionAttempt {
   final String schoolId, requestId;
   final String _snapshot;
   Json get payload => jsonDecode(_snapshot);
-  Json toJson() => {'schoolId': schoolId, 'requestId': requestId, 'payload': payload};
+
   bool matches(Json payload) => _snapshot == _encode(payload);
 
   static String _encode(Json data) => jsonEncode(_ordered(data));

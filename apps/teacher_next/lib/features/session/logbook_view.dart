@@ -3,7 +3,6 @@ import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/words.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/action_bar.dart';
 import 'live_session_controller.dart';

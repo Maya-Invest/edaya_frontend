@@ -17,8 +17,6 @@ class Preferences extends LevitController {
   bool get rail => _rail();
   ThemeMode get themeMode => ThemeMode.values.byName(mode);
 
-  String t(String en, String fr) => _locale.value == 'en' ? en : fr;
-
   set locale(String value) {
     _locale.value = value;
     browser.setDocumentLanguage(value);

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:edaya_api_client/edaya_api_client.dart';
 import '../../core/class_context.dart';
 import '../../core/json.dart';
-import '../../core/school_dates.dart';
 import '../../core/workspace.dart';
 
 const assessmentKinds = ['quiz', 'homework', 'project', 'other'];
@@ -74,7 +73,7 @@ class Assessment {
       : homework
       ? results!.where((r) => submission(r) == 'submitted').length
       : stats.graded;
-  String? get completion => count == null ? null : '$count/$total';
+
   List<Json> get attachments => rows(row['attachments'] ?? []);
 }
 
@@ -136,5 +135,4 @@ class AssessmentBook {
   bool manages(String id) => !locked && allows('ASSESSMENT_MANAGE', id);
   List<String> get available =>
       offerings.keys.where((id) => offerings[id]!['isOffered'] != false && manages(id)).toList();
-  String dateText(Assessment item, String language) => SchoolDates.displayDate(item.date, language);
 }

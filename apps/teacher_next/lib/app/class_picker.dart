@@ -8,12 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../design/components/class_badge.dart';
-import '../design/components/sheet_body.dart';
 import '../di/prototype_module.dart';
 import '../features/context/academic_year_controller.dart';
 import '../features/context/teacher_context_controller.dart';
 import '../features/context/teacher_workspace_catalog.dart';
-import 'words.dart';
 import 'workspace_navigation.dart';
 
 enum _PickerFailure { profile, assignment }

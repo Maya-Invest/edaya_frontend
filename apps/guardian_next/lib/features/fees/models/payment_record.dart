@@ -10,10 +10,9 @@ class PaymentRecord {
     required this.currency,
     required this.paymentDate,
     required this.method,
-    required this.status,
+
     this.kind = 'receipt',
     this.reference,
-    this.notes,
   });
 
   factory PaymentRecord.fromJson(
@@ -38,10 +37,9 @@ class PaymentRecord {
       currency: recordCurrency,
       paymentDate: parseApiDateTime(json['paymentDate']) ?? DateTime.now(),
       method: json['method'] as String? ?? 'other',
-      status: json['status'] as String? ?? 'recorded',
+
       kind: json['kind'] as String? ?? 'receipt',
       reference: json['reference'] as String?,
-      notes: json['notes'] as String?,
     );
   }
 
@@ -51,56 +49,25 @@ class PaymentRecord {
   final String currency;
   final DateTime paymentDate;
   final String method;
-  final String status;
+
   final String kind;
   final String? reference;
-  final String? notes;
 }
 
 class FeesSummary {
-  const FeesSummary({
-    required this.available,
-    required this.outstanding,
-    required this.overdue,
-    required this.currency,
-  });
+  const FeesSummary({required this.outstanding, required this.currency});
 
   factory FeesSummary.fromJson(Map<String, dynamic> json) {
     return FeesSummary(
-      available: parseMinorUnits(json['available']),
       outstanding: parseMinorUnits(json['outstanding']),
-      overdue: parseMinorUnits(json['overdue']),
+
       currency: requireFinanceCurrency(json['currency']),
     );
   }
 
-  final int available;
   final int outstanding;
-  final int overdue;
-  final String currency;
-}
 
-String paymentAllocationLabel(
-  Map<String, dynamic> payment,
-  Map<String, String> chargeLabelById,
-  List<Map> allocations,
-) {
-  final paymentId = payment['id'];
-  final labels = <String>{};
-  for (final allocation in allocations) {
-    if (allocation['causedByPaymentId'] != paymentId) {
-      continue;
-    }
-    if (allocation['kind'] == 'reverse') {
-      continue;
-    }
-    final chargeId = allocation['chargeId'] as String?;
-    final label = chargeId == null ? null : chargeLabelById[chargeId];
-    if (label != null && label.isNotEmpty) {
-      labels.add(label);
-    }
-  }
-  return paymentDisplayLabel(payment['kind'], labels);
+  final String currency;
 }
 
 String paymentDisplayLabel(Object? kind, Iterable<String> labels) {

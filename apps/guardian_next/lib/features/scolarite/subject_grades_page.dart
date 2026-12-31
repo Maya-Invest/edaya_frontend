@@ -1,9 +1,9 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../../app/grades.dart';
-import '../../app/guardian_words.dart';
 import '../../design/components/components.dart';
 import 'period_results_controller.dart';
 import 'period_results_scope.dart';
@@ -209,6 +209,3 @@ class _MarkRow extends StatelessWidget {
     );
   }
 }
-
-String markLabel(BuildContext context, Map<String, dynamic> mark) =>
-    officialMarkLabel(context, mark);

@@ -17,17 +17,6 @@ abstract final class ApiBaseUrlConfig {
   static const stagingUrl = 'https://staging.api.edayaplus.com';
   static const productionUrl = 'https://api.edayaplus.com';
 
-  /// Default API origin for the current runtime (iOS/macOS → localhost, Android → 10.0.2.2).
-  static String get defaultForCurrentPlatform {
-    if (kIsWeb) {
-      return localUrl;
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return androidEmulatorUrl;
-    }
-    return localUrl;
-  }
-
   static const _pinned =
       DeveloperSettingsConfig.pinnedWebApi ||
       (bool.fromEnvironment('PIN_SOCIAL_STAGING') &&
@@ -56,9 +45,6 @@ abstract final class ApiBaseUrlConfig {
       _dartDefineUrl.isNotEmpty ? _dartDefineUrl : _appDefaultUrl ?? stagingUrl,
     );
   }
-
-  /// Backwards-compatible alias for [defaultUrl].
-  static String get compileTimeUrl => defaultUrl;
 
   static String _resolved = stagingUrl;
   static bool _hasOverride = false;

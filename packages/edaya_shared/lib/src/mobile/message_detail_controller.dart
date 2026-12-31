@@ -4,7 +4,7 @@ import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import 'models/inbox_delivery.dart';
+import '../features/messaging/inbox_delivery.dart';
 
 class MessageDetailController extends LevitController with LevitTasksMixin {
   MessageDetailController({

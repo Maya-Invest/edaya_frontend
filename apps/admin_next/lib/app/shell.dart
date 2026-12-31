@@ -516,10 +516,7 @@ class _AccountMenu extends StatelessWidget {
                 const Divider(height: 12),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-                  child: PreferenceControls(
-                    preferencesOnly: true,
-                    key: ValueKey(preferences.locale),
-                  ),
+                  child: PreferenceControls(key: ValueKey(preferences.locale)),
                 ),
                 const Divider(height: 12),
                 PopoverOption(
@@ -550,8 +547,7 @@ class _AccountMenu extends StatelessWidget {
 
 /// Language and appearance, reused by the menu, sign-in and the account page.
 class PreferenceControls extends StatelessWidget {
-  const PreferenceControls({super.key, this.preferencesOnly = false});
-  final bool preferencesOnly;
+  const PreferenceControls({super.key});
 
   @override
   Widget build(BuildContext context) {

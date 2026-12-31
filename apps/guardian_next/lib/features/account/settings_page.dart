@@ -1,9 +1,7 @@
 import 'package:edaya_shared/edaya_shared.dart' as edaya;
-import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 
 import '../../design/components/components.dart';
-import 'preference_rows.dart';
 
 /// The preferences on their own, for links that open them directly.
 class SettingsPage extends StatelessWidget {

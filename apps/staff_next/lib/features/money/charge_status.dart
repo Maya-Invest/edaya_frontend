@@ -18,7 +18,7 @@ String chargeStatusName(String? status, String Function(String, String) t) => sw
 /// The state of a bill. The server names one state, so a bill that is both
 /// partly paid and late says both here.
 class ChargeStatus extends StatelessWidget {
-  const ChargeStatus(this.status, {super.key, this.late = false});
+  const ChargeStatus(this.status, {super.key}) : late = false;
   ChargeStatus.of(Json row, {super.key}) : status = row.opt('status'), late = row.i('overdue') > 0;
   final String? status;
   final bool late;

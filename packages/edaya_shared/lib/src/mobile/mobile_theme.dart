@@ -133,7 +133,7 @@ abstract final class MobileFrameTone {
 abstract final class MobileCorner {
   static const bar = 4.0;
   static const tag = 6.0;
-  static const indicator = 14.0;
+
   static const floating = 16.0;
   static const surface = 12.0;
   static const control = 10.0;

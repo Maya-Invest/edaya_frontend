@@ -1,8 +1,12 @@
-import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
-import 'guardian_words.dart';
+import '../features/settings/app_date_formatting.dart';
+import '../l10n/l10n_extension.dart';
+
+/// Copy written in place, in the reader's language.
+String words(BuildContext context, String fr, String en) =>
+    Localizations.localeOf(context).languageCode == 'fr' ? fr : en;
 
 /// An hour already on the school's clock, in the reader's format.
 String clockText(BuildContext context, DateTime at) =>
@@ -41,3 +45,5 @@ String distanceText(BuildContext context, DateTime day, DateTime now) =>
       final n when n > 0 => words(context, 'dans $n jours', 'in $n days'),
       final n => words(context, 'il y a ${-n} jours', '${-n} days ago'),
     };
+
+String toBeginningOfSentence(String text) => toBeginningOfSentenceCase(text);

@@ -7,7 +7,6 @@ import 'package:edaya_teacher_next/features/context/academic_year_controller.dar
 import 'package:edaya_teacher_next/features/context/teacher_context_controller.dart';
 import 'package:edaya_teacher_next/features/evaluations/live_evaluations_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levit_flutter/levit_flutter.dart';
 
 class _AcademicYear implements AcademicYearController {
   @override
@@ -36,8 +35,6 @@ class _TeacherContext implements TeacherContextController {
   TeacherWorkspaceSelection get selection => const TeacherWorkspaceSelection(
     schoolId: 'school',
     academicYearId: 'year',
-    classGroupId: 'class',
-    classSubjectId: 'class-subject',
   );
   @override
   TeacherAssignmentOption get activeAssignment => const TeacherAssignmentOption(

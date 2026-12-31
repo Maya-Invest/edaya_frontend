@@ -7,17 +7,6 @@ GradeDraft gradeDraft(Json? result) {
   return (designation: result?['designation'] ?? 'scored', score: score?.toString() ?? '');
 }
 
-bool _same(Object? a, Object? b) {
-  if (a is List && b is List) {
-    return a.length == b.length && a.asMap().entries.every((e) => _same(e.value, b[e.key]));
-  }
-  if (a is Map && b is Map) {
-    return a.length == b.length &&
-        a.keys.every((key) => b.containsKey(key) && _same(a[key], b[key]));
-  }
-  return a == b;
-}
-
 class MarksReview {
   MarksReview(this.raw);
   final Json raw;
@@ -84,32 +73,4 @@ class MarksReview {
     'expectedRevision': revision,
     'expectedGradingRevision': gradingRevision,
   };
-  Json payload(String student, GradeDraft draft) => {
-    ...revisions,
-    'studentId': student,
-    'id': result(student)?['id'] ?? 'ar-$id-$student',
-    ...values(draft)!,
-  };
-  Json _context(String student) => {
-    'assessment': Map.of(assessment)
-      ..remove('marksRevision')
-      ..remove('marksReview'),
-    'policy': raw['gradingPolicy'],
-    'published': [...published]..sort(),
-    'corrections': corrections,
-    'students': students.map((v) => v['id']).toList()..sort(),
-    'results': results.where((r) => r['studentId'] != student).toList()
-      ..sort((a, b) => a['id'].compareTo(b['id'])),
-  };
-
-  /// A single successful write advances exactly one revision. A different
-  /// roster, policy, correction or peer's mark invalidates remaining drafts.
-  bool follows(MarksReview before, Json saved) {
-    final student = saved['studentId'];
-    final current = result(student);
-    return current != null &&
-        revision == before.revision + 1 &&
-        _same(_context(student), before._context(student)) &&
-        const ['id', 'revision', 'score', 'designation'].every((k) => current[k] == saved[k]);
-  }
 }

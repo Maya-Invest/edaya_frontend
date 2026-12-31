@@ -1,7 +1,6 @@
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/listing.dart';
 import '../../core/scope.dart';
 import '../money/charge_status.dart';
 import '../shared/documents.dart';
@@ -9,8 +8,7 @@ import 'student_file.dart';
 
 /// What the family owes and has paid this year.
 class StudentMoney extends StatelessWidget {
-  const StudentMoney(this.bench, this.file, {super.key});
-  final Bench bench;
+  const StudentMoney(this.file, {super.key});
   final StudentFile file;
 
   Future<(Json, List<Json>, Json?)> _load() async {

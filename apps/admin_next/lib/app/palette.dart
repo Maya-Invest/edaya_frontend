@@ -25,7 +25,7 @@ Future<void> showPalette(BuildContext context) async {
       context: context,
       barrierColor: const Color(0x990F172A),
       builder: (context) => LScopedView<_Palette>.put(
-        () => _Palette(context.session, context.directory),
+        () => _Palette(context.directory),
         builder: (context, palette) => _PaletteView(palette),
       ),
     );
@@ -47,8 +47,7 @@ class _Entry {
 }
 
 class _Palette extends LevitController with LevitTasksMixin, LevitTimeMixin {
-  _Palette(this.session, this.directory);
-  final Session session;
+  _Palette(this.directory);
   final Directory directory;
 
   late final text = own(LxVar('', isSensitive: true));

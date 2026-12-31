@@ -155,7 +155,7 @@ class GuardianProbeBundle {
         kind: 'lesson',
         startsAt: DateTime.parse(startsAtRaw).toLocal(),
         endsAt: DateTime.parse(endsAtRaw).toLocal(),
-        classSubjectId: event['classSubjectId'] as String?,
+
         subjectLabel:
             event['subjectLabel'] as String? ?? event['title'] as String?,
         status: event['status'] as String?,

@@ -1,5 +1,4 @@
 import '../../common/utils/date_time_parse.dart';
-import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_lookup.dart';
 
 enum InboxDeliveryStatus {
@@ -18,14 +17,6 @@ enum InboxDeliveryStatus {
       _ => InboxDeliveryStatus.pending,
     };
   }
-
-  String label(AppLocalizations l10n) => switch (this) {
-    InboxDeliveryStatus.pending => l10n.inboxStatusPending,
-    InboxDeliveryStatus.sent => l10n.inboxStatusNew,
-    InboxDeliveryStatus.failed => l10n.inboxStatusFailed,
-    InboxDeliveryStatus.read => l10n.inboxStatusRead,
-    InboxDeliveryStatus.cancelled => l10n.inboxStatusCancelled,
-  };
 }
 
 class InboxDelivery {
@@ -86,24 +77,4 @@ class InboxDelivery {
   bool get isUnread => status != InboxDeliveryStatus.read;
 
   DateTime? get sortDate => sentAt ?? createdAt;
-
-  InboxDelivery copyWith({
-    InboxDeliveryStatus? status,
-    DateTime? readAt,
-    DateTime? sentAt,
-  }) {
-    return InboxDelivery(
-      id: id,
-      isPreview: isPreview,
-      announcementId: announcementId,
-      eventKey: eventKey,
-      subjectId: subjectId,
-      status: status ?? this.status,
-      title: title,
-      body: body,
-      sentAt: sentAt ?? this.sentAt,
-      readAt: readAt ?? this.readAt,
-      createdAt: createdAt,
-    );
-  }
 }

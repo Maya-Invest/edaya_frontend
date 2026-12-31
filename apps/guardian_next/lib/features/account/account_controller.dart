@@ -13,8 +13,6 @@ class AccountController extends LevitController {
   final AppSessionController _session;
   final StudentContextController _studentContext;
 
-  AppSessionController get session => _session;
-
   String get displayName {
     final user = _session.user.value;
     if (user == null) return systemL10n().parent;

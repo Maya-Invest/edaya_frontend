@@ -75,27 +75,17 @@ class OnboardingService {
 }
 
 class OnboardingStatus {
-  const OnboardingStatus({
-    required this.wizardCompleted,
-    required this.maxReachedStep,
-    required this.schoolStepSubmitted,
-    required this.structureStepSubmitted,
-  });
+  const OnboardingStatus({required this.wizardCompleted, required this.maxReachedStep});
 
   factory OnboardingStatus.fromJson(Json json) {
     final step = json['maxReachedStep'];
     if (step is! int || step < 1 || step > 4) {
       throw const FormatException('Invalid wizard step');
     }
-    return OnboardingStatus(
-      wizardCompleted: json['wizardCompleted'],
-      maxReachedStep: step,
-      schoolStepSubmitted: json['schoolStepSubmitted'],
-      structureStepSubmitted: json['structureStepSubmitted'],
-    );
+    return OnboardingStatus(wizardCompleted: json['wizardCompleted'], maxReachedStep: step);
   }
 
-  final bool wizardCompleted, schoolStepSubmitted, structureStepSubmitted;
+  final bool wizardCompleted;
   final int maxReachedStep;
 }
 
@@ -116,6 +106,4 @@ class ProvisionResult {
   final OnboardingStatus status;
   final List<Json> phases;
   final bool replayed;
-
-  int get invitedCount => staff['invitedCount'];
 }

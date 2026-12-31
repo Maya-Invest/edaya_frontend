@@ -8,7 +8,6 @@ import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../context/store_bound_controller.dart';
 import 'inbox_controller.dart';
-import 'message_detail_controller.dart';
 import 'models/inbox_delivery.dart';
 
 class MessageDetailPage extends StatelessWidget {

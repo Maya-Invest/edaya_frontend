@@ -1,7 +1,6 @@
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_shared/mobile_design.dart';
 
-import '../design/components/sheet_body.dart';
 import 'class_picker.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';

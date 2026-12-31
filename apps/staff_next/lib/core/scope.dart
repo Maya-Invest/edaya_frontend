@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:edaya_api_client/edaya_api_client.dart' hide AuthTerms;
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -31,7 +30,7 @@ extension Services on BuildContext {
 
   /// The open school and year. Only pages inside the shell may ask.
   Workspace get work => session.desk;
-  SchoolClient get api => work.client;
+
   bool can(String permission) => work.can(permission);
   bool canAny(Iterable<String> permissions) => permissions.any(work.can);
 

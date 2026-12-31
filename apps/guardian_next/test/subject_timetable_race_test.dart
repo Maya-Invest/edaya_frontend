@@ -52,7 +52,7 @@ class _Year implements AcademicYearController {
 }
 
 LinkedStudent child(String id) =>
-    LinkedStudent(id: id, firstName: id, lastName: 'Child', status: 'active');
+    LinkedStudent(id: id, firstName: id, lastName: 'Child');
 
 class _Transport implements api.Transport {
   final pending = <Completer<Map<String, dynamic>>>[];

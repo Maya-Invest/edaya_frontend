@@ -12,7 +12,7 @@ void main() {
       id: id,
       firstName: first,
       lastName: last,
-      status: 'active',
+
       schoolId: schoolId,
     );
   }

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/guardian_words.dart';
 import '../../app/money.dart';
 import '../../app/school_time.dart';
 import '../../design/components/components.dart';

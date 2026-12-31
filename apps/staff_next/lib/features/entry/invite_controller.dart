@@ -365,18 +365,6 @@ class InviteController extends LevitController with LevitTasksMixin {
     _replace('/dashboard');
   }
 
-  void openStore(bool ios) {
-    if (!handoff) return;
-    final teacher = role == InviteRole.teacher;
-    browser.openTab(
-      ios
-          ? (teacher
-                ? 'https://apps.apple.com/ca/app/edaya-prof/id6834696139?l=fr-CA'
-                : 'https://apps.apple.com/ca/app/edaya/id6834685070?l=fr-CA')
-          : 'https://play.google.com/store/apps/details?id=ca.mayainvest.edaya.${teacher ? "teacher" : "guardian"}',
-    );
-  }
-
   void reopen() {
     if (handoff) browser.reload();
   }

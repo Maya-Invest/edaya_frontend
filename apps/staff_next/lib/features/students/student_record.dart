@@ -168,7 +168,7 @@ class StudentRecord extends StatelessWidget {
           'grades' => StudentMarks(file),
           'report-card' => StudentReport(bench, file),
           'incidents' => StudentIncidents(bench, file),
-          'finances' => StudentMoney(bench, file),
+          'finances' => StudentMoney(file),
           'documents' => StudentDocuments(bench, file),
           _ => StudentProfile(bench, file),
         },

@@ -13,7 +13,6 @@ import 'package:edaya_guardian_next/features/calendar/session_history_page.dart'
 import 'package:edaya_guardian_next/features/context/student_context_controller.dart';
 import 'package:edaya_guardian_next/features/fees/fees_page.dart';
 import 'package:edaya_guardian_next/features/fees/models/fee_formatting.dart';
-import 'package:edaya_shared/edaya_shared.dart' show lookupAppLocalizations;
 import 'package:edaya_guardian_next/features/fees/payment_detail_page.dart';
 import 'package:edaya_guardian_next/features/home/home_page.dart';
 import 'package:edaya_guardian_next/features/inbox/inbox_routes.dart';

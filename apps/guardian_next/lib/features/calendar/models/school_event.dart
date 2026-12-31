@@ -4,7 +4,6 @@ import '../../../app/school_time.dart';
 
 class SchoolEvent {
   const SchoolEvent({
-    required this.id,
     required this.title,
     required this.startDate,
     required this.endDate,
@@ -21,7 +20,6 @@ class SchoolEvent {
     }
 
     return SchoolEvent(
-      id: json['id'] as String,
       title: json['title'] as String,
       startDate: calendarDay(startDate),
       endDate: calendarDay(endDate),
@@ -31,7 +29,6 @@ class SchoolEvent {
     );
   }
 
-  final String id;
   final String title;
   final DateTime startDate;
   final DateTime endDate;

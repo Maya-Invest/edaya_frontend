@@ -235,10 +235,8 @@ class DeleteBar extends StatelessWidget {
     required this.detail,
     required this.onDelete,
     required this.onGone,
-    this.label,
   });
   final String name, detail;
-  final String? label;
   final Future<void> Function() onDelete;
   final VoidCallback onGone;
 
@@ -265,7 +263,7 @@ class DeleteBar extends StatelessWidget {
           if (await runNow(context, onDelete, done: t('Deleted.', 'Supprimé.'))) onGone();
         },
         icon: const Icon(Icons.delete_outline, size: 18),
-        label: Text(label ?? t('Delete', 'Supprimer')),
+        label: Text(t('Delete', 'Supprimer')),
       ),
     );
   }

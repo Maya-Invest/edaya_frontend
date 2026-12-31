@@ -1,5 +1,3 @@
-import 'package:edaya_shared/edaya_shared.dart';
-
 class TeachingClassSubjectOption {
   const TeachingClassSubjectOption({
     required this.id,
@@ -28,30 +26,18 @@ enum TeachingMatterStatus {
       _ => TeachingMatterStatus.notStarted,
     };
   }
-
-  String get labelFr => switch (this) {
-    TeachingMatterStatus.notStarted => systemL10n().matterStatusNotStarted,
-    TeachingMatterStatus.inProgress => systemL10n().matterStatusInProgress,
-    TeachingMatterStatus.completed => systemL10n().done,
-  };
 }
 
 class TeachingMatterProgress {
   const TeachingMatterProgress({
-    required this.id,
     required this.name,
     required this.sequenceOrder,
     required this.status,
-    required this.completedPercentage,
-    this.notes,
   });
 
-  final String id;
   final String name;
   final int sequenceOrder;
   final TeachingMatterStatus status;
-  final int completedPercentage;
-  final String? notes;
 }
 
 class TeachingProgressOverview {
@@ -73,11 +59,9 @@ class TeachingLogEntry {
     required this.lessonSessionId,
     required this.displayLabel,
     required this.startsAt,
-    required this.hasContent,
   });
 
   final String lessonSessionId;
   final String displayLabel;
   final DateTime startsAt;
-  final bool hasContent;
 }

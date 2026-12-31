@@ -38,14 +38,6 @@ class LiveMarkRow {
   final String? photoUrl;
   final String? resultId;
   final double? score;
-  String? get mentionCode =>
-      ((official['calculation'] as Map?)?['mention'] as Map?)?['code']
-          as String?;
-  String get formattedScore {
-    final band = mentionCode;
-    final numeric = formatGradeNumber(score);
-    return score == null || band == null ? numeric : '$numeric · $band';
-  }
 
   final String? designation;
   final bool marksLocked;
@@ -152,7 +144,7 @@ class LiveMarksController extends LevitController
   );
   late final corrections = _corrections.asReadable;
   final _canSubmit = LxVar(false);
-  late final canSubmit = _canSubmit.asReadable;
+
   int _revision = 0;
   final _needsReplacement = LxVar<Set<String>>({}, isSensitive: true);
   Set<String> _reviewStudents = {};

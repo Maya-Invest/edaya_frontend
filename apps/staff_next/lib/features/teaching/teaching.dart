@@ -22,8 +22,6 @@ import '../teachers/class_posts.dart';
 import 'logbook.dart';
 import 'teaching_subject.dart';
 
-typedef Taught = ({TeachingSubject item, Json row});
-
 /// What a class is taught: who teaches it, how far they are, who takes it and
 /// what was written in the logbook.
 class TeachingPage extends StatelessWidget {

@@ -116,8 +116,6 @@ bool onlyPeeks(Uri a, Uri b) =>
     a.path == b.path &&
     mapEquals({...a.queryParameters}..remove('peek'), {...b.queryParameters}..remove('peek'));
 
-String? oneOf(String? value, Iterable<String> allowed) => allowed.contains(value) ? value : null;
-
 /// Accepts only addresses inside the app after sign-in.
 String safeReturn(String? raw) {
   if (raw == null ||

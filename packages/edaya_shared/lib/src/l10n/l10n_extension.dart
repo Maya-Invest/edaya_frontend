@@ -21,18 +21,6 @@ extension AppLocalizationsContext on BuildContext {
     localeTag: localeTag,
   );
 
-  String formatLongDate(DateTime dateTime) => AppDateFormatting.longDate(
-    dateTime,
-    settings: appSettings,
-    localeTag: localeTag,
-  );
-
-  String formatWeekRange(DateTime weekStart) => AppDateFormatting.weekRange(
-    weekStart,
-    settings: appSettings,
-    localeTag: localeTag,
-  );
-
   String formatTimeOfDay(DateTime dateTime) => AppDateFormatting.timeOfDay(
     dateTime,
     settings: appSettings,

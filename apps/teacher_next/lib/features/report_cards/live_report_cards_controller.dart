@@ -4,7 +4,6 @@ import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../live/runtime.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';
 import 'report_card_comment_draft_storage.dart';
@@ -15,10 +14,9 @@ class ReportCardStudentRow {
   const ReportCardStudentRow({
     required this.studentId,
     required this.studentName,
-    required this.studentInitials,
-    this.photoUrl,
+
     this.reportCardId,
-    this.status,
+
     this.overallAverage,
     this.grading,
     this.rank,
@@ -28,13 +26,12 @@ class ReportCardStudentRow {
 
   final String studentId;
   final String studentName;
-  final String studentInitials;
-  final String? photoUrl;
+
   final String? reportCardId;
-  final String? status;
+
   final double? overallAverage;
   final Map<String, dynamic>? grading;
-  String get averageLabel => formatCalculatedGrade(overallAverage, grading);
+
   final int? rank, classSize;
   final bool hasComment;
 
@@ -142,10 +139,9 @@ class LiveReportCardRosterController extends LevitController
           rows[id] = ReportCardStudentRow(
             studentId: id,
             studentName: name,
-            studentInitials: personInitials(name),
-            photoUrl: pupil['photoUrl'] as String?,
+
             reportCardId: report?['id'] as String?,
-            status: report?['status'] as String?,
+
             overallAverage: (report?['overallAverage'] as num?)?.toDouble(),
             grading: (report?['grading'] as Map?)?.cast<String, dynamic>(),
             classSize: report?['classSize'] as int?,

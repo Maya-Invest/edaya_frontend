@@ -12,10 +12,7 @@ import 'security.dart';
 
 /// Everything about the person signed in, on one page.
 class AccountPage extends StatelessWidget {
-  const AccountPage({super.key, this.section});
-
-  /// The part an old link asked for.
-  final String? section;
+  const AccountPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -35,14 +32,13 @@ class AccountPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Gap.lg,
             children: [
-              if (section == 'security') security,
               const _Me(),
               const _MessageLanguage(),
               TitledCard(
                 title: t('This device', 'Cet appareil'),
                 child: const PreferenceControls(),
               ),
-              if (section != 'security') security,
+              security,
             ],
           ),
         ),

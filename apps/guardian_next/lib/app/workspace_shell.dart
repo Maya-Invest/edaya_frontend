@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import 'child_context.dart';
-import 'guardian_words.dart';
 import 'feature_roots.dart';
 
 /// Marks pages whose frame, title and back button come from the workspace.

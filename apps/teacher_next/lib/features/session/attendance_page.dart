@@ -5,7 +5,6 @@ import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/words.dart';
 import '../calendar/live_calendar_controller.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';

@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../features/context/teacher_context_controller.dart';
-import 'words.dart';
 import 'workspace_navigation.dart';
 
 /// A page on the navy frame: its title, the class it is about and the way

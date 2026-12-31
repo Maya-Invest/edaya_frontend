@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 
 /// A class recognised at a glance, the way a teacher names it: "6e A".
 class ClassBadge extends StatelessWidget {
-  const ClassBadge(this.label, {super.key, this.size = 44, this.spoken = true});
+  const ClassBadge(this.label, {super.key, this.spoken = true});
 
   final String label;
-  final double size;
+  static const size = 44.0;
 
   /// Off where the text beside the badge already names the class.
   final bool spoken;

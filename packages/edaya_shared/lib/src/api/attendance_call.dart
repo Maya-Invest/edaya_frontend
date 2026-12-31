@@ -16,16 +16,6 @@ Map<String, dynamic> lessonAttendanceOccurrence(String lessonSessionId) => {
   'lessonSessionId': lessonSessionId,
 };
 
-/// [date] is the class's calendar day, `YYYY-MM-DD`.
-Map<String, dynamic> dailyAttendanceOccurrence(
-  String classGroupId,
-  String date,
-) => {'kind': 'daily', 'classGroupId': classGroupId, 'date': date};
-
-/// Attendance sheets have deterministic ids; records point at them with `sheetId`.
-String lessonAttendanceSheetId(String lessonSessionId) =>
-    'lesson:$lessonSessionId';
-
 /// The lesson an attendance record belongs to, read from its sheet id.
 String? lessonSessionIdOfSheet(String? sheetId) =>
     sheetId != null && sheetId.startsWith('lesson:')

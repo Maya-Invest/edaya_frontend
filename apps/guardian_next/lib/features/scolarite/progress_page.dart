@@ -1,8 +1,8 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
-import '../../app/guardian_words.dart';
 import '../../design/components/components.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart' hide SubjectProgressSummary;
@@ -27,7 +27,7 @@ class ProgressOverviewPage extends StatelessWidget {
               subject: s.subject,
               classSubjectId: s.subject,
               progress: s.progress,
-              status: s.status,
+
               topicCount: s.topicCount,
               completed: store
                   .topicsForSubject(s.subject)
@@ -39,12 +39,7 @@ class ProgressOverviewPage extends StatelessWidget {
           for (final s in store.subjectProgressSummaries)
             s.subject: [
               for (final t in store.topicsForSubject(s.subject))
-                ProgressTopic(
-                  id: t.title,
-                  title: t.title,
-                  progress: t.progress,
-                  status: t.status,
-                ),
+                ProgressTopic(title: t.title, progress: t.progress),
             ],
         },
       ),

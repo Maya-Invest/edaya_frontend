@@ -8,8 +8,6 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/search_text.dart';
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../../design/components/person_avatar.dart';
 import '../calendar/teacher_session.dart';
 import '../context/academic_year_controller.dart';

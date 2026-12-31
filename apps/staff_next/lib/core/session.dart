@@ -53,7 +53,6 @@ class Session extends LevitController with LevitTasksMixin implements LoginSessi
 
   OnboardingDraft? _setup;
   OnboardingDraft? get setup => _setup;
-  String? get onboardingInvitationId => _setup?.invitationId;
 
   String? _signingInAs;
   int _generation = 0;

@@ -21,14 +21,12 @@ class LiveClassWorkspaceController extends LevitController
     with LevitTasksMixin {
   LiveClassWorkspaceController({
     required this.classGroupId,
-    this.recordedOnly = true,
     required TeacherContextController teacherContext,
     required SchoolClientFactory schoolClient,
   }) : _teacherContext = teacherContext,
        _schoolClient = schoolClient;
 
   final String classGroupId;
-  final bool recordedOnly;
   final TeacherContextController _teacherContext;
   final SchoolClientFactory _schoolClient;
 
@@ -257,7 +255,6 @@ class LiveClassWorkspaceController extends LevitController
         final page = await fetchTeachingLogPage(
           client: _schoolClient(),
           option: option,
-          recordedOnly: recordedOnly,
           abort: abort.future,
         );
         return (entries: page.items, next: page.nextCursor);
@@ -283,7 +280,6 @@ class LiveClassWorkspaceController extends LevitController
       final page = await fetchTeachingLogPage(
         client: _schoolClient(),
         option: option,
-        recordedOnly: recordedOnly,
         abort: abort.future,
         cursor: cursor,
       );

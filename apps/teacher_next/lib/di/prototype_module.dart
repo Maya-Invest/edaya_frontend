@@ -1,3 +1,4 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../navigation/record_access_transport.dart';
 import 'package:edaya_auth/edaya_auth.dart';
@@ -17,7 +18,6 @@ import '../features/evaluations/live_evaluations_controller.dart';
 import '../features/inbox/live_inbox_controller.dart';
 import '../features/home/home_work_controller.dart';
 import '../features/offline/teacher_outbox_controller.dart';
-import '../live/noop_push.dart';
 import '../navigation/notification_navigation.dart';
 import '../app/router.dart';
 import '../app/workspace_navigation.dart' show WorkspaceNavigation;

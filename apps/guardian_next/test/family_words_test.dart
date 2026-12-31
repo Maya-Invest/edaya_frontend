@@ -1,6 +1,6 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_guardian_next/app/grades.dart';
 import 'package:edaya_guardian_next/app/money.dart';
-import 'package:edaya_guardian_next/app/when.dart';
 import 'package:edaya_guardian_next/features/fees/fee_widgets.dart';
 import 'package:edaya_guardian_next/features/fees/models/student_charge_line.dart';
 import 'package:edaya_shared/edaya_shared.dart';

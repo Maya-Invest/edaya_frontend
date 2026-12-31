@@ -133,10 +133,10 @@ class _Day extends StatelessWidget {
                 const SizedBox(height: Gap.lg),
                 next,
               ],
-              _Figures(view, term),
+              _Figures(view),
               if (view.classes.isNotEmpty) ...[
                 SectionTitle(t('Classes', 'Classes')),
-                _Classes(bench, view, term, shortened: true),
+                _Classes(view, term, shortened: true),
               ],
               const SizedBox(height: Gap.xl),
             ],
@@ -199,7 +199,7 @@ class _Focused extends StatelessWidget {
               icon: Icons.task_alt,
               title: t('Nothing is left here', 'Il ne reste rien ici'),
             )
-          : _Classes(bench, view, term, focus: focus),
+          : _Classes(view, term, focus: focus),
     );
   }
 }
@@ -537,9 +537,8 @@ typedef _Figure = ({String value, String label, String? detail, VoidCallback? op
 
 /// How the school stands. A figure a person may not read is left out.
 class _Figures extends StatelessWidget {
-  const _Figures(this.view, this.term);
+  const _Figures(this.view);
   final Overview view;
-  final String? term;
 
   @override
   Widget build(BuildContext context) {
@@ -713,8 +712,7 @@ class _FigureCell extends StatelessWidget {
 }
 
 class _Classes extends StatefulWidget {
-  const _Classes(this.bench, this.view, this.term, {this.focus, this.shortened = false});
-  final Bench bench;
+  const _Classes(this.view, this.term, {this.focus, this.shortened = false});
   final Overview view;
   final String? term;
   final Errand? focus;

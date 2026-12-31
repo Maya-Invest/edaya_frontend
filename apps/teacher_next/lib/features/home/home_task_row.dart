@@ -2,8 +2,6 @@ import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import 'home_tasks.dart';
 
 /// One thing left to finish; a tap goes straight to where it is done.

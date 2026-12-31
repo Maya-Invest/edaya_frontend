@@ -42,7 +42,7 @@ void main() {
     client: createSchoolClient(reads),
     studentId: 'student',
     yearId: 'year',
-    schoolId: 'school',
+
     timeZone: 'America/Toronto',
   );
   final highlights = {
@@ -73,7 +73,7 @@ void main() {
         client: createSchoolClient(reads),
         studentId: 'student',
         yearId: 'year',
-        schoolId: 'school',
+
         useWorkspaceQuery: true,
       );
       home.setVisible(true);

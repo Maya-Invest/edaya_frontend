@@ -555,21 +555,12 @@ class TitledCard extends StatelessWidget {
 /// beside it, and nothing else. It keeps its own distance from the next one, so
 /// a group that turns out empty leaves no gap.
 class SectionCard extends StatelessWidget {
-  const SectionCard(
-    this.title, {
-    super.key,
-    this.trailing,
-    required this.children,
-    this.last = false,
-  });
+  const SectionCard(this.title, {super.key, this.trailing, required this.children});
 
   /// Null for the one group that needs no name, such as a figure or a message.
   final String? title;
   final Widget? trailing;
   final List<Widget> children;
-
-  /// Nothing follows it.
-  final bool last;
 
   @override
   Widget build(BuildContext context) {
@@ -578,7 +569,7 @@ class SectionCard extends StatelessWidget {
         ? null
         : Semantics(header: true, child: Text(title!, style: context.type.titleSmall));
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : Gap.md),
+      padding: const EdgeInsets.only(bottom: Gap.md),
       child: Surface(
         padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, 14),
         child: Column(

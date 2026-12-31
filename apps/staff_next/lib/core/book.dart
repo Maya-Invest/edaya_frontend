@@ -63,8 +63,6 @@ class Book extends LevitController {
     return data.list('grades')..sort((a, b) => a.i('order').compareTo(b.i('order')));
   }
 
-  Future<Json> counts() async => (await outline()).obj('counts');
-
   Future<Json?> classById(String id) async =>
       (await classes()).where((row) => row.id == id).firstOrNull;
 
@@ -83,10 +81,6 @@ class Book extends LevitController {
   Future<List<Json>> placementStatuses() => _keep('placement-statuses', const [
     'placement-statuses',
   ], (work) => work.client.placementStatuses.listAll({'schoolId': work.schoolId}));
-
-  Future<List<Json>> gradeScales() => _keep('grade-scales', const [
-    'grade-scales',
-  ], (work) => work.client.gradeScales.listAll({'schoolId': work.schoolId}));
 
   /// How many posts of each class nobody holds this year: subjects without a
   /// teacher, and the class teacher. Only for people who can fill them.

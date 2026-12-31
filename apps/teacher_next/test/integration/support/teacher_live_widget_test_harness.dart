@@ -1,3 +1,4 @@
+import 'package:edaya_shared/mobile_design.dart';
 import '../../../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_auth/edaya_auth.dart';
@@ -16,7 +17,6 @@ import 'package:edaya_teacher_next/di/prototype_module.dart';
 import 'package:edaya_teacher_next/features/auth/session_storage.dart';
 import 'package:edaya_teacher_next/features/context/academic_year_controller.dart';
 import 'package:edaya_teacher_next/features/context/teacher_context_controller.dart';
-import 'package:edaya_teacher_next/live/noop_push.dart';
 import '../../../../../tooling/flutter_integration/scope_cleanup.dart';
 
 /// Wires Accueil teacher controllers to a live [PortalSession] for widget tests.

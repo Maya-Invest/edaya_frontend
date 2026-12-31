@@ -66,10 +66,6 @@ class MobileRows extends StatelessWidget {
 
   final List<Widget> children;
 
-  /// Rows inside a group leave the card to the group.
-  static bool within(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_RowsScope>() != null;
-
   @override
   Widget build(BuildContext context) => _RowsScope(
     child: MobileCard(
@@ -502,13 +498,11 @@ class MobileBar extends StatelessWidget {
     super.key,
     required this.value,
     this.onFrame = false,
-    this.color,
     this.height = 6,
   });
 
   final double value, height;
   final bool onFrame;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -520,7 +514,7 @@ class MobileBar extends StatelessWidget {
         minHeight: height,
         borderRadius: BorderRadius.circular(MobileCorner.bar),
         backgroundColor: onFrame ? colors.frameFill : scheme.primaryContainer,
-        color: color ?? (onFrame ? colors.frameAccent : scheme.primary),
+        color: onFrame ? colors.frameAccent : scheme.primary,
       ),
     );
   }

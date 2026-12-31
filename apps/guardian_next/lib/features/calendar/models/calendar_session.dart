@@ -9,7 +9,7 @@ class CalendarSession {
     required this.kind,
     required this.startsAt,
     required this.endsAt,
-    this.classSubjectId,
+
     this.subjectLabel,
     this.status,
     this.teacherName,
@@ -25,7 +25,7 @@ class CalendarSession {
       kind: occurrence.kind,
       startsAt: atSchool(occurrence.startsAt, timeZone),
       endsAt: atSchool(occurrence.endsAt, timeZone),
-      classSubjectId: occurrence.classSubjectId,
+
       subjectLabel: occurrence.subjectLabel,
       status: occurrence.status,
       teacherName: occurrence.teacherName,
@@ -39,7 +39,7 @@ class CalendarSession {
   /// On the school's clock.
   final DateTime startsAt;
   final DateTime endsAt;
-  final String? classSubjectId;
+
   final String? subjectLabel;
   final String? status;
   final String? teacherName;

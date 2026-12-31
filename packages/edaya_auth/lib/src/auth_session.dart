@@ -14,12 +14,6 @@ class AuthSession {
   final String id;
   final String userId;
   final String? expiresAt;
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'userId': userId,
-    if (expiresAt != null) 'expiresAt': expiresAt,
-  };
 }
 
 class AuthSessionSnapshot {

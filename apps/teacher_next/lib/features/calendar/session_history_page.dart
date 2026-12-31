@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../../design/components/class_badge.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';

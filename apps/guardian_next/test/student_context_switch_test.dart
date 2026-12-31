@@ -113,11 +113,7 @@ void main() {
       final storage = SessionStorage();
       final yearsScope = LevitTestScope();
       final years = yearsScope.put(
-        () => AcademicYearController(
-          sessionStorage: storage,
-          session: session,
-          schoolClient: () => client,
-        ),
+        () => AcademicYearController(session: session),
       );
       addTearDown(yearsScope.dispose);
       years.years.fixture = [
@@ -191,13 +187,7 @@ void main() {
     final scope = LevitTestScope();
     addTearDown(scope.dispose);
     final session = _Session();
-    final years = scope.put(
-      () => AcademicYearController(
-        sessionStorage: SessionStorage(),
-        session: session,
-        schoolClient: () => client,
-      ),
-    );
+    final years = scope.put(() => AcademicYearController(session: session));
     final pupil = scope.put(
       () => StudentContextController(
         sessionStorage: SessionStorage(),

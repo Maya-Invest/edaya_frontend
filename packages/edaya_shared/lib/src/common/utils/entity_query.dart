@@ -34,10 +34,6 @@ EntityQuery academicYearScope(String academicYearId) {
   return {'academicYearId': academicYearId};
 }
 
-EntityQuery sessionScope(String sessionId) {
-  return {'sessionId': sessionId};
-}
-
 EntityQuery recordsForField(String field, List<String> ids) {
   if (ids.isEmpty) {
     return {
@@ -53,14 +49,6 @@ EntityQuery recordsForField(String field, List<String> ids) {
 
 EntityQuery recordsForFieldIds(String field, List<String> ids) {
   return recordsForField(field, ids);
-}
-
-EntityQuery assignmentsForLessonSessions(List<String> lessonSessionIds) {
-  return recordsForFieldIds('lessonSessionId', lessonSessionIds);
-}
-
-EntityQuery assignmentsForAssessments(List<String> assessmentIds) {
-  return recordsForFieldIds('assessmentId', assessmentIds);
 }
 
 EntityQuery assignmentsForClassSubjects(List<String> classSubjectIds) {

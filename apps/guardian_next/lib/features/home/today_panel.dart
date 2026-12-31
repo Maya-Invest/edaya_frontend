@@ -3,8 +3,6 @@ import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/guardian_words.dart';
-import '../../app/when.dart';
 import '../../design/components/frame_status.dart';
 import '../calendar/models/calendar_session.dart';
 

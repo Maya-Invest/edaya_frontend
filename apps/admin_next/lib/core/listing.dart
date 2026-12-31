@@ -1,4 +1,3 @@
-import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import 'errors.dart';
@@ -141,5 +140,3 @@ abstract class ListingController<T> extends LevitController {
 /// Lists without a total ask for one extra row to know if more exist.
 ListPage<T> probe<T>(List<T> items, int offset) =>
     ListPage(items.take(pageSize).toList(), offset: offset, more: items.length > pageSize);
-
-typedef FormResult = Future<String?> Function(FormValues values);

@@ -1,8 +1,6 @@
 import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 
-import '../../app/guardian_words.dart';
-
 /// A state on the navy frame: always an icon and a word beside the colour.
 class FrameStatus extends StatelessWidget {
   const FrameStatus({

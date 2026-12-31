@@ -15,13 +15,9 @@ class TeacherWorkspaceSelection {
   const TeacherWorkspaceSelection({
     required this.schoolId,
     required this.academicYearId,
-    required this.classGroupId,
-    this.classSubjectId,
   });
   final String schoolId;
   final String academicYearId;
-  final String classGroupId;
-  final String? classSubjectId;
 }
 
 class TeacherContextController extends LevitController with LevitTasksMixin {
@@ -43,7 +39,7 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
   final _teacherName = LxVar<String?>(null, isSensitive: true);
   late final teacherName = _teacherName.asReadable;
   final _teacherPhotoUrl = LxVar<String?>(null, isSensitive: true);
-  late final teacherPhotoUrl = _teacherPhotoUrl.asReadable;
+
   final _teacherId = LxVar<String?>(null, isSensitive: true);
   late final teacherId = _teacherId.asReadable;
   final _schoolTimeZone = LxVar('UTC');
@@ -65,7 +61,7 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
     {},
     isSensitive: true,
   );
-  late final classByAssignmentId = _classByAssignmentId.asReadable;
+
   final _activeAssignmentId = LxVar<String?>(null);
   late final activeAssignmentId = _activeAssignmentId.asReadable;
   final _assignedClasses = LxVar<List<AssignedClass>>(
@@ -145,16 +141,6 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
     return const [];
   }
 
-  String get teacherInitials {
-    final name = teacherName.value?.trim() ?? '';
-    if (name.isEmpty) {
-      return 'EN';
-    }
-    final parts = name.split(RegExp(r'\s+')).where((part) => part.isNotEmpty);
-    final letters = parts.map((part) => part[0]).take(2).join();
-    return letters.toUpperCase();
-  }
-
   TeacherAssignmentCatalog? catalog;
   final _recent =
       <
@@ -205,12 +191,7 @@ class TeacherContextController extends LevitController with LevitTasksMixin {
     final school = _session.schoolIdHeader;
     final year = _academicYear.selectedYearId.value;
     if (active == null || school == null || year == null) return null;
-    return TeacherWorkspaceSelection(
-      schoolId: school,
-      academicYearId: year,
-      classGroupId: active.classGroupId,
-      classSubjectId: active.classSubjectId,
-    );
+    return TeacherWorkspaceSelection(schoolId: school, academicYearId: year);
   }
 
   String get _legacySelectionKey =>

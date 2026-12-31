@@ -7,8 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/class_badge.dart';
 import '../../di/prototype_module.dart';
@@ -88,7 +86,6 @@ class HomePage extends StatelessWidget {
         )),
         teacher: teacher,
         teacherId: teacherId,
-        yearId: yearId,
       );
     }),
   );
@@ -190,15 +187,10 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _Day extends LScopedView<HomeTimetableController> {
-  const _Day({
-    super.key,
-    required this.teacher,
-    required this.teacherId,
-    required this.yearId,
-  });
+  const _Day({super.key, required this.teacher, required this.teacherId});
 
   final TeacherContextController teacher;
-  final String teacherId, yearId;
+  final String teacherId;
 
   @override
   void onConfigureScope(LevitScope scope) {
@@ -356,7 +348,7 @@ class _DayViewState extends State<_DayView> with WidgetsBindingObserver {
           schoolTime: teacher.schoolTime,
         ),
         const SizedBox(height: 20),
-        _Classes(work: work, teacher: teacher, tasks: tasks, now: now),
+        _Classes(work: work, teacher: teacher, now: now),
         const SizedBox(height: 20),
         const _Everywhere(),
       ],
@@ -436,13 +428,12 @@ class _Classes extends StatelessWidget {
   const _Classes({
     required this.work,
     required this.teacher,
-    required this.tasks,
     required this.now,
   });
 
   final HomeWorkController work;
   final TeacherContextController teacher;
-  final List<HomeTask> tasks;
+
   final DateTime now;
 
   @override

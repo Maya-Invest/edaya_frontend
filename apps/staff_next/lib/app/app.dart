@@ -10,12 +10,9 @@ import 'router.dart';
 
 /// The application below its service scope.
 class StaffApp extends StatefulWidget {
-  const StaffApp({super.key, this.initialLocation, this.banner});
+  const StaffApp({super.key, this.initialLocation});
 
   final String? initialLocation;
-
-  /// Labels builds that do not talk to a real server.
-  final String? banner;
 
   @override
   State<StaffApp> createState() => _StaffAppState();
@@ -57,44 +54,7 @@ class _StaffAppState extends State<StaffApp> with LevitStateMixin {
         supportedLocales: const [Locale('fr'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: _router,
-        builder: (context, child) {
-          final page = Lang(code: code, child: child!);
-          if (widget.banner == null) return page;
-          // Hangs from the frame, where no page puts a control.
-          return Stack(
-            children: [
-              page,
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(10, 2, 10, 3),
-                      decoration: const BoxDecoration(
-                        color: Ed.amber,
-                        borderRadius: BorderRadius.vertical(bottom: Radius.circular(6)),
-                      ),
-                      child: Text(
-                        widget.banner!,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: .8,
-                          height: 1.2,
-                          color: Color(0xFF0F172A),
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+        builder: (context, child) => Lang(code: code, child: child!),
       );
     });
   }

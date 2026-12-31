@@ -1,3 +1,4 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_shared/edaya_shared.dart' hide LoginPage;
 import 'package:flutter/foundation.dart';
@@ -30,7 +31,6 @@ import 'workspace_shell.dart';
 import '../features/context/child_picker.dart';
 import '../features/context/archive_workspace.dart';
 import '../features/context/child_workspace.dart';
-import 'guardian_words.dart';
 import '../features/home/home_page.dart';
 import '../features/calendar/calendar_page.dart';
 import '../features/fees/fees_page.dart';
@@ -125,7 +125,6 @@ GoRouter createRouter({
         path: guardianLoginRoute,
         builder: (context, state) {
           return LoginPage(
-            mockStore: mockStore,
             defaultEmail: kDebugMode ? ApiConfig.devGuardianEmail : '',
             onSignInSuccess: () async {
               final resumeRoute = pendingInvitation?.resumeAfterLogin == true

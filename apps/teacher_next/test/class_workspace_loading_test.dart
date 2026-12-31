@@ -17,7 +17,6 @@ class _Context implements TeacherContextController {
   final selection = const TeacherWorkspaceSelection(
     schoolId: 'school',
     academicYearId: 'year',
-    classGroupId: 'class',
   );
 
   @override

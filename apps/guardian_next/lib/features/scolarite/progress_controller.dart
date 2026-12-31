@@ -12,7 +12,6 @@ class SubjectProgressSummary {
     required this.subject,
     required this.classSubjectId,
     required this.progress,
-    required this.status,
     required this.topicCount,
     this.completed = 0,
     this.ongoing = 0,
@@ -21,26 +20,22 @@ class SubjectProgressSummary {
   final String subject;
   final String classSubjectId;
   final double progress;
-  final String status;
-  final int topicCount, completed, ongoing;
 
-  bool get hasProgramme => topicCount > 0;
+  final int topicCount, completed, ongoing;
 }
 
 class ProgressTopic {
   const ProgressTopic({
-    required this.id,
     required this.title,
     required this.progress,
-    required this.status,
+
     this.inProgress = false,
   });
 
   final bool inProgress;
-  final String id;
+
   final String title;
   final double progress;
-  final String status;
 }
 
 typedef _Progress = ({
@@ -166,9 +161,6 @@ class ProgressController extends LevitController with LevitTasksMixin {
                   topicCount: overview.chapterCount,
                   completed: overview.completedChapterCount,
                   ongoing: overview.ongoingChapterCount,
-                  status: overview.chapterCount == 0
-                      ? words.logbookEmptyCurriculum
-                      : '${overview.classSubjectCompletedPercentage}% · ${words.logbookChapterCounts(overview.completedChapterCount, overview.chapterCount, overview.ongoingChapterCount)}',
                 ),
               );
               if (subjectId != null) {
@@ -176,19 +168,10 @@ class ProgressController extends LevitController with LevitTasksMixin {
                   option.id: [
                     for (final m in overview.matters)
                       ProgressTopic(
-                        id: m.id,
                         title: m.name,
                         progress: m.completedPercentage / 100.0,
                         inProgress:
                             m.status == CurriculumMatterStatus.inProgress,
-                        status: switch (m.status) {
-                          CurriculumMatterStatus.completed =>
-                            words.matterStatusCompleted,
-                          CurriculumMatterStatus.inProgress =>
-                            words.matterStatusInProgress,
-                          CurriculumMatterStatus.notStarted =>
-                            words.matterStatusNotStarted,
-                        },
                       ),
                   ],
                 };

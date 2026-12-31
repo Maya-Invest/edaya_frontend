@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/guardian_words.dart';
 import '../../design/components/components.dart';
 import '../context/student_context_controller.dart';
 
@@ -50,8 +49,6 @@ class GuardianFamilyFeedbackController extends LevitController
 
   DataStatus get dataStatus =>
       _read.value.dataStatus((campaigns) => campaigns.isEmpty);
-
-  String emptyMessage(BuildContext context) => context.tr.familyFeedbackEmpty;
 
   Future<void> loadCampaigns() => _loadSelection(refresh: true);
 

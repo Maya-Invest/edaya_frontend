@@ -116,27 +116,9 @@ class CalendarController extends LevitController with LevitTasksMixin {
     return l10n.noSchoolEventsForPeriod;
   }
 
-  List<CalendarSession> get sessionsForSelectedDay => _daySessions.value;
-  late final _daySessions = lxComputed(() {
-    final day = selectedDay.value;
-    return sessions.value.where((session) => session.occursOn(day)).toList()
-      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-  }, isSensitive: true);
-
-  List<SchoolEvent> get eventsForSelectedDay => _dayEvents.value;
-  late final _dayEvents = lxComputed(() {
-    final day = selectedDay.value;
-    return events.value.where((event) => event.occursOn(day)).toList()
-      ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  }, isSensitive: true);
-
   List<DateTime> get weekDays {
     final start = weekStart.value;
     return List.generate(7, (index) => start.add(Duration(days: index)));
-  }
-
-  void selectView(CalendarView nextView) {
-    _view.value = nextView;
   }
 
   void selectDay(DateTime day) {

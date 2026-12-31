@@ -1,6 +1,7 @@
 @Tags(['integration'])
 library;
 
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_guardian_next/features/context/child_picker.dart';
 import 'package:edaya_guardian_next/features/context/student_context_controller.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
@@ -12,7 +13,6 @@ import 'package:edaya_guardian_next/di/prototype_module.dart';
 import 'package:edaya_guardian_next/design/theme.dart';
 import 'package:edaya_guardian_next/features/home/home_page.dart';
 import 'package:edaya_guardian_next/features/login/login_page.dart' as guardian;
-import 'package:edaya_guardian_next/features/push/noop_push_notification_service.dart';
 import 'package:edaya_guardian_next/mock/mock_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';

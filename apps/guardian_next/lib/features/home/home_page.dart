@@ -7,9 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/grades.dart';
-import '../../app/guardian_words.dart';
 import '../../app/money.dart';
-import '../../app/when.dart';
 import '../../live/runtime.dart';
 import '../calendar/models/calendar_session.dart';
 import '../context/academic_year_controller.dart';
@@ -56,19 +54,13 @@ class HomePage extends StatelessWidget {
       )),
       id: id,
       year: yearId,
-      school: student.activeStudent.value!.schoolId,
     );
   });
 }
 
 class _LiveDashboard extends LScopedView<DashboardController> {
-  const _LiveDashboard({
-    super.key,
-    required this.id,
-    required this.year,
-    required this.school,
-  });
-  final String id, year, school;
+  const _LiveDashboard({super.key, required this.id, required this.year});
+  final String id, year;
 
   @override
   void onConfigureScope(LevitScope scope) {
@@ -79,7 +71,7 @@ class _LiveDashboard extends LScopedView<DashboardController> {
         client: client,
         studentId: id,
         yearId: year,
-        schoolId: school,
+
         timeZone: student.schoolTimeZone.value,
         classGroupId: student.classGroupId.value,
       ),

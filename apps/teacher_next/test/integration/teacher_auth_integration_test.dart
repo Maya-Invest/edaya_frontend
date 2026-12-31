@@ -1,6 +1,7 @@
 @Tags(['integration'])
 library;
 
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_shared/edaya_shared.dart';
@@ -10,7 +11,6 @@ import 'package:edaya_teacher_next/features/context/academic_year_controller.dar
 import 'package:edaya_teacher_next/design/theme.dart';
 import 'package:edaya_teacher_next/features/home/home_page.dart';
 import 'package:edaya_teacher_next/features/login/login_page.dart' as teacher;
-import 'package:edaya_teacher_next/live/noop_push.dart';
 import 'package:edaya_teacher_next/app/class_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';

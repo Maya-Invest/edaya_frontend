@@ -188,13 +188,6 @@ class OnboardingSchoolController extends LevitController {
     _publish(_snapshot(type: value));
   }
 
-  Future<void> chooseDate(String key, Future<DateTime?> Function(DateTime?) show) async {
-    final picked = await show(SchoolCalendar.parse(_date(key)));
-    if (picked == null || isClosed) return;
-    field(key).text = _display(SchoolCalendar.iso(picked));
-    edit(key);
-  }
-
   Map<String, SchoolIssue> issues(Set<String> codes) =>
       validate(draft, codes, submitted: _submitted.value);
 

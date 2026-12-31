@@ -7,7 +7,6 @@ import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../l10n/app_localizations.dart';
 import '../l10n/l10n_lookup.dart';
 import '../l10n/l10n_extension.dart';
 import 'mutation_feedback.dart';
@@ -99,7 +98,6 @@ class DocumentIssuanceRecord {
   bool get isDownloadable => status == 'ready' || status == 'preview';
   bool get isPending => status == 'requested' || status == 'rendering';
   bool get isFailed => status == 'failed';
-  bool get isReplaced => status == 'superseded' || status == 'voided';
 }
 
 String documentRequestLocale() => systemL10n().localeName;
@@ -302,39 +300,6 @@ Future<DocumentJobResult> downloadReadyIssuance(
     return DocumentJobResult.failed(failed.first.failureCode);
   }
   return const DocumentJobResult.missing();
-}
-
-Future<DocumentJobResult> requestAndOpenDocument(
-  api.SchoolClient client, {
-  required String templateKey,
-  required String sourceId,
-  String? academicYearId,
-  String? academicPeriodId,
-  String? classSubjectId,
-  String? studentId,
-  String? classGroupId,
-  String? teacherId,
-}) async {
-  final requested = await requestDocumentIssuance(
-    client,
-    templateKey: templateKey,
-    sourceId: sourceId,
-    academicYearId: academicYearId,
-    academicPeriodId: academicPeriodId,
-    classSubjectId: classSubjectId,
-    studentId: studentId,
-    classGroupId: classGroupId,
-    teacherId: teacherId,
-  );
-  final settled = await waitForTerminalIssuance(client, requested.id);
-  if (settled.isDownloadable) {
-    await openGrantedDocument(client, settled.id);
-    return const DocumentJobResult.opened();
-  }
-  if (settled.isFailed) {
-    return DocumentJobResult.failed(settled.failureCode);
-  }
-  return const DocumentJobResult.rendering();
 }
 
 String documentJobMessage(AppLocalizations l10n, DocumentJobResult result) {

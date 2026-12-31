@@ -1,6 +1,4 @@
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_shared/src/features/settings/app_settings_models.dart'
-    show ThemePreference;
 import 'package:edaya_teacher_next/features/home/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

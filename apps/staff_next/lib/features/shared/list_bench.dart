@@ -14,16 +14,9 @@ typedef CsvCol = (String label, Object? Function(Json row) value);
 
 /// The same address, panel and action state for a page that is not a list.
 class BenchScope extends StatelessWidget {
-  const BenchScope({
-    super.key,
-    required this.base,
-    required this.builder,
-    this.byPath = true,
-    this.defaults = const {},
-  });
+  const BenchScope({super.key, required this.base, required this.builder, this.byPath = true});
   final String base;
   final bool byPath;
-  final Map<String, String> defaults;
   final Widget Function(BuildContext context, Bench bench) builder;
 
   @override
@@ -33,7 +26,6 @@ class BenchScope extends StatelessWidget {
       context.nav,
       base: base,
       byPath: byPath,
-      defaults: defaults,
       load: (_) async => const ListPage([]),
     ),
     key: ValueKey(base),
@@ -74,7 +66,6 @@ class ListBench extends StatelessWidget {
     this.groupOf,
     this.panelWidth = 456,
     this.wide = false,
-    this.wideFor,
     this.intro,
     this.bulk,
     this.csv,
@@ -104,9 +95,6 @@ class ListBench extends StatelessWidget {
 
   /// The record is a whole file, so it takes the room beside its list.
   final bool wide;
-
-  /// The same, decided by what the panel shows.
-  final bool Function(Bench bench)? wideFor;
   final Widget? Function(BuildContext context, Bench bench, ListPage? page)? intro;
 
   /// What can be done to several rows at once. Turns on row selection.
@@ -224,7 +212,7 @@ class ListBench extends StatelessWidget {
       count: page?.total == null ? null : context.lang.number(page!.total!),
       description: description,
       panelWidth: panelWidth,
-      wide: wideFor?.call(bench) ?? (wide && id != null),
+      wide: wide && id != null,
       above: above,
       actions: [
         IconButton(
@@ -402,7 +390,6 @@ class FormPanel extends StatelessWidget {
     this.onDone,
     this.done,
     this.subtitle,
-    this.leading,
     this.danger = false,
     this.allowUnchanged = true,
     this.draft,
@@ -419,7 +406,6 @@ class FormPanel extends StatelessWidget {
     VoidCallback? onDone,
     this.done,
     this.subtitle,
-    this.leading,
     this.danger = false,
     this.allowUnchanged = true,
     this.draft,
@@ -427,7 +413,7 @@ class FormPanel extends StatelessWidget {
        onDone = onDone ?? bench.finish;
 
   final String title, submit;
-  final Widget? subtitle, leading;
+  final Widget? subtitle;
   final List<FormItem> items;
 
   /// Sends the change. Whatever it throws is explained in the form.
@@ -446,7 +432,6 @@ class FormPanel extends StatelessWidget {
     return Inspector(
       title: title,
       subtitle: subtitle,
-      leading: leading,
       scroll: false,
       onClose: () async {
         if (await context.drafts.confirmLeave(context)) onClose();
@@ -483,13 +468,11 @@ class PanelLink extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.detail,
-    this.trailing,
   });
 
   final IconData icon;
   final String label;
   final String? detail;
-  final Widget? trailing;
   final VoidCallback onTap;
 
   @override
@@ -512,7 +495,7 @@ class PanelLink extends StatelessWidget {
                 ],
               ),
             ),
-            trailing ?? Icon(Icons.arrow_forward, size: 16, color: context.ed.muted),
+            Icon(Icons.arrow_forward, size: 16, color: context.ed.muted),
           ],
         ),
       ),

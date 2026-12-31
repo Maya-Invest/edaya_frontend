@@ -19,7 +19,6 @@ class StepPage extends StatelessWidget {
     this.help,
     this.description,
     this.actions = const [],
-    this.above,
     this.back,
     this.next = const [],
     this.why,
@@ -36,7 +35,7 @@ class StepPage extends StatelessWidget {
   /// What this step asks, and what to know before answering.
   final String? question, help;
   final Widget child;
-  final Widget? above, panel;
+  final Widget? panel;
   final VoidCallback? back, onClosePanel;
   final List<Widget> next;
 
@@ -48,7 +47,6 @@ class StepPage extends StatelessWidget {
     title: title,
     description: description,
     actions: actions,
-    above: above,
     panel: panel,
     onClosePanel: onClosePanel,
     panelWidth: 520,

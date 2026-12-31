@@ -3,9 +3,9 @@ class LinkedStudent {
     required this.id,
     required this.firstName,
     required this.lastName,
-    required this.status,
+
     this.schoolId = '',
-    this.identifier,
+
     this.photoUrl,
   });
 
@@ -14,9 +14,9 @@ class LinkedStudent {
       id: json['id'] as String,
       firstName: json['firstName'] as String,
       lastName: json['lastName'] as String,
-      status: json['status'] as String? ?? 'active',
+
       schoolId: json['schoolId'] as String? ?? '',
-      identifier: json['identifier'] as String?,
+
       photoUrl: json['photoUrl'] as String?,
     );
   }
@@ -24,9 +24,9 @@ class LinkedStudent {
   final String id;
   final String firstName;
   final String lastName;
-  final String status;
+
   final String schoolId;
-  final String? identifier;
+
   final String? photoUrl;
 
   String get fullName => '$firstName $lastName';

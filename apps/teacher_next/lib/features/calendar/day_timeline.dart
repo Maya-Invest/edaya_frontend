@@ -2,8 +2,6 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 
-import '../../app/when.dart';
-import '../../app/words.dart';
 import 'lesson_work.dart';
 import 'teacher_session.dart';
 

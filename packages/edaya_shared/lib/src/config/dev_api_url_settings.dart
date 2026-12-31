@@ -9,7 +9,6 @@ import 'developer_settings_config.dart';
 class DevApiUrlSettings extends StatefulWidget {
   const DevApiUrlSettings({
     super.key,
-    this.onUrlChanged,
     this.compact = false,
     this.enabled = true,
     this.applyOverride = ApiBaseUrlConfig.saveOverride,
@@ -20,7 +19,6 @@ class DevApiUrlSettings extends StatefulWidget {
   final Future<bool> Function(String?) applyOverride;
 
   /// Called after the URL changes so the app can clear stale auth/session state.
-  final Future<void> Function()? onUrlChanged;
 
   /// When `true`, renders as a compact expansion tile instead of a full card.
   final bool compact;
@@ -83,7 +81,6 @@ class _DevApiUrlSettingsState
 
       _controller.text = ApiBaseUrlConfig.baseUrl;
       if (changed) {
-        await widget.onUrlChanged?.call();
         if (!mounted || !editor.isCurrent) {
           return;
         }

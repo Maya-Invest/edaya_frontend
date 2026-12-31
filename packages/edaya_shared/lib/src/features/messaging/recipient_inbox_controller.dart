@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:edaya_api_client/edaya_api_client.dart' as api;
 import 'package:levit_flutter/levit_flutter.dart';
 import '../../access/school_client.dart';
-import '../../common/widgets/data_state.dart';
 import '../../l10n/l10n_lookup.dart';
 import '../auth/app_session_controller.dart';
 import 'inbox_delivery.dart';
@@ -59,13 +58,6 @@ class RecipientInboxController extends LevitController with LevitTasksMixin {
   bool get hasRecipient => !_closed && _recipient != null;
   Stream<int> get noticeUnreadChanges => _noticeUnread.stream;
   int get unreadCount => _noticeUnread.value + conversationUnread.value;
-  DataStatus get dataStatus {
-    if (deliveries.value.isEmpty && loadingNotices.value)
-      return DataStatus.loading;
-    if (deliveries.value.isEmpty && errorMessage.value.isNotEmpty)
-      return DataStatus.error;
-    return DataStatus.ready;
-  }
 
   @override
   void onInit() {

@@ -1,7 +1,6 @@
 import '../../../tooling/flutter_integration/levit_fixtures.dart';
 import 'dart:async';
 import 'package:go_router/go_router.dart';
-import 'package:levit_flutter/levit_flutter.dart';
 import 'package:edaya_teacher_next/app/workspace_navigation.dart';
 import 'package:levit_flutter/testing.dart';
 import 'package:edaya_api_client/edaya_api_client.dart' as api;

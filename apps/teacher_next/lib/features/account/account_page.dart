@@ -8,14 +8,11 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/words.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/class_badge.dart';
-import '../../design/components/sheet_body.dart';
 import '../context/teacher_context_controller.dart';
 import '../offline/teacher_outbox_controller.dart';
 import '../signature/teacher_signature_page.dart';
-import 'preference_rows.dart';
 import 'teacher_portrait.dart';
 
 /// Who is signed in, what is still to send, and how the app behaves.

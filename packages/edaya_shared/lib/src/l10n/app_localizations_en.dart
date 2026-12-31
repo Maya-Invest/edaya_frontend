@@ -51,12 +51,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get navInboxShort => 'Inbox';
-
-  @override
-  String get navEvaluationsShort => 'Assessments';
-
-  @override
   String get navMessages => 'Messages';
 
   @override
@@ -133,9 +127,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneLabel => 'Phone';
 
   @override
-  String get signingOut => 'Signing out…';
-
-  @override
   String get signOut => 'Sign out';
 
   @override
@@ -151,9 +142,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInTitle => 'Sign in';
 
   @override
-  String get signInButton => 'Sign in';
-
-  @override
   String get contactLabel => 'Email or phone number';
 
   @override
@@ -163,37 +151,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailLabel => 'Email';
 
   @override
-  String get passwordLabel => 'Password';
-
-  @override
   String get signInFailed => 'Sign-in failed';
-
-  @override
-  String signedInSchoolSessionUnavailable(String error) {
-    return 'Signed in, but school session is unavailable: $error';
-  }
 
   @override
   String get apiUrlCannotBeEmpty => 'API URL cannot be empty';
 
   @override
   String get enterValidApiUrl => 'Enter a valid API URL';
-
-  @override
-  String get restartRequired => 'Restart required';
-
-  @override
-  String apiUrlUpdatedReloadPage(String url) {
-    return 'API URL updated to $url. Reload the page to connect to the new server.';
-  }
-
-  @override
-  String apiUrlUpdatedRestartApp(String url) {
-    return 'API URL updated to $url. Restart the app to connect to the new server.';
-  }
-
-  @override
-  String get restartApp => 'Restart app';
 
   @override
   String get ok => 'OK';
@@ -237,54 +201,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developerSettings => 'Developer settings';
 
   @override
-  String get loginSubtitleGuardianDev =>
-      'Use dev guardian credentials to test against the local API.';
-
-  @override
-  String get loginSubtitleStaffDev =>
-      'Use dev staff credentials to test against the local API.';
-
-  @override
-  String get missingSessionDetailsRouteData =>
-      'Missing session details route data.';
-
-  @override
-  String get missingGradeDetailsRouteData =>
-      'Missing grade details route data.';
-
-  @override
-  String get missingReportCardRouteData => 'Missing report card route data.';
-
-  @override
-  String get missingPaymentDetailsRouteData =>
-      'Missing payment details route data.';
-
-  @override
-  String get missingMessageDetailsRouteData =>
-      'Missing message details route data.';
-
-  @override
-  String get missingAttendanceFlowRouteData =>
-      'Missing attendance flow route data.';
-
-  @override
-  String get missingMarksEntryRouteData => 'Missing marks entry route data.';
-
-  @override
   String get signedInNoGuardianProfile =>
       'Your account has no linked family profile. Contact your school.';
 
   @override
-  String get signedInNoStaffProfile =>
-      'Your account has no linked staff profile. Contact your school.';
-
-  @override
   String get signedInNoTeacherProfile =>
       'Your account has no linked teacher profile. Contact your school.';
-
-  @override
-  String get accountNotLinkedToStaff =>
-      'This account is not linked to a staff profile.';
 
   @override
   String get accountNotLinkedToTeacher =>
@@ -298,15 +220,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navAgenda => 'Agenda';
-
-  @override
-  String get navClasses => 'Classes';
-
-  @override
-  String get navCalendar => 'Calendar';
-
-  @override
-  String get navAcademic => 'Academic';
 
   @override
   String get navFees => 'Fees';
@@ -338,9 +251,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guardianSchoolLife => 'School life';
 
   @override
-  String get teacherSchoolNotices => 'School notices';
-
-  @override
   String get teacherClassLife => 'School life';
 
   @override
@@ -350,12 +260,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navReportCards => 'Report cards';
 
   @override
-  String get teachingTitle => 'Teaching';
-
-  @override
-  String get reportCardsTitle => 'Report cards';
-
-  @override
   String get teachingSelectClass => 'Class';
 
   @override
@@ -363,12 +267,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teachingProgressTab => 'Progress';
-
-  @override
-  String get teachingLogbookTab => 'Logbook';
-
-  @override
-  String get noTeachingLogEntries => 'No logbook entries for this subject yet.';
 
   @override
   String couldNotLoadTeachingData(String error) {
@@ -381,22 +279,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reportCardClassNoResults =>
-      'No report cards generated for this period.';
-
-  @override
-  String reportCardClassProgress(int filled, int total) {
-    return '$filled / $total comments filled';
-  }
-
-  @override
-  String get reportCardRosterComingSoon => 'Student roster coming soon.';
-
-  @override
-  String get missingReportCardRosterRouteData =>
-      'Missing report card roster route data.';
-
-  @override
   String couldNotLoadReportCardRoster(String error) {
     return 'Could not load report card roster: $error';
   }
@@ -405,25 +287,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String couldNotLoadReportCardComments(String error) {
     return 'Could not load report card comments: $error';
   }
-
-  @override
-  String couldNotSaveReportCardComment(String error) {
-    return 'Could not save report card comment: $error';
-  }
-
-  @override
-  String get reportCardCommentsTitle => 'Report card comments';
-
-  @override
-  String get reportCardCommentHint => 'Enter your comment';
-
-  @override
-  String get reportCardCommentsReadOnly =>
-      'This report card is published and cannot be edited.';
-
-  @override
-  String get reportCardCommentNoEditableFields =>
-      'No comment fields are available for your role on this report card.';
 
   @override
   String subjectComment(String subject) {
@@ -437,31 +300,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportCardStatusPublished => 'Published';
 
   @override
-  String get tooltipAccount => 'Account';
-
-  @override
   String get loading => 'Loading…';
 
   @override
   String get selectAStudent => 'Select a student';
 
   @override
-  String get notEnrolled => 'Not enrolled';
-
-  @override
   String get schoolYear => 'School year';
 
   @override
-  String get tooltipMyStudents => 'My students';
-
-  @override
-  String get unknownUser => 'Unknown user';
-
-  @override
   String get noAcademicYearsAvailable => 'No academic years available.';
-
-  @override
-  String get activeYear => 'Active year';
 
   @override
   String couldNotLoadAcademicYears(String error) {
@@ -474,39 +322,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String couldNotLoadEnrollment(String error) {
-    return 'Could not load enrollment: $error';
-  }
-
-  @override
-  String get myStudents => 'My students';
-
-  @override
-  String get noLinkedStudentsFound => 'No linked students found.';
-
-  @override
-  String identifierLabel(String identifier) {
-    return 'Identifier: $identifier';
-  }
-
-  @override
   String statusLabel(String status) {
     return 'Status: $status';
   }
 
   @override
-  String couldNotLoadLinkedStudents(String error) {
-    return 'Could not load linked students: $error';
-  }
-
-  @override
   String get calendarViewTimetable => 'Timetable';
-
-  @override
-  String get calendarViewEvents => 'Events';
-
-  @override
-  String get allAttendance => 'All attendance';
 
   @override
   String get selectStudentToViewCalendar =>
@@ -539,88 +360,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timetableSessionKindLesson => 'Lesson';
 
   @override
-  String get timetableSessionKindActivity => 'Activity';
-
-  @override
   String get timetableSessionKindAssessment => 'Assessment';
 
   @override
-  String get noAttendanceRecorded => 'No attendance recorded.';
-
-  @override
-  String get classLogbook => 'Class logbook';
-
-  @override
   String get noLogbookEntryForSession => 'No logbook entry for this session.';
-
-  @override
-  String get homeworkLabel => 'Homework';
-
-  @override
-  String homeworkValue(String homework) {
-    return 'Homework: $homework';
-  }
-
-  @override
-  String progressPercent(int percent) {
-    return 'Progress: $percent%';
-  }
-
-  @override
-  String get noAttendanceRecordsForStudent =>
-      'No attendance records for this student.';
 
   @override
   String get tooltipPreviousWeek => 'Previous week';
 
   @override
   String get tooltipNextWeek => 'Next week';
-
-  @override
-  String get dayLetterMon => 'M';
-
-  @override
-  String get dayLetterTue => 'T';
-
-  @override
-  String get dayLetterWed => 'W';
-
-  @override
-  String get dayLetterThu => 'T';
-
-  @override
-  String get dayLetterFri => 'F';
-
-  @override
-  String get dayLetterSat => 'S';
-
-  @override
-  String get dayLetterSun => 'S';
-
-  @override
-  String get academicViewGrades => 'Grades';
-
-  @override
-  String get academicViewCurriculum => 'Curriculum';
-
-  @override
-  String get academicViewReports => 'Reports';
-
-  @override
-  String get allPeriods => 'All periods';
-
-  @override
-  String get selectStudentToViewAcademic =>
-      'Select a student to view academic information.';
-
-  @override
-  String get noGradesForPeriod => 'No grades recorded for this period.';
-
-  @override
-  String get noCurriculumProgressYet => 'No curriculum progress available yet.';
-
-  @override
-  String get noReportCardsYet => 'No published report cards yet.';
 
   @override
   String couldNotLoadAcademicData(String error) {
@@ -637,24 +386,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unitFallback => 'Unit';
 
   @override
-  String gradePeriodCoefficient(String periodName, String coefficient) {
-    return '$periodName · Coefficient $coefficient';
-  }
-
-  @override
   String get score => 'Score';
-
-  @override
-  String get notGradedYet => 'Not graded yet';
 
   @override
   String get notes => 'Notes';
 
   @override
   String get average => 'Average';
-
-  @override
-  String get scoreOutOfTwenty => '/ 20';
 
   @override
   String get graded => 'Graded';
@@ -672,35 +410,6 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: '0 assessments',
     );
     return '$_temp0';
-  }
-
-  @override
-  String subjectAverage(String average) {
-    return 'Average $average / 20';
-  }
-
-  @override
-  String get noScoreDash => '—';
-
-  @override
-  String percentComplete(int percent) {
-    return '$percent% complete';
-  }
-
-  @override
-  String get noProgrammeUnitsTracked => 'No programme units tracked yet.';
-
-  @override
-  String get publishedReportCard => 'Published report card';
-
-  @override
-  String publishedOn(String date) {
-    return 'Published $date';
-  }
-
-  @override
-  String scoreOutOfTwentyValue(String average) {
-    return '$average / 20';
   }
 
   @override
@@ -722,27 +431,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String classRank(int rank, int classSize) {
-    return 'Class rank: $rank/$classSize';
-  }
-
-  @override
   String get homeroomComment => 'Homeroom comment';
-
-  @override
-  String get principalComment => 'Principal comment';
 
   @override
   String get feeLinesSection => 'Fee lines';
 
   @override
-  String get noFeeLinesForYear => 'No fee lines for this school year.';
-
-  @override
   String get paymentsSection => 'Payments';
-
-  @override
-  String get noPaymentsRecordedYet => 'No payments recorded yet.';
 
   @override
   String get selectStudentToViewFees =>
@@ -751,9 +446,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noFeesOrPaymentsForYear =>
       'No fee lines or payments for the selected school year.';
-
-  @override
-  String get schoolFee => 'School fee';
 
   @override
   String couldNotLoadFees(String error) {
@@ -803,18 +495,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get balance => 'Balance';
 
   @override
-  String overdueFeeLinesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count overdue fee lines',
-      one: '1 overdue fee line',
-      zero: '0 overdue fee lines',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String dueDate(String date) {
     return 'Due $date';
   }
@@ -829,11 +509,6 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: '0 payments',
     );
     return '$_temp0';
-  }
-
-  @override
-  String paidAmount(String amount) {
-    return 'Paid $amount';
   }
 
   @override
@@ -864,33 +539,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noMessagesInInbox => 'No messages in your inbox yet.';
-
-  @override
   String couldNotLoadInbox(String error) {
     return 'Could not load inbox: $error';
   }
 
   @override
-  String get inboxStatusPending => 'Pending';
-
-  @override
   String get inboxStatusNew => 'New';
-
-  @override
-  String get inboxStatusFailed => 'Failed';
 
   @override
   String get inboxStatusRead => 'Read';
 
   @override
-  String get inboxStatusCancelled => 'Cancelled';
-
-  @override
   String get messageDefaultTitle => 'Message';
-
-  @override
-  String get messageTitle => 'Message';
 
   @override
   String couldNotMarkMessageRead(String error) {
@@ -898,49 +558,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get allClasses => 'All classes';
-
-  @override
-  String get evaluationsTitle => 'Assessments';
-
-  @override
-  String get calendarTitle => 'Calendar';
-
-  @override
-  String evaluationCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count evaluations',
-      one: '1 evaluation',
-      zero: '0 evaluations',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String sessionCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count sessions',
-      one: '1 session',
-      zero: '0 sessions',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get tooltipNewEvaluation => 'New evaluation';
-
-  @override
-  String get tooltipFilter => 'Filter';
-
-  @override
   String get teacherFallbackName => 'Teacher';
-
-  @override
-  String get filterTitle => 'Filter';
 
   @override
   String get classLabel => 'Class';
@@ -951,29 +569,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get signInToViewCalendar => 'Sign in to view your teaching calendar.';
-
-  @override
-  String get noClassesAssignedForYear =>
-      'No classes assigned for this school year.';
-
-  @override
-  String get classSessionFallback => 'Class session';
-
-  @override
   String get logbook => 'Logbook';
-
-  @override
-  String attendanceProgress(int recorded, int total) {
-    return 'Attendance $recorded / $total';
-  }
-
-  @override
-  String get takeAttendance => 'Take attendance';
-
-  @override
-  String get logbookNotAvailableForSession =>
-      'Logbook is not available for this session.';
 
   @override
   String get attendanceRecordingLessonOnly =>
@@ -984,106 +580,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This class takes attendance once a day. Use today\'s register for the class.';
 
   @override
-  String get noCurriculumChaptersLinked =>
-      'No curriculum chapters linked to this subject.';
-
-  @override
   String get chapterLabel => 'Chapter';
-
-  @override
-  String get contentLabel => 'Content';
-
-  @override
-  String get objectivesLabel => 'Objectives (one per line)';
-
-  @override
-  String get progressPercentLabel => 'Progress %';
 
   @override
   String get saveLogbook => 'Save logbook';
 
   @override
-  String get logbookSaved => 'Logbook saved';
-
-  @override
-  String get sessionNotesLabel => 'Lesson notes';
-
-  @override
-  String get sessionNotesDescription =>
-      'Session-wide narrative for this lesson.';
-
-  @override
-  String get sessionNotesHint => 'What was covered in this lesson?';
-
-  @override
-  String get saveSessionNotes => 'Save notes';
-
-  @override
-  String get sessionNotesSaved => 'Lesson notes saved';
-
-  @override
-  String couldNotSaveSessionNote(String error) {
-    return 'Could not save lesson notes: $error';
-  }
-
-  @override
-  String get curriculumProgressTitle => 'Curriculum progress';
-
-  @override
-  String get curriculumProgressDescription =>
-      'Record how far each curriculum matter advanced in this lesson.';
-
-  @override
-  String subjectProgressSummary(int percent) {
-    return 'Subject $percent%';
-  }
-
-  @override
-  String cumulativeProgressLabel(int percent) {
-    return 'Overall $percent%';
-  }
-
-  @override
-  String lessonProgressLabel(int percent) {
-    return 'This lesson $percent%';
-  }
-
-  @override
-  String get lessonProgressPercentLabel => 'Progress for this lesson (%)';
-
-  @override
   String get matterNotesLabel => 'Matter notes';
-
-  @override
-  String get noMatterProgressForSession =>
-      'No progress recorded for this matter in this lesson yet.';
-
-  @override
-  String get recordMatterProgress => 'Record progress';
-
-  @override
-  String get editMatterProgress => 'Edit progress';
-
-  @override
-  String get saveMatterProgress => 'Save progress';
-
-  @override
-  String get matterProgressSaved => 'Curriculum progress saved';
-
-  @override
-  String couldNotSaveMatterProgress(String error) {
-    return 'Could not save curriculum progress: $error';
-  }
-
-  @override
-  String matterProgressMinimum(int percent) {
-    return 'Must be at least $percent%';
-  }
-
-  @override
-  String progressMustNotDecrease(int percent) {
-    return 'Progress must be at least $percent%';
-  }
 
   @override
   String get matterStatusNotStarted => 'Not started';
@@ -1093,27 +596,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matterStatusCompleted => 'Completed';
-
-  @override
-  String get addCurriculumProgress => 'Add curriculum progress';
-
-  @override
-  String get addAnotherCurriculumProgress => 'Add another matter';
-
-  @override
-  String get pickSubjectMatterTitle => 'Select curriculum matter';
-
-  @override
-  String get pickSubjectMatterDescription =>
-      'Choose the matter you covered in this lesson.';
-
-  @override
-  String get noRecordedMatterProgress =>
-      'No curriculum progress recorded for this lesson yet.';
-
-  @override
-  String get allMattersRecordedForSession =>
-      'All linked curriculum matters have been recorded for this lesson.';
 
   @override
   String get notRecorded => 'Not recorded';
@@ -1134,46 +616,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceStatusLate => 'Late';
 
   @override
-  String attendanceFlowTitle(String classLabel) {
-    return 'Attendance · $classLabel';
-  }
-
-  @override
   String get noStudentsToRecord => 'No students to record.';
-
-  @override
-  String attendanceRecordedProgress(int recorded, int total) {
-    return '$recorded / $total recorded';
-  }
 
   @override
   String get attendanceComplete => 'Attendance complete';
 
   @override
   String get markAllPresent => 'Mark all present';
-
-  @override
-  String get attendanceModeGrid => 'Grid';
-
-  @override
-  String get attendanceModeSequential => 'Sequential';
-
-  @override
-  String attendanceExceptionTitle(String studentName) {
-    return 'Attendance · $studentName';
-  }
-
-  @override
-  String get attendanceReasonLabel => 'Reason';
-
-  @override
-  String get attendanceReasonHint => 'e.g. illness, appointment';
-
-  @override
-  String get attendanceNotesLabel => 'Notes';
-
-  @override
-  String get attendanceNotesHint => 'Optional context for the school office';
 
   @override
   String get rollWriteRejected =>
@@ -1230,9 +679,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'No chapters are available for this class and subject.';
 
   @override
-  String get bookProgress => 'Progress';
-
-  @override
   String get rollMarkRemaining => 'Mark remaining present';
 
   @override
@@ -1261,9 +707,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rollLocalDraft => 'Local draft available';
 
   @override
-  String get rollProposedLogbook => 'Proposed logbook';
-
-  @override
   String get rollContent => 'Lesson content';
 
   @override
@@ -1274,9 +717,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rollFamilySummary => 'Family summary';
-
-  @override
-  String get rollChapters => 'Chapter coverage';
 
   @override
   String get rollRequestChange => 'Request a change';
@@ -1291,33 +731,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceSavedLocally => 'Saved locally — will sync when online';
 
   @override
-  String get calendarTodayTitle => 'Today';
-
-  @override
-  String get calendarGoToToday => 'Go to today';
-
-  @override
   String get calendarCurrentSession => 'Now';
 
   @override
   String get calendarNextSession => 'Up next';
-
-  @override
-  String get calendarNoSessionsToday => 'No sessions scheduled for today.';
-
-  @override
-  String calendarIncompleteAttendance(String classLabel, String subjectLabel) {
-    return 'Attendance · $classLabel $subjectLabel';
-  }
-
-  @override
-  String get sessionAttendanceComplete => 'Attendance complete';
-
-  @override
-  String get sessionAttendanceIncomplete => 'Attendance incomplete';
-
-  @override
-  String get logbookDraftRestored => 'Restored unsaved logbook draft';
 
   @override
   String get done => 'Done';
@@ -1326,37 +743,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get reviewAgain => 'Review again';
-
-  @override
   String couldNotLoadSession(String error) {
     return 'Could not load session: $error';
   }
 
   @override
-  String couldNotSaveAttendance(String error) {
-    return 'Could not save attendance: $error';
-  }
-
-  @override
-  String couldNotSaveLogbook(String error) {
-    return 'Could not save logbook: $error';
-  }
-
-  @override
   String get chapterFallback => 'Chapter';
-
-  @override
-  String evaluationGradedProgress(int graded, int total) {
-    return '$graded / $total graded';
-  }
-
-  @override
-  String get selectPeriodToViewEvaluations =>
-      'Select a period to view evaluations.';
-
-  @override
-  String get noEvaluationsForPeriod => 'No evaluations for this period.';
 
   @override
   String couldNotLoadEvaluations(String error) {
@@ -1378,30 +770,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This student\'s report card has already been published for this period. Marks can no longer be changed.';
 
   @override
-  String get marksLockedReportCardPublished => 'Report card published';
-
-  @override
-  String get marksEntryPeriodLockedHint =>
-      'Report cards have been published for this period. Marks can no longer be recorded for these students.';
-
-  @override
-  String couldNotLoadSubjects(String error) {
-    return 'Could not load subjects: $error';
-  }
-
-  @override
-  String couldNotLoadPeriods(String error) {
-    return 'Could not load periods: $error';
-  }
-
-  @override
   String get titleRequired => 'Title is required.';
 
   @override
   String get maxScoreMustBePositive => 'Max score must be greater than zero.';
-
-  @override
-  String get periodRequired => 'Period is required.';
 
   @override
   String couldNotCreateEvaluation(String error) {
@@ -1409,20 +781,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newEvaluation => 'New evaluation';
-
-  @override
-  String get noSubjectsAssignedForYear =>
-      'No subjects assigned for this school year.';
-
-  @override
   String get classSubjectLabel => 'Class · Subject';
 
   @override
   String get titleLabel => 'Title';
-
-  @override
-  String get outOfLabel => 'Out of';
 
   @override
   String get kindLabel => 'Kind';
@@ -1441,26 +803,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createEvaluation => 'Create evaluation';
-
-  @override
-  String get enterValidMaxScore => 'Enter a valid max score.';
-
-  @override
-  String get assessmentDateLabel => 'Assessment date';
-
-  @override
-  String get homeworkDueDateLabel => 'Homework due date';
-
-  @override
-  String get assessmentDateRequired => 'Select an assessment date.';
-
-  @override
-  String get homeworkDueDateRequired => 'Select a homework due date.';
-
-  @override
-  String invalidScoreValue(String maxScore) {
-    return 'Enter a score between 0 and $maxScore.';
-  }
 
   @override
   String get syncStatusSaved => 'Saved';
@@ -1482,21 +824,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get duplicateEvaluation => 'Duplicate';
-
-  @override
-  String get completeEvaluation => 'Mark complete';
-
-  @override
-  String get fillAllMarks => 'Fill all';
-
-  @override
-  String get clearAllMarks => 'Clear all';
-
-  @override
-  String get familyVisibleSummaryLabel => 'Family-visible summary';
-
-  @override
-  String get familyVisiblePreviewLabel => 'Family preview';
 
   @override
   String get accountSyncSectionTitle => 'Synchronization';
@@ -1543,37 +870,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String outOfMaxScore(String maxScore) {
-    return 'Out of $maxScore';
-  }
-
-  @override
-  String currentScore(String score) {
-    return 'Current: $score';
-  }
-
-  @override
-  String scoreHintOutOf(String maxScore) {
-    return '/ $maxScore';
-  }
-
-  @override
   String get periodLabel => 'Period';
-
-  @override
-  String timeRange(String start, String end) {
-    return '$start – $end';
-  }
-
-  @override
-  String sessionDateTime(String date, String timeRange) {
-    return '$date · $timeRange';
-  }
-
-  @override
-  String paymentMethodAndDate(String method, String date) {
-    return '$method · $date';
-  }
 
   @override
   String get settingsTitle => 'Settings';
@@ -1651,9 +948,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTimeFormat12h => '12-hour';
 
   @override
-  String get emailRequired => 'Enter your email.';
-
-  @override
   String get sendCodeButton => 'Send code';
 
   @override
@@ -1692,9 +986,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resendCodeButton => 'Resend code';
 
   @override
-  String get useDifferentEmail => 'Use a different email';
-
-  @override
   String verificationCodeSent(String email) {
     return 'We sent a code to $email.';
   }
@@ -1702,12 +993,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get invitationStandardSignIn =>
       'To accept an invitation, switch from your teacher quick-code session to ordinary sign-in.';
-
-  @override
-  String get haveInvitation => 'I have an invitation';
-
-  @override
-  String get invitationCodeLabel => 'Invitation code';
 
   @override
   String get createAndAccept => 'Create account and accept invitation';
@@ -1734,22 +1019,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invitationAcceptCta => 'Accept invitation';
 
   @override
-  String get invitationAccepting => 'Linking your account…';
-
-  @override
-  String get invitationSuccess =>
-      'Your account is linked. Opening your family view.';
-
-  @override
   String get openTeacherInvitation =>
       'Open this invitation link in EDaya Prof.';
 
   @override
   String get openGuardianInvitation =>
       'Open this invitation link in the EDaya app.';
-
-  @override
-  String get invitationWrongKind => 'This invitation is for another EDaya app.';
 
   @override
   String get invitationWrongAccount =>
@@ -1769,15 +1044,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invitationSignOutSwitch => 'Close current session and continue';
 
   @override
-  String get invitationNotFound => 'This invitation link was not found.';
-
-  @override
   String get invitationExpired =>
       'This invitation has expired. Ask the school office for a new link.';
-
-  @override
-  String get invitationRevoked =>
-      'This invitation was replaced. Open the latest email or ask the school office to resend.';
 
   @override
   String get invitationInvalid => 'This invitation is not valid.';
@@ -1799,10 +1067,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String invitationExpires(String date) {
     return 'Expires $date';
   }
-
-  @override
-  String get missingChargeDetailsRouteData =>
-      'Missing charge details route data.';
 
   @override
   String get waitingForStudentsTitle => 'You\'re signed in';
@@ -1836,21 +1100,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overdueAmount => 'Overdue';
-
-  @override
-  String get remainingAmountLabel => 'Remaining';
-
-  @override
-  String get chargeSchedule => 'Payment schedule';
-
-  @override
-  String get noInstallmentsForCharge =>
-      'No installment schedule for this charge.';
-
-  @override
-  String installmentDue(String label, String date) {
-    return '$label · due $date';
-  }
 
   @override
   String get paymentKind => 'Type';
@@ -1897,18 +1146,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get childProfileTitle => 'Child portrait';
-
-  @override
   String get childProfileUnavailable => 'Select a child to propose a portrait.';
 
   @override
   String childProfileLoadError(String error) {
     return 'Could not load the child portrait. $error';
   }
-
-  @override
-  String get childProfilePublished => 'Published portrait';
 
   @override
   String get childProfileProposed => 'Proposed portrait';
@@ -1961,29 +1204,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get childProfileRejectedNoReason => 'No reason was provided.';
 
   @override
-  String get documentsTitle => 'Official documents';
-
-  @override
-  String get tooltipDocuments => 'Official documents';
-
-  @override
-  String get documentsEntry => 'Official documents';
-
-  @override
-  String get documentsEmpty =>
-      'No official documents for this school year yet.';
-
-  @override
-  String get documentsDownloadRecall =>
-      'Already downloaded files cannot be remotely recalled.';
-
-  @override
-  String get documentsDownload => 'Download';
-
-  @override
-  String get documentsGeneratePdf => 'Generate PDF';
-
-  @override
   String get documentsOpened => 'Opening the PDF.';
 
   @override
@@ -2023,21 +1243,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentStatusPreview => 'Preview';
 
   @override
-  String get exportLogbookPdf => 'Logbook PDF';
-
-  @override
-  String get exportTimetablePdf => 'Timetable PDF';
-
-  @override
-  String get exportRosterPdf => 'Class roster PDF';
-
-  @override
-  String get exportAttendancePdf => 'Attendance sheet PDF';
-
-  @override
-  String get familyFeedbackEntry => 'Feedback';
-
-  @override
   String get familyFeedbackTitle => 'Feedback';
 
   @override
@@ -2072,12 +1277,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyFeedbackCannotAssess => 'Cannot assess';
-
-  @override
-  String get familyFeedbackInsufficient => 'Insufficient responses';
-
-  @override
-  String get familyFeedbackThemes => 'Themes';
 
   @override
   String get familyFeedbackSlotOpen => 'Open';
@@ -2120,9 +1319,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get marksExempt => 'Exempt';
 
   @override
-  String get marksSubmit => 'Submit for approval';
-
-  @override
   String get marksSubmitted => 'Marks submitted and visible to families.';
 
   @override
@@ -2133,9 +1329,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get marksInvalidNumber => 'Enter a valid numeric mark.';
 
   @override
-  String get marksRequestCorrection => 'Request correction';
-
-  @override
   String get marksCorrectionRequested =>
       'Correction requested. Official marks are unchanged.';
 
@@ -2143,28 +1336,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get marksCorrectionReason => 'Reason for correction';
 
   @override
-  String get marksCorrectionConfirm => 'I have checked all proposed changes.';
-
-  @override
-  String get marksCorrectionPending => 'Pending correction';
-
-  @override
-  String get marksCorrectionApproved => 'Approved correction';
-
-  @override
-  String get marksCorrectionRejected => 'Rejected correction';
-
-  @override
-  String get marksCorrectionWithdrawn => 'Withdrawn correction';
-
-  @override
   String get marksComment => 'Mark comment';
-
-  @override
-  String get marksOriginal => 'Original';
-
-  @override
-  String get deliveryChannel => 'Send my code by';
 
   @override
   String get phoneUnavailable =>
@@ -2208,9 +1380,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryEligible => 'Allow this identifier for account recovery';
-
-  @override
-  String get contactMethod => 'Verify with';
 
   @override
   String get verifyContactTitle => 'Enter your verification code';
@@ -2283,9 +1452,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showTestCode => 'Enter test code';
 
   @override
-  String get copyTestCode => 'Copy';
-
-  @override
   String get testCodeUnavailable => 'Test code unavailable';
 
   @override
@@ -2333,12 +1499,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceFinish => 'Finish roll call';
 
   @override
-  String get attendanceMarkRemaining => 'Mark remaining present';
-
-  @override
-  String get workflowReviseCorrection => 'Revise request';
-
-  @override
   String get workflowIncidentTakenOver => 'Staff have taken over this incident';
 
   @override
@@ -2367,9 +1527,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagingSchool => 'School';
-
-  @override
-  String get messagingTeacher => 'Teacher';
 
   @override
   String get messagingSubject => 'Subject';
@@ -2403,9 +1560,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagingLoadMore => 'Load older messages';
 
   @override
-  String get messagingRefresh => 'Refresh';
-
-  @override
   String get messagingAwaitingSchool => 'Awaiting school';
 
   @override
@@ -2427,9 +1581,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagingSchoolAuthor => 'School staff';
-
-  @override
-  String get messagingRead => 'Read';
 
   @override
   String get messagingUnread => 'Unread';
@@ -2525,9 +1676,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gradingMention => 'Grade band';
-
-  @override
   String get termsConfirm => 'Accept';
 
   @override
@@ -2581,15 +1729,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guardianDiscard => 'Discard';
-
-  @override
-  String get reportModuleExplicitWeight => 'Explicit weight';
-
-  @override
-  String get reportModuleCoefficientWeight => 'Contributing coefficients';
-
-  @override
-  String get reportSubjectCoefficient => 'Coefficient';
 
   @override
   String get teacherQuickLogin => 'Sign in with a quick code';
@@ -2679,9 +1818,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gradebookResult => 'Result';
 
   @override
-  String get gradebookPupil => 'Pupil';
-
-  @override
   String get gradebookMissing => 'Entry required';
 
   @override
@@ -2758,10 +1894,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noEditableFields => 'No editable fields';
 
   @override
-  String get noCommentHasBeenSharedForThisActivity =>
-      'No comment has been shared for this activity.';
-
-  @override
   String get noClassesScheduled => 'No classes scheduled';
 
   @override
@@ -2776,9 +1908,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMessages => 'No messages';
-
-  @override
-  String get noCurriculum => 'No curriculum';
 
   @override
   String get noStudents => 'No students';
@@ -2825,9 +1954,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportCardNotGenerated => 'Report card not generated';
-
-  @override
-  String get reportCardNotPrepared => 'Report card not prepared';
 
   @override
   String get reportCardPrepared => 'Report card prepared';
@@ -2897,9 +2023,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comment => 'Comment';
 
   @override
-  String get staffComment => 'Staff comment';
-
-  @override
   String get commentSaved => 'Comment saved';
 
   @override
@@ -2952,9 +2075,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveIncident => 'Save incident';
-
-  @override
-  String get teachingAssignments => 'Teaching assignments';
 
   @override
   String get entries => 'Entries';
@@ -3070,10 +2190,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get periodAverage => 'Period average';
 
   @override
-  String get indicativeAverageAcrossTheSubjectsTracked =>
-      'Indicative average across the subjects tracked.';
-
-  @override
   String averageRank(Object average, Object rank) {
     return 'Average $average · Rank $rank';
   }
@@ -3143,9 +2259,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchForAStudent => 'Search for a student';
-
-  @override
-  String get accountStatement => 'Account statement';
 
   @override
   String get guardianRecipient => 'Guardian recipient';
@@ -3228,9 +2341,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeroomTeacher => 'Homeroom teacher';
 
   @override
-  String get viewAllAttendance => 'View all attendance';
-
-  @override
   String get downloadReceipt => 'Download receipt';
 
   @override
@@ -3239,11 +2349,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verifyCode => 'Verify code';
-
-  @override
-  String ofTheCurriculumCovered(Object percent) {
-    return '$percent% of the curriculum covered';
-  }
 
   @override
   String paidLabel(Object percent) {
@@ -3398,21 +2503,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paperSummons => 'School summons';
-
-  @override
-  String get feedbackCommunication => 'Communication';
-
-  @override
-  String get feedbackClarity => 'Clarity of expectations';
-
-  @override
-  String get feedbackSupport => 'Student support';
-
-  @override
-  String get feedbackExperience => 'Student experience';
-
-  @override
-  String get feedbackQuestion => 'Survey question';
 
   @override
   String get guardianPushDescription =>

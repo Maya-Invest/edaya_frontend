@@ -3,7 +3,6 @@ import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/search_text.dart';
-import '../../app/words.dart';
 
 /// Picks pupils of a class by name. With [single], the list closes on the
 /// pupil chosen and opens again to change it.

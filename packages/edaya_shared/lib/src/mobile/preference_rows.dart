@@ -1,9 +1,11 @@
-import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../design/components/sheet_body.dart';
+import '../features/settings/app_settings_controller.dart';
+import '../features/settings/app_settings_models.dart';
+import '../l10n/l10n_extension.dart';
+import 'mobile_components.dart';
+import 'sheet_body.dart';
 
 /// Every preference with its current value; a tap opens the choices.
 class PreferenceRows extends StatelessWidget {

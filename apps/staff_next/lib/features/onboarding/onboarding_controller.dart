@@ -176,13 +176,6 @@ class OnboardingController extends LevitController with LevitTasksMixin {
     if (!busy) unawaited(session.logout());
   }
 
-  bool expanded(String key) => _details.value.contains(key);
-  void toggle(String key) {
-    final next = {..._details.value};
-    if (!next.remove(key)) next.add(key);
-    _details.value = next;
-  }
-
   List<({LevelInput row, DatasetLevel definition})> get configured {
     _revision.value;
     final byId = {

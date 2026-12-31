@@ -8,11 +8,8 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/leave_guard.dart';
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/action_bar.dart';
-import '../../design/components/sheet_body.dart';
 import '../context/teacher_context_controller.dart';
 import 'incidents_controller.dart';
 import 'pupil_picker.dart';

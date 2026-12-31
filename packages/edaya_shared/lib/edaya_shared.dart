@@ -32,11 +32,7 @@ export 'src/api/optional_entity_list.dart';
 export 'src/api/planning_data.dart';
 export 'src/common/models/timetable_occurrence.dart';
 export 'src/common/utils/date_time_parse.dart';
-export 'src/common/utils/timetable_session_kind_label.dart';
 export 'src/common/utils/entity_query.dart';
-export 'src/common/utils/guardian_linked_students.dart';
-export 'src/common/models/modal_bottom_sheet_page.dart';
-export 'src/common/widgets/account_sheet_body.dart';
 export 'src/common/widgets/data_state.dart';
 export 'src/common/widgets/route_error_page.dart';
 export 'src/config/api_base_url_config.dart';
@@ -73,7 +69,6 @@ export 'src/features/settings/app_settings_models.dart'
         ThemePreference,
         TimeFormatPreference;
 export 'src/features/settings/settings_page.dart';
-export 'src/features/account/account_profile_header.dart';
 export 'src/features/account/account_profile_models.dart';
 export 'src/features/account/account_profile_page.dart';
 export 'package:firebase_messaging/firebase_messaging.dart' show RemoteMessage;
@@ -81,8 +76,6 @@ export 'src/features/push/push_notifications.dart';
 export 'src/ui/edaya_brand_logo.dart';
 export 'src/ui/edaya_startup_screen.dart';
 export 'src/ui/person_avatar.dart';
-export 'src/ui/responsive_metrics.dart';
-export 'src/ui/session_card.dart';
 export 'src/ui/status_badge.dart';
 export 'src/ui/sync_indicator.dart';
 export 'src/offline/teacher_outbox_store.dart';

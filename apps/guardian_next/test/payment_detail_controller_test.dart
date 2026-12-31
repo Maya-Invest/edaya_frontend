@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/testing.dart';
 
 LinkedStudent pupil(String id) =>
-    LinkedStudent(id: id, firstName: id, lastName: 'Pupil', status: 'active');
+    LinkedStudent(id: id, firstName: id, lastName: 'Pupil');
 
 class _Students implements StudentContextController {
   @override

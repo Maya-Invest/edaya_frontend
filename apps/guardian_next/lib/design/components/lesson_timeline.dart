@@ -2,8 +2,6 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/material.dart';
 
-import '../../app/guardian_words.dart';
-import '../../app/when.dart';
 import '../../features/calendar/models/calendar_session.dart';
 
 /// A whole school day in order. Lessons already over stay, quieter; free time

@@ -1,8 +1,6 @@
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:flutter/widgets.dart';
-
-String words(BuildContext context, String fr, String en) =>
-    Localizations.localeOf(context).languageCode == 'fr' ? fr : en;
 
 /// A mark written the way the reader writes numbers: 13,67 in French.
 String markText(BuildContext context, String mark) => words(

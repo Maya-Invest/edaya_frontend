@@ -118,7 +118,7 @@ class LiveSessionController extends LevitController
   final _logbookMessage = LxVar('');
   late final logbookMessage = _logbookMessage.asReadable;
   final _pendingOutboxCount = LxVar(0);
-  late final pendingOutboxCount = _pendingOutboxCount.asReadable;
+
   final _attendanceSubmitted = LxVar(false);
   late final attendanceSubmitted = _attendanceSubmitted.asReadable;
 
@@ -1208,22 +1208,4 @@ class LiveSessionController extends LevitController
       _ => null,
     };
   }
-}
-
-Map<String, dynamic> offlineLessonSessionPayload({
-  required TeacherSession session,
-  required String? schoolId,
-  required String sessionNote,
-}) {
-  return {
-    'id': session.id,
-    if (schoolId != null && schoolId.isNotEmpty) 'schoolId': schoolId,
-    'classGroupId': session.classGroupId,
-    if (session.classSubjectId != null)
-      'classSubjectId': session.classSubjectId,
-    'startsAt': session.startsAt.toUtc().toIso8601String(),
-    'endsAt': session.endsAt.toUtc().toIso8601String(),
-    'displayLabel': session.title,
-    'sessionNote': normalizeSessionNote(sessionNote),
-  };
 }

@@ -51,7 +51,7 @@ class MarkSheet extends StatelessWidget {
       return FormRead<MarksReview>(
         bench,
         load: () => _load(context.work),
-        builder: (context, review) => _Decision(bench, book, review),
+        builder: (context, review) => _Decision(bench, review),
       );
     }
     return Inspector(
@@ -990,9 +990,8 @@ class MarkChanges extends StatelessWidget {
 }
 
 class _Decision extends StatelessWidget {
-  const _Decision(this.bench, this.book, this.review);
+  const _Decision(this.bench, this.review);
   final Bench bench;
-  final AssessmentBook book;
   final MarksReview review;
 
   @override

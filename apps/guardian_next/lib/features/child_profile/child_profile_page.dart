@@ -9,7 +9,6 @@ import 'child_profile_controller.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../../app/child_context.dart';
-import '../../app/guardian_words.dart';
 
 class ChildProfilePage extends StatelessWidget {
   const ChildProfilePage({super.key});

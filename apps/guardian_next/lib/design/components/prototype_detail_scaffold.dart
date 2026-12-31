@@ -10,13 +10,11 @@ class PrototypeDetailScaffold extends StatelessWidget {
   const PrototypeDetailScaffold({
     super.key,
     this.title,
-    this.titleWidget,
     required this.body,
     this.fallbackRoute = '/home',
   });
 
   final String? title;
-  final Widget? titleWidget;
   final Widget body;
   final String fallbackRoute;
 
@@ -40,9 +38,7 @@ class PrototypeDetailScaffold extends StatelessWidget {
           context,
           hasPicker: false,
         ),
-        title:
-            titleWidget ??
-            WorkspacePageHeading.forAppBar(context, title: title ?? ''),
+        title: WorkspacePageHeading.forAppBar(context, title: title ?? ''),
       ),
       body: SafeArea(top: false, child: body),
     );

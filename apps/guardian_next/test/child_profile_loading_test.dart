@@ -10,13 +10,8 @@ import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/testing.dart';
 
-LinkedStudent child(String id) => LinkedStudent(
-  id: id,
-  firstName: id,
-  lastName: 'Pupil',
-  schoolId: 'school',
-  status: 'active',
-);
+LinkedStudent child(String id) =>
+    LinkedStudent(id: id, firstName: id, lastName: 'Pupil', schoolId: 'school');
 
 class _Year implements AcademicYearController {
   @override

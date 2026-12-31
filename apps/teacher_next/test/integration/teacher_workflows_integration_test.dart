@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart'
     show ClientException, BaseRequest, StreamedResponse;
 
@@ -11,13 +10,13 @@ import 'package:edaya_teacher_next/features/offline/teacher_outbox_controller.da
 import 'package:edaya_api_client/edaya_api_client.dart';
 import 'package:edaya_integration_tests/edaya_integration_tests.dart';
 import 'package:edaya_shared/edaya_shared.dart';
-import 'package:edaya_shared/mobile_design.dart' show MobileRow;
+import 'package:edaya_shared/mobile_design.dart'
+    show MessageDetailController, MobileRow;
 import 'package:edaya_teacher_next/app/class_picker.dart';
 import 'package:edaya_teacher_next/features/home/home_page.dart';
 import 'package:edaya_teacher_next/features/home/today_panel.dart';
 import 'package:edaya_teacher_next/features/inbox/inbox_page.dart'
     show MessageDetailPage;
-import 'package:edaya_teacher_next/features/inbox/message_detail_controller.dart';
 import 'package:edaya_teacher_next/features/home/home_timetable_controller.dart';
 import 'package:edaya_teacher_next/features/calendar/calendar_page.dart';
 import 'package:edaya_teacher_next/features/calendar/live_calendar_controller.dart';

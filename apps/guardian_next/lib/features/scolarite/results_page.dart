@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../../app/grades.dart';
-import '../../app/guardian_words.dart';
 import '../../design/components/components.dart';
 import 'period_results_controller.dart';
 import 'period_results_scope.dart';

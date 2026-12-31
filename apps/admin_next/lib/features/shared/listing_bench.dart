@@ -24,18 +24,15 @@ class ListingBench<T> extends StatelessWidget {
     this.leading,
     this.emptyDetail,
     this.emptyIcon = Icons.inbox_outlined,
-    this.emptyAction,
     this.groupOf,
     this.panelWidth = 456,
     this.detached,
-    this.intro,
   });
 
   final ListingController<T> controller;
   final String title, emptyTitle;
   final String? description, emptyDetail;
   final IconData emptyIcon;
-  final Widget? emptyAction;
   final List<Widget> Function(BuildContext context, ListPage<T>? page)? actions;
   final List<Widget> Function(BuildContext context)? filters;
   final List<Col<T>> columns;
@@ -46,9 +43,6 @@ class ListingBench<T> extends StatelessWidget {
 
   /// Shows a linked record that is not among the loaded rows.
   final Widget Function(BuildContext context, String id)? detached;
-
-  /// Sits between the filters and the rows.
-  final Widget? Function(BuildContext context, ListPage<T>? page)? intro;
 
   /// The open panel. [selected] is null while creating.
   final Widget? Function(BuildContext context, T? selected, String? action) panel;
@@ -98,12 +92,7 @@ class ListingBench<T> extends StatelessWidget {
                 child: Text(context.t('Clear filters', 'Effacer les filtres')),
               ),
             )
-          : EmptyState(
-              icon: emptyIcon,
-              title: emptyTitle,
-              detail: emptyDetail,
-              action: emptyAction,
-            );
+          : EmptyState(icon: emptyIcon, title: emptyTitle, detail: emptyDetail);
     } else {
       body = RecordList<T>(
         items: page.items,
@@ -118,7 +107,6 @@ class ListingBench<T> extends StatelessWidget {
       );
     }
 
-    final banner = intro?.call(context, page);
     return Workbench(
       title: title,
       count: page?.total == null ? null : context.lang.number(page!.total!),
@@ -140,16 +128,7 @@ class ListingBench<T> extends StatelessWidget {
             child: Text(context.t('Clear filters', 'Effacer les filtres')),
           ),
       ],
-      body: banner == null
-          ? body
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                banner,
-                const SizedBox(height: Gap.md),
-                Expanded(child: body),
-              ],
-            ),
+      body: body,
       footer: page == null || (page.offset == 0 && !page.more)
           ? null
           : Pager(

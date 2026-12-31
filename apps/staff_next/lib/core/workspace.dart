@@ -86,5 +86,3 @@ List<Json> yearsFor(Json catalog, Membership member) {
   return rows(catalog['years']).where((y) => y['schoolId'] == member.school).toList()
     ..sort((a, b) => (b['startDate'] as String).compareTo(a['startDate']));
 }
-
-typedef SchoolSelection = ({Membership member, String? year});

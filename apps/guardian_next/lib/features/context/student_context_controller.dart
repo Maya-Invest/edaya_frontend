@@ -250,16 +250,7 @@ class StudentContextController extends LevitController with LevitTasksMixin {
       if (yearId != null && !eligible(yearId)) {
         throw StateError('School year unavailable');
       }
-      String? savedYear;
-      if (yearId == null && _academicYear.archive) {
-        savedYear =
-            _academicYear.initialYearId ??
-            await _sessionStorage.readAcademicYearIdForSchool(result.schoolId);
-      }
-      if (!current()) return;
-      final selected =
-          yearId ??
-          (eligible(savedYear) ? savedYear : defaultPupilYear(available));
+      final selected = yearId ?? defaultPupilYear(available);
       final inYear =
           placements.where((e) => e['academicYearId'] == selected).toList()
             ..sort(

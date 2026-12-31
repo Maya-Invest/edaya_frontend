@@ -8,25 +8,18 @@ import '../../core/scope.dart';
 /// A history read in pages. The first page is already there; the button at the
 /// end adds the next one.
 class MoreList extends StatefulWidget {
-  const MoreList({
-    super.key,
-    required this.first,
-    required this.next,
-    required this.builder,
-    this.field = 'items',
-  });
+  const MoreList({super.key, required this.first, required this.next, required this.builder});
 
   final Json first;
   final Future<Json> Function(String cursor) next;
   final Widget Function(BuildContext context, List<Json> items) builder;
-  final String field;
 
   @override
   State<MoreList> createState() => _MoreListState();
 }
 
 class _MoreListState extends State<MoreList> with LevitStateMixin {
-  late final _items = own(LxVar<List<Json>>(widget.first.list(widget.field), isSensitive: true));
+  late final _items = own(LxVar<List<Json>>(widget.first.list('items'), isSensitive: true));
   late final _cursor = own(LxVar<String?>(widget.first.opt('nextCursor')));
   late final _busy = own(false.lx);
   late final _failed = own(LxVar<String?>(null));
@@ -38,7 +31,7 @@ class _MoreListState extends State<MoreList> with LevitStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Levit.batch(() {
-        _items.value = widget.first.list(widget.field);
+        _items.value = widget.first.list('items');
         _cursor.value = widget.first.opt('nextCursor');
         _failed.value = null;
       });
@@ -57,7 +50,7 @@ class _MoreListState extends State<MoreList> with LevitStateMixin {
       Levit.batch(() {
         _items.value = [
           ..._items.value,
-          for (final row in page.list(widget.field))
+          for (final row in page.list('items'))
             if (seen.add(row.id)) row,
         ];
         _cursor.value = page.opt('nextCursor');

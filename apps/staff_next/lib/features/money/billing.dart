@@ -611,7 +611,6 @@ class _Charge extends StatelessWidget {
                       onTakeBack: allows(ChargeAction.release)
                           ? () => bench.act('release', on: row.id)
                           : null,
-                      charge: charge,
                     ),
                 ]),
             ],
@@ -635,7 +634,7 @@ class _Charge extends StatelessWidget {
               ],
             ),
           _Trail(charge, file.history),
-          if (file.agreement case final agreement?) _Agreement(agreement, charge),
+          if (file.agreement case final agreement?) _Agreement(agreement),
           SectionCard(
             t('PDFs of the account', 'PDF du compte'),
             children: [
@@ -702,8 +701,8 @@ class _Line extends StatelessWidget {
 }
 
 class _Settlement extends StatelessWidget {
-  const _Settlement(this.row, this.payment, {required this.charge, this.onTakeBack});
-  final Json row, charge;
+  const _Settlement(this.row, this.payment, {this.onTakeBack});
+  final Json row;
   final Json? payment;
   final VoidCallback? onTakeBack;
 
@@ -794,8 +793,8 @@ class _Trail extends StatelessWidget {
 
 /// What the family agreed to when the fee was billed.
 class _Agreement extends StatelessWidget {
-  const _Agreement(this.agreement, this.charge);
-  final Json agreement, charge;
+  const _Agreement(this.agreement);
+  final Json agreement;
 
   @override
   Widget build(BuildContext context) {

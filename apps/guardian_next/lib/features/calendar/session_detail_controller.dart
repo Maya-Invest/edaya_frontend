@@ -120,7 +120,7 @@ class SessionDetailController extends LevitController with LevitTasksMixin {
             parseApiDateTime(row['endsAt'])!,
             _studentContext.schoolTimeZone.value,
           ),
-          classSubjectId: row['classSubjectId'] as String?,
+
           subjectLabel: row['subjectLabel'] as String?,
           status: row['status'] as String?,
         );
@@ -135,9 +135,8 @@ class SessionDetailController extends LevitController with LevitTasksMixin {
           logbook: note == null
               ? null
               : LogbookEntry(
-                  id: sessionId,
                   chapter: resolved.title,
-                  date: resolved.startsAt,
+
                   content: note['content'] as String,
                   chapters: [
                     for (final chapter

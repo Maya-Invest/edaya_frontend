@@ -94,7 +94,7 @@ extension type Delivery(Json json) {
   String? get recipientId => json['recipientId'] as String?;
   String? get failure => json['failureReason'] as String?;
   String get createdAt => json['createdAt'] as String;
-  bool get summaryOnly => json['detail'] == 'summary_only';
+
   List<Json> get channels => (json['channels'] as List? ?? const []).cast<Json>();
 }
 

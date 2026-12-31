@@ -5,12 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../design/components/sheet_body.dart';
 import 'inbox_delivery.dart';
 import 'inbox_routes.dart';
 import 'live_inbox_controller.dart';
-import 'message_detail_controller.dart';
 
 /// Conversations with every family, whatever their class, and notices.
 class InboxPage extends LView<LiveInboxController> {

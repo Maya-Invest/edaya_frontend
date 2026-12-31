@@ -158,9 +158,8 @@ class IncidentsPage extends StatelessWidget {
 
 /// Classes to narrow a list with. Nothing shows without the right to see them.
 class ClassFilter extends StatelessWidget {
-  const ClassFilter(this.bench, {super.key, this.field = 'class'});
+  const ClassFilter(this.bench, {super.key});
   final Bench bench;
-  final String field;
 
   @override
   Widget build(BuildContext context) => !context.can('CLASS_READ')
@@ -172,9 +171,9 @@ class ClassFilter extends StatelessWidget {
           failed: (_, _, _) => const SizedBox.shrink(),
           builder: (context, classes) => ChoiceFilter<String>(
             label: context.t('Class', 'Classe'),
-            value: bench.filterOrNull(field),
+            value: bench.filterOrNull('class'),
             options: {for (final c in classes) c.id: c.s('name')},
-            onChanged: (value) => bench.setFilter({field: value}),
+            onChanged: (value) => bench.setFilter({'class': value}),
           ),
         );
 }

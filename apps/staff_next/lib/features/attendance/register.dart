@@ -39,13 +39,11 @@ class Register extends StatefulWidget {
     required this.occurrence,
     required this.writer,
     this.writable = true,
-    this.onSaved,
   });
   final Bench bench;
   final Occurrence occurrence;
   final AttendanceWriter writer;
   final bool writable;
-  final VoidCallback? onSaved;
 
   @override
   State<Register> createState() => _RegisterState();
@@ -110,7 +108,6 @@ class _RegisterState extends State<Register> with LevitStateMixin {
             ? t('Attendance submitted.', 'Appel transmis.')
             : t('Draft saved. Finish it later.', 'Brouillon enregistré. À terminer plus tard.'),
       );
-      widget.onSaved?.call();
     } catch (error) {
       if (!mounted) return;
       _error.value = error is ApiError && error.status == 409

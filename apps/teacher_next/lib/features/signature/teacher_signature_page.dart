@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../design/components/action_bar.dart';
-import '../../design/components/sheet_body.dart';
 import 'signature_editor_page.dart';
 import 'signature_encode.dart';
 import 'teacher_signature_controller.dart';

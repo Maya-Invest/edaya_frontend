@@ -190,8 +190,7 @@ class FailedState extends StatelessWidget {
 }
 
 class LoadingState extends StatelessWidget {
-  const LoadingState({super.key, this.label});
-  final String? label;
+  const LoadingState({super.key});
 
   @override
   Widget build(BuildContext context) => Center(
@@ -199,7 +198,7 @@ class LoadingState extends StatelessWidget {
       padding: const EdgeInsets.all(Gap.xxl),
       child: Semantics(
         liveRegion: true,
-        label: label ?? context.t('Loading', 'Chargement'),
+        label: context.t('Loading', 'Chargement'),
         child: const Loader(),
       ),
     ),
@@ -244,17 +243,16 @@ class Facts extends StatelessWidget {
 
 /// An identifier that can be copied. Shown in full: people paste these.
 class CopyableId extends StatelessWidget {
-  const CopyableId(this.value, {super.key, this.style});
+  const CopyableId(this.value, {super.key});
 
   final String value;
-  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Flexible(child: Text(value, style: style ?? context.type.bodySmall!.copyWith(height: 1.55))),
+      Flexible(child: Text(value, style: context.type.bodySmall!.copyWith(height: 1.55))),
       const SizedBox(width: Gap.xs),
       Semantics(
         button: true,
@@ -338,13 +336,11 @@ class BusyButton extends StatelessWidget {
     required this.busy,
     required this.onPressed,
     this.danger = false,
-    this.icon,
   });
 
   final String label;
   final bool busy;
   final bool danger;
-  final IconData? icon;
   final VoidCallback? onPressed;
 
   @override
@@ -365,9 +361,6 @@ class BusyButton extends StatelessWidget {
         children: [
           if (busy) ...[
             Loader(size: 16, color: danger ? c.onDanger : c.onPrimary),
-            const SizedBox(width: Gap.sm),
-          ] else if (icon != null) ...[
-            Icon(icon, size: 18),
             const SizedBox(width: Gap.sm),
           ],
           Flexible(child: Text(label)),
@@ -750,16 +743,10 @@ class ChoiceFilter<T extends Object> extends StatelessWidget {
 
 /// A free-text filter for exact values such as an event key.
 class TextFilter extends StatelessWidget {
-  const TextFilter({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.hint,
-  });
+  const TextFilter({super.key, required this.label, required this.value, required this.onChanged});
 
   final String label;
-  final String? value, hint;
+  final String? value;
   final ValueChanged<String?> onChanged;
 
   @override
@@ -790,7 +777,7 @@ class TextFilter extends StatelessWidget {
                 controller: field,
                 autofocus: true,
                 onSubmitted: (_) => apply(),
-                decoration: InputDecoration(hintText: hint ?? label),
+                decoration: InputDecoration(hintText: label),
               ),
               const SizedBox(height: Gap.sm),
               FilledButton(onPressed: apply, child: Text(context.t('Apply', 'Appliquer'))),

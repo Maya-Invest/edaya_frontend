@@ -68,7 +68,6 @@ class Overview {
   late final bool reports = _wide('REPORT_CARD_READ') && data['academicPeriodId'] != null;
   late final bool marks =
       _wide('ASSESSMENT_READ') && _wide('GRADE_READ') && data['academicPeriodId'] != null;
-  late final bool calendar = _wide('TIMETABLE_READ');
 
   Json get kpis => data.obj('kpis');
   Json area(String name) => data.obj('areaHealth').obj(name);

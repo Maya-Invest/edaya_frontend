@@ -138,12 +138,6 @@ class TeacherOutboxController extends LevitController
     await refreshSummary();
   }
 
-  Future<void> discardPending() async {
-    _outboxStore.bindContext(_context?.call());
-    await _outboxStore.discardBoundContext();
-    await refreshSummary();
-  }
-
   Future<int> syncPending({
     bool attendanceOnly = false,
     bool includeLegacyMarks = false,

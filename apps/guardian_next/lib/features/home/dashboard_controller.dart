@@ -34,7 +34,7 @@ class DashboardController extends LevitController with LevitTimeMixin {
     required this.client,
     required this.studentId,
     required this.yearId,
-    required this.schoolId,
+
     this.timeZone = 'UTC',
     this.classGroupId,
     this.useWorkspaceQuery = const bool.fromEnvironment(
@@ -43,7 +43,7 @@ class DashboardController extends LevitController with LevitTimeMixin {
   });
   final bool useWorkspaceQuery;
   final SchoolClient client;
-  final String studentId, yearId, schoolId, timeZone;
+  final String studentId, yearId, timeZone;
   final String? classGroupId;
   final _sessions = LxVar<List<CalendarSession>?>(null, isSensitive: true);
   late final sessions = _sessions.asReadable;
@@ -147,7 +147,7 @@ class DashboardController extends LevitController with LevitTimeMixin {
                 kind: o.kind,
                 startsAt: tz.TZDateTime.from(o.startsAt, location),
                 endsAt: tz.TZDateTime.from(o.endsAt, location),
-                classSubjectId: o.classSubjectId,
+
                 subjectLabel: o.subjectLabel,
                 status: o.status,
                 teacherName: o.teacherName,

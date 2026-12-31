@@ -29,7 +29,7 @@ class OnboardingStructureController extends LevitController {
   LevelInput level(DatasetLevel grade) => _draft.value.levels[grade.id]!;
   Iterable<LevelInput> get _configured =>
       _draft.value.levels.values.where((level) => level.classCount > 0);
-  int get levelCount => _configured.length;
+
   int get classCount => _configured.fold(0, (count, level) => count + level.classCount);
   static bool valid(DatasetCatalog catalog, List<String> templates, List<LevelInput> levels) {
     if (templates.isEmpty || templates.toSet().length != templates.length) {

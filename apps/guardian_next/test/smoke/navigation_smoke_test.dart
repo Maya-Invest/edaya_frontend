@@ -1,5 +1,3 @@
-import 'package:edaya_shared/src/features/settings/app_settings_models.dart'
-    show ThemePreference;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:edaya_guardian_next/app/child_context.dart';
@@ -222,7 +220,6 @@ class _Siblings extends MockStore {
     schoolId: 'school-college',
     firstName: 'Awa',
     lastName: 'Koné',
-    classLabel: '4ème A',
   );
 
   @override

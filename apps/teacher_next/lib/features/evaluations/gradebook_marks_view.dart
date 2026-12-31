@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/words.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/action_bar.dart';
 import '../../design/components/frame_status.dart';

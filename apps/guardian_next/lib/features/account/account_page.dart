@@ -3,14 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
-import '../../app/guardian_words.dart';
 import '../../design/components/components.dart';
 import '../../live/runtime.dart';
 import '../../mock/mock_store.dart';
 import '../context/store_bound_controller.dart';
 import '../context/student_context_controller.dart';
 import 'account_controller.dart';
-import 'preference_rows.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});

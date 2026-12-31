@@ -16,12 +16,10 @@ class LoginPage extends StatelessWidget {
     super.key,
     required this.defaultEmail,
     required this.onSignInSuccess,
-    this.mockStore,
   });
 
   final String defaultEmail;
   final Future<void> Function() onSignInSuccess;
-  final MockStore? mockStore;
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,3 @@
-import '../utils/date_time_parse.dart';
-
 /// A materialized timetable occurrence (lesson or assessment).
 class TimetableOccurrence {
   const TimetableOccurrence({
@@ -25,8 +23,6 @@ class TimetableOccurrence {
   final String? classSubjectId;
   final String? status;
   final String? teacherName;
-
-  bool occursOn(DateTime day) => isSameCalendarDay(startsAt, day);
 
   String get attendanceAnchorField => switch (kind) {
     'assessment' => 'assessmentId',

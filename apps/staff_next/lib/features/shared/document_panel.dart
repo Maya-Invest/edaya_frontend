@@ -14,7 +14,6 @@ class DocumentPanel extends StatelessWidget {
     required this.source,
     required this.name,
     this.classId,
-    this.teacherId,
     this.periodId,
     this.classSubjectId,
     this.detail,
@@ -23,7 +22,7 @@ class DocumentPanel extends StatelessWidget {
   });
   final Bench bench;
   final String template, source, name;
-  final String? classId, teacherId, periodId, classSubjectId, detail;
+  final String? classId, periodId, classSubjectId, detail;
   final Widget? lead;
   final bool ready;
 
@@ -57,7 +56,6 @@ class DocumentPanel extends StatelessWidget {
                           template: template,
                           source: source,
                           classId: classId,
-                          teacherId: teacherId,
                           periodId: periodId,
                           classSubjectId: classSubjectId,
                         ),

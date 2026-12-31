@@ -101,10 +101,9 @@ String outsiderName(BuildContext context, String id) =>
     id == 'bootstrap' ? 'EDAYA' : context.t('School account', 'Compte d’une école');
 
 class OperatorName extends StatelessWidget {
-  const OperatorName(this.id, {super.key, this.style, this.fallback});
+  const OperatorName(this.id, {super.key, this.style});
   final String? id;
   final TextStyle? style;
-  final String? fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +117,7 @@ class OperatorName extends StatelessWidget {
               ? outsiderName(context, id!)
               : null),
       (name) => Text(
-        name ?? id ?? fallback ?? '—',
+        name ?? id ?? '—',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: style ?? context.type.bodyMedium,

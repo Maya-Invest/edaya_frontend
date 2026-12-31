@@ -19,14 +19,6 @@ class DatasetChoice {
 
   final String id, version, countryCode, label;
   final bool isDefault;
-
-  Json toJson() => {
-    'id': id,
-    'version': version,
-    'countryCode': countryCode,
-    'label': label,
-    'isDefault': isDefault,
-  };
 }
 
 class DatasetCatalog {
@@ -36,20 +28,19 @@ class DatasetCatalog {
     Map<String, String> names(String key) => {
       for (final row in rows(json[key])) row['code']: row['name'],
     };
-    final disciplines = names('disciplines');
     final categories = names('subjectCategories');
     final scales = {
       for (final scale in rows(json['gradeScales'] ?? const [])) scale['code']: scale,
     };
     DatasetSubject subject(Json item, Map<String, String> modules) => DatasetSubject(
       name: item['name'],
-      shortName: item['shortName'] ?? item['code'],
+
       moduleName: modules[item['reportModuleCode']] ?? '',
       reportOrder: item['reportOrder'] ?? 0,
-      code: item['code'],
+
       coefficient: item['coefficient'],
       isOptional: item['isOptional'],
-      disciplineName: disciplines[item['disciplineCode']] ?? item['disciplineCode'],
+
       categoryName: categories[item['categoryCode']] ?? item['categoryCode'],
       matters: [for (final row in _ordered(item['chapters'])) row['title']],
     );
@@ -140,18 +131,16 @@ class DatasetLevel {
 class DatasetSubject {
   const DatasetSubject({
     required this.name,
-    required this.code,
-    required this.disciplineName,
     required this.categoryName,
     required this.matters,
     required this.coefficient,
     required this.isOptional,
-    this.shortName = '',
+
     this.moduleName = '',
     this.reportOrder = 0,
   });
-  final String name, code, disciplineName, categoryName;
-  final String shortName, moduleName;
+  final String name, categoryName;
+  final String moduleName;
   final int reportOrder;
   final List<String> matters;
   final num coefficient;
@@ -167,12 +156,11 @@ class DatasetGrading {
       name: scale['name'],
       passThreshold: policy['passThreshold'],
       ranges: [
-        for (final (index, range) in ranges.indexed)
+        for (final range in ranges)
           GradeRange(
             minScore: range['minScore'],
             maxScore: range['maxScore'],
             label: range['label'],
-            inclusiveMax: index == ranges.length - 1,
           ),
       ],
     );
@@ -184,13 +172,7 @@ class DatasetGrading {
 }
 
 class GradeRange {
-  const GradeRange({
-    required this.minScore,
-    required this.maxScore,
-    required this.label,
-    required this.inclusiveMax,
-  });
+  const GradeRange({required this.minScore, required this.maxScore, required this.label});
   final num minScore, maxScore;
   final String label;
-  final bool inclusiveMax;
 }

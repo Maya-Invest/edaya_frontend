@@ -78,14 +78,6 @@ class GradeScale {
   final bool isDefault, continuous, truncate;
   final List<GradeInterval> intervals;
 
-  /// Preserve the Svelte search terms without printing the intervals twice.
-  String get searchDescription {
-    if (description.isNotEmpty || intervals.any((r) => r.label.isEmpty)) {
-      return description;
-    }
-    return intervals.reversed.map((r) => '${r.letter} = ${r.label}').join(' · ');
-  }
-
   bool anchored(GradeInterval? item) => intervals.isEmpty || item == intervals.first;
   bool removable(GradeInterval item) =>
       continuous &&

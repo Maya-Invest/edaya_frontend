@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../../design/components/frame_status.dart';
 import '../calendar/lesson_work.dart';
 import '../calendar/teacher_session.dart';

@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../context/teacher_context_controller.dart';
 import 'attendance_page.dart';
 import 'live_session_controller.dart';

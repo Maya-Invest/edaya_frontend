@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/teacher_page.dart';
-import '../../app/when.dart';
-import '../../app/words.dart';
 import '../../app/workspace_navigation.dart';
 import '../context/teacher_context_controller.dart';
 import 'day_timeline.dart';

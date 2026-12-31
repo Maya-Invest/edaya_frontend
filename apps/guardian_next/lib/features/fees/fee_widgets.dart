@@ -1,9 +1,8 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'package:edaya_shared/edaya_shared.dart';
 import 'package:flutter/material.dart';
 
-import '../../app/guardian_words.dart';
 import '../../app/money.dart';
-import '../../app/when.dart';
 import '../../design/components/components.dart';
 import 'models/fee_formatting.dart';
 import 'models/student_charge_line.dart';
@@ -176,10 +175,9 @@ class ReceiptRow extends StatelessWidget {
 
 /// A label and its figure on one line of a statement.
 class FeeFact extends StatelessWidget {
-  const FeeFact(this.label, this.value, {super.key, this.strong = false});
+  const FeeFact(this.label, this.value, {super.key});
 
   final String label, value;
-  final bool strong;
 
   @override
   Widget build(BuildContext context) {
@@ -198,14 +196,10 @@ class FeeFact extends StatelessWidget {
           ),
           Text(
             value,
-            style:
-                (strong
-                        ? theme.textTheme.titleMedium
-                        : theme.textTheme.bodyLarge)
-                    ?.copyWith(
-                      fontSize: MobileText.row,
-                      fontFeatures: _figures,
-                    ),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontSize: MobileText.row,
+              fontFeatures: _figures,
+            ),
           ),
         ],
       ),

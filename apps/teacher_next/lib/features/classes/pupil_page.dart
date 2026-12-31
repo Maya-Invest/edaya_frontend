@@ -9,7 +9,6 @@ import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/words.dart';
 import '../../design/components/person_avatar.dart';
-import '../../design/components/sheet_body.dart';
 import '../../live/entity_queries.dart';
 import '../context/academic_year_controller.dart';
 import '../context/teacher_context_controller.dart';

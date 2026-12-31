@@ -30,8 +30,6 @@ class TeachingSubject {
   ].join(' ').toLowerCase().contains(query.trim().toLowerCase());
 }
 
-typedef TeachingData = ({ClassContext group, List<TeachingSubject> subjects});
-
 class ClassTeachingService {
   ClassTeachingService(this.group);
   final ClassContext group;

@@ -1,7 +1,7 @@
+import 'package:edaya_shared/mobile_design.dart';
 import 'dart:async';
 
 import 'package:edaya_api_client/edaya_api_client.dart';
-import 'package:edaya_teacher_next/features/inbox/message_detail_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levit_flutter/testing.dart';
 
