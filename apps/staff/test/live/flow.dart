@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:edaya_staff/core/scope.dart';
 import 'package:edaya_staff/core/session.dart';
 import 'package:edaya_workbench/edaya_workbench.dart';
@@ -12,10 +14,22 @@ export 'package:edaya_staff/core/json.dart';
 
 /// Declares one flow: a person works through the pages, and the test reads the
 /// result back from the server.
-void flow(String name, Future<void> Function(Flow flow) run, {String as = 'a.kone'}) => testWidgets(
+void flow(
+  String name,
+  Future<void> Function(Flow flow) run, {
+  String as = 'a.kone',
+  bool exclusive = false,
+}) => testWidgets(
   name,
   (tester) async {
-    final auth = (await tester.runAsync(() => signIn(demo(as))))!;
+    // One timetable proposal covers the whole school. Enrollment and other
+    // concurrent edits invalidate it. Other flows can still run together.
+    final auth = (await tester.runAsync(() async {
+      final lock = await File('$mailbox.flows').open(mode: FileMode.append);
+      addTearDown(lock.close);
+      await lock.lock(exclusive ? FileLock.blockingExclusive : FileLock.blockingShared);
+      return signIn(demo(as));
+    }))!;
     final session = await openApp(tester, '/', session: () => Session(auth), live: true);
     await idle(tester);
     await run(Flow(tester, session));

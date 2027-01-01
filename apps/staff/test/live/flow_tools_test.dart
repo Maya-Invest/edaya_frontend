@@ -8,6 +8,8 @@ import 'server.dart';
 
 void main() {
   flow('one import updates two matched disciplines and adds another', (f) async {
+    await f.open('/configuration/tools/imports');
+    await f.see('Academic disciplines');
     const existing = ['Arts', 'Music'];
     for (final subject in existing) {
       await f.client.configureAcademicDiscipline({
@@ -16,7 +18,6 @@ void main() {
         'shortName': 'X${subject[0]}${f.mark}',
       });
     }
-    await f.open('/configuration/tools/imports');
     await f.press('Academic disciplines');
     await f.press('CSV template');
     final template = utf8.decode(browser.lastSaved!.bytes);
@@ -80,11 +81,12 @@ void main() {
     await f.press(button('Create'));
     await f.see('placed');
     expect((await lessons()).difference(before), isNotEmpty);
-  });
+  }, exclusive: true);
 
-  flow('the family sees the class room unless the lesson has its own', (f) async {
+  flow('the family sees the classroom unless the lesson has its own room', (f) async {
     // This historical lesson has a roll, so it stays visible to the family.
     const lessonId = 'sch-ci-sess-abs-a1:2026-09-16';
+    await f.open('/classes/ci-6a/timetable?week=2026-09-14');
     final guardian = await f.client.guardians.get('ci-g1');
     final family = (await f.tester.runAsync(
       () => familyClient(guardian.s('email'), school: f.work.schoolId, guardian: guardian.id),
@@ -99,19 +101,20 @@ void main() {
     }
 
     for (final name in ['Classroom', 'Lab']) {
-      await f.client.configureResource({
+      await f.client.resources.save({
+        'schoolId': f.work.schoolId,
         'id': '$name-${f.mark}',
         'name': '$name ${f.mark}',
         'kind': 'location',
       });
     }
-    await f.client.assignResourceToClass({
+    await f.client.resourceAssignments.save({
       'id': 'class-${f.mark}',
       'resourceId': 'Classroom-${f.mark}',
       'classGroupId': 'ci-6a',
     });
     expect(await room(), 'Classroom ${f.mark}');
-    await f.client.assignResourceToLessonSession({
+    await f.client.resourceAssignments.save({
       'id': 'lesson-${f.mark}',
       'resourceId': 'Lab-${f.mark}',
       'lessonSessionId': lessonId,
