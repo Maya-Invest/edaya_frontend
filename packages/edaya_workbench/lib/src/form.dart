@@ -380,8 +380,10 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
         final before => before,
       };
     }
-    if (!_changed(next)) return;
+    // A successful change can make the old draft match the new defaults.
+    // Retain its identity even when there is no unsaved edit to flag.
     if (saved[PanelForm.identity] case final String id) _id = id;
+    if (!_changed(next)) return;
     _values.value = next;
     _drafts?.mark(this, true);
     _restored.value = true;

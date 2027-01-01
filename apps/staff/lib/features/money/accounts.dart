@@ -4,8 +4,6 @@ import '../../core/book.dart';
 import '../../core/errors.dart';
 import '../../core/money.dart';
 import '../../core/scope.dart';
-import '../../core/session.dart';
-import '../../core/storage.dart';
 
 /// What the money pages read, and the sums they work out before sending.
 
@@ -48,7 +46,13 @@ Future<Json?> findPayment(Workspace work, String id) async {
     'offset': 0,
     'limit': 1,
   });
-  return page.list('rows').firstOrNull;
+  if (page['rows'] is! List) throw const FormatException();
+  final rows = page.list('rows');
+  if (rows.isEmpty && page['total'] == 0) return null;
+  if (rows.length != 1 || rows.single.id != id || page['total'] != 1) {
+    throw const FormatException();
+  }
+  return rows.single;
 }
 
 /// The bills money was used for and not taken back since.
@@ -176,27 +180,6 @@ List<Json> settledInstallments(Json charge) {
         };
       }(),
   ];
-}
-
-/// Payments are records of money that changed hands, so an answer lost on the
-/// way must never lead to a second one. The first attempt leaves a mark in
-/// this tab. Any later attempt with the same identity looks for the payment
-/// before sending it.
-Future<void> sendPayment(Session session, Workspace work, String command, Json body) async {
-  final mark = 'payment-sent-${body['id']}';
-  if (tabValue(mark) != null && await findPayment(work, body.s('id')) != null) {
-    rememberInTab(mark, null);
-    session.touch(const ['money', 'documents']);
-    return;
-  }
-  rememberInTab(mark, '1');
-  try {
-    await session.run(command, body, touches: const ['money', 'documents']);
-    rememberInTab(mark, null);
-  } catch (error) {
-    if (refused(error)) rememberInTab(mark, null);
-    rethrow;
-  }
 }
 
 /// Accounts that hold credit, with the student's name.
