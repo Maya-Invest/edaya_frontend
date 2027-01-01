@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support.dart';
 import 'flow.dart';
 
 void main() {
@@ -45,6 +47,37 @@ void main() {
     final lesson = all.where((r) => r.s('startsAt').startsWith('2027-01-20T16:00')).last;
     Future<Json> read() => f.client.lessonSessions.get(lesson.id);
     expect((await read())['startsAt'], startsWith('2027-01-20T16:00'));
+    Future<void> overlap() async {
+      await f.open('/classes/ci-6b/timetable?week=2027-01-18&do=new');
+      await f.fill({'subject': '', 'day': '2027-01-20', 'start': '16:30', 'end': '17:30'});
+    }
+
+    await overlap();
+    await f.see('Your school allows overlaps');
+    await f.press('Cancel');
+    await f.press('Discard');
+    Future<void> enforce(bool strict) async {
+      await f.client.runCommand('update-school-configuration', {
+        'schoolId': f.work.schoolId,
+        'enforceScheduleConflicts': strict,
+      });
+    }
+
+    await enforce(true);
+    try {
+      await f.become('a.kone');
+      await overlap();
+      await f.see('Your school refuses overlaps');
+      await tap(f.tester, find.widgetWithText(FilledButton, 'Add').last);
+      await f.see('This time overlaps another lesson');
+      expect(
+        await f.client.lessonSessions.listAll({'classGroupId': 'ci-6b'}),
+        unorderedEquals(all),
+      );
+    } finally {
+      await enforce(false);
+    }
+    await f.become('a.kone');
     await f.open('/classes/ci-6b/timetable/${lesson.id}?week=2027-01-18');
     await f.press('Move');
     await f.fill({'day': '2027-01-21'});
@@ -53,5 +86,5 @@ void main() {
     await f.press('Cancel lesson');
     await f.send('Cancel lesson');
     expect((await read())['status'], 'cancelled');
-  });
+  }, exclusive: true);
 }

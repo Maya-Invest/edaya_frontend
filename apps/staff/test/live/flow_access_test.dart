@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart';
+import 'package:edaya_staff/core/rust_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'flow.dart';
+import 'server.dart';
 
 void main() {
   flow('a colleague is added, given a right and invited', (f) async {
@@ -11,18 +12,60 @@ void main() {
       'lastName': 'Essai ${f.mark}',
       'firstName': 'Ama',
       'email': email,
-      'invite': false,
+      'invite': true,
     });
     await f.send('Add');
     final id = f.id;
     expect((await f.client.staffMembers.get(id))['email'], email);
+    final invitation = (await f.client.accountInvitations.listAll({
+      'kind': 'staff',
+      'targetId': id,
+    })).single;
+    expect(invitation['targetId'], id);
+    expect(invitation['contactValue'], isNot(email));
+    expect(invitation['status'], 'pending');
     await f.press('Rights');
     await f.press('Give a right');
     await f.fill({'what': ''});
     await f.press('See what changes');
     await f.press('Apply');
     await f.see('Manage academic dictionary');
+    Future<List<Json>> permissions() => f.client.staffPermissionAssignments.listAll({
+      'schoolId': f.work.schoolId,
+      'staffId': id,
+      'academicYearId': f.work.yearId,
+      'status': 'active',
+    });
+    expect((await permissions()).single['permission'], 'ACADEMIC_CATALOG_MANAGE');
+    await f.press('Take this right away');
+    await f.press('Take away');
+    expect(await permissions(), isEmpty);
   });
+
+  flow(
+    'suspending a colleague also blocks reads from their open session',
+    (f) async {
+      // An independent sign-in keeps the original tab open when the owner signs in.
+      final second = (await f.tester.runAsync(() => signIn(demo('m.zongo'))))!;
+      addTearDown(second.httpClient.close);
+      final colleague = schoolClient(second, f.work.member, f.work.yearId);
+      final staff = f.work.member.actor;
+      expect((await colleague.students.get('ci-s4')).id, 'ci-s4');
+      await f.become('a.kone');
+      await f.open('/school/staff/$staff');
+      await f.press('More');
+      await f.press('Suspend access');
+      await f.press('Suspend');
+      expect((await f.client.staffMembers.get(staff))['isActive'], isFalse);
+      await expectLater(
+        colleague.students.get('ci-s4'),
+        throwsA(isA<ApiError>().having((e) => e.status, 'status', anyOf(401, 403))),
+      );
+      expect((await f.client.students.get('ci-s4')).id, 'ci-s4');
+    },
+    as: 'm.zongo',
+    exclusive: true,
+  );
 
   flow('an access profile is written, then edited', (f) async {
     await f.open('/configuration/permission-profiles?do=new');
@@ -43,7 +86,7 @@ void main() {
     await f.fill({'shortName': name});
     await f.press('Save');
     if (f.page.contains('Apply')) await f.press('Apply');
-    debugPrintPage(f);
+    expect((await f.client.schools.get(f.work.schoolId))['shortName'], name);
     await f.open('/configuration/school-preferences?do=preferences');
     await f.press('Off');
     await f.send('Save');
@@ -52,5 +95,3 @@ void main() {
     await f.send('Save');
   });
 }
-
-void debugPrintPage(Flow f) => debugPrint('?? ${f.page}');
