@@ -332,7 +332,7 @@ class _PaymentPanelState extends State<PaymentPanel> {
         try {
           _resolution = await recovery.reconcile(session, saved, t, retry: retry);
         } catch (error) {
-          if (mounted &&
+          if (context.mounted &&
               retry &&
               recovery._validation(error) &&
               identical(session.work, recovery.work) &&
