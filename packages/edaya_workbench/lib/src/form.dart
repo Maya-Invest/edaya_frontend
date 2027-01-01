@@ -41,8 +41,19 @@ class Drafts {
   void clear() => _dirty.clear();
 
   Future<bool> confirmLeave(BuildContext context) async {
+    if (!dirty) return !saving;
+    if (!await _allowDiscard(context)) return false;
+    // Forget only the forms being left, while the old workspace still owns them.
+    for (final key in _dirty.values.nonNulls) {
+      store?.write(key, null);
+    }
+    clear();
+    return true;
+  }
+
+  Future<bool> _allowDiscard(BuildContext context, {Object? owner}) async {
     if (_saving) return false;
-    if (!dirty) return true;
+    if (owner != null && !_dirty.containsKey(owner)) return true;
     final pending = Map.of(_dirty);
     final discard = await showLevitDialog<bool>(
       context: context,
@@ -67,13 +78,7 @@ class Drafts {
         ],
       ),
     );
-    if (discard != true || _saving || !mapEquals(pending, _dirty)) return false;
-    // Forget only the forms being left, while the old workspace still owns them.
-    for (final key in pending.values.nonNulls) {
-      store?.write(key, null);
-    }
-    clear();
-    return true;
+    return discard == true && !_saving && mapEquals(pending, _dirty);
   }
 }
 
@@ -568,9 +573,12 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
 
   Future<void> _cancel() async {
     if (_busy.value) return;
-    final leave = await (_drafts?.confirmLeave(context) ?? Future.value(true));
-    if (leave) _keep(null);
-    if (leave && mounted) widget.onCancel();
+    final drafts = _drafts;
+    if (drafts != null && !await drafts._allowDiscard(context, owner: this)) return;
+    if (!mounted) return;
+    _keep(null);
+    drafts?.mark(this, false);
+    widget.onCancel();
   }
 
   Widget _item(
