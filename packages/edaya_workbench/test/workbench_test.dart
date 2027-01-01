@@ -1,5 +1,6 @@
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -84,5 +85,50 @@ void main() {
       matchesSemantics(label: 'Sixth grade', isHeader: true),
     );
     semantics.dispose();
+  });
+
+  testWidgets('a slash goes into the field being typed in, and to the search otherwise', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      Column(
+        children: [
+          SearchField(value: '', hint: 'Search', onChanged: (_) {}),
+          const TextField(key: ValueKey('date')),
+        ],
+      ),
+    );
+    EditableText field(Finder of) =>
+        tester.widget<EditableText>(find.descendant(of: of, matching: find.byType(EditableText)));
+    final date = find.byKey(const ValueKey('date')), search = find.byType(SearchField);
+    await tester.tap(date);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '/');
+    await tester.pump();
+    expect(field(date).focusNode.hasFocus, isTrue);
+    expect(field(search).focusNode.hasFocus, isFalse);
+
+    field(date).focusNode.unfocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '/');
+    await tester.pump();
+    expect(field(search).focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('a closed tab is announced and does not open', (tester) async {
+    final opened = <String>[];
+    await show(
+      tester,
+      TabStrip(
+        value: '1',
+        tabs: const {'1': '1. School', '2': '2. Classes', '3': '3. Team'},
+        closed: const {'3'},
+        onChanged: opened.add,
+      ),
+    );
+    await tester.tap(find.text('3. Team'));
+    await tester.tap(find.text('2. Classes'));
+    expect(opened, ['2']);
   });
 }

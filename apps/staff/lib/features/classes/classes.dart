@@ -20,12 +20,12 @@ class ClassesPage extends StatelessWidget {
     final work = context.work;
     final assigns = assignsTeachers(work);
     final book = context.book;
-    return Reads<(List<Json>, Map<String, int>)>(
+    return Reads<(List<Json>, Map<String, List<String>>)>(
       topics: const ['classes', 'levels', 'students', 'assignments', 'subjects'],
       load: () async {
         final gaps = assigns
-            ? book.unstaffed().catchError((Object _) => const <String, int>{})
-            : Future.value(const <String, int>{});
+            ? book.unstaffed().catchError((Object _) => const <String, List<String>>{})
+            : Future.value(const <String, List<String>>{});
         return (await book.classes(), await gaps);
       },
       builder: (context, read) {
@@ -91,7 +91,7 @@ class ClassesPage extends StatelessWidget {
                           children: [
                             for (final (i, row) in level.value.indexed) ...[
                               if (i > 0) Divider(height: 1, color: context.ed.line),
-                              _ClassRow(row, gaps: gaps[row.id] ?? 0),
+                              _ClassRow(row, gaps: gaps[row.id] ?? const []),
                             ],
                           ],
                         ),
@@ -141,7 +141,7 @@ class _ClassRow extends StatelessWidget {
   final Json row;
 
   /// Subjects without a teacher, and the class teacher when there is none.
-  final int gaps;
+  final List<String> gaps;
 
   @override
   Widget build(BuildContext context) {
@@ -155,18 +155,21 @@ class _ClassRow extends StatelessWidget {
     final students = row.i('students');
     void open(ClassTab tab) =>
         context.nav.open('/classes/${Uri.encodeComponent(row.id)}/${tab.path}');
-    final posts = gaps == 0 || !tabs.contains(ClassTab.teaching)
+    final posts = gaps.isEmpty || !tabs.contains(ClassTab.teaching)
         ? null
         : Semantics(
             link: true,
             child: InkWell(
               borderRadius: BorderRadius.circular(99),
               onTap: () => open(ClassTab.teaching),
-              child: StatusPill(
-                gaps == 1
-                    ? t('1 post to fill', '1 poste à pourvoir')
-                    : t('$gaps posts to fill', '$gaps postes à pourvoir'),
-                tone: Tone.warn,
+              child: Tooltip(
+                message: postNames(gaps, context.lang),
+                child: StatusPill(
+                  gaps.length == 1
+                      ? t('1 post to fill', '1 poste à pourvoir')
+                      : t('${gaps.length} posts to fill', '${gaps.length} postes à pourvoir'),
+                  tone: Tone.warn,
+                ),
               ),
             ),
           );

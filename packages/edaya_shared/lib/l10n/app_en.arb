@@ -633,7 +633,7 @@
   },
   "invitationSignOutSwitch": "Close current session and continue",
   "invitationExpired": "This invitation has expired. Ask the school office for a new link.",
-  "invitationInvalid": "This invitation is not valid.",
+  "invitationInvalid": "This link no longer works: it expired, was already used or was replaced. Ask the school office for a new one.",
   "invitationAlreadyAccepted": "This invitation was already used.",
   "invitationLoadError": "Could not load this invitation. {error}",
   "@invitationLoadError": {

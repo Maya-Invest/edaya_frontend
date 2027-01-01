@@ -43,8 +43,7 @@ class PeriodAverages extends StatelessWidget {
   Widget build(BuildContext context) => LWatch(() {
     final c = controller;
     String name(Map row) => '${row['firstName']} ${row['lastName']}'.trim();
-    final rows = [...c.students.value]
-      ..sort((a, b) => searchText(name(a)).compareTo(searchText(name(b))));
+    final rows = [...c.students.value]..sort(byFamilyName);
     Future<void> open(Map<String, dynamic> row) async {
       await showWorkspaceEditor<Object?>(
         context: context,

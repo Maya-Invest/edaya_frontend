@@ -48,6 +48,7 @@ extension type Invitation(Json json) {
   String get createdAt => json['createdAt'] as String;
   String get createdBy => json['createdBy'] as String;
   String? get schoolId => json['schoolId'] as String?;
+  String? get usedBy => json['consumedBy'] as String?;
   bool get setupDone => json['onboardingCompleted'] == true;
   int get revision => json['revision'] as int;
 }

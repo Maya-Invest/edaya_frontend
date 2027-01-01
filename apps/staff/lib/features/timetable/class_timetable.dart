@@ -329,6 +329,11 @@ class LessonFile extends StatelessWidget {
             onPressed: () => _cancel(context),
             child: Text(t('Cancel lesson', 'Annuler la séance')),
           ),
+          if (e.lesson?.opt('scheduleId') != null)
+            TextButton(
+              onPressed: () => _deleteWeekly(context),
+              child: Text(t('Delete the weekly lesson', 'Supprimer le cours régulier')),
+            ),
         ],
       ],
       child: switch (tab) {
@@ -418,6 +423,27 @@ class LessonFile extends StatelessWidget {
         ),
       },
     );
+  }
+
+  Future<void> _deleteWeekly(BuildContext context) async {
+    final t = context.t;
+    final session = context.session;
+    final sure = await confirm(
+      context,
+      title: t('Delete this weekly lesson?', 'Supprimer ce cours régulier ?'),
+      detail: t(
+        'Its coming lessons leave the timetable of every week. Lessons that took place, or that hold attendance, marks or notes, stay.',
+        'Ses prochaines séances disparaissent de toutes les semaines. Celles qui ont eu lieu, ou qui contiennent un appel, des notes ou un cahier de texte, restent.',
+      ),
+      action: t('Delete', 'Supprimer'),
+      danger: true,
+    );
+    if (!sure || !context.mounted) return;
+    final gone = await runNow(context, () async {
+      await session.desk.client.schedules.delete(id: event.lesson!.s('scheduleId'));
+      session.touch(const ['timetable']);
+    }, done: t('Weekly lesson deleted.', 'Cours régulier supprimé.'));
+    if (gone) bench.close();
   }
 
   Future<void> _cancel(BuildContext context) async {

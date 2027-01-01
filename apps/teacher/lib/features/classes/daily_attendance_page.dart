@@ -15,9 +15,6 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 import '../context/teacher_context_controller.dart';
 
-String _sortName(Map<String, dynamic> row) =>
-    searchText('${row['firstName']} ${row['lastName']}');
-
 class DailyAttendanceController extends LevitController with WorkspaceBound {
   DailyAttendanceController({
     required this.classId,
@@ -140,7 +137,7 @@ class DailyAttendanceController extends LevitController with WorkspaceBound {
                 .where((row) => row['studentId'] == student['id'])
                 .firstOrNull,
           },
-      ]..sort((a, b) => _sortName(a).compareTo(_sortName(b)));
+      ]..sort(byFamilyName);
     } on Object catch (error) {
       if (!current()) return;
       _rows.value = [];

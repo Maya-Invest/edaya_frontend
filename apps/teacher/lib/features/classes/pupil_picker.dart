@@ -53,9 +53,7 @@ class _PupilPickerState extends State<PupilPicker> {
           pupil,
     ];
     if (!closed) {
-      pupils.sort(
-        (a, b) => PupilPicker.nameOf(a).compareTo(PupilPicker.nameOf(b)),
-      );
+      pupils.sort(byFamilyName);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

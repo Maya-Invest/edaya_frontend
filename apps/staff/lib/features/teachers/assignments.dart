@@ -1,6 +1,7 @@
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/book.dart' show lead;
 import '../../core/class_context.dart';
 import '../../core/errors.dart';
 import '../../core/listing.dart';
@@ -16,6 +17,12 @@ bool assignsTeachers(Workspace work) => const [
   'ACCESS_CONTROL_MANAGE',
   'STAFF_MANAGE',
 ].every((p) => work.scopes(p).whereType<SchoolGrantScope>().isNotEmpty);
+
+/// The posts of a class nobody holds, as one line.
+String postNames(List<String> posts, Lang lang) => [
+  for (final post in posts)
+    post == lead ? lang.t('Class teacher', 'Professeur principal') : catalogLabel(post, lang.code),
+].join(', ');
 
 /// One subject as a class takes it.
 typedef Offer = ({

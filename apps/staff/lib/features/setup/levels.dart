@@ -34,11 +34,12 @@ Json? policyOf(Json level, String? year) =>
         .where((p) => p['academicYearId'] == year)
         .firstOrNull;
 
+/// A scale is best chosen before the first mark, so before the year starts.
 bool _open(Workspace work) {
   final year = work.year;
-  if (year == null || year['status'] != 'published') return false;
-  final today = schoolToday(work);
-  return year.day('startDate').compareTo(today) <= 0 && today.compareTo(year.day('endDate')) <= 0;
+  return year != null &&
+      year['status'] == 'published' &&
+      schoolToday(work).compareTo(year.day('endDate')) <= 0;
 }
 
 class LevelsPage extends StatelessWidget {

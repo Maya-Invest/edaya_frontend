@@ -76,7 +76,7 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
   late final matched = own(
     lxComputed(() {
       final wanted = plain(text.trim());
-      return [
+      final rows = [
         for (final row in detail?.lines ?? const <Json>[])
           if ((outcome.isEmpty ||
                   (outcome == 'warnings' ? warns(row) : row['outcome'] == outcome)) &&
@@ -84,8 +84,22 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
               (wanted.isEmpty || plain(row.obj('raw').values.join(' ')).contains(wanted)))
             row,
       ];
+      // What needs someone comes first; the rest keeps the order of the files.
+      return [
+        for (final row in rows)
+          if (_wrong(row)) row,
+        for (final row in rows)
+          if (!_wrong(row)) row,
+      ];
     }, isSensitive: true),
   );
+
+  static bool _wrong(Json row) =>
+      const {'blocked', 'dependency_blocked', 'failed'}.contains(row['outcome']);
+
+  /// How many rows of one file are to be corrected.
+  int wrongIn(String file) =>
+      detail!.lines.where((row) => _wrong(row) && row.obj('source')['fileId'] == file).length;
 
   /// How many rows stand where. While an import runs only these move.
   Map<String, int> get outcomes {

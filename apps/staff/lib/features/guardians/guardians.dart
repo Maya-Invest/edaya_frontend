@@ -386,11 +386,15 @@ class _Guardian extends StatelessWidget {
       danger: true,
     );
     if (!sure || !context.mounted) return;
-    final gone = await runNow(
-      context,
-      () => context.session.run('remove-guardian', {'guardianId': person.id}, touches: _touches),
-      done: t('Guardian removed.', 'Responsable supprimé.'),
-    );
+    final session = context.session;
+    final gone = await runNow(context, () async {
+      // The server keeps a guardian who is still linked to a student.
+      final held = await session.desk.client.guardianLinks.listAll({'guardianId': person.id});
+      for (final link in held) {
+        await EndLink.send(session, link);
+      }
+      await session.run('remove-guardian', {'guardianId': person.id}, touches: _touches);
+    }, done: t('Guardian removed.', 'Responsable supprimé.'));
     if (gone) bench.close();
   }
 }
@@ -644,6 +648,15 @@ class _ChildLink extends StatelessWidget {
                 ),
               ),
             ...linkItems(context, link ?? const {}, taken),
+            if (link != null)
+              ViewItem(
+                (_, _) => EndLink(
+                  bench,
+                  link,
+                  guardian: personName(person),
+                  student: t('this student', 'cet élève'),
+                ),
+              ),
           ],
           onSubmit: (values) async {
             final session = context.session;

@@ -1048,7 +1048,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'This invitation has expired. Ask the school office for a new link.';
 
   @override
-  String get invitationInvalid => 'This invitation is not valid.';
+  String get invitationInvalid =>
+      'This link no longer works: it expired, was already used or was replaced. Ask the school office for a new one.';
 
   @override
   String get invitationAlreadyAccepted => 'This invitation was already used.';

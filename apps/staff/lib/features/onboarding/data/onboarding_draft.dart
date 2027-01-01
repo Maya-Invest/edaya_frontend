@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../../core/clock.dart';
 import '../../../core/json.dart';
 import '../../../core/browser.dart' as browser;
 import '../school/school_calendar.dart';
@@ -27,7 +28,7 @@ class OnboardingDraft {
   final String accountId;
   String get _key => 'edaya:onboarding:draft:$accountId';
   String get _attemptKey => 'edaya:onboarding:provision-attempt:$accountId';
-  SchoolInput school = SchoolCalendar.defaults(DateTime.now());
+  SchoolInput school = SchoolCalendar.defaults(now());
   String? ownerIdentifier, invitationId, registeredSchoolId;
   int reached = 1;
   List<StaffInput> invites = [];
@@ -151,7 +152,7 @@ class OnboardingDraft {
 
   Json toJson() => {
     'version': 8,
-    'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    'updatedAt': now().toUtc().toIso8601String(),
     'creationInvitationId': ?invitationId,
     'ownerIdentifier': ?ownerIdentifier,
     'registeredSchoolId': registeredSchoolId,

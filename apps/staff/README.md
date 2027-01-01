@@ -79,7 +79,7 @@ flutter run -d chrome --web-port 14177 --web-hostname 127.0.0.1 -t lib/main_insp
 
 **Today says what needs someone.** It lists what is late or waiting, the most serious first, and each line opens the exact list. Subjects without a teacher are among them, and the class is where one is named.
 
-**Rare work goes one step at a time.** Imports and timetables are whole pages that ask one question per step. The steps stay in sight above, Previous and Continue below. `StepPage` draws them.
+**Rare work goes one step at a time.** Imports and timetables are whole pages that ask one question per step. Nothing is written before the person has seen what will be. The steps stay in sight above, Previous and Continue below. `StepPage` draws them.
 
 **Set-up keeps its sections beside the page.** They follow the order a school prepares its year; lists that hardly change come last.
 

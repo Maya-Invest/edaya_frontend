@@ -191,9 +191,14 @@ class _Frame extends StatelessWidget {
     final kinds = {for (final file in detail.files.values) ?ImportKind.parse(file['type'])};
     final started = lang.dateTime(schoolTime(context.work, detail.batch.opt('createdAt')));
     return StepPage(
-      title: kinds.isEmpty
-          ? t('Import', 'Importer')
-          : '${t('Import', 'Importer')} · ${kinds.map((k) => kindName(k, t).toLowerCase()).join(', ')}',
+      title: [
+        t('Import', 'Importer'),
+        // Naming every kind takes the whole top of a phone.
+        if (kinds.length == 1)
+          kindName(kinds.single, t).toLowerCase()
+        else if (kinds.length > 1)
+          t('${detail.files.length} files', '${detail.files.length} fichiers'),
+      ].join(' · '),
       description: [
         desk.owner
             ? t('Started on $started', 'Commencé le $started')
@@ -317,7 +322,7 @@ class _Files extends StatelessWidget {
           files: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (files.isNotEmpty) ...[_FileRows(desk), const SizedBox(height: Gap.lg)],
+              if (files.isNotEmpty) ...[_FileRows(desk, files), const SizedBox(height: Gap.lg)],
               if (sends)
                 _DropBox(
                   label: files.isEmpty
@@ -908,6 +913,29 @@ class _FileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LWatch(() {
     final t = context.t;
+    final files = [
+      for (final file in desk.detail!.files.values)
+        if (!corrects || desk.wrongIn(file.s('fileId')) > 0) file,
+    ];
+    if (files.length > 2) {
+      final n = files.length;
+      return Surface(
+        padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
+        child: ExpansionTile(
+          key: PageStorageKey('files ${desk.id}'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: Gap.md),
+          shape: const Border(),
+          title: Text(
+            corrects
+                ? t('Correct $n files and send them again', 'Corriger et renvoyer $n fichiers')
+                : t('$n files', '$n fichiers'),
+            style: context.type.titleSmall,
+          ),
+          children: [_FileRows(desk, files, corrects: corrects)],
+        ),
+      );
+    }
     return TitledCard(
       title: corrects
           ? t('Correct and send again', 'Corriger et renvoyer')
@@ -918,23 +946,21 @@ class _FileCard extends StatelessWidget {
               'Le fichier de corrections contient les lignes à revoir, avec leur problème.',
             )
           : null,
-      child: _FileRows(desk, corrects: corrects),
+      child: _FileRows(desk, files, corrects: corrects),
     );
   });
 }
 
 class _FileRows extends StatelessWidget {
-  const _FileRows(this.desk, {this.corrects = false});
+  const _FileRows(this.desk, this.files, {this.corrects = false});
   final ImportDesk desk;
+  final List<Json> files;
   final bool corrects;
 
   @override
-  Widget build(BuildContext context) => LWatch(
-    () => Ruled(gap: 2, [
-      for (final file in desk.detail!.files.values)
-        _File(desk, file, corrects: corrects, key: ValueKey(file['fileId'])),
-    ]),
-  );
+  Widget build(BuildContext context) => Ruled(gap: 2, [
+    for (final file in files) _File(desk, file, corrects: corrects, key: ValueKey(file['fileId'])),
+  ]);
 }
 
 /// The one card of this step: the files, then what they do to the records the

@@ -2,11 +2,13 @@ import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
+import '../../app/places.dart';
 import '../../core/errors.dart';
 import '../../core/listing.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import 'grade_scale.dart';
+import 'levels.dart' show policyOf;
 import 'reference_lists.dart';
 
 const _touches = ['grade-scales'];
@@ -344,6 +346,34 @@ class _ScaleState extends State<_Scale> with LevitStateMixin {
                   '${scale.precision}, ${scale.truncate ? t('extra ones cut off', 'le reste est coupé') : t('extra ones rounded', 'le reste est arrondi')}',
                 ),
               ]),
+            ],
+          ),
+          SectionCard(
+            t('Levels graded with it', 'Niveaux notés avec ce barème'),
+            trailing: TextButton(
+              onPressed: () => context.nav.open(Setup.levels.path),
+              child: Text(t('Choose levels', 'Choisir les niveaux')),
+            ),
+            children: [
+              Reads<List<String>>(
+                key: ValueKey('levels of ${scale.id}'),
+                topics: const ['levels', 'grading'],
+                load: () async {
+                  final work = context.work;
+                  final levels = await work.client.gradeLevels.listAll({'schoolId': work.schoolId});
+                  levels.sort((a, b) => a.i('order').compareTo(b.i('order')));
+                  return [
+                    for (final level in levels)
+                      if (policyOf(level, work.yearId)?.obj('scale').id == scale.id)
+                        level.s('name'),
+                  ];
+                },
+                builder: (context, names) => Text(
+                  names.isEmpty
+                      ? t('No level uses it this year.', 'Aucun niveau ne l’utilise cette année.')
+                      : names.join(', '),
+                ),
+              ),
             ],
           ),
           if (!scale.continuous) ...[

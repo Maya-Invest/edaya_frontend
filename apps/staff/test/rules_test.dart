@@ -7,6 +7,7 @@ import 'package:edaya_staff/core/errors.dart';
 import 'package:edaya_staff/core/json.dart' hide matches;
 import 'package:edaya_staff/core/nav.dart';
 import 'package:edaya_staff/core/school_today.dart';
+import 'package:edaya_staff/features/onboarding/school/school_calendar.dart';
 import 'package:edaya_staff/features/tools/import_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -136,6 +137,16 @@ void main() {
     final empty = <String, dynamic>{};
     expect(empty.list('x')..sort((a, b) => 0), isEmpty);
     expect(empty.strings('x')..sort(), isEmpty);
+  });
+
+  test('a school set up in the holidays starts with the coming year', () {
+    String start(int month, int day) =>
+        SchoolCalendar.defaults(DateTime.utc(2026, month, day)).academicYearStart;
+    expect(start(7, 3), '2025-09-01');
+    expect(start(7, 4), '2026-09-01');
+    expect(start(8, 24), '2026-09-01');
+    expect(start(12, 31), '2026-09-01');
+    expect(start(1, 5), '2025-09-01');
   });
 
   test('one is never written as several', () {

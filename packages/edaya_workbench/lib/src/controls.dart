@@ -919,8 +919,13 @@ class _SearchFieldState extends State<SearchField> with LevitStateMixin {
     if (!TickerMode.valuesOf(context).enabled || ModalRoute.of(context)?.isCurrent == false) {
       return false;
     }
-    final focused = FocusManager.instance.primaryFocus?.context?.widget;
-    if (focused is EditableText) return false;
+    // The focus sits on a node inside the field, not on the field itself.
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return false;
+    }
     _focus.requestFocus();
     return true;
   }

@@ -311,39 +311,66 @@ class Planner extends LevitController with LevitTasksMixin, LevitTimeMixin {
     };
   }
 
-  Future<void> run(Translate t) async {
-    final body = _command();
+  /// Whether [report] is a proposal. Nothing of it is in the timetables yet.
+  bool get proposed => report?.opt('revision') != null;
+
+  /// Classes of the report that do not get every lesson asked for.
+  List<Json> get incomplete => [
+    for (final row in report?.list('classGroups') ?? const <Json>[])
+      if (row.list('unmetWorkloads').isNotEmpty) row,
+  ];
+
+  /// The school wants all or nothing, and something does not fit.
+  bool get blocked =>
+      proposed && settings.rules.contains(ScheduleRule.workload) && incomplete.isNotEmpty;
+
+  /// Works out the lessons and shows them. Nothing is written.
+  Future<void> propose(Translate t) => _ask(
+    {..._command(), 'preview': true},
+    lost: t(
+      'No answer came back. Nothing was written, so you can start again.',
+      'Aucune réponse reçue. Rien n’a été enregistré : vous pouvez relancer.',
+    ),
+  );
+
+  /// Writes the proposal, if the school is still as it was.
+  Future<void> accept(Translate t) async {
+    await _ask(
+      {..._command(), 'expectedRevision': _report.value!.s('revision')},
+      touches: const ['timetable'],
+      lost: t(
+        'No answer came back. The lessons may already be there: look at a timetable before starting again.',
+        'Aucune réponse reçue. Les cours sont peut-être déjà créés : consultez un emploi du temps avant de relancer.',
+      ),
+    );
+    if (!isClosed) _drafts.write('planner', null);
+  }
+
+  /// Leaves the proposal to change what was asked.
+  void withdraw() => _report.value = null;
+
+  Future<void> _ask(Json body, {required String lost, List<String> touches = const []}) async {
     final chosen = {...body['classGroupIds'] as List};
     final clock = Stopwatch()..start();
     _elapsed.value = 0;
-    _report.value = null;
     startInterval(
       'elapsed',
       const Duration(seconds: 1),
       (_) => _elapsed.value = clock.elapsed.inSeconds,
     );
     try {
-      final report = await session.run(
-        'generate-school-timetable',
-        body,
-        touches: const ['timetable'],
-      );
+      final report = await session.run('generate-school-timetable', body, touches: touches);
       if (isClosed) return;
       if (report['academicYearId'] != body['academicYearId'] ||
           report.list('classGroups').any((row) => !chosen.contains(row['classGroupId'])) ||
-          report.strings('skippedClassGroupIds').any((id) => !chosen.contains(id))) {
+          report.strings('skippedClassGroupIds').any((id) => !chosen.contains(id)) ||
+          (body['preview'] == true) != (report.opt('revision') != null)) {
         throw const FormatException('Another scope');
       }
       _report.value = report;
-      _drafts.write('planner', null);
     } catch (error) {
       if (refused(error) || error is FormatException) rethrow;
-      throw Refusal(
-        t(
-          'No answer came back. The lessons may already be there: look at a timetable before starting again.',
-          'Aucune réponse reçue. Les cours sont peut-être déjà créés : consultez un emploi du temps avant de relancer.',
-        ),
-      );
+      throw Refusal(lost);
     } finally {
       if (!isClosed) {
         cancelTimer('elapsed');

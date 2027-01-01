@@ -307,7 +307,14 @@ class _SchoolProfile extends StatelessWidget {
             ),
             (
               context.t('Owner account', 'Compte propriétaire'),
-              school.ownerId == null ? '—' : CopyableId(school.ownerId!),
+              school.ownerId == null
+                  ? '—'
+                  : LWatch(() {
+                      final address = c.directory.ownerAddress(school.ownerId);
+                      return address == null
+                          ? CopyableId(school.ownerId!)
+                          : Text(address, style: context.type.bodyMedium);
+                    }),
             ),
             if (school.active)
               (

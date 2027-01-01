@@ -433,10 +433,19 @@ class ManyField extends StatelessWidget {
 
 /// The sections of one record. They scroll sideways rather than wrap.
 class TabStrip extends StatelessWidget {
-  const TabStrip({super.key, required this.value, required this.tabs, required this.onChanged});
+  const TabStrip({
+    super.key,
+    required this.value,
+    required this.tabs,
+    required this.onChanged,
+    this.closed = const {},
+  });
 
   final String value;
   final Map<String, String> tabs;
+
+  /// Tabs that are announced but cannot be opened yet.
+  final Set<String> closed;
   final ValueChanged<String> onChanged;
 
   @override
@@ -449,10 +458,11 @@ class TabStrip extends StatelessWidget {
           for (final tab in tabs.entries)
             Semantics(
               button: true,
+              enabled: !closed.contains(tab.key),
               selected: tab.key == value,
               child: InkWell(
                 borderRadius: BorderRadius.circular(6),
-                onTap: () => onChanged(tab.key),
+                onTap: closed.contains(tab.key) ? null : () => onChanged(tab.key),
                 child: Container(
                   height: isCompact(context) ? 44 : 38,
                   padding: const EdgeInsets.symmetric(horizontal: 11),
@@ -468,7 +478,11 @@ class TabStrip extends StatelessWidget {
                   child: Text(
                     tab.value,
                     style: context.type.labelMedium!.copyWith(
-                      color: tab.key == value ? c.ink : c.muted,
+                      color: closed.contains(tab.key)
+                          ? c.muted.withValues(alpha: .6)
+                          : tab.key == value
+                          ? c.ink
+                          : c.muted,
                       fontWeight: tab.key == value ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
