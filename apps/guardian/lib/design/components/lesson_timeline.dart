@@ -115,6 +115,7 @@ class _Lesson extends StatelessWidget {
     final extra = [
       if (session.assessment && session.title != session.subject) session.title,
       if (teacher.isNotEmpty) teacher,
+      if (session.room?.isNotEmpty ?? false) session.room!,
     ].join(' · ');
     final card = MobileCard(
       padding: EdgeInsets.zero,

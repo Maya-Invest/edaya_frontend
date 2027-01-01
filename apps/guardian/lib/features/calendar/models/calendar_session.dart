@@ -13,6 +13,7 @@ class CalendarSession {
     this.subjectLabel,
     this.status,
     this.teacherName,
+    this.room,
   });
 
   factory CalendarSession.fromOccurrence(
@@ -29,6 +30,7 @@ class CalendarSession {
       subjectLabel: occurrence.subjectLabel,
       status: occurrence.status,
       teacherName: occurrence.teacherName,
+      room: occurrence.room,
     );
   }
 
@@ -43,6 +45,7 @@ class CalendarSession {
   final String? subjectLabel;
   final String? status;
   final String? teacherName;
+  final String? room;
 
   String get subject => subjectLabel ?? title;
   bool get assessment => kind == 'assessment';

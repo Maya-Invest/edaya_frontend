@@ -234,6 +234,7 @@ class _Lesson extends StatelessWidget {
               [
                 hoursText(context, session.startsAt, session.endsAt),
                 if (teacher.isNotEmpty) teacher,
+                if (session.room?.isNotEmpty ?? false) session.room!,
               ].join(' · '),
               style: text.bodyMedium?.copyWith(color: colors.onFrameMuted),
             ),
