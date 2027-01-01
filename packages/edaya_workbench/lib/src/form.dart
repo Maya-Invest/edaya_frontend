@@ -27,6 +27,7 @@ class Drafts {
 
   bool get dirty => _dirty.isNotEmpty;
   bool get saving => _saving.isNotEmpty;
+  bool shouldWarnOnUnload() => dirty || saving;
 
   /// Unregistering a form (including on disposal) leaves its draft recoverable.
   void mark(Object owner, bool value, {String? draft}) {

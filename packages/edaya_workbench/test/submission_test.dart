@@ -36,7 +36,7 @@ Widget _editors(Future<String?> Function(String) submit) => Row(
       Expanded(
         child: PanelForm(
           draft: key,
-          items: [TextItem('name', 'Name')],
+          items: const [TextItem('name', 'Name')],
           submit: 'Create',
           onSubmit: (_) => submit(key),
           onDone: () {},
@@ -100,6 +100,32 @@ void main() {
     expect(drafts.saving, isFalse);
   });
 
+  testWidgets('an unchanged form warns on browser departure until the save completes', (
+    tester,
+  ) async {
+    final drafts = Drafts();
+    final answer = Completer<String?>();
+    await _show(
+      tester,
+      drafts,
+      PanelForm(
+        items: const [TextItem('name', 'Name', initial: 'Lunch')],
+        submit: 'Create',
+        onSubmit: (_) => answer.future,
+        onDone: () {},
+        onCancel: () {},
+      ),
+    );
+    expect(drafts.shouldWarnOnUnload(), isFalse);
+    await tester.tap(find.text('Create'));
+    await tester.pump();
+    expect(drafts.dirty, isFalse);
+    expect(drafts.shouldWarnOnUnload(), isTrue);
+    answer.complete(null);
+    await tester.pumpAndSettle();
+    expect(drafts.shouldWarnOnUnload(), isFalse);
+  });
+
   testWidgets('a pending save blocks navigation and a refusal keeps the draft and request', (
     tester,
   ) async {
@@ -112,7 +138,7 @@ void main() {
       guard,
       PanelForm(
         draft: 'fee',
-        items: [TextItem('name', 'Name')],
+        items: const [TextItem('name', 'Name')],
         submit: 'Create',
         onSubmit: (values) {
           sent.add(values);
