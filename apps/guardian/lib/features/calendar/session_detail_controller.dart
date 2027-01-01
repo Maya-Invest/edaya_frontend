@@ -159,11 +159,42 @@ class SessionDetailController extends LevitController with LevitTasksMixin {
                   mark: assessment['mark'] as Map<String, dynamic>?,
                 ),
         ));
+        final planned = await _planned(selection.studentId, resolved);
+        task.throwIfCancelled();
+        final shown = detail.value;
+        if (planned == null || shown == null || !isCurrent()) return;
+        _detail.value = LxSuccess((
+          session: shown.session.taughtBy(planned.teacherName, planned.room),
+          attendance: shown.attendance,
+          logbook: shown.logbook,
+          assessment: shown.assessment,
+        ));
       } on Object catch (error, stack) {
         task.throwIfCancelled();
         if (!isCurrent()) return;
         _detail.value = LxError(error, stack);
       }
     }, metadata: personalTask);
+  }
+
+  /// The timetable knows the room and the teacher. The lesson is complete
+  /// without them, so a failure stays silent.
+  Future<TimetableOccurrence?> _planned(
+    String studentId,
+    CalendarSession session,
+  ) async {
+    final day = session.startsAt.toIso8601String().substring(0, 10);
+    try {
+      final events = await fetchStudentTimetableOccurrences(
+        _schoolClient(),
+        studentId,
+        range: PlanningDateRange(startDate: day, endDate: day),
+      );
+      return events
+          .where((e) => e.id == session.id && e.kind == session.kind)
+          .firstOrNull;
+    } on Object {
+      return null;
+    }
   }
 }

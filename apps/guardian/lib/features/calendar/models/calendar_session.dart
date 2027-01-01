@@ -34,6 +34,18 @@ class CalendarSession {
     );
   }
 
+  CalendarSession taughtBy(String? teacher, String? place) => CalendarSession(
+    id: id,
+    title: title,
+    kind: kind,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    subjectLabel: subjectLabel,
+    status: status,
+    teacherName: teacher,
+    room: place,
+  );
+
   final String id;
   final String title;
   final String kind;
