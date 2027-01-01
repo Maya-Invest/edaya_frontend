@@ -88,6 +88,8 @@ Publishers recheck the current branch head and receipts after restoring qualifie
 
 ## Web Workers
 
+Use the [web promotion checklist](../web-promotion.md) for the planned transfer to Flutter. The assignments below remain in force until their individually approved switches.
+
 | Mobile directory | Staging on `staging` | Production on `main` |
 | --- | --- | --- |
 | `apps/admin` | `edaya-webadmin-dart-staging` | `edaya-production-admin` |
