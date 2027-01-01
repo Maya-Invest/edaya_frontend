@@ -11,7 +11,8 @@ import '../../core/session.dart';
 /// Reads school data under an owner's consent. Every read is audited, so data
 /// loads only when asked for and is dropped with the panel or the permission.
 class ConsentedReads extends StatefulWidget {
-  const ConsentedReads(this.grant, {super.key});
+  // A replacement approval must never inherit this grant's result or pending work.
+  ConsentedReads(this.grant) : super(key: ValueKey((grant.id, grant.revision)));
   final Grant grant;
 
   @override
@@ -23,8 +24,13 @@ class _ConsentedReadsState extends State<ConsentedReads> with LevitStateMixin {
   late final _busy = own(LxVar<String?>(null));
   late final _error = own(''.lx);
 
+  bool get _allowed =>
+      widget.grant.readable &&
+      context.session.operator?.id == widget.grant.operatorId &&
+      context.session.can('SUPPORT_ACCESS');
+
   Future<void> _read(String action) async {
-    if (_busy.value != null) return;
+    if (_busy.value != null || !_allowed) return;
     final session = context.session;
     final t = context.t;
     Levit.batch(() {
@@ -37,7 +43,7 @@ class _ConsentedReadsState extends State<ConsentedReads> with LevitStateMixin {
         'grantId': widget.grant.id,
         'action': action,
       }, session.api.readSupport);
-      if (mounted && session.can('SUPPORT_ACCESS')) _data.value = result;
+      if (mounted && _allowed) _data.value = result;
     } catch (error) {
       if (mounted) _error.value = describeError(error, t);
     } finally {
@@ -49,7 +55,7 @@ class _ConsentedReadsState extends State<ConsentedReads> with LevitStateMixin {
   Widget build(BuildContext context) => LWatch(() {
     final data = _data();
     final busy = _busy();
-    if (!context.session.can('SUPPORT_ACCESS')) return const SizedBox.shrink();
+    if (!_allowed) return const SizedBox.shrink();
     final summary = data?['summary'] as Json?;
     final structure = data?['structure'] as Json?;
     final onboarding = data?['onboarding'] as Json?;

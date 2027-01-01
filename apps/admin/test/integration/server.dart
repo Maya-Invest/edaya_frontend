@@ -68,6 +68,9 @@ Json command(Json fields) => {'requestId': newRequestId(), ...fields};
 
 /// Schools, people and work in every state the pages show.
 class Seeded {
+  Seeded({this.grantMinutes = 30});
+
+  final int grantMinutes;
   late final PlatformClient admin;
   late final AuthClient auth;
   late final String school, organization, openCase, consentCase, grant, waitingGrant, integration;
@@ -156,7 +159,7 @@ class Seeded {
               command({
                 'caseId': id,
                 'actions': ['school.summary', 'school.structure', 'school.onboarding'],
-                'minutes': 30,
+                'minutes': grantMinutes,
               }),
             )
             as Json;

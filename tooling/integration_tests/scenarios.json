@@ -134,6 +134,7 @@
     "admin.denied",
     "admin.reader",
     "admin.shapes",
-    "admin.filters"
+    "admin.filters",
+    "admin.support.expiry"
   ]
 }

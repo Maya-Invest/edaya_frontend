@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'session.dart';
 
 /// Read-only views over API rows. They name what the screens use and keep the
@@ -80,7 +82,8 @@ extension type Grant(Json json) {
   String? get approvedAt => json['approvedAt'] as String?;
   String get createdAt => json['createdAt'] as String;
   int get revision => json['revision'] as int;
-  bool get past => !DateTime.parse(expiresAt).isAfter(DateTime.now());
+  DateTime get deadline => DateTime.parse(expiresAt);
+  bool get past => !deadline.isAfter(clock.now());
   String get state => status != 'revoked' && past ? 'expired' : status;
   bool get readable => status == 'approved' && !past;
 }
