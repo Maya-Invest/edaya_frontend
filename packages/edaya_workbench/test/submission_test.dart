@@ -62,6 +62,24 @@ void main() {
     expect(drafts.dirty, isTrue);
   });
 
+  testWidgets('a replacement draft cannot be discarded by an earlier prompt', (tester) async {
+    final tab = _Tab()
+      ..write('first', {'name': 'First'})
+      ..write('next', {'name': 'Next'});
+    final owner = Object();
+    final drafts = Drafts(store: tab)..mark(owner, true, draft: 'first');
+    await _show(tester, drafts, const Text('Editor'));
+    final leave = drafts.confirmLeave(tester.element(find.text('Editor')));
+    await tester.pumpAndSettle();
+    drafts.mark(owner, true, draft: 'next');
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(await leave, isFalse);
+    expect(tab.read('first')?['name'], 'First');
+    expect(tab.read('next')?['name'], 'Next');
+    expect(drafts.dirty, isTrue);
+  });
+
   testWidgets('finishing one save cannot release another editor’s hold', (tester) async {
     final drafts = Drafts(store: _Tab());
     final first = Completer<String?>();
