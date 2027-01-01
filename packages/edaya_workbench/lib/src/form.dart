@@ -22,19 +22,43 @@ class Drafts {
   Drafts({this.store});
 
   final DraftStore? store;
-  final _dirty = <Object>{};
-  bool _saving = false;
+  final _dirty = <Object, String?>{};
+  final _saving = <Object>{};
 
   bool get dirty => _dirty.isNotEmpty;
-  bool get saving => _saving;
+  bool get saving => _saving.isNotEmpty;
+  bool shouldWarnOnUnload() => dirty || saving;
 
-  void mark(Object owner, bool value) => value ? _dirty.add(owner) : _dirty.remove(owner);
-  void hold(bool value) => _saving = value;
+  /// Unregistering a form (including on disposal) leaves its draft recoverable.
+  void mark(Object owner, bool value, {String? draft}) {
+    if (value) {
+      _dirty[owner] = draft;
+    } else {
+      _dirty.remove(owner);
+    }
+  }
+
+  /// A completed or disposed form can release only its own save.
+  void hold(bool value, {Object? owner}) =>
+      value ? _saving.add(owner ?? this) : _saving.remove(owner ?? this);
+
   void clear() => _dirty.clear();
 
   Future<bool> confirmLeave(BuildContext context) async {
-    if (_saving) return false;
-    if (!dirty) return true;
+    if (!dirty) return !saving;
+    if (!await _allowDiscard(context)) return false;
+    // Forget only the forms being left, while the old workspace still owns them.
+    for (final key in _dirty.values.nonNulls) {
+      store?.write(key, null);
+    }
+    clear();
+    return true;
+  }
+
+  Future<bool> _allowDiscard(BuildContext context, {Object? owner}) async {
+    if (saving) return false;
+    if (owner != null && !_dirty.containsKey(owner)) return true;
+    final pending = Map.of(_dirty);
     final discard = await showLevitDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -58,8 +82,7 @@ class Drafts {
         ],
       ),
     );
-    if (discard ?? false) clear();
-    return discard ?? false;
+    return discard == true && !saving && mapEquals(pending, _dirty);
   }
 }
 
@@ -385,7 +408,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
     if (saved[PanelForm.identity] case final String id) _id = id;
     if (!_changed(next)) return;
     _values.value = next;
-    _drafts?.mark(this, true);
+    _drafts?.mark(this, true, draft: widget.draft);
     _restored.value = true;
   }
 
@@ -421,7 +444,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
   @override
   void dispose() {
     _drafts?.mark(this, false);
-    if (_busy.value) _drafts?.hold(false);
+    if (_busy.value) _drafts?.hold(false, owner: this);
     for (final field in _fields.values) {
       field.dispose();
     }
@@ -450,7 +473,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
       _errors.value = {..._errors.value}..remove(name);
     }
     final changed = _changed(next);
-    _drafts?.mark(this, changed);
+    _drafts?.mark(this, changed, draft: widget.draft);
     _keep(changed ? next : null);
   }
 
@@ -534,7 +557,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
     }
     _failure.value = '';
     _busy.value = true;
-    _drafts?.hold(true);
+    _drafts?.hold(true, owner: this);
     // A form can be submitted with its defaults and no prior edit.
     _keep(values);
     final failure = await widget.onSubmit({
@@ -542,7 +565,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
       for (final e in values.entries)
         e.key: e.value is String ? (e.value! as String).trim() : e.value,
     });
-    _drafts?.hold(false);
+    _drafts?.hold(false, owner: this);
     if (!mounted) return;
     _busy.value = false;
     _failure.value = failure ?? '';
@@ -554,9 +577,12 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
 
   Future<void> _cancel() async {
     if (_busy.value) return;
-    final leave = await (_drafts?.confirmLeave(context) ?? Future.value(true));
-    if (leave) _keep(null);
-    if (leave && mounted) widget.onCancel();
+    final drafts = _drafts;
+    if (drafts != null && !await drafts._allowDiscard(context, owner: this)) return;
+    if (!mounted) return;
+    _keep(null);
+    drafts?.mark(this, false);
+    widget.onCancel();
   }
 
   Widget _item(
