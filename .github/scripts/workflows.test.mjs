@@ -324,17 +324,33 @@ test('a real upload after rollback records the new Worker deployment even when t
     assert.equal(path, 'deployments/43/statuses')
     statuses.push(body.state)
   }
-  assert.equal(await recordPublication(receipt,'staging',result,api),true)
+  assert.equal(await recordPublication(receipt,'staging',result,api),'published')
   assert.equal(history.length,2)
   assert.deepEqual(statuses,['success'])
   assert.equal(history[0].payload.uploaded, true)
   assert.equal(history[0].payload.deployment, 'redeployed')
   assert.equal(history[0].payload.version, 'next')
   assert.equal(history[0].payload.run, '18')
-  assert.equal(await recordPublication(receipt,'staging',{...result,changed:false},api),false)
+  assert.equal(await recordPublication(receipt,'staging',{...result,changed:false},api),'verified existing release')
   for (const wrong of [null, {...result,digest:'wrong'}, {...result,version:''}, {...result,worker:'wrong'}])
     await assert.rejects(recordPublication(receipt,'staging',wrong,api))
   assert.equal(history.length,2)
+})
+test('a missing receipt for an unchanged Worker reports verification and backfill without claiming an upload', async () => {
+  const receipt = {key:'web_admin',source:'a',digest:payload.digest,input:payload.input,run:'18',attempt:'1'}
+  const result = {worker:'edaya-webadmin-dart-staging',changed:false,deployment:'current',version:'live',digest:receipt.digest}
+  const writes = []
+  const api = async (path, body) => {
+    if (path.startsWith('deployments?')) return []
+    if (path === 'deployments') {
+      writes.push(body.payload)
+      return {id:44}
+    }
+    assert.equal(path, 'deployments/44/statuses')
+  }
+  assert.equal(await recordPublication(receipt,'staging',result,api),'verified existing release and recorded receipt')
+  assert.equal(writes.length,1)
+  assert.equal(writes[0].uploaded,false)
 })
 test('the diff includes both sides of cross-app moves and preserves legal filenames', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'mobile-gate-'))

@@ -118,9 +118,8 @@ async function run() {
   const payload = { key, input, digest, source: context.source, run: context.run,
     attempt: context.attempt, build: env.PLATFORM === 'web' ? undefined : report.storeBuild }
   const result = env.PLATFORM === 'web' ? JSON.parse(env.WEB_RESULT) : undefined
-  const recorded = await recordPublication(payload, context.target, result)
-  const action = recorded ? ' published ' : ' verified existing release '
-  appendFileSync(env.GITHUB_STEP_SUMMARY, key + action + '`' + digest + '`\n')
+  const action = await recordPublication(payload, context.target, result)
+  appendFileSync(env.GITHUB_STEP_SUMMARY, key + ' ' + action + ' `' + digest + '`\n')
 }
 
 export async function recordPublication(payload, target, result, api = github) {
@@ -133,7 +132,8 @@ export async function recordPublication(payload, target, result, api = github) {
     if (!uploaded) {
       const prior = await latest(key, target, api)
       if (prior?.input === input && prior.digest === digest && prior.worker === name &&
-          prior.deployment === deployment && prior.version === version) return false
+          prior.deployment === deployment && prior.version === version)
+        return 'verified existing release'
     }
     payload = { ...payload, worker: name, deployment, version, uploaded }
   }
@@ -142,6 +142,6 @@ export async function recordPublication(payload, target, result, api = github) {
     production_environment: target === 'production' })
   if (!record.id) throw Error('Missing deployment receipt ID')
   await api('deployments/' + record.id + '/statuses', { state: 'success', auto_inactive: false })
-  return true
+  return result?.changed === false ? 'verified existing release and recorded receipt' : 'published'
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await run()
