@@ -90,7 +90,7 @@ class Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ed;
-    final below = action != null && largeText(context);
+    final below = action != null && (isCompact(context) || largeText(context));
     return Semantics(
       liveRegion: live,
       child: Container(
@@ -118,7 +118,7 @@ class Notice extends StatelessWidget {
                       color: tone == Tone.neutral ? c.ink : tone.ink(c),
                     ),
                   ),
-                  if (below) action!,
+                  if (below) ...[const SizedBox(height: Gap.sm), action!],
                 ],
               ),
             ),

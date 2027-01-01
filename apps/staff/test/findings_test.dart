@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_staff/core/json.dart';
 import 'package:edaya_staff/core/session.dart';
+import 'package:edaya_staff/features/attendance/writer.dart';
 import 'package:edaya_staff/features/setup/levels.dart';
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart' show TextField;
@@ -196,5 +197,86 @@ void main() {
     await idle(tester);
     expect(taken, {'maths': 'maths-1', 'music': 'music-1'});
     expect(find.textContaining('One row still needs you'), findsOneWidget);
+  });
+
+  test('the office calls a roll by family name, whatever the accents', () {
+    final call = AttendanceCall(const Occurrence.lesson('c', 'l'), {
+      'key': 'lesson:l',
+      'submitted': false,
+      'version': 0,
+      'records': <Json>[],
+      'entries': <Json>[],
+      'students': [
+        {'id': '1', 'firstName': 'Ada', 'lastName': 'Tchéouina'},
+        {'id': '2', 'firstName': 'Zoé', 'lastName': 'Éboué'},
+        {'id': '3', 'firstName': 'Bob', 'lastName': 'Tchéouéli'},
+        {'id': '4', 'firstName': 'Ali', 'lastName': 'Éboué'},
+      ],
+    });
+    expect([for (final s in call.students) s.id], ['4', '2', '3', '1']);
+  });
+
+  testWidgets('the planner names what it cannot place and offers the way out', (tester) async {
+    final rules = <bool>[];
+    final tape = Tape(
+      'a.kone',
+      onCommand: (sent) async {
+        final strict = (sent.body['options'] as Json)['enforceWorkloadFulfillment'] as bool;
+        rules.add(strict);
+        final group = (sent.body['classGroupIds'] as List).first;
+        return Tape.json({
+          'academicYearId': sent.body['academicYearId'],
+          'revision': 'r${rules.length}',
+          'skippedClassGroupIds': <String>[],
+          'classGroups': [
+            {
+              'classGroupId': group,
+              'sessions': [
+                {'id': 's1', 'startsAt': '2026-09-14T08:00:00Z'},
+              ],
+              'unmetWorkloads': [
+                {
+                  'classSubjectId': 'ci-cs-6a-fr',
+                  'weekKey': '2027-06-28',
+                  'placed': 1,
+                  'required': 4,
+                },
+              ],
+            },
+          ],
+        });
+      },
+    );
+    tape.alter = (path, body, answer) {
+      if (path.endsWith('/teacher-assignments/list')) return const <Json>[];
+      if (!path.endsWith('/class-subjects/list') || answer is! List) return null;
+      return [
+        for (final row in answer.cast<Json>())
+          if (row.id == 'ci-cs-6a-fr')
+            {...row, 'periodsPerWeek': null, 'coefficient': 3.4}
+          else
+            row,
+      ];
+    };
+    final page = '/configuration/tools/timetables';
+    await openApp(tester, page, session: tape.session);
+    await idle(tester);
+    await tester.tap(find.text('6ème 1'));
+    await idle(tester);
+    // The server would give this subject four lessons, so the box says four.
+    expect(find.textContaining('0 leaves a subject out.'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '4'), findsWidgets);
+    await go(tester, '$page?step=review');
+    expect(find.text('Decide first about the subjects named above.'), findsOneWidget);
+    await tester.tap(find.text('Place without a teacher'));
+    await idle(tester);
+    expect(find.text('Decide first about the subjects named above.'), findsNothing);
+    await tester.tap(find.textContaining('Propose'));
+    await idle(tester);
+    expect(find.textContaining('Your rule asks for every lesson.'), findsOneWidget);
+    await tester.tap(find.text('Accept without them'));
+    await idle(tester);
+    expect(find.textContaining('Your rule asks for every lesson.'), findsNothing);
+    expect(rules, [true, false]);
   });
 }

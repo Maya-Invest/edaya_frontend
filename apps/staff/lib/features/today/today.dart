@@ -571,7 +571,10 @@ class _Figures extends StatelessWidget {
               ? t('No register yet', 'Aucun appel pour le moment')
               : k.i('absencesToday') == 1
               ? t('1 absent', '1 absent')
-              : t('${k.i('absencesToday')} absent', '${k.i('absencesToday')} absents'),
+              : t(
+                  '${k.i('absencesToday')} absent',
+                  '${k.i('absencesToday')} absent${k.i('absencesToday') < 2 ? '' : 's'}',
+                ),
           open: null,
         ),
       if (view.discipline)

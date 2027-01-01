@@ -34,6 +34,18 @@ void main() {
 
   double y(WidgetTester tester, String text) => tester.getCenter(find.text(text)).dy;
 
+  testWidgets('a message keeps its full width when a phone has no room beside it', (tester) async {
+    final notice = Notice(
+      'Seventeen rows look like records of the school.',
+      action: OutlinedButton(onPressed: () {}, child: const Text('Update them')),
+    );
+    await show(tester, Align(alignment: Alignment.topLeft, child: notice));
+    expect(y(tester, 'Update them'), y(tester, notice.text));
+    await show(tester, Align(alignment: Alignment.topLeft, child: notice), width: 390);
+    expect(y(tester, 'Update them'), greaterThan(y(tester, notice.text)));
+    expect(tester.getSize(find.text(notice.text)).width, greaterThan(250));
+  });
+
   testWidgets('closing a record brings back the rows that were on screen', (tester) async {
     Future<void> list(String? open) => show(
       tester,

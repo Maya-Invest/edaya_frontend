@@ -129,6 +129,8 @@ class _RegisterState extends State<Register> with LevitStateMixin {
     builder: (context, call) => LWatch(() => _sheet(context, call)),
   );
 
+  String _s(int n) => n < 2 ? '' : 's';
+
   Widget _sheet(BuildContext context, AttendanceCall call) {
     final t = context.t;
     final group = widget.occurrence.group;
@@ -182,9 +184,15 @@ class _RegisterState extends State<Register> with LevitStateMixin {
                   liveRegion: true,
                   child: Text(
                     [
-                      t('${count('present')} present', '${count('present')} présents'),
+                      t(
+                        '${count('present')} present',
+                        '${count('present')} présent${_s(count('present'))}',
+                      ),
                       t('${count('late')} late', '${count('late')} en retard'),
-                      t('${count('absent')} absent', '${count('absent')} absents'),
+                      t(
+                        '${count('absent')} absent',
+                        '${count('absent')} absent${_s(count('absent'))}',
+                      ),
                       if (missing > 0) t('$missing to mark', '$missing à pointer'),
                     ].join(' · '),
                     style: context.type.titleSmall,

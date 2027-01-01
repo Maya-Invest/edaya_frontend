@@ -579,6 +579,12 @@ class _ReviewStep extends StatelessWidget {
               'Vous verrez d’abord les cours. Rien n’est enregistré avant votre accord.',
             ),
       back: to('rules'),
+      why: planner.stuck
+          ? t(
+              'Decide first about the subjects named above.',
+              'Décidez d’abord pour les matières nommées ci-dessus.',
+            )
+          : null,
       next: [
         AsyncButton(
           label: taken.length == 1
@@ -588,7 +594,7 @@ class _ReviewStep extends StatelessWidget {
                   'Proposer ${taken.length} emplois du temps',
                 ),
           primary: true,
-          onPressed: elapsed != null
+          onPressed: elapsed != null || planner.stuck
               ? null
               : () => runNow(
                   context,
@@ -602,7 +608,7 @@ class _ReviewStep extends StatelessWidget {
         spacing: Gap.lg,
         children: [
           if (elapsed != null) LinearProgressIndicator(semanticsLabel: t('Working', 'En cours')),
-          for (final (count, names, text) in [
+          for (final (count, names, text, who) in [
             (
               over,
               null,
@@ -615,6 +621,7 @@ class _ReviewStep extends StatelessWidget {
                       '$over classes ask for more lessons than the week holds.',
                       '$over classes demandent plus de cours que la semaine n’en contient.',
                     ),
+              false,
             ),
             (
               unset,
@@ -624,6 +631,10 @@ class _ReviewStep extends StatelessWidget {
                   planner,
                   taken,
                   (s) => planner.applied(s, Load.weekly) == null,
+                ),
+                t(
+                  'Type one, or 0 to leave them out.',
+                  'Saisissez-en un, ou 0 pour les laisser de côté.',
                 ),
               ],
               unset == 1
@@ -635,19 +646,42 @@ class _ReviewStep extends StatelessWidget {
                       '$unset subjects have no number of lessons a week.',
                       '$unset matières n’ont pas de nombre de cours par semaine.',
                     ),
+              false,
             ),
             (
               teacherless,
-              [_subjectNames(context, planner, taken, (s) => s.s('teacher').isEmpty)],
+              [
+                _subjectNames(context, planner, taken, planner.teacherless),
+                if (planner.unstaffed)
+                  t(
+                    'Give them one, type 0 to leave them out, or place them without.',
+                    'Affectez-en un, saisissez 0 pour les laisser de côté, ou placez-les sans enseignant.',
+                  ),
+              ],
               teacherless == 1
                   ? t('1 subject has no teacher.', '1 matière n’a pas d’enseignant.')
                   : t(
                       '$teacherless subjects have no teacher.',
                       '$teacherless matières n’ont pas d’enseignant.',
                     ),
+              true,
             ),
           ])
-            if (count > 0) Notice([text, ...?names].join(' '), tone: Tone.warn),
+            if (count > 0)
+              Notice(
+                [text, ...?names].join(' '),
+                tone: Tone.warn,
+                action: who && planner.unstaffed
+                    ? OutlinedButton(
+                        onPressed: elapsed != null
+                            ? null
+                            : () => planner.set(
+                                settings.copy(rules: {...settings.rules, ScheduleRule.unassigned}),
+                              ),
+                        child: Text(t('Place without a teacher', 'Placer sans enseignant')),
+                      )
+                    : null,
+              ),
           TitledCard(
             title: t('Classes', 'Classes'),
             action: change,
@@ -796,8 +830,8 @@ class _ResultStep extends StatelessWidget {
                         ),
                 if (planner.blocked)
                   t(
-                    'Your rule asks for every lesson, so this cannot be created. Change the numbers of these subjects, or turn that rule off.',
-                    'Votre règle exige tous les cours : la création est impossible. Changez les nombres de ces matières ou désactivez cette règle.',
+                    'Your rule asks for every lesson. Go back to change these numbers, or accept that these lessons are missing.',
+                    'Votre règle exige tous les cours. Revenez changer ces nombres, ou acceptez que ces cours manquent.',
                   ),
                 if (skipped > 0)
                   skipped == 1
@@ -807,8 +841,18 @@ class _ResultStep extends StatelessWidget {
                           '$skipped classes ont été laissées de côté.',
                         ),
               ].join(' '),
-              tone: planner.blocked ? Tone.danger : Tone.warn,
+              tone: Tone.warn,
               live: true,
+              action: planner.blocked && elapsed == null
+                  ? AsyncButton(
+                      label: t('Accept without them', 'Accepter sans ces cours'),
+                      onPressed: () => runNow(
+                        context,
+                        () => planner.waive(t),
+                        done: t('You can create the lessons', 'Vous pouvez créer les cours'),
+                      ),
+                    )
+                  : null,
             ),
             const SizedBox(height: Gap.md),
           ],
@@ -1079,8 +1123,8 @@ class _ClassPanel extends StatelessWidget {
               children: [
                 Text(
                   t(
-                    'Numbers typed here apply to this run only. An empty box keeps the usual number.',
-                    'Les nombres saisis ici ne valent que pour ce lancement. Une case vide garde le nombre habituel.',
+                    'Numbers typed here apply to this run only. An empty box keeps the number in grey. 0 leaves a subject out.',
+                    'Les nombres saisis ici ne valent que pour ce lancement. Une case vide garde le nombre en gris. 0 laisse la matière de côté.',
                   ),
                   style: context.type.bodySmall,
                 ),
