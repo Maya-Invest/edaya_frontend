@@ -43,6 +43,13 @@ void main() {
     final links = await f.client.guardianLinks.listAll({'guardianId': guardian});
     expect(links.single['studentId'], student);
 
+    await f.press('Edit link');
+    await f.press('End this link');
+    await f.press('End the link');
+    expect(await f.client.guardianLinks.listAll({'guardianId': guardian}), isEmpty);
+    expect((await f.client.guardians.get(guardian))['firstName'], 'Fanta');
+    expect((await read())['firstName'], 'Awa');
+
     await f.open('/school/students/$student/enrollments');
     await f.press('Left the school');
     await f.send('End the placement');

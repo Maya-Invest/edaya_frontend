@@ -3,6 +3,7 @@ library;
 
 import 'package:edaya_admin/core/scope.dart';
 import 'package:edaya_admin/core/session.dart';
+import 'package:edaya_api_client/edaya_api_client.dart' show ApiError, PlatformClient;
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,15 +105,28 @@ void main() {
         expect(find.textContaining('refused'), findsNothing);
         expect(find.textContaining('This is not allowed now'), findsNothing);
       }
+      Future<Json> grant() => row(() => admin.listSupportGrants({'limit': 100}), data.grant);
+      final approved = await grant();
+      expect(approved['status'], 'approved');
+      final readerApi = PlatformClient(transport(await ask(() => signIn(Seeded.reader))));
+      final forbidden = throwsA(isA<ApiError>().having((e) => e.status, 'status', 403));
+      await expectLater(
+        readerApi.decideSupportGrant(
+          command({'id': data.grant, 'revision': approved['revision'], 'decision': 'revoke'}),
+        ),
+        forbidden,
+      );
+      expect(await grant(), approved);
       await open('/support/access', {'id': data.grant});
       if (find.text('End this access').evaluate().isEmpty) {
         debugPrint('grants path ${tester.element(find.byType(Scaffold).first).nav.location}');
       }
       await press('End this access');
       await submit('End access');
-      expect(
-        (await row(() => admin.listSupportGrants({'limit': 100}), data.grant))['status'],
-        'revoked',
+      expect((await grant())['status'], 'revoked');
+      await expectLater(
+        admin.readSupport(command({'grantId': data.grant, 'action': 'school.summary'})),
+        forbidden,
       );
 
       // Schools.
