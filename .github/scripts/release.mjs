@@ -18,15 +18,13 @@ export function assertRust(rust, expected, release) {
 export function assertApproval(context, env) {
   const {app, source, target, backend} = context
   if (env.GITHUB_REPOSITORY !== 'Maya-Invest/edaya_frontend' ||
-      (env.GITHUB_EVENT_NAME !== 'workflow_dispatch' &&
-        !(env.GITHUB_EVENT_NAME === 'push' && target === 'staging')) || env.GITHUB_RUN_ATTEMPT !== '1' ||
+      env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_RUN_ATTEMPT !== '1' ||
       context.run !== env.GITHUB_RUN_ID || context.attempt !== env.GITHUB_RUN_ATTEMPT ||
       context.mode !== 'release' || !['staging', 'production'].includes(target) ||
       env.GITHUB_REF !== 'refs/heads/' + (target === 'production' ? 'main' : 'staging') ||
       !['guardian', 'teacher', 'staff', 'admin', 'entry'].includes(app) ||
       !/^[a-f0-9]{40}$/.test(source) || source !== env.GITHUB_SHA || backend !== pin.commit ||
-      // The reviewed pull request is the approval for staging.
-      (target === 'production' && env.EDAYA_FLUTTER_APPROVAL !== [target, app, source, backend].join(':')))
+      env.EDAYA_FLUTTER_APPROVAL !== [target, app, source, backend].join(':'))
     throw Error('Missing approval for this app, target, revision pair or attempt')
 }
 

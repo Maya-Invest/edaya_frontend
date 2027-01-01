@@ -4,9 +4,6 @@ on:
     inputs:
       app: {type: string, required: true}
       plan: {type: string, required: true}
-    secrets:
-      EDAYA_FLUTTER_APPROVAL: {required: false}
-      CLOUDFLARE_API_TOKEN: {required: true}
 # Inherit the entry point token. Only release callers can grant writes.
 env:
   CI_SOURCE_SHA: ${{ fromJSON(inputs.plan).context.source }}
@@ -22,8 +19,7 @@ concurrency:
 jobs:
   publish:
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/staging' ||
-       github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true') &&
+      github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true' &&
       github.run_attempt == '1' && github.repository == 'Maya-Invest/edaya_frontend' &&
       fromJSON(inputs.plan).context.source == github.sha && fromJSON(inputs.plan).context.mode == 'release'
     environment: ${{ fromJSON(inputs.plan).context.target }}
@@ -67,7 +63,8 @@ jobs:
         if: steps.guard.outputs.publish == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.EDAYA_FLUTTER_WORKER_TOKEN }}
+          EDAYA_WEB_PUBLICATION: ${{ secrets.EDAYA_WEB_PUBLICATION }}
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing CLOUDFLARE_ACCOUNT_ID}"
           : "${CLOUDFLARE_API_TOKEN:?Missing CLOUDFLARE_API_TOKEN}"

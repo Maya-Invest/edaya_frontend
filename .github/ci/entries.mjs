@@ -163,6 +163,10 @@ function automaticPreparation(pr) {
   const guard = pr ? [
     'test "$GITHUB_EVENT_NAME" = pull_request',
     'case "$GITHUB_BASE_REF" in main|staging) ;; *) exit 1 ;; esac',
+    'if [ "$GITHUB_BASE_REF" = staging ]; then',
+    '  test "$GITHUB_HEAD_REF" = dev',
+    '  test "$HEAD_REPOSITORY" = "$GITHUB_REPOSITORY"',
+    'fi',
   ] : [
     'test "$GITHUB_EVENT_NAME" = push',
     'test "$GITHUB_REF_TYPE" = branch',

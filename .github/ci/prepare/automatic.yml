@@ -40,6 +40,7 @@ jobs:
           APP: ${{ inputs.app }}
           SOURCE_REF: ${{ github.sha }}
           BASE_SHA: __base__
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           BACKEND_CHECKOUT_TOKEN: ${{ secrets.BACKEND_CHECKOUT_TOKEN }}
         run: |
           __guard__

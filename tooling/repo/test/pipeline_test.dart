@@ -1140,50 +1140,41 @@ void main() {
   const approval = 'EDAYA_FLUTTER_APPROVAL';
   const approvalRef = r'${{ secrets.EDAYA_FLUTTER_APPROVAL }}';
   const cloudflareToken = 'CLOUDFLARE_API_TOKEN';
-  const cloudflareRef = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
+  const cloudflareRef = r'${{ secrets.EDAYA_FLUTTER_WORKER_TOKEN }}';
 
-  test(
-    'a staging merge or an approved dispatch precedes every release effect',
-    () {
-      const merge =
-          "github.event_name == 'push' && github.ref == 'refs/heads/staging'";
-      const push = "github.event_name == 'push'";
-      final release = workflow(
-        '_shared',
-      )['on']['workflow_call']['outputs']['release']['value'];
-      expect(release, contains("github.event_name == 'workflow_dispatch'"));
-      // Staging is the only branch where a push can publish.
-      expect(release, contains(merge));
-      expect(push.allMatches(release as String), hasLength(1));
-      expect(release, contains("github.run_attempt == '1'"));
-      for (final effect in {
-        '_reserve_store_build': 'reserve',
-        '_deploy_cloudflare': 'publish',
-        '_publish_play': 'publish',
-        '_upload_testflight': 'publish',
-        '_submit_app_review': 'submit',
-      }.entries) {
-        final publisher = workflow(effect.key);
-        final secrets = publisher['on']['workflow_call']['secrets'];
+  test('an approved dispatch precedes every release effect', () {
+    const push = "github.event_name == 'push'";
+    final release = workflow(
+      '_shared',
+    )['on']['workflow_call']['outputs']['release']['value'];
+    expect(release, contains("github.event_name == 'workflow_dispatch'"));
+    expect(release, isNot(contains(push)));
+    expect(release, contains("github.run_attempt == '1'"));
+    for (final effect in {
+      '_reserve_store_build': 'reserve',
+      '_deploy_cloudflare': 'publish',
+      '_publish_play': 'publish',
+      '_upload_testflight': 'publish',
+      '_submit_app_review': 'submit',
+    }.entries) {
+      final publisher = workflow(effect.key);
+      final secrets = publisher['on']['workflow_call']['secrets'];
+      if (effect.key == '_deploy_cloudflare') {
+        expect(secrets, isNull);
+      } else {
         expect(secrets[approval], isNotNull);
-        final job = publisher['jobs'][effect.value];
-        expect(job['if'], contains("github.event_name == 'workflow_dispatch'"));
-        expect(job['if'], contains("github.run_attempt == '1'"));
-        expect(job['if'], contains("github.event.inputs.release == 'true'"));
-        // App Review belongs to production, so it always starts by hand.
-        final automatic = effect.key != '_submit_app_review';
-        expect(job['if'], automatic ? contains(merge) : isNot(contains(push)));
-        expect(
-          push.allMatches(job['if'] as String),
-          hasLength(automatic ? 1 : 0),
-        );
-        expect(job['environment'], isNotNull);
-        final steps = job['steps'] as YamlList;
-        expect(steps[1]['run'], 'node .github/scripts/release.mjs approve');
-        expect(steps[1]['env'][approval], approvalRef);
       }
-    },
-  );
+      final job = publisher['jobs'][effect.value];
+      expect(job['if'], contains("github.event_name == 'workflow_dispatch'"));
+      expect(job['if'], contains("github.run_attempt == '1'"));
+      expect(job['if'], contains("github.event.inputs.release == 'true'"));
+      expect(job['if'], isNot(contains(push)));
+      expect(job['environment'], isNotNull);
+      final steps = job['steps'] as YamlList;
+      expect(steps[1]['run'], 'node .github/scripts/release.mjs approve');
+      expect(steps[1]['env'][approval], approvalRef);
+    }
+  });
 
   test('only protected release callers forward approval by name', () {
     const protected = {
@@ -1205,16 +1196,15 @@ void main() {
             expect(event, 'deploy');
             expect(job['uses'], './.github/workflows/$publisher.yml');
             expect(job['if'], contains("outputs.release == 'true'"));
-            expect(secrets?[approval], approvalRef, reason: '$app $name');
+            if (name != 'publish_web') {
+              expect(secrets?[approval], approvalRef, reason: '$app $name');
+            }
           } else {
             expect(secrets?[approval], isNull, reason: '$app $name');
           }
           if (name == 'publish_web') {
             expect(job['with']['app'], app);
-            expect(secrets, {
-              cloudflareToken: cloudflareRef,
-              approval: approvalRef,
-            });
+            expect(secrets, isNull);
           } else {
             expect(secrets?[cloudflareToken], isNull, reason: name.toString());
           }
@@ -1228,10 +1218,7 @@ void main() {
 
   test('only qualified web publication receives Cloudflare credentials', () {
     final deploy = workflow('_deploy_cloudflare');
-    expect(
-      deploy['on']['workflow_call']['secrets'][cloudflareToken]['required'],
-      true,
-    );
+    expect(deploy['on']['workflow_call']['secrets'], isNull);
     final publish = deploy['jobs']['publish'];
     expect(publish['if'], contains("context.mode == 'release'"));
     expect(
@@ -1243,6 +1230,10 @@ void main() {
     );
     expect(step['if'], "steps.guard.outputs.publish == 'true'");
     expect(step['env'][cloudflareToken], cloudflareRef);
+    expect(
+      step['env']['EDAYA_WEB_PUBLICATION'],
+      r'${{ secrets.EDAYA_WEB_PUBLICATION }}',
+    );
     expect(
       step['env']['CLOUDFLARE_ACCOUNT_ID'],
       r'${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
