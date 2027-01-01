@@ -227,6 +227,34 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
     if (field == 'target') 'decision': target == null ? 'create' : 'update',
   });
 
+  static const _people = {'students', 'guardians', 'teachers', 'staff'};
+
+  /// Rows that may be about a record the school already has. Two people can
+  /// share a name, so each of those is always looked at on its own.
+  List<Json> get alike => [
+    for (final row in detail!.lines)
+      if (!_people.contains(row['type']) &&
+          row.list('issues').any((x) => x['column'] == 'target' && settles(x)))
+        row,
+  ];
+
+  /// Takes the record found for each of these rows, when only one was found.
+  /// Returns how many are left to decide one by one.
+  Future<int> useFound() async {
+    var left = 0;
+    for (final row in alike) {
+      final options = await service.candidates(_detail.value!, row.id, 'target');
+      if (isClosed) return 0;
+      if (options.length == 1) {
+        await resolve(row.id, 'target', target: options.single.id);
+      } else {
+        left++;
+      }
+      if (isClosed) return 0;
+    }
+    return left;
+  }
+
   /// The column a problem is about, in the person's own words. References
   /// carry a technical scope that means nothing to them.
   static String? column(Json issue) {

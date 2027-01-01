@@ -34,6 +34,33 @@ void main() {
 
   double y(WidgetTester tester, String text) => tester.getCenter(find.text(text)).dy;
 
+  testWidgets('closing a record brings back the rows that were on screen', (tester) async {
+    Future<void> list(String? open) => show(
+      tester,
+      Padding(
+        // The filters above the list leave while a record is open.
+        padding: EdgeInsets.only(top: open == null ? 120 : 0),
+        child: RecordList<int>(
+          items: [for (var i = 0; i < 40; i++) i],
+          idOf: (i) => '$i',
+          labelOf: (i) => 'Row $i',
+          onOpen: (_) {},
+          selectedId: open,
+          columns: [Col(label: 'Row', cell: (_, i) => Text('Row $i'))],
+        ),
+      ),
+    );
+    await list(null);
+    await tester.drag(find.text('Row 5'), const Offset(0, -4000));
+    await tester.pumpAndSettle();
+    final before = y(tester, 'Row 39');
+    await list('39');
+    await tester.pumpAndSettle();
+    await list(null);
+    await tester.pumpAndSettle();
+    expect(y(tester, 'Row 39'), before);
+  });
+
   testWidgets('a record keeps its actions beside its name when there is room', (tester) async {
     await show(tester, panel());
     final button = tester.getRect(find.byType(FilledButton));

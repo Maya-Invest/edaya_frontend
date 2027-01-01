@@ -83,9 +83,28 @@ class _RecordListState<T> extends State<RecordList<T>> {
 
   FocusNode _node(String id) => _nodes.putIfAbsent(id, () => FocusNode(debugLabel: 'row $id'));
 
+  final _scroll = ScrollController();
+  double? _kept, _shifted;
+
+  // A record opens beside the list and gives it more height, which moves the
+  // end of the list. Closing the record brings back the rows that were there,
+  // unless the person scrolled meanwhile.
+  void _keepPlace(bool opens) {
+    final now = _scroll.hasClients ? _scroll.offset : null;
+    if (opens) _kept = now;
+    final back = !opens && now != null && now == _shifted ? _kept : null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (opens) _shifted = _scroll.offset;
+      if (back != null) _scroll.jumpTo(back.clamp(0, _scroll.position.maxScrollExtent));
+    });
+  }
+
   @override
   void didUpdateWidget(RecordList<T> old) {
     super.didUpdateWidget(old);
+    final opens = widget.selectedId != null;
+    if (opens != (old.selectedId != null)) _keepPlace(opens);
     final live = widget.items.map(widget.idOf).toSet();
     _nodes.removeWhere((id, node) {
       if (live.contains(id)) return false;
@@ -99,6 +118,7 @@ class _RecordListState<T> extends State<RecordList<T>> {
     for (final node in _nodes.values) {
       node.dispose();
     }
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -247,6 +267,7 @@ class _RecordListState<T> extends State<RecordList<T>> {
                     duration: const Duration(milliseconds: 120),
                     opacity: widget.dimmed ? .5 : 1,
                     child: ListView.builder(
+                      controller: _scroll,
                       shrinkWrap: true,
                       itemCount: widget.items.length,
                       itemBuilder: (context, i) {

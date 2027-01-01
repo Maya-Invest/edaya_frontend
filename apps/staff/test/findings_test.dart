@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_staff/core/json.dart';
 import 'package:edaya_staff/core/session.dart';
+import 'package:edaya_staff/features/setup/levels.dart';
 import 'package:edaya_workbench/edaya_workbench.dart';
+import 'package:flutter/material.dart' show TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 
@@ -88,5 +90,111 @@ void main() {
     await idle(tester);
     expect(find.text('To fill'), findsOneWidget);
     expect(find.text('Fine'), findsNothing);
+  });
+
+  testWidgets('several levels are typed one per line', (tester) async {
+    expect(levelLines('Cinquième, 5ème\n\n  Quatrième \n,x'), [
+      (name: 'Cinquième', short: '5ème'),
+      (name: 'Quatrième', short: 'Quatrième'),
+    ]);
+    final sent = <Json>[];
+    final tape = Tape('a.kone');
+    tape.alter = (path, body, answer) {
+      if (path.endsWith('/configure-grade-level')) sent.add(body! as Json);
+      return null;
+    };
+    await openApp(
+      tester,
+      '/configuration/structure/details?do=new&on=several',
+      session: tape.session,
+    );
+    await idle(tester);
+    expect(find.text('Add these levels'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(1), 'Atelier, AT\nAtelier');
+    await tester.pump();
+    await tester.tap(find.text('Add these levels'));
+    await idle(tester);
+    expect(find.text('Atelier is already there.'), findsOneWidget);
+    expect(sent, isEmpty);
+  });
+
+  testWidgets('records found once are taken together, people never', (tester) async {
+    const school = 'sch-edaya-ci-cocody';
+    var revision = 1;
+    final kinds = {'maths': 'subjects', 'music': 'subjects', 'art': 'subjects', 'awa': 'students'};
+    final taken = <String, Object?>{};
+    final tape = Tape('a.kone');
+    Json detail() => {
+      'batch': {
+        'id': 'b1',
+        'schoolId': school,
+        'createdByStaffId': 'ci-st8',
+        'createdBySubjectId': 'MubBTW-sufnID1SuR8pcExMo2ewUy9WrTGmqVbp9BVI',
+        'revision': revision,
+        'academicYearId': '2026-ci',
+        'defaultOnExisting': 'M',
+        'state': 'validated',
+      },
+      'files': [
+        for (final kind in kinds.values.toSet())
+          {
+            'schoolId': school,
+            'batchId': 'b1',
+            'type': kind,
+            'fileId': kind,
+            'revision': 1,
+            'fileName': '$kind.xlsx',
+          },
+      ],
+      'rows': [
+        for (final (i, MapEntry(:key, :value)) in kinds.entries.indexed)
+          {
+            'id': key,
+            'batchId': 'b1',
+            'schoolId': school,
+            'type': value,
+            'source': {'fileId': value, 'row': i + 2},
+            'raw': {'name': key},
+            'outcome': taken.containsKey(key) ? 'pending' : 'blocked',
+            'issues': [
+              if (!taken.containsKey(key))
+                {
+                  'code': 'IMPORT_TARGET_DECISION_REQUIRED',
+                  'severity': 'error',
+                  'column': 'target',
+                },
+            ],
+          },
+      ],
+      'counts': {'blocked': 4 - taken.length, 'pending': taken.length},
+    };
+    tape.alter = (path, body, _) {
+      if (path.endsWith('/imports/detail')) return detail();
+      if (path.endsWith('/imports/candidates')) {
+        final row = (body! as Json)['rowId'];
+        return {
+          'revision': revision,
+          'candidates': [
+            {'id': '$row-1', 'name': row},
+            if (row == 'art') {'id': 'art-2', 'name': row},
+          ],
+        };
+      }
+      if (path.endsWith('/imports/resolve')) {
+        final Json sent = body! as Json;
+        expect(sent['revision'], revision);
+        taken[sent['rowId'] as String] = sent['targetId'];
+        revision++;
+        return detail();
+      }
+      return null;
+    };
+    await openApp(tester, '/configuration/tools/imports/b1', session: tape.session);
+    await idle(tester);
+    expect(find.text('3 rows look like records the school already has.'), findsOneWidget);
+    await tester.tap(find.text('Update the records found'));
+    await idle(tester);
+    expect(taken, {'maths': 'maths-1', 'music': 'music-1'});
+    expect(find.textContaining('One row still needs you'), findsOneWidget);
   });
 }

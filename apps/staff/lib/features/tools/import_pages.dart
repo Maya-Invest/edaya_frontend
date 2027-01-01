@@ -476,6 +476,37 @@ class _Checked extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (checked && desk.alike.length > 1) ...[
+            Notice(
+              t(
+                '${desk.alike.length} rows look like records the school already has.',
+                '${desk.alike.length} lignes ressemblent à des fiches que l’école a déjà.',
+              ),
+              tone: Tone.info,
+              action: AsyncButton(
+                label: t('Update the records found', 'Modifier les fiches trouvées'),
+                onPressed: !idle
+                    ? null
+                    : () => runNow(context, () async {
+                        final left = await desk.useFound();
+                        if (left > 0) {
+                          throw Refusal(
+                            left == 1
+                                ? t(
+                                    'One row still needs you to choose its record.',
+                                    'Il reste une ligne dont la fiche est à choisir.',
+                                  )
+                                : t(
+                                    '$left rows still need you to choose their record.',
+                                    'Il reste $left lignes dont la fiche est à choisir.',
+                                  ),
+                          );
+                        }
+                      }, done: t('Choices saved', 'Choix enregistrés')),
+              ),
+            ),
+            const SizedBox(height: Gap.lg),
+          ],
           if (wrong > 0) ...[_FileCard(desk, corrects: true), const SizedBox(height: Gap.lg)],
           ImportRows(desk),
         ],
