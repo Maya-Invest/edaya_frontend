@@ -437,6 +437,12 @@ enum ClassTab {
 /// Old addresses, still found in bookmarks and messages. They open the page
 /// that replaced them and keep the record and filters they named.
 String? legacyRedirect(Uri uri) {
+  final target = _translate(uri);
+  if (target == null || !uri.hasFragment) return target;
+  return Uri.parse(target).replace(fragment: uri.fragment).toString();
+}
+
+String? _translate(Uri uri) {
   final s = uri.pathSegments.where((part) => part.isNotEmpty).toList();
   final query = uri.queryParameters;
   String to(String path, [Map<String, String> more = const {}]) {
@@ -485,7 +491,7 @@ String? legacyRedirect(Uri uri) {
     case ['school', 'teacher-assignments']:
       return to('/school/teachers');
     case ['configuration', 'tools', 'teacher-assignments', ...]:
-      return '/school/teachers';
+      return to('/school/teachers');
     case ['school', 'corrections'] when query['correction'] != null:
       final kept = {...query}
         ..remove('correction')

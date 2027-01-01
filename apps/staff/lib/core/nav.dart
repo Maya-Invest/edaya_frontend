@@ -130,6 +130,7 @@ String safeReturn(String? raw) {
       uri.hasScheme ||
       uri.path.startsWith('//') ||
       RegExp(r'%(2f|5c|0a|0d)', caseSensitive: false).hasMatch(uri.path) ||
+      const {'problem', 'onboarding'}.contains(uri.pathSegments.firstOrNull?.toLowerCase()) ||
       uri.path.toLowerCase().startsWith('/login')) {
     return '/';
   }

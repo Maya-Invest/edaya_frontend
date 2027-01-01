@@ -18,6 +18,8 @@ void main() {
   test('every old address of the Svelte app opens its new page', () {
     const moved = {
       '/': '/dashboard',
+      '/classes/c1/subjects/s1?q=a#week': '/classes/c1/teaching/s1?q=a#week',
+      '/configuration/tools/teacher-assignments?teacher=t1': '/school/teachers?teacher=t1',
       '/configuration/structure': '/configuration/structure/details',
       '/configuration/grade-levels': '/configuration/structure/details',
       '/configuration/grade-levels/l1': '/configuration/structure/details?id=l1',
@@ -81,6 +83,8 @@ void main() {
       r'/\elsewhere.test',
       '/%2f%2felsewhere.test',
       '/login?returnTo=/login',
+      '/problem?returnTo=/problem',
+      '/onboarding?returnTo=/onboarding',
       '/a\nb',
     ]) {
       expect(safeReturn(bad), '/', reason: '$bad');
