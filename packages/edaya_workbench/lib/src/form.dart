@@ -23,10 +23,10 @@ class Drafts {
 
   final DraftStore? store;
   final _dirty = <Object, String?>{};
-  bool _saving = false;
+  final _saving = <Object>{};
 
   bool get dirty => _dirty.isNotEmpty;
-  bool get saving => _saving;
+  bool get saving => _saving.isNotEmpty;
 
   /// Unregistering a form (including on disposal) leaves its draft recoverable.
   void mark(Object owner, bool value, {String? draft}) {
@@ -37,7 +37,10 @@ class Drafts {
     }
   }
 
-  void hold(bool value) => _saving = value;
+  /// A completed or disposed form can release only its own save.
+  void hold(bool value, {Object? owner}) =>
+      value ? _saving.add(owner ?? this) : _saving.remove(owner ?? this);
+
   void clear() => _dirty.clear();
 
   Future<bool> confirmLeave(BuildContext context) async {
@@ -52,7 +55,7 @@ class Drafts {
   }
 
   Future<bool> _allowDiscard(BuildContext context, {Object? owner}) async {
-    if (_saving) return false;
+    if (saving) return false;
     if (owner != null && !_dirty.containsKey(owner)) return true;
     final pending = Map.of(_dirty);
     final discard = await showLevitDialog<bool>(
@@ -78,7 +81,7 @@ class Drafts {
         ],
       ),
     );
-    return discard == true && !_saving && mapEquals(pending, _dirty);
+    return discard == true && !saving && mapEquals(pending, _dirty);
   }
 }
 
@@ -440,7 +443,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
   @override
   void dispose() {
     _drafts?.mark(this, false);
-    if (_busy.value) _drafts?.hold(false);
+    if (_busy.value) _drafts?.hold(false, owner: this);
     for (final field in _fields.values) {
       field.dispose();
     }
@@ -553,7 +556,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
     }
     _failure.value = '';
     _busy.value = true;
-    _drafts?.hold(true);
+    _drafts?.hold(true, owner: this);
     // A form can be submitted with its defaults and no prior edit.
     _keep(values);
     final failure = await widget.onSubmit({
@@ -561,7 +564,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
       for (final e in values.entries)
         e.key: e.value is String ? (e.value! as String).trim() : e.value,
     });
-    _drafts?.hold(false);
+    _drafts?.hold(false, owner: this);
     if (!mounted) return;
     _busy.value = false;
     _failure.value = failure ?? '';
