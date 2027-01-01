@@ -128,6 +128,7 @@ void main() {
     var revision = 1;
     final kinds = {'maths': 'subjects', 'music': 'subjects', 'art': 'subjects', 'awa': 'students'};
     final taken = <String, Object?>{};
+    var requests = 0;
     final tape = Tape('a.kone');
     Json detail() => {
       'batch': {
@@ -167,6 +168,7 @@ void main() {
                   'code': 'IMPORT_TARGET_DECISION_REQUIRED',
                   'severity': 'error',
                   'column': 'target',
+                  'candidates': ['$key-1', if (key == 'art') 'art-2'],
                 },
             ],
           },
@@ -175,20 +177,14 @@ void main() {
     };
     tape.alter = (path, body, _) {
       if (path.endsWith('/imports/detail')) return detail();
-      if (path.endsWith('/imports/candidates')) {
-        final row = (body! as Json)['rowId'];
-        return {
-          'revision': revision,
-          'candidates': [
-            {'id': '$row-1', 'name': row},
-            if (row == 'art') {'id': 'art-2', 'name': row},
-          ],
-        };
-      }
       if (path.endsWith('/imports/resolve')) {
         final Json sent = body! as Json;
         expect(sent['revision'], revision);
-        taken[sent['rowId'] as String] = sent['targetId'];
+        requests++;
+        for (final row in (sent['rows'] as List).cast<Json>()) {
+          expect((row['field'], row['decision']), ('target', 'update'));
+          taken[row['rowId'] as String] = row['targetId'];
+        }
         revision++;
         return detail();
       }
@@ -200,6 +196,8 @@ void main() {
     await tester.tap(find.text('Update the records found'));
     await idle(tester);
     expect(taken, {'maths': 'maths-1', 'music': 'music-1'});
+    // However many rows there are, the whole import comes back once.
+    expect(requests, 1);
     expect(find.textContaining('One row still needs you'), findsOneWidget);
   });
 

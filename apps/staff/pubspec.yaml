@@ -39,23 +39,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/
-    - assets/fonts/Inter-OFL.txt
-    - assets/fonts/Poppins-OFL.txt
   fonts:
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
-    - family: Poppins
-      fonts:
-        - asset: assets/fonts/Poppins-SemiBold.ttf
-          weight: 600
-    # Flutter fetches Roboto from Google at start-up unless the app has one.
+    # Inter and Poppins come with edaya_shared. Flutter fetches Roboto from
+    # Google at start-up unless the app has one.
     - family: Roboto
       fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: packages/edaya_shared/fonts/Inter-Regular.ttf

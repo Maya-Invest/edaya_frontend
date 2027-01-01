@@ -47,8 +47,8 @@ class _StaffAppState extends State<StaffApp> with LevitStateMixin {
       return MaterialApp.router(
         title: 'EDAYA',
         debugShowCheckedModeBanner: false,
-        theme: edayaTheme(Brightness.light),
-        darkTheme: edayaTheme(Brightness.dark),
+        theme: edayaTheme(Brightness.light, fonts: 'edaya_shared'),
+        darkTheme: edayaTheme(Brightness.dark, fonts: 'edaya_shared'),
         themeMode: preferences.themeMode,
         locale: Locale(code),
         supportedLocales: const [Locale('fr'), Locale('en')],

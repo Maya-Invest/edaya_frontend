@@ -11,7 +11,7 @@ export function paths(app, workflows) {
 
   if (app === 'entry') return [
     'apps/entry/**', 'tooling/web/**', 'packages/edaya_shared/assets/brand/edaya-horizontal-couleur.png',
-    'packages/edaya_shared/assets/fonts/**', '.github/workflows/entry-*.yml', ...workflows,
+    'packages/edaya_shared/lib/fonts/**', '.github/workflows/entry-*.yml', ...workflows,
     '.github/actions/checks/chromium/**', '.github/scripts/gate.mjs', '.github/scripts/release*', '.github/scripts/publication.mjs',
     '.github/scripts/report.mjs', 'tooling/repo/bin/workflow.dart', 'tooling/repo/lib/src/execution.dart',
     'tooling/repo/lib/src/pipeline.dart', '!**/*.md', '!**/docs/**',

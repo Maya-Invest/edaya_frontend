@@ -16,7 +16,9 @@ void main() {
           ? ['Regular', 'Medium', 'SemiBold', 'Bold']
           : ['SemiBold'];
       for (final weight in weights) {
-        loader.addFont(rootBundle.load('assets/fonts/$family-$weight.ttf'));
+        loader.addFont(
+          rootBundle.load('packages/edaya_shared/fonts/$family-$weight.ttf'),
+        );
       }
       await loader.load();
     }

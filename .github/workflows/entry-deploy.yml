@@ -7,7 +7,7 @@ on:
       - 'apps/entry/**'
       - 'tooling/web/**'
       - 'packages/edaya_shared/assets/brand/edaya-horizontal-couleur.png'
-      - 'packages/edaya_shared/assets/fonts/**'
+      - 'packages/edaya_shared/lib/fonts/**'
       - '.github/workflows/entry-*.yml'
       - '.github/workflows/_build_web.yml'
       - '.github/workflows/_deploy_cloudflare.yml'

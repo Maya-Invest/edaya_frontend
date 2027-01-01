@@ -242,18 +242,24 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
   /// Takes the record found for each of these rows, when only one was found.
   /// Returns how many are left to decide one by one.
   Future<int> useFound() async {
-    var left = 0;
-    for (final row in alike) {
-      final options = await service.candidates(_detail.value!, row.id, 'target');
-      if (isClosed) return 0;
-      if (options.length == 1) {
-        await resolve(row.id, 'target', target: options.single.id);
-      } else {
-        left++;
-      }
+    final asked = alike;
+    final choices = <Json>[
+      for (final row in asked)
+        // The check already names every record a row can be about.
+        if (row.list('issues').firstWhere((x) => x['column'] == 'target')['candidates'] case [
+          final String only,
+        ])
+          {'rowId': row.id, 'field': 'target', 'targetId': only, 'decision': 'update'},
+    ];
+    // One request takes 5,000 choices. Nearly every import needs only one.
+    for (var i = 0; i < choices.length; i += 5000) {
+      await change('resolve', {
+        'revision': _detail.value!.revision,
+        'rows': choices.skip(i).take(5000).toList(),
+      });
       if (isClosed) return 0;
     }
-    return left;
+    return asked.length - choices.length;
   }
 
   /// The column a problem is about, in the person's own words. References
