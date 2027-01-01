@@ -46,7 +46,7 @@ Without a server, the tests replay answers recorded from the demo school. They o
 
 ### Against the real API
 
-The tests in `test/live` and `test/live_press` need the demo server above. They change records, so they refuse to run anywhere but `127.0.0.1`.
+The tests in `test/live` and `test/live_press` need the demo server above. They change records, so they refuse to run anywhere but `127.0.0.1`. Start a fresh demo server for each run, including a rerun of a single test. The room test books a lesson and the publication test consumes eight seeded drafts. Give each its own fresh server when running them separately. Discard the server after the run.
 
 ```bash
 EDAYA_API_URL=http://127.0.0.1:14995 EDAYA_TEST_OTP_FILE=<folder>/otp.jsonl flutter test test/live
