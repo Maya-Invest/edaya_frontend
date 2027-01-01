@@ -16,6 +16,7 @@ class Col<T> {
     this.from = 0,
     this.end = false,
     this.sort,
+    this.narrow,
   });
 
   final String label;
@@ -27,6 +28,15 @@ class Col<T> {
 
   /// The server's name for this order. The heading then sorts the list.
   final String? sort;
+
+  /// What the cell shows instead while the list is narrower than [below], to
+  /// keep what a hidden column said.
+  final ({double below, Widget Function(BuildContext context, T item) cell})? narrow;
+
+  Widget show(BuildContext context, T item, double width) => switch (narrow) {
+    (:final below, :final cell) when width < below => cell(context, item),
+    _ => cell(context, item),
+  };
 }
 
 /// Dense, keyboard-driven rows. Every row opens; row actions live in the panel
@@ -312,7 +322,7 @@ class _RecordListState<T> extends State<RecordList<T>> {
                                       const SizedBox(width: Gap.md),
                                     ],
                                     Expanded(
-                                      child: lay([for (final col in cols) col.cell(context, item)]),
+                                      child: lay([for (final col in cols) col.show(context, item, box.maxWidth)]),
                                     ),
                                   ],
                                 ),

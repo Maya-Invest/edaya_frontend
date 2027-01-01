@@ -100,7 +100,7 @@ class _GuardiansPageState extends State<GuardiansPage> with LevitStateMixin {
         topics: const ['guardians'],
         load: (query) => _load(context, query),
         search: t('Name, phone or email', 'Nom, téléphone ou courriel'),
-        labelOf: personName,
+        labelOf: (row) => '${personName(row)}, ${_childrenOf(row, t)}',
         emptyTitle: t('No guardian yet', 'Aucun responsable pour le moment'),
         emptyIcon: Icons.family_restroom_outlined,
         actions: (context, bench, _) => [
@@ -128,13 +128,15 @@ class _GuardiansPageState extends State<GuardiansPage> with LevitStateMixin {
             flex: 3,
             sort: 'name',
             cell: (_, row) => TwoLine(personName(row), relationshipName(row.opt('relation'), t)),
+            // Two guardians may share a name. Their children tell them apart.
+            narrow: (below: 640, cell: (_, row) => TwoLine(personName(row), _childrenOf(row, t))),
           ),
           Col(
             label: t('Children', 'Enfants'),
             flex: 3,
             from: 640,
             sort: 'students',
-            cell: (_, row) => Cell(row.opt('children') ?? t('None linked', 'Aucun lien')),
+            cell: (_, row) => Cell(_childrenOf(row, t)),
           ),
           Col(
             label: t('Phone', 'Téléphone'),
@@ -194,6 +196,11 @@ class _GuardiansPageState extends State<GuardiansPage> with LevitStateMixin {
       );
     });
   }
+}
+
+String _childrenOf(Json row, Translate t) {
+  final children = row.s('children');
+  return children.isEmpty ? t('None linked', 'Aucun lien') : children;
 }
 
 class _Guardian extends StatelessWidget {

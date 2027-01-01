@@ -10,6 +10,7 @@ import '../../core/scope.dart';
 import '../../core/session.dart';
 import 'import_kind.dart';
 import 'import_service.dart';
+import 'import_text.dart';
 
 /// One reading of a value before and after the import.
 typedef FieldChange = ({String field, String? old, String? next});
@@ -194,7 +195,7 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
       }
       _sending.value = file.name;
       try {
-        await service.upload(_detail.value!, kind, file, replace);
+        await service.upload(_detail.value!, kindFor(file, kind, files), file, replace);
       } catch (error) {
         failed.add('${file.name}: ${describeError(error, t)}');
         if (forbidden(error)) break;

@@ -247,9 +247,9 @@ class _LevelState extends State<_Level> {
     final bench = widget.bench;
     final row = widget.row;
     final policy = policyOf(row, work.yearId);
-    _follow(policy);
     final grades = gradesLevel(work, row.id);
     final classes = row.i('classes');
+    _follow(classes > 0 ? policy : null);
     final at = {'level': row.id};
     return Inspector(
       cards: true,
@@ -323,7 +323,8 @@ class _LevelState extends State<_Level> {
                 ),
                 const SizedBox(height: Gap.sm),
                 switch (policy['status']) {
-                  'updating' => Notice(
+                  // Without a class there is no average to work out.
+                  'updating' when classes > 0 => Notice(
                     t(
                       'Averages are being worked out again with this scale.',
                       'Les moyennes sont en cours de recalcul avec ce barème.',

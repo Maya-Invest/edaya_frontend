@@ -627,7 +627,7 @@ class DailyAttendancePage extends LScopedView<DailyAttendanceController> {
 }
 
 LiveSessionStudent _dailyPupil(Map<String, dynamic> row) {
-  final name = "${row['firstName']} ${row['lastName']}".trim();
+  final name = pupilName(row);
   final record = row['record'] as Map?;
   return LiveSessionStudent(
     studentId: row['id'] as String,

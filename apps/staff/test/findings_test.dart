@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:edaya_auth/edaya_auth.dart';
+import 'package:edaya_staff/core/browser.dart';
 import 'package:edaya_staff/core/json.dart';
 import 'package:edaya_staff/core/session.dart';
 import 'package:edaya_staff/features/attendance/writer.dart';
 import 'package:edaya_staff/features/setup/levels.dart';
+import 'package:edaya_staff/features/tools/import_kind.dart';
+import 'package:edaya_staff/features/tools/import_text.dart';
 import 'package:edaya_workbench/edaya_workbench.dart';
-import 'package:flutter/material.dart' show TextField;
+import 'package:flutter/material.dart' show SizedBox, TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 
@@ -258,7 +262,7 @@ void main() {
             row,
       ];
     };
-    final page = '/configuration/tools/timetables';
+    const page = '/configuration/tools/timetables';
     await openApp(tester, page, session: tape.session);
     await idle(tester);
     await tester.tap(find.text('6ème 1'));
@@ -278,5 +282,106 @@ void main() {
     await idle(tester);
     expect(find.textContaining('Your rule asks for every lesson.'), findsNothing);
     expect(rules, [true, false]);
+  });
+
+  test('a file says what it holds by its name', () {
+    expect(kindOfFile('teacher-assignments.xlsx'), ImportKind.assignments);
+    expect(kindOfFile('teachers.xlsx'), ImportKind.teachers);
+    expect(kindOfFile('Élèves 2026-2027.csv'), ImportKind.students);
+    expect(kindOfFile('matieres.xlsx'), ImportKind.subjects);
+    expect(kindOfFile('Matières de chaque classe.xlsx'), ImportKind.offerings);
+    expect(kindOfFile('studentsold.xlsx'), isNull);
+    expect(kindOfFile('liste.xlsx'), isNull);
+    PickedFile file(String name) => (name: name, type: '', bytes: Uint8List(1));
+    final several = [file('classes.xlsx'), file('liste.xlsx')];
+    expect(
+      [for (final f in several) kindFor(f, ImportKind.students, several)],
+      [ImportKind.classes, ImportKind.students],
+    );
+    // One file alone is what the person said.
+    expect(kindFor(several.first, ImportKind.students, [several.first]), ImportKind.students);
+  });
+
+  testWidgets('guardians keep their children in view beside an open record', (tester) async {
+    await openApp(tester, '/school/guardians', session: Tape('a.kone').session);
+    await idle(tester);
+    expect(find.text('Children'), findsOneWidget);
+    await go(tester, '/school/guardians/ci-g16');
+    expect(find.text('Children'), findsNothing);
+    expect(find.textContaining(' · 6ème 1'), findsWidgets);
+  });
+
+  testWidgets('a profile asks where it applies until the person has a place', (tester) async {
+    final tape = Tape('a.kone');
+    await openApp(tester, '/school/staff/ci-st5?view=rights&do=profile', session: tape.session);
+    await idle(tester);
+    await tester.tap(find.text('Choose'));
+    await idle(tester);
+    await tester.tap(find.text('Comptabilité'));
+    await idle(tester);
+    expect(find.text('Where it applies: classes, levels, subjects or students'), findsOneWidget);
+    expect(find.text('Where they work'), findsNothing);
+    await tester.tap(find.text('See what changes'));
+    await idle(tester);
+    expect(find.text('Choose where it applies.'), findsOneWidget);
+    expect(tape.sent, isEmpty);
+  });
+
+  testWidgets('a level without a class has no average to work out', (tester) async {
+    for (final used in [true, false]) {
+      final tape = Tape('a.kone');
+      tape.alter = (path, body, answer) {
+        if (answer is Json && answer['grades'] is List && !used) {
+          return {...answer, 'classes': const <Json>[]};
+        }
+        if (!path.endsWith('/grade-levels/list') || answer is! List) return null;
+        return [
+          for (final row in answer.cast<Json>())
+            {
+              ...row,
+              'gradingPolicies': [
+                for (final policy in row.list('gradingPolicies')) {...policy, 'status': 'updating'},
+              ],
+            },
+        ];
+      };
+      await openApp(tester, '/configuration/structure/details?id=ci-gl-6', session: tape.session);
+      await idle(tester);
+      expect(
+        find.text('Averages are being worked out again with this scale.'),
+        used ? findsOneWidget : findsNothing,
+      );
+      // The page asks again every five seconds while averages are worked out.
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('an absence nobody explained is not called unmarked', (tester) async {
+    for (final (state, said) in [('none', findsNothing), ('pending', findsOneWidget)]) {
+      final tape = Tape('a.kone');
+      tape.alter = (path, body, answer) => !path.endsWith('/get-attendance-call')
+          ? jsonDecode(jsonEncode(answer).replaceAll('"session"', '"daily"'))
+          : {
+              ...answer! as Json,
+              'submitted': true,
+              'records': [
+                {
+                  'id': 'r1',
+                  'studentId': 'ci-s1',
+                  'status': 'absent',
+                  'justificationStatus': state,
+                  'workflowVersion': 1,
+                },
+              ],
+            };
+      await openApp(tester, '/classes/ci-6a/attendance', session: tape.session);
+      await idle(tester);
+      await tester.tap(find.text('Monday, September 21, 2026'));
+      await idle(tester);
+      expect(find.text('Reason'), findsOneWidget);
+      // The day itself, in the list. The student has no such word.
+      expect(find.text('Not marked'), findsOneWidget);
+      expect(find.widgetWithText(StatusPill, 'To review'), said);
+    }
   });
 }

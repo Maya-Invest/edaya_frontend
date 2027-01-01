@@ -800,6 +800,14 @@ class _DropBoxState extends State<_DropBox> with LevitStateMixin {
                   style: context.type.bodySmall,
                   textAlign: TextAlign.center,
                 ),
+                Text(
+                  t(
+                    'Add all your files at once if their names say what they hold, like students.xlsx',
+                    'Ajoutez tous vos fichiers à la fois si leur nom dit ce qu’ils contiennent, comme eleves.xlsx',
+                  ),
+                  style: context.type.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: Gap.md),
                 FilledButton.tonal(
                   onPressed: widget.enabled ? _choose : null,

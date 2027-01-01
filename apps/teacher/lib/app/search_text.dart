@@ -23,6 +23,19 @@ String searchText(String name) => name.trim().toLowerCase().replaceAllMapped(
   (match) => _accents[match[0]]!,
 );
 
+/// A pupil as the school's lists write it: family name first.
+String pupilName(Map<Object?, Object?> row) => [
+  for (final field in const ['lastName', 'firstName'])
+    if (row[field] case final String part when part.trim().isNotEmpty)
+      part.trim(),
+].join(' ');
+
+/// Whether [name] has every word of [query], in any order.
+bool nameHas(String name, String query) {
+  final text = searchText(name);
+  return searchText(query).split(RegExp(r'\s+')).every(text.contains);
+}
+
 /// Orders people as a school's own lists do: by family name, then first name.
 /// Without either, by what stands in for the name.
 int byFamilyName(Map<Object?, Object?> a, Map<Object?, Object?> b) {

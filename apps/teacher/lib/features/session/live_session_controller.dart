@@ -367,9 +367,7 @@ class LiveSessionController extends LevitController
     };
     final roster = ([...studentRows]..sort(byFamilyName)).map((row) {
       final studentId = row['id'] as String;
-      final firstName = row['firstName'] as String? ?? '';
-      final lastName = row['lastName'] as String? ?? '';
-      final fullName = '$firstName $lastName'.trim();
+      final fullName = pupilName(row);
       final displayName = fullName.isEmpty ? studentId : fullName;
       final attendance = attendanceByStudent[studentId];
       return LiveSessionStudent(

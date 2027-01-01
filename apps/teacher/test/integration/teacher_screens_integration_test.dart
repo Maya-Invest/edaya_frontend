@@ -161,7 +161,7 @@ Future<void> main() async {
           final student = await harness.portalSession.schoolClient.students.get(
             rows.first['studentId'] as String,
           );
-          final name = '${student['firstName']} ${student['lastName']}';
+          final name = '${student['lastName']} ${student['firstName']}';
           await mount(
             tester,
             '/class-roll/${profile.primaryClassGroupId}/${student['id']}',

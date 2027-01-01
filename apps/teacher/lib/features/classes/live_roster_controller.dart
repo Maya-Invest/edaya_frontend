@@ -134,9 +134,7 @@ class LiveRosterController extends LevitController with LevitTasksMixin {
         if (stale()) return;
         final roster = ([...studentRows]..sort(byFamilyName)).map((row) {
           final id = row['id'] as String;
-          final firstName = row['firstName'] as String? ?? '';
-          final lastName = row['lastName'] as String? ?? '';
-          final fullName = '$firstName $lastName'.trim();
+          final fullName = pupilName(row);
           final displayName = fullName.isEmpty ? id : fullName;
           return LiveRosterStudent(
             id: id,

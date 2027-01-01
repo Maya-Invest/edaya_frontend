@@ -22,8 +22,7 @@ class PupilPicker extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final bool single;
 
-  static String nameOf(Map pupil) =>
-      '${pupil['firstName'] ?? ''} ${pupil['lastName'] ?? ''}'.trim();
+  static String nameOf(Map pupil) => pupilName(pupil);
 
   @override
   State<PupilPicker> createState() => _PupilPickerState();
@@ -43,13 +42,13 @@ class _PupilPickerState extends State<PupilPicker> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final closed = widget.single && widget.selected.isNotEmpty && !_changing;
-    final query = searchText(_search.text);
+    final query = _search.text;
     final pupils = [
       for (final pupil in widget.pupils)
         if (closed
             ? widget.selected.contains(pupil['id'])
             : widget.selected.contains(pupil['id']) ||
-                  searchText(PupilPicker.nameOf(pupil)).contains(query))
+                  nameHas(PupilPicker.nameOf(pupil), query))
           pupil,
     ];
     if (!closed) {

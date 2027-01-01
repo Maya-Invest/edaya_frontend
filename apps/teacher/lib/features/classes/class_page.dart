@@ -408,9 +408,7 @@ class _PupilsState extends State<_Pupils> {
     final roster = widget.roster;
     final pupils = roster.students.value;
     final error = roster.errorMessage.value;
-    final found = pupils
-        .where((p) => searchText(p.fullName).contains(_search))
-        .toList();
+    final found = pupils.where((p) => nameHas(p.fullName, _search)).toList();
     return MobileSection(
       title: pupils.isEmpty
           ? context.tr.students
@@ -443,7 +441,7 @@ class _PupilsState extends State<_Pupils> {
                 hintText: context.tr.searchForAStudent,
                 prefixIcon: const Icon(Icons.search),
               ),
-              onChanged: (value) => setState(() => _search = searchText(value)),
+              onChanged: (value) => setState(() => _search = value),
             ),
             const SizedBox(height: 8),
           ],
