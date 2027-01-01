@@ -460,6 +460,32 @@ void main() {
     },
   );
 
+  test('Staff release requires both Wasm and JavaScript fallback assets', () {
+    final dir = Directory.systemTemp.createTempSync('staff-web-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File(p.join(dir.path, 'pubspec.yaml')).createSync();
+    Directory(p.join(dir.path, 'apps/guardian')).createSync(recursive: true);
+    IOOverrides.runZoned(() {
+      File asset(String name) =>
+          File(p.join(root, webDirectory('staff'), name));
+      for (final name in [
+        'index.html',
+        'main.dart.js',
+        'flutter_bootstrap.js',
+        'assets/FontManifest.json',
+      ]) {
+        asset(name).createSync(recursive: true);
+      }
+      expect(() => webFiles('staff'), throwsStateError);
+      asset('main.dart.wasm').createSync();
+      expect(() => webFiles('staff'), throwsStateError);
+      asset('main.dart.mjs').createSync();
+      expect(webFiles('staff'), hasLength(6));
+      asset('main.dart.js').deleteSync();
+      expect(() => webFiles('staff'), throwsStateError);
+    }, getCurrentDirectory: () => dir);
+  });
+
   test('staging and public Flutter builds select the correct API and lock', () {
     expect(releaseDartDefines('staging'), [
       '--dart-define=API_URL=https://staging.api.edayaplus.com',

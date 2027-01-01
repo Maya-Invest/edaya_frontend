@@ -16,6 +16,9 @@ const destinations = {
 
 String fingerprint(Object value) => digest(utf8.encode(jsonEncode(value)));
 
+// Flutter ships a JavaScript fallback alongside these WebAssembly builds.
+const wasmWebApps = {'admin', 'staff'};
+
 const webTools = [
   'tooling/web/cloudflare.config.ts',
   'tooling/web/worker.mjs',
@@ -75,6 +78,7 @@ Future<Json> inputHashes(String target, String app) async {
     () => digest(File(p.join(root, path)).readAsBytesSync()),
   );
   final webInputs = [
+    if (wasmWebApps.contains(app)) '--wasm',
     for (final path in [...webTools, 'tooling/repo/bin/workflow.dart'])
       hash(path),
   ];

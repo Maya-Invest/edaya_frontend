@@ -1,6 +1,7 @@
 // Serve the release bundle from disk and stub signed-out requests locally.
 import assert from 'node:assert/strict'
 import { checkStartup } from '../../../tooling/web/check-startup.mjs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 
@@ -11,13 +12,14 @@ const build = process.env.WEB_BUILD || resolve(import.meta.dir, '../build/releas
 const browser = await chromium.launch({
   args: process.env.CI === 'true' ? ['--use-gl=angle', '--use-angle=swiftshader'] : [],
 })
-try {
+async function checkRelease(renderer) {
   // Flutter parses navigator.languages before Staff reads its language preference.
   // The C locale on headless runners is invalid for Intl.Locale.
   const page = await browser.newPage({ serviceWorkers: 'block', locale: 'en-US' })
   let session = 'anonymous'
   const errors = []
   const requests = new Set()
+  const assets = new Set()
   page.on('pageerror', error => {
     console.error('Staff browser error', error.message)
     errors.push(error.name)
@@ -26,6 +28,18 @@ try {
     const request = route.request()
     const url = new URL(request.url())
     if (url.origin === origin) {
+      assets.add(url.pathname)
+      if (renderer === 'canvaskit' && url.pathname === '/flutter_bootstrap.js') {
+        // Exercise the JS fallback on a browser that supports both renderers.
+        const source = readFileSync(resolve(build, 'flutter_bootstrap.js'), 'utf8')
+        return route.fulfill({
+          contentType: 'application/javascript',
+          body: source.replace(
+            '_flutter.loader.load();',
+            '_flutter.loader.load({config:{renderer:"canvaskit"}});',
+          ),
+        })
+      }
       const path = resolve(build, request.isNavigationRequest() ? 'index.html' : '.' + url.pathname)
       return path.startsWith(build + '/') ? route.fulfill({ path }) : route.abort()
     }
@@ -72,6 +86,10 @@ try {
   await page.getByRole('button', { name: 'Send me a code' }).waitFor()
   await page.getByRole('button', { name: 'Create an account' }).waitFor()
   await checkStartup(page)
+  const wasm = renderer === 'skwasm'
+  assert.equal(assets.has('/main.dart.wasm'), wasm, 'Expected ' + renderer + ' runtime')
+  assert.equal(assets.has('/main.dart.js'), !wasm)
+  assert([...assets].some(path => wasm ? /\/skwasm[^/]*\.wasm$/.test(path) : path.endsWith('/canvaskit.wasm')))
   assert.equal(await page.getByRole('button', { name: /demo school|a\.kone|test code/i }).count(), 0)
   assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
   await page.getByRole('button', { name: 'Language and appearance' }).click()
@@ -104,7 +122,13 @@ try {
     }
   }
   assert.deepEqual(errors, [])
-  console.log('Release login passed with all network requests intercepted')
+  await page.close()
+  console.log(renderer, 'release login passed with all network requests intercepted')
+}
+
+try {
+  await checkRelease('skwasm')
+  await checkRelease('canvaskit')
 } finally {
   await browser.close()
 }
