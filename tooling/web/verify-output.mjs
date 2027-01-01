@@ -11,6 +11,9 @@ const output = resolve('.cloudflare/output/v1/workers/default')
 const directory = resolve(output, 'assets')
 const config = JSON.parse(readFileSync(resolve(output, 'worker.config.json')))
 assert.deepEqual(config, worker(app, target))
+for (const key of ['routes', 'route', 'customDomains', 'domains']) assert(!(key in config))
+assert.equal(config.workersDev, false)
+assert.equal(config.previewUrls, false)
 console.log('Verified unbound Worker', config.name)
 
 const runtime = new Miniflare({
@@ -36,16 +39,23 @@ async function check(path, file = path, type) {
   return response.headers
 }
 try {
-  if (app === 'entry') {
-    for (const file of ['assetlinks.json', 'apple-app-site-association']) {
-      const path = '/.well-known/' + file
-      await check(path, path, 'application/json')
-    }
-    for (const path of ['/invite/staff/link', '/account_linking/teacher/link']) {
-      const headers = await check(path, '/index.html', 'text/html')
+  if (app !== 'admin') {
+    const roles = app === 'entry' ? ['staff', 'guardian', 'teacher', 'school-creation', 'school-ownership']
+      : app === 'staff' ? ['staff', 'school-creation', 'school-ownership'] : [app]
+    for (const role of roles) for (const prefix of ['invite', 'account_linking']) {
+      const headers = await check('/' + prefix + '/' + role + '/link', '/index.html', 'text/html')
       assert.equal(headers.get('referrer-policy'), 'no-referrer')
       assert.equal(headers.get('cache-control'), 'no-store')
     }
+  }
+  if (app === 'entry') {
+    for (const file of ['assetlinks.json', 'apple-app-site-association']) {
+      const path = '/.well-known/' + file
+      const headers = await check(path, path, 'application/json')
+      assert.equal(headers.get('cache-control'), 'public, max-age=300')
+    }
+    for (const path of ['/classes/c1/students/s1', '/unknown']) await check(path, '/index.html', 'text/html')
+    for (const path of ['/logo.png', '/Inter-Regular.ttf', '/Poppins-SemiBold.ttf']) await check(path)
   } else {
     await check(app === 'admin' ? '/users' : '/login', '/index.html', 'text/html')
     for (const path of ['/flutter_bootstrap.js', '/main.dart.js', '/assets/FontManifest.json']) await check(path)

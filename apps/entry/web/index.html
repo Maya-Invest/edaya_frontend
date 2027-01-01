@@ -30,20 +30,36 @@
     </nav>
   </main>
   <script>
-    const { pathname, search, hash } = location
-    const invitation = /^\/(?:invite|account_linking)\/(guardian|teacher|staff)\/.+/.exec(pathname)
-    const school = /^\/(?:invite|account_linking)\/school-(creation|ownership)\/link\/?$/.test(pathname)
-    const bookmark = /^\/(dashboard|login|onboarding)(\/|$)/.test(pathname)
-    const hint = new URLSearchParams(search).get('portal')
+    // Staff and Admin own the translations within their apps. Entry chooses
+    // an origin only. A portal hint must never reroute a record or invitation.
+    const path = location.pathname.replace(/\/$/, '') || '/'
+    const invitation = /^\/(?:invite|account_linking)\/(guardian|teacher|staff|school-creation|school-ownership)\/[^/]+$/.exec(path)
+    const staff = [
+      /^\/(?:dashboard|login(?:\/demo)?|onboarding|support|invite)$/,
+      /^\/account(?:\/(?:school-ownership|notifications|security|inbox(?:\/[^/]+)?))?$/,
+      /^\/classes(?:\/[^/]+(?:\/(?:students|timetable|attendance|evaluations|homework|subjects|teaching|report-cards)(?:\/[^/]+){0,2})?)?$/,
+      /^\/school\/(?:administration|students|guardians|teachers|staff|events|corrections|marks-review|teacher-assignments|messages|announcements|family-feedback|calendar|excuses)(?:\/[^/]+){0,2}$/,
+      /^\/finance(?:\/(?:billing|payment|fees|checks|reconciliation)(?:\/[^/]+){0,2})?$/,
+      /^\/configuration(?:\/(?:school|school-preferences|permission-profiles|academic|period-grid|grade-scales|other|family-feedback-templates|notifications|notification-log|tools|structure|subjects|classes|grade-levels|report-cards|staff|roles)(?:\/[^/]+)*)?$/,
+    ].some(pattern => pattern.test(path))
+    const query = new URLSearchParams(location.search)
+    const hints = query.getAll('portal')
+    const hint = hints.length === 1 && (path === '/' || path === '/login') ? hints[0] : null
     const portal = ['guardian', 'teacher', 'staff', 'admin'].includes(hint) ? hint : null
-    const role = invitation?.[1] || (school ? 'staff' : bookmark ? (portal || 'staff') : pathname === '/' ? portal : null)
+    const role = invitation ? (invitation[1].startsWith('school-') ? 'staff' : invitation[1])
+      : portal || (staff ? 'staff' : null)
     if (role) {
-      // The role's fixed origin is the only destination. Fragments never enter an HTTP request.
-      const origin = document.getElementById(role).origin
-      const destination = new URL(origin + pathname + search + hash)
-      if ((invitation || school) && destination.searchParams.has('b')) destination.searchParams.delete('b')
+      const destination = new URL(document.getElementById(role).href)
+      destination.pathname = path
+      destination.hash = location.hash
+      for (const [key, value] of query) {
+        if (invitation && key !== 'lang') continue
+        if (key === 'portal' && !portal && !(path === '/login' && hint === 'student')) continue
+        if (['b', 'token', 'otp', 'password', 'access_token'].includes(key)) continue
+        destination.searchParams.append(key, value)
+      }
       location.replace(destination.href)
-    } else if (pathname !== '/') {
+    } else if (path !== '/') {
       document.querySelector('h1').textContent = 'Lien inconnu. Choisissez votre espace.'
     }
   </script>

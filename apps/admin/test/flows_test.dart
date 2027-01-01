@@ -12,6 +12,19 @@ String location(WidgetTester tester) =>
     tester.element(find.byType(Scaffold).first).nav.location.toString();
 
 void main() {
+  testWidgets('an old operations link survives sign-in and a reload', (tester) async {
+    const old = '/operations?tab=jobs&status=failed&detail=j1&offset=25';
+    const target = '/jobs?status=failed&id=j1&offset=25';
+    await openApp(tester, old, signedIn: false);
+    final login = Uri.parse(location(tester));
+    expect(login.path, '/login');
+    expect(login.queryParameters['returnTo'], target);
+    await openApp(tester, login.toString());
+    expect(location(tester), target);
+    await openApp(tester, target);
+    expect(location(tester), target);
+  });
+
   testWidgets('suspends a school with a reason and records it', (tester) async {
     final api = await openApp(tester, '/schools?id=school-005');
     await tap(tester, find.text('Suspend access'));
