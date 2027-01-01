@@ -66,8 +66,8 @@ try {
     )))
     if (refresh) await page.reload()
     else await page.goto(origin + '/login')
-    await page.locator('flt-semantics-placeholder').evaluate(element => element.click())
     await ready
+    // The app must expose its labels without being asked.
     await page.getByRole('textbox', { name: 'Email' }).waitFor({ timeout: 60000 })
     await page.getByRole('button', { name: 'Send code' }).waitFor()
     const picker = page.getByText(/Developer settings/).or(page.getByLabel(/Developer settings/))
