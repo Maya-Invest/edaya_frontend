@@ -22,19 +22,28 @@ class Drafts {
   Drafts({this.store});
 
   final DraftStore? store;
-  final _dirty = <Object>{};
+  final _dirty = <Object, String?>{};
   bool _saving = false;
 
   bool get dirty => _dirty.isNotEmpty;
   bool get saving => _saving;
 
-  void mark(Object owner, bool value) => value ? _dirty.add(owner) : _dirty.remove(owner);
+  /// Unregistering a form (including on disposal) leaves its draft recoverable.
+  void mark(Object owner, bool value, {String? draft}) {
+    if (value) {
+      _dirty[owner] = draft;
+    } else {
+      _dirty.remove(owner);
+    }
+  }
+
   void hold(bool value) => _saving = value;
   void clear() => _dirty.clear();
 
   Future<bool> confirmLeave(BuildContext context) async {
     if (_saving) return false;
     if (!dirty) return true;
+    final pending = Map.of(_dirty);
     final discard = await showLevitDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -58,8 +67,13 @@ class Drafts {
         ],
       ),
     );
-    if (discard ?? false) clear();
-    return discard ?? false;
+    if (discard != true || _saving || !mapEquals(pending, _dirty)) return false;
+    // Forget only the forms being left, while the old workspace still owns them.
+    for (final key in pending.values.nonNulls) {
+      store?.write(key, null);
+    }
+    clear();
+    return true;
   }
 }
 
@@ -385,7 +399,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
     if (saved[PanelForm.identity] case final String id) _id = id;
     if (!_changed(next)) return;
     _values.value = next;
-    _drafts?.mark(this, true);
+    _drafts?.mark(this, true, draft: widget.draft);
     _restored.value = true;
   }
 
@@ -450,7 +464,7 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
       _errors.value = {..._errors.value}..remove(name);
     }
     final changed = _changed(next);
-    _drafts?.mark(this, changed);
+    _drafts?.mark(this, changed, draft: widget.draft);
     _keep(changed ? next : null);
   }
 
