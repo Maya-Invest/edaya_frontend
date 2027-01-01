@@ -807,6 +807,13 @@ void main() {
       expect(p.basename(p.dirname(file.path)), 'workflows');
       if (name.startsWith('_')) {
         expect(workflow(name)['on'].keys, ['workflow_call'], reason: name);
+      } else if (name == 'staging-source') {
+        expect(workflow(name)['on'], {
+          'pull_request': {
+            'branches': ['staging'],
+          },
+        });
+        expect(workflow(name)['permissions'], isEmpty);
       } else if (name == 'cache-warm') {
         expect(workflow(name)['on'].keys, ['schedule', 'workflow_dispatch']);
       } else {
@@ -1230,6 +1237,11 @@ void main() {
     );
     expect(step['if'], "steps.guard.outputs.publish == 'true'");
     expect(step['env'][cloudflareToken], cloudflareRef);
+    expect(step['id'], 'worker');
+    final receipt = (publish['steps'] as YamlList).singleWhere(
+      (step) => step['run'] == 'node .github/scripts/publication.mjs record',
+    );
+    expect(receipt['env']['WEB_RESULT'], r'${{ steps.worker.outputs.result }}');
     expect(
       step['env']['EDAYA_WEB_PUBLICATION'],
       r'${{ secrets.EDAYA_WEB_PUBLICATION }}',

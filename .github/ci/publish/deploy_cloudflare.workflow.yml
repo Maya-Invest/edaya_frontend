@@ -60,6 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/publication.mjs confirm
       - name: Compare live Worker and publish verified static files
+        id: worker
         if: steps.guard.outputs.publish == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -73,4 +74,5 @@ jobs:
         if: steps.guard.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          WEB_RESULT: ${{ steps.worker.outputs.result }}
         run: node .github/scripts/publication.mjs record

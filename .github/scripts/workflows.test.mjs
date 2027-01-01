@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { changedPaths, impact, rustRevision, validateTarget } from './gate.mjs'
-import { bindStoreBuild, destinationsFor, guard, latest } from './publication.mjs'
+import { bindStoreBuild, destinationsFor, guard, latest, recordPublication } from './publication.mjs'
 import { validate, withQualification } from './report.mjs'
 import { cacheStats, measure, summarize } from './timings.mjs'
 import { liveDigest, publishWeb, servingVersion } from '../../tooling/web/deploy.mjs'
@@ -21,7 +21,7 @@ test('the grouped sources reproduce all workflows and actions and detect obsolet
     {cwd:dir, stdio:'pipe'})
   generate()
   generate('--check')
-  const entries = readdirSync(output).filter(name => !name.startsWith('_') && name !== 'cache-warm.yml')
+  const entries = readdirSync(output).filter(name => !name.startsWith('_') && !['cache-warm.yml','staging-source.yml'].includes(name))
   assert.equal(entries.length, 18)
   for (const app of [...webApps, 'common']) {
     for (const event of ['push', 'pr', 'deploy']) assert.ok(entries.includes(app + '-' + event + '.yml'))
@@ -291,9 +291,9 @@ for (const app of webApps) test(app + ' requires a fresh decision for the active
   for (const approval of [undefined, '', 'other:18:' + payload.digest + ':absent'])
     await assert.rejects(publishWeb(app,'staging',report,{...ops,approval}))
   assert.equal(uploads, 0)
-  assert.equal(await publishWeb(app,'staging',report,ops),true)
+  assert.equal((await publishWeb(app,'staging',report,ops)).changed,true)
   ops.approval = authorization + 'new:next'
-  assert.equal(await publishWeb(app,'staging',report,ops),false)
+  assert.equal((await publishWeb(app,'staging',report,ops)).changed,false)
   active = {deployment:'restored', version:'old', digest:'a'.repeat(64)}
   await assert.rejects(publishWeb(app,'staging',report,ops))
   await assert.rejects(publishWeb(app,'staging',report,{...ops,approval:authorization+'original:old'}))
@@ -303,9 +303,38 @@ for (const app of webApps) test(app + ' requires a fresh decision for the active
   await assert.rejects(publishWeb(app,'production',report,ops))
   await assert.rejects(publishWeb(app,'staging',report,{...ops,lookup:async()=>{throw Error('403')}}))
   assert.equal(uploads, 1)
-  assert.equal(await publishWeb(app,'staging',report,ops),true)
+  const result = await publishWeb(app,'staging',report,ops)
+  assert.deepEqual(result,{worker:name,changed:true,deployment:'new',version:'next',digest:payload.digest})
   assert.equal(uploads, 2)
   await assert.rejects(publishWeb(app,'staging',report,{...ops,approval:authorization+'absent',lookup:async()=>null}),/incomplete/)
+})
+test('a real upload after rollback records the new Worker deployment even when the last receipt has the same digest', async () => {
+  const key = 'web_admin'
+  const receipt = {key,source:'a',digest:payload.digest,input:payload.input,run:'18',attempt:'1'}
+  const old = {...receipt,run:'17',deployment:'first',version:'original'}
+  const result = {worker:'edaya-webadmin-dart-staging',changed:true,deployment:'redeployed',version:'next',digest:receipt.digest}
+  const history = [{environment:'staging',task:'flutter-web_admin',sha:'a',payload:old}]
+  const statuses = []
+  const api = async (path, body) => {
+    if (path.startsWith('deployments?')) return history
+    if (path === 'deployments') {
+      history.unshift({...body,sha:body.ref})
+      return {id:43}
+    }
+    assert.equal(path, 'deployments/43/statuses')
+    statuses.push(body.state)
+  }
+  assert.equal(await recordPublication(receipt,'staging',result,api),true)
+  assert.equal(history.length,2)
+  assert.deepEqual(statuses,['success'])
+  assert.equal(history[0].payload.uploaded, true)
+  assert.equal(history[0].payload.deployment, 'redeployed')
+  assert.equal(history[0].payload.version, 'next')
+  assert.equal(history[0].payload.run, '18')
+  assert.equal(await recordPublication(receipt,'staging',{...result,changed:false},api),false)
+  for (const wrong of [null, {...result,digest:'wrong'}, {...result,version:''}, {...result,worker:'wrong'}])
+    await assert.rejects(recordPublication(receipt,'staging',wrong,api))
+  assert.equal(history.length,2)
 })
 test('the diff includes both sides of cross-app moves and preserves legal filenames', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'mobile-gate-'))
@@ -539,6 +568,22 @@ test('only this repository’s dev branch can promote through a staging PR', () 
       GITHUB_BASE_REF: base, GITHUB_HEAD_REF: head, GITHUB_REPOSITORY: repository, HEAD_REPOSITORY: source,
     }})
     if (base === 'main' || (head === 'dev' && source === repository)) check()
+    else assert.throws(check)
+  }
+})
+
+test('even docs-only staging PRs must come from dev in the same repository', () => {
+  const gate = readFileSync(new URL('../workflows/staging-source.yml', import.meta.url), 'utf8')
+  assert.match(gate, /on:\n  pull_request:\n    branches: \[staging\]\npermissions: \{\}/)
+  assert.doesNotMatch(gate, /paths|uses:|secrets|if:/)
+  assert.match(gate, /HEAD_REPOSITORY: \$\{\{ github.event.pull_request.head.repo.full_name \}\}/)
+  const command = gate.split('run: |\n')[1]
+  const repository = 'Maya-Invest/edaya_frontend'
+  for (const head of ['dev', 'hotfix']) for (const source of [repository, 'fork/edaya_frontend']) {
+    const check = () => execFileSync('bash', ['-ec', command], {env: {
+      GITHUB_HEAD_REF: head, GITHUB_REPOSITORY: repository, HEAD_REPOSITORY: source,
+    }})
+    if (head === 'dev' && source === repository) check()
     else assert.throws(check)
   }
 })

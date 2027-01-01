@@ -234,7 +234,8 @@ emit(join('workflows', '_prepare_pr.yml'), automaticPreparation(true))
 for (const platform of ['ios', 'android'])
   emit(join('workflows', '_pr_' + platform + '.yml'), nativePR(platform))
 emit(join('workflows', '_shared.yml'), preparation('Shared preparation', {plan:true, rust:true}))
-emit(join('workflows', 'cache-warm.yml'), read('triggers/cache-warm') + '\n')
+for (const name of ['cache-warm','staging-source'])
+  emit(join('workflows', name + '.yml'), read('triggers/' + name) + '\n')
 
 for (const app of apps) {
   for (const [event, label] of Object.entries(triggers)) {

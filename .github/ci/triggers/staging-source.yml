@@ -1,0 +1,16 @@
+name: Staging PR source
+on:
+  pull_request:
+    branches: [staging]
+permissions: {}
+jobs:
+  source:
+    name: Require same-repository dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          test "$GITHUB_HEAD_REF" = dev
+          test "$HEAD_REPOSITORY" = "$GITHUB_REPOSITORY"

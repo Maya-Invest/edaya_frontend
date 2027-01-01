@@ -1,6 +1,6 @@
 # Flutter CI
 
-Edit CI in this folder. Each of the six scopes has a **Push**, **PR** and **Deploy** entry. The [workflow map](../../docs/reference/ci-setup.md) links the 18 entries and explains release eligibility. [Flutter cache maintenance](triggers/cache-warm.yml) is a separate scheduled and manual workflow on the default branch.
+Edit CI in this folder. Each of the six scopes has a **Push**, **PR** and **Deploy** entry. The [unfiltered staging source check](triggers/staging-source.yml) runs separately for every staging PR, including documentation-only changes. The [workflow map](../../docs/reference/ci-setup.md) links the 18 entries and explains release eligibility. [Flutter cache maintenance](triggers/cache-warm.yml) is a separate scheduled and manual workflow on the default branch.
 
 ## Where to make changes
 

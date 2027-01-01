@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -57,8 +57,9 @@ export async function publishWeb(app, target, report, { lookup, upload, approval
   if (changed) await upload(target, report.webDigest)
   for (let attempt = 0; ; attempt++) {
     try {
-      if (await liveDigest(config.name, lookup) !== report.webDigest) throw Error('Worker rollout incomplete')
-      return changed
+      const current = await liveWorker(config.name, lookup)
+      if (current?.digest !== report.webDigest) throw Error('Worker rollout incomplete')
+      return { worker: config.name, changed, ...current }
     } catch (error) {
       if (attempt === 5) throw error
       await pause(5000)
@@ -68,12 +69,13 @@ export async function publishWeb(app, target, report, { lookup, upload, approval
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const report = JSON.parse(readFileSync('.ci-evidence/qualification.json'))
   const app = process.env.MOBILE_APP
-  const changed = await publishWeb(app, process.env.TARGET, report, {
+  const result = await publishWeb(app, process.env.TARGET, report, {
     lookup: api,
     approval: process.env.EDAYA_WEB_PUBLICATION,
     upload: (target, digest) => execFileSync('node_modules/.bin/cf', [
       'deploy', resolve('.release', app, 'web'), '--mode', target, '--message', 'edaya-sha256:' + digest,
     ], { cwd: resolve('tooling/web'), stdio: 'inherit' }),
   })
-  console.log(changed ? 'Deployed' : 'Verified existing', worker(app, process.env.TARGET).name, report.webDigest)
+  appendFileSync(process.env.GITHUB_OUTPUT, 'result=' + JSON.stringify(result) + '\n')
+  console.log(result.changed ? 'Deployed' : 'Verified existing', result.worker, result.digest)
 }
