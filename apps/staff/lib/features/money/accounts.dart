@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:math';
 
 import '../../core/book.dart';
 import '../../core/errors.dart';
 import '../../core/money.dart';
 import '../../core/scope.dart';
+import '../../core/storage.dart';
 
 /// What the money pages read, and the sums they work out before sending.
 
@@ -182,6 +184,14 @@ List<Json> settledInstallments(Json charge) {
   ];
 }
 
+/// Keep a pending collection reachable even when it settled the last bill,
+/// and a pending refund reachable when it used the last of the credit.
+String paymentKey(Workspace work, String student, {bool refund = false}) =>
+    'pending-${jsonEncode([work.account.id, work.member.actor, work.schoolId, work.yearId, student, refund ? 'refund' : 'payment'])}';
+
+bool hasPendingPayment(Workspace work, String student, {bool refund = false}) =>
+    tabValue(paymentKey(work, student, refund: refund)) != null;
+
 /// Accounts that hold credit, with the student's name.
 Future<List<Json>> creditAccounts(Workspace work) async {
   final accounts = <Json>[];
@@ -196,7 +206,9 @@ Future<List<Json>> creditAccounts(Workspace work) async {
   }
   final credited = [
     for (final row in accounts)
-      if (row.i('availableBalance') > 0) row,
+      if (row.i('availableBalance') > 0 ||
+          hasPendingPayment(work, row.s('studentId'), refund: true))
+        row,
   ];
   if (credited.isEmpty) return const [];
   final people = <String, Json>{};

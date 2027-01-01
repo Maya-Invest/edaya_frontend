@@ -190,7 +190,12 @@ class PaymentForm extends StatelessWidget {
 
     return PaymentPanel(
       bench,
-      PaymentRecovery(work, account.studentId, account.classId),
+      PaymentRecovery(
+        work,
+        account.studentId,
+        account.classId,
+        bills: account.debts.map((bill) => bill.id),
+      ),
       title: t('Record a payment', 'Encaisser un paiement'),
       name: account.name,
       submit: t('Record the payment', 'Enregistrer le paiement'),

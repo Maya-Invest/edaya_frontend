@@ -535,6 +535,8 @@ class _PanelFormState extends State<PanelForm> with LevitStateMixin {
     _failure.value = '';
     _busy.value = true;
     _drafts?.hold(true);
+    // A form can be submitted with its defaults and no prior edit.
+    _keep(values);
     final failure = await widget.onSubmit({
       PanelForm.identity: _id,
       for (final e in values.entries)

@@ -2,34 +2,11 @@ import 'package:edaya_auth/edaya_auth.dart' show AuthClient;
 import 'package:edaya_staff/features/money/payment_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 
-import '../support.dart';
 import '../live/flow.dart';
 import '../live/server.dart';
-
-/// Lose only the answer. Rust has finished processing the real payment.
-class _DropReceipt extends http.BaseClient {
-  final _http = http.Client();
-  bool _dropped = false;
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final response = await _http.send(request);
-    if (!_dropped &&
-        request.url.path == '/core/commands/record-payment' &&
-        response.statusCode >= 200 &&
-        response.statusCode < 300) {
-      await response.stream.drain<void>();
-      _dropped = true;
-      throw http.ClientException('Connection interrupted');
-    }
-    return response;
-  }
-
-  @override
-  void close() => _http.close();
-}
+import '../support.dart';
+import 'interrupt.dart';
 
 // Use a fresh fixture per invocation. The alternate amount covers an
 // interrupted payment whose saved fields differ from the new balance.
@@ -78,11 +55,11 @@ void main() {
     Future<void> instalment() async {
       await f.open('/finance/billing/$bill');
       await f.press('Record a payment');
-      await f.typeIn<MoneyEntry>(['$amount', '$amount']);
+      if (amount != 75000) await f.typeIn<MoneyEntry>(['$amount', '$amount']);
     }
 
     await ledger(0, 75000);
-    final interrupted = _DropReceipt();
+    final interrupted = DropReceipt('record-payment');
     addTearDown(interrupted.close);
     await f.become(
       'p.gbe',
@@ -92,6 +69,10 @@ void main() {
     final edit = f.address;
     await tap(f.tester, find.widgetWithText(FilledButton, record));
     await f.see('may or may not be saved');
+    await f.see(check);
+    expect(find.byType(MoneyEntry), findsNothing);
+    expect(find.text('Start over'), findsNothing);
+    expect(find.text(record), findsNothing);
 
     await f.become('p.gbe');
     final first = (await ledger(1, due)).single;
@@ -117,7 +98,7 @@ void main() {
     expect(receipts.single['sourceId'], first);
     expect(receipts.single.opt('artifactAttachmentId'), isNotNull);
     expect(receipts.single.opt('number'), isNotNull);
-    if (const bool.fromEnvironment('EDAYA_STOP_AFTER_RECEIPT')) return;
+    if (due == 0 || const bool.fromEnvironment('EDAYA_STOP_AFTER_RECEIPT')) return;
     await instalment();
     await f.send(record);
     expect(await ledger(2, due - amount), contains(first));
