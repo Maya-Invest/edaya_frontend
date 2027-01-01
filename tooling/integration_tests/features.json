@@ -782,6 +782,7 @@
             "id": "admin.schools.action",
             "scenarios": [
               "admin.actions",
+              "admin.assignment",
               "admin.pages.desktop",
               "admin.pages.phone"
             ]

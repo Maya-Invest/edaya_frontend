@@ -8,6 +8,7 @@ import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../support.dart';
 
@@ -208,12 +209,17 @@ Future<void> wait(WidgetTester tester, Finder finder, {bool quiet = true}) async
 }
 
 /// Signs in through the pages, as an operator does.
-Future<void> enter(WidgetTester tester, {String email = adminEmail, Size? size}) async {
+Future<void> enter(
+  WidgetTester tester, {
+  String email = adminEmail,
+  Size? size,
+  http.Client? client,
+}) async {
   final since = DateTime.now();
   await openApp(
     tester,
     '/',
-    live: AuthClient(baseUrl: api),
+    live: AuthClient(baseUrl: api, client: client),
     size: size ?? const Size(1440, 1000),
   );
   await wait(tester, find.text('Send me a code'));

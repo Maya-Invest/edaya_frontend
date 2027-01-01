@@ -124,6 +124,22 @@ void main() {
     expect(api.settings, {...before, 'creationInvitationTtlDays': 21, 'revision': 13});
   });
 
+  testWidgets('a failed delivery inspection recovers the selected channel history', (tester) async {
+    final api = DemoApi(latency: Duration.zero);
+    api.failures['/core/platform/notification-deliveries/inspect'] = ApiError(503, {});
+    await openApp(
+      tester,
+      '/operations?tab=notifications&outcome=failed&channel=whatsapp&delivery=delivery-0000',
+      api: api,
+    );
+    expect(find.textContaining('provider_timeout'), findsNothing);
+    await tap(tester, find.text('Retry'));
+    expect(find.textContaining('provider_timeout'), findsOneWidget);
+    expect(find.textContaining('template_rejected'), findsWidgets);
+    expect(find.text('+224 6•• •• •• 41'), findsOneWidget);
+    expect(location(tester), '/deliveries?channel=whatsapp&outcome=failed&id=delivery-0000');
+  });
+
   testWidgets('retries every eligible job on the page with one reason', (tester) async {
     final api = await openApp(tester, '/jobs');
     await tap(tester, find.text('Retry these 3'));
@@ -210,6 +226,16 @@ void main() {
     await tap(tester, find.byTooltip('Close'));
     expect(tester.takeException(), isNull);
     expect(location(tester), '/support');
+  });
+
+  testWidgets('an expired approval cannot expose school data via an old access link', (tester) async {
+    await openApp(tester, '/support?tab=access&detail=grant-2');
+    expect(location(tester), '/support/access?id=grant-2');
+    expect(find.text('Expired'), findsWidgets);
+    expect(find.text('Read school data'), findsNothing);
+    expect(find.text('School summary'), findsNothing);
+    await openApp(tester, '/support/access?id=grant-0');
+    expect(find.text('School summary'), findsOneWidget);
   });
 
   testWidgets('settling a case ends the access it allowed', (tester) async {

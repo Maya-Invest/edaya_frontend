@@ -130,6 +130,7 @@
     "admin.pages.desktop",
     "admin.pages.phone",
     "admin.actions",
+    "admin.assignment",
     "admin.records",
     "admin.denied",
     "admin.reader",

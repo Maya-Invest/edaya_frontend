@@ -191,6 +191,21 @@ void main() {
       final reader = (await ask(admin.list)).firstWhere((r) => r['email'] == Seeded.reader);
       await open('/operators', {'id': reader['id'] as String});
       await press('Edit access');
+      await type(tester, 'reason', 'Support only');
+      await tap(tester, find.text('View schools'));
+      await submit('Save access');
+      expect((await ask(readerApi.me)).permissions, ['PLATFORM_SUPPORT_READ']);
+      await expectLater(readerApi.listSchools({'limit': 1}), forbidden);
+      await press('Edit access');
+      await type(tester, 'reason', 'Restore directory access');
+      await tap(tester, find.text('View schools'));
+      await submit('Save access');
+      expect(
+        (await ask(readerApi.me)).permissions,
+        unorderedEquals(['PLATFORM_SUPPORT_READ', 'PLATFORM_SCHOOL_READ']),
+      );
+      expect((await ask(() => readerApi.listSchools({'limit': 1}))).items, hasLength(1));
+      await press('Edit access');
       await type(tester, 'reason', 'On leave');
       await tap(tester, find.byKey(const ValueKey('field-active')));
       await submit('Save access');
@@ -211,6 +226,8 @@ void main() {
       // The audit trail filters by the person, not by the operator record.
       final me = (await ask(admin.list)).firstWhere((r) => r['email'] == adminEmail);
       await open('/operators', {'id': me['id'] as String});
+      await wait(tester, find.textContaining('Another operator must make changes'));
+      expect(find.text('Edit access'), findsNothing);
       await press('What they changed');
       expect(find.text('Nothing matches'), findsNothing);
       expect(find.text('Changed operator access'), findsWidgets);
