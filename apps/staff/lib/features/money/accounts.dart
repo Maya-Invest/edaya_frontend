@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:edaya_workbench/edaya_workbench.dart' show PanelForm;
+
 import '../../core/book.dart';
+import '../../core/browser.dart' as browser;
 import '../../core/errors.dart';
 import '../../core/money.dart';
 import '../../core/scope.dart';
@@ -189,8 +192,32 @@ List<Json> settledInstallments(Json charge) {
 String paymentKey(Workspace work, String student, {bool refund = false}) =>
     'pending-${jsonEncode([work.account.id, work.member.actor, work.schoolId, work.yearId, student, refund ? 'refund' : 'payment'])}';
 
-bool hasPendingPayment(Workspace work, String student, {bool refund = false}) =>
-    tabValue(paymentKey(work, student, refund: refund)) != null;
+/// Earlier versions paired a sent marker with the draft on the originating
+/// bill. Look only at this student's scoped keys, including settled bills.
+Json? earlierPayment(Workspace work, String student, {required bool refund}) {
+  final base = 'edaya-staff-${TabDrafts.workspaceKey(work, '')}';
+  final prefix = refund ? '${base}refund:$student' : '${base}payment:$student:';
+  final keys = refund ? [prefix] : browser.sessionKeys().where((key) => key.startsWith(prefix));
+  for (final key in keys) {
+    final raw = browser.readSession(key);
+    if (raw == null) continue;
+    final id = (jsonDecode(raw) as Json)[PanelForm.identity];
+    if (id is String && browser.readSession('edaya-staff-payment-sent-$id') != null) {
+      return {'id': id, 'legacyDraft': key.substring(base.length)};
+    }
+  }
+  return null;
+}
+
+bool hasPendingPayment(Workspace work, String student, {bool refund = false}) {
+  if (tabValue(paymentKey(work, student, refund: refund)) != null) return true;
+  try {
+    return earlierPayment(work, student, refund: refund) != null;
+  } catch (_) {
+    // The editor itself refuses to send if storage cannot be checked.
+    return false;
+  }
+}
 
 /// Accounts that hold credit, with the student's name.
 Future<List<Json>> creditAccounts(Workspace work) async {

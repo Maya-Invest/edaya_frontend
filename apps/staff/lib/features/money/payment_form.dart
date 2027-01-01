@@ -194,7 +194,7 @@ class PaymentForm extends StatelessWidget {
         work,
         account.studentId,
         account.classId,
-        bills: account.debts.map((bill) => bill.id),
+        labels: {for (final bill in account.debts) bill.id: bill.s('label')},
       ),
       title: t('Record a payment', 'Encaisser un paiement'),
       name: account.name,

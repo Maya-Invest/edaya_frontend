@@ -11,6 +11,8 @@ import '../../core/session.dart';
 import '../shared/list_bench.dart';
 import 'accounts.dart';
 
+enum PaymentResolution { absent, recorded, reversed }
+
 /// One submitted command per cashier, school, year, student and direction.
 /// Its lifetime is independent of any editable draft and the page used to pay.
 class PaymentRecovery {
@@ -19,14 +21,14 @@ class PaymentRecovery {
     this.student,
     this.classId, {
     this.refund = false,
-    this.bills = const [],
+    this.labels = const {},
   });
 
   final Workspace work;
   final String student;
   final String? classId;
   final bool refund;
-  final Iterable<String> bills;
+  final Map<String, String> labels;
 
   String get _command => refund ? 'refund-available-balance' : 'record-payment';
   String get _key => 'edaya-staff-${paymentKey(work, student, refund: refund)}';
@@ -35,27 +37,50 @@ class PaymentRecovery {
       work.forStudent('PAYMENT_READ', student, classId) &&
       work.forStudent(refund ? 'PAYMENT_REVERSE' : 'PAYMENT_RECORD', student, classId);
 
-  // Older builds stored just the id in a scoped draft and a separate sent marker.
-  // This permits lookup, never reconstruction of a missing command.
-  Json? read(Session session, String draft) {
-    if (!identical(session.work, work) || !allowed) throw const Stopped();
+  Json? get _entry {
     final raw = browser.readSession(_key);
-    if (raw != null) {
-      final saved = jsonDecode(raw) as Json;
-      if (saved.id.isEmpty || saved.i('amount') <= 0) throw const FormatException();
-      return saved;
-    }
+    return raw == null ? null : jsonDecode(raw) as Json;
+  }
+
+  Json? read(Session session) {
+    if (!identical(session.work, work) || !allowed) throw const Stopped();
+    final entry = _entry;
+    if (entry == null) return earlierPayment(work, student, refund: refund);
+    final saved = entry.obj('command');
+    if (saved.id.isEmpty || saved.i('amount') <= 0) throw const FormatException();
+    return saved;
+  }
+
+  Json get _billLabels => _entry?.obj('labels') ?? labels;
+
+  // The editable draft remains owned by the original form. Only an accepted
+  // transaction retires it. A refusal can therefore be corrected after reload.
+  void _finish(Session session, Json body) {
+    final entry = _entry;
+    final legacy = body.opt('legacyDraft');
+    if (legacy == null && entry?.obj('command').id != body.id) return;
+    final origin = legacy ?? entry!.s('draft');
+    if (!identical(session.work, work)) return;
     final drafts = TabDrafts(session);
-    for (final key in {
-      draft,
-      if (!refund) ...['payment:$student:', for (final bill in bills) 'payment:$student:$bill'],
-    }) {
-      final id = drafts.read(key)?[PanelForm.identity];
-      if (id is String && browser.readSession('edaya-staff-payment-sent-$id') != null) {
-        return {'id': id, 'legacyDraft': key};
-      }
+    if (drafts.read(origin)?[PanelForm.identity] == body.id) drafts.write(origin, null);
+    browser.writeSession(legacy == null ? _key : 'edaya-staff-payment-sent-${body.id}', null);
+  }
+
+  bool _validation(Object error) {
+    if (!refused(error)) return false;
+    if (const {
+      'COMMAND_REPLAY_CONFLICT',
+      'PAYMENT_REFERENCE_DUPLICATE',
+    }.contains(errorCode(error))) {
+      return false;
     }
-    return null;
+    return error is ApiError && (error.status == 400 || error.status == 422) ||
+        const {
+          'INVALID_PAYMENT_AMOUNT',
+          'ALLOCATION_EXCEEDS_CHARGE',
+          'NEGATIVE_AVAILABLE_FUNDS',
+          'REFUND_EXCEEDS_AVAILABLE',
+        }.contains(errorCode(error));
   }
 
   void _guard(Session session, Translate t) {
@@ -71,8 +96,15 @@ class PaymentRecovery {
 
   Future<void> submit(Session session, String draft, Json body, Translate t) async {
     _guard(session, t);
-    if (read(session, draft) != null) throw const Stopped();
-    final raw = jsonEncode(body);
+    if (read(session) != null) throw const Stopped();
+    final raw = jsonEncode({
+      'command': body,
+      'draft': draft,
+      'labels': {
+        for (final target in body.obj('allocation').list('targets'))
+          target.s('chargeId'): ?labels[target.s('chargeId')],
+      },
+    });
     try {
       browser.writeSession(_key, raw);
       if (browser.readSession(_key) != raw) throw const FormatException();
@@ -84,22 +116,23 @@ class PaymentRecovery {
         ),
       );
     }
-    // Once sent, the immutable command replaces this form's editable draft.
-    TabDrafts(session).write(draft, null);
     try {
       await session.run(_command, body, touches: const ['money', 'documents']);
     } catch (error) {
-      if (refused(error)) browser.writeSession(_key, null);
+      if (refused(error) &&
+          errorCode(error) != 'COMMAND_REPLAY_CONFLICT' &&
+          _entry?.obj('command').id == body.id) {
+        browser.writeSession(_key, null);
+      }
       rethrow;
     }
-    browser.writeSession(_key, null);
+    _finish(session, body);
   }
 
-  /// False means an authoritative empty result. Even an explicit retry
+  /// An absent result means an authoritative empty result. Even an explicit retry
   /// checks again in case the original command completed in the meantime.
-  Future<bool> reconcile(
+  Future<PaymentResolution> reconcile(
     Session session,
-    String draft,
     Json body,
     Translate t, {
     required bool retry,
@@ -113,7 +146,7 @@ class PaymentRecovery {
       throw Refusal(describeRead(error, t));
     }
     _guard(session, t);
-    final stored = read(session, draft);
+    final stored = read(session);
     if (stored == null || jsonEncode(stored) != jsonEncode(body)) throw const Stopped();
     final legacy = !body.containsKey('amount');
     if (existing != null) {
@@ -121,7 +154,7 @@ class PaymentRecovery {
           existing['studentId'] != student ||
           existing['schoolId'] != work.schoolId ||
           existing['academicYearId'] != work.yearId ||
-          existing['status'] != 'recorded' ||
+          !const {'recorded', 'reversed'}.contains(existing['status']) ||
           existing['kind'] != (refund ? 'disbursement' : 'receipt') ||
           !legacy &&
               (existing['amount'] != body['amount'] ||
@@ -144,7 +177,7 @@ class PaymentRecovery {
           ),
         );
       }
-      if (!retry) return false;
+      if (!retry) return PaymentResolution.absent;
       if (!refund &&
           body.obj('allocation')['mode'] != 'account_only' &&
           !work.forStudent('PAYMENT_ALLOCATE', student, classId)) {
@@ -155,17 +188,23 @@ class PaymentRecovery {
           ),
         );
       }
-      await session.run(_command, body);
+      try {
+        await session.run(_command, body);
+      } catch (error) {
+        // A prior unanswered attempt may still have reached the ledger.
+        // Only an explicit validation refusal unlocks correction here.
+        if (_validation(error) && _entry?.obj('command').id == body.id) {
+          browser.writeSession(_key, null);
+        }
+        rethrow;
+      }
       _guard(session, t);
     }
-    if (legacy) {
-      TabDrafts(session).write(body.s('legacyDraft'), null);
-      browser.writeSession('edaya-staff-payment-sent-${body.id}', null);
-    } else {
-      browser.writeSession(_key, null);
-    }
+    _finish(session, body);
     session.touch(const ['money', 'documents']);
-    return true;
+    return existing?['status'] == 'reversed'
+        ? PaymentResolution.reversed
+        : PaymentResolution.recorded;
   }
 }
 
@@ -199,6 +238,7 @@ class PaymentPanel extends StatefulWidget {
 class _PaymentPanelState extends State<PaymentPanel> {
   String? _verifiedAbsent;
   late String _recorded;
+  late PaymentResolution _resolution;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +247,7 @@ class _PaymentPanelState extends State<PaymentPanel> {
     final session = context.session;
     Json? pending;
     try {
-      pending = recovery.read(session, widget.draft);
+      pending = recovery.read(session);
     } catch (_) {
       return Inspector(
         title: widget.title,
@@ -245,14 +285,22 @@ class _PaymentPanelState extends State<PaymentPanel> {
       );
     }
     final retry = _verifiedAbsent == saved.id;
+    final bills = recovery._billLabels;
     return FormPanel.on(
       widget.bench,
       key: ValueKey(saved.id),
       title: widget.title,
       subtitle: Text(widget.name),
       submit: retry ? t('Retry payment', 'Réessayer') : t('Check payment', 'Vérifier le paiement'),
-      done: widget.done,
-      onDone: () => widget.onRecorded(saved.id),
+      onDone: () {
+        final reversed = _resolution == PaymentResolution.reversed;
+        showToast(
+          ScaffoldMessenger.of(context),
+          reversed ? t('This payment was reversed.', 'Ce paiement a été annulé.') : widget.done,
+          tone: reversed ? Tone.warn : Tone.ok,
+        );
+        context.nav.open('/finance/payment/${Uri.encodeComponent(saved.id)}');
+      },
       items: [
         NoteItem(
           retry
@@ -270,10 +318,31 @@ class _PaymentPanelState extends State<PaymentPanel> {
             '${context.money(saved['amount'])} · ${methodName(saved.opt('method'), t)} · ${saved.day('paymentDate')}',
           ),
           if (saved.opt('reference') case final reference?) NoteItem(reference),
+          for (final target in saved.obj('allocation').list('targets'))
+            NoteItem(
+              '${bills.opt(target.s('chargeId')) ?? target.s('chargeId')} · ${context.money(target['amount'])}',
+            ),
+          if (saved.obj('allocation')['mode'] == 'fifo')
+            NoteItem(t('Oldest bills first', 'Les plus anciennes')),
+          if (saved.obj('allocation')['mode'] == 'account_only')
+            NoteItem(t('Credit only', 'Crédit seul')),
         ],
       ],
       onSubmit: (_) async {
-        if (!await recovery.reconcile(session, widget.draft, saved, t, retry: retry)) {
+        try {
+          _resolution = await recovery.reconcile(session, saved, t, retry: retry);
+        } catch (error) {
+          if (mounted &&
+              retry &&
+              recovery._validation(error) &&
+              identical(session.work, recovery.work) &&
+              recovery._entry == null) {
+            showToast(ScaffoldMessenger.of(context), describeError(error, t), tone: Tone.danger);
+            setState(() => _verifiedAbsent = null);
+          }
+          rethrow;
+        }
+        if (_resolution == PaymentResolution.absent) {
           if (mounted) setState(() => _verifiedAbsent = saved.id);
           throw const Stopped();
         }

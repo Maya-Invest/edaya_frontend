@@ -82,7 +82,9 @@ void main() {
     await f.press('Cancel');
     await f.open('/finance/payment?do=new&on=$student');
     await f.see(check);
+    await f.see('Transport scolaire ·');
     await f.send(check);
+    expect(f.address, startsWith('/finance/payment/$first'));
     expect(await ledger(1, due), {first});
 
     await f.open('/finance/payment/$first');
