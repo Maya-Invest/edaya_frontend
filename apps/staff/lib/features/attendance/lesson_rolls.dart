@@ -127,7 +127,14 @@ class LessonRolls extends StatelessWidget {
     return RecordList<Json>(
       items: rows,
       idOf: (row) => row.id,
-      labelOf: (row) => '${row.s('title')}, ${lang.longDay(row.s('day'))}, ${row.s('hours')}',
+      labelOf: (row) => [
+        row.s('title'),
+        lang.longDay(row.s('day')),
+        row.s('hours'),
+        names[row['state']]!,
+        if (row['absent'] != null) '${t('Absent', 'Absents')} ${lang.number(row.i('absent'))}',
+        if (row['late'] != null) '${t('Late', 'En retard')} ${lang.number(row.i('late'))}',
+      ].join(', '),
       groupOf: (row) => lang.longDay(row.s('day')),
       onOpen: (row) => context.nav.open(
         '/classes/${Uri.encodeComponent(classId)}/timetable/${Uri.encodeComponent(row.id)}/attendance',

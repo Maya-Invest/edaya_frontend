@@ -748,7 +748,11 @@ class _ClassesState extends State<_Classes> with LevitStateMixin {
           RecordList<Json>(
             items: shown,
             idOf: (row) => row.s('classGroupId'),
-            labelOf: (row) => row.s('className'),
+            labelOf: (row) => [
+              row.s('className'),
+              if (focus == Errand.teachers)
+                postNames(view.posts[row['classGroupId']] ?? const [], lang),
+            ].join(', '),
             onOpen: (row) {
               final tab = view.sectionOf(row, tabs, focus);
               if (tab == null) return;
