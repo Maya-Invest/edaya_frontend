@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:edaya_staff/core/rust_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,11 +44,13 @@ void main() {
     expect(await permissions(), isEmpty);
   });
 
+  // A page crawl can run alongside the flows on the same demo school.
+  final colleagueName = Platform.environment['EDAYA_WHO'] == 'm.zongo' ? 'f.assi' : 'm.zongo';
   flow(
     'suspending a colleague also blocks reads from their open session',
     (f) async {
       // An independent sign-in keeps the original tab open when the owner signs in.
-      final second = (await f.tester.runAsync(() => signIn(demo('m.zongo'))))!;
+      final second = (await f.tester.runAsync(() => signIn(demo(colleagueName))))!;
       addTearDown(second.httpClient.close);
       final colleague = schoolClient(second, f.work.member, f.work.yearId);
       final staff = f.work.member.actor;
@@ -55,15 +59,23 @@ void main() {
       await f.open('/school/staff/$staff');
       await f.press('More');
       await f.press('Suspend access');
-      await f.press('Suspend');
-      expect((await f.client.staffMembers.get(staff))['isActive'], isFalse);
-      await expectLater(
-        colleague.students.get('ci-s4'),
-        throwsA(isA<ApiError>().having((e) => e.status, 'status', anyOf(401, 403))),
-      );
-      expect((await f.client.students.get('ci-s4')).id, 'ci-s4');
+      try {
+        await f.press('Suspend');
+        expect((await f.client.staffMembers.get(staff))['isActive'], isFalse);
+        await expectLater(
+          colleague.students.get('ci-s4'),
+          throwsA(isA<ApiError>().having((e) => e.status, 'status', anyOf(401, 403))),
+        );
+        expect((await f.client.students.get('ci-s4')).id, 'ci-s4');
+      } finally {
+        await f.client.runCommand('update-staff-member-status', {
+          'staffId': staff,
+          'isActive': true,
+        });
+        expect((await f.client.staffMembers.get(staff))['isActive'], isTrue);
+      }
     },
-    as: 'm.zongo',
+    as: colleagueName,
     exclusive: true,
   );
 
