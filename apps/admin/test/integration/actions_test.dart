@@ -108,10 +108,10 @@ void main() {
       Future<Json> grant() => row(() => admin.listSupportGrants({'limit': 100}), data.grant);
       final approved = await grant();
       expect(approved['status'], 'approved');
-      final readerApi = PlatformClient(transport(await ask(() => signIn(Seeded.reader))));
+      final observer = PlatformClient(transport(await ask(() => signIn(Seeded.reader))));
       final forbidden = throwsA(isA<ApiError>().having((e) => e.status, 'status', 403));
       await expectLater(
-        readerApi.decideSupportGrant(
+        observer.decideSupportGrant(
           command({'id': data.grant, 'revision': approved['revision'], 'decision': 'revoke'}),
         ),
         forbidden,
@@ -187,15 +187,25 @@ void main() {
         expect((settings as Json).toString(), contains('creationInvitationTtlDays: $days'));
       }
 
-      // Operators.
-      final reader = (await ask(admin.list)).firstWhere((r) => r['email'] == Seeded.reader);
-      await open('/operators', {'id': reader['id'] as String});
+      // Leave the shared reader untouched even if this journey fails halfway.
+      final email = 'operator-${newRequestId()}@edaya.test';
+      final readerApi = PlatformClient(transport(await ask(() => signIn(email))));
+      final reader = await ask(
+        () => admin.create(
+          command({
+            'email': email,
+            'permissions': ['PLATFORM_SUPPORT_READ', 'PLATFORM_SCHOOL_READ'],
+          }),
+        ),
+      );
+      await open('/operators', {'id': reader.id});
       await press('Edit access');
       await type(tester, 'reason', 'Support only');
       await tap(tester, find.text('View schools'));
       await submit('Save access');
       expect((await ask(readerApi.me)).permissions, ['PLATFORM_SUPPORT_READ']);
       await expectLater(readerApi.listSchools({'limit': 1}), forbidden);
+      expect((await ask(() => observer.listSchools({'limit': 1}))).items, hasLength(1));
       await press('Edit access');
       await type(tester, 'reason', 'Restore directory access');
       await tap(tester, find.text('View schools'));
@@ -209,12 +219,12 @@ void main() {
       await type(tester, 'reason', 'On leave');
       await tap(tester, find.byKey(const ValueKey('field-active')));
       await submit('Save access');
-      expect((await row(admin.list, reader['id'] as String))['isActive'], isFalse);
+      expect((await row(admin.list, reader.id))['isActive'], isFalse);
       await press('Edit access');
       await type(tester, 'reason', 'Back');
       await tap(tester, find.byKey(const ValueKey('field-active')));
       await submit('Save access');
-      expect((await row(admin.list, reader['id'] as String))['isActive'], isTrue);
+      expect((await row(admin.list, reader.id))['isActive'], isTrue);
       await open('/operators', {'new': '1'});
       await type(tester, 'email', 'nobody@edaya.test');
       await tap(tester, find.text('View schools'));
