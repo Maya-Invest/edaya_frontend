@@ -42,6 +42,18 @@ void main() {
     expect(tape.sent, isEmpty);
   });
 
+  testWidgets('discarding a lesson to open another cell starts at the selected time', (
+    tester,
+  ) async {
+    final tape = Tape('a.kone');
+    await _edit(tester, tape);
+    await go(tester, '$_address&on=2026-10-05T10%3A00');
+    await tap(tester, find.text('Discard'));
+    await idle(tester);
+    expect(_start(tester).value, '10:00');
+    expect(tape.sent, isEmpty);
+  });
+
   for (final leave in ['Cancel', 'Close', 'Back', 'Sign out']) {
     testWidgets('$leave discards only the restored lesson', (tester) async {
       final tape = Tape('a.kone');
@@ -114,7 +126,10 @@ void main() {
         if (path.endsWith('/get-academic-context')) {
           final id = (body as Json).s('schoolId');
           central = id == 'sch-edaya-central';
-          if (!central) catalog = answer as Json;
+          if (!central) {
+            catalog = answer as Json;
+            if (school) return catalog;
+          }
           return {
             ...catalog,
             'school': {...catalog.obj('school'), 'id': id},
@@ -123,8 +138,9 @@ void main() {
               {
                 ...catalog.list('years').single,
                 'schoolId': id,
-                'id': 'next',
-                'name': 'Next year',
+                // Change only one dimension of the saved draft's scope.
+                if (!central) 'id': 'next',
+                'name': central ? 'Central year' : 'Next year',
                 'status': 'draft',
               },
             ],
@@ -142,7 +158,8 @@ void main() {
       final first = await openApp(tester, '/account', session: tape.session);
       final original = first.desk;
       final destination = school ? original.members.last : original.member;
-      await first.restore(selected: destination, yearId: 'next');
+      final year = school ? original.yearId : 'next';
+      await first.restore(selected: destination, yearId: year);
       await idle(tester);
       const other = {'start': '10:45'};
       TabDrafts(first).write('lesson-ci-6a', other);
@@ -153,7 +170,7 @@ void main() {
       final drafts = TabDrafts(session);
       await tap(tester, find.text(original.member.label));
       if (school) await tap(tester, find.text(destination.label));
-      await tap(tester, find.text('Next year'));
+      await tap(tester, find.text(school ? 'Central year' : 'Next year'));
       // Let the confirmation close before the next school's admission returns.
       final admission = Completer<void>();
       tape.hold = admission.future;
@@ -162,7 +179,7 @@ void main() {
       admission.complete();
       await settle(tester);
       await idle(tester);
-      expect(session.desk.yearId, 'next');
+      expect(session.desk.yearId, year);
       expect(session.desk.schoolId, destination.school);
       expect(drafts.read('lesson-ci-6a'), other);
       await tap(tester, find.text(session.desk.member.label));
