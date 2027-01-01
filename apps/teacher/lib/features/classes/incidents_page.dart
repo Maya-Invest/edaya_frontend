@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:levit_flutter/levit_flutter.dart';
 
 import '../../app/leave_guard.dart';
+import '../../app/search_text.dart';
 import '../../app/teacher_page.dart';
 import '../../app/workspace_navigation.dart';
 import '../../design/components/action_bar.dart';
@@ -280,10 +281,7 @@ class IncidentPage extends LScopedView<TeacherDisciplineController> {
     final date = DateTime.tryParse('${incident['date']}');
     final pupils = [
       for (final id in (incident['proposal'] as Map)['studentIds'] as List)
-        c.students.value
-            .where((s) => s['id'] == id)
-            .map((s) => '${s['firstName']} ${s['lastName']}'.trim())
-            .firstOrNull,
+        c.students.value.where((s) => s['id'] == id).map(pupilName).firstOrNull,
     ].nonNulls.toList();
     final followUps = (eligibility['history'] as List)
         .cast<Map>()

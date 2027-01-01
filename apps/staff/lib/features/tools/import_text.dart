@@ -1,6 +1,8 @@
 import 'package:edaya_workbench/edaya_workbench.dart';
 
+import '../../core/browser.dart';
 import '../../core/errors.dart';
+import '../../core/json.dart';
 import 'import_kind.dart';
 
 String kindName(ImportKind kind, Translate t) => switch (kind) {
@@ -19,6 +21,33 @@ String kindName(ImportKind kind, Translate t) => switch (kind) {
   ImportKind.links => t('Students and their guardians', 'Liens élèves–responsables'),
   ImportKind.offerings => t('Subjects of each class', 'Matières de chaque classe'),
 };
+
+/// What a file holds, when its name says so: `students.xlsx`, `Élèves 2026.csv`.
+/// The longest match wins, so `teacher-assignments` is not about teachers.
+ImportKind? kindOfFile(String fileName) {
+  String words(String text) => plain(text).replaceAll(RegExp('[^a-z]+'), ' ').trim();
+  final name = '${words(fileName.replaceFirst(RegExp(r'\.[^.]*$'), ''))} ';
+  ImportKind? found;
+  var length = 0;
+  for (final kind in ImportKind.values) {
+    for (final said in [
+      kind.key,
+      kindName(kind, (en, _) => en),
+      kindName(kind, (_, fr) => fr),
+    ].map(words)) {
+      if (said.length > length && name.startsWith('$said ')) {
+        found = kind;
+        length = said.length;
+      }
+    }
+  }
+  return found;
+}
+
+/// Files chosen together are told apart by their names. One file alone is what
+/// the person said it is.
+ImportKind kindFor(PickedFile file, ImportKind said, List<PickedFile> together) =>
+    together.length == 1 ? said : kindOfFile(file.name) ?? said;
 
 String importState(String state, Translate t) => switch (state) {
   'draft' => t('Being prepared', 'En préparation'),

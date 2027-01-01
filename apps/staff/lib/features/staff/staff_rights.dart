@@ -445,10 +445,18 @@ class RightsForm extends StatelessWidget {
       return (day: dayKey(wall), time: clockText(wall.hour * 60 + wall.minute));
     }
 
+    // Until someone says where this person works, the form asks where the
+    // profile or the right applies. Otherwise it would give almost nothing.
+    final placed = row != null || rights.defaults.isNotEmpty;
     final from = local('startsAt', '00:00'), until = local('endsAt', '23:59');
     final where = CustomItem(
       'scopes',
-      t('Classes, levels, subjects or students', 'Classes, niveaux, matières ou élèves'),
+      placed || mode == 'defaults'
+          ? t('Classes, levels, subjects or students', 'Classes, niveaux, matières ou élèves')
+          : t(
+              'Where it applies: classes, levels, subjects or students',
+              'Où cela s’applique : classes, niveaux, matières ou élèves',
+            ),
       initial: mode == 'defaults'
           ? rights.named(rights.defaults)
           : rights.named(row?.list('customScopes') ?? const []),
@@ -525,12 +533,12 @@ class RightsForm extends StatelessWidget {
           ChoiceItem(
             'useDefaultScopes',
             t('Where it applies', 'Où cela s’applique'),
-            initial: row?['useDefaultScopes'] ?? true,
+            initial: row?['useDefaultScopes'] ?? placed,
             options: {
               true: t('Where they work', 'Là où la personne travaille'),
               false: t('Only here', 'Seulement ici'),
             },
-            when: (v) => limits(v).grains.isNotEmpty,
+            when: (v) => placed && limits(v).grains.isNotEmpty,
           ),
         where,
         if (mode == 'right') ...[

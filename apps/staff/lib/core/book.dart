@@ -82,18 +82,21 @@ class Book extends LevitController {
     'placement-statuses',
   ], (work) => work.client.placementStatuses.listAll({'schoolId': work.schoolId}));
 
-  /// How many posts of each class nobody holds this year: subjects without a
-  /// teacher, and the class teacher. Only for people who can fill them.
-  Future<Map<String, int>> unstaffed() =>
+  /// What nobody teaches yet in each class this year, by name, and [lead] where
+  /// there is no class teacher. Optional subjects need nobody until someone
+  /// takes them, so they are left out. Only for people who can fill them.
+  Future<Map<String, List<String>>> unstaffed() =>
       _keep('unstaffed', const ['assignments', 'classes', 'subjects', 'levels'], (work) async {
-        final groups = {for (final row in await classes()) row.id: 0};
+        final groups = {for (final row in await classes()) row.id: <String>[]};
         if (groups.isEmpty) return groups;
-        final (offers, assigned) = await (
+        final (offers, assigned, catalog) = await (
           work.client.classSubjects.listAll({
             'classGroupId': {r'$in': groups.keys.toList()},
           }),
           work.client.teacherAssignments.listAll({'academicYearId': work.yearId}),
+          subjects(),
         ).wait;
+        final known = {for (final row in catalog) row.id: row};
         final active = [
           for (final row in assigned)
             if (row['academicYearId'] == work.yearId && row['status'] == 'active') row,
@@ -104,12 +107,16 @@ class Book extends LevitController {
             if (row['kind'] == 'homeroom') row['classGroupId'],
         };
         for (final id in groups.keys) {
-          if (!led.contains(id)) groups[id] = 1;
+          if (!led.contains(id)) groups[id]!.add(lead);
         }
         for (final offer in offers) {
-          if (offer['isOffered'] != false && !held.contains(offer.id)) {
-            groups.update(offer.s('classGroupId'), (n) => n + 1, ifAbsent: () => 1);
+          final subject = known[offer['subjectId']];
+          if (offer['isOffered'] == false ||
+              subject?['isOptional'] == true ||
+              held.contains(offer.id)) {
+            continue;
           }
+          groups[offer.s('classGroupId')]?.add(subject?.s('name') ?? '');
         }
         return groups;
       });
@@ -127,6 +134,9 @@ class Book extends LevitController {
     ].where((row) => row.i('difference') != 0).length;
   });
 }
+
+/// Stands for the class teacher among the posts of a class.
+const lead = '#lead';
 
 /// "6ème 2" before "6ème 10".
 int natural(String a, String b) {

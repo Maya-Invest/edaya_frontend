@@ -256,6 +256,17 @@ class GuardianLinkForm extends StatelessWidget {
               ),
           ],
           ...linkItems(context, link ?? const {}, takenPriorities(links, link?.id)),
+          if (link != null)
+            ViewItem(
+              (_, _) => EndLink(
+                bench,
+                link,
+                guardian: person == null
+                    ? t('This guardian', 'Ce responsable')
+                    : personName(person),
+                student: file.name,
+              ),
+            ),
         ],
         onSubmit: (values) => link == null
             ? context.session.run(

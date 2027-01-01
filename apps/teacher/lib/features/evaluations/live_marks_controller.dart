@@ -277,34 +277,29 @@ class LiveMarksController extends LevitController
         for (final row in results)
           if (row['studentId'] is String) row['studentId'] as String: row,
       };
-      final roster =
-          studentRows.map((row) {
-            final studentId = row['id'] as String;
-            final firstName = row['firstName'] as String? ?? '';
-            final lastName = row['lastName'] as String? ?? '';
-            final fullName = '$firstName $lastName'.trim();
-            final displayName = fullName.isEmpty ? studentId : fullName;
-            final result = scoreByStudent[studentId];
-            return LiveMarkRow(
-              studentId: studentId,
-              official: {
-                if (result != null) ...result.cast<String, dynamic>(),
-                'maxScore': sheet['maxScore'],
-              },
-              fullName: displayName,
-              initials: personInitials(displayName),
-              photoUrl: row['photoUrl'] as String?,
-              resultId: result?['id'] as String?,
-              score: (result?['score'] as num?)?.toDouble(),
-              designation: result?['designation'] as String?,
-              marksLocked: marksStatus.value != 'draft',
-              published: published.contains(result?['id']),
-              notes: result?['notes'] as String?,
-              deadlineStatus: result?['status'] as String?,
-            );
-          }).toList()..sort(
-            (a, b) => searchText(a.fullName).compareTo(searchText(b.fullName)),
-          );
+      final roster = ([...studentRows]..sort(byFamilyName)).map((row) {
+        final studentId = row['id'] as String;
+        final fullName = pupilName(row);
+        final displayName = fullName.isEmpty ? studentId : fullName;
+        final result = scoreByStudent[studentId];
+        return LiveMarkRow(
+          studentId: studentId,
+          official: {
+            if (result != null) ...result.cast<String, dynamic>(),
+            'maxScore': sheet['maxScore'],
+          },
+          fullName: displayName,
+          initials: personInitials(displayName),
+          photoUrl: row['photoUrl'] as String?,
+          resultId: result?['id'] as String?,
+          score: (result?['score'] as num?)?.toDouble(),
+          designation: result?['designation'] as String?,
+          marksLocked: marksStatus.value != 'draft',
+          published: published.contains(result?['id']),
+          notes: result?['notes'] as String?,
+          deadlineStatus: result?['status'] as String?,
+        );
+      }).toList();
       _needsReplacement.value = {};
       _reviewStudents = {};
       _students.value = roster;

@@ -194,8 +194,8 @@ class _Class extends StatelessWidget {
       context,
       title: t('Delete “${row.s('name')}”?', 'Supprimer « ${row.s('name')} » ?'),
       detail: t(
-        'Only a class that was never used can be deleted. This cannot be undone.',
-        'Seule une classe jamais utilisée peut être supprimée. C’est définitif.',
+        'Only a class that was never used can be deleted. The subjects it got from its level go with it. This cannot be undone.',
+        'Seule une classe jamais utilisée peut être supprimée. Les matières reçues de son niveau partent avec elle. C’est définitif.',
       ),
       action: t('Delete', 'Supprimer'),
       danger: true,
@@ -204,7 +204,10 @@ class _Class extends StatelessWidget {
     final session = context.session;
     final gone = await runNow(
       context,
-      () => session.run('remove-class-group', {'classGroupId': row.id}, touches: _touches),
+      () => session.run('remove-class-group', {
+        'classGroupId': row.id,
+        'withSubjects': true,
+      }, touches: _touches),
       done: t('Class deleted.', 'Classe supprimée.'),
     );
     if (gone) bench.close();

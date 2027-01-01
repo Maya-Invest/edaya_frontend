@@ -132,23 +132,17 @@ class LiveRosterController extends LevitController with LevitTasksMixin {
           task.throwIfCancelled();
         }
         if (stale()) return;
-        final roster =
-            studentRows.map((row) {
-              final id = row['id'] as String;
-              final firstName = row['firstName'] as String? ?? '';
-              final lastName = row['lastName'] as String? ?? '';
-              final fullName = '$firstName $lastName'.trim();
-              final displayName = fullName.isEmpty ? id : fullName;
-              return LiveRosterStudent(
-                id: id,
-                fullName: displayName,
-                initials: personInitials(displayName),
-                photoUrl: row['photoUrl'] as String?,
-              );
-            }).toList()..sort(
-              (a, b) =>
-                  searchText(a.fullName).compareTo(searchText(b.fullName)),
-            );
+        final roster = ([...studentRows]..sort(byFamilyName)).map((row) {
+          final id = row['id'] as String;
+          final fullName = pupilName(row);
+          final displayName = fullName.isEmpty ? id : fullName;
+          return LiveRosterStudent(
+            id: id,
+            fullName: displayName,
+            initials: personInitials(displayName),
+            photoUrl: row['photoUrl'] as String?,
+          );
+        }).toList();
         _read.value = LxSuccess((students: roster, canRecordDaily: canRecord));
       } on Object catch (error, stack) {
         task.throwIfCancelled();

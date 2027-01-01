@@ -50,6 +50,16 @@ class _Consequences extends StatelessWidget {
       return '${lang.day(dayKey(at))} ${clockText(at.hour * 60 + at.minute)}';
     }
 
+    final outcome = strict
+        ? t(
+            'Your school refuses overlaps, so this cannot be saved.',
+            'Votre école refuse les chevauchements : l’enregistrement sera refusé.',
+          )
+        : t(
+            'Your school allows overlaps, so you can still save.',
+            'Votre école autorise les chevauchements : vous pouvez enregistrer.',
+          );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -79,19 +89,35 @@ class _Consequences extends StatelessWidget {
                       'The class is already busy on ${clashes.length} of these dates, first on ${when(clashes.first)}.',
                       'La classe est déjà occupée à ${clashes.length} de ces dates, la première le ${when(clashes.first)}.',
                     ),
-              strict
-                  ? t(
-                      'Your school refuses overlaps, so this cannot be saved.',
-                      'Votre école refuse les chevauchements : l’enregistrement sera refusé.',
-                    )
-                  : t(
-                      'Your school allows overlaps, so you can still save.',
-                      'Votre école autorise les chevauchements : vous pouvez enregistrer.',
-                    ),
+              outcome,
             ].join(' '),
             tone: strict ? Tone.danger : Tone.warn,
           ),
         ],
+        _Elsewhere(
+          table,
+          offering: offering,
+          spans: spans,
+          except: event?.id,
+          builder: (found, classes) {
+            final name = classes[found.first.classId] ?? t('another class', 'une autre classe');
+            return Notice(
+              [
+                found.length == 1
+                    ? t(
+                        'The teacher already teaches $name at that time (${when(found.first)}).',
+                        'L’enseignant a déjà cours avec $name à cette heure (${when(found.first)}).',
+                      )
+                    : t(
+                        'The teacher already teaches on ${found.length} of these dates, first $name on ${when(found.first)}.',
+                        'L’enseignant a déjà cours à ${found.length} de ces dates, d’abord avec $name le ${when(found.first)}.',
+                      ),
+                outcome,
+              ].join(' '),
+              tone: strict ? Tone.danger : Tone.warn,
+            );
+          },
+        ),
         if (away > 0) ...[
           const SizedBox(height: Gap.sm),
           Notice(
@@ -108,6 +134,65 @@ class _Consequences extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Looks at what the teacher already teaches in other classes.
+class _Elsewhere extends StatefulWidget {
+  const _Elsewhere(
+    this.table, {
+    required this.offering,
+    required this.spans,
+    required this.except,
+    required this.builder,
+  });
+  final Timetable table;
+  final String? offering, except;
+  final List<(DateTime, DateTime)> spans;
+  final Widget Function(List<Happening> found, Map<String, String> classes) builder;
+
+  @override
+  State<_Elsewhere> createState() => _ElsewhereState();
+}
+
+class _ElsewhereState extends State<_Elsewhere> {
+  String? _asked;
+  Future<(List<Happening>, Map<String, String>)>? _read;
+
+  Future<(List<Happening>, Map<String, String>)> _load() async {
+    final book = context.book;
+    final found = await widget.table.taughtElsewhere(widget.offering, widget.spans, widget.except);
+    var classes = const <String, String>{};
+    if (found.isNotEmpty) {
+      try {
+        classes = namesOf(await book.classes());
+      } catch (_) {
+        // Shown without the class name.
+      }
+    }
+    return (found, classes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final question = '${widget.offering} ${widget.spans}';
+    if (question != _asked) {
+      _asked = question;
+      _read = _load();
+    }
+    return FutureBuilder(
+      future: _read,
+      builder: (context, answer) {
+        final data = answer.data;
+        if (answer.connectionState != ConnectionState.done || data == null || data.$1.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: Gap.sm),
+          child: widget.builder(data.$1, data.$2),
+        );
+      },
     );
   }
 }

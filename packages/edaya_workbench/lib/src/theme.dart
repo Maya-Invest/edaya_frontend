@@ -147,11 +147,14 @@ bool isCompact(BuildContext context) => MediaQuery.sizeOf(context).width < 640;
 
 const tabular = [FontFeature.tabularFigures()];
 
-ThemeData edayaTheme(Brightness brightness) {
+/// [fonts] is the package that carries Inter and Poppins. Without it the app
+/// declares both itself.
+ThemeData edayaTheme(Brightness brightness, {String? fonts}) {
   final c = brightness == Brightness.dark ? Ed.dark : Ed.light;
   TextStyle inter(double size, FontWeight weight, {double height = 1.45, Color? color}) =>
       TextStyle(
         fontFamily: 'Inter',
+        package: fonts,
         fontSize: size,
         fontWeight: weight,
         height: height,
@@ -162,6 +165,7 @@ ThemeData edayaTheme(Brightness brightness) {
     fontFamily: 'Poppins',
     // Poppins has few letters. The web would fetch the others from Google.
     fontFamilyFallback: const ['Inter'],
+    package: fonts,
     fontSize: size,
     fontWeight: FontWeight.w600,
     height: height,
@@ -223,6 +227,7 @@ ThemeData edayaTheme(Brightness brightness) {
   return ThemeData(
     brightness: brightness,
     fontFamily: 'Inter',
+    package: fonts,
     extensions: [c],
     scaffoldBackgroundColor: c.canvas,
     canvasColor: c.surface,

@@ -10,8 +10,10 @@ abstract final class SchoolCalendar {
   static int count(String type) => SchoolDates.count(type);
   static bool ordered(String a, String b) => SchoolDates.ordered(a, b);
 
+  /// The running school year, or the coming one once the last has ended.
   static SchoolInput defaults(DateTime today) {
-    final year = today.month < 9 ? today.year - 1 : today.year;
+    final over = today.month > 7 || today.month == 7 && today.day > 3;
+    final year = over ? today.year : today.year - 1;
     final start = iso(DateTime.utc(year, 9, 1));
     final end = iso(DateTime.utc(year + 1, 7, 3));
     return SchoolInput(

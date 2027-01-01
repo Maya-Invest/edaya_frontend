@@ -23,7 +23,9 @@ class AttendanceCall {
   AttendanceCall(this.occurrence, Json result)
     : submitted = result['submitted'],
       version = result['version'],
-      students = rows(result['students']),
+      // A register is called by family name.
+      students = rows(result['students'])
+        ..sort((a, b) => plain(personName(a)).compareTo(plain(personName(b)))),
       official = {for (final row in rows(result['records'])) row['studentId'] as String: row},
       draft = {for (final row in rows(result['entries'])) row['studentId'] as String: row} {
     if (result['key'] != occurrence.key ||

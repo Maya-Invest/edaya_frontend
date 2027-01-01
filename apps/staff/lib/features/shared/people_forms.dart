@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/listing.dart';
 import '../../core/scope.dart';
+import '../../core/session.dart';
 import 'list_bench.dart';
 import 'people.dart';
 
@@ -46,6 +47,56 @@ Widget identifierForm(
 }
 
 /// What a guardian may do for a student. Used from both records.
+/// Ends the relationship between one guardian and one student.
+class EndLink extends StatelessWidget {
+  const EndLink(this.bench, this.link, {required this.guardian, required this.student, super.key});
+  final Bench bench;
+  final Json link;
+
+  /// Their names.
+  final String guardian, student;
+
+  static const touches = ['guardians', 'students', 'student-columns'];
+
+  static Future<void> send(Session session, Json link) => session.run(
+    'update-guardian-student-link',
+    {'guardianId': link['guardianId'], 'studentId': link['studentId'], 'ended': true},
+    touches: touches,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        style: TextButton.styleFrom(foregroundColor: context.ed.danger),
+        onPressed: () async {
+          final session = context.session;
+          final sure = await confirm(
+            context,
+            title: t('End this link?', 'Mettre fin à ce lien ?'),
+            detail: t(
+              '$guardian will no longer see $student in the app. Both files stay.',
+              '$guardian ne verra plus $student dans l’application. Les deux dossiers restent.',
+            ),
+            action: t('End the link', 'Mettre fin au lien'),
+            danger: true,
+          );
+          if (!sure || !context.mounted) return;
+          final ended = await runNow(
+            context,
+            () => send(session, link),
+            done: t('Link ended.', 'Lien terminé.'),
+          );
+          if (ended) bench.endAction();
+        },
+        child: Text(t('End this link', 'Mettre fin à ce lien')),
+      ),
+    );
+  }
+}
+
 List<FormItem> linkItems(BuildContext context, Json link, Set<int> taken) {
   final t = context.t;
   return [

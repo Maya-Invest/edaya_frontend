@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:edaya_workbench/edaya_workbench.dart' show isDay;
 import 'package:levit_flutter/levit_flutter.dart';
@@ -231,9 +232,16 @@ class Planner extends LevitController with LevitTasksMixin, LevitTimeMixin {
 
   /// What applies when nothing is typed.
   int? usual(Json subject, Load load) =>
-      subject.n(load.key)?.toInt() ??
+      switch (subject.n(load.key)?.toInt()) {
+        final number? when number > 0 => number,
+        _ => null,
+      } ??
       switch (load) {
-        Load.weekly => null,
+        // The server works a missing number out from the coefficient.
+        Load.weekly => switch (subject.n('coefficient')) {
+          final weight? when weight > 0 => max(weight.round() + 1, 2),
+          _ => null,
+        },
         Load.least => data!.school.n('timetableMinPeriodSpan')?.toInt(),
         Load.most => data!.school.n('timetableMaxPeriodSpan')?.toInt(),
       };
@@ -241,12 +249,26 @@ class Planner extends LevitController with LevitTasksMixin, LevitTimeMixin {
   int? _typed(String subject, Load load) => int.tryParse(typed(subject, load));
   int? applied(Json subject, Load load) => _typed(subject.id, load) ?? usual(subject, load);
 
+  /// A lesson of this subject would have nobody to give it.
+  bool teacherless(Json subject) =>
+      subject.s('teacher').isEmpty && applied(subject, Load.weekly) != 0;
+
+  /// The server refuses a run in which nobody can give some lessons.
+  bool get unstaffed =>
+      !settings.rules.contains(ScheduleRule.unassigned) &&
+      !settings.rules.contains(ScheduleRule.homeroom) &&
+      taken.any((id) => gaps(id).teacherless > 0);
+
+  /// It also refuses one in which a subject has no number at all.
+  bool get stuck => unstaffed || taken.any((id) => gaps(id).unset > 0);
+
   bool fits(Json subject) {
     for (final load in Load.values) {
       final text = typed(subject.id, load);
       if (text.isEmpty) continue;
       final value = int.tryParse(text);
-      if (value == null || value < 1 || value > 999) return false;
+      final least = load == Load.weekly ? 0 : 1;
+      if (value == null || value < least || value > 999) return false;
     }
     return (applied(subject, Load.least) ?? 1) <= (applied(subject, Load.most) ?? 1);
   }
@@ -262,7 +284,7 @@ class Planner extends LevitController with LevitTasksMixin, LevitTimeMixin {
     final rows = subjectsOf(classId);
     final asked = weekly(classId);
     return (
-      teacherless: rows.where((row) => row.s('teacher').isEmpty).length,
+      teacherless: rows.where(teacherless).length,
       unset: rows.where((row) => applied(row, Load.weekly) == null).length,
       wrong: rows.where((row) => !fits(row)).length,
       over: asked > slots ? asked - slots : 0,
@@ -311,39 +333,73 @@ class Planner extends LevitController with LevitTasksMixin, LevitTimeMixin {
     };
   }
 
-  Future<void> run(Translate t) async {
-    final body = _command();
+  /// Whether [report] is a proposal. Nothing of it is in the timetables yet.
+  bool get proposed => report?.opt('revision') != null;
+
+  /// Classes of the report that do not get every lesson asked for.
+  List<Json> get incomplete => [
+    for (final row in report?.list('classGroups') ?? const <Json>[])
+      if (row.list('unmetWorkloads').isNotEmpty) row,
+  ];
+
+  /// The school wants all or nothing, and something does not fit.
+  bool get blocked =>
+      proposed && settings.rules.contains(ScheduleRule.workload) && incomplete.isNotEmpty;
+
+  /// Works out the lessons and shows them. Nothing is written.
+  Future<void> propose(Translate t) => _ask(
+    {..._command(), 'preview': true},
+    lost: t(
+      'No answer came back. Nothing was written, so you can start again.',
+      'Aucune réponse reçue. Rien n’a été enregistré : vous pouvez relancer.',
+    ),
+  );
+
+  /// Asks again without the rule that every subject gets all its lessons, as
+  /// for a week that the end of the year cuts short.
+  Future<void> waive(Translate t) {
+    set(settings.copy(rules: {...settings.rules}..remove(ScheduleRule.workload)));
+    return propose(t);
+  }
+
+  /// Writes the proposal, if the school is still as it was.
+  Future<void> accept(Translate t) async {
+    await _ask(
+      {..._command(), 'expectedRevision': _report.value!.s('revision')},
+      touches: const ['timetable'],
+      lost: t(
+        'No answer came back. The lessons may already be there: look at a timetable before starting again.',
+        'Aucune réponse reçue. Les cours sont peut-être déjà créés : consultez un emploi du temps avant de relancer.',
+      ),
+    );
+    if (!isClosed) _drafts.write('planner', null);
+  }
+
+  /// Leaves the proposal to change what was asked.
+  void withdraw() => _report.value = null;
+
+  Future<void> _ask(Json body, {required String lost, List<String> touches = const []}) async {
     final chosen = {...body['classGroupIds'] as List};
     final clock = Stopwatch()..start();
     _elapsed.value = 0;
-    _report.value = null;
     startInterval(
       'elapsed',
       const Duration(seconds: 1),
       (_) => _elapsed.value = clock.elapsed.inSeconds,
     );
     try {
-      final report = await session.run(
-        'generate-school-timetable',
-        body,
-        touches: const ['timetable'],
-      );
+      final report = await session.run('generate-school-timetable', body, touches: touches);
       if (isClosed) return;
       if (report['academicYearId'] != body['academicYearId'] ||
           report.list('classGroups').any((row) => !chosen.contains(row['classGroupId'])) ||
-          report.strings('skippedClassGroupIds').any((id) => !chosen.contains(id))) {
+          report.strings('skippedClassGroupIds').any((id) => !chosen.contains(id)) ||
+          (body['preview'] == true) != (report.opt('revision') != null)) {
         throw const FormatException('Another scope');
       }
       _report.value = report;
-      _drafts.write('planner', null);
     } catch (error) {
       if (refused(error) || error is FormatException) rethrow;
-      throw Refusal(
-        t(
-          'No answer came back. The lessons may already be there: look at a timetable before starting again.',
-          'Aucune réponse reçue. Les cours sont peut-être déjà créés : consultez un emploi du temps avant de relancer.',
-        ),
-      );
+      throw Refusal(lost);
     } finally {
       if (!isClosed) {
         cancelTimer('elapsed');

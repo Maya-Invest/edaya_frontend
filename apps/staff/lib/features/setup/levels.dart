@@ -34,11 +34,12 @@ Json? policyOf(Json level, String? year) =>
         .where((p) => p['academicYearId'] == year)
         .firstOrNull;
 
+/// A scale is best chosen before the first mark, so before the year starts.
 bool _open(Workspace work) {
   final year = work.year;
-  if (year == null || year['status'] != 'published') return false;
-  final today = schoolToday(work);
-  return year.day('startDate').compareTo(today) <= 0 && today.compareTo(year.day('endDate')) <= 0;
+  return year != null &&
+      year['status'] == 'published' &&
+      schoolToday(work).compareTo(year.day('endDate')) <= 0;
 }
 
 class LevelsPage extends StatelessWidget {
@@ -78,6 +79,11 @@ class LevelsPage extends StatelessWidget {
       emptyTitle: t('No grade level yet', 'Aucun niveau pour le moment'),
       emptyIcon: Icons.stairs_outlined,
       actions: (context, bench, _) => [
+        if (configures)
+          OutlinedButton(
+            onPressed: () => bench.create(on: 'several'),
+            child: Text(t('Several levels', 'Plusieurs niveaux')),
+          ),
         if (configures)
           FilledButton.icon(
             onPressed: bench.create,
@@ -123,7 +129,10 @@ class LevelsPage extends StatelessWidget {
       panel: (context, bench, id, row) {
         final all = bench.page().lastValue?.items ?? const <Json>[];
         if (id == null) {
-          return bench.action == 'new' && configures ? _form(context, bench, null, all) : null;
+          if (bench.action != 'new' || !configures) return null;
+          return bench.subject == 'several'
+              ? _SeveralForm(bench, all)
+              : _form(context, bench, null, all);
         }
         if (row == null) return MissingRecord(bench);
         return switch (bench.action) {
@@ -238,9 +247,9 @@ class _LevelState extends State<_Level> {
     final bench = widget.bench;
     final row = widget.row;
     final policy = policyOf(row, work.yearId);
-    _follow(policy);
     final grades = gradesLevel(work, row.id);
     final classes = row.i('classes');
+    _follow(classes > 0 ? policy : null);
     final at = {'level': row.id};
     return Inspector(
       cards: true,
@@ -314,7 +323,8 @@ class _LevelState extends State<_Level> {
                 ),
                 const SizedBox(height: Gap.sm),
                 switch (policy['status']) {
-                  'updating' => Notice(
+                  // Without a class there is no average to work out.
+                  'updating' when classes > 0 => Notice(
                     t(
                       'Averages are being worked out again with this scale.',
                       'Les moyennes sont en cours de recalcul avec ce barème.',
@@ -375,6 +385,122 @@ class _LevelState extends State<_Level> {
   }
 }
 
+/// The scales a level can be graded with.
+List<Json> _usable(List<Json> scales) => [
+  for (final raw in scales)
+    if (GradeScale(raw) case final scale
+        when scale.continuous &&
+            scale.intervals.isNotEmpty &&
+            scale.minimum == 0 &&
+            scale.maximum > 0)
+      raw,
+];
+
+/// The levels typed one per line, each with its short name after a comma.
+List<({String name, String short})> levelLines(String text) => [
+  for (final line in text.split('\n'))
+    if (line.split(',') case [final name, ...final rest] when name.trim().isNotEmpty)
+      (name: name.trim(), short: shorten(rest.join(',').trim().isEmpty ? name : rest.join(','))),
+];
+
+/// A new school has a dozen levels. They share their cycle and their scale, so
+/// one form adds them all.
+class _SeveralForm extends StatelessWidget {
+  const _SeveralForm(this.bench, this.all);
+  final Bench bench;
+  final List<Json> all;
+
+  @override
+  Widget build(BuildContext context) => FormRead<List<Json>>(
+    bench,
+    load: () {
+      final work = context.work;
+      return gradesLevel(work, null) && _open(work)
+          ? work.client.gradeScales.listAll({'schoolId': work.schoolId})
+          : Future.value(const []);
+    },
+    builder: (context, scales) {
+      final t = context.t;
+      final lang = context.lang;
+      final work = context.work;
+      final session = context.session;
+      final usable = _usable(scales);
+      final next = all.fold(0, (last, l) => l.i('order') > last ? l.i('order') : last) + 1;
+      return FormPanel.on(
+        bench,
+        title: t('Several levels', 'Plusieurs niveaux'),
+        submit: t('Add these levels', 'Ajouter ces niveaux'),
+        done: t('Levels added.', 'Niveaux ajoutés.'),
+        allowUnchanged: false,
+        items: [
+          TextItem(
+            'names',
+            t('Levels', 'Niveaux'),
+            lines: 10,
+            help: t(
+              'One per line, in teaching order. A short name can follow a comma.',
+              'Un par ligne, dans l’ordre des études. Un nom court peut suivre une virgule.',
+            ),
+            hint: t('7th grade, G7\n8th grade, G8', 'Cinquième, 5ème\nQuatrième, 4ème'),
+            check: (text) {
+              final seen = {for (final level in all) plain(level.s('name'))};
+              for (final line in levelLines(text)) {
+                if (line.name.length > 100) {
+                  return t('${line.name} is too long.', '${line.name} est trop long.');
+                }
+                if (!seen.add(plain(line.name))) {
+                  return t('${line.name} is already there.', '${line.name} existe déjà.');
+                }
+              }
+              return null;
+            },
+          ),
+          TextItem('cycle', t('Cycle', 'Cycle'), required: false),
+          if (usable.isNotEmpty)
+            PickItem.of(
+              'scale',
+              t('Scale', 'Barème'),
+              required: false,
+              initial: usable.length == 1 ? usable.single.id : '',
+              options: [
+                for (final s in usable) Pick(s.id, s.s('name'), scaleSpan(s, lang, lang.t)),
+              ],
+            ),
+        ],
+        onSubmit: (values) async {
+          final scale = usable.where((s) => s.id == values['scale']).firstOrNull;
+          // Sending the form again after a failure finishes what is missing.
+          final there = {
+            for (final level in await work.client.gradeLevels.listAll({'schoolId': work.schoolId}))
+              level.id: level,
+          };
+          for (final (i, line) in levelLines(values.s('names')).indexed) {
+            final id = 'gl-${values[PanelForm.identity]}-$i';
+            await session.run('configure-grade-level', {
+              'id': id,
+              'schoolId': work.schoolId,
+              'name': line.name,
+              'shortName': line.short,
+              'cycle': values.opt('cycle'),
+              'order': next + i,
+            }, touches: _touches);
+            final policy = there[id] == null ? null : policyOf(there[id]!, work.yearId);
+            if (scale == null || policy != null) continue;
+            await session.run('configure-grading', {
+              'gradeLevelId': id,
+              'academicYearId': work.yearId,
+              'scaleId': scale.id,
+              'expectedScaleRevision': scale.i('revision'),
+              'expectedRevision': 0,
+              'confirmed': true,
+            }, touches: _touches);
+          }
+        },
+      );
+    },
+  );
+}
+
 class _ScaleForm extends StatelessWidget {
   const _ScaleForm(this.bench, this.row);
   final Bench bench;
@@ -397,15 +523,7 @@ class _ScaleForm extends StatelessWidget {
       final session = context.session;
       final (fresh, scales) = data;
       final policy = policyOf(fresh, work.yearId);
-      final usable = [
-        for (final raw in scales)
-          if (GradeScale(raw) case final scale
-              when scale.continuous &&
-                  scale.intervals.isNotEmpty &&
-                  scale.minimum == 0 &&
-                  scale.maximum > 0)
-            raw,
-      ];
+      final usable = _usable(scales);
       return FormPanel.on(
         bench,
         title: t('Grading scale', 'Barème de notation'),

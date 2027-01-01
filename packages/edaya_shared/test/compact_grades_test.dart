@@ -8,9 +8,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await (FontLoader('Inter')..addFont(
-          rootBundle.load(
-            'packages/edaya_shared/assets/fonts/Inter-Regular.ttf',
-          ),
+          rootBundle.load('packages/edaya_shared/fonts/Inter-Regular.ttf'),
         ))
         .load();
   });

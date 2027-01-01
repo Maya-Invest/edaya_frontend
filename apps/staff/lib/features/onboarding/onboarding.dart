@@ -17,6 +17,9 @@ class OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LWatch(() {
+    // The draft is a plain field: a page opened before sign-in was checked only
+    // hears about it through the admission.
+    context.session.admission.value;
     if (context.session.setup == null) {
       return const EntryFrame(child: SizedBox(height: 160, child: LoadingState()));
     }
@@ -97,10 +100,8 @@ class OnboardingPage extends StatelessWidget {
         const SizedBox(height: Gap.lg),
         TabStrip(
           value: '$step',
-          tabs: {
-            for (final (i, name) in names.indexed)
-              if (i < c.reached) '${i + 1}': '${i + 1}. $name',
-          },
+          tabs: {for (final (i, name) in names.indexed) '${i + 1}': '${i + 1}. $name'},
+          closed: {for (var i = c.reached + 1; i <= names.length; i++) '$i'},
           onChanged: (value) => c.go(int.parse(value)),
         ),
         const SizedBox(height: Gap.xl),

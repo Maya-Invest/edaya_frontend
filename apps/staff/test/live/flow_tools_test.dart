@@ -50,10 +50,12 @@ void main() {
     await f.see('How should the lessons be placed?');
     await f.press('Continue');
     await f.see('Is this right?');
-    final make = f.page
+    String button(String verb) => f.page
         .split(' | ')
-        .firstWhere((w) => w.startsWith('Make ') && w != 'Make timetables', orElse: () => 'none');
-    await f.press(make);
+        .firstWhere((w) => w.startsWith('$verb ') && w.contains(RegExp(r'\d')), orElse: () => 'none');
+    await f.press(button('Propose'));
+    await f.see('Nothing is written yet');
+    await f.press(button('Create'));
     await f.see('placed');
   });
 

@@ -39,7 +39,7 @@ class SchoolSwitch extends StatelessWidget {
                 mainAxisAlignment: rail ? MainAxisAlignment.center : MainAxisAlignment.start,
                 children: [
                   Theme(
-                    data: edayaTheme(Brightness.dark),
+                    data: edayaTheme(Brightness.dark, fonts: 'edaya_shared'),
                     child: Crest(seed: work.schoolId, name: work.member.label, size: 34),
                   ),
                   if (!rail) ...[

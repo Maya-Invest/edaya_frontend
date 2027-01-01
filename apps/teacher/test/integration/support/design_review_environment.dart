@@ -43,13 +43,13 @@ Future<void> loadDesignReviewFonts() async {
 /// Widget tests do not install package fonts under that family unless we do.
 Future<void> _loadEdayaUiFonts() async {
   const interAssets = [
-    'packages/edaya_shared/assets/fonts/Inter-Regular.ttf',
-    'packages/edaya_shared/assets/fonts/Inter-Medium.ttf',
-    'packages/edaya_shared/assets/fonts/Inter-SemiBold.ttf',
-    'packages/edaya_shared/assets/fonts/Inter-Bold.ttf',
+    'packages/edaya_shared/fonts/Inter-Regular.ttf',
+    'packages/edaya_shared/fonts/Inter-Medium.ttf',
+    'packages/edaya_shared/fonts/Inter-SemiBold.ttf',
+    'packages/edaya_shared/fonts/Inter-Bold.ttf',
   ];
   const poppinsAssets = [
-    'packages/edaya_shared/assets/fonts/Poppins-SemiBold.ttf',
+    'packages/edaya_shared/fonts/Poppins-SemiBold.ttf',
   ];
   await Future.wait([
     _loadFamily('Inter', interAssets),

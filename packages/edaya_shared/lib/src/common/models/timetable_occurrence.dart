@@ -11,6 +11,7 @@ class TimetableOccurrence {
     this.classSubjectId,
     this.status,
     this.teacherName,
+    this.room,
   });
 
   final String id;
@@ -23,4 +24,7 @@ class TimetableOccurrence {
   final String? classSubjectId;
   final String? status;
   final String? teacherName;
+
+  /// Where it takes place, when the school says so.
+  final String? room;
 }

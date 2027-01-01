@@ -125,6 +125,29 @@ class _DetailTransport implements api.Transport {
     String path, {
     api.TransportRequestOptions? options,
   }) async {
+    if (path.endsWith('/get-student-timetable')) {
+      expect(options!.body, {
+        'studentId': 'second',
+        'startDate': '2026-10-01',
+        'endDate': '2026-10-01',
+      });
+      return {
+            'events': [
+              for (final (id, room) in [
+                ('other', 'Lab'),
+                ('session', 'Room 1'),
+              ])
+                {
+                  ...lesson('second')['occurrence'] as Map<String, dynamic>,
+                  'id': id,
+                  'classGroupId': 'class',
+                  'room': room,
+                  'teacherName': 'Ada Music',
+                },
+            ],
+          }
+          as T;
+    }
     expect(method, 'GET');
     final uri = Uri.parse(path);
     expect(uri.path, '/core/guardian/calendar/occurrence');
@@ -243,6 +266,8 @@ void main() {
       transport.pending[0].complete(transport.lesson('first'));
       await until(() => !controller.isBusy.value);
       expect(controller.detail.value?.session.title, 'second');
+      expect(controller.detail.value?.session.room, 'Room 1');
+      expect(controller.detail.value?.session.teacherName, 'Ada Music');
       expect(controller.errorMessage.value, isEmpty);
     },
   );

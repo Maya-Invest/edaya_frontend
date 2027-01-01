@@ -29,7 +29,7 @@ final entryAssets = {
     'Inter-OFL.txt',
     'Poppins-OFL.txt',
   ])
-    'packages/edaya_shared/assets/fonts/$font': font,
+    'packages/edaya_shared/lib/fonts/$font': font,
 };
 
 Set<String> reachable(String start, Map<String, List<String>> graph) {

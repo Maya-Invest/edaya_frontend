@@ -10,6 +10,7 @@ import '../../core/scope.dart';
 import '../../core/session.dart';
 import 'import_kind.dart';
 import 'import_service.dart';
+import 'import_text.dart';
 
 /// One reading of a value before and after the import.
 typedef FieldChange = ({String field, String? old, String? next});
@@ -76,7 +77,7 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
   late final matched = own(
     lxComputed(() {
       final wanted = plain(text.trim());
-      return [
+      final rows = [
         for (final row in detail?.lines ?? const <Json>[])
           if ((outcome.isEmpty ||
                   (outcome == 'warnings' ? warns(row) : row['outcome'] == outcome)) &&
@@ -84,8 +85,22 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
               (wanted.isEmpty || plain(row.obj('raw').values.join(' ')).contains(wanted)))
             row,
       ];
+      // What needs someone comes first; the rest keeps the order of the files.
+      return [
+        for (final row in rows)
+          if (_wrong(row)) row,
+        for (final row in rows)
+          if (!_wrong(row)) row,
+      ];
     }, isSensitive: true),
   );
+
+  static bool _wrong(Json row) =>
+      const {'blocked', 'dependency_blocked', 'failed'}.contains(row['outcome']);
+
+  /// How many rows of one file are to be corrected.
+  int wrongIn(String file) =>
+      detail!.lines.where((row) => _wrong(row) && row.obj('source')['fileId'] == file).length;
 
   /// How many rows stand where. While an import runs only these move.
   Map<String, int> get outcomes {
@@ -180,7 +195,7 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
       }
       _sending.value = file.name;
       try {
-        await service.upload(_detail.value!, kind, file, replace);
+        await service.upload(_detail.value!, kindFor(file, kind, files), file, replace);
       } catch (error) {
         failed.add('${file.name}: ${describeError(error, t)}');
         if (forbidden(error)) break;
@@ -212,6 +227,40 @@ class ImportDesk extends LevitController with LevitTasksMixin, LevitTimeMixin {
     'targetId': ?target,
     if (field == 'target') 'decision': target == null ? 'create' : 'update',
   });
+
+  static const _people = {'students', 'guardians', 'teachers', 'staff'};
+
+  /// Rows that may be about a record the school already has. Two people can
+  /// share a name, so each of those is always looked at on its own.
+  List<Json> get alike => [
+    for (final row in detail!.lines)
+      if (!_people.contains(row['type']) &&
+          row.list('issues').any((x) => x['column'] == 'target' && settles(x)))
+        row,
+  ];
+
+  /// Takes the record found for each of these rows, when only one was found.
+  /// Returns how many are left to decide one by one.
+  Future<int> useFound() async {
+    final asked = alike;
+    final choices = <Json>[
+      for (final row in asked)
+        // The check already names every record a row can be about.
+        if (row.list('issues').firstWhere((x) => x['column'] == 'target')['candidates'] case [
+          final String only,
+        ])
+          {'rowId': row.id, 'field': 'target', 'targetId': only, 'decision': 'update'},
+    ];
+    // One request takes 5,000 choices. Nearly every import needs only one.
+    for (var i = 0; i < choices.length; i += 5000) {
+      await change('resolve', {
+        'revision': _detail.value!.revision,
+        'rows': choices.skip(i).take(5000).toList(),
+      });
+      if (isClosed) return 0;
+    }
+    return asked.length - choices.length;
+  }
 
   /// The column a problem is about, in the person's own words. References
   /// carry a technical scope that means nothing to them.

@@ -8,6 +8,7 @@ import '../../core/session.dart';
 import 'import_desk.dart';
 import 'import_kind.dart';
 import 'import_service.dart';
+import 'import_text.dart';
 
 /// An import before its first file. Nothing is created until there is one, so
 /// looking around leaves nothing behind.
@@ -88,7 +89,7 @@ class ImportStart extends LevitController {
       for (final file in good) {
         _sending.value = file.name;
         try {
-          await service.upload(empty, kind, file, null);
+          await service.upload(empty, kindFor(file, kind, files), file, null);
           taken++;
         } catch (error) {
           failed.add('${file.name}: ${describeError(error, t)}');

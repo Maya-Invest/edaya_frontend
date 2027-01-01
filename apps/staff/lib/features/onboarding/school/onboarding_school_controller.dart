@@ -1,3 +1,4 @@
+import '../../../core/clock.dart';
 import '../../../core/preferences.dart';
 import 'package:flutter/widgets.dart';
 import 'package:levit_flutter/levit_flutter.dart';
@@ -13,7 +14,7 @@ class OnboardingSchoolController extends LevitController {
     this._continue,
     this.ownerIdentifier,
     SchoolInput? initial,
-  ) : _draft = LxVar(initial ?? SchoolCalendar.defaults(DateTime.now()), isSensitive: true);
+  ) : _draft = LxVar(initial ?? SchoolCalendar.defaults(now()), isSensitive: true);
   final Preferences settings;
   final void Function(SchoolInput, String?) _changed;
   final VoidCallback _continue;

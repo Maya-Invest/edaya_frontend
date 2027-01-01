@@ -125,9 +125,9 @@ class _MonthRule extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 text: name,
-                style: context.type.titleMedium!.copyWith(
-                  fontFamily: 'Poppins',
-                  fontFamilyFallback: const ['Inter'],
+                style: context.type.headlineSmall!.copyWith(
+                  fontSize: context.type.titleMedium!.fontSize,
+                  height: context.type.titleMedium!.height,
                 ),
                 children: [
                   if (note != null)
