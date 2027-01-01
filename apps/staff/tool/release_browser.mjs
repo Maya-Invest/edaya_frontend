@@ -1,5 +1,6 @@
 // Serve the release bundle from disk and stub signed-out requests locally.
 import assert from 'node:assert/strict'
+import { checkStartup } from '../../../tooling/web/check-startup.mjs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 
@@ -70,6 +71,7 @@ try {
   await page.getByRole('group', { name: 'Email address' }).getByRole('textbox').waitFor({ timeout: 60000 })
   await page.getByRole('button', { name: 'Send me a code' }).waitFor()
   await page.getByRole('button', { name: 'Create an account' }).waitFor()
+  await checkStartup(page)
   assert.equal(await page.getByRole('button', { name: /demo school|a\.kone|test code/i }).count(), 0)
   assert.deepEqual(requests, new Set(['/auth/edaya/session', '/auth/edaya/terms', '/auth/edaya/methods']))
   await page.getByRole('button', { name: 'Language and appearance' }).click()
