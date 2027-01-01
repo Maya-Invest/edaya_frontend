@@ -35,8 +35,9 @@ try {
     return path.startsWith(build + '/') ? route.fulfill({ path }) : route.abort()
   })
   await page.goto(host('app'))
-  for (const role of ['guardian', 'teacher', 'staff', 'admin'])
-    assert.equal(await page.locator('#' + role).getAttribute('href'), host(role) + '/')
+  const homes = [['guardian', '/login'], ['teacher', '/login'], ['staff', '/'], ['admin', '/']]
+  for (const [role, home] of homes)
+    assert.equal(await page.locator('#' + role).getAttribute('href'), host(role) + home)
   await page.goto(host('app') + '/unknown?portal=admin')
   await page.reload()
   await page.getByText(/Lien inconnu/).waitFor()
@@ -69,15 +70,37 @@ try {
     '/finance/billing/f1/history?from=2026-01-01', '/finance/payment?modal=refund&modalTarget=p1',
     '/login?returnTo=%2Fschool%2Fteachers%3Fq%3Dabc', '/login?portal=student',
   ]) await follow('staff', path)
-  for (const role of ['staff', 'teacher', 'guardian', 'admin']) {
-    await follow(role, '/?portal=' + role)
+  for (const [role, home] of homes) {
+    await follow(role, '/?portal=' + role, home + '?portal=' + role)
     await follow(role, '/login?portal=' + role)
   }
   await follow('staff', '/school/students?portal=admin&b=1&q=abc', '/school/students?q=abc')
   await follow('staff', '/login?portal=https://wrong.test', '/login')
   await follow('staff', '/dashboard/?b=0&b=1', '/dashboard')
-  for (const kind of ['staff', 'teacher', 'guardian', 'school-creation', 'school-ownership']) {
-    const role = kind.startsWith('school-') ? 'staff' : kind
+  await follow('staff', '/login?panel=signup&method=email-otp&stage=form&lang=fr' +
+    '&email=test&code=test&otp=test&verified=1&password=test&error=test&custom=test#access_token=test',
+    '/login?panel=signup&method=email-otp&stage=form&lang=fr')
+  await follow('teacher', '/?portal=teacher&code=test&refresh_token=test#otp=test',
+    '/login?portal=teacher')
+  await follow('staff', '/login?returnTo=' + encodeURIComponent('/school/students?q=abc&email=test&b=1#week'),
+    '/login?returnTo=' + encodeURIComponent('/school/students?q=abc#week'))
+  await follow('staff', '/login?returnTo=' + encodeURIComponent('/dashboard?code=test#token=test'),
+    '/login?returnTo=%2Fdashboard')
+  await follow('teacher', '/login?portal=teacher&next=' + encodeURIComponent('/calendar?date=2027-01-01&code=test#week'),
+    '/login?portal=teacher&next=' + encodeURIComponent('/calendar?date=2027-01-01#week'))
+  await follow('teacher', '/?portal=teacher&next=%2F', '/login?portal=teacher')
+  await follow('staff', '/login?returnTo=%2F%2Fwrong.test', '/login')
+  await follow('staff', '/login?returnTo=%2Finvite%2Fteacher%2Ftest', '/login')
+  await follow('staff', '/school/students?photoReview=pending&sortDir=desc&email=test#code=test',
+    '/school/students?photoReview=pending&sortDir=desc')
+  await follow('staff', '/invite/staff/link#token=synthetic&email=test', '/invite/staff/link#token=synthetic')
+  await follow('staff', '/invite/staff/link#token=synthetic&token=other', '/invite/staff/link')
+  await follow('staff', '/school/teacher-assignments?teacher=t1&class=c1&q=abc')
+  await follow('staff', '/configuration/tools/teacher-assignments?teacher=t1&class=c1&q=abc')
+  for (const [kind, role] of [
+    ['staff', 'staff'], ['teacher', 'teacher'], ['guardian', 'guardian'],
+    ['school-creation', 'staff'], ['school-ownership', 'staff'],
+  ]) {
     for (const prefix of ['invite', 'account_linking']) {
       const base = '/' + prefix + '/' + kind + '/'
       await follow(role, base + 'link?b=1&lang=fr&b=0&portal=admin&next=bad#token=synthetic-invitation',

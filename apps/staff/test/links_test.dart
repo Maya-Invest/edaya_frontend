@@ -23,6 +23,106 @@ void main() {
     expect(at(tester), target);
   });
 
+  for (final route in ['/school/teacher-assignments', '/configuration/tools/teacher-assignments']) {
+    testWidgets('$route filters active assignments by teacher, subject and class', (tester) async {
+      final tape = Tape('a.kone');
+      await openApp(tester, '$route?teacher=ci-t5&class=ci-6a&q=anglais', session: tape.session);
+      expect(find.text('Bamba Mme'), findsWidgets);
+      expect(find.text('6ème 1 · English'), findsOneWidget);
+      expect(find.textContaining('6ème 2 ·'), findsNothing);
+      expect(find.textContaining('Sciences'), findsNothing);
+      expect(find.text('Touré Mme'), findsNothing);
+      expect(tape.unknown, isEmpty);
+      await go(tester, '$route?teacher=ci-t1&class=ci-6a&q=anglais');
+      expect(find.text('Nothing matches these filters'), findsOneWidget);
+      await go(tester, '$route?teacher=ci-t5&class=expired');
+      expect(find.text('Nothing matches these filters'), findsOneWidget);
+      await go(tester, '$route?teacher=removed&class=ci-6a');
+      expect(find.text('Nothing matches these filters'), findsOneWidget);
+    });
+  }
+
+  testWidgets('assignment selection and reset stay within the current school and year', (
+    tester,
+  ) async {
+    final tape = Tape(
+      'a.kone',
+      alter: (path, body, answer) {
+        if (path.endsWith('/teachers/list') && answer is List) {
+          return [
+            for (final teacher in answer)
+              if (teacher['id'] == 'ci-t1') {...teacher as Map, 'schoolId': 'other'} else teacher,
+          ];
+        }
+        if (path.endsWith('/teacher-assignments/list') && answer is List) {
+          return [
+            for (final row in answer)
+              if (row['teacherId'] == 'ci-t2')
+                {...row as Map, 'academicYearId': 'previous'}
+              else if (row['teacherId'] == 'ci-t4')
+                {...row as Map, 'status': 'ended'}
+              else
+                row,
+          ];
+        }
+        return null;
+      },
+    );
+    await openApp(
+      tester,
+      '/school/teacher-assignments?class=ci-6a&q=anglais',
+      session: tape.session,
+    );
+    await tap(tester, find.text('Bamba Mme'));
+    expect(find.byTooltip('Next teacher'), findsOneWidget);
+    final selected = Uri.parse(at(tester));
+    expect(selected.path, '/school/teachers/ci-t5');
+    expect(selected.queryParameters, {'view': 'assignments', 'class': 'ci-6a', 'q': 'anglais'});
+    await go(tester, '/school/teachers/ci-t5?view=assignments&teacher=ci-t1');
+    expect(find.byTooltip('Next teacher'), findsNothing);
+    expect(find.text('Nothing matches these filters'), findsOneWidget);
+    await tap(tester, find.text('Clear filters'));
+    expect(at(tester), '/school/teachers?view=assignments');
+    expect(find.text('Bamba Mme'), findsOneWidget);
+    expect(find.text('Touré Mme'), findsNothing);
+    expect(find.text('Diomandé M.'), findsNothing);
+    expect(find.text('Traoré M.'), findsNothing);
+    expect(tape.unknown, isEmpty);
+  });
+
+  for (final directory in ['students', 'teachers', 'staff', 'guardians']) {
+    testWidgets('$directory directory reads respect Svelte sorting and photo filters', (
+      tester,
+    ) async {
+      final students = directory == 'students';
+      final tape = Tape(
+        'a.kone',
+        alter: (path, body, answer) {
+          if (path == '/core/directory/$directory') return {'total': 0};
+          return null;
+        },
+      );
+      await openApp(
+        tester,
+        '/school/$directory?sort=name&sortDir=desc${students ? '&photoReview=pending' : ''}#list',
+        session: tape.session,
+      );
+      final request = tape.directoryReads.lastWhere(
+        (url) => url.path == '/core/directory/$directory',
+      );
+      expect(request.queryParameters['sortDir'], 'desc');
+      expect(request.queryParameters['sort'], 'name');
+      if (students) expect(request.queryParameters['photoReview'], 'pending');
+      final current = Uri.parse(at(tester));
+      expect(current.fragment, 'list');
+      expect(current.queryParameters, {
+        'sort': 'name',
+        'dir': 'desc',
+        if (students) 'photos': 'pending',
+      });
+    });
+  }
+
   for (final reason in ['wrong role', 'expired', 'revoked']) {
     testWidgets('$reason invitation cannot be accepted', (tester) async {
       final writes = <String>[];

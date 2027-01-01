@@ -208,7 +208,8 @@ class Bench extends LevitController with LevitTasksMixin {
     nav.open(base, {..._kept, ...changes, 'offset': null});
   }
 
-  void clearFilters() => nav.open(base);
+  // Some lists share a path and identify the list itself with a default view.
+  void clearFilters() => nav.open(base, {'view': defaults['view']});
 
   void sortBy(String sort, bool descending) =>
       setFilter({'sort': sort, 'dir': descending ? 'desc' : null});

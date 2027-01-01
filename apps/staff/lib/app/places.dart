@@ -488,10 +488,27 @@ String? _translate(Uri uri) {
       return to('/school/staff/${Uri.encodeComponent(id)}/permissions');
     case ['school', 'administration'] || ['account', 'school-ownership']:
       return to('/configuration/school-preferences');
-    case ['school', 'teacher-assignments']:
-      return to('/school/teachers');
-    case ['configuration', 'tools', 'teacher-assignments', ...]:
-      return to('/school/teachers');
+    case ['school', 'teacher-assignments'] ||
+        ['configuration', 'tools', 'teacher-assignments', ...]:
+      return Uri(
+        path: '/school/teachers',
+        queryParameters: {
+          'view': 'assignments',
+          for (final key in ['q', 'class', 'teacher'])
+            if (query[key]?.trim() case final value?
+                when value.isNotEmpty && (key == 'q' || value != 'all'))
+              key: value,
+        },
+      ).toString();
+    case ['school', 'students' || 'teachers' || 'staff' || 'guardians', ...] ||
+            ['classes', _, 'students', ...]
+        when query.containsKey('sortDir') || query.containsKey('photoReview'):
+      final kept = {...query};
+      if (kept.remove('sortDir') == 'desc') kept['dir'] ??= 'desc';
+      if (kept.remove('photoReview') == 'pending' && s.contains('students')) {
+        kept['photos'] ??= 'pending';
+      }
+      return Uri(path: uri.path, queryParameters: kept.isEmpty ? null : kept).toString();
     case ['school', 'corrections'] when query['correction'] != null:
       final kept = {...query}
         ..remove('correction')

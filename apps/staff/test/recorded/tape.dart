@@ -106,6 +106,9 @@ class Tape {
   /// Keeps the first answer waiting, as a slow connection does.
   Future<void>? hold;
 
+  /// Filters applied to the demo school's directory reads.
+  final directoryReads = <Uri>[];
+
   /// What a page asked that was not recorded.
   final unknown = <String>{};
   DateTime get at => DateTime.parse(_data.s('at'));
@@ -151,6 +154,7 @@ class Tape {
     }
     // Photos are asked for in groups that depend on what is on screen.
     if (path.endsWith('get-student-portrait-grants')) return json({'grants': const []});
+    if (path.startsWith('/core/directory/')) directoryReads.add(request.url);
     final asked = question(request.method, request.url, request.body);
     final answer = (_data.obj('answers')[asked]) as List?;
     final changed = alter?.call(

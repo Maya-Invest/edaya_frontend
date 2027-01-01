@@ -23,15 +23,15 @@
     <img src="/logo.png" alt="EDAYA">
     <h1>Choisir un espace</h1>
     <nav aria-label="Espaces">
-      <a id="guardian" href="https://__PREFIX__guardian.edayaplus.com/">Familles</a>
-      <a id="teacher" href="https://__PREFIX__teacher.edayaplus.com/">Enseignants</a>
+      <a id="guardian" href="https://__PREFIX__guardian.edayaplus.com/login">Familles</a>
+      <a id="teacher" href="https://__PREFIX__teacher.edayaplus.com/login">Enseignants</a>
       <a id="staff" href="https://__PREFIX__staff.edayaplus.com/">Personnel scolaire</a>
       <a id="admin" href="https://__PREFIX__admin.edayaplus.com/">Administration</a>
     </nav>
   </main>
   <script>
-    // Staff and Admin own the translations within their apps. Entry chooses
-    // an origin only. A portal hint must never reroute a record or invitation.
+    // Staff and Admin translate records within their apps. A portal hint
+    // must never reroute a record or invitation.
     const path = location.pathname.replace(/\/$/, '') || '/'
     const invitation = /^\/(?:invite|account_linking)\/(guardian|teacher|staff|school-creation|school-ownership)\/[^/]+$/.exec(path)
     const staff = [
@@ -48,15 +48,63 @@
     const portal = ['guardian', 'teacher', 'staff', 'admin'].includes(hint) ? hint : null
     const role = invitation ? (invitation[1].startsWith('school-') ? 'staff' : invitation[1])
       : portal || (staff ? 'staff' : null)
+    // Preserve bookmark state, never a whole login response. Return paths
+    // are local and use the same filter and anchor rules as direct visits.
+    const filters = new Set(`
+      access action actorId annualTarget by case category channel class classGroupId completion
+      correction cycle date delivery detail dir direction do due dueFrom dueTo event eventKey
+      failureCode fee focus from gradeLevel id kind label level levelQ limit modal modalStep
+      modalTab modalTarget month offset on operator order organization outcome peek periodId
+      permission photoReview photos priority pupil q recipient recipientId recipientKind refresh
+      reportPeriod reportVersion retryable rosterAt scale schoolId search severity show sort
+      sortDir source state status step student studentId subject suppressed tab task taskPanel
+      taskStep taskTarget teacher teacherSubjectId term to type unlink unresolved until view
+      week workflow
+    `.trim().split(/\s+/))
+    const loginFields = new Map([
+      ['panel', ['signin', 'signup']], ['method', ['email-otp', 'phone-otp']],
+      ['stage', ['form', 'code', 'verification']],
+    ])
+    const anchor = hash => /^#[\w.-]+$/.test(hash) ? hash : ''
+    function localReturn(value) {
+      if (!/^\/(?!\/)/.test(value) || /[\\\x00-\x1f]/.test(value)) return null
+      const url = new URL(value, location.origin)
+      if (url.origin !== location.origin || /%(2f|5c|0a|0d)/i.test(url.pathname) ||
+          /^\/(login|problem|invite|account_linking)(\/|$)/i.test(url.pathname)) return null
+      if (role === 'teacher' && ['/', '/profiles'].includes(url.pathname)) return null
+      const kept = new URLSearchParams()
+      for (const [key, field] of url.searchParams) {
+        if (filters.has(key)) kept.append(key, field)
+      }
+      return url.pathname + (kept.size ? '?' + kept : '') + anchor(url.hash)
+    }
     if (role) {
       const destination = new URL(document.getElementById(role).href)
-      destination.pathname = path
-      destination.hash = location.hash
+      if (path !== '/') destination.pathname = path
+      const login = ['/', '/login', '/login/demo'].includes(path)
+      if (invitation && path.endsWith('/link')) {
+        const tokens = new URLSearchParams(location.hash.slice(1)).getAll('token')
+        if (tokens.length === 1) destination.hash = new URLSearchParams({token: tokens[0]})
+      } else {
+        destination.hash = anchor(location.hash)
+      }
       for (const [key, value] of query) {
-        if (invitation && key !== 'lang') continue
-        if (key === 'portal' && !portal && !(path === '/login' && hint === 'student')) continue
-        if (['b', 'token', 'otp', 'password', 'access_token'].includes(key)) continue
-        destination.searchParams.append(key, value)
+        if (key === 'lang' && ['fr', 'en'].includes(value)) {
+          destination.searchParams.append(key, value)
+          continue
+        }
+        if (invitation) continue
+        if (key === 'portal' && (portal || (path === '/login' && hint === 'student'))) {
+          destination.searchParams.append(key, value)
+          continue
+        }
+        const returnKey = role === 'teacher' ? 'next' : 'returnTo'
+        if (login ? key === returnKey : ['return', 'back'].includes(key)) {
+          const back = localReturn(value)
+          if (back) destination.searchParams.append(key, back)
+        } else if (login ? loginFields.get(key)?.includes(value) : filters.has(key)) {
+          destination.searchParams.append(key, value)
+        }
       }
       location.replace(destination.href)
     } else if (path !== '/') {

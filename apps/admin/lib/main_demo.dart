@@ -17,7 +17,7 @@ import 'demo/demo_auth.dart';
 /// `?as=support` opens it with a support agent's permissions.
 Future<void> main() async {
   LevitFlutter.ensureInitialized();
-  usePathUrlStrategy();
+  setUrlStrategy(PathUrlStrategy(BrowserPlatformLocation(), true));
   WidgetsFlutterBinding.ensureInitialized().ensureSemantics();
   await Future.wait([initializeDateFormatting('fr'), initializeDateFormatting('en')]);
   final limited = Uri.base.queryParameters['as'] == 'support';

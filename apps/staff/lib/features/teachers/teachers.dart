@@ -115,6 +115,9 @@ class _TeachersPageState extends State<TeachersPage> with LevitStateMixin {
         ? (row.opt('subjectId') == null ? t('Not linked', 'Non lié') : t('Linked', 'Lié'))
         : row.opt(key) ?? '—';
     return LWatch(() {
+      if (context.nav.location.queryParameters['view'] == 'assignments') {
+        return const _AssignedTeachers();
+      }
       final shown = _shown();
       return ListBench(
         base: '/school/teachers',
@@ -201,6 +204,97 @@ class _TeachersPageState extends State<TeachersPage> with LevitStateMixin {
             : TeacherRecord(bench, id),
       );
     });
+  }
+}
+
+/// The former assignment list searches duties as well as names. Narrow the
+/// active assignments before grouping them by teacher, across the whole year.
+class _AssignedTeachers extends StatelessWidget {
+  const _AssignedTeachers();
+
+  Future<ListPage> _load(BuildContext context, ListQuery query) async {
+    final work = context.work;
+    if (work.yearId == null) return const ListPage([], total: 0);
+    final lang = context.lang;
+    final book = await AssignmentBook.load(context);
+    final classes = namesOf([
+      for (final row in book.classes)
+        if (row['schoolId'] == work.schoolId) row,
+    ]);
+    final teachers = {
+      for (final teacher in book.teachers.values)
+        if (teacher['schoolId'] == work.schoolId) teacher.id: personName(teacher),
+    };
+    final duties = <String, List<String>>{};
+    for (final row in book.rows) {
+      if (row['status'] != 'active') continue;
+      final id = row.s('teacherId'), group = book.classOf(row);
+      if (!teachers.containsKey(id) || !classes.containsKey(group)) continue;
+      if (query['teacher'] != null && query['teacher'] != id) continue;
+      if (query['class'] != null && query['class'] != group) continue;
+      final label = '${classes[group]} · ${dutyName(row, book, lang)}';
+      final subject = book.offers[row['classSubjectId']]?.subject;
+      if (!matches(query.text, [teachers[id], label, subject])) continue;
+      (duties[id] ??= []).add(label);
+    }
+    final rows = <Json>[
+      for (final e in duties.entries)
+        {
+          ...book.teachers[e.key]!,
+          'summary': (e.value..sort()).join(', '),
+          'count': e.value.length,
+        },
+    ]..sort((a, b) => personName(a).compareTo(personName(b)));
+    return ListPage(rows, total: rows.length, extra: {'class': classes, 'teacher': teachers});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return ListBench(
+      base: '/school/teachers',
+      title: t('Teacher assignments', 'Affectations des enseignants'),
+      byPath: true,
+      wide: true,
+      topics: assignmentTouches,
+      defaults: const {'view': 'assignments'},
+      load: (query) => _load(context, query),
+      search: t('Teacher, class or subject', 'Enseignant, classe ou matière'),
+      labelOf: personName,
+      emptyTitle: t('No assignments this year', 'Aucune affectation cette année'),
+      filters: (context, bench) {
+        final choices = bench.page().lastValue?.extra as Map<String, Map<String, String>>?;
+        return [
+          for (final (key, label) in [
+            ('class', t('Class', 'Classe')),
+            ('teacher', t('Teacher', 'Enseignant')),
+          ])
+            ChoiceFilter<String>(
+              label: label,
+              value: bench.filterOrNull(key),
+              options: choices?[key] ?? const {},
+              onChanged: (value) => bench.setFilter({key: value}),
+            ),
+        ];
+      },
+      columns: [
+        Col(
+          label: t('Teacher', 'Enseignant'),
+          cell: (_, row) => TwoLine(personName(row), row.s('summary')),
+        ),
+        Col(
+          label: t('Assignments', 'Affectations'),
+          width: 130,
+          end: true,
+          from: 420,
+          cell: (_, row) => Cell('${row['count']}'),
+        ),
+      ],
+      panel: (context, bench, id, row) =>
+          id == null || row == null || bench.page() is! LxSuccess<ListPage>
+          ? null
+          : TeacherRecord(bench, id),
+    );
   }
 }
 

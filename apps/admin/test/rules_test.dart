@@ -39,7 +39,8 @@ void main() {
     expect(to('/operations?tab=accounts'), '/accounts');
     expect(to('/operations?tab=notifications&outcome=failed'), '/deliveries?outcome=failed');
     expect(to('/organizations?detail=a'), '/organizations?id=a');
-    expect(to('/support?detail=a&q=b'), '/support?q=b&id=a');
+    expect(to('/support?detail=a&q=b'), '/support?q=b&view=all&id=a');
+    expect(to('/support?unresolved=true&detail=a'), '/support?id=a');
     expect(to('/support?id=a'), isNull);
     expect(to('/schools'), isNull);
     expect(

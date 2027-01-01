@@ -19,7 +19,8 @@ void main() {
     const moved = {
       '/': '/dashboard',
       '/classes/c1/subjects/s1?q=a#week': '/classes/c1/teaching/s1?q=a#week',
-      '/configuration/tools/teacher-assignments?teacher=t1': '/school/teachers?teacher=t1',
+      '/configuration/tools/teacher-assignments?teacher=t1':
+          '/school/teachers?view=assignments&teacher=t1',
       '/configuration/structure': '/configuration/structure/details',
       '/configuration/grade-levels': '/configuration/structure/details',
       '/configuration/grade-levels/l1': '/configuration/structure/details?id=l1',
@@ -42,8 +43,8 @@ void main() {
       '/configuration/roles/p1': '/school/staff/p1/permissions',
       '/school/staff/p1/assignments': '/school/staff/p1/permissions',
       '/school/administration': '/configuration/school-preferences',
-      '/school/teacher-assignments?teacher=t1': '/school/teachers?teacher=t1',
-      '/configuration/tools/teacher-assignments': '/school/teachers',
+      '/school/teacher-assignments?teacher=t1': '/school/teachers?view=assignments&teacher=t1',
+      '/configuration/tools/teacher-assignments': '/school/teachers?view=assignments',
       '/configuration/tools': '/configuration',
       '/configuration/tools?task=import': '/configuration/tools/imports',
       '/configuration/tools?task=import&taskStep=history':

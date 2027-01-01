@@ -13,8 +13,8 @@ String location(WidgetTester tester) =>
 
 void main() {
   testWidgets('an old operations link survives sign-in and a reload', (tester) async {
-    const old = '/operations?tab=jobs&status=failed&detail=j1&offset=25';
-    const target = '/jobs?status=failed&id=j1&offset=25';
+    const old = '/operations?tab=jobs&status=failed&detail=j1&offset=25#job';
+    const target = '/jobs?status=failed&id=j1&offset=25#job';
     await openApp(tester, old, signedIn: false);
     final login = Uri.parse(location(tester));
     expect(login.path, '/login');
@@ -23,6 +23,15 @@ void main() {
     expect(location(tester), target);
     await openApp(tester, target);
     expect(location(tester), target);
+  });
+
+  testWidgets('a closed support case opens from both the old and current bookmark', (tester) async {
+    const target = '/support?view=all&id=case-6#discussion';
+    for (final path in ['/support?detail=case-6#discussion', target]) {
+      await openApp(tester, path);
+      expect(find.text('Le logo imprimé est de mauvaise qualité.'), findsOneWidget);
+      expect(location(tester), target);
+    }
   });
 
   testWidgets('suspends a school with a reason and records it', (tester) async {

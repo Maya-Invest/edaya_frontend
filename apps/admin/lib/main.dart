@@ -13,7 +13,7 @@ import 'core/session.dart';
 
 Future<void> main() async {
   LevitFlutter.ensureInitialized();
-  usePathUrlStrategy();
+  setUrlStrategy(PathUrlStrategy(BrowserPlatformLocation(), true));
   WidgetsFlutterBinding.ensureInitialized().ensureSemantics();
   await Future.wait([initializeDateFormatting('fr'), initializeDateFormatting('en')]);
   runApp(
