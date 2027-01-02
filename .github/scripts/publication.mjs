@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { webApps } from '../../tooling/web/worker.mjs'
+import { webApps, worker } from '../../tooling/web/worker.mjs'
 
 const env = process.env
 const targets = ['android_guardian', 'ios_guardian', 'android_teacher', 'ios_teacher', ...webApps.map(app => 'web_' + app)]
@@ -115,20 +115,33 @@ async function run() {
       report.release !== true || report.environment !== context.target || report.backendCommit !== context.backend ||
       report.runId !== context.run || report.attempt !== context.attempt || report.sourceCommit !== context.source)
     throw Error('Publication does not match qualification')
-  if (env.PLATFORM === 'web') {
-    const prior = await latest(key, context.target)
-    if (prior?.input === input && prior.digest === digest) {
-      appendFileSync(env.GITHUB_STEP_SUMMARY, key + ' verified existing release `' + digest + '`\n')
-      return
-    }
-  }
   const payload = { key, input, digest, source: context.source, run: context.run,
     attempt: context.attempt, build: env.PLATFORM === 'web' ? undefined : report.storeBuild }
-  const record = await github('deployments', { task: 'flutter-' + key, environment: env.TARGET,
-    ref: context.source, payload, auto_merge: false, required_contexts: [],
-    production_environment: env.TARGET === 'production' })
+  const result = env.PLATFORM === 'web' ? JSON.parse(env.WEB_RESULT) : undefined
+  const action = await recordPublication(payload, context.target, result)
+  appendFileSync(env.GITHUB_STEP_SUMMARY, key + ' ' + action + ' `' + digest + '`\n')
+}
+
+export async function recordPublication(payload, target, result, api = github) {
+  const { key, input, digest, source } = payload
+  if (key.startsWith('web_')) {
+    if (result?.worker !== worker(key.slice(4), target).name || result.digest !== digest ||
+        typeof result.changed !== 'boolean' || !result.deployment || !result.version)
+      throw Error('Missing or mismatched Worker publication result')
+    const { worker: name, deployment, version, changed: uploaded } = result
+    if (!uploaded) {
+      const prior = await latest(key, target, api)
+      if (prior?.input === input && prior.digest === digest && prior.worker === name &&
+          prior.deployment === deployment && prior.version === version)
+        return 'verified existing release'
+    }
+    payload = { ...payload, worker: name, deployment, version, uploaded }
+  }
+  const record = await api('deployments', { task: 'flutter-' + key, environment: target,
+    ref: source, payload, auto_merge: false, required_contexts: [],
+    production_environment: target === 'production' })
   if (!record.id) throw Error('Missing deployment receipt ID')
-  await github('deployments/' + record.id + '/statuses', { state: 'success', auto_inactive: false })
-  appendFileSync(env.GITHUB_STEP_SUMMARY, key + ' published `' + digest + '`\n')
+  await api('deployments/' + record.id + '/statuses', { state: 'success', auto_inactive: false })
+  return result?.changed === false ? 'verified existing release and recorded receipt' : 'published'
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await run()

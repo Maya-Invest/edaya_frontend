@@ -9,7 +9,7 @@ The current release targets are Guardian v2 (`ca.mayainvest.edaya.guardian`) and
 | `staging` | `https://staging.api.edayaplus.com` | Google Play internal testing, plus changed signed APKs in GitHub |
 | `main` | `https://api.edayaplus.com` | Google Play production track, sent for review |
 
-Each application prepares and commits its own verified Play edit after qualification. A merge into `staging` publishes to internal testing. Production needs a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) per app. Each Play edit commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
+Each application prepares and commits its own verified Play edit after qualification. Each environment needs a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) per app. Each Play edit commit requests a completed release. Enable managed publishing for eligible apps in Play Console to hold an approved update for manual publication. Google controls first-release eligibility. [Google Play publishing controls](https://support.google.com/googleplay/android-developer/answer/9859654)
 
 ## GitHub credentials
 

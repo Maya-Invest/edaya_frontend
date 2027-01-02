@@ -19,7 +19,7 @@ Compared with `edaya_frontend_legacy/apps/webapp`. Every page has a place here, 
 | `/school/events` | Incidents |
 | `/school/corrections`, `/school/marks-review` | One queue of corrections, filtered by kind |
 | `/school/administration` | Preferences and ownership, in Set-up |
-| `/finance/fees`, `/finance/billing`, `/finance/payment` | The same addresses. Payments and history are part of the bill |
+| `/finance/fees`, `/finance/billing`, `/finance/payment` | The same addresses. Payments and history are part of the bill. [Check an interrupted payment or refund](README.md#check-payment-recovery) before entering another. |
 | `/configuration/*` | Set-up: its sections stay on the left, in the order a school prepares its year |
 | `/configuration/tools` | Imports and Make timetables are in the menu, in five and six steps. Make timetables shows its lessons before it writes any. Teachers are named in the class's Teaching tab, and Today and Classes show where one is missing. Finance checks are in Billing, at `/finance/checks` |
 | `/__design` | Not carried over. It was a page for developers |

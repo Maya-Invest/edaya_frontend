@@ -7,6 +7,13 @@ import 'package:web/web.dart' as web;
 String? read(String key) => web.window.localStorage.getItem(key);
 void write(String key, String value) => web.window.localStorage.setItem(key, value);
 void remove(String key) => web.window.localStorage.removeItem(key);
+Iterable<String> sessionKeys() sync* {
+  final session = web.window.sessionStorage;
+  for (var i = 0; i < session.length; i++) {
+    if (session.key(i) case final String key) yield key;
+  }
+}
+
 String? readSession(String key) => web.window.sessionStorage.getItem(key);
 void writeSession(String key, String? value) => value == null
     ? web.window.sessionStorage.removeItem(key)

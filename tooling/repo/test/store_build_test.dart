@@ -37,6 +37,7 @@ esac
       Future<ProcessResult> reserve(
         String branch,
         int attempt, {
+        String event = 'workflow_dispatch',
         bool stale = false,
         bool rejectWrite = false,
       }) {
@@ -51,7 +52,7 @@ esac
             'TIP': stale ? 'superseded' : sha,
             'REJECT_WRITE': rejectWrite ? '1' : '',
             'TARGET': branch == 'main' ? 'production' : 'staging',
-            'GITHUB_EVENT_NAME': 'workflow_dispatch',
+            'GITHUB_EVENT_NAME': event,
             'GITHUB_REF_NAME': branch,
             'GITHUB_REF': 'refs/heads/$branch',
             'GITHUB_SHA': sha,
@@ -79,6 +80,7 @@ esac
           'attempt=$attempt',
         ]);
       }
+      expect((await reserve('staging', 1, event: 'push')).exitCode, isNot(0));
       expect((await reserve('main', 2)).exitCode, isNot(0));
       expect(output.readAsStringSync(), isEmpty);
       expect((await reserve('staging', 1, stale: true)).exitCode, isNot(0));

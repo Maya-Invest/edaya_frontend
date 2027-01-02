@@ -11,7 +11,7 @@ Both stores now publish the v2 workspaces. Android keeps its existing package ID
 
 ## Pipeline
 
-A merge into `staging` uploads to TestFlight. Production needs a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) for the selected app. Review TestFlight upload and production App Review submission as separate effects. Both apps use Swift Package Manager for native Flutter plugins. Each Apple build restores the verified client, source and Dart lockfile, and runs on macOS 15 with Flutter 3.44.8, Xcode 26.1.1, Ruby 3.3 and the locked Fastlane dependencies. The IPA check verifies the bundle ID, signing certificate, team, build number and distribution push entitlement.
+Each environment needs a fresh [approved manual Deploy dispatch](ci-setup.md#deployment-prerequisites) for the selected app. Review TestFlight upload and production App Review submission as separate effects. Both apps use Swift Package Manager for native Flutter plugins. Each Apple build restores the verified client, source and Dart lockfile, and runs on macOS 15 with Flutter 3.44.8, Xcode 26.1.1, Ruby 3.3 and the locked Fastlane dependencies. The IPA check verifies the bundle ID, signing certificate, team, build number and distribution push entitlement.
 
 | Branch | Compiled API | Delivery |
 | --- | --- | --- |

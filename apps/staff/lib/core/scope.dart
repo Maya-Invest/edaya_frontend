@@ -61,11 +61,13 @@ class TabDrafts implements DraftStore {
   TabDrafts(this.session);
   final Session session;
 
+  static String workspaceKey(Workspace work, String key) =>
+      'draft:${work.account.id}:${work.schoolId}:${work.yearId}:$key';
+
   String? _key(String key) {
     final work = session.work;
-    final owner = work == null
-        ? session.account?.id
-        : '${work.account.id}:${work.schoolId}:${work.yearId}';
+    if (work != null) return workspaceKey(work, key);
+    final owner = session.account?.id;
     return owner == null ? null : 'draft:$owner:$key';
   }
 

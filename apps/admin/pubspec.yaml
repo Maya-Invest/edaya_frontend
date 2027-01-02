@@ -8,6 +8,7 @@ environment:
   sdk: ^3.11.1
 
 dependencies:
+  clock: ^1.1.2
   edaya_api_client:
     path: ../../packages/edaya_api_client
   edaya_auth:

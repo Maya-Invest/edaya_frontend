@@ -1,10 +1,13 @@
+import 'dart:convert';
 import 'dart:math';
 
+import 'package:edaya_workbench/edaya_workbench.dart' show PanelForm;
+
 import '../../core/book.dart';
+import '../../core/browser.dart' as browser;
 import '../../core/errors.dart';
 import '../../core/money.dart';
 import '../../core/scope.dart';
-import '../../core/session.dart';
 import '../../core/storage.dart';
 
 /// What the money pages read, and the sums they work out before sending.
@@ -48,7 +51,13 @@ Future<Json?> findPayment(Workspace work, String id) async {
     'offset': 0,
     'limit': 1,
   });
-  return page.list('rows').firstOrNull;
+  if (page['rows'] is! List) throw const FormatException();
+  final rows = page.list('rows');
+  if (rows.isEmpty && page['total'] == 0) return null;
+  if (rows.length != 1 || rows.single.id != id || page['total'] != 1) {
+    throw const FormatException();
+  }
+  return rows.single;
 }
 
 /// The bills money was used for and not taken back since.
@@ -178,24 +187,35 @@ List<Json> settledInstallments(Json charge) {
   ];
 }
 
-/// Payments are records of money that changed hands, so an answer lost on the
-/// way must never lead to a second one. The first attempt leaves a mark in
-/// this tab. Any later attempt with the same identity looks for the payment
-/// before sending it.
-Future<void> sendPayment(Session session, Workspace work, String command, Json body) async {
-  final mark = 'payment-sent-${body['id']}';
-  if (tabValue(mark) != null && await findPayment(work, body.s('id')) != null) {
-    rememberInTab(mark, null);
-    session.touch(const ['money', 'documents']);
-    return;
+/// Keep a pending collection reachable even when it settled the last bill,
+/// and a pending refund reachable when it used the last of the credit.
+String paymentKey(Workspace work, String student, {bool refund = false}) =>
+    'pending-${jsonEncode([work.account.id, work.member.actor, work.schoolId, work.yearId, student, refund ? 'refund' : 'payment'])}';
+
+/// Earlier versions paired a sent marker with the draft on the originating
+/// bill. Look only at this student's scoped keys, including settled bills.
+Json? earlierPayment(Workspace work, String student, {required bool refund}) {
+  final base = 'edaya-staff-${TabDrafts.workspaceKey(work, '')}';
+  final prefix = refund ? '${base}refund:$student' : '${base}payment:$student:';
+  final keys = refund ? [prefix] : browser.sessionKeys().where((key) => key.startsWith(prefix));
+  for (final key in keys) {
+    final raw = browser.readSession(key);
+    if (raw == null) continue;
+    final id = (jsonDecode(raw) as Json)[PanelForm.identity];
+    if (id is String && browser.readSession('edaya-staff-payment-sent-$id') != null) {
+      return {'id': id, 'legacyDraft': key.substring(base.length)};
+    }
   }
-  rememberInTab(mark, '1');
+  return null;
+}
+
+bool hasPendingPayment(Workspace work, String student, {bool refund = false}) {
+  if (tabValue(paymentKey(work, student, refund: refund)) != null) return true;
   try {
-    await session.run(command, body, touches: const ['money', 'documents']);
-    rememberInTab(mark, null);
-  } catch (error) {
-    if (refused(error)) rememberInTab(mark, null);
-    rethrow;
+    return earlierPayment(work, student, refund: refund) != null;
+  } catch (_) {
+    // The editor itself refuses to send if storage cannot be checked.
+    return false;
   }
 }
 
@@ -213,7 +233,9 @@ Future<List<Json>> creditAccounts(Workspace work) async {
   }
   final credited = [
     for (final row in accounts)
-      if (row.i('availableBalance') > 0) row,
+      if (row.i('availableBalance') > 0 ||
+          hasPendingPayment(work, row.s('studentId'), refund: true))
+        row,
   ];
   if (credited.isEmpty) return const [];
   final people = <String, Json>{};
