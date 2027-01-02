@@ -120,8 +120,16 @@ export function verifyPrevious(app, prior, live) {
   const name = worker(app,'staging').name
   check(prior && live && live.worker === name && live.digest && prior.digest === live.digest, 'Unknown live Worker')
   const first = prior.source === '8d6e286aafc6ed6453da35c3784391e5c5113ebe' && !prior.worker
+  // PR 29 published Admin before the in-place rename. Trust only that receipt
+  // across the name change. The next successful receipt uses the current name.
+  const renamed = app === 'admin' && name === 'edaya-staging-admin' &&
+    prior.worker === 'edaya-webadmin-dart-staging' &&
+    prior.source === '9db0c30316a8cb55b0fd8545b4c8660b31a24e43' &&
+    prior.deployment === '38f35eab-1d88-407a-b251-a213137f6e89' &&
+    prior.version === '71587a3f-40e9-483d-94eb-56e7e8dd60ce' &&
+    prior.digest === 'c090a06e067d88f7c1f56b2aa2c3753439d1976ea27852ae557db09b0a098184'
   const [deployment,version] = first ? initial[app] : [prior.deployment,prior.version]
-  check((first || prior.worker === name) && deployment === live.deployment && version === live.version,
+  check((first || renamed || prior.worker === name) && deployment === live.deployment && version === live.version,
     'Staging Worker changed outside the release')
 }
 

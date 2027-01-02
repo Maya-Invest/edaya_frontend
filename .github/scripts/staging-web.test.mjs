@@ -60,3 +60,28 @@ test('refuse drift or missing receipt, even for an otherwise valid version', () 
     assert.throws(()=>verifyPrevious('staff',prior,{...prior,[key]:'wrong'}))
   assert.throws(()=>verifyPrevious('staff',null,prior))
 })
+
+test('Admin accepts the verified PR 29 deployment under its new staging name only', () => {
+  const prior = {
+    worker: 'edaya-webadmin-dart-staging',
+    source: '9db0c30316a8cb55b0fd8545b4c8660b31a24e43',
+    deployment: '38f35eab-1d88-407a-b251-a213137f6e89',
+    version: '71587a3f-40e9-483d-94eb-56e7e8dd60ce',
+    digest: 'c090a06e067d88f7c1f56b2aa2c3753439d1976ea27852ae557db09b0a098184',
+  }
+  const live = {...prior, worker:'edaya-staging-admin'}
+  verifyPrevious('admin', prior, live)
+  assert.throws(() => verifyPrevious('staff', prior, {...live, worker:'edaya-staging-staff'}))
+  assert.throws(() => verifyPrevious('admin', prior, prior))
+  for (const key of ['worker','source','deployment','version','digest']) {
+    const changed = {...prior, [key]:'other'}
+    assert.throws(() => verifyPrevious('admin', changed, live), key)
+    if (key !== 'worker')
+      assert.throws(() => verifyPrevious('admin', changed, {...live, [key]:'other'}), key)
+  }
+  for (const key of ['worker','deployment','version','digest'])
+    assert.throws(() => verifyPrevious('admin', prior, {...live, [key]:'other'}), key)
+  const next = {...live, deployment:'new', version:'new', digest:'b'.repeat(64)}
+  verifyPrevious('admin', next, next)
+  assert.throws(() => verifyPrevious('admin', prior, next))
+})
