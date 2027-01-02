@@ -91,8 +91,8 @@ void main() {
     await f.become('p.gbe');
     final first = (await ledger(1, 50000)).single;
     await f.open(edit);
-    await f.see('We kept what you had typed');
-    await f.send(record);
+    await f.see('Check payment');
+    await f.send('Check payment');
     expect(await ledger(1, 50000), {first});
 
     await f.open('/finance/payment/$first');
