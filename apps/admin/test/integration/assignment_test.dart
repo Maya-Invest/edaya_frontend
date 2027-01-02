@@ -89,6 +89,54 @@ void main() {
       expect(records.single.resourceId, data.school);
       expect(records.single.reason, reason);
       expect(records.single.actorId, (await tester.runAsync(admin.me))!.subjectId);
+
+      // A stale editor cannot remove the new assignment. The occupied
+      // organization cannot be archived until the school has left.
+      await tester.runAsync(() async {
+        Future<Json> organization() async => (await admin.listOrganizations({
+          'ids': [data.organization],
+        })).items.single;
+        Future<void> archive(Json row, bool archived) async {
+          await admin.saveOrganization(
+            command({
+              'id': data.organization,
+              'revision': row['revision'],
+              'organization': {
+                for (final key in ['name', 'email', 'phone', 'address']) key: row[key],
+                'archived': archived,
+              },
+            }),
+          );
+        }
+
+        final occupied = await organization();
+        final conflict = throwsA(isA<ApiError>().having((e) => e.status, 'status', 409));
+        await expectLater(
+          admin.updateSchool(
+            command({
+              'schoolId': data.school,
+              'revision': before['revision'],
+              'organizationId': null,
+              'active': true,
+              'reason': 'Outdated assignment',
+            }),
+          ),
+          conflict,
+        );
+        await expectLater(archive(occupied, true), conflict);
+        expect(await organization(), occupied);
+      });
+      expect(await school(), committed);
+      await press('Change organization');
+      await press(group!);
+      await press('No organization');
+      await type(tester, 'reason', 'Leave organization');
+      await press('Save organization');
+      await wait(tester, find.text('Organization saved'));
+      final cleared = await school();
+      expect(cleared['policy']['organizationId'], isNull);
+      expect(cleared['policy']['active'], isTrue);
+      expect(cleared['revision'], (committed['revision'] as int) + 1);
     },
     skip: skipReason != null,
     timeout: const Timeout(Duration(minutes: 3)),

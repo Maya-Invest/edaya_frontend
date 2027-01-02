@@ -783,6 +783,7 @@
             "scenarios": [
               "admin.actions",
               "admin.assignment",
+              "admin.consent",
               "admin.pages.desktop",
               "admin.pages.phone"
             ]
@@ -806,7 +807,7 @@
             "id": "admin.support.action",
             "scenarios": [
               "admin.support.expiry",
-              "admin.actions",
+              "admin.consent",
               "admin.records"
             ]
           }
