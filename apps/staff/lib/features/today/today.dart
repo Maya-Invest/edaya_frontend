@@ -10,7 +10,7 @@ import '../../core/school_today.dart';
 import '../../core/scope.dart';
 import '../shared/list_bench.dart' show BenchScope;
 import '../shared/terms.dart';
-import '../teachers/assignments.dart' show assignsTeachers;
+import '../teachers/assignments.dart' show assignsTeachers, postNames;
 import 'overview.dart';
 
 /// What needs someone today, how the school stands and which classes to look
@@ -232,7 +232,7 @@ class _Tasks extends StatelessWidget {
       final photos = view.students ? view.waiting('pending_student_photos') : 0;
       final missing = view.unregistered.length;
       final marks = view.incomplete.length;
-      final posts = view.posts.values.fold(0, (sum, n) => sum + n);
+      final posts = view.posts.values.fold(0, (sum, names) => sum + names.length);
       // The most pressing first: safety, then today, then the term.
       final tasks = [
         if (severe > 0)
@@ -571,7 +571,10 @@ class _Figures extends StatelessWidget {
               ? t('No register yet', 'Aucun appel pour le moment')
               : k.i('absencesToday') == 1
               ? t('1 absent', '1 absent')
-              : t('${k.i('absencesToday')} absent', '${k.i('absencesToday')} absents'),
+              : t(
+                  '${k.i('absencesToday')} absent',
+                  '${k.i('absencesToday')} absent${k.i('absencesToday') < 2 ? '' : 's'}',
+                ),
           open: null,
         ),
       if (view.discipline)
@@ -748,7 +751,11 @@ class _ClassesState extends State<_Classes> with LevitStateMixin {
           RecordList<Json>(
             items: shown,
             idOf: (row) => row.s('classGroupId'),
-            labelOf: (row) => row.s('className'),
+            labelOf: (row) => [
+              row.s('className'),
+              if (focus == Errand.teachers)
+                postNames(view.posts[row['classGroupId']] ?? const [], lang),
+            ].join(', '),
             onOpen: (row) {
               final tab = view.sectionOf(row, tabs, focus);
               if (tab == null) return;
@@ -762,12 +769,24 @@ class _ClassesState extends State<_Classes> with LevitStateMixin {
                 flex: 3,
                 cell: (_, row) => TwoLine(row.s('className'), row.opt('coordinatorName')),
               ),
-              Col(
-                label: t('State', 'État'),
-                width: 150,
-                cell: (_, row) => _Risk(row.opt('riskLevel')),
-              ),
-              if (view.attendance)
+              if (focus == Errand.teachers)
+                Col(
+                  label: t('To fill', 'À pourvoir'),
+                  flex: 4,
+                  cell: (_, row) => Text(
+                    postNames(view.posts[row['classGroupId']] ?? const [], lang),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.bodyMedium,
+                  ),
+                )
+              else
+                Col(
+                  label: t('State', 'État'),
+                  width: 150,
+                  cell: (_, row) => _Risk(row.opt('riskLevel')),
+                ),
+              if (view.attendance && focus != Errand.teachers)
                 Col(
                   label: t('Present today', 'Présents'),
                   width: 120,
@@ -780,7 +799,7 @@ class _ClassesState extends State<_Classes> with LevitStateMixin {
                     fair: 90,
                   ),
                 ),
-              if (view.marks)
+              if (view.marks && focus != Errand.teachers)
                 Col(
                   label: t('Marks entered', 'Notes saisies'),
                   width: 120,
@@ -793,7 +812,7 @@ class _ClassesState extends State<_Classes> with LevitStateMixin {
                     fair: 85,
                   ),
                 ),
-              if (view.money)
+              if (view.money && focus != Errand.teachers)
                 Col(
                   label: t('Overdue bills', 'Factures en retard'),
                   width: 130,
@@ -801,7 +820,7 @@ class _ClassesState extends State<_Classes> with LevitStateMixin {
                   from: 760,
                   cell: (_, row) => Cell(lang.number(row.i('overdueFeeCount'))),
                 ),
-              if (view.discipline)
+              if (view.discipline && focus != Errand.teachers)
                 Col(
                   label: t('Incidents', 'Incidents'),
                   width: 100,
@@ -819,7 +838,9 @@ class _ClassesState extends State<_Classes> with LevitStateMixin {
               child: TextButton(
                 onPressed: () => _all.value = true,
                 child: Text(
-                  pressing.isEmpty
+                  pressing.isEmpty && !view.calm
+                      ? t('Show the ${rows.length} classes', 'Afficher les ${rows.length} classes')
+                      : pressing.isEmpty
                       ? t(
                           'All ${rows.length} classes are fine. Show them',
                           'Les ${rows.length} classes vont bien. Les afficher',

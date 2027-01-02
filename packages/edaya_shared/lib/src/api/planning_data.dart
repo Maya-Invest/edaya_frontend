@@ -110,6 +110,7 @@ List<TimetableOccurrence> studentTimetableOccurrences(List<dynamic> events) {
           classSubjectId: event['classSubjectId'] as String?,
           status: event['status'] as String?,
           teacherName: event['teacherName'] as String?,
+          room: event['room'] as String?,
         ),
       )
       .toList();

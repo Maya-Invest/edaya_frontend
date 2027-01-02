@@ -353,7 +353,12 @@ class _ContactSection extends StatelessWidget {
                       alternate: email ? null : alternatePhone,
                     ),
                   ),
-            child: Text(tr.messagingChange),
+            child: Text(
+              tr.messagingChange,
+              // The page has one of these for each kind of contact.
+              semanticsLabel:
+                  '${tr.messagingChange}, ${email ? tr.emailLabel : tr.phoneLabel}',
+            ),
           ),
         ),
         if (!email && data['phoneEnabled'] == true)

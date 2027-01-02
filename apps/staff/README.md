@@ -46,7 +46,7 @@ Without a server, the tests replay answers recorded from the demo school. They o
 
 ### Against the real API
 
-The tests in `test/live` and `test/live_press` need the demo server above. They change records, so they refuse to run anywhere but `127.0.0.1`.
+The tests in `test/live` and `test/live_press` need the demo server above. They change records, so they refuse to run anywhere but `127.0.0.1`. Start a fresh demo server for each run, including a rerun of a single test. The room test books a lesson and the publication test consumes eight seeded drafts. Give each its own fresh server when running them separately. Discard the server after the run.
 
 ```bash
 EDAYA_API_URL=http://127.0.0.1:14995 EDAYA_TEST_OTP_FILE=<folder>/otp.jsonl flutter test test/live
@@ -58,6 +58,22 @@ EDAYA_API_URL=http://127.0.0.1:14995 EDAYA_TEST_OTP_FILE=<folder>/otp.jsonl flut
 | `test/live/flow_*` | Do the real work, then read the result back from the API |
 | `test/live_press` | Press every button on every page. Takes about six minutes |
 | `test/live/record_test.dart` | With `EDAYA_RECORD=1`, records the answers again. Do it on a fresh server after the API changes |
+
+### Check payment recovery
+
+Run **each** file in `test/live_recovery` separately with the two local environment variables above and a fresh disposable school for each command. The scenarios reuse the same bills.
+
+```sh
+flutter test test/live_recovery/flow_half_payment_test.dart
+flutter test --dart-define=EDAYA_PAYMENT_AMOUNT=25000 test/live_recovery/flow_half_payment_test.dart
+flutter test --dart-define=EDAYA_PAYMENT_AMOUNT=75000 test/live_recovery/flow_half_payment_test.dart
+flutter test test/live_recovery/flow_unsent_test.dart
+flutter test test/live_recovery/flow_refund_test.dart
+```
+
+The default amount is 37,500 XOF on a 75,000 XOF bill. Use `--dart-define=EDAYA_STOP_AFTER_RECEIPT=true` to inspect the first payment in another client before testing a deliberate second instalment.
+
+If a payment or refund loses its response, return to the same tab, account, school and year. Choose **Check payment**. This reads the original ID. A valid payment opens without another collection. Only an empty result offers **Retry payment**, which checks again before sending the original values with the same ID. Cancel leaves the pending transaction available. Resolve it before closing the tab, switching sites or recording another payment. If the original tab or its storage is gone, verify the ledger independently before continuing.
 
 ### Inspect it with Levit DevTools
 
@@ -79,7 +95,7 @@ flutter run -d chrome --web-port 14177 --web-hostname 127.0.0.1 -t lib/main_insp
 
 **Today says what needs someone.** It lists what is late or waiting, the most serious first, and each line opens the exact list. Subjects without a teacher are among them, and the class is where one is named.
 
-**Rare work goes one step at a time.** Imports and timetables are whole pages that ask one question per step. The steps stay in sight above, Previous and Continue below. `StepPage` draws them.
+**Rare work goes one step at a time.** Imports and timetables are whole pages that ask one question per step. Nothing is written before the person has seen what will be. The steps stay in sight above, Previous and Continue below. `StepPage` draws them.
 
 **Set-up keeps its sections beside the page.** They follow the order a school prepares its year; lists that hardly change come last.
 

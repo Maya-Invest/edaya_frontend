@@ -437,6 +437,12 @@ enum ClassTab {
 /// Old addresses, still found in bookmarks and messages. They open the page
 /// that replaced them and keep the record and filters they named.
 String? legacyRedirect(Uri uri) {
+  final target = _translate(uri);
+  if (target == null || !uri.hasFragment) return target;
+  return Uri.parse(target).replace(fragment: uri.fragment).toString();
+}
+
+String? _translate(Uri uri) {
   final s = uri.pathSegments.where((part) => part.isNotEmpty).toList();
   final query = uri.queryParameters;
   String to(String path, [Map<String, String> more = const {}]) {
@@ -482,10 +488,27 @@ String? legacyRedirect(Uri uri) {
       return to('/school/staff/${Uri.encodeComponent(id)}/permissions');
     case ['school', 'administration'] || ['account', 'school-ownership']:
       return to('/configuration/school-preferences');
-    case ['school', 'teacher-assignments']:
-      return to('/school/teachers');
-    case ['configuration', 'tools', 'teacher-assignments', ...]:
-      return '/school/teachers';
+    case ['school', 'teacher-assignments'] ||
+        ['configuration', 'tools', 'teacher-assignments', ...]:
+      return Uri(
+        path: '/school/teachers',
+        queryParameters: {
+          'view': 'assignments',
+          for (final key in ['q', 'class', 'teacher'])
+            if (query[key]?.trim() case final value?
+                when value.isNotEmpty && (key == 'q' || value != 'all'))
+              key: value,
+        },
+      ).toString();
+    case ['school', 'students' || 'teachers' || 'staff' || 'guardians', ...] ||
+            ['classes', _, 'students', ...]
+        when query.containsKey('sortDir') || query.containsKey('photoReview'):
+      final kept = {...query};
+      if (kept.remove('sortDir') == 'desc') kept['dir'] ??= 'desc';
+      if (kept.remove('photoReview') == 'pending' && s.contains('students')) {
+        kept['photos'] ??= 'pending';
+      }
+      return Uri(path: uri.path, queryParameters: kept.isEmpty ? null : kept).toString();
     case ['school', 'corrections'] when query['correction'] != null:
       final kept = {...query}
         ..remove('correction')

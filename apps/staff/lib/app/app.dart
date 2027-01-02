@@ -26,7 +26,7 @@ class _StaffAppState extends State<StaffApp> with LevitStateMixin {
     super.didChangeDependencies();
     if (_router != null) return;
     final drafts = context.drafts;
-    browser.guardUnload(() => drafts.dirty);
+    browser.guardUnload(drafts.shouldWarnOnUnload);
     _router = own(
       buildRouter(
         session: context.session,
@@ -47,8 +47,8 @@ class _StaffAppState extends State<StaffApp> with LevitStateMixin {
       return MaterialApp.router(
         title: 'EDAYA',
         debugShowCheckedModeBanner: false,
-        theme: edayaTheme(Brightness.light),
-        darkTheme: edayaTheme(Brightness.dark),
+        theme: edayaTheme(Brightness.light, fonts: 'edaya_shared'),
+        darkTheme: edayaTheme(Brightness.dark, fonts: 'edaya_shared'),
         themeMode: preferences.themeMode,
         locale: Locale(code),
         supportedLocales: const [Locale('fr'), Locale('en')],

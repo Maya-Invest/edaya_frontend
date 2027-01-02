@@ -113,19 +113,27 @@ enum Destination {
 /// Addresses the Svelte admin used, so bookmarks and links in emails keep
 /// working after the switch.
 String? legacyRedirect(Uri uri) {
+  if (uri.path.endsWith('/') && uri.path.length > 1) {
+    final normalized = uri.replace(path: uri.path.replaceFirst(RegExp(r'/+$'), ''));
+    return legacyRedirect(normalized) ?? normalized.toString();
+  }
   final q = uri.queryParameters;
   String to(String path, [Map<String, String?> query = const {}]) {
     final kept = {
-      for (final e in query.entries)
+      for (final e in {...query, 'offset': q['offset']}.entries)
         if (e.value != null && e.value!.isNotEmpty) e.key: e.value!,
     };
-    return Uri(path: path, queryParameters: kept.isEmpty ? null : kept).toString();
+    return Uri(
+      path: path,
+      queryParameters: kept.isEmpty ? null : kept,
+      fragment: uri.hasFragment ? uri.fragment : null,
+    ).toString();
   }
 
   const period = ['from', 'to', 'until', 'schoolId'];
   Map<String, String?> pick(Iterable<String> keys) => {for (final k in keys) k: q[k]};
   return switch (uri.path) {
-    '/billing' => '/',
+    '/billing' => to('/'),
     '/tenants' when q['tab'] == 'invitations' => to('/invitations', {
       'q': q['q'],
       'id': q['detail'],
@@ -148,15 +156,21 @@ String? legacyRedirect(Uri uri) {
         ...pick([...period, 'status', 'retryable', 'kind', 'failureCode']),
         'id': q['detail'],
       }),
-      'accounts' => '/accounts',
+      'accounts' => to('/accounts'),
       _ => to('/deliveries', {
         ...pick([...period, 'channel', 'outcome', 'recipientKind', 'recipientId', 'eventKey']),
         'id': q['delivery'],
       }),
     },
-    '/support' when q['tab'] == 'access' => '/support/access',
+    '/support' when q['tab'] == 'access' => to('/support/access', {'id': q['detail']}),
+    '/support' when q.containsKey('detail') || q.containsKey('unresolved') || q['tab'] == 'cases' =>
+      to('/support', {
+        'q': q['q'],
+        if (q['unresolved'] != 'true') 'view': 'all',
+        'id': q['detail'] ?? q['id'],
+      }),
     // These pages kept their address and renamed the open record.
-    '/support' || '/integrations' || '/organizations' when q.containsKey('detail') => to(uri.path, {
+    '/integrations' || '/organizations' when q.containsKey('detail') => to(uri.path, {
       ...pick(['q', 'schoolId']),
       'id': q['detail'],
     }),

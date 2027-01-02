@@ -12,6 +12,28 @@ String location(WidgetTester tester) =>
     tester.element(find.byType(Scaffold).first).nav.location.toString();
 
 void main() {
+  testWidgets('an old operations link survives sign-in and a reload', (tester) async {
+    const old = '/operations?tab=jobs&status=failed&detail=j1&offset=25#job';
+    const target = '/jobs?status=failed&id=j1&offset=25#job';
+    await openApp(tester, old, signedIn: false);
+    final login = Uri.parse(location(tester));
+    expect(login.path, '/login');
+    expect(login.queryParameters['returnTo'], target);
+    await openApp(tester, login.toString());
+    expect(location(tester), target);
+    await openApp(tester, target);
+    expect(location(tester), target);
+  });
+
+  testWidgets('a closed support case opens from both the old and current bookmark', (tester) async {
+    const target = '/support?view=all&id=case-6#discussion';
+    for (final path in ['/support?detail=case-6#discussion', target]) {
+      await openApp(tester, path);
+      expect(find.text('Le logo imprimé est de mauvaise qualité.'), findsOneWidget);
+      expect(location(tester), target);
+    }
+  });
+
   testWidgets('suspends a school with a reason and records it', (tester) async {
     final api = await openApp(tester, '/schools?id=school-005');
     await tap(tester, find.text('Suspend access'));
@@ -102,6 +124,72 @@ void main() {
     expect(api.settings, {...before, 'creationInvitationTtlDays': 21, 'revision': 13});
   });
 
+  for (final (section, field, invalid) in [
+    (3, 'accountInvitationTtlDays', '0'),
+    (6, 'ownershipTransferTtlDays', '31'),
+  ]) {
+    testWidgets('rejects invalid $field without changing another policy', (tester) async {
+      final api = await openApp(tester, '/settings');
+      final before = {...api.settings};
+      await tap(tester, find.widgetWithText(TextButton, 'Edit').at(section));
+      await type(tester, field, invalid);
+      await type(tester, 'reason', 'Review validity');
+      await tap(tester, find.widgetWithText(FilledButton, 'Save'));
+      expect(find.text('Choose between 1 and 30.'), findsOneWidget);
+      expect(api.settings, before);
+      await type(tester, field, '22');
+      await tap(tester, find.widgetWithText(FilledButton, 'Save'));
+      expect(api.settings, {...before, field: 22, 'revision': 13});
+    });
+  }
+
+  testWidgets('cancelling channel changes preserves the existing policy', (tester) async {
+    final api = await openApp(tester, '/settings');
+    final before = {...api.settings};
+    await tap(tester, find.widgetWithText(TextButton, 'Edit').at(5));
+    await tap(tester, find.byKey(const ValueKey('field-notifyEmail')));
+    await tap(tester, find.text('Cancel'));
+    await tap(tester, find.text('Discard'));
+    expect(api.settings, before);
+    expect(find.byKey(const ValueKey('field-notifyEmail')), findsNothing);
+  });
+
+  testWidgets('a failed delivery inspection recovers the selected channel history', (tester) async {
+    final api = DemoApi(latency: Duration.zero);
+    api.failures['/core/platform/notification-deliveries/inspect'] = ApiError(503, {});
+    await openApp(
+      tester,
+      '/operations?tab=notifications&outcome=failed&channel=whatsapp&delivery=delivery-0000',
+      api: api,
+    );
+    expect(find.textContaining('provider_timeout'), findsNothing);
+    await tap(tester, find.text('Retry'));
+    expect(find.textContaining('provider_timeout'), findsOneWidget);
+    expect(find.textContaining('template_rejected'), findsWidgets);
+    expect(find.text('+224 6•• •• •• 41'), findsOneWidget);
+    expect(location(tester), '/deliveries?channel=whatsapp&outcome=failed&id=delivery-0000');
+  });
+
+  testWidgets('cancelling a retry leaves all jobs unchanged and preserves ineligible jobs', (
+    tester,
+  ) async {
+    final api = await openApp(tester, '/jobs?id=job-0');
+    final before = [
+      for (final job in api.jobs) {...job},
+    ];
+    await tap(tester, find.widgetWithText(FilledButton, 'Retry'));
+    await type(tester, 'reason', 'Review only');
+    await tap(tester, find.text('Cancel'));
+    await tap(tester, find.text('Discard'));
+    expect(api.jobs, before);
+    for (final id in ['job-3', 'job-4', 'job-5']) {
+      await openApp(tester, '/jobs?id=$id', api: api);
+      expect(find.text('This job cannot be retried from here.'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Retry'), findsNothing);
+    }
+    expect(api.calls.where((c) => c.endsWith('operations/retry')), isEmpty);
+  });
+
   testWidgets('retries every eligible job on the page with one reason', (tester) async {
     final api = await openApp(tester, '/jobs');
     await tap(tester, find.text('Retry these 3'));
@@ -188,6 +276,18 @@ void main() {
     await tap(tester, find.byTooltip('Close'));
     expect(tester.takeException(), isNull);
     expect(location(tester), '/support');
+  });
+
+  testWidgets('an expired approval cannot expose school data via an old access link', (
+    tester,
+  ) async {
+    await openApp(tester, '/support?tab=access&detail=grant-2');
+    expect(location(tester), '/support/access?id=grant-2');
+    expect(find.text('Expired'), findsWidgets);
+    expect(find.text('Read school data'), findsNothing);
+    expect(find.text('School summary'), findsNothing);
+    await openApp(tester, '/support/access?id=grant-0');
+    expect(find.text('School summary'), findsOneWidget);
   });
 
   testWidgets('settling a case ends the access it allowed', (tester) async {

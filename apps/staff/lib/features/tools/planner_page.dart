@@ -66,7 +66,7 @@ String _title(Translate t) => t('Make timetables', 'Créer les emplois du temps'
 
 void _go(BuildContext context, [String? step]) => context.nav.open(_base, {'step': step});
 
-/// The five steps. An earlier or a ready one opens from here.
+/// The six steps. An earlier or a ready one opens from here.
 List<FlowStep> _steps(BuildContext context, Planner planner) {
   final t = context.t;
   final free = planner.elapsed == null && planner.report == null;
@@ -78,6 +78,7 @@ List<FlowStep> _steps(BuildContext context, Planner planner) {
     (label: t('Dates', 'Dates'), onTap: to('dates', when: planner.ready)),
     (label: t('Rules', 'Règles'), onTap: to('rules', when: dated)),
     (label: t('Review', 'Relecture'), onTap: to('review', when: dated)),
+    (label: t('Proposal', 'Proposition'), onTap: null),
     (label: t('Result', 'Résultat'), onTap: null),
   ];
 }
@@ -524,6 +525,25 @@ class _FirstTimes extends StatelessWidget {
   });
 }
 
+/// `6eme 1 · Anglais, 6eme 2 · Anglais and 4 more.`
+String _subjectNames(
+  BuildContext context,
+  Planner planner,
+  List<Json> classes,
+  bool Function(Json subject) which,
+) {
+  final found = [
+    for (final row in classes)
+      for (final subject in planner.subjectsOf(row.id))
+        if (which(subject))
+          '${row.s('name')} · ${catalogLabel(subject.s('name'), context.lang.code)}',
+  ];
+  const shown = 6;
+  final names = found.take(shown).join(', ');
+  final more = found.length - shown;
+  return more > 0 ? context.t('$names and $more more.', '$names et $more autres.') : '$names.';
+}
+
 /// Everything decided, each part one press from being changed.
 class _ReviewStep extends StatelessWidget {
   const _ReviewStep(this.planner);
@@ -554,20 +574,32 @@ class _ReviewStep extends StatelessWidget {
           : t('Is this right?', 'Est-ce bien cela ?'),
       help: elapsed != null
           ? t('$elapsed s. Stay on this page.', '$elapsed s. Restez sur cette page.')
-          : null,
+          : t(
+              'You will see the lessons first. Nothing is written until you accept them.',
+              'Vous verrez d’abord les cours. Rien n’est enregistré avant votre accord.',
+            ),
       back: to('rules'),
+      why: planner.stuck
+          ? t(
+              'Decide first about the subjects named above.',
+              'Décidez d’abord pour les matières nommées ci-dessus.',
+            )
+          : null,
       next: [
         AsyncButton(
           label: taken.length == 1
-              ? t('Make 1 timetable', 'Créer 1 emploi du temps')
-              : t('Make ${taken.length} timetables', 'Créer ${taken.length} emplois du temps'),
+              ? t('Propose 1 timetable', 'Proposer 1 emploi du temps')
+              : t(
+                  'Propose ${taken.length} timetables',
+                  'Proposer ${taken.length} emplois du temps',
+                ),
           primary: true,
-          onPressed: elapsed != null
+          onPressed: elapsed != null || planner.stuck
               ? null
               : () => runNow(
                   context,
-                  () => planner.run(t),
-                  done: t('Timetables made', 'Emplois du temps créés'),
+                  () => planner.propose(t),
+                  done: t('Here is the proposal', 'Voici la proposition'),
                 ),
         ),
       ],
@@ -576,9 +608,10 @@ class _ReviewStep extends StatelessWidget {
         spacing: Gap.lg,
         children: [
           if (elapsed != null) LinearProgressIndicator(semanticsLabel: t('Working', 'En cours')),
-          for (final (count, text) in [
+          for (final (count, names, text, who) in [
             (
               over,
+              null,
               over == 1
                   ? t(
                       '1 class asks for more lessons than the week holds.',
@@ -588,9 +621,22 @@ class _ReviewStep extends StatelessWidget {
                       '$over classes ask for more lessons than the week holds.',
                       '$over classes demandent plus de cours que la semaine n’en contient.',
                     ),
+              false,
             ),
             (
               unset,
+              [
+                _subjectNames(
+                  context,
+                  planner,
+                  taken,
+                  (s) => planner.applied(s, Load.weekly) == null,
+                ),
+                t(
+                  'Type one, or 0 to leave them out.',
+                  'Saisissez-en un, ou 0 pour les laisser de côté.',
+                ),
+              ],
               unset == 1
                   ? t(
                       '1 subject has no number of lessons a week.',
@@ -600,18 +646,42 @@ class _ReviewStep extends StatelessWidget {
                       '$unset subjects have no number of lessons a week.',
                       '$unset matières n’ont pas de nombre de cours par semaine.',
                     ),
+              false,
             ),
             (
               teacherless,
+              [
+                _subjectNames(context, planner, taken, planner.teacherless),
+                if (planner.unstaffed)
+                  t(
+                    'Give them one, type 0 to leave them out, or place them without.',
+                    'Affectez-en un, saisissez 0 pour les laisser de côté, ou placez-les sans enseignant.',
+                  ),
+              ],
               teacherless == 1
                   ? t('1 subject has no teacher.', '1 matière n’a pas d’enseignant.')
                   : t(
                       '$teacherless subjects have no teacher.',
                       '$teacherless matières n’ont pas d’enseignant.',
                     ),
+              true,
             ),
           ])
-            if (count > 0) Notice(text, tone: Tone.warn),
+            if (count > 0)
+              Notice(
+                [text, ...?names].join(' '),
+                tone: Tone.warn,
+                action: who && planner.unstaffed
+                    ? OutlinedButton(
+                        onPressed: elapsed != null
+                            ? null
+                            : () => planner.set(
+                                settings.copy(rules: {...settings.rules, ScheduleRule.unassigned}),
+                              ),
+                        child: Text(t('Place without a teacher', 'Placer sans enseignant')),
+                      )
+                    : null,
+              ),
           TitledCard(
             title: t('Classes', 'Classes'),
             action: change,
@@ -669,6 +739,7 @@ class _ReviewStep extends StatelessWidget {
   });
 }
 
+/// The lessons of a proposal to accept, then those that were written.
 class _ResultStep extends StatelessWidget {
   const _ResultStep(this.bench, this.planner);
   final Bench bench;
@@ -679,40 +750,74 @@ class _ResultStep extends StatelessWidget {
     final t = context.t;
     final lang = context.lang;
     final report = planner.report!;
-    final groups = report.list('classGroups');
-    final lessons = groups.fold(0, (sum, row) => sum + row.list('sessions').length);
-    final short = groups.where((row) => row.list('unmetWorkloads').isNotEmpty).length;
+    final proposed = planner.proposed;
+    final elapsed = planner.elapsed;
+    final lessons = report
+        .list('classGroups')
+        .fold(0, (sum, row) => sum + row.list('sessions').length);
+    final short = planner.incomplete.length;
     final skipped = report.strings('skippedClassGroupIds').length;
     final id = bench.selectedId;
     final row = planner.data!.classes.where((x) => x.id == id).firstOrNull;
+    final count = lang.number(lessons);
     return StepPage(
       title: _title(t),
       steps: _steps(context, planner),
-      at: 4,
-      question: lessons == 1
+      at: proposed ? 4 : 5,
+      question: elapsed != null
+          ? t('Writing the lessons…', 'Enregistrement des cours…')
+          : proposed
+          ? lessons == 1
+                ? t('1 lesson is proposed', '1 cours est proposé')
+                : t('$count lessons are proposed', '$count cours sont proposés')
+          : lessons == 1
           ? t('1 lesson was placed', '1 cours a été placé')
+          : t('$count lessons were placed', '$count cours ont été placés'),
+      help: elapsed != null
+          ? t('$elapsed s. Stay on this page.', '$elapsed s. Restez sur cette page.')
+          : proposed
+          ? t(
+              'Nothing is written yet. Open a class to read its lessons before you accept.',
+              'Rien n’est encore enregistré. Ouvrez une classe pour lire ses cours avant d’accepter.',
+            )
           : t(
-              '${lang.number(lessons)} lessons were placed',
-              '${lang.number(lessons)} cours ont été placés',
+              'Open a class to see its timetable.',
+              'Ouvrez une classe pour voir son emploi du temps.',
             ),
-      help: t(
-        'Open a class to see its timetable.',
-        'Ouvrez une classe pour voir son emploi du temps.',
-      ),
+      back: proposed && elapsed == null ? planner.withdraw : null,
       next: [
-        FilledButton(
-          onPressed: () {
-            planner.reset();
-            _go(context);
-          },
-          child: Text(t('Prepare another run', 'Préparer un autre lancement')),
-        ),
+        if (proposed)
+          AsyncButton(
+            label: lessons == 1
+                ? t('Create this lesson', 'Créer ce cours')
+                : t('Create these $count lessons', 'Créer ces $count cours'),
+            primary: true,
+            onPressed: elapsed != null || lessons == 0 || planner.blocked
+                ? null
+                : () => runNow(
+                    context,
+                    () => planner.accept(t),
+                    done: t('Timetables made', 'Emplois du temps créés'),
+                  ),
+          )
+        else
+          FilledButton(
+            onPressed: () {
+              planner.reset();
+              _go(context);
+            },
+            child: Text(t('Prepare another run', 'Préparer un autre lancement')),
+          ),
       ],
       onClosePanel: bench.close,
       panel: row == null ? null : _ClassPanel(bench, planner, row, key: ValueKey(id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (elapsed != null) ...[
+            LinearProgressIndicator(semanticsLabel: t('Working', 'En cours')),
+            const SizedBox(height: Gap.md),
+          ],
           if (short + skipped > 0) ...[
             Notice(
               [
@@ -723,6 +828,11 @@ class _ResultStep extends StatelessWidget {
                           '$short classes miss some lessons.',
                           'Il manque des cours dans $short classes.',
                         ),
+                if (planner.blocked)
+                  t(
+                    'Your rule asks for every lesson. Go back to change these numbers, or accept that these lessons are missing.',
+                    'Votre règle exige tous les cours. Revenez changer ces nombres, ou acceptez que ces cours manquent.',
+                  ),
                 if (skipped > 0)
                   skipped == 1
                       ? t('1 class was left out.', '1 classe a été laissée de côté.')
@@ -733,6 +843,27 @@ class _ResultStep extends StatelessWidget {
               ].join(' '),
               tone: Tone.warn,
               live: true,
+              action: planner.blocked && elapsed == null
+                  ? AsyncButton(
+                      label: t('Accept without them', 'Accepter sans ces cours'),
+                      onPressed: () => runNow(
+                        context,
+                        () => planner.waive(t),
+                        done: t('You can create the lessons', 'Vous pouvez créer les cours'),
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: Gap.md),
+          ],
+          if (short > 0) ...[
+            TitledCard(
+              title: t('Lessons that do not fit', 'Cours qui ne rentrent pas'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
+                children: [for (final line in _missing(context, planner)) Text(line)],
+              ),
             ),
             const SizedBox(height: Gap.md),
           ],
@@ -741,6 +872,60 @@ class _ResultStep extends StatelessWidget {
       ),
     );
   });
+}
+
+/// One line for each subject that does not fit: `6eme 1 · Anglais: 2 of 4, 30 weeks`.
+List<String> _missing(BuildContext context, Planner planner) {
+  final t = context.t;
+  final lang = context.lang;
+  final classes = {for (final row in planner.data!.classes) row.id: row.s('name')};
+  final subjects = {
+    for (final row in planner.data!.subjects) row.id: catalogLabel(row.s('name'), lang.code),
+  };
+  final lines = <String>[];
+  for (final group in planner.incomplete) {
+    final bySubject = <String, List<Json>>{};
+    for (final x in group.list('unmetWorkloads')) {
+      bySubject.putIfAbsent(x.s('classSubjectId'), () => []).add(x);
+    }
+    for (final MapEntry(:key, value: weeks) in bySubject.entries) {
+      final what = '${classes[group['classGroupId']] ?? ''} · ${subjects[key] ?? ''}';
+      final first = weeks.first;
+      final from = lang.date(first.day('weekKey'));
+      final placed = first.i('placed'), asked = first.i('required');
+      lines.add(
+        weeks.length == 1
+            ? t(
+                '$what: $placed of $asked lessons, week of $from',
+                '$what : $placed cours sur $asked, semaine du $from',
+              )
+            : t(
+                '$what: $placed of $asked lessons, ${weeks.length} weeks from $from',
+                '$what : $placed cours sur $asked, ${weeks.length} semaines à partir du $from',
+              ),
+      );
+    }
+  }
+  return lines;
+}
+
+/// The first week that has lessons, as `lundi 08:00` and the subject.
+List<(String, String)> _firstWeek(BuildContext context, Json result, Map<String, String> names) {
+  final work = context.session.desk;
+  final lessons = [
+    for (final row in result.list('sessions'))
+      if (row.at('startsAt') != null) (wallClock(work, row.at('startsAt')!.toUtc()), row),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  if (lessons.isEmpty) return const [];
+  final until = addDays(mondayOf(lessons.first.$1), 7);
+  return [
+    for (final (at, row) in lessons)
+      if (at.isBefore(until))
+        (
+          '${weekdayName(weekdayKeys[at.weekday - 1], context.t)} ${clockText(at.hour * 60 + at.minute)}',
+          names[row['classSubjectId']] ?? '',
+        ),
+  ];
 }
 
 class _Classes extends StatelessWidget {
@@ -881,7 +1066,8 @@ class _ClassPanel extends StatelessWidget {
       ),
       onClose: bench.close,
       actions: [
-        if (context.can('TIMETABLE_READ'))
+        // A proposal is not in the timetable yet.
+        if (context.can('TIMETABLE_READ') && !planner.proposed)
           (result == null ? OutlinedButton.new : FilledButton.new)(
             onPressed: () => context.nav.open('/classes/${Uri.encodeComponent(row.id)}/timetable', {
               'week': planner.settings.from,
@@ -904,6 +1090,9 @@ class _ClassPanel extends StatelessWidget {
                 Align(alignment: AlignmentDirectional.centerStart, child: _Result(planner, row.id)),
               ],
             ),
+            if (result != null && planner.proposed)
+              if (_firstWeek(context, result, names) case final week when week.isNotEmpty)
+                SectionCard(t('The first week', 'La première semaine'), children: [Facts(week)]),
             if (missing.isNotEmpty) ...[
               SectionCard(
                 t('Lessons that did not fit', 'Cours non placés'),
@@ -934,8 +1123,8 @@ class _ClassPanel extends StatelessWidget {
               children: [
                 Text(
                   t(
-                    'Numbers typed here apply to this run only. An empty box keeps the usual number.',
-                    'Les nombres saisis ici ne valent que pour ce lancement. Une case vide garde le nombre habituel.',
+                    'Numbers typed here apply to this run only. An empty box keeps the number in grey. 0 leaves a subject out.',
+                    'Les nombres saisis ici ne valent que pour ce lancement. Une case vide garde le nombre en gris. 0 laisse la matière de côté.',
                   ),
                   style: context.type.bodySmall,
                 ),
@@ -961,22 +1150,29 @@ String _loadName(Load load, Translate t) => switch (load) {
 
 const _boxWidth = 84.0;
 
+/// Below this width the numbers go under the name of their subject.
+const _sideBySide = 460.0;
+
 class _LoadHeads extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      children: [
-        const Spacer(),
-        for (final load in Load.values)
-          SizedBox(
-            width: _boxWidth + Gap.sm,
-            child: Padding(
-              padding: const EdgeInsets.only(left: Gap.sm),
-              child: Text(_loadName(load, context.t), style: context.type.labelSmall),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => box.maxWidth < _sideBySide || largeText(context)
+        ? const SizedBox.shrink()
+        : ExcludeSemantics(
+            child: Row(
+              children: [
+                const Spacer(),
+                for (final load in Load.values)
+                  SizedBox(
+                    width: _boxWidth + Gap.sm,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: Gap.sm),
+                      child: Text(_loadName(load, context.t), style: context.type.labelSmall),
+                    ),
+                  ),
+              ],
             ),
           ),
-      ],
-    ),
   );
 }
 
@@ -1004,6 +1200,24 @@ class _LoadRowState extends State<_LoadRow> {
     super.dispose();
   }
 
+  Widget _number(Load load) => Semantics(
+    label: '${widget.name}, ${_loadName(load, context.t)}',
+    child: TextField(
+      controller: _fields[load],
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(3),
+      ],
+      textAlign: TextAlign.center,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: '${widget.planner.usual(widget.subject, load) ?? '—'}',
+      ),
+      onChanged: (text) => widget.planner.type(widget.subject.id, load, text),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -1015,39 +1229,49 @@ class _LoadRowState extends State<_LoadRow> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TwoLine(
-                    widget.name,
-                    subject.opt('teacher') ?? t('No teacher yet', 'Sans enseignant'),
-                  ),
-                ),
-                for (final MapEntry(key: load, value: field) in _fields.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(left: Gap.sm),
-                    child: SizedBox(
-                      width: _boxWidth,
-                      child: Semantics(
-                        label: '${widget.name}, ${_loadName(load, t)}',
-                        child: TextField(
-                          controller: field,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(3),
-                          ],
-                          textAlign: TextAlign.center,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: '${widget.planner.usual(subject, load) ?? '—'}',
-                          ),
-                          onChanged: (text) => widget.planner.type(subject.id, load, text),
+            LayoutBuilder(
+              builder: (context, box) {
+                final name = TwoLine(
+                  widget.name,
+                  subject.opt('teacher') ?? t('No teacher yet', 'Sans enseignant'),
+                );
+                if (box.maxWidth >= _sideBySide && !largeText(context)) {
+                  return Row(
+                    children: [
+                      Expanded(child: name),
+                      for (final load in Load.values)
+                        Padding(
+                          padding: const EdgeInsets.only(left: Gap.sm),
+                          child: SizedBox(width: _boxWidth, child: _number(load)),
                         ),
-                      ),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Gap.sm,
+                  children: [
+                    name,
+                    Row(
+                      spacing: Gap.sm,
+                      children: [
+                        for (final load in Load.values)
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ExcludeSemantics(
+                                  child: Text(_loadName(load, t), style: context.type.labelSmall),
+                                ),
+                                _number(load),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-              ],
+                  ],
+                );
+              },
             ),
             if (!ok)
               Padding(

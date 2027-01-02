@@ -21,6 +21,9 @@ String attendanceName(String? status, String Function(String en, String fr) t) =
   _ => t('Not marked', 'Non pointé'),
 };
 
+/// Whether anyone gave or judged a reason for an absence.
+bool _reviewed(String? justification) => justification != null && justification != 'none';
+
 Tone attendanceTone(String? status) => switch (status) {
   'present' || 'excused' => Tone.ok,
   'late' || 'pending' => Tone.warn,
@@ -129,6 +132,8 @@ class _RegisterState extends State<Register> with LevitStateMixin {
     builder: (context, call) => LWatch(() => _sheet(context, call)),
   );
 
+  String _s(int n) => n < 2 ? '' : 's';
+
   Widget _sheet(BuildContext context, AttendanceCall call) {
     final t = context.t;
     final group = widget.occurrence.group;
@@ -182,9 +187,15 @@ class _RegisterState extends State<Register> with LevitStateMixin {
                   liveRegion: true,
                   child: Text(
                     [
-                      t('${count('present')} present', '${count('present')} présents'),
+                      t(
+                        '${count('present')} present',
+                        '${count('present')} présent${_s(count('present'))}',
+                      ),
                       t('${count('late')} late', '${count('late')} en retard'),
-                      t('${count('absent')} absent', '${count('absent')} absents'),
+                      t(
+                        '${count('absent')} absent',
+                        '${count('absent')} absent${_s(count('absent'))}',
+                      ),
                       if (missing > 0) t('$missing to mark', '$missing à pointer'),
                     ].join(' · '),
                     style: context.type.titleSmall,
@@ -310,7 +321,7 @@ class _RegisterState extends State<Register> with LevitStateMixin {
               spacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (official != null && official['status'] != 'present' && justified != null)
+                if (official != null && official['status'] != 'present' && _reviewed(justified))
                   StatusPill(attendanceName(justified, t), tone: attendanceTone(justified)),
                 if (official != null && official['status'] != 'present')
                   TextButton(
@@ -409,7 +420,7 @@ class JustificationForm extends StatelessWidget {
                 (t('Mark', 'Pointage'), attendanceName(row.opt('status'), t)),
                 (
                   t('Reason', 'Motif'),
-                  row.opt('justificationStatus') == null
+                  !_reviewed(row.opt('justificationStatus'))
                       ? t('Not reviewed', 'Non examiné')
                       : attendanceName(row.opt('justificationStatus'), t),
                 ),

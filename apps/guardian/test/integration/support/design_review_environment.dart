@@ -42,14 +42,12 @@ Future<void> loadDesignReviewFonts() async {
 /// [EdayaTypography] looks up `packages/edaya_shared/Inter` (and Poppins).
 Future<void> _loadEdayaUiFonts() async {
   const interAssets = [
-    'packages/edaya_shared/assets/fonts/Inter-Regular.ttf',
-    'packages/edaya_shared/assets/fonts/Inter-Medium.ttf',
-    'packages/edaya_shared/assets/fonts/Inter-SemiBold.ttf',
-    'packages/edaya_shared/assets/fonts/Inter-Bold.ttf',
+    'packages/edaya_shared/fonts/Inter-Regular.ttf',
+    'packages/edaya_shared/fonts/Inter-Medium.ttf',
+    'packages/edaya_shared/fonts/Inter-SemiBold.ttf',
+    'packages/edaya_shared/fonts/Inter-Bold.ttf',
   ];
-  const poppinsAssets = [
-    'packages/edaya_shared/assets/fonts/Poppins-SemiBold.ttf',
-  ];
+  const poppinsAssets = ['packages/edaya_shared/fonts/Poppins-SemiBold.ttf'];
   await Future.wait([
     _loadFamily('Inter', interAssets),
     _loadFamily('packages/edaya_shared/Inter', interAssets),

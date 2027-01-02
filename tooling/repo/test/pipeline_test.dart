@@ -199,6 +199,15 @@ void main() {
     expect(seed, contains('github.event.repository.default_branch'));
   });
 
+  test('Staff PR browser build follows the web task', () {
+    expect(
+      workflow('staff-pr')['jobs']['browser']['if'],
+      contains(
+        "contains(fromJSON(needs.prepare.outputs.ctx).tasks.staff, 'web')",
+      ),
+    );
+  });
+
   test('app paths select the right entries before any job starts', () {
     // These workflows use only *, ** and ordered exclusions.
     bool matches(String entry, String file, String event) {
@@ -224,12 +233,30 @@ void main() {
     }
 
     final entries = scopes;
+    // Check the generated filters against Pub's resolved transitive dependencies.
+    final graph = {
+      for (final row in jsonFile(
+        p.join(root, '.dart_tool/package_graph.json'),
+      )['packages'])
+        row['name'] as String: (row['dependencies'] as List).cast<String>(),
+    };
+    final consumers = {
+      for (final app in destinations.keys.where((a) => a != 'entry'))
+        app: reachable(
+          loadYaml(
+            File(p.join(root, 'apps', app, 'pubspec.yaml')).readAsStringSync(),
+          )['name'],
+          graph,
+        ),
+    };
     for (final trigger in events.keys) {
       for (final example in {
         'tooling/web/worker.mjs': entries,
         'apps/entry/web/.well-known/assetlinks.json': ['entry'],
         'apps/guardian/web/index.html': ['guardian'],
         'apps/staff/lib/main.dart': ['staff'],
+        for (final app in consumers.keys)
+          'apps/$app/pubspec.yaml': [app, 'common'],
         '.github/ci/publish/stores.job.yml': ['common'],
         '.github/actions/checks/staff/action.yml': ['staff', 'common'],
         '.github/actions/checks/chromium/action.yml': entries,
@@ -249,9 +276,26 @@ void main() {
         'apps/teacher/README.md': <String>[],
         'docs/setup.md': <String>[],
         'pubspec.lock': entries.where((name) => name != 'entry').toList(),
-        'packages/edaya_shared/lib/session.dart': entries
-            .where((name) => name != 'entry')
-            .toList(),
+        for (final package in Directory(
+          p.join(root, 'packages'),
+        ).listSync().whereType<Directory>())
+          if (File(p.join(package.path, 'pubspec.yaml')).existsSync())
+            'packages/${p.basename(package.path)}/lib/code.dart': [
+              for (final app in entries)
+                if (app == 'common' ||
+                    (consumers[app]?.contains(p.basename(package.path)) ??
+                        false))
+                  app,
+            ],
+        for (final asset in entryAssets.keys)
+          asset: ['guardian', 'teacher', 'staff', 'entry', 'common'],
+        'packages/edaya_shared/lib/fonts/Inter-Bold.ttf': [
+          'guardian',
+          'teacher',
+          'staff',
+          'common',
+        ],
+        'packages/edaya_workbench/test/button_test.dart': ['common'],
         'packages/edaya_auth/test/login.dart': ['common'],
         'tooling/apple/release.rb': ['guardian', 'teacher', 'common'],
         '.github/workflows/_prepare_staff.yml': <String>[],
@@ -385,7 +429,20 @@ void main() {
     final tools = browser.indexWhere(
       (s) => s['uses']?.startsWith('oven-sh/setup-bun@') == true,
     );
-    expect(steps.skip(deploy.length), equals(browser.skip(tools)));
+    expect(
+      steps.skip(deploy.length).take(browser.length - tools),
+      equals(browser.skip(tools)),
+    );
+    final transfer = steps
+        .skip(deploy.length + browser.length - tools)
+        .toList();
+    expect(transfer.length, 2);
+    expect(transfer.first['run'], 'node .github/scripts/staging-web.mjs seal');
+    expect(transfer.last['with']['name'], startsWith('staging-admin-'));
+    for (final step in transfer) {
+      expect(step['if'], contains("inputs.app == 'admin'"));
+      expect(step['if'], contains("github.base_ref == 'staging'"));
+    }
     expect(
       steps.where((s) => s['uses'] == './.github/actions/setup'),
       hasLength(1),
@@ -409,11 +466,17 @@ void main() {
       'tooling/web',
     );
     expect(
-      steps[steps.length - 3]['run'],
+      steps[steps.length - transfer.length - 3]['run'],
       contains('bun tooling/web/release-check.ts'),
     );
-    expect(steps[steps.length - 2]['run'], contains('--dry-run'));
-    expect(steps[steps.length - 2]['run'], contains('diff -qr'));
+    expect(
+      steps[steps.length - transfer.length - 2]['run'],
+      contains('--dry-run'),
+    );
+    expect(
+      steps[steps.length - transfer.length - 2]['run'],
+      contains('diff -qr'),
+    );
   });
 
   test('mobile automation only reads Rust as an external EDaya repository', () {
@@ -459,6 +522,32 @@ void main() {
       expect(clientInputs(dir.path, sha).key, isNot(edited.key));
     },
   );
+
+  test('Staff release requires both Wasm and JavaScript fallback assets', () {
+    final dir = Directory.systemTemp.createTempSync('staff-web-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File(p.join(dir.path, 'pubspec.yaml')).createSync();
+    Directory(p.join(dir.path, 'apps/guardian')).createSync(recursive: true);
+    IOOverrides.runZoned(() {
+      File asset(String name) =>
+          File(p.join(root, webDirectory('staff'), name));
+      for (final name in [
+        'index.html',
+        'main.dart.js',
+        'flutter_bootstrap.js',
+        'assets/FontManifest.json',
+      ]) {
+        asset(name).createSync(recursive: true);
+      }
+      expect(() => webFiles('staff'), throwsStateError);
+      asset('main.dart.wasm').createSync();
+      expect(() => webFiles('staff'), throwsStateError);
+      asset('main.dart.mjs').createSync();
+      expect(webFiles('staff'), hasLength(6));
+      asset('main.dart.js').deleteSync();
+      expect(() => webFiles('staff'), throwsStateError);
+    }, getCurrentDirectory: () => dir);
+  });
 
   test('staging and public Flutter builds select the correct API and lock', () {
     expect(releaseDartDefines('staging'), [
@@ -807,6 +896,23 @@ void main() {
       expect(p.basename(p.dirname(file.path)), 'workflows');
       if (name.startsWith('_')) {
         expect(workflow(name)['on'].keys, ['workflow_call'], reason: name);
+      } else if (name == 'staging-web') {
+        final web = workflow(name);
+        expect(web['on'].keys, ['push']);
+        expect(web['on']['push']['branches'], ['staging']);
+        expect(web['jobs']['publish']['environment'], 'staging');
+        expect(web['jobs']['publish']['needs'], 'select');
+        expect(
+          web['jobs']['select']['if'],
+          contains("github.run_attempt == '1'"),
+        );
+      } else if (name == 'staging-source') {
+        expect(workflow(name)['on'], {
+          'pull_request': {
+            'branches': ['staging'],
+          },
+        });
+        expect(workflow(name)['permissions'], isEmpty);
       } else if (name == 'cache-warm') {
         expect(workflow(name)['on'].keys, ['schedule', 'workflow_dispatch']);
       } else {
@@ -825,7 +931,10 @@ void main() {
       final pr = workflow('$scope-pr')['on']['pull_request'];
       final deploy = workflow('$scope-deploy')['on']['push'];
       expect(push['branches'], ['**', '!main', '!staging']);
-      expect(deploy['branches'], ['main', 'staging']);
+      expect(deploy['branches'], [
+        'main',
+        if (!{'admin', 'staff'}.contains(scope)) 'staging',
+      ]);
       expect(pr['branches'], ['main', 'staging']);
       if (scope != 'common') {
         expect(push['paths'], contains('apps/$scope/**'));
@@ -1011,8 +1120,19 @@ void main() {
           }
           final steps =
               workflow('_staff')['jobs']['validate']['steps'] as YamlList;
-          expect(steps.last['uses'], './.github/actions/checks/staff');
-          expect(steps.last['with']['web'], r'${{ inputs.web }}');
+          final validation = steps[steps.length - 3];
+          expect(validation['uses'], './.github/actions/checks/staff');
+          expect(validation['with']['web'], r'${{ inputs.web }}');
+          expect(
+            steps[steps.length - 2]['run'],
+            'node .github/scripts/staging-web.mjs seal',
+          );
+          expect(steps.last['with']['name'], startsWith('staging-staff-'));
+          for (final step in steps.skip(steps.length - 2)) {
+            expect(step['if'], contains('inputs.web'));
+            expect(step['if'], contains("github.event_name == 'pull_request'"));
+            expect(step['if'], contains("github.base_ref == 'staging'"));
+          }
           return;
         }
 
@@ -1140,50 +1260,41 @@ void main() {
   const approval = 'EDAYA_FLUTTER_APPROVAL';
   const approvalRef = r'${{ secrets.EDAYA_FLUTTER_APPROVAL }}';
   const cloudflareToken = 'CLOUDFLARE_API_TOKEN';
-  const cloudflareRef = r'${{ secrets.CLOUDFLARE_API_TOKEN }}';
+  const cloudflareRef = r'${{ secrets.EDAYA_FLUTTER_WORKER_TOKEN }}';
 
-  test(
-    'a staging merge or an approved dispatch precedes every release effect',
-    () {
-      const merge =
-          "github.event_name == 'push' && github.ref == 'refs/heads/staging'";
-      const push = "github.event_name == 'push'";
-      final release = workflow(
-        '_shared',
-      )['on']['workflow_call']['outputs']['release']['value'];
-      expect(release, contains("github.event_name == 'workflow_dispatch'"));
-      // Staging is the only branch where a push can publish.
-      expect(release, contains(merge));
-      expect(push.allMatches(release as String), hasLength(1));
-      expect(release, contains("github.run_attempt == '1'"));
-      for (final effect in {
-        '_reserve_store_build': 'reserve',
-        '_deploy_cloudflare': 'publish',
-        '_publish_play': 'publish',
-        '_upload_testflight': 'publish',
-        '_submit_app_review': 'submit',
-      }.entries) {
-        final publisher = workflow(effect.key);
-        final secrets = publisher['on']['workflow_call']['secrets'];
+  test('an approved dispatch precedes every release effect', () {
+    const push = "github.event_name == 'push'";
+    final release = workflow(
+      '_shared',
+    )['on']['workflow_call']['outputs']['release']['value'];
+    expect(release, contains("github.event_name == 'workflow_dispatch'"));
+    expect(release, isNot(contains(push)));
+    expect(release, contains("github.run_attempt == '1'"));
+    for (final effect in {
+      '_reserve_store_build': 'reserve',
+      '_deploy_cloudflare': 'publish',
+      '_publish_play': 'publish',
+      '_upload_testflight': 'publish',
+      '_submit_app_review': 'submit',
+    }.entries) {
+      final publisher = workflow(effect.key);
+      final secrets = publisher['on']['workflow_call']['secrets'];
+      if (effect.key == '_deploy_cloudflare') {
+        expect(secrets, isNull);
+      } else {
         expect(secrets[approval], isNotNull);
-        final job = publisher['jobs'][effect.value];
-        expect(job['if'], contains("github.event_name == 'workflow_dispatch'"));
-        expect(job['if'], contains("github.run_attempt == '1'"));
-        expect(job['if'], contains("github.event.inputs.release == 'true'"));
-        // App Review belongs to production, so it always starts by hand.
-        final automatic = effect.key != '_submit_app_review';
-        expect(job['if'], automatic ? contains(merge) : isNot(contains(push)));
-        expect(
-          push.allMatches(job['if'] as String),
-          hasLength(automatic ? 1 : 0),
-        );
-        expect(job['environment'], isNotNull);
-        final steps = job['steps'] as YamlList;
-        expect(steps[1]['run'], 'node .github/scripts/release.mjs approve');
-        expect(steps[1]['env'][approval], approvalRef);
       }
-    },
-  );
+      final job = publisher['jobs'][effect.value];
+      expect(job['if'], contains("github.event_name == 'workflow_dispatch'"));
+      expect(job['if'], contains("github.run_attempt == '1'"));
+      expect(job['if'], contains("github.event.inputs.release == 'true'"));
+      expect(job['if'], isNot(contains(push)));
+      expect(job['environment'], isNotNull);
+      final steps = job['steps'] as YamlList;
+      expect(steps[1]['run'], 'node .github/scripts/release.mjs approve');
+      expect(steps[1]['env'][approval], approvalRef);
+    }
+  });
 
   test('only protected release callers forward approval by name', () {
     const protected = {
@@ -1205,16 +1316,15 @@ void main() {
             expect(event, 'deploy');
             expect(job['uses'], './.github/workflows/$publisher.yml');
             expect(job['if'], contains("outputs.release == 'true'"));
-            expect(secrets?[approval], approvalRef, reason: '$app $name');
+            if (name != 'publish_web') {
+              expect(secrets?[approval], approvalRef, reason: '$app $name');
+            }
           } else {
             expect(secrets?[approval], isNull, reason: '$app $name');
           }
           if (name == 'publish_web') {
             expect(job['with']['app'], app);
-            expect(secrets, {
-              cloudflareToken: cloudflareRef,
-              approval: approvalRef,
-            });
+            expect(secrets, isNull);
           } else {
             expect(secrets?[cloudflareToken], isNull, reason: name.toString());
           }
@@ -1228,10 +1338,7 @@ void main() {
 
   test('only qualified web publication receives Cloudflare credentials', () {
     final deploy = workflow('_deploy_cloudflare');
-    expect(
-      deploy['on']['workflow_call']['secrets'][cloudflareToken]['required'],
-      true,
-    );
+    expect(deploy['on']['workflow_call']['secrets'], isNull);
     final publish = deploy['jobs']['publish'];
     expect(publish['if'], contains("context.mode == 'release'"));
     expect(
@@ -1243,6 +1350,15 @@ void main() {
     );
     expect(step['if'], "steps.guard.outputs.publish == 'true'");
     expect(step['env'][cloudflareToken], cloudflareRef);
+    expect(step['id'], 'worker');
+    final receipt = (publish['steps'] as YamlList).singleWhere(
+      (step) => step['run'] == 'node .github/scripts/publication.mjs record',
+    );
+    expect(receipt['env']['WEB_RESULT'], r'${{ steps.worker.outputs.result }}');
+    expect(
+      step['env']['EDAYA_WEB_PUBLICATION'],
+      r'${{ secrets.EDAYA_WEB_PUBLICATION }}',
+    );
     expect(
       step['env']['CLOUDFLARE_ACCOUNT_ID'],
       r'${{ vars.CLOUDFLARE_ACCOUNT_ID }}',

@@ -159,6 +159,16 @@ void main() {
       expect(tester.takeException(), isNull);
       final change = find.byKey(const ValueKey('business-phone-change'));
       await reveal(tester, change, delta: -120);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(of: change, matching: find.byType(Text)),
+            )
+            .semanticsLabel,
+        language == 'fr'
+            ? 'Vérifier une autre coordonnée, Téléphone'
+            : 'Verify another contact, Phone',
+      );
       await tester.tap(change);
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);

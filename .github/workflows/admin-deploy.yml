@@ -2,7 +2,7 @@
 name: Admin / Deploy
 on:
   push:
-    branches: [main, staging]
+    branches: [main]
     paths:
       - 'apps/admin/**'
       - 'packages/**'
@@ -25,6 +25,9 @@ on:
       - '.github/workflows/_shared.yml'
       - '.github/workflows/_test_web_release.yml'
       - 'tooling/web/**'
+      - '.github/workflows/staging-web.yml'
+      - '.github/scripts/staging-web.mjs'
+      - '!packages/edaya_shared/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'
@@ -143,9 +146,6 @@ jobs:
     with:
       app: admin
       plan: ${{ needs.prepare.outputs.plan }}
-    secrets:
-      EDAYA_FLUTTER_APPROVAL: ${{ secrets.EDAYA_FLUTTER_APPROVAL }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   report:
     needs: [prepare, quality, unit, integration, release_checks, web, browser, qualification, publish_web]
     if: always()

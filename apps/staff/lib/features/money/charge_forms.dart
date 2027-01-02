@@ -18,7 +18,8 @@ bool chargeAllows(Workspace work, Json charge, ChargeAction action) {
   bool can(String permission) => moneyRight(work, permission, charge);
   final open = charge['status'] != 'cancelled' && charge.i('remaining') > 0;
   return switch (action) {
-    ChargeAction.pay => open && can('PAYMENT_RECORD'),
+    ChargeAction.pay =>
+      can('PAYMENT_RECORD') && (open || hasPendingPayment(work, charge.s('studentId'))),
     ChargeAction.credit => open && can('PAYMENT_ALLOCATE') && charge.i('availableCredit') > 0,
     ChargeAction.release => can('PAYMENT_ALLOCATE') && charge.i('allocatedAmount') > 0,
     ChargeAction.adjust => open && can('PAYMENT_RECORD') && charge['adjustedAt'] == null,

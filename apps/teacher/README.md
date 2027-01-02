@@ -48,6 +48,8 @@ It uses the same components as [Guardian](../guardian/README.md), from `packages
 
 ## Check it
 
+On the web, labels are readable from the start. Screen readers and browser tests can use every screen. Give each control a name that tells it from the others on the page.
+
 ```sh
 flutter test --exclude-tags 'integration || design-review'
 ```

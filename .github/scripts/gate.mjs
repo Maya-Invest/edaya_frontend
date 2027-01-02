@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { entryAssets, packageConsumers } from '../ci/triggers/paths.mjs'
 import { pin } from './release.mjs'
 
 const nativeApps = ['guardian', 'teacher']
@@ -43,8 +44,20 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       continue
     }
     const workflow = /^\.github\/workflows\/([a-z_]+)(?:-(?:push|pr|deploy))?\.yml$/.exec(path)?.[1]
+    if (['.github/workflows/staging-web.yml', '.github/scripts/staging-web.mjs'].includes(path)) {
+      common = true
+      add('admin', 'web')
+      add('staff', 'web')
+      continue
+    }
     if (path.startsWith('apps/entry/')) {
       runtime('entry')
+      continue
+    }
+    // Common checks the package graph when an app adds or drops a dependency.
+    if (/^apps\/[^/]+\/pubspec\.yaml$/.test(path)) common = true
+    if (path.startsWith('apps/staff/test/') || path === 'apps/staff/analysis_options.yaml') {
+      add('staff', 'verify')
       continue
     }
     if (path.startsWith('apps/staff/') || ['staff', '_staff'].includes(workflow) ||
@@ -66,6 +79,18 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       }
     } else if (/^tooling\/(apple|repo)\/test\/|^packages\/[^/]+\/test\/|^\.github\/scripts\/[^/]+\.test\.mjs$/.test(path)) {
       common = true
+    } else if (path.startsWith('packages/')) {
+      common = true
+      const consumers = packageConsumers.get(path.split('/')[1])
+      if (!consumers) {
+        full()
+        break
+      }
+      for (const name of consumers) {
+        if (name === 'api') api = true
+        else runtime(name)
+      }
+      if (entryAssets.includes(path)) runtime('entry')
     } else if (path.startsWith('tooling/apple/') || path.startsWith('.github/actions/upload-ios/') ||
         ['_build_ios', '_pr_ios', '_upload_testflight', '_submit_app_review'].includes(workflow)) {
       common = true
@@ -136,9 +161,7 @@ export function changedPaths(base, source, cwd = process.cwd()) {
 export function validateTarget(mode, target, ref, sha, source, event) {
   if (!['branch', 'pr', 'release'].includes(mode) || !['production', 'staging'].includes(target))
     throw Error('Unknown execution mode or target')
-  // A merge into staging publishes. Production always starts by hand.
-  const automatic = event === 'push' && target === 'staging'
-  if (mode === 'release' && ((event !== 'workflow_dispatch' && !automatic) ||
+  if (mode === 'release' && (event !== 'workflow_dispatch' ||
       ref !== 'refs/heads/' + (target === 'production' ? 'main' : 'staging') || source !== sha))
     throw Error('Release source or destination mismatch')
 }
@@ -171,7 +194,10 @@ async function gate(env) {
     throw Error('Release runs cannot override revisions')
   const selection = impact(changedPaths(env.BASE_SHA, source), { mode, target, app: env.APP })
   const { selected, docs } = selection
-  const match = mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch' &&
+  // Reused staging PR bundles must exercise the pinned API, even if Rust dev moves.
+  const stagingWeb = env.GITHUB_EVENT_NAME === 'pull_request' && env.GITHUB_BASE_REF === 'staging' &&
+    ['admin', 'staff'].includes(env.APP)
+  const match = !stagingWeb && mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch' &&
     !(env.GITHUB_EVENT_NAME === 'push' && ['main', 'staging'].includes(env.GITHUB_REF_NAME))
   const pinned = mode === 'release' || (!match && !env.BACKEND_REF)
   const ref = pinned ? pin.commit : match ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME) :

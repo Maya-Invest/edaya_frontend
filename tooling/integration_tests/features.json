@@ -782,6 +782,8 @@
             "id": "admin.schools.action",
             "scenarios": [
               "admin.actions",
+              "admin.assignment",
+              "admin.consent",
               "admin.pages.desktop",
               "admin.pages.phone"
             ]
@@ -804,7 +806,8 @@
           {
             "id": "admin.support.action",
             "scenarios": [
-              "admin.actions",
+              "admin.support.expiry",
+              "admin.consent",
               "admin.records"
             ]
           }

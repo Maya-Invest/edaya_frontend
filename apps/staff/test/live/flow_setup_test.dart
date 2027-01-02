@@ -21,14 +21,25 @@ void main() {
     expect((group['gradeLevelId'], group['capacity']), (level, 30));
     await f.open('/configuration/structure/classes?do=new');
     await f.fill({
-      'level': level,
+      'level': 'ci-gl-6',
       'name': 'Erreur ${f.mark}',
       'shortName': 'E${f.mark}',
       'capacity': '30',
     });
     await f.send('Create');
+    final unused = (await f.client.classGroups.listAll({'name': 'Erreur ${f.mark}'})).single;
+    Future<List<Json>> offerings() => f.client.classSubjects.listAll({'classGroupId': unused.id});
+    final inherited = await offerings();
+    expect(inherited, isNotEmpty);
+    // The original request keeps a class with subjects intact.
+    await expectLater(
+      f.client.removeClassGroup({'classGroupId': unused.id}),
+      throwsA(isA<ApiError>().having((e) => e.status, 'status', 409)),
+    );
+    expect(await offerings(), unorderedEquals(inherited));
     await f.press('Delete');
     await f.press('Delete');
+    expect(await offerings(), isEmpty);
     expect(await f.client.classGroups.listAll({'name': 'Erreur ${f.mark}'}), isEmpty);
 
     await f.open('/configuration/other/subject-categories?do=new');

@@ -48,3 +48,9 @@ jobs:
           path: .ci-evidence/qualification.json
           include-hidden-files: true
           if-no-files-found: error
+      - name: Allow ten minutes for the staging web release decision
+        if: >-
+          (inputs.app == 'admin' || inputs.app == 'staff' || inputs.app == 'entry') &&
+          env.TARGET == 'staging' && env.RELEASE_MODE == 'true' &&
+          github.event_name == 'workflow_dispatch' && github.run_attempt == '1'
+        run: node .github/scripts/web-review.mjs

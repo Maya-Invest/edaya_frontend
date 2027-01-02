@@ -87,6 +87,7 @@ void brandCheck({bool recordReviewedBaseline = false}) {
   final actual = <String, String>{};
   for (final directory in [
     'packages/edaya_shared/assets',
+    'packages/edaya_shared/lib/fonts',
     'packages/edaya_shared/design-system/logos',
     'branding/icons',
     for (final path in applicationPaths.values) ...[

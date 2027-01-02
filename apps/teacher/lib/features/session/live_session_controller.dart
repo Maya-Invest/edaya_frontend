@@ -365,35 +365,29 @@ class LiveSessionController extends LevitController
     final attendanceByStudent = {
       for (final row in attendanceRows) row['studentId'] as String: row,
     };
-    final roster =
-        studentRows.map((row) {
-          final studentId = row['id'] as String;
-          final firstName = row['firstName'] as String? ?? '';
-          final lastName = row['lastName'] as String? ?? '';
-          final fullName = '$firstName $lastName'.trim();
-          final displayName = fullName.isEmpty ? studentId : fullName;
-          final attendance = attendanceByStudent[studentId];
-          return LiveSessionStudent(
-            studentId: studentId,
-            fullName: displayName,
-            initials: personInitials(displayName),
-            photoUrl: row['photoUrl'] as String?,
-            attendanceId: attendance?['id'] as String?,
-            status: _statusFromApi(attendance?['status'] as String?),
-            reason: attendance?['teacherExplanation'] as String?,
-            workflowVersion:
-                (attendance?['workflowVersion'] as num?)?.toInt() ?? 0,
-            pendingCorrection: (attendance?['pendingCorrection'] as Map?)
-                ?.cast<String, dynamic>(),
-            departedAt: DateTime.tryParse(
-              attendance?['departedAt']?.toString() ?? '',
-            ),
-            justification: attendance?['justificationStatus'] as String?,
-            notes: attendance?['notes'] as String?,
-          );
-        }).toList()..sort(
-          (a, b) => searchText(a.fullName).compareTo(searchText(b.fullName)),
-        );
+    final roster = ([...studentRows]..sort(byFamilyName)).map((row) {
+      final studentId = row['id'] as String;
+      final fullName = pupilName(row);
+      final displayName = fullName.isEmpty ? studentId : fullName;
+      final attendance = attendanceByStudent[studentId];
+      return LiveSessionStudent(
+        studentId: studentId,
+        fullName: displayName,
+        initials: personInitials(displayName),
+        photoUrl: row['photoUrl'] as String?,
+        attendanceId: attendance?['id'] as String?,
+        status: _statusFromApi(attendance?['status'] as String?),
+        reason: attendance?['teacherExplanation'] as String?,
+        workflowVersion: (attendance?['workflowVersion'] as num?)?.toInt() ?? 0,
+        pendingCorrection: (attendance?['pendingCorrection'] as Map?)
+            ?.cast<String, dynamic>(),
+        departedAt: DateTime.tryParse(
+          attendance?['departedAt']?.toString() ?? '',
+        ),
+        justification: attendance?['justificationStatus'] as String?,
+        notes: attendance?['notes'] as String?,
+      );
+    }).toList();
     _students.value = roster;
     final queued = (await _outboxStore.listPending())
         .where((entry) => entry.id == 'attendance-call-$sessionId')

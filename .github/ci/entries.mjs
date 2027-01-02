@@ -45,7 +45,9 @@ function workflowPaths(jobs) {
 function trigger(app, event, jobs) {
   const automatic = read('triggers/' + (event === 'deploy' ? 'release-push' : event))
   const filters = paths(app, workflowPaths(jobs)).map(path => "    - '" + path + "'")
-  const lines = [automatic, ...filters]
+  // Staging reuses the web bundle from the merged PR instead of rebuilding it.
+  const reuse = event === 'deploy' && ['admin', 'staff'].includes(app)
+  const lines = [reuse ? automatic.replace('[main, staging]', '[main]') : automatic, ...filters]
   if (event === 'deploy') {
     lines.push(read('triggers/deploy'))
     if (canPublish(app))
@@ -163,6 +165,10 @@ function automaticPreparation(pr) {
   const guard = pr ? [
     'test "$GITHUB_EVENT_NAME" = pull_request',
     'case "$GITHUB_BASE_REF" in main|staging) ;; *) exit 1 ;; esac',
+    'if [ "$GITHUB_BASE_REF" = staging ]; then',
+    '  test "$GITHUB_HEAD_REF" = dev',
+    '  test "$HEAD_REPOSITORY" = "$GITHUB_REPOSITORY"',
+    'fi',
   ] : [
     'test "$GITHUB_EVENT_NAME" = push',
     'test "$GITHUB_REF_TYPE" = branch',
@@ -230,7 +236,8 @@ emit(join('workflows', '_prepare_pr.yml'), automaticPreparation(true))
 for (const platform of ['ios', 'android'])
   emit(join('workflows', '_pr_' + platform + '.yml'), nativePR(platform))
 emit(join('workflows', '_shared.yml'), preparation('Shared preparation', {plan:true, rust:true}))
-emit(join('workflows', 'cache-warm.yml'), read('triggers/cache-warm') + '\n')
+for (const name of ['cache-warm','staging-source','staging-web'])
+  emit(join('workflows', name + '.yml'), read('triggers/' + name) + '\n')
 
 for (const app of apps) {
   for (const [event, label] of Object.entries(triggers)) {

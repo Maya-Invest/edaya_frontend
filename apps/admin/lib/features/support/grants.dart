@@ -8,6 +8,7 @@ import '../../core/models.dart';
 import '../../core/scope.dart';
 import '../shared/listing_bench.dart';
 import '../shared/people.dart';
+import 'expiry.dart';
 import 'reader.dart';
 
 class GrantsController extends ListingController<Grant> {
@@ -42,7 +43,16 @@ class GrantsPage extends StatelessWidget {
   Widget build(BuildContext context) => LScopedView<GrantsController>.put(
     () => GrantsController(context.session, context.nav),
     autoWatch: false,
-    builder: (context, c) => ListingBench<Grant>(
+    builder: (context, c) => LWatch(
+      () => GrantExpiry(
+        grants: c.rows().lastValue?.items ?? const <Grant>[],
+        builder: (context) => _listing(context, c),
+      ),
+    ),
+  );
+
+  Widget _listing(BuildContext context, GrantsController c) {
+    return ListingBench<Grant>(
       controller: c,
       title: context.t('Temporary access', 'Accès temporaires'),
       description: context.t(
@@ -136,7 +146,7 @@ class GrantsPage extends StatelessWidget {
           status: [context.status(row.state)],
           onClose: c.close,
           actions: [
-            if (mine && row.status != 'revoked')
+            if (mine && row.status != 'revoked' && !row.past)
               OutlinedButton(
                 onPressed: () => c.act('revoke'),
                 child: Text(context.t('End this access', 'Mettre fin à cet accès')),
@@ -178,6 +188,6 @@ class GrantsPage extends StatelessWidget {
           ),
         );
       },
-    ),
-  );
+    );
+  }
 }

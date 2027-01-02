@@ -296,7 +296,7 @@ void main() {
     final router = await startTeacherDemo(tester);
     router.push('/session/demo-math-a-lesson-1');
     await waitFor(tester, find.byType(RollCall));
-    await tapOn(tester, find.byTooltip('Amina Koné'));
+    await tapOn(tester, find.byTooltip('Koné Amina'));
     final sheet = find.byType(BottomSheet);
     expect(tester.getSize(sheet).height, lessThan(viewport.height * .65));
     await tapOn(
@@ -340,7 +340,7 @@ void main() {
       final router = await startTeacherDemo(tester, size: size, scale: scale);
       router.push('/session/demo-math-a-lesson-1');
       await waitFor(tester, find.byType(RollCall));
-      final absent = byKey('mark-absent-Amina Koné');
+      final absent = byKey('mark-absent-Koné Amina');
       await waitFor(tester, absent);
       final area = tester.getSize(absent);
       expect(area.height, greaterThanOrEqualTo(48));

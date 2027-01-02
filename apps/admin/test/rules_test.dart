@@ -39,9 +39,19 @@ void main() {
     expect(to('/operations?tab=accounts'), '/accounts');
     expect(to('/operations?tab=notifications&outcome=failed'), '/deliveries?outcome=failed');
     expect(to('/organizations?detail=a'), '/organizations?id=a');
-    expect(to('/support?detail=a&q=b'), '/support?q=b&id=a');
+    expect(to('/support?detail=a&q=b'), '/support?q=b&view=all&id=a');
+    expect(to('/support?unresolved=true&detail=a'), '/support?id=a');
     expect(to('/support?id=a'), isNull);
     expect(to('/schools'), isNull);
+    expect(
+      to('/operations?tab=jobs&status=failed&offset=25&detail=j1#job'),
+      '/jobs?status=failed&id=j1&offset=25#job',
+    );
+    expect(to('/operations?delivery=d1&offset=50'), '/deliveries?id=d1&offset=50');
+    expect(to('/support?tab=access&detail=g1'), '/support/access?id=g1');
+    expect(to('/support?unresolved=false&detail=c1'), '/support?view=all&id=c1');
+    expect(to('/tenants/?access=active&detail=s1'), '/schools?access=active&id=s1');
+    expect(to('/tenants?tab=invitations&detail=i1&offset=25'), '/invitations?id=i1&offset=25');
   });
 
   test('a settings section never carries other values along', () {

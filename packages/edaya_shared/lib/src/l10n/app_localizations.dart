@@ -1877,7 +1877,7 @@ abstract class AppLocalizations {
   /// No description provided for @invitationInvalid.
   ///
   /// In en, this message translates to:
-  /// **'This invitation is not valid.'**
+  /// **'This link no longer works: it expired, was already used or was replaced. Ask the school office for a new one.'**
   String get invitationInvalid;
 
   /// No description provided for @invitationAlreadyAccepted.

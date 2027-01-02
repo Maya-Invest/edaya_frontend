@@ -70,3 +70,17 @@ jobs:
         with:
           stage: test_web
           scope: ${{ inputs.app }}
+      - name: Bind tested admin web files to this staging PR
+        if: inputs.app == 'admin' && github.event_name == 'pull_request' && github.base_ref == 'staging'
+        env:
+          MOBILE_APP: admin
+        run: node .github/scripts/staging-web.mjs seal
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: inputs.app == 'admin' && github.event_name == 'pull_request' && github.base_ref == 'staging'
+        with:
+          name: staging-admin-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .ci-evidence/staging-web.json
+            .release/admin/web/
+          include-hidden-files: true
+          if-no-files-found: error

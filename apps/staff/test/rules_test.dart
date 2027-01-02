@@ -7,6 +7,7 @@ import 'package:edaya_staff/core/errors.dart';
 import 'package:edaya_staff/core/json.dart' hide matches;
 import 'package:edaya_staff/core/nav.dart';
 import 'package:edaya_staff/core/school_today.dart';
+import 'package:edaya_staff/features/onboarding/school/school_calendar.dart';
 import 'package:edaya_staff/features/tools/import_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +18,9 @@ void main() {
   test('every old address of the Svelte app opens its new page', () {
     const moved = {
       '/': '/dashboard',
+      '/classes/c1/subjects/s1?q=a#week': '/classes/c1/teaching/s1?q=a#week',
+      '/configuration/tools/teacher-assignments?teacher=t1':
+          '/school/teachers?view=assignments&teacher=t1',
       '/configuration/structure': '/configuration/structure/details',
       '/configuration/grade-levels': '/configuration/structure/details',
       '/configuration/grade-levels/l1': '/configuration/structure/details?id=l1',
@@ -39,8 +43,8 @@ void main() {
       '/configuration/roles/p1': '/school/staff/p1/permissions',
       '/school/staff/p1/assignments': '/school/staff/p1/permissions',
       '/school/administration': '/configuration/school-preferences',
-      '/school/teacher-assignments?teacher=t1': '/school/teachers?teacher=t1',
-      '/configuration/tools/teacher-assignments': '/school/teachers',
+      '/school/teacher-assignments?teacher=t1': '/school/teachers?view=assignments&teacher=t1',
+      '/configuration/tools/teacher-assignments': '/school/teachers?view=assignments',
       '/configuration/tools': '/configuration',
       '/configuration/tools?task=import': '/configuration/tools/imports',
       '/configuration/tools?task=import&taskStep=history':
@@ -80,6 +84,8 @@ void main() {
       r'/\elsewhere.test',
       '/%2f%2felsewhere.test',
       '/login?returnTo=/login',
+      '/problem?returnTo=/problem',
+      '/onboarding?returnTo=/onboarding',
       '/a\nb',
     ]) {
       expect(safeReturn(bad), '/', reason: '$bad');
@@ -136,6 +142,16 @@ void main() {
     final empty = <String, dynamic>{};
     expect(empty.list('x')..sort((a, b) => 0), isEmpty);
     expect(empty.strings('x')..sort(), isEmpty);
+  });
+
+  test('a school set up in the holidays starts with the coming year', () {
+    String start(int month, int day) =>
+        SchoolCalendar.defaults(DateTime.utc(2026, month, day)).academicYearStart;
+    expect(start(7, 3), '2025-09-01');
+    expect(start(7, 4), '2026-09-01');
+    expect(start(8, 24), '2026-09-01');
+    expect(start(12, 31), '2026-09-01');
+    expect(start(1, 5), '2025-09-01');
   });
 
   test('one is never written as several', () {

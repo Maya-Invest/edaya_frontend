@@ -29,13 +29,13 @@ class Overview {
   final Map<String, Json> _classes;
 
   /// Posts to fill, by class. Empty for people who cannot fill them.
-  final Map<String, int> posts;
+  final Map<String, List<String>> posts;
 
   static Future<Overview> load(
     Workspace work,
     String? term,
     Future<List<Json>> Function() classes, [
-    Future<Map<String, int>> Function()? unstaffed,
+    Future<Map<String, List<String>>> Function()? unstaffed,
   ]) async {
     final (data, rows, posts) = await (
       work.client.runQuery('get-school-overview', {
@@ -46,8 +46,8 @@ class Overview {
       }),
       // Without them classes only lose the extras of the class page.
       classes().catchError((Object _) => const <Json>[]),
-      (unstaffed?.call() ?? Future.value(const <String, int>{})).catchError(
-        (Object _) => const <String, int>{},
+      (unstaffed?.call() ?? Future.value(const <String, List<String>>{})).catchError(
+        (Object _) => const <String, List<String>>{},
       ),
     ).wait;
     if (data['schoolId'] != work.schoolId ||
@@ -100,8 +100,11 @@ class Overview {
 
   late final List<Json> unstaffed = [
     for (final row in classes)
-      if ((posts[row['classGroupId']] ?? 0) > 0) row,
+      if (posts[row['classGroupId']]?.isNotEmpty ?? false) row,
   ];
+
+  /// Whether nothing on this page asks for someone in a class.
+  late final bool calm = unregistered.isEmpty && incomplete.isEmpty && unstaffed.isEmpty;
 
   List<Json> about(Errand? focus) => switch (focus) {
     Errand.register => unregistered,

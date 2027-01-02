@@ -1,6 +1,6 @@
 # Flutter CI
 
-Edit CI in this folder. Each of the six scopes has a **Push**, **PR** and **Deploy** entry. The [workflow map](../../docs/reference/ci-setup.md) links the 18 entries and explains release eligibility. [Flutter cache maintenance](triggers/cache-warm.yml) is a separate scheduled and manual workflow on the default branch.
+Edit CI in this folder. Each of the six scopes has a **Push**, **PR** and **Deploy** entry. The [unfiltered staging source check](triggers/staging-source.yml) runs separately for every staging PR, including documentation-only changes. The [workflow map](../../docs/reference/ci-setup.md) links the 18 entries and explains release eligibility. [Flutter cache maintenance](triggers/cache-warm.yml) is a separate scheduled and manual workflow on the default branch.
 
 ## Where to make changes
 
@@ -14,7 +14,7 @@ Edit CI in this folder. Each of the six scopes has a **Push**, **PR** and **Depl
 | [evidence](evidence/) | Stage artifacts, qualification and the final report |
 | [publish](publish/) | Cloudflare, Google Play, TestFlight and App Review |
 
-[entries.mjs](entries.mjs) selects jobs by scope and trigger. **Push** handles branches outside `main` and `staging` and runs checks only, including browser validation for Entry. **PR** adds the applicable integration and unsigned build jobs. **Deploy** handles pushes to `main` and `staging` plus manual runs. A push to `staging` publishes the affected apps once their checks pass. Production requires a fresh protected manual dispatch of each app's Deploy workflow. Common only validates.
+[entries.mjs](entries.mjs) selects jobs by scope and trigger. **Push** handles branches outside `main` and `staging` and runs checks only, including browser validation for Entry. **PR** adds the applicable integration and unsigned build jobs. **Deploy** handles pushes to `main` and `staging` plus manual runs. Staging Admin and Staff use **Publish merged staging web apps** after a successful dev PR. The staging job verifies the PR tree and reuses each browser-tested bundle. Other releases require manual dispatch. Common only validates.
 
 The generator follows each local workflow call, including nested calls, to generate that entry’s reusable workflow path filters. Add a job only to entries that can run it. Reserve `if` for decisions that need the [diff](../scripts/gate.mjs), [release fingerprints](../../tooling/repo/lib/src/execution.dart), dispatch inputs or earlier job results. The [report](../scripts/report.mjs) checks the expected jobs and their outcomes for the current app, event and branch.
 

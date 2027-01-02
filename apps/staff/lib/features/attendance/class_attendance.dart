@@ -9,13 +9,12 @@ import '../../core/week.dart';
 import '../classes/class_head.dart';
 import '../shared/document_panel.dart';
 import '../shared/list_bench.dart';
+import 'lesson_rolls.dart';
 import 'register.dart';
 import 'writer.dart';
 
-/// Every day of a class that takes attendance once a day.
-///
-/// Today is offered first. In a class that marks each lesson, this page shows
-/// the days recorded so far and sends people to the timetable.
+/// Every day of a class that takes attendance once a day, today first. A class
+/// that marks each lesson shows its lessons instead, see [LessonRolls].
 class ClassAttendancePage extends StatelessWidget {
   const ClassAttendancePage(this.classId, {super.key});
   final String classId;
@@ -45,6 +44,7 @@ class ClassAttendancePage extends StatelessWidget {
       topics: const ['classes'],
       load: () => book.classById(classId),
       builder: (context, group) {
+        if (group?['attendanceMode'] == 'session') return LessonRolls(classId);
         final daily = group?['attendanceMode'] == 'daily';
         final writer = AttendanceWriter(
           work,
@@ -78,19 +78,6 @@ class ClassAttendancePage extends StatelessWidget {
           labelOf: (row) => context.lang.date(row.s('date'), utc: true),
           emptyTitle: t('No day recorded yet', 'Aucune journée enregistrée'),
           emptyIcon: Icons.how_to_reg_outlined,
-          intro: (context, bench, page) => group == null || daily
-              ? null
-              : Notice(
-                  t(
-                    'This class marks attendance lesson by lesson.',
-                    'Cette classe fait l’appel à chaque séance.',
-                  ),
-                  action: TextButton(
-                    onPressed: () =>
-                        context.nav.open('/classes/${Uri.encodeComponent(classId)}/timetable'),
-                    child: Text(t('Open the timetable', 'Ouvrir l’emploi du temps')),
-                  ),
-                ),
           actions: (context, bench, page) => [
             if (records)
               FilledButton.icon(

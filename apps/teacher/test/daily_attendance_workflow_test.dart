@@ -25,7 +25,7 @@ class _Client extends Fake implements api.SchoolClient {
       'submitted': submitted,
       'students': [
         {'id': 'a', 'firstName': 'Ada', 'lastName': 'L'},
-        {'id': 'b', 'firstName': 'Grace', 'lastName': 'H'},
+        {'id': 'b', 'firstName': 'Grace', 'lastName': 'M'},
       ],
       'entries': submitted
           ? [

@@ -1059,7 +1059,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette invitation a expiré. Demandez un nouveau lien au secrétariat.';
 
   @override
-  String get invitationInvalid => 'Cette invitation n\'est pas valide.';
+  String get invitationInvalid =>
+      'Ce lien ne fonctionne plus : il a expiré, a déjà servi ou a été remplacé. Demandez un nouveau lien au secrétariat de l\'établissement.';
 
   @override
   String get invitationAlreadyAccepted =>

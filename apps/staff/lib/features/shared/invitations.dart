@@ -1,6 +1,7 @@
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/clock.dart';
 import '../../core/errors.dart';
 import '../../core/listing.dart';
 import '../../core/school_today.dart';
@@ -59,6 +60,8 @@ class AccountAccess extends StatelessWidget {
                 );
               }
               final delivery = waiting.opt('deliveryStatus');
+              final ends = waiting.at('expiresAt');
+              final expired = ends != null && !ends.isAfter(now());
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -80,6 +83,10 @@ class AccountAccess extends StatelessWidget {
                           'It must be sent again.',
                           'Elle doit être renvoyée.',
                         ),
+                        _ when expired => t(
+                          'It expired on ${context.lang.date(waiting.day('expiresAt'))}. Send it again.',
+                          'Elle a expiré le ${context.lang.date(waiting.day('expiresAt'))}. Renvoyez-la.',
+                        ),
                         _ => t(
                           'Valid until ${context.lang.date(waiting.day('expiresAt'))}.',
                           'Valable jusqu’au ${context.lang.date(waiting.day('expiresAt'))}.',
@@ -89,6 +96,7 @@ class AccountAccess extends StatelessWidget {
                     tone:
                         delivery == 'failed' ||
                             delivery == 'uncertain' ||
+                            expired ||
                             waiting['status'] == 'reissue_required'
                         ? Tone.warn
                         : Tone.info,

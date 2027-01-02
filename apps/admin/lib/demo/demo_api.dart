@@ -223,6 +223,7 @@ class DemoApi implements Transport {
           'createdBy': account(i.isEven ? me : 'operator-ibrahim'),
           'createdAt': _ago(days: 1 + i * 3, hours: i),
           'schoolId': status == 'consumed' ? 'school-00${i - 3}' : null,
+          'consumedBy': status == 'consumed' ? 'subject-owner-${i - 3}' : null,
           'onboardingCompleted': false,
           'revision': 1,
         },

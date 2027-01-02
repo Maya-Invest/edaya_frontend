@@ -11,7 +11,7 @@ Compared with `edaya_frontend_legacy/apps/webapp`. Every page has a place here, 
 | `/dashboard` | **Today**: what is late or waiting first, then the next seven days, figures and classes |
 | `/account/*` | Account, security, notifications and inbox |
 | `/classes/:id/*` | One class, with students, timetable, attendance, assessments, teaching and report cards as tabs |
-| `/classes/:id/timetable/:lesson/*` | The lesson opens beside the week, with its register and lesson log |
+| `/classes/:id/timetable/:lesson/*` | The lesson opens beside the week, with its register and lesson log. The Attendance tab of a class that marks each lesson lists the week's started lessons, with the rolls nobody took |
 | `/classes/:id/evaluations/:id/*` | Marks, details and history of one assessment |
 | Student record, under a class or the school | One record with profile, class and subjects, attendance, marks, report card, incidents, finances and documents |
 | `/school/guardians`, `/school/teachers`, `/school/staff` | A list with the record beside it. Rights are a tab of the staff record |
@@ -19,9 +19,9 @@ Compared with `edaya_frontend_legacy/apps/webapp`. Every page has a place here, 
 | `/school/events` | Incidents |
 | `/school/corrections`, `/school/marks-review` | One queue of corrections, filtered by kind |
 | `/school/administration` | Preferences and ownership, in Set-up |
-| `/finance/fees`, `/finance/billing`, `/finance/payment` | The same addresses. Payments and history are part of the bill |
+| `/finance/fees`, `/finance/billing`, `/finance/payment` | The same addresses. Payments and history are part of the bill. [Check an interrupted payment or refund](README.md#check-payment-recovery) before entering another. |
 | `/configuration/*` | Set-up: its sections stay on the left, in the order a school prepares its year |
-| `/configuration/tools` | Imports and Make timetables are in the menu, each in five steps. Teachers are named in the class's Teaching tab, and Today and Classes show where one is missing. Finance checks are in Billing, at `/finance/checks` |
+| `/configuration/tools` | Imports and Make timetables are in the menu, in five and six steps. Make timetables shows its lessons before it writes any. Teachers are named in the class's Teaching tab, and Today and Classes show where one is missing. Finance checks are in Billing, at `/finance/checks` |
 | `/__design` | Not carried over. It was a page for developers |
 
 ## What was added

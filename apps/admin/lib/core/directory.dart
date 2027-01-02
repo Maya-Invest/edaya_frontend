@@ -23,6 +23,9 @@ class Directory extends LevitController {
   late final _complete = own(false.lx);
   late final _unnamed = own(<String>{}.lx);
   late final _operatorsKnown = own(false.lx);
+
+  /// The address each account created its school with.
+  late final _owners = own(LxMap<String, String>(isSensitive: true));
   final _asked = <String>{};
 
   /// When a failed lookup may be asked again. A failure redraws the rows, which
@@ -51,6 +54,43 @@ class Directory extends LevitController {
     final name = _operators()[id] ?? _subjects()[id];
     if (id != null && name == null) scheduleMicrotask(_wantOperators);
     return name;
+  }
+
+  /// The address of the account that owns a school, from the invitation it
+  /// used. Null while unknown, or when the school was not created by invitation.
+  String? ownerAddress(String? account) {
+    final known = _owners();
+    if (account == null) return null;
+    if (!known.containsKey(account)) scheduleMicrotask(() => unawaited(_wantOwner(account)));
+    return known[account];
+  }
+
+  Future<void> _wantOwner(String account) async {
+    if (isClosed) return;
+    _sync();
+    final key = 'owner $account';
+    if (!session.can('INVITATION_READ')) return;
+    if (_again[key] case final at? when DateTime.now().isBefore(at)) return;
+    if (!_asked.add(key)) return;
+    final reader = _owner;
+    try {
+      // The newest first, so a recent school is found on the first page.
+      for (var offset = 0; offset < 1000; offset += 100) {
+        final page = await session.api.listCreationInvitations({'offset': offset, 'limit': 100});
+        if (isClosed || reader != _owner) return;
+        final rows = [for (final item in page.items) Invitation(item)];
+        _owners.value = {
+          ..._owners.value,
+          for (final row in rows)
+            if (row.usedBy case final by? when row.status == 'consumed') by: row.email,
+        };
+        if (_owners.value.containsKey(account) || rows.length < 100) return;
+      }
+    } catch (_) {
+      if (isClosed || reader != _owner) return;
+      _again[key] = DateTime.now().add(const Duration(seconds: 30));
+      _asked.remove(key);
+    }
   }
 
   /// Whether a name is still on its way, so nobody sees an id flash by.
@@ -108,6 +148,7 @@ class Directory extends LevitController {
       _schools.value = {};
       _operators.value = {};
       _subjects.value = {};
+      _owners.value = {};
       _complete.value = false;
       _unnamed.value = {};
       _operatorsKnown.value = false;

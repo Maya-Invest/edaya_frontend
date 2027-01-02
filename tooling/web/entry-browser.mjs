@@ -35,28 +35,86 @@ try {
     return path.startsWith(build + '/') ? route.fulfill({ path }) : route.abort()
   })
   await page.goto(host('app'))
-  for (const role of ['guardian', 'teacher', 'staff', 'admin'])
-    assert.equal(await page.locator('#' + role).getAttribute('href'), host(role) + '/')
+  const homes = [['guardian', '/login'], ['teacher', '/login'], ['staff', '/'], ['admin', '/']]
+  for (const [role, home] of homes)
+    assert.equal(await page.locator('#' + role).getAttribute('href'), host(role) + home)
   await page.goto(host('app') + '/unknown?portal=admin')
   await page.reload()
   await page.getByText(/Lien inconnu/).waitFor()
-  const links = [
-    ['staff', '/dashboard'], ['staff', '/login?portal=https://wrong.test'], ['staff', '/onboarding'],
-    ['guardian', '/login?portal=guardian'], ['teacher', '/login?portal=teacher'],
-    ['staff', '/account_linking/school-ownership/link?b=0&b=1#token=synthetic-invitation'],
-    ['staff', '/invite/school-creation/link?b=1#token=synthetic-invitation'], ['staff', '/invite/school-ownership/link#token=synthetic-invitation'],
-  ]
-  for (const role of ['staff', 'teacher', 'guardian'])
-    for (const prefix of ['invite', 'account_linking'])
-      links.push([role, '/' + prefix + '/' + role + '/link?b=1&lang=fr#token=synthetic-invitation'])
-  for (const [role, path] of links) {
-    await page.goto(host('app') + path, {waitUntil: 'commit'})
-    const expected = new URL(path, host(role))
-    if (expected.searchParams.has('b')) expected.searchParams.delete('b')
-    await page.waitForURL(expected.href, { timeout: 5000 })
-    assert.equal(await page.evaluate(() => document.referrer), '')
+  // Check history before the next navigation. No URL is printed on failure:
+  // an old invitation can carry a secret in its path as well as its fragment.
+  let checked = 0
+  async function follow(role, path, destination = path) {
+    const index = ++checked
+    try {
+      await page.goto(host('app') + path, {waitUntil: 'commit'})
+      await page.waitForURL(url => url.href === host(role) + destination, {timeout: 3000})
+      assert.equal(await page.evaluate(() => document.referrer), '')
+    } catch {
+      throw Error('Entry handoff failed for ' + role + ' (case ' + index + ')')
+    }
   }
-  console.log('Entry role links, recovery and native associations passed')
+
+  await follow('staff', '/classes/c1/students/s1/attendance?periodId=t1#week')
+  await page.reload()
+  await page.goBack()
+  await page.getByText(/Lien inconnu/).waitFor({timeout: 3000})
+  await page.goForward()
+  assert.equal(page.url(), host('staff') + '/classes/c1/students/s1/attendance?periodId=t1#week')
+  for (const path of [
+    '/dashboard', '/login', '/login/demo', '/onboarding', '/invite', '/support',
+    '/account/inbox/n1', '/account/school-ownership', '/account/security',
+    '/configuration/tools?task=import&taskTarget=i1&taskStep=preview',
+    '/configuration/structure/classes/c1/assignments?q=abc',
+    '/school/students/s1/grades?periodId=t1', '/school/marks-review',
+    '/finance/billing/f1/history?from=2026-01-01', '/finance/payment?modal=refund&modalTarget=p1',
+    '/login?returnTo=%2Fschool%2Fteachers%3Fq%3Dabc', '/login?portal=student',
+  ]) await follow('staff', path)
+  for (const [role, home] of homes) {
+    await follow(role, '/?portal=' + role, home + '?portal=' + role)
+    await follow(role, '/login?portal=' + role)
+  }
+  await follow('staff', '/school/students?portal=admin&b=1&q=abc', '/school/students?q=abc')
+  await follow('staff', '/login?portal=https://wrong.test', '/login')
+  await follow('staff', '/dashboard/?b=0&b=1', '/dashboard')
+  await follow('staff', '/login?panel=signup&method=email-otp&stage=form&lang=fr' +
+    '&email=test&code=test&otp=test&verified=1&password=test&error=test&custom=test#access_token=test',
+    '/login?panel=signup&method=email-otp&stage=form&lang=fr')
+  await follow('teacher', '/?portal=teacher&code=test&refresh_token=test#otp=test',
+    '/login?portal=teacher')
+  await follow('staff', '/login?returnTo=' + encodeURIComponent('/school/students?q=abc&email=test&b=1#week'),
+    '/login?returnTo=' + encodeURIComponent('/school/students?q=abc#week'))
+  await follow('staff', '/login?returnTo=' + encodeURIComponent('/dashboard?code=test#token=test'),
+    '/login?returnTo=%2Fdashboard')
+  await follow('teacher', '/login?portal=teacher&next=' + encodeURIComponent('/calendar?date=2027-01-01&code=test#week'),
+    '/login?portal=teacher&next=' + encodeURIComponent('/calendar?date=2027-01-01#week'))
+  await follow('teacher', '/?portal=teacher&next=%2F', '/login?portal=teacher')
+  await follow('staff', '/login?returnTo=%2F%2Fwrong.test', '/login')
+  await follow('staff', '/login?returnTo=%2Finvite%2Fteacher%2Ftest', '/login')
+  await follow('staff', '/school/students?photoReview=pending&sortDir=desc&email=test#code=test',
+    '/school/students?photoReview=pending&sortDir=desc')
+  await follow('staff', '/invite/staff/link#token=synthetic&email=test', '/invite/staff/link#token=synthetic')
+  await follow('staff', '/invite/staff/link#token=synthetic&token=other', '/invite/staff/link')
+  await follow('staff', '/school/teacher-assignments?teacher=t1&class=c1&q=abc')
+  await follow('staff', '/configuration/tools/teacher-assignments?teacher=t1&class=c1&q=abc')
+  for (const [kind, role] of [
+    ['staff', 'staff'], ['teacher', 'teacher'], ['guardian', 'guardian'],
+    ['school-creation', 'staff'], ['school-ownership', 'staff'],
+  ]) {
+    for (const prefix of ['invite', 'account_linking']) {
+      const base = '/' + prefix + '/' + kind + '/'
+      await follow(role, base + 'link?b=1&lang=fr&b=0&portal=admin&next=bad#token=synthetic-invitation',
+        base + 'link?lang=fr#token=synthetic-invitation')
+      await follow(role, base + 'legacy%2Finvitation-value?b=0', base + 'legacy%2Finvitation-value')
+    }
+  }
+  for (const path of ['/invite/teacher/link/extra', '/invite/other/link', '/login/unknown',
+      '/account_linking/staff', '/school/unknown', '/?portal=admin&portal=guardian']) {
+    await page.goto(host('app') + path)
+    await page.getByRole('navigation').waitFor({timeout: 3000})
+    assert.equal(await page.getByRole('link').count(), 4)
+  }
+  console.log(checked, 'Entry handoffs, history, recovery and native associations passed')
 } finally {
   await browser.close()
 }

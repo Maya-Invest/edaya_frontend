@@ -1,4 +1,5 @@
 import 'package:edaya_shared/edaya_shared.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -26,7 +27,10 @@ Future<void> launch({
   DemoStore? inspectedDemo,
   Future<void> Function()? stopInspection,
 }) async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  // Phones ask for semantics when needed. A browser cannot, so its assistive
+  // tools and tests would find an empty page.
+  if (kIsWeb) binding.ensureSemantics();
   DemoStore.extendSeed = withTeachingWeek;
   final demo = inspectedDemo ?? await DemoStore.resume(DemoRole.teacher);
   Future<void> prepareLive() async {

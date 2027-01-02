@@ -1,0 +1,78 @@
+name: Publish merged staging web apps
+on:
+  push:
+    branches: [staging]
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+jobs:
+  select:
+    if: >-
+      github.repository == 'Maya-Invest/edaya_frontend' && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/staging' && !github.event.forced && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/staging-web.mjs plan
+
+  publish:
+    needs: select
+    if: needs.select.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        web: ${{ fromJSON(needs.select.outputs.apps) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: staging
+    concurrency:
+      group: ${{ matrix.web.app }}-worker-staging
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      deployments: write
+    env:
+      MOBILE_APP: ${{ matrix.web.app }}
+      TARGET: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.22.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tooling/web
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.web.run }}
+          name: staging-${{ matrix.web.app }}-${{ matrix.web.run }}-${{ matrix.web.attempt }}
+          path: ${{ runner.temp }}/incoming
+      - name: Check the static assets and destination without credentials
+        working-directory: tooling/web
+        run: |
+          WEB_BUILD="$RUNNER_TEMP/incoming/.release/$MOBILE_APP/web"
+          node_modules/.bin/cf deploy "$WEB_BUILD" --mode staging --dry-run
+          node verify-output.mjs
+          diff -qr "$WEB_BUILD" .cloudflare/output/v1/workers/default/assets
+      - name: Verify tested files and deploy only the selected staging Worker
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets[matrix.web.app == 'admin' && 'EDAYA_FLUTTER_WORKER_TOKEN' || 'EDAYA_STAFF_WORKER_TOKEN'] }}
+        run: node .github/scripts/staging-web.mjs publish

@@ -496,13 +496,13 @@ Future<void> main() async {
       await until(tester, key('roll-mark-remaining'));
       final ordered = (initialCall['students'] as List).cast<Map>().toList()
         ..sort(
-          (a, b) => "${a['firstName']} ${a['lastName']}".compareTo(
-            "${b['firstName']} ${b['lastName']}",
+          (a, b) => "${a['lastName']} ${a['firstName']}".compareTo(
+            "${b['lastName']} ${b['firstName']}",
           ),
         );
       final firstStudent = ordered.first;
       final fullName =
-          "${firstStudent['firstName']} ${firstStudent['lastName']}";
+          "${firstStudent['lastName']} ${firstStudent['firstName']}";
       final pupilButton = find.byTooltip(fullName);
       for (final label in ['Présent', 'Absent']) {
         await tapAction(
@@ -681,7 +681,7 @@ Future<void> main() async {
         () async => controller.submitted.value && !controller.busy.value,
         (ready) => ready,
       );
-      final pupilDetails = find.byTooltip('Integration $studentId');
+      final pupilDetails = find.byTooltip('$studentId Integration');
       await until(tester, pupilDetails);
       await tester.ensureVisible(pupilDetails);
       await tester.tap(pupilDetails);

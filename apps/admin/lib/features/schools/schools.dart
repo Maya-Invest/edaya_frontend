@@ -52,8 +52,12 @@ class SchoolsController extends ListingController<School> {
       total = result.total;
     }
     if (!isClosed) {
-      directory.rememberSchools(items);
-      names.remember([for (final s in items) ?s.organization]);
+      // Names are outputs of this query. Reading the caches while updating
+      // them would subscribe the list to its own results and fetch it again.
+      Levit.untracked(() {
+        directory.rememberSchools(items);
+        names.remember([for (final s in items) ?s.organization]);
+      });
     }
     return ListPage(
       items,
@@ -307,7 +311,14 @@ class _SchoolProfile extends StatelessWidget {
             ),
             (
               context.t('Owner account', 'Compte propriétaire'),
-              school.ownerId == null ? '—' : CopyableId(school.ownerId!),
+              school.ownerId == null
+                  ? '—'
+                  : LWatch(() {
+                      final address = c.directory.ownerAddress(school.ownerId);
+                      return address == null
+                          ? CopyableId(school.ownerId!)
+                          : Text(address, style: context.type.bodyMedium);
+                    }),
             ),
             if (school.active)
               (

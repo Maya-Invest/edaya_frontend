@@ -38,11 +38,13 @@ Each matching push starts one entry per scope. The branch determines which entry
 | --- | --- | --- |
 | Push outside `staging` and `main` | Push | Flutter analysis and unit tests or static Entry checks |
 | PR into `staging` or `main` | PR | Affected checks, integrations and unsigned builds |
-| Push to `staging`, normally a merged pull request | Deploy | Validate, then publish each affected app: web to its staging Worker, Guardian and Teacher to Play internal testing and TestFlight |
+| Merged dev PR into `staging` | Publish merged staging web apps | Publish the checked Admin and Staff web bundles when affected. Other matching workflows validate only. |
 | Push to `main` | Deploy | Validate production builds without signing or publication |
 | Manual run (`workflow_dispatch`) | Deploy | Validate the selected app and all supported builds by default. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
 
-Merging into `staging` is the approval for staging. An app publishes only after all its own checks pass. To retry staging, or to release production after [deployment approval](#deployment-prerequisites), choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common only validates. Staff Deploy runs analysis, unit tests, shared checks and the web build before qualification.
+Only this repository’s `dev` can open a valid staging PR. For manual releases after [deployment approval](#deployment-prerequisites), choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common only validates. Staff Deploy runs analysis, unit tests, shared checks and the web build before qualification.
+
+Require **Staging PR source / Require same-repository dev** in staging branch protection after confirming its displayed name on a PR. This separate check runs even for documentation-only changes and needs no checkout or secrets. Keep existing PR review and validation requirements. Verify the live rules before promotion.
 
 The old aggregate PR report is retired. Avoid making every app report a mandatory check on every PR. GitHub can leave a [path-filtered required check pending](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
@@ -52,7 +54,8 @@ Each entry watches only the reusable workflows it calls, including nested calls.
 
 | PR change | Work |
 | --- | --- |
-| Staff Dart code | Staff analysis, tests, Flutter web release build and intercepted login check |
+| Staff runtime code | Staff analysis, tests, Flutter web release build and intercepted login check |
+| Staff test files only | Staff analysis and tests. Skip the web build and browser check. |
 | Web design package (`edaya_workbench`) | Admin, Staff and Common |
 | Admin Dart code | Admin analysis, unit tests, Flutter integration, web build and offline browser check |
 | Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration, web checks and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
@@ -61,8 +64,13 @@ Each entry watches only the reusable workflows it calls, including nested calls.
 | App Android or iOS directory | Only that app's matching platform build |
 | Apple or Android build tooling | Shared checks and the matching platform for both native apps |
 | App unit tests or integration tests | Analysis and unit tests, or the corresponding integration suite, respectively |
-| Shared runtime packages | Shared checks and independent runs for every consuming app |
+| Shared UI and assets (`edaya_shared`) | Guardian, Teacher, Staff and Common. Entry also checks the five files it copies, the logo, two fonts and their licenses. |
+| Authentication or API client runtime | All four Flutter apps and Common, including the shared API suite |
+| One app’s `pubspec.yaml` | That app and Common, which checks the dependency graph |
+| Workspace lockfile, root package or unknown package | All four Flutter apps and Common |
 | Shared package tests | Shared checks only |
+
+[Package consumers](../../.github/ci/triggers/paths.mjs) drive both generated path exclusions and the early [gate](../../.github/scripts/gate.mjs). Update them when dependencies change. The pipeline test compares the filters with the resolved Flutter package graph. Common still checks shared packages, but its API suite runs for packages used by the integration tests. App-specific integration tests remain independent.
 
 Release planning reads only the current app's receipts. Only a native build can reserve a store number. Web-only pushes skip stores. A release started by hand considers both stores and the web Worker even if the last push changed only web assets. A web job runs for an affected web target even if its last publication receipt is current.
 
@@ -84,9 +92,11 @@ The execution plan records the selection and previous receipts. Native decisions
 
 Publication records a dedicated GitHub deployment task per environment, app and platform after delivery. The first native release includes both stores when neither has a receipt. An inaccessible history blocks the decision. Each app and store shares a publication lock across environments. Each Worker has its own lock.
 
-Publishers recheck the current branch head and receipts after restoring qualified artifacts. A higher native build already published from either branch blocks an obsolete allocation. Reconcile partial deliveries and retry with a fresh dispatch on the current tip. If another merge reaches `staging` before an app publishes, that app's run stops as superseded. The newer run publishes it only when the newer merge also touches that app. Otherwise start its Deploy workflow by hand. Each attempt restores only its own qualified binaries. A completed Play release remains unchanged when retrying Apple. A production iOS release counts as delivered after App Review submission. A retry after a successful upload and failed submission allocates a new iOS build.
+Publishers recheck the current branch head and receipts after restoring qualified artifacts. A higher native build already published from either branch blocks an obsolete allocation. Reconcile partial deliveries and retry with a fresh dispatch on the current tip. If another merge reaches `staging` before an app publishes, that app's run stops as superseded. Review the new tip and request another manual release. Each attempt restores only its own qualified binaries. A completed Play release remains unchanged when retrying Apple. A production iOS release counts as delivered after App Review submission. A retry after a successful upload and failed submission allocates a new iOS build.
 
 ## Web Workers
+
+Use the [web promotion checklist](../web-promotion.md) for the planned transfer to Flutter. The assignments below remain in force until their individually approved switches.
 
 | Mobile directory | Staging on `staging` | Production on `main` |
 | --- | --- | --- |
@@ -96,7 +106,7 @@ Publishers recheck the current branch head and receipts after restoring qualifie
 | `apps/teacher` | `edaya-staging-teacher` | `edaya-production-teacher` |
 | `apps/entry` | `edaya-staging-app` | `edaya-production-app` |
 
-**Check existing bindings before approval.** Publishing changes content on any attached host. Serve Staff at `[staging.]app-dart.edayaplus.com` and Admin at `[staging.]admin-dart.edayaplus.com`. Keep `staging.staff.edayaplus.com` on the same Staff Worker until the Svelte sites retire. Require fresh ownership and routing evidence for each host. Stop if the separate `edaya-staging-admin` script is still a candidate or ownership is ambiguous. Preserve Svelte on `[staging.]app.edayaplus.com` and `[staging.]admin.edayaplus.com`, including invitation and association files. Do not bind Entry to either host. Keep Flutter production sites separate and unbound. The [shared configuration](../../tooling/web/worker.mjs) omits routes and custom domains and disables workers.dev and preview URLs. Existing Admin and Staff sites keep serving their current hosts. Configure the `CLOUDFLARE_ACCOUNT_ID` variable and `CLOUDFLARE_API_TOKEN` secret for each GitHub environment. The token needs Worker reads, asset uploads and deployment rights for the intended account. Only the guarded publishing step receives it. No DNS changes are part of this pipeline.
+**Check existing bindings before approval.** Publishing changes content on any attached host. On staging only, verify the Staff alias `staging.app-dart.edayaplus.com` and Admin alias `staging.admin-dart.edayaplus.com`. Keep `staging.staff.edayaplus.com` on the same Staff Worker until the Svelte sites retire. Require fresh ownership and routing evidence for each host. Stop if the separate `edaya-staging-admin` script is still a candidate or ownership is ambiguous. Preserve Svelte on `[staging.]app.edayaplus.com` and `[staging.]admin.edayaplus.com`, including invitation and association files. Do not bind Entry to either host. Keep Flutter production sites separate and unbound. The [shared configuration](../../tooling/web/worker.mjs) omits routes and custom domains and disables workers.dev and preview URLs. Existing Admin and Staff sites keep serving their current hosts. Configure the `CLOUDFLARE_ACCOUNT_ID` variable and `EDAYA_FLUTTER_WORKER_TOKEN` secret for each GitHub environment. The token needs Worker reads, asset uploads and deployment rights for the intended account. Only the guarded publishing step receives it. No DNS changes are part of this pipeline.
 
 The four Flutter web bundles use `https://staging.api.edayaplus.com` or `https://api.edayaplus.com`. CI sets `PRODUCTION` from the branch and disables test OTP access. Production web builds set `PIN_WEB_API=true` and ignore saved API preferences. Guardian and Teacher retain developer settings on staging. Staff and Admin expose environment selection only for development and local fixtures. Invitation links never select an API. Before binding any hosts, confirm the canonical API serves the intended Rust environment, validate CORS and authentication, and reconcile outstanding invitation issuers. Test installed-app handoff on devices and check the association files on the real domains before switching traffic.
 
@@ -104,7 +114,7 @@ The [Entry bundle](../../apps/entry/web/index.html) uses the four future role ho
 
 The [web workflows](../../.github/ci/web/) stage each bundle under `.release/<app>/web`. Admin tests Skwasm, CanvasKit and WOFF2 fonts. Staff checks signed-out login and the two school invitation fragments. The [Guardian](../../apps/guardian/tool/main_web.dart) and [Teacher](../../apps/teacher/tool/main_web.dart) web launchers enable path URLs before starting their existing apps. Their browser checks load the public FlutterFire SDK scripts and intercept application requests to verify login, invitation handoff and refresh. Each Deploy checks the downloaded bundle, runs `cf deploy --dry-run`, checks the resulting Worker configuration, exercises the HTTP responses with the pinned Miniflare runtime and compares all assets with the staged files. Both `web_<app>` and `test_web` must match the same digest. Qualification checks the digest again before publication.
 
-The publisher rejects split traffic and compares the active Worker version message to the qualified SHA-256. It skips identical uploads, restores a rolled-back version when the web target is selected, and confirms the active version before writing a GitHub deployment receipt. This check uses the Cloudflare API because the existing public domains serve other deployments. A retry requires a new dispatch and a new review of the planned destinations. A manual release of Guardian or Teacher also evaluates both stores.
+The publisher rejects split traffic and compares the active Worker version message to the qualified SHA-256. It requires approval for the exact current deployment before any upload, skips identical uploads and confirms the active version before writing a GitHub deployment receipt. Each upload records the Worker, deployment and version IDs, including re-publication of the same digest after a rollback. Follow the [per-host recovery runbook](../web-recovery.md) for the deployment and bundle approval, cutover and rollback. This check uses the Cloudflare API because the existing public domains serve other deployments. A retry requires a new dispatch and a new review of the planned destinations. A manual release of Guardian or Teacher also evaluates both stores.
 
 ## Native release credentials
 
@@ -207,9 +217,13 @@ Store accounts, highest uploaded versions and production push delivery still nee
 
 ## Deployment prerequisites
 
-A first-attempt push to `staging` publishes every app it affects, including through shared packages. It needs no approval value, so review the pull request as a release. Pushes elsewhere, PRs, validation overrides, cache warming and reruns cannot publish. The rest of this section applies to production. Before merging or pushing through `dev`, `staging` and `main`, inspect the workflows that will run and stop pending older publishers. Obtain explicit approval **before** any update that could still publish.
+A merged dev PR is the staging release decision for Admin and Staff. Both web checks use the reviewed Rust pin. The PR builds each affected bundle once, tests it and saves it with the source tree, base, head, run, attempt and checksum. The staging workflow checks the merged PR and successful checks, then verifies its files against that exact tree. A direct push, an outdated PR base, an incomplete check or a changed Worker stops publication. Refresh dev against staging and pass the checks again if the base advances. A test-only change does not publish. No manual registration on main is needed for this path.
 
-Use a protected environment with required reviewers restricted to the matching release branch. If these controls are unavailable, hold publication. For one app at a time, record the reviewed commit pair, environment, targets and expected effects. For production, set environment secret `EDAYA_FLUTTER_APPROVAL` to `<environment>:<app>:<frontend SHA>:<backend SHA>` with full lowercase commits. Clear it after the attempt. A fresh manual dispatch with `release` enabled can create a store build tag before compilation. Inspect the plan before allowing that reservation. Inspect qualification and each destination before approving upload. Play prepares and commits a track edit. Apple uploads to TestFlight and the production review job submits the exact processed build. Web deploys the qualified assets. Verify each receipt before proceeding to the next app.
+Keep the staging branch restriction and the Worker-specific secrets `EDAYA_FLUTTER_WORKER_TOKEN` for Admin and `EDAYA_STAFF_WORKER_TOKEN` for Staff. The staging variable `CLOUDFLARE_ACCOUNT_ID` must identify their account. Only the selected Worker is updated. Neither publisher can assign hostnames. A Worker serving multiple domains updates all its aliases. Check each job and its deployment receipt separately. If one fails, reconcile the actual version against the last receipt before another release. Follow [web recovery](../web-recovery.md) for rollback.
+
+The following instructions apply to manual releases. Before merging or pushing through `dev`, `staging` and `main`, inspect the workflows that will run and stop pending older publishers. Obtain explicit approval **before** any update that could still publish.
+
+Restrict each environment to its release branch. Require an environment reviewer unless the release owner has explicitly suspended this requirement for staging. For staging Admin, Staff and Entry use the [review interval](../web-recovery.md#staging-admin-staff-and-entry-review-interval) while that decision applies. Hold if any other control is unavailable. For one app at a time, record the reviewed commit pair, environment, targets and expected effects. In each destination set the environment secret `EDAYA_FLUTTER_APPROVAL` to `<environment>:<app>:<frontend SHA>:<backend SHA>` with full lowercase commits. Clear it after the attempt. A fresh manual dispatch with `release` enabled can create a store build tag before compilation. Inspect the plan before allowing that reservation. Inspect qualification and each destination before approving upload. Play prepares and commits a track edit. Apple uploads to TestFlight and the production review job submits the exact processed build. Web deploys the qualified assets. Verify each receipt before proceeding to the next app.
 
 App qualification requires every planned job to succeed. Only jobs outside the plan may be skipped. The report checks for missing, failed, cancelled, abandoned or unexpectedly skipped jobs. Require the PR report check in branch protection after verifying the displayed name. Keep the Rust fixture build and the Admin harness available at the pinned revisions.
 

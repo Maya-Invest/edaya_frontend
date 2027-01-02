@@ -89,7 +89,7 @@ typedef Sent = ({String command, Json body});
 /// Plays a recording back. Changes are answered by [onCommand] and kept in
 /// [sent].
 class Tape {
-  Tape(String who, {this.onCommand})
+  Tape(String who, {this.onCommand, this.alter})
     : _data = jsonDecode(utf8.decode(gzip.decode(tapeOf(who).readAsBytesSync()))) as Json {
     app.clock = () => at;
     addTearDown(() => app.clock = DateTime.now);
@@ -99,8 +99,15 @@ class Tape {
   Future<http.Response> Function(Sent sent)? onCommand;
   final sent = <Sent>[];
 
+  /// Changes what a read answers, or answers one that was not recorded.
+  /// [answer] is null for those.
+  Object? Function(String path, Object? body, Object? answer)? alter;
+
   /// Keeps the first answer waiting, as a slow connection does.
   Future<void>? hold;
+
+  /// Filters applied to the demo school's directory reads.
+  final directoryReads = <Uri>[];
 
   /// What a page asked that was not recorded.
   final unknown = <String>{};
@@ -147,8 +154,15 @@ class Tape {
     }
     // Photos are asked for in groups that depend on what is on screen.
     if (path.endsWith('get-student-portrait-grants')) return json({'grants': const []});
+    if (path.startsWith('/core/directory/')) directoryReads.add(request.url);
     final asked = question(request.method, request.url, request.body);
     final answer = (_data.obj('answers')[asked]) as List?;
+    final changed = alter?.call(
+      path,
+      request.body.isEmpty ? null : jsonDecode(request.body),
+      answer?[1],
+    );
+    if (changed != null) return json(changed);
     if (answer == null) {
       unknown.add(asked);
       return json({'code': 'NOT_RECORDED'}, 404);

@@ -226,12 +226,61 @@ class Timetable {
   List<Happening> clashes(DateTime a, DateTime b, [String? except]) =>
       events.where((e) => e.id != except && e.overlaps(a, b)).toList();
 
+  Set<String> _teachers(String? offering, DateTime at) => {
+    for (final r in raw.list('teacherAssignmentsRaw'))
+      if (r['classSubjectId'] == offering && _during(r, at)) ?r.opt('teacherId'),
+  };
+
+  final _elsewhere = <String, Future<List<Happening>>>{};
+
+  /// What the teachers of a subject already teach in other classes at these
+  /// times. Empty when the person may not read a teacher's timetable.
+  Future<List<Happening>> taughtElsewhere(
+    String? offering,
+    List<(DateTime, DateTime)> spans,
+    String? except,
+  ) async {
+    final work = group.work;
+    final first = dayOf(work.year?.day('startDate')), last = dayOf(work.year?.day('endDate'));
+    if (first == null || last == null) return const [];
+    Future<List<Happening>> read(String teacher) async {
+      try {
+        final data = await work.client.getTeacherTimetable({
+          'teacherId': teacher,
+          'startDate': dayKey(addDays(first, -1)),
+          'endDate': dayKey(addDays(last, 1)),
+        });
+        return [
+          for (final e in data.list('events'))
+            if (e['kind'] == 'lesson' &&
+                e['classGroupId'] != group.id &&
+                e.at('startsAt') != null &&
+                e.at('endsAt') != null)
+              Happening.event(e),
+        ];
+      } on ApiError catch (error) {
+        if (error.status != 403) {
+          _elsewhere.remove(teacher);
+          rethrow;
+        }
+        return const [];
+      }
+    }
+
+    final found = <String, Happening>{};
+    for (final (start, end) in spans) {
+      for (final teacher in _teachers(offering, start)) {
+        for (final e in await _elsewhere.putIfAbsent(teacher, () => read(teacher))) {
+          if (e.id != except && e.overlaps(start, end)) found[e.id] = e;
+        }
+      }
+    }
+    return [...found.values]..sort((a, b) => a.start.compareTo(b.start));
+  }
+
   /// Whether every hour of the lesson's teacher is taken by an absence.
   bool teacherAway(String? offering, DateTime start, DateTime end) {
-    final teachers = {
-      for (final r in raw.list('teacherAssignmentsRaw'))
-        if (r['classSubjectId'] == offering && _during(r, start)) r['teacherId'],
-    };
+    final teachers = _teachers(offering, start);
     return raw
         .list('unavailable')
         .any((r) => teachers.contains(r['teacherId']) && ruleCovers(r, start, end));

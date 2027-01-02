@@ -84,10 +84,7 @@ class Crest extends StatelessWidget {
                   child: Text(
                     initials(name),
                     textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontFamilyFallback: const ['Inter'],
-                      fontWeight: FontWeight.w600,
+                    style: context.type.headlineSmall!.copyWith(
                       fontSize: size * .31,
                       height: 1,
                       color: c.ink,
@@ -176,9 +173,7 @@ class Avatar extends StatelessWidget {
         child: Text(
           text.isEmpty ? '?' : text,
           textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w600,
+          style: context.type.labelLarge!.copyWith(
             fontSize: size * .38,
             height: 1,
             color: muted ? c.muted : c.onTint,

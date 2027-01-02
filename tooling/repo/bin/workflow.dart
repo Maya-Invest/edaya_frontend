@@ -121,7 +121,7 @@ Future<void> main(List<String> args) async {
           '--release',
           '--no-pub',
           '--no-web-resources-cdn',
-          app == 'admin' ? '--wasm' : '--no-wasm-dry-run',
+          wasmWebApps.contains(app) ? '--wasm' : '--no-wasm-dry-run',
           '--pwa-strategy=none',
           if (applicationPaths.containsKey(app)) '--target=tool/main_web.dart',
           ...releaseDartDefines(target),

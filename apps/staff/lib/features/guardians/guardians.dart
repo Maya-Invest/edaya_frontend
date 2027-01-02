@@ -100,7 +100,7 @@ class _GuardiansPageState extends State<GuardiansPage> with LevitStateMixin {
         topics: const ['guardians'],
         load: (query) => _load(context, query),
         search: t('Name, phone or email', 'Nom, téléphone ou courriel'),
-        labelOf: personName,
+        labelOf: (row) => '${personName(row)}, ${_childrenOf(row, t)}',
         emptyTitle: t('No guardian yet', 'Aucun responsable pour le moment'),
         emptyIcon: Icons.family_restroom_outlined,
         actions: (context, bench, _) => [
@@ -128,13 +128,15 @@ class _GuardiansPageState extends State<GuardiansPage> with LevitStateMixin {
             flex: 3,
             sort: 'name',
             cell: (_, row) => TwoLine(personName(row), relationshipName(row.opt('relation'), t)),
+            // Two guardians may share a name. Their children tell them apart.
+            narrow: (below: 640, cell: (_, row) => TwoLine(personName(row), _childrenOf(row, t))),
           ),
           Col(
             label: t('Children', 'Enfants'),
             flex: 3,
             from: 640,
             sort: 'students',
-            cell: (_, row) => Cell(row.opt('children') ?? t('None linked', 'Aucun lien')),
+            cell: (_, row) => Cell(_childrenOf(row, t)),
           ),
           Col(
             label: t('Phone', 'Téléphone'),
@@ -194,6 +196,11 @@ class _GuardiansPageState extends State<GuardiansPage> with LevitStateMixin {
       );
     });
   }
+}
+
+String _childrenOf(Json row, Translate t) {
+  final children = row.s('children');
+  return children.isEmpty ? t('None linked', 'Aucun lien') : children;
 }
 
 class _Guardian extends StatelessWidget {
@@ -386,11 +393,15 @@ class _Guardian extends StatelessWidget {
       danger: true,
     );
     if (!sure || !context.mounted) return;
-    final gone = await runNow(
-      context,
-      () => context.session.run('remove-guardian', {'guardianId': person.id}, touches: _touches),
-      done: t('Guardian removed.', 'Responsable supprimé.'),
-    );
+    final session = context.session;
+    final gone = await runNow(context, () async {
+      // The server keeps a guardian who is still linked to a student.
+      final held = await session.desk.client.guardianLinks.listAll({'guardianId': person.id});
+      for (final link in held) {
+        await EndLink.send(session, link);
+      }
+      await session.run('remove-guardian', {'guardianId': person.id}, touches: _touches);
+    }, done: t('Guardian removed.', 'Responsable supprimé.'));
     if (gone) bench.close();
   }
 }
@@ -644,6 +655,15 @@ class _ChildLink extends StatelessWidget {
                 ),
               ),
             ...linkItems(context, link ?? const {}, taken),
+            if (link != null)
+              ViewItem(
+                (_, _) => EndLink(
+                  bench,
+                  link,
+                  guardian: personName(person),
+                  student: t('this student', 'cet élève'),
+                ),
+              ),
           ],
           onSubmit: (values) async {
             final session = context.session;

@@ -8,6 +8,7 @@ import 'package:edaya_auth/edaya_auth.dart';
 import 'package:edaya_workbench/edaya_workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../support.dart';
 
@@ -68,6 +69,9 @@ Json command(Json fields) => {'requestId': newRequestId(), ...fields};
 
 /// Schools, people and work in every state the pages show.
 class Seeded {
+  Seeded({this.grantMinutes = 30});
+
+  final int grantMinutes;
   late final PlatformClient admin;
   late final AuthClient auth;
   late final String school, organization, openCase, consentCase, grant, waitingGrant, integration;
@@ -156,7 +160,7 @@ class Seeded {
               command({
                 'caseId': id,
                 'actions': ['school.summary', 'school.structure', 'school.onboarding'],
-                'minutes': 30,
+                'minutes': grantMinutes,
               }),
             )
             as Json;
@@ -208,12 +212,17 @@ Future<void> wait(WidgetTester tester, Finder finder, {bool quiet = true}) async
 }
 
 /// Signs in through the pages, as an operator does.
-Future<void> enter(WidgetTester tester, {String email = adminEmail, Size? size}) async {
+Future<void> enter(
+  WidgetTester tester, {
+  String email = adminEmail,
+  Size? size,
+  http.Client? client,
+}) async {
   final since = DateTime.now();
   await openApp(
     tester,
     '/',
-    live: AuthClient(baseUrl: api),
+    live: AuthClient(baseUrl: api, client: client),
     size: size ?? const Size(1440, 1000),
   );
   await wait(tester, find.text('Send me a code'));

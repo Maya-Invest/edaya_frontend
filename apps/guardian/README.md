@@ -45,6 +45,8 @@ To run it on a local API, add `--dart-define=API_URL=http://127.0.0.1:<port>`. F
 
 ## Check it
 
+On the web, labels are readable from the start. Screen readers and browser tests can use every screen. Give each control a name that tells it from the others on the page.
+
 ```sh
 flutter test --exclude-tags 'integration || design-review'
 ```
