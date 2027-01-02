@@ -48,3 +48,8 @@ jobs:
           path: .ci-evidence/qualification.json
           include-hidden-files: true
           if-no-files-found: error
+      - name: Allow ten minutes for the staging Admin release decision
+        if: >-
+          inputs.app == 'admin' && env.TARGET == 'staging' && env.RELEASE_MODE == 'true' &&
+          github.event_name == 'workflow_dispatch' && github.run_attempt == '1'
+        run: node .github/scripts/admin-review.mjs
