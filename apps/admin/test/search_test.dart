@@ -41,6 +41,27 @@ class _Nameless extends DemoApi {
 }
 
 void main() {
+  testWidgets('school directory loads once per submitted search and again on refresh', (
+    tester,
+  ) async {
+    final api = await openApp(tester, '/schools');
+    int reads() => api.calls.where((c) => c.endsWith('/schools/with-organizations')).length;
+    expect(reads(), 1);
+    // This school is outside the first page, so its name is new to the directory.
+    await tester.enterText(find.byType(TextField).first, 'flamboyants');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await settle(tester);
+    expect(reads(), 2);
+    expect(find.text('Lycée Les Flamboyants'), findsOneWidget);
+    await tap(tester, find.byTooltip('Refresh'));
+    expect(reads(), 3);
+    await tester.enterText(find.byType(TextField).first, 'baobab');
+    await settle(tester);
+    expect(reads(), 4);
+    expect(find.text('École primaire du Baobab'), findsOneWidget);
+    expect(find.text('Lycée Les Flamboyants'), findsNothing);
+  });
+
   Future<_SlowSearch> openPalette(WidgetTester tester) async {
     final api = _SlowSearch();
     await openApp(tester, '/settings', api: api);
