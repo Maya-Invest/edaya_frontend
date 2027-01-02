@@ -14,6 +14,8 @@ on:
       - '.github/workflows/_prepare_push.yml'
       - '.github/workflows/_staff.yml'
       - 'tooling/web/**'
+      - '.github/workflows/staging-web.yml'
+      - '.github/scripts/staging-web.mjs'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'

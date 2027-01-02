@@ -2,7 +2,7 @@
 name: Admin / Deploy
 on:
   push:
-    branches: [main, staging]
+    branches: [main]
     paths:
       - 'apps/admin/**'
       - 'packages/**'
@@ -25,6 +25,8 @@ on:
       - '.github/workflows/_shared.yml'
       - '.github/workflows/_test_web_release.yml'
       - 'tooling/web/**'
+      - '.github/workflows/staging-web.yml'
+      - '.github/scripts/staging-web.mjs'
       - '!packages/edaya_shared/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'

@@ -34,6 +34,7 @@ export function paths(app, workflows) {
   const native = app === 'guardian' || app === 'teacher'
   const inputs = [
     'apps/' + app + '/**', ...shared, 'tooling/web/**',
+    ...(!native ? ['.github/workflows/staging-web.yml', '.github/scripts/staging-web.mjs'] : []),
     ...[...packageConsumers].filter(([, consumers]) => !consumers.includes(app))
       .map(([name]) => '!packages/' + name + '/**'),
     '!packages/*/test/**', 'tooling/repo/**', '!tooling/repo/test/**',

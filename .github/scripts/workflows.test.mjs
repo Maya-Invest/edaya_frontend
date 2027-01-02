@@ -21,7 +21,7 @@ test('the grouped sources reproduce all workflows and actions and detect obsolet
     {cwd:dir, stdio:'pipe'})
   generate()
   generate('--check')
-  const entries = readdirSync(output).filter(name => !name.startsWith('_') && !['cache-warm.yml','staging-source.yml'].includes(name))
+  const entries = readdirSync(output).filter(name => !name.startsWith('_') && !['cache-warm.yml','staging-source.yml','staging-web.yml'].includes(name))
   assert.equal(entries.length, 18)
   for (const app of [...webApps, 'common']) {
     for (const event of ['push', 'pr', 'deploy']) assert.ok(entries.includes(app + '-' + event + '.yml'))

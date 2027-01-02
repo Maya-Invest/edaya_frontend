@@ -44,6 +44,12 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       continue
     }
     const workflow = /^\.github\/workflows\/([a-z_]+)(?:-(?:push|pr|deploy))?\.yml$/.exec(path)?.[1]
+    if (['.github/workflows/staging-web.yml', '.github/scripts/staging-web.mjs'].includes(path)) {
+      common = true
+      add('admin', 'web')
+      add('staff', 'web')
+      continue
+    }
     if (path.startsWith('apps/entry/')) {
       runtime('entry')
       continue
@@ -188,7 +194,10 @@ async function gate(env) {
     throw Error('Release runs cannot override revisions')
   const selection = impact(changedPaths(env.BASE_SHA, source), { mode, target, app: env.APP })
   const { selected, docs } = selection
-  const match = mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch' &&
+  // Reused staging PR bundles must exercise the pinned API, even if Rust dev moves.
+  const stagingWeb = env.GITHUB_EVENT_NAME === 'pull_request' && env.GITHUB_BASE_REF === 'staging' &&
+    ['admin', 'staff'].includes(env.APP)
+  const match = !stagingWeb && mode !== 'release' && env.GITHUB_EVENT_NAME !== 'workflow_dispatch' &&
     !(env.GITHUB_EVENT_NAME === 'push' && ['main', 'staging'].includes(env.GITHUB_REF_NAME))
   const pinned = mode === 'release' || (!match && !env.BACKEND_REF)
   const ref = pinned ? pin.commit : match ? (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME) :

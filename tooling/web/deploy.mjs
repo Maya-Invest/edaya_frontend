@@ -14,7 +14,7 @@ export function servingVersion(deployments) {
   return versions[0].version_id
 }
 
-async function liveWorker(name, api) {
+export async function liveWorker(name, api) {
   const base = '/workers/scripts/' + name
   const data = await api(base + '/deployments', true)
   if (data === null) return null
@@ -31,7 +31,7 @@ export async function liveDigest(name, api) {
   return (await liveWorker(name, api))?.digest ?? null
 }
 
-async function api(path, allowMissing = false) {
+export async function api(path, allowMissing = false) {
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env
   if (!account || !token) throw Error('Configure the Cloudflare account ID and deployment token')
   const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(account) + path,
@@ -53,13 +53,17 @@ export async function publishWeb(app, target, report, { lookup, upload, approval
   if (report.attempt !== '1' || !/^[1-9][0-9]*$/.test(report.runId) ||
       approval !== [config.name, report.runId, report.webDigest, previous].join(':'))
     throw Error('Missing approval for this Worker, run, artifact or active deployment')
-  const changed = active?.digest !== report.webDigest
-  if (changed) await upload(target, report.webDigest)
+  return rollout(config.name, target, report.webDigest, active, {lookup, upload, pause})
+}
+
+export async function rollout(name, target, digest, active, {lookup, upload, pause = delay}) {
+  const changed = active?.digest !== digest
+  if (changed) await upload(target, digest)
   for (let attempt = 0; ; attempt++) {
     try {
-      const current = await liveWorker(config.name, lookup)
-      if (current?.digest !== report.webDigest) throw Error('Worker rollout incomplete')
-      return { worker: config.name, changed, ...current }
+      const current = await liveWorker(name, lookup)
+      if (current?.digest !== digest) throw Error('Worker rollout incomplete')
+      return { worker: name, changed, ...current }
     } catch (error) {
       if (attempt === 5) throw error
       await pause(5000)

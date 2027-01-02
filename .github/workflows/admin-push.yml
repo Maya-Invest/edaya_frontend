@@ -16,6 +16,8 @@ on:
       - '.github/workflows/_qualify_app.yml'
       - '.github/workflows/_report.yml'
       - 'tooling/web/**'
+      - '.github/workflows/staging-web.yml'
+      - '.github/scripts/staging-web.mjs'
       - '!packages/edaya_shared/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'

@@ -38,11 +38,11 @@ Each matching push starts one entry per scope. The branch determines which entry
 | --- | --- | --- |
 | Push outside `staging` and `main` | Push | Flutter analysis and unit tests or static Entry checks |
 | PR into `staging` or `main` | PR | Affected checks, integrations and unsigned builds |
-| Push to `staging`, normally a merged pull request | Deploy | Validate affected builds without signing, reservation or publication |
+| Merged dev PR into `staging` | Publish merged staging web apps | Publish the checked Admin and Staff web bundles when affected. Other matching workflows validate only. |
 | Push to `main` | Deploy | Validate production builds without signing or publication |
 | Manual run (`workflow_dispatch`) | Deploy | Validate the selected app and all supported builds by default. The target defaults to staging. Optional mobile and Rust revisions apply to validation only. |
 
-Only this repository’s `dev` can open a valid staging PR. To release either environment after [deployment approval](#deployment-prerequisites), choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common only validates. Staff Deploy runs analysis, unit tests, shared checks and the web build before qualification.
+Only this repository’s `dev` can open a valid staging PR. For manual releases after [deployment approval](#deployment-prerequisites), choose the affected app’s **Deploy** workflow in Actions, select the current `staging` or `main` branch, enable `release` and leave the revision fields empty. The branch selects the release destination. Common only validates. Staff Deploy runs analysis, unit tests, shared checks and the web build before qualification.
 
 Require **Staging PR source / Require same-repository dev** in staging branch protection after confirming its displayed name on a PR. This separate check runs even for documentation-only changes and needs no checkout or secrets. Keep existing PR review and validation requirements. Verify the live rules before promotion.
 
@@ -217,7 +217,11 @@ Store accounts, highest uploaded versions and production push delivery still nee
 
 ## Deployment prerequisites
 
-Pushes, PRs, overrides, cache warming and retries cannot publish. Before merging or pushing through `dev`, `staging` and `main`, inspect the workflows that will run and stop pending older publishers. Obtain explicit approval **before** any update that could still publish.
+A merged dev PR is the staging release decision for Admin and Staff. Both web checks use the reviewed Rust pin. The PR builds each affected bundle once, tests it and saves it with the source tree, base, head, run, attempt and checksum. The staging workflow checks the merged PR and successful checks, then verifies its files against that exact tree. A direct push, an outdated PR base, an incomplete check or a changed Worker stops publication. Refresh dev against staging and pass the checks again if the base advances. A test-only change does not publish. No manual registration on main is needed for this path.
+
+Keep the staging branch restriction and the Worker-specific secrets `EDAYA_FLUTTER_WORKER_TOKEN` for Admin and `EDAYA_STAFF_WORKER_TOKEN` for Staff. The staging variable `CLOUDFLARE_ACCOUNT_ID` must identify their account. Only the selected Worker is updated. Neither publisher can assign hostnames. A Worker serving multiple domains updates all its aliases. Check each job and its deployment receipt separately. If one fails, reconcile the actual version against the last receipt before another release. Follow [web recovery](../web-recovery.md) for rollback.
+
+The following instructions apply to manual releases. Before merging or pushing through `dev`, `staging` and `main`, inspect the workflows that will run and stop pending older publishers. Obtain explicit approval **before** any update that could still publish.
 
 Restrict each environment to its release branch. Require an environment reviewer unless the release owner has explicitly suspended this requirement for staging. For staging Admin, Staff and Entry use the [review interval](../web-recovery.md#staging-admin-staff-and-entry-review-interval) while that decision applies. Hold if any other control is unavailable. For one app at a time, record the reviewed commit pair, environment, targets and expected effects. In each destination set the environment secret `EDAYA_FLUTTER_APPROVAL` to `<environment>:<app>:<frontend SHA>:<backend SHA>` with full lowercase commits. Clear it after the attempt. A fresh manual dispatch with `release` enabled can create a store build tag before compilation. Inspect the plan before allowing that reservation. Inspect qualification and each destination before approving upload. Play prepares and commits a track edit. Apple uploads to TestFlight and the production review job submits the exact processed build. Web deploys the qualified assets. Verify each receipt before proceeding to the next app.
 

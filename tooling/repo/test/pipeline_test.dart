@@ -429,7 +429,20 @@ void main() {
     final tools = browser.indexWhere(
       (s) => s['uses']?.startsWith('oven-sh/setup-bun@') == true,
     );
-    expect(steps.skip(deploy.length), equals(browser.skip(tools)));
+    expect(
+      steps.skip(deploy.length).take(browser.length - tools),
+      equals(browser.skip(tools)),
+    );
+    final transfer = steps
+        .skip(deploy.length + browser.length - tools)
+        .toList();
+    expect(transfer.length, 2);
+    expect(transfer.first['run'], 'node .github/scripts/staging-web.mjs seal');
+    expect(transfer.last['with']['name'], startsWith('staging-admin-'));
+    for (final step in transfer) {
+      expect(step['if'], contains("inputs.app == 'admin'"));
+      expect(step['if'], contains("github.base_ref == 'staging'"));
+    }
     expect(
       steps.where((s) => s['uses'] == './.github/actions/setup'),
       hasLength(1),
@@ -453,11 +466,17 @@ void main() {
       'tooling/web',
     );
     expect(
-      steps[steps.length - 3]['run'],
+      steps[steps.length - transfer.length - 3]['run'],
       contains('bun tooling/web/release-check.ts'),
     );
-    expect(steps[steps.length - 2]['run'], contains('--dry-run'));
-    expect(steps[steps.length - 2]['run'], contains('diff -qr'));
+    expect(
+      steps[steps.length - transfer.length - 2]['run'],
+      contains('--dry-run'),
+    );
+    expect(
+      steps[steps.length - transfer.length - 2]['run'],
+      contains('diff -qr'),
+    );
   });
 
   test('mobile automation only reads Rust as an external EDaya repository', () {
@@ -877,6 +896,16 @@ void main() {
       expect(p.basename(p.dirname(file.path)), 'workflows');
       if (name.startsWith('_')) {
         expect(workflow(name)['on'].keys, ['workflow_call'], reason: name);
+      } else if (name == 'staging-web') {
+        final web = workflow(name);
+        expect(web['on'].keys, ['push']);
+        expect(web['on']['push']['branches'], ['staging']);
+        expect(web['jobs']['publish']['environment'], 'staging');
+        expect(web['jobs']['publish']['needs'], 'select');
+        expect(
+          web['jobs']['select']['if'],
+          contains("github.run_attempt == '1'"),
+        );
       } else if (name == 'staging-source') {
         expect(workflow(name)['on'], {
           'pull_request': {
@@ -902,7 +931,10 @@ void main() {
       final pr = workflow('$scope-pr')['on']['pull_request'];
       final deploy = workflow('$scope-deploy')['on']['push'];
       expect(push['branches'], ['**', '!main', '!staging']);
-      expect(deploy['branches'], ['main', 'staging']);
+      expect(deploy['branches'], [
+        'main',
+        if (!{'admin', 'staff'}.contains(scope)) 'staging',
+      ]);
       expect(pr['branches'], ['main', 'staging']);
       if (scope != 'common') {
         expect(push['paths'], contains('apps/$scope/**'));
@@ -1088,8 +1120,19 @@ void main() {
           }
           final steps =
               workflow('_staff')['jobs']['validate']['steps'] as YamlList;
-          expect(steps.last['uses'], './.github/actions/checks/staff');
-          expect(steps.last['with']['web'], r'${{ inputs.web }}');
+          final validation = steps[steps.length - 3];
+          expect(validation['uses'], './.github/actions/checks/staff');
+          expect(validation['with']['web'], r'${{ inputs.web }}');
+          expect(
+            steps[steps.length - 2]['run'],
+            'node .github/scripts/staging-web.mjs seal',
+          );
+          expect(steps.last['with']['name'], startsWith('staging-staff-'));
+          for (final step in steps.skip(steps.length - 2)) {
+            expect(step['if'], contains('inputs.web'));
+            expect(step['if'], contains("github.event_name == 'pull_request'"));
+            expect(step['if'], contains("github.base_ref == 'staging'"));
+          }
           return;
         }
 

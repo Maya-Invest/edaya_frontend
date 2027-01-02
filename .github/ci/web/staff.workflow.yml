@@ -27,3 +27,17 @@ jobs:
         with:
           web: ${{ inputs.web }}
           group: ${{ inputs.group }}
+      - name: Bind tested staff web files to this staging PR
+        if: inputs.web && github.event_name == 'pull_request' && github.base_ref == 'staging'
+        env:
+          MOBILE_APP: staff
+        run: node .github/scripts/staging-web.mjs seal
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: inputs.web && github.event_name == 'pull_request' && github.base_ref == 'staging'
+        with:
+          name: staging-staff-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .ci-evidence/staging-web.json
+            .release/staff/web/
+          include-hidden-files: true
+          if-no-files-found: error
