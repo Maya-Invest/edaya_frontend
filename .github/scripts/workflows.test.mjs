@@ -291,8 +291,7 @@ test('unbound Workers are distinct for every application and environment', () =>
     for (const app of webApps) {
       const config = worker(app, target)
       assert.ok(!['edaya-webadmin','edaya-webadmin-staging','edaya-webapp-prod','edaya-webapp-staging'].includes(config.name))
-      assert.equal(config.name, app === 'admin' && target === 'staging' ?
-        'edaya-webadmin-dart-staging' : 'edaya-' + target + '-' + (app === 'entry' ? 'app' : app))
+      assert.equal(config.name, 'edaya-' + target + '-' + (app === 'entry' ? 'app' : app))
       assert.equal(config.domains, undefined)
       assert.equal(config.routes, undefined)
       assert.equal(config.workersDev, false)
@@ -358,7 +357,7 @@ test('a real upload after rollback records the new Worker deployment even when t
   const key = 'web_admin'
   const receipt = {key,source:'a',digest:payload.digest,input:payload.input,run:'18',attempt:'1'}
   const old = {...receipt,run:'17',deployment:'first',version:'original'}
-  const result = {worker:'edaya-webadmin-dart-staging',changed:true,deployment:'redeployed',version:'next',digest:receipt.digest}
+  const result = {worker:'edaya-staging-admin',changed:true,deployment:'redeployed',version:'next',digest:receipt.digest}
   const history = [{environment:'staging',task:'flutter-web_admin',sha:'a',payload:old}]
   const statuses = []
   const api = async (path, body) => {
@@ -384,7 +383,7 @@ test('a real upload after rollback records the new Worker deployment even when t
 })
 test('a missing receipt for an unchanged Worker reports verification and backfill without claiming an upload', async () => {
   const receipt = {key:'web_admin',source:'a',digest:payload.digest,input:payload.input,run:'18',attempt:'1'}
-  const result = {worker:'edaya-webadmin-dart-staging',changed:false,deployment:'current',version:'live',digest:receipt.digest}
+  const result = {worker:'edaya-staging-admin',changed:false,deployment:'current',version:'live',digest:receipt.digest}
   const writes = []
   const api = async (path, body) => {
     if (path.startsWith('deployments?')) return []
