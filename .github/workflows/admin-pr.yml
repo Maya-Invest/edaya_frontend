@@ -19,6 +19,7 @@ on:
       - '.github/workflows/_qualify_app.yml'
       - '.github/workflows/_report.yml'
       - 'tooling/web/**'
+      - '!packages/edaya_shared/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'

@@ -1,6 +1,6 @@
 browser:
   needs: [prepare]
-  if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs }}
+  if: ${{ !fromJSON(needs.prepare.outputs.ctx).docs && contains(fromJSON(needs.prepare.outputs.ctx).tasks.staff, 'web') }}
   uses: ./.github/workflows/_staff.yml
   with:
     ctx: ${{ needs.prepare.outputs.ctx }}

@@ -199,6 +199,15 @@ void main() {
     expect(seed, contains('github.event.repository.default_branch'));
   });
 
+  test('Staff PR browser build follows the web task', () {
+    expect(
+      workflow('staff-pr')['jobs']['browser']['if'],
+      contains(
+        "contains(fromJSON(needs.prepare.outputs.ctx).tasks.staff, 'web')",
+      ),
+    );
+  });
+
   test('app paths select the right entries before any job starts', () {
     // These workflows use only *, ** and ordered exclusions.
     bool matches(String entry, String file, String event) {
@@ -224,12 +233,30 @@ void main() {
     }
 
     final entries = scopes;
+    // Check the generated filters against Pub's resolved transitive dependencies.
+    final graph = {
+      for (final row in jsonFile(
+        p.join(root, '.dart_tool/package_graph.json'),
+      )['packages'])
+        row['name'] as String: (row['dependencies'] as List).cast<String>(),
+    };
+    final consumers = {
+      for (final app in destinations.keys.where((a) => a != 'entry'))
+        app: reachable(
+          loadYaml(
+            File(p.join(root, 'apps', app, 'pubspec.yaml')).readAsStringSync(),
+          )['name'],
+          graph,
+        ),
+    };
     for (final trigger in events.keys) {
       for (final example in {
         'tooling/web/worker.mjs': entries,
         'apps/entry/web/.well-known/assetlinks.json': ['entry'],
         'apps/guardian/web/index.html': ['guardian'],
         'apps/staff/lib/main.dart': ['staff'],
+        for (final app in consumers.keys)
+          'apps/$app/pubspec.yaml': [app, 'common'],
         '.github/ci/publish/stores.job.yml': ['common'],
         '.github/actions/checks/staff/action.yml': ['staff', 'common'],
         '.github/actions/checks/chromium/action.yml': entries,
@@ -249,9 +276,26 @@ void main() {
         'apps/teacher/README.md': <String>[],
         'docs/setup.md': <String>[],
         'pubspec.lock': entries.where((name) => name != 'entry').toList(),
-        'packages/edaya_shared/lib/session.dart': entries
-            .where((name) => name != 'entry')
-            .toList(),
+        for (final package in Directory(
+          p.join(root, 'packages'),
+        ).listSync().whereType<Directory>())
+          if (File(p.join(package.path, 'pubspec.yaml')).existsSync())
+            'packages/${p.basename(package.path)}/lib/code.dart': [
+              for (final app in entries)
+                if (app == 'common' ||
+                    (consumers[app]?.contains(p.basename(package.path)) ??
+                        false))
+                  app,
+            ],
+        for (final asset in entryAssets.keys)
+          asset: ['guardian', 'teacher', 'staff', 'entry', 'common'],
+        'packages/edaya_shared/lib/fonts/Inter-Bold.ttf': [
+          'guardian',
+          'teacher',
+          'staff',
+          'common',
+        ],
+        'packages/edaya_workbench/test/button_test.dart': ['common'],
         'packages/edaya_auth/test/login.dart': ['common'],
         'tooling/apple/release.rb': ['guardian', 'teacher', 'common'],
         '.github/workflows/_prepare_staff.yml': <String>[],

@@ -145,11 +145,57 @@ test('selection unions paths and accounts for the trigger and destination', () =
   for (const mode of ['pr','branch','release']) assert.equal(impact(['README.md'],{mode}).docs,true)
   assert.deepEqual(impact(undefined, {app:'teacher'}).tasks, {teacher:['android','integration','ios','verify','web']})
   assert.throws(() => impact(undefined, {app:'unknown'}))
-  for (const paths of [undefined, [], ['packages/edaya_auth/lib/auth.dart'], ['pubspec.lock'], ['.github/workflows/_shared.yml']]) {
+  for (const paths of [undefined, [], ['pubspec.lock'], ['.github/workflows/_shared.yml']]) {
     assert.deepEqual(impact(paths).selected, [...apps, 'staff', 'entry'])
     assert.equal(impact(paths).api, true)
     assert.equal(impact(paths).common, true)
   }
+})
+test('shared inputs select just their consumers before resolving Rust', () => {
+  const flutter = [...apps, 'staff']
+  const shared = ['guardian', 'teacher', 'staff']
+  for (const app of flutter) {
+    const changed = impact(['apps/' + app + '/pubspec.yaml'])
+    assert.equal(changed.common, true)
+    assert.deepEqual(changed.selected, [app])
+  }
+  for (const [path, consumers] of Object.entries({
+    'edaya_workbench/lib/panel.dart': ['admin', 'staff'],
+    'edaya_shared/lib/session.dart': shared,
+    'edaya_shared/lib/fonts/Inter-Bold.ttf': shared,
+    'edaya_shared/lib/fonts/Inter-Regular.ttf': [...shared, 'entry'],
+    'edaya_shared/assets/brand/edaya-horizontal-couleur.png': [...shared, 'entry'],
+    'edaya_api_client/lib/client.dart': flutter,
+    'edaya_auth/pubspec.yaml': flutter,
+    'edaya_workbench/test/panel.dart': [],
+  })) {
+    const files = ['packages/' + path]
+    assert.deepEqual(impact(files).selected, consumers, path)
+    assert.equal(impact(files, {app:'common'}).common, true)
+    for (const mode of ['branch', 'pr', 'release']) {
+      for (const app of [...flutter, 'entry']) {
+        assert.equal(impact(files, {app, mode}).docs, !consumers.includes(app), mode + ' ' + app + ' ' + path)
+      }
+    }
+  }
+  assert.deepEqual(impact(['packages/new_package/lib/code.dart']).selected.slice(0, 4), flutter)
+  assert.deepEqual(impact(['apps/teacher/ios/Info.plist', 'packages/edaya_workbench/lib/a.dart']).tasks,
+    {admin:['integration','verify','web'],teacher:['ios'],staff:['verify','web']})
+})
+test('Common requests the API fixture only for the shared packages used by that suite', () => {
+  const design = 'packages/edaya_workbench/lib/theme.dart'
+  const auth = 'packages/edaya_auth/lib/session.dart'
+  for (const name of ['edaya_shared','edaya_workbench'])
+    assert.equal(impact(['packages/' + name + '/lib/theme.dart'], {app:'common'}).api, false)
+  for (const paths of [[auth, design], [design, auth], ['packages/edaya_api_client/lib/api.dart'], ['packages/new/lib/a.dart']])
+    assert.equal(impact(paths, {app:'common'}).api, true)
+})
+
+test('Staff tests keep the checks but do not request a browser build on their own', () => {
+  const test = 'apps/staff/test/draft_test.dart'
+  assert.deepEqual(impact([test]).tasks, {staff:['verify']})
+  assert.deepEqual(impact([test,'apps/staff/lib/main.dart']).tasks, {staff:['verify','web']})
+  assert.deepEqual(impact(['apps/staff/tool/release_browser.mjs']).tasks, {staff:['verify','web']})
 })
 test('entry names, web packages and Staff changes keep their own scope', () => {
   for (const event of ['push', 'pr', 'deploy']) {

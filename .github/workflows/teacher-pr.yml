@@ -20,6 +20,7 @@ on:
       - '.github/workflows/_prepare_pr.yml'
       - '.github/workflows/_prepare_rust.yml'
       - 'tooling/web/**'
+      - '!packages/edaya_workbench/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'

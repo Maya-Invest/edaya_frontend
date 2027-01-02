@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { entryAssets, packageConsumers } from '../ci/triggers/paths.mjs'
 import { pin } from './release.mjs'
 
 const nativeApps = ['guardian', 'teacher']
@@ -47,6 +48,12 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       runtime('entry')
       continue
     }
+    // Common checks the package graph when an app adds or drops a dependency.
+    if (/^apps\/[^/]+\/pubspec\.yaml$/.test(path)) common = true
+    if (path.startsWith('apps/staff/test/') || path === 'apps/staff/analysis_options.yaml') {
+      add('staff', 'verify')
+      continue
+    }
     if (path.startsWith('apps/staff/') || ['staff', '_staff'].includes(workflow) ||
         path.startsWith('.github/actions/checks/staff/')) {
       runtime('staff')
@@ -66,6 +73,18 @@ export function impact(paths, { mode = 'pr', target = 'staging', app = '' } = {}
       }
     } else if (/^tooling\/(apple|repo)\/test\/|^packages\/[^/]+\/test\/|^\.github\/scripts\/[^/]+\.test\.mjs$/.test(path)) {
       common = true
+    } else if (path.startsWith('packages/')) {
+      common = true
+      const consumers = packageConsumers.get(path.split('/')[1])
+      if (!consumers) {
+        full()
+        break
+      }
+      for (const name of consumers) {
+        if (name === 'api') api = true
+        else runtime(name)
+      }
+      if (entryAssets.includes(path)) runtime('entry')
     } else if (path.startsWith('tooling/apple/') || path.startsWith('.github/actions/upload-ios/') ||
         ['_build_ios', '_pr_ios', '_upload_testflight', '_submit_app_review'].includes(workflow)) {
       common = true

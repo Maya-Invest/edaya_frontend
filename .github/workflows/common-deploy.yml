@@ -19,6 +19,7 @@ on:
       - '.github/workflows/_prepare_rust.yml'
       - '.github/workflows/_qualify_check.yml'
       - '.github/workflows/_shared.yml'
+      - 'apps/*/pubspec.yaml'
       - 'tooling/**'
       - 'android-signing/**'
       - '.github/actionlint.yaml'

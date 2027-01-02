@@ -31,6 +31,7 @@ on:
       - '.github/workflows/_test_web_release.yml'
       - '.github/workflows/_upload_testflight.yml'
       - 'tooling/web/**'
+      - '!packages/edaya_workbench/**'
       - '!packages/*/test/**'
       - 'tooling/repo/**'
       - '!tooling/repo/test/**'

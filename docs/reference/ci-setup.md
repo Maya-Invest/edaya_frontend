@@ -54,7 +54,8 @@ Each entry watches only the reusable workflows it calls, including nested calls.
 
 | PR change | Work |
 | --- | --- |
-| Staff Dart code | Staff analysis, tests, Flutter web release build and intercepted login check |
+| Staff runtime code | Staff analysis, tests, Flutter web release build and intercepted login check |
+| Staff test files only | Staff analysis and tests. Skip the web build and browser check. |
 | Web design package (`edaya_workbench`) | Admin, Staff and Common |
 | Admin Dart code | Admin analysis, unit tests, Flutter integration, web build and offline browser check |
 | Guardian or Teacher Dart code | That app's analysis, unit tests, Flutter integration, web checks and Android build. PRs into main add iOS. Staging also adds iOS for dependency changes and platform-related files such as Firebase and push notifications. |
@@ -63,8 +64,13 @@ Each entry watches only the reusable workflows it calls, including nested calls.
 | App Android or iOS directory | Only that app's matching platform build |
 | Apple or Android build tooling | Shared checks and the matching platform for both native apps |
 | App unit tests or integration tests | Analysis and unit tests, or the corresponding integration suite, respectively |
-| Shared runtime packages | Shared checks and independent runs for every consuming app |
+| Shared UI and assets (`edaya_shared`) | Guardian, Teacher, Staff and Common. Entry also checks the five files it copies, the logo, two fonts and their licenses. |
+| Authentication or API client runtime | All four Flutter apps and Common, including the shared API suite |
+| One app’s `pubspec.yaml` | That app and Common, which checks the dependency graph |
+| Workspace lockfile, root package or unknown package | All four Flutter apps and Common |
 | Shared package tests | Shared checks only |
+
+[Package consumers](../../.github/ci/triggers/paths.mjs) drive both generated path exclusions and the early [gate](../../.github/scripts/gate.mjs). Update them when dependencies change. The pipeline test compares the filters with the resolved Flutter package graph. Common still checks shared packages, but its API suite runs for packages used by the integration tests. App-specific integration tests remain independent.
 
 Release planning reads only the current app's receipts. Only a native build can reserve a store number. Web-only pushes skip stores. A release started by hand considers both stores and the web Worker even if the last push changed only web assets. A web job runs for an affected web target even if its last publication receipt is current.
 
