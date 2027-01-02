@@ -27,5 +27,14 @@ void main() {
     await f.fill({'reason': 'Rendez-vous médical'});
     await f.send('Save decision');
     await f.see('Excused');
+    final call = await f.client.getAttendanceCall({
+      'occurrence': {'kind': 'daily', 'classGroupId': 'ci-5a', 'date': day},
+    });
+    expect(call['submitted'], isTrue);
+    final records = call.list('records');
+    expect(records, hasLength(count));
+    expect(records.where((r) => r['status'] == 'present'), hasLength(count - 1));
+    final absent = records.singleWhere((r) => r['status'] == 'absent');
+    expect(absent['justificationStatus'], 'excused');
   });
 }
