@@ -11,60 +11,73 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support.dart';
 import 'server.dart';
 
+class _Actions {
+  _Actions(this.tester);
+  final WidgetTester tester;
+
+  Future<T> ask<T>(Future<T> Function() call) async => (await tester.runAsync(call)) as T;
+  Future<Json> row(Future<Object?> Function() list, String id) async {
+    final answer = await ask(list);
+    final rows = answer is Map ? answer['items'] as List : answer! as List;
+    return rows.cast<Json>().firstWhere((r) => r['id'] == id);
+  }
+
+  Future<void> open(String path, [Map<String, String?> query = const {}]) async {
+    tester.element(find.byType(Scaffold).first).nav.open(path, query);
+    await settle(tester);
+    await idle(tester);
+  }
+
+  Future<void> press(String label, {Type? kind}) async {
+    final target = kind == null ? find.text(label) : find.widgetWithText(kind, label);
+    await wait(tester, target);
+    await tap(tester, target.last);
+    await idle(tester);
+    expect(tester.takeException(), isNull, reason: label);
+  }
+
+  Future<void> submit(String label) async {
+    await press(label, kind: FilledButton);
+    await settle(tester, 20);
+    expect(find.textContaining('refused this request'), findsNothing, reason: label);
+    expect(find.textContaining('This is not allowed now'), findsNothing, reason: label);
+    debugPrint('done: $label');
+  }
+}
+
 /// Every change an operator can make, through the pages, then read back from
 /// the server.
 void main() {
   testWidgets(
-    '[admin.actions] every action reaches the server',
+    '[admin.consent] invitation and support actions honor cancellation, revision and consent',
     (tester) async {
       final data = Seeded();
       await tester.runAsync(data.fill);
       final admin = data.admin;
       await enter(tester);
 
-      Future<T> ask<T>(Future<T> Function() call) async => (await tester.runAsync(call)) as T;
-      Future<Json> row(Future<Object?> Function() list, String id) async {
-        final answer = await ask(list);
-        final rows = answer is Map ? answer['items'] as List : answer! as List;
-        return rows.cast<Json>().firstWhere((r) => r['id'] == id);
-      }
-
-      Future<void> open(String path, [Map<String, String?> query = const {}]) async {
-        tester.element(find.byType(Scaffold).first).nav.open(path, query);
-        await settle(tester);
-        await idle(tester);
-      }
-
-      Future<void> press(String label, {Type? kind}) async {
-        final target = kind == null ? find.text(label) : find.widgetWithText(kind, label);
-        await wait(tester, target);
-        await tap(tester, target.last);
-        await idle(tester);
-        expect(tester.takeException(), isNull, reason: label);
-      }
-
-      Future<void> submit(String label) async {
-        await press(label, kind: FilledButton);
-        await settle(tester, 20);
-        expect(find.textContaining('refused this request'), findsNothing, reason: label);
-        expect(find.textContaining('This is not allowed now'), findsNothing, reason: label);
-        debugPrint('done: $label');
-      }
-
-      // Organizations.
-      await open('/organizations', {'id': data.organization});
-      await press('Edit');
-      await type(tester, 'phone', '+225 07 00 00 00 00');
-      await submit('Save');
-      expect(
-        (await row(() => admin.listOrganizations({'limit': 100}), data.organization))['phone'],
-        isNotNull,
-      );
+      final actions = _Actions(tester);
+      final ask = actions.ask;
+      final row = actions.row;
+      final open = actions.open;
+      final press = actions.press;
+      final submit = actions.submit;
+      final observer = PlatformClient(transport(await ask(() => signIn(Seeded.reader))));
+      final forbidden = throwsA(isA<ApiError>().having((e) => e.status, 'status', 403));
+      final conflict = throwsA(isA<ApiError>().having((e) => e.status, 'status', 409));
 
       // Invitations.
       await open('/invitations');
       await press('Invite by email');
       final guest = 'guest-${newRequestId().substring(0, 8)}@edaya.test';
+      await type(tester, 'email', 'invalid-address');
+      await press('Send invitation', kind: FilledButton);
+      expect(find.textContaining('Enter an email address'), findsOneWidget);
+      await type(tester, 'email', guest);
+      await press('Cancel');
+      await press('Discard');
+      expect((await ask(() => admin.listCreationInvitations({'search': guest}))).items, isEmpty);
+      await press('Invite by email');
       await type(tester, 'email', guest);
       await submit('Send invitation');
       Future<Json> invitation() async =>
@@ -72,10 +85,24 @@ void main() {
                       as List)
                   .single
               as Json;
-      await open('/invitations', {'id': (await invitation())['id'] as String});
+      final issued = await invitation();
+      await open('/invitations', {'id': issued['id'] as String});
+      for (final action in ['Send again', 'Revoke']) {
+        await press(action);
+        await press('Cancel');
+        expect(await invitation(), issued);
+      }
       await press('Send again');
       await submit('Send again');
-      expect((await invitation())['deliveryVersion'], 2);
+      final resent = await invitation();
+      expect(resent['deliveryVersion'], 2);
+      await expectLater(
+        admin.actCreationInvitation(
+          command({'id': issued['id'], 'revision': issued['revision'], 'action': 'resend'}),
+        ),
+        conflict,
+      );
+      expect(await invitation(), resent);
       await press('Revoke');
       await submit('Revoke invitation');
       expect((await invitation())['status'], 'revoked');
@@ -108,10 +135,28 @@ void main() {
       Future<Json> grant() => row(() => admin.listSupportGrants({'limit': 100}), data.grant);
       final approved = await grant();
       expect(approved['status'], 'approved');
-      final readerApi = PlatformClient(transport(await ask(() => signIn(Seeded.reader))));
-      final forbidden = throwsA(isA<ApiError>().having((e) => e.status, 'status', 403));
       await expectLater(
-        readerApi.decideSupportGrant(
+        admin.readSupport(command({'grantId': data.waitingGrant, 'action': 'school.summary'})),
+        forbidden,
+      );
+      // A second support operator cannot use this operator's consent.
+      final colleague = 'colleague-${newRequestId()}@edaya.test';
+      final other = PlatformClient(transport(await ask(() => signIn(colleague))));
+      await ask(
+        () => admin.create(
+          command({
+            'email': colleague,
+            'permissions': ['PLATFORM_SUPPORT_READ', 'PLATFORM_SUPPORT_ACCESS'],
+          }),
+        ),
+      );
+      expect((await ask(other.me)).permissions, contains('PLATFORM_SUPPORT_ACCESS'));
+      await expectLater(
+        other.readSupport(command({'grantId': data.grant, 'action': 'school.summary'})),
+        forbidden,
+      );
+      await expectLater(
+        observer.decideSupportGrant(
           command({'id': data.grant, 'revision': approved['revision'], 'decision': 'revoke'}),
         ),
         forbidden,
@@ -122,11 +167,46 @@ void main() {
         debugPrint('grants path ${tester.element(find.byType(Scaffold).first).nav.location}');
       }
       await press('End this access');
+      await press('Cancel');
+      expect(await grant(), approved);
+      await press('End this access');
       await submit('End access');
       expect((await grant())['status'], 'revoked');
       await expectLater(
         admin.readSupport(command({'grantId': data.grant, 'action': 'school.summary'})),
         forbidden,
+      );
+    },
+    skip: skipReason != null,
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  testWidgets(
+    '[admin.actions] school, integration, settings and operator changes reach the server',
+    (tester) async {
+      final data = Seeded();
+      await tester.runAsync(data.fill);
+      final admin = data.admin;
+      await enter(tester);
+
+      final actions = _Actions(tester);
+      final ask = actions.ask;
+      final row = actions.row;
+      final open = actions.open;
+      final press = actions.press;
+      final submit = actions.submit;
+      final observer = PlatformClient(transport(await ask(() => signIn(Seeded.reader))));
+      final forbidden = throwsA(isA<ApiError>().having((e) => e.status, 'status', 403));
+      final conflict = throwsA(isA<ApiError>().having((e) => e.status, 'status', 409));
+
+      // Organizations.
+      await open('/organizations', {'id': data.organization});
+      await press('Edit');
+      await type(tester, 'phone', '+225 07 00 00 00 00');
+      await submit('Save');
+      expect(
+        (await row(() => admin.listOrganizations({'limit': 100}), data.organization))['phone'],
+        isNotNull,
       );
 
       // Schools.
@@ -137,6 +217,12 @@ void main() {
         data.school,
       );
       await open('/schools', {'id': data.school});
+      final active = await school();
+      await press('Suspend access');
+      await type(tester, 'reason', 'Review first');
+      await press('Cancel');
+      await press('Discard');
+      expect(await school(), active);
       await press('Suspend access');
       await type(tester, 'reason', 'Requested by the owner');
       await submit('Suspend access');
@@ -187,19 +273,56 @@ void main() {
         expect((settings as Json).toString(), contains('creationInvitationTtlDays: $days'));
       }
 
-      // Operators.
-      final reader = (await ask(admin.list)).firstWhere((r) => r['email'] == Seeded.reader);
-      await open('/operators', {'id': reader['id'] as String});
+      // Leave the shared reader untouched even if this journey fails halfway.
+      final email = 'operator-${newRequestId()}@edaya.test';
+      final readerApi = PlatformClient(transport(await ask(() => signIn(email))));
+      final reader = await ask(
+        () => admin.create(
+          command({
+            'email': email,
+            'permissions': ['PLATFORM_SUPPORT_READ', 'PLATFORM_SCHOOL_READ'],
+          }),
+        ),
+      );
+      await open('/operators', {'id': reader.id});
+      await press('Edit access');
+      await type(tester, 'reason', 'Support only');
+      await tap(tester, find.text('View schools'));
+      await submit('Save access');
+      await expectLater(
+        admin.updateOperator(
+          command({
+            'id': reader.id,
+            'revision': reader.revision,
+            'active': true,
+            'permissions': ['PLATFORM_SUPPORT_READ', 'PLATFORM_SCHOOL_READ'],
+            'reason': 'Stale access change',
+          }),
+        ),
+        conflict,
+      );
+      expect((await ask(readerApi.me)).permissions, ['PLATFORM_SUPPORT_READ']);
+      await expectLater(readerApi.listSchools({'limit': 1}), forbidden);
+      expect((await ask(() => observer.listSchools({'limit': 1}))).items, hasLength(1));
+      await press('Edit access');
+      await type(tester, 'reason', 'Restore directory access');
+      await tap(tester, find.text('View schools'));
+      await submit('Save access');
+      expect(
+        (await ask(readerApi.me)).permissions,
+        unorderedEquals(['PLATFORM_SUPPORT_READ', 'PLATFORM_SCHOOL_READ']),
+      );
+      expect((await ask(() => readerApi.listSchools({'limit': 1}))).items, hasLength(1));
       await press('Edit access');
       await type(tester, 'reason', 'On leave');
       await tap(tester, find.byKey(const ValueKey('field-active')));
       await submit('Save access');
-      expect((await row(admin.list, reader['id'] as String))['isActive'], isFalse);
+      expect((await row(admin.list, reader.id))['isActive'], isFalse);
       await press('Edit access');
       await type(tester, 'reason', 'Back');
       await tap(tester, find.byKey(const ValueKey('field-active')));
       await submit('Save access');
-      expect((await row(admin.list, reader['id'] as String))['isActive'], isTrue);
+      expect((await row(admin.list, reader.id))['isActive'], isTrue);
       await open('/operators', {'new': '1'});
       await type(tester, 'email', 'nobody@edaya.test');
       await tap(tester, find.text('View schools'));
@@ -211,6 +334,21 @@ void main() {
       // The audit trail filters by the person, not by the operator record.
       final me = (await ask(admin.list)).firstWhere((r) => r['email'] == adminEmail);
       await open('/operators', {'id': me['id'] as String});
+      await wait(tester, find.textContaining('Another operator must make changes'));
+      expect(find.text('Edit access'), findsNothing);
+      await expectLater(
+        admin.updateOperator(
+          command({
+            'id': me['id'],
+            'revision': me['revision'],
+            'active': false,
+            'permissions': me['permissions'],
+            'reason': 'Self edit refused',
+          }),
+        ),
+        conflict,
+      );
+      expect(await row(admin.list, me['id'] as String), me);
       await press('What they changed');
       expect(find.text('Nothing matches'), findsNothing);
       expect(find.text('Changed operator access'), findsWidgets);
@@ -266,7 +404,16 @@ void main() {
       await open('/organizations', {'new': '1'});
       await type(tester, 'name', 'Groupe $tag');
       await press(find.widgetWithText(FilledButton, 'Add organization'));
-      expect(await found(() => admin.listOrganizations({'search': 'Groupe $tag'})), hasLength(1));
+      Future<Json> created() async =>
+          (await found(() => admin.listOrganizations({'search': 'Groupe $tag'}))).single;
+      final createdId = (await created())['id'] as String;
+      await open('/organizations', {'id': createdId});
+      for (final archived in [true, false]) {
+        await press(find.text('Edit'));
+        await press(find.byKey(const ValueKey('field-archived')));
+        await press(find.widgetWithText(FilledButton, 'Save'));
+        expect((await created())['archived'], archived);
+      }
 
       await open('/support', {'new': '1', 'for': data.school});
       await type(tester, 'subject', 'Question $tag');
