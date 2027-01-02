@@ -52,8 +52,12 @@ class SchoolsController extends ListingController<School> {
       total = result.total;
     }
     if (!isClosed) {
-      directory.rememberSchools(items);
-      names.remember([for (final s in items) ?s.organization]);
+      // Names are outputs of this query. Reading the caches while updating
+      // them would subscribe the list to its own results and fetch it again.
+      Levit.untracked(() {
+        directory.rememberSchools(items);
+        names.remember([for (final s in items) ?s.organization]);
+      });
     }
     return ListPage(
       items,
