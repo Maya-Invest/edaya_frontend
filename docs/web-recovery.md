@@ -38,7 +38,7 @@ Compare the artifact with the release decision, both commits, the run ID and att
 
 ## Move and restore one hostname
 
-All names below end in `.edayaplus.com`. Prefix each with `staging.` for staging. Resolve `edaya-staging-admin` versus `edaya-webadmin-dart-staging` against actual versions, aliases and receipts. Stop if the reviewed script differs from the configured target. Confirm `admin-dart`, `app-dart` and `staff` individually. A publication may already affect these aliases. Account for every additional binding before changing a shared Worker. Keep unused production replacements unbound until approved.
+All names below end in `.edayaplus.com`. Prefix each with `staging.` for staging. Verify the active `edaya-staging-admin` Worker by ID and release receipt. The previously detached duplicate with that name was deleted. Staging uses `admin`, `staff` and `app` for Admin, Staff and Entry respectively. The former dart aliases are retired. Account for every additional binding before changing a shared Worker. Keep unused production replacements unbound until approved.
 
 | Scope | Move after acceptance | Restore on failure |
 | --- | --- | --- |
