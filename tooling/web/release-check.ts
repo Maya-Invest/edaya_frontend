@@ -1,6 +1,7 @@
 // Smoke-test a release bundle offline. Playwright serves every response,
 // including HTML and the signed-out account fixture. No API traffic leaves Chromium.
 import assert from 'node:assert/strict'
+import { checkStartup } from './check-startup.mjs'
 import { resolve } from 'node:path'
 
 import { chromium, type Locator } from 'playwright'
@@ -201,6 +202,7 @@ async function checkRelease(renderer: 'skwasm' | 'canvaskit') {
   assert.equal(await page.getByText(/API/).or(page.getByLabel(/API/)).count(), 0)
   assert.equal(await page.getByRole('button', { name: 'Fill in the test code' }).count(), 0)
   assert.deepEqual(fonts, new Set(expectedFonts))
+  await checkStartup(page)
   if (renderer === 'skwasm') {
     assert(runtimeAssets.has('/main.dart.wasm'))
     assert([...runtimeAssets].some(path => /\/skwasm[^/]*\.wasm$/.test(path)))

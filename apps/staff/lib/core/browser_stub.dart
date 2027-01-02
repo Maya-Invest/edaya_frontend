@@ -11,6 +11,8 @@ void clearStorage() {
 String? read(String key) => _local[key];
 void write(String key, String value) => _local[key] = value;
 void remove(String key) => _local.remove(key);
+Iterable<String> sessionKeys() => _session.keys;
+
 String? readSession(String key) => _session[key];
 void writeSession(String key, String? value) =>
     value == null ? _session.remove(key) : _session[key] = value;

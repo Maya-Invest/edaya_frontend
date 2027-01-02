@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -14,16 +14,21 @@ export function servingVersion(deployments) {
   return versions[0].version_id
 }
 
-export async function liveDigest(name, api) {
+async function liveWorker(name, api) {
   const base = '/workers/scripts/' + name
   const data = await api(base + '/deployments', true)
   if (data === null) return null
   const id = servingVersion(data.deployments)
-  if (!id) return null
+  if (!id || !data.deployments[0].id) throw Error('Missing active deployment identity')
   const version = await api(base + '/versions/' + encodeURIComponent(id))
   if (version.id !== id) throw Error('Unexpected Cloudflare version')
   const message = version.annotations?.['workers/message'] || ''
-  return /^edaya-sha256:[a-f0-9]{64}$/.test(message) ? message.slice('edaya-sha256:'.length) : null
+  const digest = /^edaya-sha256:[a-f0-9]{64}$/.test(message) ? message.slice('edaya-sha256:'.length) : null
+  return { deployment: data.deployments[0].id, version: id, digest }
+}
+
+export async function liveDigest(name, api) {
+  return (await liveWorker(name, api))?.digest ?? null
 }
 
 async function api(path, allowMissing = false) {
@@ -37,17 +42,24 @@ async function api(path, allowMissing = false) {
   return body.result
 }
 
-export async function publishWeb(app, target, report, { lookup, upload, pause = delay }) {
+export async function publishWeb(app, target, report, { lookup, upload, approval, pause = delay }) {
   const config = worker(app, target)
   if (report.release !== true || report.application !== app || report.environment !== target ||
       !report.artifacts?.['web_' + app]?.['.release/' + app + '/web/index.html'] ||
       !/^[a-f0-9]{64}$/.test(report.webDigest)) throw Error('Invalid web release')
-  const changed = await liveDigest(config.name, lookup) !== report.webDigest
+  const active = await liveWorker(config.name, lookup)
+  // A rollback may serve the old version again under a new deployment ID.
+  const previous = active ? active.deployment + ':' + active.version : 'absent'
+  if (report.attempt !== '1' || !/^[1-9][0-9]*$/.test(report.runId) ||
+      approval !== [config.name, report.runId, report.webDigest, previous].join(':'))
+    throw Error('Missing approval for this Worker, run, artifact or active deployment')
+  const changed = active?.digest !== report.webDigest
   if (changed) await upload(target, report.webDigest)
   for (let attempt = 0; ; attempt++) {
     try {
-      if (await liveDigest(config.name, lookup) !== report.webDigest) throw Error('Worker rollout incomplete')
-      return changed
+      const current = await liveWorker(config.name, lookup)
+      if (current?.digest !== report.webDigest) throw Error('Worker rollout incomplete')
+      return { worker: config.name, changed, ...current }
     } catch (error) {
       if (attempt === 5) throw error
       await pause(5000)
@@ -57,11 +69,13 @@ export async function publishWeb(app, target, report, { lookup, upload, pause = 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const report = JSON.parse(readFileSync('.ci-evidence/qualification.json'))
   const app = process.env.MOBILE_APP
-  const changed = await publishWeb(app, process.env.TARGET, report, {
+  const result = await publishWeb(app, process.env.TARGET, report, {
     lookup: api,
+    approval: process.env.EDAYA_WEB_PUBLICATION,
     upload: (target, digest) => execFileSync('node_modules/.bin/cf', [
       'deploy', resolve('.release', app, 'web'), '--mode', target, '--message', 'edaya-sha256:' + digest,
     ], { cwd: resolve('tooling/web'), stdio: 'inherit' }),
   })
-  console.log(changed ? 'Deployed' : 'Verified existing', worker(app, process.env.TARGET).name, report.webDigest)
+  appendFileSync(process.env.GITHUB_OUTPUT, 'result=' + JSON.stringify(result) + '\n')
+  console.log(result.changed ? 'Deployed' : 'Verified existing', result.worker, result.digest)
 }

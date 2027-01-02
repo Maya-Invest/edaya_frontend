@@ -271,6 +271,7 @@ Widget newLesson(BuildContext context, Bench bench, Timetable table, DateTime mo
   };
   return FormPanel.on(
     bench,
+    key: ValueKey((classId, monday, bench.subject)),
     title: t('Add to the timetable', 'Ajouter à l’emploi du temps'),
     subtitle: Text(table.group.name),
     submit: t('Add', 'Ajouter'),

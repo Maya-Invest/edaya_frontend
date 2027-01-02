@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { changedPaths, impact, rustRevision, validateTarget } from './gate.mjs'
-import { bindStoreBuild, destinationsFor, guard, latest } from './publication.mjs'
+import { bindStoreBuild, destinationsFor, guard, latest, recordPublication } from './publication.mjs'
 import { validate, withQualification } from './report.mjs'
 import { cacheStats, measure, summarize } from './timings.mjs'
 import { liveDigest, publishWeb, servingVersion } from '../../tooling/web/deploy.mjs'
@@ -21,7 +21,7 @@ test('the grouped sources reproduce all workflows and actions and detect obsolet
     {cwd:dir, stdio:'pipe'})
   generate()
   generate('--check')
-  const entries = readdirSync(output).filter(name => !name.startsWith('_') && name !== 'cache-warm.yml')
+  const entries = readdirSync(output).filter(name => !name.startsWith('_') && !['cache-warm.yml','staging-source.yml'].includes(name))
   assert.equal(entries.length, 18)
   for (const app of [...webApps, 'common']) {
     for (const event of ['push', 'pr', 'deploy']) assert.ok(entries.includes(app + '-' + event + '.yml'))
@@ -198,10 +198,10 @@ test('authorization errors and explicit Rust refs never select a substitute', as
     await assert.rejects(rustRevision('staging', match, 'test-token', request), /ref "staging"/)
   }
 })
-test('only staging merges and manual dispatches can release their own branch tip', () => {
+test('only manual dispatches can release their own branch tip', () => {
   assert.throws(() => validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'push'))
   validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'workflow_dispatch')
-  validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'push')
+  assert.throws(() => validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'a', 'push'))
   for (const ref of ['refs/heads/dev','refs/heads/main','refs/tags/staging'])
     assert.throws(() => validateTarget('release', 'staging', ref, 'a', 'a', 'push'))
   assert.throws(() => validateTarget('release', 'staging', 'refs/heads/staging', 'a', 'b', 'push'))
@@ -211,15 +211,12 @@ test('only staging merges and manual dispatches can release their own branch tip
   assert.throws(() => validateTarget('release', 'production', 'refs/heads/main', 'a', 'b', 'workflow_dispatch'))
   assert.throws(() => validateTarget('release', 'production', 'refs/heads/main', 'a', 'a', 'pull_request'))
 })
-test('publishers accept a staging merge and App Review stays manual', () => {
-  const workflow = name => readFileSync(new URL('../workflows/' + name + '.yml', import.meta.url), 'utf8')
-  const merge = "github.event_name == 'push' && github.ref == 'refs/heads/staging'"
-  for (const name of ['_shared','_reserve_store_build','_deploy_cloudflare','_publish_play','_upload_testflight'])
-    assert.ok(workflow(name).includes(merge), name)
-  assert.ok(!workflow('_submit_app_review').includes("'push'"))
-  // No push condition may name the production branch.
-  for (const name of readdirSync(new URL('../workflows/', import.meta.url)))
-    assert.doesNotMatch(workflow(name.replace(/\.yml$/, '')), /'push' && github\.ref == 'refs\/heads\/main'/)
+test('staging and production pushes can neither reserve store builds nor publish', () => {
+  for (const name of ['_shared','_reserve_store_build','_deploy_cloudflare','_publish_play','_upload_testflight','_submit_app_review']) {
+    const workflow = readFileSync(new URL('../workflows/' + name + '.yml', import.meta.url), 'utf8')
+    assert.doesNotMatch(workflow, /github.event_name == 'push'/, name)
+    assert.match(workflow, /github.event_name == 'workflow_dispatch'/, name)
+  }
 })
 const payload = {key:'android_teacher', source:'a', build:123, input:'c'.repeat(64), digest:'f'.repeat(64)}
 const prior = { environment:'staging', task:'flutter-android_teacher', sha:'a', payload }
@@ -264,37 +261,96 @@ test('unbound Workers are distinct for every application and environment', () =>
   assert.throws(() => worker('../staff', 'staging'))
 })
 test('web publication compares the active Worker and rejects split traffic', async () => {
-  const live = {versions:[{version_id:'active',percentage:100}]}
+  const live = {id:'current',versions:[{version_id:'active',percentage:100}]}
   const api = async path => path.endsWith('/deployments') ? {deployments:[live,{versions:[]}]} :
     {id:'active',annotations:{'workers/message':'edaya-sha256:'+payload.digest}}
   assert.equal(await liveDigest(worker('admin','staging').name,api),payload.digest)
   assert.equal(await liveDigest(worker('staff','production').name,async()=>null),null)
   assert.throws(()=>servingVersion([{versions:[{version_id:'new',percentage:20}]}]))
 })
-for (const app of webApps) test(app + ' publishes once, handles rollback and rejects foreign evidence', async () => {
-  const report = {environment:'staging', release:true, application:app, webDigest:payload.digest,
+for (const app of webApps) test(app + ' requires a fresh decision for the active deployment, including after rollback', async () => {
+  const report = {environment:'staging', release:true, application:app, webDigest:payload.digest, runId:'18', attempt:'1',
     artifacts:{['web_' + app]:{['.release/' + app + '/web/index.html']:payload.digest}}}
-  let active = null, uploads = 0
+  const name = worker(app,'staging').name
+  const authorization = name + ':18:' + payload.digest + ':'
   const ops = {
+    approval: authorization + 'absent',
     lookup: async path => {
-      assert(path.startsWith('/workers/scripts/' + worker(app,'staging').name + '/'))
+      assert(path.startsWith('/workers/scripts/' + name + '/'))
       return !active ? null : path.endsWith('/deployments')
-        ? {deployments:[{versions:[{percentage:100,version_id:'live'}]}]}
-        : {id:'live',annotations:{'workers/message':'edaya-sha256:'+active}}
+        ? {deployments:[{id:active.deployment,versions:[{percentage:100,version_id:active.version}]}]}
+        : {id:active.version,annotations:{'workers/message':'edaya-sha256:'+active.digest}}
     },
-    upload: async (target, digest) => { uploads++; active = digest },
+    upload: async (target, digest) => {
+      uploads++
+      active = {deployment:'new', version:'next', digest}
+    },
     pause: async () => {},
   }
-  assert.equal(await publishWeb(app,'staging',report,ops),true)
-  assert.equal(await publishWeb(app,'staging',report,ops),false)
-  active = 'a'.repeat(64)
-  assert.equal(await publishWeb(app,'staging',report,ops),true)
+  let active = null, uploads = 0
+  for (const approval of [undefined, '', 'other:18:' + payload.digest + ':absent'])
+    await assert.rejects(publishWeb(app,'staging',report,{...ops,approval}))
+  assert.equal(uploads, 0)
+  assert.equal((await publishWeb(app,'staging',report,ops)).changed,true)
+  ops.approval = authorization + 'new:next'
+  assert.equal((await publishWeb(app,'staging',report,ops)).changed,false)
+  active = {deployment:'restored', version:'old', digest:'a'.repeat(64)}
+  await assert.rejects(publishWeb(app,'staging',report,ops))
+  await assert.rejects(publishWeb(app,'staging',report,{...ops,approval:authorization+'original:old'}))
+  ops.approval = authorization + 'restored:old'
+  for (const change of [{runId:'19'}, {attempt:'2'}, {webDigest:'e'.repeat(64)}, {artifacts:{}}, {application:'other'}])
+    await assert.rejects(publishWeb(app,'staging',{...report,...change},ops))
   await assert.rejects(publishWeb(app,'production',report,ops))
-  await assert.rejects(publishWeb(app,'staging',{...report,artifacts:{}},ops))
-  await assert.rejects(publishWeb(app,'staging',{...report,application:'other'},ops))
   await assert.rejects(publishWeb(app,'staging',report,{...ops,lookup:async()=>{throw Error('403')}}))
+  assert.equal(uploads, 1)
+  const result = await publishWeb(app,'staging',report,ops)
+  assert.deepEqual(result,{worker:name,changed:true,deployment:'new',version:'next',digest:payload.digest})
   assert.equal(uploads, 2)
-  await assert.rejects(publishWeb(app,'staging',report,{...ops,lookup:async()=>null}),/incomplete/)
+  await assert.rejects(publishWeb(app,'staging',report,{...ops,approval:authorization+'absent',lookup:async()=>null}),/incomplete/)
+})
+test('a real upload after rollback records the new Worker deployment even when the last receipt has the same digest', async () => {
+  const key = 'web_admin'
+  const receipt = {key,source:'a',digest:payload.digest,input:payload.input,run:'18',attempt:'1'}
+  const old = {...receipt,run:'17',deployment:'first',version:'original'}
+  const result = {worker:'edaya-webadmin-dart-staging',changed:true,deployment:'redeployed',version:'next',digest:receipt.digest}
+  const history = [{environment:'staging',task:'flutter-web_admin',sha:'a',payload:old}]
+  const statuses = []
+  const api = async (path, body) => {
+    if (path.startsWith('deployments?')) return history
+    if (path === 'deployments') {
+      history.unshift({...body,sha:body.ref})
+      return {id:43}
+    }
+    assert.equal(path, 'deployments/43/statuses')
+    statuses.push(body.state)
+  }
+  assert.equal(await recordPublication(receipt,'staging',result,api),'published')
+  assert.equal(history.length,2)
+  assert.deepEqual(statuses,['success'])
+  assert.equal(history[0].payload.uploaded, true)
+  assert.equal(history[0].payload.deployment, 'redeployed')
+  assert.equal(history[0].payload.version, 'next')
+  assert.equal(history[0].payload.run, '18')
+  assert.equal(await recordPublication(receipt,'staging',{...result,changed:false},api),'verified existing release')
+  for (const wrong of [null, {...result,digest:'wrong'}, {...result,version:''}, {...result,worker:'wrong'}])
+    await assert.rejects(recordPublication(receipt,'staging',wrong,api))
+  assert.equal(history.length,2)
+})
+test('a missing receipt for an unchanged Worker reports verification and backfill without claiming an upload', async () => {
+  const receipt = {key:'web_admin',source:'a',digest:payload.digest,input:payload.input,run:'18',attempt:'1'}
+  const result = {worker:'edaya-webadmin-dart-staging',changed:false,deployment:'current',version:'live',digest:receipt.digest}
+  const writes = []
+  const api = async (path, body) => {
+    if (path.startsWith('deployments?')) return []
+    if (path === 'deployments') {
+      writes.push(body.payload)
+      return {id:44}
+    }
+    assert.equal(path, 'deployments/44/statuses')
+  }
+  assert.equal(await recordPublication(receipt,'staging',result,api),'verified existing release and recorded receipt')
+  assert.equal(writes.length,1)
+  assert.equal(writes[0].uploaded,false)
 })
 test('the diff includes both sides of cross-app moves and preserves legal filenames', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'mobile-gate-'))
@@ -435,7 +491,7 @@ test('an Admin release checks every prerequisite and only its own jobs', () => {
   results.prepare.outputs = {ctx:JSON.stringify(context),rust:context.backend,release:'true',plan:JSON.stringify(plan)}
   const check = jobs => validate(jobs,'admin','workflow_dispatch','refs/heads/main')
   check(results)
-  validate(results,'admin','push','refs/heads/staging')
+  assert.throws(() => validate(results,'admin','push','refs/heads/staging'), /identity/)
   assert.throws(() => validate(results,'admin','push','refs/heads/main'), /identity/)
   assert.throws(() => validate(results,'admin','push','refs/heads/topic'))
   assert.throws(() => validate(results,'admin','workflow_dispatch','refs/heads/topic'), /identity/)
@@ -516,4 +572,34 @@ for (const app of webApps) test(app + ' web-only deployment validates the exact 
     assert.throws(() => check({...results,[job]:skip}), /Unexpected result/)
   assert.throws(() => check({...results,reserve:success}))
   assert.throws(() => check({...results,publish_android:success}))
+})
+
+test('only this repository’s dev branch can promote through a staging PR', () => {
+  const yaml = readFileSync(new URL('../workflows/_prepare_pr.yml', import.meta.url), 'utf8')
+  const command = yaml.match(/if \[ "\$GITHUB_BASE_REF" = staging \]; then[\s\S]*?\n +fi/)?.[0]
+  assert.ok(command)
+  const repository = 'Maya-Invest/edaya_frontend'
+  for (const base of ['staging', 'main']) for (const head of ['dev', 'topic']) for (const source of [repository, 'fork/edaya_frontend']) {
+    const check = () => execFileSync('bash', ['-ec', command], {env: {
+      GITHUB_BASE_REF: base, GITHUB_HEAD_REF: head, GITHUB_REPOSITORY: repository, HEAD_REPOSITORY: source,
+    }})
+    if (base === 'main' || (head === 'dev' && source === repository)) check()
+    else assert.throws(check)
+  }
+})
+
+test('even docs-only staging PRs must come from dev in the same repository', () => {
+  const gate = readFileSync(new URL('../workflows/staging-source.yml', import.meta.url), 'utf8')
+  assert.match(gate, /on:\n  pull_request:\n    branches: \[staging\]\npermissions: \{\}/)
+  assert.doesNotMatch(gate, /paths|uses:|secrets|if:/)
+  assert.match(gate, /HEAD_REPOSITORY: \$\{\{ github.event.pull_request.head.repo.full_name \}\}/)
+  const command = gate.split('run: |\n')[1]
+  const repository = 'Maya-Invest/edaya_frontend'
+  for (const head of ['dev', 'hotfix']) for (const source of [repository, 'fork/edaya_frontend']) {
+    const check = () => execFileSync('bash', ['-ec', command], {env: {
+      GITHUB_HEAD_REF: head, GITHUB_REPOSITORY: repository, HEAD_REPOSITORY: source,
+    }})
+    if (head === 'dev' && source === repository) check()
+    else assert.throws(check)
+  }
 })

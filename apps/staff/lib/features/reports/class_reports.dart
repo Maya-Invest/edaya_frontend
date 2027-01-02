@@ -383,7 +383,7 @@ class _ClassRunState extends State<_ClassRun> with LevitStateMixin {
 
   @override
   void dispose() {
-    _drafts.hold(false);
+    _drafts.hold(false, owner: this);
     super.dispose();
   }
 
@@ -448,7 +448,7 @@ class _ClassRunState extends State<_ClassRun> with LevitStateMixin {
     final locale = context.lang.code;
     _busy.value = true;
     _error.value = null;
-    _drafts.hold(true);
+    _drafts.hold(true, owner: this);
     try {
       if (_action == 'export') {
         final all = _left.value!;
@@ -512,7 +512,7 @@ class _ClassRunState extends State<_ClassRun> with LevitStateMixin {
         _error.value = [?name, describeError(error, t)].join(t(': ', ' : '));
       }
     } finally {
-      _drafts.hold(false);
+      _drafts.hold(false, owner: this);
       session.touch(const ['reports', 'documents']);
       if (mounted) _busy.value = false;
     }

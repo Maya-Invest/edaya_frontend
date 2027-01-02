@@ -11,6 +11,7 @@ import '../../core/scope.dart';
 import '../shared/list_bench.dart';
 import '../shared/lookups.dart';
 import 'accounts.dart';
+import 'payment_recovery.dart';
 
 /// An amount typed in the school's currency, with shortcuts for the amounts
 /// people are asked for most.
@@ -160,7 +161,7 @@ List<FormItem> _paperwork(BuildContext context, Workspace work) {
 }
 
 /// Records money received for one student and says where it goes.
-class PaymentForm extends StatefulWidget {
+class PaymentForm extends StatelessWidget {
   const PaymentForm(this.bench, this.account, {super.key, this.chargeId, required this.onRecorded});
 
   final Bench bench;
@@ -171,20 +172,12 @@ class PaymentForm extends StatefulWidget {
   final void Function(String paymentId) onRecorded;
 
   @override
-  State<PaymentForm> createState() => _PaymentFormState();
-}
-
-class _PaymentFormState extends State<PaymentForm> {
-  String? _recorded;
-
-  @override
   Widget build(BuildContext context) {
     final t = context.t;
     final lang = context.lang.code;
     final work = context.work;
-    final account = widget.account;
     final money = schoolMoney(work);
-    final from = account.debts.where((d) => d.id == widget.chargeId).firstOrNull;
+    final from = account.debts.where((d) => d.id == chargeId).firstOrNull;
     final mayApply =
         work.forStudent('PAYMENT_ALLOCATE', account.studentId, account.classId) &&
         account.debts.isNotEmpty;
@@ -195,14 +188,20 @@ class _PaymentFormState extends State<PaymentForm> {
     Map<String, int> shares(FormValues values) =>
         shareOut(account, mode(values), money.parse(values.s('amount')) ?? 0, typed(values), money);
 
-    return FormPanel.on(
-      widget.bench,
+    return PaymentPanel(
+      bench,
+      PaymentRecovery(
+        work,
+        account.studentId,
+        account.classId,
+        labels: {for (final bill in account.debts) bill.id: bill.s('label')},
+      ),
       title: t('Record a payment', 'Encaisser un paiement'),
-      subtitle: Text(account.name),
+      name: account.name,
       submit: t('Record the payment', 'Enregistrer le paiement'),
-      draft: 'payment:${account.studentId}:${widget.chargeId ?? ''}',
+      draft: 'payment:${account.studentId}:${chargeId ?? ''}',
       done: t('Payment recorded.', 'Paiement enregistré.'),
-      onDone: () => widget.onRecorded(_recorded!),
+      onRecorded: onRecorded,
       items: [
         CustomItem(
           'amount',
@@ -340,7 +339,7 @@ class _PaymentFormState extends State<PaymentForm> {
         }),
         ..._paperwork(context, work),
       ],
-      onSubmit: (values) async {
+      command: (values) {
         final received = money.parse(values.s('amount'))!;
         final used = shares(values);
         if (account.available + received < used.values.fold<int>(0, (a, b) => a + b)) {
@@ -353,7 +352,7 @@ class _PaymentFormState extends State<PaymentForm> {
         }
         final id = values.s(PanelForm.identity);
         final chosen = mode(values);
-        await sendPayment(context.session, work, 'record-payment', {
+        return {
           'id': id,
           if (account.accountId case final at?)
             'accountId': at
@@ -373,8 +372,7 @@ class _PaymentFormState extends State<PaymentForm> {
                 for (final e in used.entries) {'chargeId': e.key, 'amount': e.value},
               ],
           },
-        });
-        _recorded = id;
+        };
       },
     );
   }
@@ -447,7 +445,7 @@ class _Part extends StatelessWidget {
 }
 
 /// Gives credit back to a family.
-class RefundForm extends StatefulWidget {
+class RefundForm extends StatelessWidget {
   const RefundForm(this.bench, this.account, {super.key, required this.onRecorded});
   final Bench bench;
 
@@ -456,27 +454,21 @@ class RefundForm extends StatefulWidget {
   final void Function(String paymentId) onRecorded;
 
   @override
-  State<RefundForm> createState() => _RefundFormState();
-}
-
-class _RefundFormState extends State<RefundForm> {
-  String? _recorded;
-
-  @override
   Widget build(BuildContext context) {
     final t = context.t;
     final lang = context.lang.code;
     final work = context.work;
     final money = schoolMoney(work);
-    final available = widget.account.i('available');
-    return FormPanel.on(
-      widget.bench,
+    final available = account.i('available');
+    return PaymentPanel(
+      bench,
+      PaymentRecovery(work, account.s('studentId'), account.opt('classId'), refund: true),
       title: t('Give credit back', 'Rembourser un crédit'),
-      subtitle: Text(widget.account.s('studentName')),
+      name: account.s('studentName'),
       submit: t('Record the refund', 'Enregistrer le remboursement'),
-      draft: 'refund:${widget.account.s('studentId')}',
+      draft: 'refund:${account.s('studentId')}',
       done: t('Refund recorded.', 'Remboursement enregistré.'),
-      onDone: () => widget.onRecorded(_recorded!),
+      onRecorded: onRecorded,
       items: [
         NoteItem(
           t(
@@ -518,18 +510,17 @@ class _RefundFormState extends State<RefundForm> {
         ),
         ..._paperwork(context, work),
       ],
-      onSubmit: (values) async {
+      command: (values) {
         final id = values.s(PanelForm.identity);
-        await sendPayment(context.session, work, 'refund-available-balance', {
+        return {
           'id': id,
-          'accountId': widget.account.s('accountId'),
+          'accountId': account.s('accountId'),
           'amount': money.parse(values.s('amount')),
           'paymentDate': values.s('date'),
           'method': values.s('method'),
           'reference': ?values.opt('reference'),
           'notes': ?values.opt('notes'),
-        });
-        _recorded = id;
+        };
       },
     );
   }

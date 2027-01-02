@@ -108,7 +108,7 @@ Map<String, String> webFiles(String app) {
       'main.dart.js',
       'flutter_bootstrap.js',
       'assets/FontManifest.json',
-      if (app == 'admin') ...['main.dart.wasm', 'main.dart.mjs'],
+      if (wasmWebApps.contains(app)) ...['main.dart.wasm', 'main.dart.mjs'],
     ],
   ]) {
     if (!manifest.containsKey(name)) {

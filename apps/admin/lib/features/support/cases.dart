@@ -9,6 +9,7 @@ import '../../core/models.dart';
 import '../../core/scope.dart';
 import '../shared/listing_bench.dart';
 import '../shared/people.dart';
+import 'expiry.dart';
 import 'reader.dart';
 
 const caseStatuses = ['open', 'in-progress', 'waiting-for-school', 'resolved', 'closed'];
@@ -794,12 +795,17 @@ class _CaseAccess extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LWatch(() {
     final me = context.session.operator?.id;
-    final mine = [
+    if (row.settled) return const SizedBox.shrink();
+    final grants = [
       for (final grant in c.grants().lastValue ?? const <Grant>[])
-        if (grant.operatorId == me && (grant.state == 'approved' || grant.state == 'requested'))
+        if (grant.operatorId == me && grant.caseId == row.id && grant.schoolId == row.schoolId)
           grant,
     ];
-    if (mine.isEmpty && row.settled) return const SizedBox.shrink();
+    return GrantExpiry(grants: grants, builder: (context) => _panel(context, grants));
+  });
+
+  Widget _panel(BuildContext context, List<Grant> grants) {
+    final mine = grants.where((g) => g.state == 'approved' || g.state == 'requested').firstOrNull;
     return Container(
       padding: const EdgeInsets.all(Gap.md),
       decoration: BoxDecoration(
@@ -815,36 +821,36 @@ class _CaseAccess extends StatelessWidget {
               const SizedBox(width: Gap.sm),
               Expanded(
                 child: Text(
-                  mine.isEmpty
+                  mine == null
                       ? context.t(
                           'You cannot see this school’s data.',
                           'Vous ne voyez pas les données de cette école.',
                         )
-                      : mine.first.state == 'requested'
+                      : mine.state == 'requested'
                       ? context.t(
-                          'Waiting for the owner until ${context.lang.time(mine.first.expiresAt)}',
-                          'En attente du propriétaire jusqu’à ${context.lang.time(mine.first.expiresAt)}',
+                          'Waiting for the owner until ${context.lang.time(mine.expiresAt)}',
+                          'En attente du propriétaire jusqu’à ${context.lang.time(mine.expiresAt)}',
                         )
                       : context.t(
-                          'You can read until ${context.lang.time(mine.first.expiresAt)}',
-                          'Lecture possible jusqu’à ${context.lang.time(mine.first.expiresAt)}',
+                          'You can read until ${context.lang.time(mine.expiresAt)}',
+                          'Lecture possible jusqu’à ${context.lang.time(mine.expiresAt)}',
                         ),
                   style: context.type.labelMedium,
                 ),
               ),
-              if (mine.isEmpty)
+              if (mine == null)
                 TextButton(
                   onPressed: () => c.act('request'),
                   child: Text(context.t('Request access', 'Demander un accès')),
                 ),
             ],
           ),
-          if (mine.isNotEmpty && mine.first.readable) ...[
+          if (mine != null && mine.readable) ...[
             const SizedBox(height: Gap.sm),
-            ConsentedReads(mine.first),
+            ConsentedReads(mine),
           ],
         ],
       ),
     );
-  });
+  }
 }

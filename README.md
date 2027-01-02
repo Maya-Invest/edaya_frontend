@@ -81,7 +81,7 @@ Remove Android forwarding with `adb -s DEVICE_ID reverse --remove tcp:19210`.
 
 Review the [mobile update and older-installation procedure](docs/reference/mobile-upgrades.md) before enabling a Guardian or Teacher minimum build.
 
-[Web CI](docs/reference/ci-setup.md#web-workers) publishes separate Cloudflare Workers for Admin, Staff, Guardian, Teacher and Entry. Android and iOS releases build `apps/guardian` and `apps/teacher`. Merging into `staging` publishes the affected apps to the staging Workers, Play internal testing and TestFlight. On `main`, approved manual releases target Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
+[Web CI](docs/reference/ci-setup.md#web-workers) publishes separate Cloudflare Workers for Admin, Staff, Guardian, Teacher and Entry. Android and iOS releases build `apps/guardian` and `apps/teacher`. Pushes to staging and main validate only. A protected manual release on `staging` targets the selected app’s Worker and, for mobile apps, eligible Play internal testing and TestFlight builds. On `main`, approved manual releases target Play production review and Apple App Review. See [CI setup](docs/reference/ci-setup.md), [Google Play](docs/reference/google-play-releases.md), and [Apple release credentials](docs/reference/apple-releases.md).
 
 ## Layout
 

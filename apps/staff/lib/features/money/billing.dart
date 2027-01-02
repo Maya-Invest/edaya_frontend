@@ -498,7 +498,11 @@ class _Charge extends StatelessWidget {
         if (allows(ChargeAction.pay))
           FilledButton(
             onPressed: () => bench.act('pay'),
-            child: Text(t('Record a payment', 'Encaisser')),
+            child: Text(
+              hasPendingPayment(work, charge.s('studentId'))
+                  ? t('Check payment', 'Vérifier le paiement')
+                  : t('Record a payment', 'Encaisser'),
+            ),
           ),
         if (more.isNotEmpty)
           Popover(

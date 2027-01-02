@@ -805,6 +805,7 @@
           {
             "id": "admin.support.action",
             "scenarios": [
+              "admin.support.expiry",
               "admin.actions",
               "admin.records"
             ]

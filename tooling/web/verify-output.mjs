@@ -59,7 +59,7 @@ try {
   } else {
     await check(app === 'admin' ? '/users' : '/login', '/index.html', 'text/html')
     for (const path of ['/flutter_bootstrap.js', '/main.dart.js', '/assets/FontManifest.json']) await check(path)
-    if (app === 'admin') {
+    if (app === 'admin' || app === 'staff') {
       await check('/main.dart.mjs')
       await check('/main.dart.wasm', '/main.dart.wasm', 'application/wasm')
     }

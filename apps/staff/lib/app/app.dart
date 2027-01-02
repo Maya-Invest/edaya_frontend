@@ -26,7 +26,7 @@ class _StaffAppState extends State<StaffApp> with LevitStateMixin {
     super.didChangeDependencies();
     if (_router != null) return;
     final drafts = context.drafts;
-    browser.guardUnload(() => drafts.dirty);
+    browser.guardUnload(drafts.shouldWarnOnUnload);
     _router = own(
       buildRouter(
         session: context.session,
